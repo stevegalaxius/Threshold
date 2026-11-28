@@ -10,6 +10,10 @@
 	fits a berth when its hull is no longer and no wider than the berth,
 	and it can't carry berths of its own (no nesting).
 
+	Berths may overlap (a big pad over two small ones): a ship only goes on
+	a berth when its real footprint there clears every ship already aboard,
+	and the tightest fitting pad is picked first (B.free, B.clear).
+
 	A carried ship is a plain ship record (Ship.record) in e.carried[i],
 	the same thing a station hangar keeps, so it keeps its fit, hold and
 	damage. Loading and unloading happen docked, from the hangar screen:
@@ -56,12 +60,80 @@ function B.fits(hull, i, hullId)
 	return B.fitsSize(B.list(hull)[i], hullId)
 end
 
--- First free berth on carrier e that takes hullId, or nil.
+-- Footprints: berths may overlap (one big pad drawn over two small ones),
+-- so "free" means more than an empty slot. Each carried ship covers the
+-- box of its real hull at its berth's pose, in the carrier's frame, and a
+-- berth is open to a ship only when that ship's own box there would clear
+-- every ship already aboard. A pad nothing overlaps behaves as before.
+local GAP = 2   -- px of clearance allowed to touch
+
+-- Corners of hullId's bounding box laid on berth b, in the carrier frame.
+function B.footprint(b, hullId)
+	local h = data.hulls[hullId]
+	if not (b and h and h.shape) then return nil end
+	local x1, y1, x2, y2 = math.huge, math.huge, -math.huge, -math.huge
+	for k = 1, #h.shape, 2 do
+		x1, y1 = math.min(x1, h.shape[k]), math.min(y1, h.shape[k + 1])
+		x2, y2 = math.max(x2, h.shape[k]), math.max(y2, h.shape[k + 1])
+	end
+	x1, y1, x2, y2 = x1 + GAP, y1 + GAP, x2 - GAP, y2 - GAP
+	local a = math.rad(b.heading or 0)
+	local c, s = math.cos(a), math.sin(a)
+	local bx, by = b[1] or b.x or 0, b[2] or b.y or 0
+	local out = {}
+	for _, q in ipairs({ { x1, y1 }, { x2, y1 }, { x2, y2 }, { x1, y2 } }) do
+		out[#out + 1] = { bx + q[1] * c - q[2] * s, by + q[1] * s + q[2] * c }
+	end
+	return out
+end
+
+-- Do two convex quads overlap? (separating axis test)
+local function overlap(p, q)
+	for _, poly in ipairs({ p, q }) do
+		for i = 1, #poly do
+			local a, b = poly[i], poly[i % #poly + 1]
+			local nx, ny = a[2] - b[2], b[1] - a[1]
+			local pmin, pmax, qmin, qmax = math.huge, -math.huge, math.huge, -math.huge
+			for _, v in ipairs(p) do local d = v[1] * nx + v[2] * ny; pmin, pmax = math.min(pmin, d), math.max(pmax, d) end
+			for _, v in ipairs(q) do local d = v[1] * nx + v[2] * ny; qmin, qmax = math.min(qmin, d), math.max(qmax, d) end
+			if pmax <= qmin or qmax <= pmin then return false end
+		end
+	end
+	return true
+end
+B.overlap = overlap
+
+-- Would a ship of hullId on berth i of e clear everything aboard (bar
+-- berth `except`)? Slot i itself must be empty.
+function B.clear(e, i, hullId, except)
+	local list = B.list(e.hull)
+	local carried = e.carried or {}
+	if carried[i] and i ~= except then return false end
+	local mine = B.footprint(list[i], hullId)
+	if not mine then return false end
+	for j, rec in pairs(carried) do
+		if j ~= i and j ~= except then
+			local theirs = B.footprint(list[j], rec.hull)
+			if theirs and overlap(mine, theirs) then return false end
+		end
+	end
+	return true
+end
+
+-- The free berth on carrier e that takes hullId, or nil. Of the berths
+-- that fit and clear what's aboard, the tightest (smallest area) wins, so
+-- a small ship takes a small pad and leaves the big one's space for
+-- others, and a big ship only goes on when its whole pad is empty.
 function B.free(e, hullId)
 	e.carried = e.carried or {}
-	for i in ipairs(B.list(e.hull)) do
-		if not e.carried[i] and B.fits(e.hull, i, hullId) then return i end
+	local best, bestArea
+	for i, b in ipairs(B.list(e.hull)) do
+		if B.fits(e.hull, i, hullId) and B.clear(e, i, hullId) then
+			local l, w = B.size(b)
+			if not best or l * w < bestArea then best, bestArea = i, l * w end
+		end
 	end
+	return best
 end
 
 -- How many ships e carries.
@@ -283,7 +355,7 @@ function B.stepTow(game, p, o, dt)
 	local slot = o.berthTow
 	local b = slot and B.list(p.hull)[slot]
 	p.carried = p.carried or {}
-	if not b or p.carried[slot] or not B.fits(p.hull, slot, o.hull.id) then B.stopTow(o) return "lost" end
+	if not b or not B.fits(p.hull, slot, o.hull.id) or not B.clear(p, slot, o.hull.id) then B.stopTow(o) return "lost" end
 	local bx, by = pose(b)
 	local tx, ty = p.body:getWorldPoint(bx, by)
 	local ox, oy = o.body:getPosition()
