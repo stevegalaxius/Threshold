@@ -346,6 +346,7 @@ T.population = {
  hauler={minDelay=180,maxDelay=300},
  patrol={minDelay=180,maxDelay=300},
  courier={minDelay=240,maxDelay=420},
+ technician={minDelay=240,maxDelay=420},
  miner={minDelay=180,maxDelay=300},
  hunter={minDelay=300,maxDelay=600},
 }
