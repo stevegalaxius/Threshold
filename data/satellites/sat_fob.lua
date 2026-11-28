@@ -1,8 +1,9 @@
--- Broadcast satellite (data/satellites/sat_broadcast.lua): a passive satellite
--- with a large dish antenna that sends propaganda and alerts to passing ships.
+-- Forward base (data/satellites/sat_fob.lua): the big dish satellite, kept
+-- for forward operating bases (gear and hull storage for the player and
+-- NPCs). Not placed by anything yet; the relays use sat_relay.
 -- Edit in the Shipyard (F2). Panel strips are sensors; the truss is drawn only.
 satellite {
-	id = "sat_broadcast", name = "Broadcast satellite",
+	id = "sat_fob", name = "Forward base",
 	armor = 300, mass = 3000,
 	parts = {
 		{ name = "bus", shape = { -42, -42, 42, -42, 42, 42, -42, 42 }, color = { 0.29, 0.3, 0.33 }, core = true },

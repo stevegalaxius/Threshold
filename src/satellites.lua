@@ -38,7 +38,9 @@ Sat.kinds = {
 		vend = { "deuterium_canister", "rounds_s", "rounds_m", "shell_s", "patch_kit" } },
 	-- a broadcast satellite: hails passing ships with propaganda, market
 	-- alerts, or crisis warnings (src/dialogs/sat_broadcast.lua).
-	broadcast = { design = "sat_broadcast", dock = "none", actions = { "broadcast" } },
+	-- placed by every trade buoy in held systems (Sat.relaySlots), on the
+	-- buoy's inner side (buoyOffset, toward the planet)
+	broadcast = { design = "sat_relay", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
 }
 -- Kinds that used to orbit on their own: their records become the slot's
 -- new kind and the old husk is taken away (Sat.populate).
@@ -182,11 +184,27 @@ local function bandAlt(field, lo, hi, u)
 	return segs[#segs][2]
 end
 
+-- Relay slots for a field: one broadcast satellite by each trade buoy, in
+-- civilized space only (a system some faction holds, Sat.faction). Not
+-- rolled, so they never move the field's other satellites.
+function Sat.relaySlots(fieldId, field)
+	local out = {}
+	local F = require("src.fields")[fieldId]
+	if not F or not F.planetR or not require("src.npc_access").owner(fieldId) then return out end
+	for n, buoy in ipairs(F.buoyIds or {}) do
+		local place = require("src.locations").byId[buoy]
+		out[#out + 1] = { id = ("%s_relay_%d"):format(fieldId, n), n = n, kind = "broadcast", buoy = buoy,
+			name = ("%s relay"):format(place and place.name or ((field and field.name or fieldId) .. " " .. n)) }
+	end
+	return out
+end
+
 -- A rolled, seeded list of { id, kind, alt, angle } for a field: the same
 -- every time, so a field always has the same satellites.
 function Sat.layout(fieldId, field)
 	local def = data.satellites[fieldId]
-	if not def or not field or not field.planetR then return {} end
+	if not field then return {} end
+	if not def or not field.planetR then return Sat.relaySlots(fieldId, field) end
 	local seed = 0
 	for i = 1, #fieldId do seed = seed * 31 + fieldId:byte(i) end
 	local rng = love.math.newRandomGenerator(seed % 2147483647 + 1)
@@ -222,12 +240,10 @@ function Sat.layout(fieldId, field)
 			alt = hubAlt, angle = rng:random() * math.pi * 2,
 			name = ("%s trade hub%s"):format(def.names or field.name or fieldId, (def.hubs or 0) > 1 and (" " .. n) or "") }
 	end
-	-- broadcasts: their own slots too (ids <field>_bcast_<n>), after the hubs
-	for n = 1, def.broadcasts or 0 do
-		out[#out + 1] = { id = ("%s_bcast_%d"):format(fieldId, n), n = n, kind = "broadcast",
-			alt = bandAlt(field, R + (edge - R) * 0.15, R + (edge - R) * 0.5, rng:random()), angle = rng:random() * math.pi * 2,
-			name = ("%s relay %d"):format(def.names or field.name or fieldId, n) }
-	end
+	-- relays (kind "broadcast"): one by every trade buoy in a held system
+	-- (Sat.relaySlots), on the buoy's inner side so a hub on the same buoy
+	-- keeps the outer
+	for _, slot in ipairs(Sat.relaySlots(fieldId, field)) do out[#out + 1] = slot end
 	return out
 end
 
@@ -662,7 +678,8 @@ function Sat.slotPoint(universe, r, clock)
 	if r.buoy then
 		local x, y = require("src.locations").position(r.buoy, clock)
 		local d = math.max(1, math.sqrt(x * x + y * y))
-		return x + x / d * Sat.hubOffset, y + y / d * Sat.hubOffset
+		local off = (Sat.kinds[r.kind] or {}).buoyOffset or Sat.hubOffset
+		return x + x / d * off, y + y / d * off
 	end
 	if not r.alt then
 		local Fields = require("src.fields")

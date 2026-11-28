@@ -242,13 +242,14 @@ Fields.station = {
 }
 
 -- Debris: what you hit in space. Each planet map has a mix (weights for
--- the kinds below), so the inner worlds are mostly junk and satellites and
+-- the kinds below), so the inner worlds are mostly junk and
 -- the outer reaches mostly rock and ice. See Game:spawnDebris.
 --   rock   plain asteroids        ice   ice asteroids (pale, brittle)
---   junk   dead hardware          sat   working satellites (blinking)
+--   junk   dead hardware
+-- (Working satellites are real ones now: src/satellites.lua.)
 local MIX = {
-	inner = { junk = 4, sat = 2, rock = 4 },
-	mars = { junk = 3, sat = 2, rock = 5 },
+	inner = { junk = 4, rock = 6 },
+	mars = { junk = 3, rock = 7 },
 	belt = { rock = 9, ice = 1 },
 	giant = { rock = 5, ice = 4, junk = 1 },
 	ice = { ice = 8, rock = 2 },
@@ -567,7 +568,7 @@ end
 -- Each planet's map. Planet sizes are as set; how roomy a map is comes
 -- from depth, and its character from density, mix and belt.
 Fields.mercury = planetField({ name = "Mercury", R = 5700, depth = 15000, rocky = true, lumpy = 0,
-	density = 0.07, mix = { junk = 3, sat = 2, rock = 5 }, belt = 1.1,
+	density = 0.07, mix = { junk = 3, rock = 7 }, belt = 1.1,
 	enemies = { { "gunner", 2 }, { "swarmer", 2 } } })
 Fields.venus = planetField({ name = "Venus", R = 14300, depth = 18000,
 	density = 0.1, mix = MIX.inner, belt = 1.1, track2 = 0.8,   -- second station orbit, out past the belt
@@ -576,8 +577,8 @@ Fields.earth = planetField({ name = "Earth", R = 15000, depth = 18000,
 	density = 0.1, mix = MIX.inner, belt = 1.1, track2 = 0.8,   -- second station orbit, out past the belt
 	enemies = { { "brawler", 2 }, { "sniper", 2 }, { "gunner", 2 } } })
 Fields.mars = planetField({ name = "Mars", R = 7500, depth = 17000, hue = { 0.85, 0.38, 0.24 },   -- rust red
-	density = 0.005, mix = { junk = 7, sat = 5, rock = 1 },
-	belt = 0.025, beltMix = { junk = 7, sat = 5, rock = 1 }, traders = 9,
+	density = 0.005, mix = { junk = 7, rock = 1 },
+	belt = 0.025, beltMix = { junk = 7, rock = 1 }, traders = 9,
 	enemies = { { "gunner", 2 }, { "interceptor", 2 } },
 	extra = function(game, R) if game.field.ladderId then game:spawnHeavenLadder(0, 0, R + 1100) end end })
 -- The asteroid belt: Ceres in the middle and rock everywhere.
@@ -624,7 +625,7 @@ Fields.neptune = planetField({ name = "Neptune", R = 30000, depth = 20000, gas =
 -- The moons' maps (see Fields.moons). Airless bodies retain their rocky
 -- silhouettes; infrastructure can be added separately without replacing them.
 Fields.luna = planetField({ name = "Luna", R = 4000, depth = 15000, rocky = true, lumpy = 0, maria = 6, parent = "earth",
-	hue = { 0.62, 0.62, 0.6 }, density = 0.08, mix = { rock = 6, junk = 3, sat = 1 }, belt = 0.6,
+	hue = { 0.62, 0.62, 0.6 }, density = 0.08, mix = { rock = 7, junk = 3 }, belt = 0.6,
 	enemies = { { "gunner", 2 }, { "swarmer", 2 } } })
 Fields.phobos = planetField({ name = "Phobos", surfaceMine = true, R = 1400, depth = 9000, rocky = true, landable = true, parent = "mars",
 	hue = { 0.5, 0.42, 0.38 }, density = 0.04, mix = { rock = 1 }, belt = 0.45, beltIn = 0.15, beltOut = 0.4 })
