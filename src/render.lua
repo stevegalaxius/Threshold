@@ -1755,7 +1755,7 @@ function Render.world(game, overlay, boundaryAngle)
 		-- save, whose map isn't kept alive behind the mouth)
 		if game.trip and game.trip.moon then
 			local o = game.trip.origin
-			if o and not game.trip.originScene then drawFieldWorld(game, require("src.fields")[game.trip.from], o.x, o.y) end
+			if o and not overlay and not game.trip.originScene then drawFieldWorld(game, require("src.fields")[game.trip.from], o.x, o.y) end
 		end
 		drawLane(game)
 	end

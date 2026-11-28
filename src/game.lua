@@ -80,31 +80,27 @@ end
 -- Keep this map alive as a side scene (Game:stepScene) while the player
 -- carries on in the next one: the planet behind a lane's mouth, or the lane
 -- behind you once you're out of it. Everything in it stays where it is and
--- keeps moving. A-Life ships become ghosts that coast on (their records go
--- back to the universe as usual), and mining rocks stay as they are.
--- opts.lane: this is the lane being left behind (its traffic keeps cruising)
+-- keeps moving. A-Life ships stay owned by this world until they fly
+-- across to its neighbour or are captured on unload.
 function Game:retainField(opts)
 	opts = opts or {}
 	Mining.captureResources(self)
-	self:captureALife(false,true)
-	for id, e in pairs(self.alifeOnline or {}) do
-		e.alifeId = nil
-		if not (opts.lane and e.cruise) then e.ghost = true; e.cruise = nil else e.ghostCruise = true end
-		self.alifeOnline[id] = nil
-	end
-	if self.alifeActiveArea == self.fieldId then
-		for _, r in pairs(self.universe.npcs or {}) do
-			if r.area == self.fieldId then r.pose, r.offset, r.docking, r.savedOnline = nil, nil, nil, nil end
-		end
-		self.alifeActiveArea = nil
-	end
+	self.alifeActiveArea = nil
 	local scene = setmetatable({}, Game)
 	for k, v in pairs(self) do scene[k] = v end
 	scene.camera = Camera.new()
 	for k, v in pairs(self.camera) do scene.camera[k] = v end
-	scene.trip = opts.lane and self.trip and { moon = self.trip.moon } or nil
+	scene.trip = nil
+	if opts.lane then
+		scene.trip = {}
+		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au"}) do
+			scene.trip[key] = self.trip[key]
+		end
+	end
 	scene.contacts = {}
-	scene.alifeOnline, scene.alifeActiveArea, scene.preview = {}, nil, true
+	scene.alifeOnline, scene.alifeActiveArea, scene.preview = self.alifeOnline or {}, nil, true
+	scene.laneStage = nil
+	for _, ship in pairs(scene.alifeOnline) do ship.alifeGame = scene end
 	scene.autosaveOff, scene.sideScene, scene.live = true, true, true
 	scene.toasts, scene.flash, scene.cover, scene.trail = {}, nil, nil, nil
 	scene.pendingGate, scene.pendingSite, scene.pendingFlight, scene.pendingArrive = nil, nil, nil, nil
@@ -263,7 +259,7 @@ function Game:loadField(id, opts)
 		-- A-Life ships the scene already had flying (woken ahead of you)
 		-- stay as they are, now this game's
 		self.alifeOnline = self.alifeOnline or {}
-		for id, e in pairs(scene.alifeOnline or {}) do self.alifeOnline[id] = e end
+		for id, e in pairs(scene.alifeOnline or {}) do self.alifeOnline[id] = e; e.alifeGame = self end
 		scene.alifeOnline = {}
 		self.world:setCallbacks(function(...) self:beginContact(...) end)
 		scene.released = true
@@ -282,6 +278,9 @@ function Game:loadField(id, opts)
 	end
 	if opts.prepared then self:syncLocations() end
 	self:placePlayer(opts.player, opts.at)
+	if not opts.retain and not self.preview and self.player and self.moonGates and not self.lane then
+		self:prepareMoonLane(self.player.body:getPosition())
+	end
 	-- Cull distant generated debris before NPC placement and the first AI step.
 	-- Otherwise local steering scans the entire freshly built belt once.
 	if not opts.prepared then self:updateSleepers() end
@@ -605,7 +604,8 @@ function Game:spawnOuterBelt()
 		local d = R - 500 + u * (W + 500)
 		local r = 30 + rng:random() ^ 2 * 160
 		local x, y = cx + cos(a) * d, cy + sin(a) * d
-		if self:isClear(x, y, r + 40) then
+		-- The fixed moon mouths receive their outer debris from the lane.
+		if not self:onMoonRoad(x,y) and self:isClear(x, y, r + 40) then
 			local e = self:spawnAsteroid(x, y, r, self:pickDebris(f.mix), nil, true)
 			e.outer = true
 		end
@@ -713,7 +713,7 @@ function Game:debrisBody(e, x, y, angle, spin)
 	local m = 0.12 * radius * radius * (kind == "ice" and 0.6 or 1)
 	body:setMassData(0, 0, m, m * radius * radius * 0.5)
 	-- rocks around a planet keep their orbits, so no drag there
-	body:setLinearDamping(self.field and self.field.rockDrag or 0.25)
+	body:setLinearDamping(self.trip and self.trip.moon and e.lane == "offroad" and 0 or self.field and self.field.rockDrag or 0.25)
 	body:setAngularDamping(0.2)
 	body:setAngularVelocity(spin or 0)
 	fixture:setUserData(e)
@@ -2363,9 +2363,7 @@ function Game:step(dt, sample)
 				e.life = e.life - dt
 				if e.life <= 0 then e.dead = true end
 			end
-			if e.ghost then
-				-- a side scene's former A-Life ship: it just coasts on
-			elseif e.dockState then
+			if e.dockState then
 				-- the player flies on under the beam until it's pulled inside
 				if e == self.player and e.dockState.phase == "tractor" then Ship.fly(e, dt) end
 				self:updateDockedShip(e, dt)

@@ -80,6 +80,22 @@ local function bypassBuoy(r,index,clock)
  end
  return false
 end
+local function driverEntry(r,origin,area,clock)
+ local ax,ay=Fields.orbitPos(area,clock);local bx,by=Fields.orbitPos(origin,clock)
+ local b=math.atan2(by-ay,bx-ax)
+ local edge=(Fields[area].radius or 10000)+T.npcArrivalBeyondEdge
+ -- side by side across the bearing, not all on one line
+ -- (by id: many NPCs have no spread of their own, and they all came in
+ -- on one spot, inside each other)
+ local id=tostring(r.id or '');local n=tonumber(id:match('%d+$')) or 0
+ for i=1,#id do n=n+id:byte(i)*i*7 end
+ local across=(((n*.618034)%1)*2-1)*T.npcArrivalWidth/2
+ local depth=((n*.414214)%1)*T.npcArrivalWidth/2
+ edge=edge+depth
+ local ex,ey=math.cos(b)*edge-math.sin(b)*across,math.sin(b)*edge+math.cos(b)*across
+ return ex,ey,b
+end
+
 local function start(r,clock,index)
  require('src.crew_fatigue').settle(r,clock)
  r.dockSupplies=nil
@@ -122,18 +138,7 @@ local function start(r,clock,index)
   local origin=L.byId[r.route[(index-3)%#r.route+1]]
   local here=Fields[r.area]
   if origin and origin.area~=r.area and here then
-   local ax,ay=Fields.orbitPos(r.area,clock);local bx,by=Fields.orbitPos(origin.area,clock)
-   local b=math.atan2(by-ay,bx-ax)
-   local edge=(here.radius or 10000)+T.npcArrivalBeyondEdge
-   -- side by side across the bearing, not all on one line
-   -- (by id: many NPCs have no spread of their own, and they all came in
-   -- on one spot, inside each other)
-   local id=tostring(r.id or '');local n=tonumber(id:match('%d+$')) or 0
-   for i=1,#id do n=n+id:byte(i)*i*7 end
-   local across=(((n*.618034)%1)*2-1)*T.npcArrivalWidth/2
-   local depth=((n*.414214)%1)*T.npcArrivalWidth/2
-   edge=edge+depth
-   local ex,ey=math.cos(b)*edge-math.sin(b)*across,math.sin(b)*edge+math.cos(b)*across
+   local ex,ey=driverEntry(r,origin.area,r.area,clock)
    local x,y=L.position(leg.from,clock)
    r.offset={x=ex-x,y=ey-y,progress=0}
    -- the leg is now flown from out there, so it takes as long as that
@@ -147,6 +152,34 @@ local function start(r,clock,index)
  r.driverState,r.cityExit=nil,nil
 end
 
+-- With the destination loaded, the final coast is visible outside its boundary.
+-- Join the following local leg at the sampled position and preserve its ETA.
+local function takeLocalApproach(game,r,clock,px,py)
+ local t=r.transit
+ if game.flight or not px or r.state~='transit' or not t or t.to~=game.fieldId then return end
+ local remaining=r.arrive-clock
+ if remaining<=0 then return end
+ local speed=t.kind=='driver' and NPC.cruise(r.ship) or r.speed
+ local x,y,b
+ if t.kind=='driver' then
+  x,y,b=driverEntry(r,t.from,t.to,r.arrive)
+ else
+  x,y,b=L.position(r.route[r.index],clock)
+ end
+ x,y=x+math.cos(b)*speed*remaining,y+math.sin(b)*speed*remaining
+ if (x-px)^2+(y-py)^2>T.alifeNear^2 then return end
+ local nextIndex=r.index%#r.route+1
+ if L.get(r.route[nextIndex]).area~=game.fieldId or game:trafficNeighbour("lane",r) then return end
+ start(r,clock,nextIndex)
+ r.arrive=r.arrive+remaining
+ local leg=edge(r)
+ local bx,by=L.position(leg.from,clock)
+ local sx,sy=A.spread(r)
+ bx,by=bx+sx,by+sy
+ r.offset={x=x-bx,y=y-by,progress=0}
+ r.depart=clock
+ return {x=x,y=y,a=b+math.pi,vx=-math.cos(b)*speed,vy=-math.sin(b)*speed,w=0}
+end
 A.start=start
 Upkeep.install({start=start,graph=graph})
 NPC.install({start=start,graph=graph})
@@ -920,7 +953,7 @@ end
 
 A.bindRoute=bindRoute
 
-function A.wake(game,r)
+function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
@@ -929,6 +962,7 @@ function A.wake(game,r)
  local p=egress or lane or battle or A.sample(r,game.universe.clock)
  local exact=r.pose and math.abs(r.pose.clock-game.universe.clock)<.001 and r.pose
  if exact and lane and exact.lane~=game.trip.from..'/'..game.trip.to..'/'..tostring(game.trip.rot) then exact=nil end
+ exact=crossing or exact
  local e=Ship.new(game,{hull=s.hull,loadout=s.loadout,loads=s.loads,cargo=s.cargo,
   hold=s.hold and Hold.deserialize(s.hold,function(id) return data.items[id]~=nil end),
   fuelCharge=s.fuelCharge,fuelInitialized=s.fuelInitialized,power=r.power,
@@ -1280,6 +1314,8 @@ function A.install(Game)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
     local localArea=r.area==self.fieldId and not self.lane and not self.flight
     if localArea or A.laneDirection(self,r) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
+    local incoming=takeLocalApproach(self,r,clock,px,py)
+    if incoming then A.wake(self,r,incoming);return end
     local lane=A.laneSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
     localArea=r.area==self.fieldId and not self.lane and not self.flight
@@ -1344,6 +1380,92 @@ function A.install(Game)
   if force then while self.alifeStage do self:alifeChore(clock,true) end
   else self:alifeChore(clock,false,sample) end
  end
+ local function cross(game,target,e,r,dx,dy)
+  local x,y=e.body:getPosition()
+  local vx,vy=e.body:getLinearVelocity()
+  local pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=vx,vy=vy,w=e.body:getAngularVelocity()}
+  if target.lane then
+   local along,n=target:toLane(pose.x,pose.y)
+   local dir=A.laneDirection(target,r)
+   r.depart=game.universe.clock-(along*dir+target.lane.half)/r.transit.speed
+   r.arrive=r.depart+r.transit.length/r.transit.speed
+   r.transit.departure=nil
+   r.laneOffset=n*dir
+  end
+  game:remove(e,true)
+  A.wake(target,r,pose)
+ end
+ function Game:updateTrafficBodies(clock,px,py)
+  local records=self.universe.npcs or {}
+  local unload={}
+  local visible=px and Encounters.visibleFights(self,px,py) or {}
+  for id,e in pairs(self.alifeOnline) do
+   local x,y
+   if not e.removed and e.body and not e.body:isDestroyed() then x,y=e.body:getPosition()
+   else e.removed=true end
+   local target,dx,dy
+   if x and not e.dead and e.alifeEgress and not (e.driverProtected and A.shotBlocked(self,e)) then
+    target,dx,dy=self:trafficNeighbour("lane",records[id])
+   end
+   if e.dead then
+    -- Normal reap must still produce the wreck and death effects.
+    A.capture(self,e,false)
+    self.alifeOnline[id]=nil
+   elseif e.removed then
+    A.capture(self,e,false)
+    self:remove(e,true)
+    self.alifeOnline[id]=nil
+   elseif e.alifeLane and select(1,self:toLane(e.body:getPosition()))*e.cruiseDir>=self.lane.half then
+    A.capture(self,e,true)
+    local r=records[id]
+    start(r,clock,r.index%#r.route+1)
+    local target,dx,dy=self:trafficNeighbour(r.area)
+    if target then cross(self,target,e,r,dx,dy)
+    else self:remove(e,true); self.alifeOnline[id]=nil end
+   elseif e.alifeDepart then
+    local vx,vy=e.body:getLinearVelocity()
+    A.capture(self,e,true)
+    local r=records[id]
+    start(r,clock,r.index%#r.route+1)
+    if not r.transit then
+     -- the record's next leg isn't the crossing the ship reached (its
+     -- itinerary changed under it): hand it to the record, which has
+     -- already started that leg
+     self:remove(e,true);self.alifeOnline[id]=nil
+    else
+    r.transit.speed=r.transit.kind=='driver' and T.laneFlow or math.max(50,math.sqrt(vx*vx+vy*vy))
+    r.arrive=clock+r.transit.length/r.transit.speed
+    e.alifeDepart=nil; e.alifeEgress=true; e.route=nil
+    e.egressHeading=e.driverProtected and math.atan2(vy,vx) or math.atan2(y,x); e.egressSpeed=math.max(r.transit.speed,r.speed*.6)
+    e.intent=Ship.emptyIntent()
+    A.capture(self,e,true)
+    end
+   elseif target then
+    A.capture(self,e,true)
+    cross(self,target,e,records[id],dx,dy)
+   elseif e.alifeEgress and e.driverProtected and A.shotBlocked(self,e) then
+    -- A driver shot whose bearing points back across the map: the ghosted
+    -- ship would coast straight into the planet (and die on it). Cut it to
+    -- its crossing here, as the player's shot is cut, with no leftover
+    -- departure line for the map to wake it on again.
+    A.capture(self,e,true)
+    if records[id] and records[id].transit then records[id].transit.departure=nil end
+    self:remove(e,true);self.alifeOnline[id]=nil
+   elseif not e.driverTractor and not e.launch
+    and (not px or (x-px)^2+(y-py)^2>T.alifeFar^2 and not visible[e]) then
+    A.capture(self,e,false)
+    unload[#unload+1]=e
+   end
+  end
+  Encounters.captureFights(self,unload)
+  for _,e in ipairs(unload) do
+   local id=e.alifeId
+   local r=records[id]
+   if r and r.ship then stowDrones(self,e,r,true) end
+   if not e.removed then self:remove(e,true) end
+   self.alifeOnline[id]=nil
+  end
+ end
  function Game:alifeChore(clock,force,sample)
   local stage=self.alifeStage
   self.alifeStage=stage<7 and stage+1 or nil
@@ -1385,65 +1507,7 @@ function A.install(Game)
   A.pruneGone(self.universe,clock,self.alifeOnline)
   local px,py
   if self.player and not self.player.dead then px,py=self.player.body:getPosition() end
-  local unload={}
-  local visible=px and Encounters.visibleFights(self,px,py) or {}
-  for id,e in pairs(self.alifeOnline) do
-   local x,y
-   if not e.removed and e.body and not e.body:isDestroyed() then x,y=e.body:getPosition()
-   else e.removed=true end
-   if e.dead then
-    -- Normal reap must still produce the wreck and death effects.
-    A.capture(self,e,false)
-    self.alifeOnline[id]=nil
-   elseif e.removed then
-    A.capture(self,e,false)
-    self:remove(e,true)
-    self.alifeOnline[id]=nil
-   elseif e.alifeLane and select(1,self:toLane(e.body:getPosition()))*e.cruiseDir>=self.lane.half then
-    A.capture(self,e,true)
-    local r=records[id]
-    start(r,clock,r.index%#r.route+1)
-    self:remove(e,true); self.alifeOnline[id]=nil
-   elseif e.alifeDepart then
-    local vx,vy=e.body:getLinearVelocity()
-    A.capture(self,e,true)
-    local r=records[id]
-    start(r,clock,r.index%#r.route+1)
-    if not r.transit then
-     -- the record's next leg isn't the crossing the ship reached (its
-     -- itinerary changed under it): hand it to the record, which has
-     -- already started that leg
-     self:remove(e,true);self.alifeOnline[id]=nil
-    else
-    r.transit.speed=r.transit.kind=='driver' and T.laneFlow or math.max(50,math.sqrt(vx*vx+vy*vy))
-    r.arrive=clock+r.transit.length/r.transit.speed
-    e.alifeDepart=nil; e.alifeEgress=true; e.route=nil
-    e.egressHeading=e.driverProtected and math.atan2(vy,vx) or math.atan2(y,x); e.egressSpeed=math.max(r.transit.speed,r.speed*.6)
-    e.intent=Ship.emptyIntent()
-    A.capture(self,e,true)
-    end
-   elseif e.alifeEgress and e.driverProtected and A.shotBlocked(self,e) then
-    -- A driver shot whose bearing points back across the map: the ghosted
-    -- ship would coast straight into the planet (and die on it). Cut it to
-    -- its crossing here, as the player's shot is cut, with no leftover
-    -- departure line for the map to wake it on again.
-    A.capture(self,e,true)
-    if records[id] and records[id].transit then records[id].transit.departure=nil end
-    self:remove(e,true);self.alifeOnline[id]=nil
-   elseif not e.driverTractor and not e.launch
-    and (not px or (x-px)^2+(y-py)^2>T.alifeFar^2 and not visible[e]) then
-    A.capture(self,e,false)
-    unload[#unload+1]=e
-   end
-  end
-  Encounters.captureFights(self,unload)
-  for _,e in ipairs(unload) do
-   local id=e.alifeId
-   local r=records[id]
-   if r and r.ship then stowDrones(self,e,r,true) end
-   if not e.removed then self:remove(e,true) end
-   self.alifeOnline[id]=nil
-  end
+  self:updateTrafficBodies(clock,px,py)
   Encounters.update(self,clock)
   -- Every offline record is visited once per tick: advanced along its
   -- track, and woken if it has come near. Hundreds of records all at once

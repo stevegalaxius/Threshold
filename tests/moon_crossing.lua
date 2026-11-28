@@ -1,0 +1,140 @@
+return function()
+ local Game=require('src.game')
+ local A=require('src.alife')
+ local Ship=require('src.ship')
+ local T=require('src.tuning')
+ local g=Game.new({field='mars',preview=true})
+ g.autosaveOff=true
+ local function gateTo(target)
+  for _,gate in ipairs(g.moonGates) do if gate.to==target then return gate end end
+  error('missing gate to '..target)
+ end
+ local function atGate(gate,depth,speed)
+  local c,s=math.cos(gate.a),math.sin(gate.a)
+  local b=g.player.body
+  b:setPosition(gate.x+c*depth-s*900,gate.y+s*depth+c*900)
+  b:setLinearVelocity(c*speed,s*speed)
+  g.camera.x,g.camera.y=b:getPosition()
+  g:updateMoonGates(0)
+ end
+ local gate=gateTo('deimos')
+ atGate(gate,-200,0)
+ assert(g.laneStage and g:finishLaneStage(),'parked observer has no view into the lane')
+ local st=g.laneStage
+ local lane=st.scene
+ local world=lane.world
+ local r={id='npc/crossing',ship=Ship.record(g.player),speed=400,affiliation='estates',
+  route={'deimos/to_mars','mars/to_deimos','mars/trade_buoy_a'},index=2,
+  fuelClock=g.universe.clock}
+ r.ship.cargo={}
+ r.ship.fuelCharge=T.reactorFuelEnergy
+ g.universe.npcs={[r.id]=r}
+ g.alifeOnline={}
+ A.start(r,g.universe.clock,2)
+ r.arrive=g.universe.clock+1
+ r.depart=r.arrive-st.trip.length/r.speed
+ g:stepSides(1/60)
+ local approaching=assert(lane.alifeOnline[r.id],'inbound NPC missing before the line')
+ assert(not g.alifeOnline[r.id])
+ -- Fly until the same record and velocity pass into the local world.
+ local beforeX,beforeY
+ for _=1,300 do
+  beforeX,beforeY=approaching.body:getPosition()
+  g.universe.clock=g.universe.clock+1/60;g.time=g.time+1/60
+  g:stepSides(1/60)
+  if g.alifeOnline[r.id] then break end
+ end
+ local arrived=assert(g.alifeOnline[r.id],'inbound NPC never flew through the line')
+ local x,y=arrived.body:getPosition()
+ assert(math.sqrt((x+st.trip.origin.x-beforeX)^2+(y+st.trip.origin.y-beforeY)^2)<30,
+  'incoming NPC jumped on its handoff frame')
+ assert(approaching.removed and not lane.alifeOnline[r.id] and arrived.alifeRecord==r)
+
+ -- Dispatch a second ship outward across the same gate.
+ local outgoing=require('src.persistence').copy(r)
+ outgoing.id='npc/outbound'
+ outgoing.route={'mars/trade_buoy_a','mars/to_deimos','deimos/to_mars','deimos/to_phobos'}
+ g.universe.npcs[outgoing.id]=outgoing
+ A.start(outgoing,g.universe.clock,2)
+ local ex,ey=gate.x+math.cos(gate.a)*T.alifeGateExit,gate.y+math.sin(gate.a)*T.alifeGateExit
+ local evx,evy=math.cos(gate.a)*400,math.sin(gate.a)*400
+ local departing=A.wake(g,outgoing,{x=ex,y=ey,vx=evx,vy=evy,a=gate.a,w=0})
+ departing.alifeDepart=true
+ g:updateTrafficBodies(g.universe.clock,g.player.body:getPosition())
+ g:updateTrafficBodies(g.universe.clock,g.player.body:getPosition())
+ local cruising=assert(lane.alifeOnline[outgoing.id],'outbound NPC never entered visible lane')
+ local lx,ly=cruising.body:getPosition()
+ local lvx,lvy=cruising.body:getLinearVelocity()
+ assert(not g.alifeOnline[outgoing.id] and departing.removed)
+ assert(math.abs(lx-ex-st.trip.origin.x)<1 and math.abs(ly-ey-st.trip.origin.y)<1)
+ assert(math.abs(lvx-evx)<1 and math.abs(lvy-evy)<1,'outbound transfer changed velocity')
+
+ local rocks={}
+ for _,list in ipairs({g.entities,g.sleepers}) do
+  for _,e in ipairs(list) do if e.kind=='asteroid' then rocks[e]=true end end
+ end
+ atGate(gate,5,563)
+ assert(g.world==world and g.trip.originScene.alifeOnline[r.id]==arrived)
+ for _,list in ipairs({g.trip.originScene.entities,g.trip.originScene.sleepers}) do
+  for _,e in ipairs(list) do rocks[e]=nil end
+ end
+ assert(not next(rocks),'crossing removed local debris')
+
+ local rock=g:spawnAsteroid(0,0,80,'rock')
+ rock.dead=true;g:reap()
+ assert(rock.removed)
+ local witness=g:spawnAsteroid(300,40,40,'rock')
+ local cx,cy=g:laneEndCenter(false)
+ local gx,gy,heading=require('src.locations').position('deimos/to_mars',0)
+ local c,s=math.cos(heading),math.sin(heading)
+ g.player.body:setPosition(cx+gx-5*c,cy+gy-5*s)
+ g.player.body:setLinearVelocity(-c*563,-s*563)
+ g:updateLane(1/60)
+ assert(g.pendingArrive==true,'did not reach destination gate')
+ g.pendingArrive=nil;g:arrive(false)
+ assert(g.fieldId=='deimos' and g.trail.scene.world==world)
+ local returnGate=gateTo('mars')
+ atGate(returnGate,5,563)
+ assert(g.trip.to=='mars' and g.world==world and witness.body:getWorld()==world)
+ assert(not witness.removed and rock.removed,'turnaround rebuilt the destroyed rock')
+ g:updateLane(1/60)
+ assert(not g.pendingArrive,'turnaround sent the player straight back to Deimos')
+ -- Return to Mars, linger looking at the mouth, then leave its view.
+ cx,cy=g:laneEndCenter(false)
+ local mx,my=gate.x,gate.y
+ c,s=math.cos(gate.a),math.sin(gate.a)
+ g.player.body:setPosition(cx+mx-c*20,cy+my-s*20)
+ g.player.body:setLinearVelocity(-c*563,-s*563)
+ g:updateLane(1/60)
+ assert(g.pendingArrive==true)
+ g.pendingArrive=nil;g:arrive(false)
+ assert(g.fieldId=='mars' and g.trail.scene.world==world)
+ g.universe.clock=g.universe.clock+T.moonLaneMemory+1
+ g:stepSides(1/60)
+ assert(g.trail and not world:isDestroyed(),'visible lane expired')
+ g.player.body:setPosition(-mx,-my)
+ g.universe.clock=g.universe.clock+T.moonLaneMemory-1
+ g:stepSides(1/60)
+ assert(g.trail and not world:isDestroyed(),'recently observed lane expired early')
+ g.universe.clock=g.universe.clock+2
+ g:stepSides(1/60)
+ assert(not g.trail and world:isDestroyed(),'offscreen lane never expired')
+
+ -- An inbound driver has no walkable gate the player can stage. Catch
+ -- it during its final coast while it is still beyond the local edge.
+ local Fields=require('src.fields')
+ r.route={Fields.earth.driverId,Fields.mars.driverId,'mars/trade_buoy_a'}
+ r.state='travel';r.area='earth'
+ A.start(r,g.universe.clock,2)
+ r.arrive=g.universe.clock+8;r.depart=r.arrive-r.transit.length/r.transit.speed
+ local ax,ay=Fields.orbitPos('mars',r.arrive)
+ local bx,by=Fields.orbitPos('earth',r.arrive)
+ local angle=math.atan2(by-ay,bx-ax)
+ local px,py=g.arenaRadius*math.cos(angle),g.arenaRadius*math.sin(angle)
+ g:alifeVisit(r.id,r,g.universe.clock,px,py,0,true)
+ local inbound=assert(g.alifeOnline[r.id],'driver arrival missing during final coast')
+ local ix,iy=inbound.body:getPosition()
+ local vx,vy=inbound.body:getLinearVelocity()
+ assert(ix*ix+iy*iy>g.arenaRadius^2 and ix*vx+iy*vy<0,'driver arrival did not fly in from outside')
+ print('ok  grid crossing: inbound traffic, debris continuity, reverse flight and out-of-view expiry')
+end
