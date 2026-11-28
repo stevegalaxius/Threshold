@@ -700,7 +700,7 @@ function Canvas.mousereleased(E, sx, sy, button)
 	if d and d.kind == "berth" then
 		E.pushUndo()
 		E.design.berths = E.design.berths or {}
-		table.insert(E.design.berths, { x = d.x1, y = d.y1, heading = berthHeading(d.x1, d.y1, d.x2, d.y2), size = E.design.kind and E.berthSize or E.shipBerthSize })
+		table.insert(E.design.berths, { x = d.x1, y = d.y1, heading = berthHeading(d.x1, d.y1, d.x2, d.y2), size = E.design.kind and E.design.kind ~= "satellite" and E.berthSize or E.shipBerthSize })
 		E.bsel = #E.design.berths
 		return
 	end
@@ -1019,7 +1019,7 @@ function Canvas.draw(E)
 		lg.line(hx, hy, ax, ay, kx, ky)
 		lg.circle("fill", cx, cy, sel and 4 or 3)
 	end
-	if not E.design.kind then   -- a hull's ship berths
+	if not E.design.kind or E.design.kind == "satellite" then   -- a hull's ship berths, a satellite's moorings
 		for i, b in ipairs(E.design.berths or {}) do
 			pad(b.x, b.y, b.heading or 0, b, E.bsel == i, E.bsel == i and 1 or 0.7)
 			local cx, cy = Canvas.toScreen(E, b.x, b.y)

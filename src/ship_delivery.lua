@@ -148,12 +148,11 @@ function SD.fobRoom(u,fobId,except)
  local Sat=require('src.satellites')
  local r=Sat.get(u,fobId)
  if not r or r.lost then return false end
- local rec=u.stations and u.stations['sat:'..fobId]
- local n=rec and rec.hangar and #rec.hangar or 0
+ local n=#Sat.moored(u,r)
  for id,order in pairs(playerOrders(u)) do
   if order.fob==fobId and id~=except and active(order) then n=n+1 end
  end
- return n<Sat.fobBerths
+ return n<#Sat.moorings(r)
 end
 function SD.fobOrders(u,fobId)
  local list={}
@@ -536,9 +535,10 @@ local function handover(ctx,target,dt,a)
  local carried=r.ship.carried or {}
  local rec=t and t.berth and carried[t.berth]
  if not rec or rec.delivery~=t.id then return 'failed','ship lost' end
- local list=require('src.stockpile').record(u,'sat:'..t.fob).hangar
- if #list>=Sat.fobBerths then return 'failed','moorings full' end
- rec.delivery,rec.lot,rec.bay,rec.mooring=nil,nil,nil,nil
+ local list=Sat.moored(u,target.sat)
+ local berth=Sat.freeMooring(target.sat,list,rec.hull)
+ if not berth then return 'failed','no free mooring fits the ship' end
+ rec.delivery,rec.lot,rec.bay,rec.mooring,rec.fobBerth=nil,nil,nil,nil,berth
  list[#list+1]=rec
  carried[t.berth]=nil
  if not next(carried) then r.ship.carried=nil end

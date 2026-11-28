@@ -5,6 +5,9 @@
 satellite {
 	id = "sat_fob", name = "Forward base",
 	armor = 300, mass = 3000,
+	-- moorings for spare hulls (Sat.moorings): placed with the Moorings tool,
+	-- sized like a hull's ship berths (src/berths.lua)
+	berths = { { x = -230, y = 340, heading = 90, size = 100 }, { x = 230, y = 340, heading = 90, size = 100 } },
 	parts = {
 		{ name = "bus", shape = { -42, -42, 42, -42, 42, 42, -42, 42 }, color = { 0.29, 0.3, 0.33 }, core = true },
 		{ name = "equipment", shape = { -33, -33, -3, -33, -3, -3, -33, -3 }, color = { 0.36, 0.37, 0.41 }, layer = "detail", collide = false },

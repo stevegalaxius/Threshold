@@ -42,7 +42,8 @@ Sat.kinds = {
 	-- buoy's inner side (buoyOffset, toward the planet)
 	-- a forward base: one the player puts up with a Forward base kit
 	-- (Sat.deploy). Only its owner docks; it keeps a storage locker (the
-	-- station storage at key "sat:<id>") and moors Sat.fobBerths spare hulls.
+	-- station storage at key "sat:<id>") and moors spare hulls on the
+	-- moorings its design has (Sat.moorings: edited in the Shipyard).
 	fob = { design = "sat_fob", dock = "self", actions = { "storage", "moorings" } },
 	broadcast = { design = "sat_relay", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
 }
@@ -394,10 +395,7 @@ function Sat.mine(universe)
 	return out
 end
 -- The player's forward bases (they don't count toward Sat.playerCap).
-Sat.fobCap, Sat.fobBerths = 2, 2
--- Where moored hulls sit, in the base's frame (drawn, not flown): either
--- side of the berth pad, below the panels, noses pointing out.
-Sat.fobMoorings = { { x = -230, clamp = 240, heading = 90 }, { x = 230, clamp = 240, heading = 90 } }
+Sat.fobCap = 2
 function Sat.fobs(universe)
 	local out = {}
 	for _, r in pairs(store(universe)) do
@@ -823,15 +821,46 @@ end
 --
 -- A forward base (kind "fob") is a station record of its own at key
 -- "sat:<id>" (Game:stationRecord): its storage is the locker the Storage
--- tab shows, and its hangar list holds the moored hulls, at most
--- Sat.fobBerths, as plain ship records (the same a station hangar keeps).
--- They aren't flown or drawn; the Moorings tab (src/ui/fob.lua) swaps
--- into one, unloads a carried ship onto a free mooring, or loads one onto
--- your own berths (src/berths.lua).
+-- tab shows, and its hangar list holds the moored hulls as plain ship
+-- records (the same a station hangar keeps), each with rec.fobBerth, the
+-- mooring it's on. Moorings are the satellite design's berths (Sat.moorings,
+-- placed with the Shipyard's Moorings tool, the same as a hull's ship
+-- berths: src/berths.lua), and a hull goes only on one it fits. Moored
+-- hulls are drawn there, not flown; the Moorings tab (src/ui/fob.lua)
+-- swaps into one, unloads a carried ship onto a free mooring, or loads
+-- one onto your own berths.
 
 local function fobKey(r) return "sat:" .. r.id end
+-- A satellite's moorings: its design's berths.
+function Sat.moorings(r)
+	local def = r and data.wrecks[r.design]
+	return def and def.berths or {}
+end
+-- The first free mooring of r that fits hullId (`except`: a moored record
+-- whose own mooring counts as free), or nil.
+function Sat.freeMooring(r, list, hullId, except)
+	local B = require("src.berths")
+	for i, b in ipairs(Sat.moorings(r)) do
+		local taken = false
+		for _, rec in ipairs(list) do if rec ~= except and rec.fobBerth == i then taken = true end end
+		if not taken and B.fitsSize(b, hullId) then return i end
+	end
+end
+-- The moored hulls of forward base r (universe u), each on its mooring
+-- (an older record without one, or on one the design no longer has, is
+-- given a free one it fits).
+function Sat.moored(u, r)
+	u.stations = u.stations or {}
+	local rec = require("src.stockpile").record(u, fobKey(r))
+	rec.hangar = rec.hangar or {}
+	local n = #Sat.moorings(r)
+	for _, ship in ipairs(rec.hangar) do
+		if not ship.fobBerth or ship.fobBerth > n then ship.fobBerth = nil; ship.fobBerth = Sat.freeMooring(r, rec.hangar, ship.hull, ship) end
+	end
+	return rec.hangar
+end
 -- The moored hulls of a docked forward base station st.
-function Sat.fobShips(game, st) return game:stationRecord(st).hangar end
+function Sat.fobShips(game, st) return Sat.moored(game.universe, Sat.get(game.universe, st.sat)) end
 
 -- Fly moored hull i; the ship you're in takes its place.
 function Sat.fobSwap(game, i)
@@ -842,7 +871,11 @@ function Sat.fobSwap(game, i)
 	local list = Sat.fobShips(game, st)
 	local rec = list[i]
 	if not rec then return false, "NO SHIP ON THAT MOORING" end
+	local r = Sat.get(game.universe, st.sat)
+	local berth = Sat.freeMooring(r, list, p.hull.id, rec)
+	if not berth then return false, "YOUR SHIP DOESN'T FIT A MOORING HERE" end
 	local old = require("src.ship").record(p)
+	old.fobBerth = berth
 	local x, y = p.body:getPosition()
 	local a = p.body:getAngle()
 	local ship = game:spawnPlayer(rec)
@@ -867,9 +900,10 @@ function Sat.fobUnload(game, st, slot)
 	local rec = slot and carried[slot]
 	if not rec then return false, "NOTHING ON YOUR BERTHS" end
 	local list = Sat.fobShips(game, st)
-	if #list >= Sat.fobBerths then return false, "BOTH MOORINGS TAKEN" end
+	local berth = Sat.freeMooring(Sat.get(game.universe, st.sat), list, rec.hull)
+	if not berth then return false, "NO FREE MOORING FITS THAT SHIP" end
 	carried[slot] = nil
-	rec.bay, rec.mooring = nil, nil
+	rec.bay, rec.mooring, rec.fobBerth = nil, nil, berth
 	list[#list + 1] = rec
 	require("src.ship").updateMass(p)
 	return true
@@ -886,6 +920,7 @@ function Sat.fobLoad(game, st, i)
 	local slot = B.free(p, rec.hull)
 	if not slot then return false, "NO BERTH FITS THAT SHIP" end
 	table.remove(list, i)
+	rec.fobBerth = nil
 	p.carried = p.carried or {}
 	p.carried[slot] = rec
 	require("src.ship").updateMass(p)

@@ -1309,22 +1309,14 @@ local function drawHusk(game, h)
 		HullShape.draw(h.hull, h.color, function(c) return dry and { c[1] * 0.7, c[2] * 0.7, c[3] * 0.7 } or c end,
 			function(c) return { min(1, c[1] * k), min(1, c[2] * k), min(1, c[3] * k) } end, outline(1), h.partsLeft)
 		HullShape.drawLights(h.hull, game.time, 1 / game.camera.zoom, h.partsLeft, nil, nil, dry and { damage = 0.85 } or nil)
-		-- a forward base's moored hulls, at its moorings (Sat.fobMoorings)
+		-- a forward base's moored hulls, each on its mooring (Sat.moorings:
+		-- the design's berths, drawn like a carrier's)
 		if r and r.kind == "fob" then
 			local st = game.universe.stations and game.universe.stations["sat:" .. r.id]
 			if st and st.hangar and #st.hangar > 0 then
-				local carried, berths = {}, {}
-				for i, rec in ipairs(st.hangar) do
-					local m = require("src.satellites").fobMoorings[i]
-					local hull = m and data.hulls[rec.hull]
-					if hull then
-						-- the hull's tail on the clamp, its nose pointing out
-						local tail = 0
-						for k = 1, #hull.shape, 2 do tail = min(tail, hull.shape[k]) end
-						carried[i], berths[i] = rec, { x = m.x, y = m.clamp - tail, heading = m.heading }
-					end
-				end
-				require("src.berths").draw({ carried = carried, hull = { berths = berths } }, outline)
+				local carried = {}
+				for _, rec in ipairs(st.hangar) do if rec.fobBerth then carried[rec.fobBerth] = rec end end
+				require("src.berths").draw({ carried = carried, hull = { berths = require("src.satellites").moorings(r) } }, outline)
 			end
 		end
 		lg.pop()

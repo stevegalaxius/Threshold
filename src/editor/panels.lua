@@ -943,7 +943,10 @@ local function designWindow(E, Editor)
 	Slab.Separator()
 	Slab.Text("Tool")
 	local tools = { { "select", "Select (V)" }, { "draw", "Polygon (P)" }, { "rect", "Primitive (B)" }, { "light", "Lights (L)" } }
-	if not E.design.kind then table.insert(tools, { "berth", "Ship berths" }) end   -- hulls: berths that carry ships (src/berths.lua)
+	-- hulls: berths that carry ships (src/berths.lua); satellites: moorings
+	-- that hold ships (a forward base, src/satellites.lua)
+	if not E.design.kind then table.insert(tools, { "berth", "Ship berths" })
+	elseif E.design.kind == "satellite" then table.insert(tools, { "berth", "Moorings" }) end
 	if E.design.kind == "station" then
 		table.insert(tools, { "berth", "Berths" })
 		table.insert(tools, { "turret", "Turrets" })
@@ -1025,13 +1028,14 @@ local function designWindow(E, Editor)
 		Slab.Text("(no drag: it faces out from the centre)", { Color = { 0.6, 0.6, 0.6 } })
 		Slab.Text("Right click a berth to remove it", { Color = { 0.6, 0.6, 0.6 } })
 		Slab.Text("size for new berths")
-		if not E.design.kind then
+		if not E.design.kind or E.design.kind == "satellite" then
 			if Slab.InputNumberDrag("yard_shipberthsize", E.shipBerthSize, 10, 300, 1, { W = 90 }) then E.shipBerthSize = Slab.GetInputNumber() end
 		elseif Slab.InputNumberDrag("yard_berthsize", E.berthSize, 20, 400, 2, { W = 90 }) then E.berthSize = Slab.GetInputNumber() end
 	end
 	-- a hull's ship berths (src/berths.lua): edited like a station's, with
-	-- the Select tool, plus the biggest ship each one carries
-	if not E.design.kind then
+	-- the Select tool, plus the biggest ship each one carries (a
+	-- satellite's moorings work the same way)
+	if not E.design.kind or E.design.kind == "satellite" then
 		Slab.Separator()
 		local B = require("src.berths")
 		local berths = E.design.berths or {}

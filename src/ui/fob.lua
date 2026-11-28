@@ -1,6 +1,6 @@
 --[[
 	The Moorings tab, docked at one of your forward bases (src/satellites.lua,
-	kind "fob"). One row per mooring (Sat.fobBerths), then one per ship on
+	kind "fob"). One row per mooring (Sat.moorings), then one per ship on
 	your own berths (src/berths.lua):
 
 	  a moored ship      Fly (the ship you're in takes the mooring), or
@@ -63,19 +63,23 @@ function View.layout(game)
 		ry = ry + ROW_H
 	end
 	local B = require("src.berths")
-	for i = 1, Sat.fobBerths do
-		local rec = list[i]
-		if rec then
+	local r = Sat.get(game.universe, st.sat)
+	for m, berth in ipairs(Sat.moorings(r)) do
+		local i
+		for k, rec in ipairs(list) do if rec.fobBerth == m then i = k end end
+		local len, wid = B.size(berth)
+		local fits = ("Mooring %d  \194\183  up to %d x %d"):format(m, len, wid)
+		if i then
 			local acts = { { { fly = i }, "Fly" } }
 			if B.count(p.hull) > 0 then acts[#acts + 1] = { { load = i }, "Take aboard" } end
-			row({ rec = rec, label = ("Mooring %d"):format(i), actions = acts })
+			row({ rec = list[i], label = fits, actions = acts })
 		else
-			row({ label = ("Mooring %d"):format(i), empty = true })
+			row({ label = fits, empty = true })
 		end
 	end
 	for slot, rec in pairs(p.carried or {}) do
 		row({ rec = rec, label = ("On your berth %d"):format(slot), carried = true,
-			actions = { { { unload = slot }, "Moor here" } }, full = #list >= Sat.fobBerths })
+			actions = { { { unload = slot }, "Moor here" } }, full = not Sat.freeMooring(r, list, rec.hull) })
 	end
 	-- the order column
 	local u = game.universe
