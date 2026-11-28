@@ -417,19 +417,29 @@ function Sat.canDeploy(game, ship, kind)
 	local Rep = require("src.reputation")
 	local f = Rep.ofArea(game.fieldId)
 	if f and Rep.standing(u, f) < Sat.deployRep then return false, "The local authorities won't allow it (need Friendly standing)" end
+	-- the first of the drop points (behind, either side, ahead) that makes
+	-- a good orbit; the reason the best one fails otherwise
+	local why
+	for _, pt in ipairs(Sat.dropPoints(ship, Sat.kinds[kind or "passive"].design)) do
+		why = Sat.badOrbit(game, pt[1], pt[2])
+		if not why then return true, nil, pt[1], pt[2] end
+	end
+	return false, why
+end
+
+-- Why a satellite can't be put up at x, y (nil when it can).
+function Sat.badOrbit(game, x, y)
 	local w = game.well
-	local x, y = Sat.dropPoint(ship, Sat.kinds[kind or "passive"].design)
 	local d = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
-	if d < (game.field.planetR or 0) * 1.25 then return false, "Too low: climb higher first" end
-	if game.arenaRadius and d > game.arenaRadius - 600 then return false, "Too far out for an orbit" end
-	if Sat.onTrack(game.field, d) then return false, "In the station orbit: move above or below it" end
+	if d < (game.field.planetR or 0) * 1.25 then return "Too low: climb higher first" end
+	if game.arenaRadius and d > game.arenaRadius - 600 then return "Too far out for an orbit" end
+	if Sat.onTrack(game.field, d) then return "In the station orbit: move above or below it" end
 	for _, e in ipairs(game.entities) do
 		if e.sat and not e.removed and e.body then
 			local ex, ey = e.body:getPosition()
-			if (ex - x) ^ 2 + (ey - y) ^ 2 < Sat.minGap ^ 2 then return false, "Too close to another satellite" end
+			if (ex - x) ^ 2 + (ey - y) ^ 2 < Sat.minGap ^ 2 then return "Too close to another satellite" end
 		end
 	end
-	return true
 end
 
 -- Put one up where the player's ship is. Returns its record.
@@ -444,6 +454,12 @@ end)
 
 -- Where a deployed satellite comes out: behind the ship, its far side
 -- clear of the hull, so it never appears on top of the ship.
+function Sat.dropPoints(ship, design)
+	local x, y = ship.body:getPosition()
+	local bx, by = Sat.dropPoint(ship, design)
+	local dx, dy = bx - x, by - y
+	return { { bx, by }, { x - dy, y + dx }, { x + dy, y - dx }, { x - dx, y - dy } }
+end
 function Sat.dropPoint(ship, design)
 	local x, y = ship.body:getPosition()
 	local def = data.wrecks[design]
@@ -459,13 +475,12 @@ end
 
 function Sat.deploy(game, ship, kind)
 	kind = kind or "passive"
-	local ok, why = Sat.canDeploy(game, ship, kind)
+	local ok, why, x, y = Sat.canDeploy(game, ship, kind)
 	if not ok then return nil, why end
 	local u, w = game.universe, game.well
 	local all = store(u)
 	u.satSeq = (u.satSeq or 0) + 1
 	local id = ("player_sat_%d"):format(u.satSeq)
-	local x, y = Sat.dropPoint(ship, Sat.kinds[kind].design)
 	local alt = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
 	local rate = game:currentSpeed(alt) / math.max(1, alt)
 	local clock = u.clock or 0
