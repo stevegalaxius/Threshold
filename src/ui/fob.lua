@@ -9,8 +9,8 @@
 	  a carried ship     Moor here, while a mooring is free
 
 	Beside them, Order a hull: what the shipyards have on their lots
-	(src/ship_delivery.lua, SD.catalogue), delivered by an NPC hauler to
-	the trade station of this base's area and taken on to a free mooring;
+	(src/ship_delivery.lua, SD.catalogue), which an NPC hauler flies out to
+	this base and puts on a free mooring;
 	and your orders to this base, with Cancel while they're still listed.
 
 	This only draws and reports clicks; src/ui/cargo.lua owns the tabs.
@@ -146,8 +146,7 @@ local function drawOrders(game, L, mx, my)
 	lg.setFont(HUD.font(12))
 	lg.setColor(HUD.DIM)
 	local Lc = require("src.locations")
-	local via = L.target and Lc.byId[L.target]
-	lg.printf(via and ("Delivered via " .. via.name) or "No trade station in this area: no deliveries", c.x, c.y, c.w, "right")
+	lg.printf(L.target and "A hauler brings it out here" or "No route out here: no deliveries", c.x, c.y, c.w, "right")
 	for _, r in ipairs(L.orders) do
 		local hull = data.hulls[r.order.hull]
 		lg.setColor(HUD.INK)
