@@ -83,6 +83,8 @@ end
 -- keeps moving. A-Life ships stay owned by this world until they fly
 -- across to its neighbour or are captured on unload.
 function Game:retainField(opts)
+	self:returnNearbyDebris()
+	self.borrowedDebris = nil
 	opts = opts or {}
 	Mining.captureResources(self)
 	self.alifeActiveArea = nil
@@ -209,6 +211,8 @@ end
 --                coming out of the driver from that planet, { x, y, angle,
 --                vx, vy }, or the field's spawn point
 function Game:loadField(id, opts)
+	self:returnNearbyDebris()
+	self.borrowedDebris = nil
 	opts = opts or {}
 	require("src.comms").reset(true)   -- conversations hold this map's ships
 	Mining.unload(self)
@@ -520,7 +524,7 @@ function Game:updateSleepers()
 	local awake = {}
 	for _, e in ipairs(self.entities) do
 		local slept = false
-		if e.kind == "asteroid" and not e.giant and not e.miningId and not e.dead and not e.removed and not e.reentry then
+		if e.kind == "asteroid" and not e.giant and not e.miningId and not (self.borrowedDebris and self.borrowedDebris[e]) and not e.dead and not e.removed and not e.reentry then
 			local b = e.body
 			local x, y = b:getPosition()
 			if (x - px) ^ 2 + (y - py) ^ 2 > far2 and not (abs(x - cx) < hw + m2 and abs(y - cy) < hh + m2) then
@@ -721,6 +725,79 @@ function Game:debrisBody(e, x, y, angle, spin)
 	e.body, e.fixture = body, fixture
 end
 
+
+local function moveLooseRock(from,to,rock,dx,dy,id)
+	local body = rock.body
+	local x,y = body:getPosition()
+	local vx,vy = body:getLinearVelocity()
+	local angle,spin = body:getAngle(),body:getAngularVelocity()
+	local drag,angularDrag = body:getLinearDamping(),body:getAngularDamping()
+	for i,e in ipairs(from.entities) do
+		if e == rock then table.remove(from.entities,i);break end
+	end
+	body:destroy()
+	rock.id,rock.previousBody = id,nil
+	to:debrisBody(rock,x+dx,y+dy,angle,spin)
+	rock.body:setLinearVelocity(vx,vy)
+	rock.body:setLinearDamping(drag)
+	rock.body:setAngularDamping(angularDrag)
+	table.insert(to.entities,rock)
+end
+
+-- Return departing rocks to their owning grid, with the motion and damage
+-- from the collision. A discarded transient grid leaves its rock here.
+function Game:returnNearbyDebris(x,y)
+	for rock,home in pairs(self.borrowedDebris or {}) do
+		local keep = not rock.removed and not rock.dead and not home.scene.released
+		if keep then
+			local rx,ry = rock.body:getPosition()
+			keep = x and (rx-x)^2+(ry-y)^2 < (self.player.halfLength+rock.radius+1500)^2
+			if not keep then moveLooseRock(self,home.scene,rock,-home.x,-home.y,home.id) end
+		end
+		if not keep then self.borrowedDebris[rock] = nil end
+	end
+end
+
+-- Box2D cannot make a contact across worlds. Give loose debris on the
+-- ship's approach one real body in the active world before stepping it.
+function Game:bringNearbyDebris(dt)
+	local p = self.player
+	if self.sideScene or not p or p.dead then return end
+	local x, y = p.body:getPosition()
+	if self.borrowedDebris then self:returnNearbyDebris(x,y) end
+	if not (self.trip or self.trail or self.laneStage) then return end
+	local vx, vy = p.body:getLinearVelocity()
+	local padding = p.halfLength + 500
+	for _, side in ipairs(self:sideScenes()) do
+		local scene = side.scene
+		local sx, sy = x - side.x, y - side.y
+		if scene.debrisObserver ~= self.world then
+			-- A freshly staged world sorted sleepers around its original spawn.
+			scene.camera.x, scene.camera.y = sx, sy
+			scene.sleepCursor = nil
+			scene:updateSleepers()
+			scene.debrisObserver = self.world
+		end
+		local nearby
+		local ex, ey = sx + vx * dt, sy + vy * dt
+		scene.world:queryBoundingBox(min(sx,ex)-padding, min(sy,ey)-padding,
+			max(sx,ex)+padding, max(sy,ey)+padding, function(fixture)
+				local rock = fixture:getUserData()
+				if rock and rock.kind == "asteroid" and not rock.dead and not rock.giant and not rock.miningId then
+					nearby = nearby or {}
+					nearby[rock] = true
+				end
+				return true
+			end)
+		if nearby then
+			self.borrowedDebris = self.borrowedDebris or {}
+			for rock in pairs(nearby) do
+				self.borrowedDebris[rock] = {scene=scene,x=side.x,y=side.y,id=rock.id}
+				moveLooseRock(scene,self,rock,side.x,side.y,self:nextId())
+			end
+		end
+	end
+end
 
 -- Is a circle at (x, y) clear of asteroids and structures (by margin)?
 function Game:isClear(x, y, margin)
@@ -2425,6 +2502,7 @@ function Game:step(dt, sample)
 	self:updateTow(dt)
 	self:updateLootHold(dt)
 	if sample then markStep(sample, "navigation_and_world") end
+	self:bringNearbyDebris(dt)
 	self.world:update(dt)
 	if sample then markStep(sample, "box2d") end
 	require("src.exhaust_damage").update(self,dt)

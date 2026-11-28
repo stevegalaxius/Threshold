@@ -23,6 +23,42 @@ return function()
  local st=g.laneStage
  local lane=st.scene
  local world=lane.world
+ -- Use the normal simulation step. Hit a rock that initially belongs to
+ -- the other world and require a real Box2D hull contact with that rock.
+ local function hitSideRock(side)
+  local body=g.player.body
+  local x,y=body:getPosition()
+  local c,s=math.cos(gate.a),math.sin(gate.a)
+  local radius=65
+  local rock=side.scene:spawnAsteroid(x-side.x-160*s,y-side.y+160*c,radius,'rock',nil,true)
+  local shipAngle=math.atan2(c,-s)
+  body:setAngle(shipAngle)
+  body:setLinearVelocity(-s*300,c*300)
+  g.player.intent.aimX,g.player.intent.aimY=x-s*1000,y+c*1000
+  local contacted=false
+  for _=1,90 do
+   g:step(1/120)
+   for _,contact in ipairs(body:getContacts()) do
+    local a,b=contact:getFixtures()
+    if contact:isTouching() and (a:getUserData()==rock or b:getUserData()==rock) then contacted=true;break end
+   end
+   if contacted then break end
+  end
+  assert(contacted,'hull passed through adjacent-grid rock')
+  assert(rock.body:getWorld()==g.world and not rock.removed,'contact lost the real rock')
+  local vx,vy=rock.body:getLinearVelocity()
+  assert(vx*vx+vy*vy>1,'contact transferred no momentum to the rock')
+  local rx,ry=rock.body:getPosition()
+  local hp=rock.hp
+  g:returnNearbyDebris(x+6000,y+6000)
+  assert(rock.body:getWorld()==side.scene.world and rock.hp==hp)
+  local hx,hy=rock.body:getPosition()
+  assert(math.abs(rx-hx-side.x)<1 and math.abs(ry-hy-side.y)<1)
+  side.scene:remove(rock)
+ end
+ g.alifeOnline={}
+ hitSideRock(g:sideScenes()[1])
+ atGate(gate,-200,0)
  local r={id='npc/crossing',ship=Ship.record(g.player),speed=400,affiliation='estates',
   route={'deimos/to_mars','mars/to_deimos','mars/trade_buoy_a'},index=2,
   fuelClock=g.universe.clock}
@@ -33,6 +69,7 @@ return function()
  A.start(r,g.universe.clock,2)
  r.arrive=g.universe.clock+1
  r.depart=r.arrive-st.trip.length/r.speed
+ lane.prewakeNext=nil
  g:stepSides(1/60)
  local approaching=assert(lane.alifeOnline[r.id],'inbound NPC missing before the line')
  assert(not g.alifeOnline[r.id])
@@ -80,6 +117,7 @@ return function()
  end
  assert(not next(rocks),'crossing removed local debris')
 
+ hitSideRock(g:sideScenes()[1])
  local rock=g:spawnAsteroid(0,0,80,'rock')
  rock.dead=true;g:reap()
  assert(rock.removed)
