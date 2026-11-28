@@ -36,7 +36,7 @@ Sat.kinds = {
 	-- owner's technicians first, then spill over to any hauler and to a
 	-- player in good standing with the owner (src/sat_jobs.lua,
 	-- src/sat_quests.lua). ("passive" is the saved kind name.)
-	passive = { design = "sat_passive", dock = "none", actions = {} },
+	passive = { design = "sat_comms", dock = "none", actions = {} },
 	-- a hub: a larger satellite with a shop, a mini station for ships
 	-- passing through (placed per planet: data/satellite_orbits.lua, hubs)
 	hub = { design = "sat_hub", dock = "anyone", actions = { "vend" },
@@ -50,7 +50,7 @@ Sat.kinds = {
 	-- (Sat.newsSlots), on the buoy's inner side (buoyOffset, toward the
 	-- planet). It broadcasts: hails passing ships with its owner's news and
 	-- price watch (src/dialogs/sat_broadcast.lua).
-	news = { design = "sat_news", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
+	news = { design = "sat_broadcast", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
 }
 -- Kinds that used to orbit on their own: their records become the slot's
 -- new kind and the old husk is taken away (Sat.populate).
@@ -268,6 +268,12 @@ function Sat.record(universe, slot, fieldId)
 		r.design = K.design
 	elseif Sat.retired[r.kind] and r.kind ~= slot.kind then
 		r.kind, r.design, r.dock, r.actions, r.vend, r.retiredHusk = slot.kind, Sat.kinds[slot.kind].design, nil, nil, nil, true
+	end
+	-- a kind whose design changed since this record was made (older saves)
+	-- gets the new one, and its old husk is taken away
+	local K = Sat.kinds[r.kind]
+	if K and r.design ~= K.design and r.owner ~= "player" then
+		r.design, r.name, r.retiredHusk = K.design, slot.name or r.name, true
 	end
 	return r
 end

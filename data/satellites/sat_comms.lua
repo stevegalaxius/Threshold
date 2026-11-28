@@ -1,9 +1,9 @@
--- News satellite (data/satellites/sat_news.lua): the broadcast satellite
--- by each trade buoy of a held system (kind "news"), half the
+-- Communications satellite (data/satellites/sat_comms.lua): the faction
+-- satellites orbiting each planet (kind "passive"), half the
 -- size of sat_fob (the forward base).
 -- Edit in the Shipyard (F2). Panel strips are sensors; the truss is drawn only.
 satellite {
-	id = "sat_news", name = "News satellite",
+	id = "sat_comms", name = "Communications satellite",
 	armor = 150, mass = 800,
 	parts = {
 		{ name = "bus", shape = { -21, -21, 21, -21, 21, 21, -21, 21 }, color = { 0.29, 0.3, 0.33 }, core = true },
