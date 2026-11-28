@@ -144,7 +144,7 @@ local function arbitrate(u,st,clock,ctx,s)
  while open<T.questSlots do
   local kinds={}
   for _,kind in ipairs(Q.order) do
-   if (count[kind] or 0)<T.questKindMax and clock>=(cool[kind] or 0) then kinds[#kinds+1]=kind end
+   if (count[kind] or 0)<((T.questKindMaxBy or {})[kind] or T.questKindMax) and clock>=(cool[kind] or 0) then kinds[#kinds+1]=kind end
   end
   table.sort(kinds,function(a,b)
    local la,lb=a==s.lastKind[st],b==s.lastKind[st]

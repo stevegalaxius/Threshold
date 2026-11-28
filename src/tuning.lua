@@ -601,6 +601,9 @@ T.questDeadline=3600     -- time to finish once accepted
 T.questMaxVolume=60      -- m3 asked for in one ore contract
 T.questTick=60
 T.questKindMax=2         -- open offers of one kind per station
+-- (satellite jobs: one each per station, so a system full of relays and
+-- hubs can't fill a station's board with refuels: src/sat_quests.lua)
+T.questKindMaxBy={sat_refuel=1,sat_launch=1}
 T.questCooldown={rescue=120,ore_delivery=300} -- per station, after posting that kind
 T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1} -- default order when the arbiter can choose; a location's questWeights overrides
 T.questStanding=2        -- giver faction standing for a finished job
