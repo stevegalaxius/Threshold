@@ -11,10 +11,30 @@ local function Sat() return require('src.satellites') end
 local function record(u,q) return u.satellites and u.satellites[q.subject] end
 local function planet(area) local F=require('src.fields')[area];return F and F.name or area end
 
-local function candidates(u,want)
+-- A faction's satellite job reaches the player once its technicians have
+-- had it for T.satTechWindow (r.spillAt, set when src/sat_jobs.lua posts
+-- the board job); your own satellites' are yours at once.
+local function spilled(u,r,kind)
+ if r.owner=='player' or not Sat().faction(r) then return true end
+ local at=r.spillAt and r.spillAt[kind]
+ return at~=nil and (u.clock or 0)>=at
+end
+-- Why the player can't take a faction satellite's job: standing below
+-- T.satJobRep with its owner (nil when they can).
+local function refuse(u,q)
+ local r=record(u,q)
+ local f=r and r.owner~='player' and Sat().faction(r)
+ if not f then return end
+ local Rep=require('src.reputation')
+ if Rep.standing(u,f)<T.satJobRep then
+  local d=Rep.FACTIONS[f]
+  return 'Needs Friendly standing with '..(d and d.name or f)
+ end
+end
+local function candidates(u,want,kind)
  local out={}
  for id,r in pairs(u.satellites or {}) do
-  if want(r) then
+  if want(r) and spilled(u,r,kind) then
    local giver=J.places(r.field)
    if giver then out[#out+1]={giver=giver,area=r.field,subject=id,reward=r.owner=='player' and 0 or J.pay,name=r.name or id} end
   end
@@ -45,8 +65,9 @@ end
 Q.site('sat_launch',{
  label='Satellite launch',item='satellite_package',give=true,
  busy=function(u,q) return J.npcHolds(u,'satlaunch',q.subject) end,
+ refuse=refuse,
  candidates=function(u)
-  local list=candidates(u,function(r) return r.lost end)
+  local list=candidates(u,function(r) return r.lost end,'satlaunch')
   for _,c in ipairs(list) do
    c.title='Launch a replacement for '..c.name
    c.detail='package provided · launch it at the old spot in '..planet(c.area)..' orbit'
@@ -66,8 +87,9 @@ Q.site('sat_launch',{
 Q.site('sat_refuel',{
  label='Satellite refuel',item='deuterium_canister',
  busy=function(u,q) return J.npcHolds(u,'satrefuel',q.subject) end,
+ refuse=refuse,
  candidates=function(u)
-  local list=candidates(u,function(r) return not r.lost and r.fuel and r.fuel<Sat().refuelAt end)
+  local list=candidates(u,function(r) return not r.lost and r.fuel and r.fuel<Sat().refuelAt end,'satrefuel')
   for _,c in ipairs(list) do
    c.title='Refuel '..c.name
    c.detail='bring a deuterium canister · use it beside the satellite in '..planet(c.area)..' orbit'

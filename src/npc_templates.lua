@@ -35,6 +35,11 @@ local Templates={
 -- haul and the faction still moves its own goods.
 Templates.courier={job='hauler',network='white',purchase={role='hauler',budget=300000,minCargo=4,requires={cargo=true},faction='$owner',
  fleets=Templates.patrol.purchase.fleets},label='Faction Courier',profile='freight_regular',homePurpose='trade',mobile=true,affiliation='$owner'}
+-- Faction technicians: the faction's satellite crews. Its service hulls,
+-- and its satellites' refuel and replacement jobs to themselves for a
+-- while (src/sat_jobs.lua, T.satTechWindow) before anyone else may take them.
+Templates.technician={job='hauler',network='white',purchase={role='hauler',budget=200000,minCargo=2,requires={cargo=true},faction='$owner',
+ fleets=Templates.patrol.purchase.fleets},label='Faction Technician',profile='sat_tender',homePurpose='trade',affiliation='$owner'}
 -- A hauler bought for ship delivery: any hull with berths (src/berths.lua),
 -- and a temperament for moving ships. Same population, same label.
 Templates.berthPurchase={role='hauler',budget=400000,requires={berths=true}}

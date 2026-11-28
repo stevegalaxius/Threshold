@@ -260,6 +260,8 @@ function Q.accept(u,id,clock,game)
  if not Q.willOffer(u,q.giver) then return nil,'This station will not work with you' end
  local site=Q.sites and Q.sites[q.kind]
  if site and site.busy and site.busy(u,q) then s.offers[id]=nil;return nil,'A hauler has already taken this job' end
+ local why=site and site.refuse and site.refuse(u,q)
+ if why then return nil,why end
  if q.give then
   local p=game and game.player
   if not p or require('src.ship').canFit(p,q.item,1)<1 then return nil,'No room in the hold for the '..(data.items[q.item].name or q.item) end

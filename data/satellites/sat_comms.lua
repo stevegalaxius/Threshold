@@ -1,9 +1,9 @@
--- Relay satellite (data/satellites/sat_relay.lua): the broadcast relay by a
--- trade buoy (kind "broadcast"), half the size of sat_fob (the forward
--- base).
+-- Communications satellite (data/satellites/sat_comms.lua): the faction
+-- comms satellite by a held system's trade buoy (kind "comms"), half the
+-- size of sat_fob (the forward base).
 -- Edit in the Shipyard (F2). Panel strips are sensors; the truss is drawn only.
 satellite {
-	id = "sat_relay", name = "Relay satellite",
+	id = "sat_comms", name = "Communications satellite",
 	armor = 150, mass = 800,
 	parts = {
 		{ name = "bus", shape = { -21, -21, 21, -21, 21, 21, -21, 21 }, color = { 0.29, 0.3, 0.33 }, core = true },

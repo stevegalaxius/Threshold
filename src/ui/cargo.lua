@@ -1728,7 +1728,7 @@ end
 
 -- A satellite under the cursor: its name, kind, owner and whether it's
 -- working, so you can tell one from another without docking.
-local SAT_KIND = { passive = "Relay satellite", hub = "Hub satellite: fuel and supplies" }
+local SAT_KIND = { passive = "Satellite", hub = "Hub satellite: fuel and supplies", comms = "Communications satellite", fob = "Forward base" }
 function Cargo.drawSatTooltip(game)
 	local Sat = require("src.satellites")
 	local hit = hoveredInRange(game, function(e) return e.sat end)

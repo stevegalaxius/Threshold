@@ -56,8 +56,17 @@ function J.post(u,r,kind)
  -- listed to the player first (src/sat_quests.lua): haulers may only take
  -- it once it has gone T.satJobPlayerFirst unclaimed
  local clock=u.clock or 0
+ local T=require('src.tuning')
+ -- a faction's own satellite: its technicians first, for T.satTechWindow,
+ -- then anyone (J.techOnly; the player's version, src/sat_quests.lua)
+ local owner=r.owner~='player' and require('src.satellites').faction(r) or nil
+ if owner then
+  r.spillAt=r.spillAt or {};r.spillAt[kind]=clock+T.satTechWindow
+  return Tasks.post(u,{kind=kind,source=source,target=target,sat=r.id,order=true,cooldown=60,placed=clock,npcClaimAt=clock,
+   techOwner=owner,techUntil=clock+T.satTechWindow,cargo={item=J.cargo[kind],amount=1}})
+ end
  -- (one the owner ordered goes straight to the haulers)
- return Tasks.post(u,{kind=kind,source=source,target=target,sat=r.id,order=true,cooldown=60,placed=clock,npcClaimAt=clock+(r.refuelOrdered and 0 or require('src.tuning').satJobPlayerFirst),
+ return Tasks.post(u,{kind=kind,source=source,target=target,sat=r.id,order=true,cooldown=60,placed=clock,npcClaimAt=clock+(r.refuelOrdered and 0 or T.satJobPlayerFirst),
   cargo={item=J.cargo[kind],amount=1}})
 end
 
@@ -83,6 +92,8 @@ Tasks.register(kind,{
  eligible=function(u,r,o,node)
   local s=u.satellites and u.satellites[o.sat]
   if J.playerHolds(u,kind,o.sat) then return false end
+  -- the owner's technicians (and its couriers) only, until it spills over
+  if o.techOwner and (u.clock or 0)<(o.techUntil or 0) and r.affiliation~=o.techOwner then return false end
   return s and wanted(kind,s) and L.canonical(node)==L.canonical(o.source) or false
  end,
  feasible=function(u,r,o,node,clock)

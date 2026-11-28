@@ -1486,6 +1486,26 @@ Population.register('courier',{
   return r
  end,
 })
+-- Faction technicians: a small crew per held system that has a comms
+-- satellite, keeping the faction's satellites running (src/sat_jobs.lua).
+Population.register('technician',{
+ target=function(f,area)
+  local owner=require('src.npc_access').owner(area)
+  local fleets=require('src.npc_templates').technician.purchase.fleets
+  if not (owner and fleets[owner] and L.station(area,'trade')) then return 0 end
+  return #require('src.satellites').commsSlots(area,f)>0 and T.techniciansPerSystem or 0
+ end,
+ nodes=function(game,area)
+  local f=Fields[area]
+  return #f.buoyIds>0 and f.buoyIds or f.stationIds
+ end,
+ create=function(game,area,node,clock)
+  local r=A.createTrader(game,area,game.universe.nextNpcId+1,'technician')
+  local owner=r.affiliation
+  if owner then r.label=owner:sub(1,1):upper()..owner:sub(2)..' Technician' end
+  return r
+ end,
+})
 local function berths(area) return require('src.ship_delivery').berthsWanted(area) end
 Population.register('hauler',{
  -- the area's base, plus whatever the arbiter says its open hauls need,

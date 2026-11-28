@@ -401,17 +401,34 @@ return function(game)
  -- left dry, its orbit decays and it comes down: lost, with a launch job
  rec.fuelAt=u.clock-Sat.fuelLife-Sat.deorbit;rec.seenAt=nil;u.satCheckAt=nil;Sat.tick(u)
  assert(rec.lost,'neglected satellite never came down')
- -- the same job on the player's station board
- local Q=require('src.quests');Q.state(u).next=0;Q.state(u).offers={};Q.state(u).cooldown={};Q.update(u,u.clock,game)
- local posted
- for _,q in pairs(Q.state(u).offers) do if q.kind=='sat_launch' and q.subject==sid then posted=q end end
- assert(posted,'no launch job on the station board')
+ local Q=require('src.quests')
+ local function board() Q.state(u).next=0;Q.state(u).offers={};Q.state(u).cooldown={};Q.update(u,u.clock,game)
+  for _,q in pairs(Q.state(u).offers) do if q.kind=='sat_launch' and q.subject==sid then return q end end end
  local launch
  for _,o in pairs(require('src.tasks').state(u).offers) do if o.kind=='satlaunch' and o.sat==sid then launch=o end end
  assert(launch,'no launch job posted')
- assert(not require('src.tasks').npcMayClaim(u,launch,u.clock),'haulers can take a new launch job before the player sees it')
- -- once the player holds the launch, haulers leave its board job alone
  local def=require('src.tasks').definitions.satlaunch
+ local owner=Sat.faction(rec)
+ if owner then
+  -- a faction's satellite: its technicians have the job to themselves a while
+  assert(launch.techOwner==owner,'faction satellite job not held for its technicians')
+  assert(not board(),'launch job on the player\'s board before it spilled over')
+  assert(not def.eligible(u,{},launch,launch.source),'a hauler took a faction launch before it spilled over')
+  assert(def.eligible(u,{affiliation=owner},launch,launch.source),'the faction\'s technician cannot take its launch job')
+  -- then it spills over: to any hauler, and to the player in good standing
+  launch.techUntil=u.clock;rec.spillAt.satlaunch=u.clock
+  local Rep=require('src.reputation');Rep.addStanding(u,owner,-200)
+  local q=board();assert(q,'no launch job on the station board after it spilled over')
+  local ok,why=Q.accept(u,q.id,u.clock,game)
+  assert(not ok and why:match('standing'),'took a faction launch without standing: '..tostring(why))
+  Rep.addStanding(u,owner,300)
+ else
+  assert(not require('src.tasks').npcMayClaim(u,launch,u.clock),'haulers can take a new launch job before the player sees it')
+ end
+ -- the same job on the player's station board
+ local posted=board()
+ assert(posted,'no launch job on the station board')
+ -- once the player holds the launch, haulers leave its board job alone
  assert(def.eligible(u,{},launch,launch.source),'hauler cannot take an open launch job')
  assert(Q.accept(u,posted.id,u.clock,game),'could not accept the launch job')
  assert(not def.eligible(u,{},launch,launch.source),'hauler took a launch the player holds')

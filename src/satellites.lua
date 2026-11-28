@@ -36,16 +36,19 @@ Sat.kinds = {
 	-- passing through (placed per planet: data/satellite_orbits.lua, hubs)
 	hub = { design = "sat_hub", dock = "anyone", actions = { "vend" },
 		vend = { "deuterium_canister", "rounds_s", "rounds_m", "shell_s", "patch_kit" } },
-	-- a broadcast satellite: hails passing ships with propaganda, market
-	-- alerts, or crisis warnings (src/dialogs/sat_broadcast.lua).
-	-- placed by every trade buoy in held systems (Sat.relaySlots), on the
-	-- buoy's inner side (buoyOffset, toward the planet)
 	-- a forward base: one the player puts up with a Forward base kit
 	-- (Sat.deploy). Only its owner docks; it keeps a storage locker (the
 	-- station storage at key "sat:<id>") and moors spare hulls on the
 	-- moorings its design has (Sat.moorings: edited in the Shipyard).
 	fob = { design = "sat_fob", dock = "self", actions = { "storage", "moorings" } },
-	broadcast = { design = "sat_relay", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
+	-- a communications satellite: faction infrastructure, one per held
+	-- system by its first trade buoy (Sat.commsSlots), on the buoy's inner
+	-- side (buoyOffset, toward the planet). It broadcasts: hails passing
+	-- ships with its owner's news and price watch (src/dialogs/
+	-- sat_broadcast.lua). Its refuel and replacement jobs go to the owner's
+	-- technicians and couriers, and to a player in good standing with the
+	-- owner (src/sat_jobs.lua, src/sat_quests.lua).
+	comms = { design = "sat_comms", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
 }
 -- Kinds that used to orbit on their own: their records become the slot's
 -- new kind and the old husk is taken away (Sat.populate).
@@ -60,7 +63,7 @@ end
 
 -- Broadcasts ---------------------------------------------------------------
 --
--- A broadcast satellite hails the player when they pass within
+-- A comms satellite (kind "comms") hails the player when they pass within
 -- Sat.broadcastRange (src/dialogs/sat_broadcast.lua). What it plays is its
 -- owner's paper (src/news.lua): the outlet's latest headlines and its
 -- ticker lines for the area, spin and all, between station idents. In
@@ -119,7 +122,7 @@ end
 
 -- Whether a satellite would hail now.
 function Sat.mayHail(universe, r)
-	if r.kind ~= "broadcast" or r.lost or Sat.dry(r) then return false end
+	if r.kind ~= "comms" or r.lost or Sat.dry(r) then return false end
 	local clock = universe.clock or 0
 	if r.jammedAt and clock - r.jammedAt < Sat.jamQuiet then return false end
 	return not r.hailedAt or clock - r.hailedAt >= Sat.broadcastCooldown
@@ -189,17 +192,17 @@ local function bandAlt(field, lo, hi, u)
 	return segs[#segs][2]
 end
 
--- Relay slots for a field: one broadcast satellite by each trade buoy, in
+-- Comms satellite slots for a field: one, by its first trade buoy, in
 -- civilized space only (a system some faction holds, Sat.faction). Not
 -- rolled, so they never move the field's other satellites.
-function Sat.relaySlots(fieldId, field)
+function Sat.commsSlots(fieldId, field)
 	local out = {}
 	local F = require("src.fields")[fieldId]
 	if not F or not F.planetR or not require("src.npc_access").owner(fieldId) then return out end
-	for n, buoy in ipairs(F.buoyIds or {}) do
-		local place = require("src.locations").byId[buoy]
-		out[#out + 1] = { id = ("%s_relay_%d"):format(fieldId, n), n = n, kind = "broadcast", buoy = buoy,
-			name = ("%s relay"):format(place and place.name or ((field and field.name or fieldId) .. " " .. n)) }
+	local buoy = (F.buoyIds or {})[1]
+	if buoy then
+		out[1] = { id = ("%s_comms_1"):format(fieldId), n = 1, kind = "comms", buoy = buoy,
+			name = ("%s comms satellite"):format(field and field.name or F.name or fieldId) }
 	end
 	return out
 end
@@ -209,7 +212,7 @@ end
 function Sat.layout(fieldId, field)
 	local def = data.satellites[fieldId]
 	if not field then return {} end
-	if not def or not field.planetR then return Sat.relaySlots(fieldId, field) end
+	if not def or not field.planetR then return Sat.commsSlots(fieldId, field) end
 	local seed = 0
 	for i = 1, #fieldId do seed = seed * 31 + fieldId:byte(i) end
 	local rng = love.math.newRandomGenerator(seed % 2147483647 + 1)
@@ -245,10 +248,9 @@ function Sat.layout(fieldId, field)
 			alt = hubAlt, angle = rng:random() * math.pi * 2,
 			name = ("%s trade hub%s"):format(def.names or field.name or fieldId, (def.hubs or 0) > 1 and (" " .. n) or "") }
 	end
-	-- relays (kind "broadcast"): one by every trade buoy in a held system
-	-- (Sat.relaySlots), on the buoy's inner side so a hub on the same buoy
-	-- keeps the outer
-	for _, slot in ipairs(Sat.relaySlots(fieldId, field)) do out[#out + 1] = slot end
+	-- the comms satellite (kind "comms") of a held system (Sat.commsSlots),
+	-- on its buoy's inner side so a hub on the same buoy keeps the outer
+	for _, slot in ipairs(Sat.commsSlots(fieldId, field)) do out[#out + 1] = slot end
 	return out
 end
 
@@ -814,7 +816,7 @@ function Sat.keep(game, dt)
 			if not e.removed then b:setLinearVelocity(vx + (wx - vx) * k, vy + (wy - vy) * k) end
 		end
 	end
-	-- Broadcast satellites hail the player as they pass (in flight only).
+	-- Comms satellites hail the player as they pass (in flight only).
 	local p = game.player
 	local pb = p and not p.dead and not p.removed and not p.comms and not p.dockState and game.state ~= "docked" and p.body
 	if pb and not pb:isDestroyed() then
@@ -822,7 +824,7 @@ function Sat.keep(game, dt)
 		local R2 = Sat.broadcastRange * Sat.broadcastRange
 		for _, e in ipairs(game.entities) do
 			local r = e.sat and not e.removed and not e.dead and e.body and Sat.get(u, e.sat)
-			if r and r.kind == "broadcast" and not e.body:isDestroyed() then
+			if r and r.kind == "comms" and not e.body:isDestroyed() then
 				local sx, sy = e.body:getPosition()
 				if (sx - px) ^ 2 + (sy - py) ^ 2 < R2 and Sat.mayHail(u, r) then
 					if Sat.broadcast(game, e, p) then break end

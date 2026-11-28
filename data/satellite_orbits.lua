@@ -20,10 +20,10 @@
 	  passive  closed: dock = "none", no actions. Quests open them.
 	  hub      a mini station: dock = "anyone", fuel and supplies shelf.
 	           Placed with hubs = n, not through the mix.
-	  broadcast  a relay: hails the passing player with its owner's news
+	  comms    a communications satellite: hails the passing player with its owner's news
 	           and price watch (src/dialogs/sat_broadcast.lua). Not placed
 	           here: one sits by every trade buoy in a held system
-	           (Sat.relaySlots).
+	           (Sat.commsSlots).
 
 	Every satellite gets a stable id (<field>_sat_<n>) so quests can name it.
 	Who they belong to isn't set here: they answer to whoever holds the
