@@ -381,19 +381,14 @@ end
 -- base's berth (src/sat_jobs.lua's satellite target) and hold there.
 local function fobLeg(ctx)
  local r,t=ctx.r,ctx.r.task
- if not t.fob or t.phase~='delivery' or t.fobMoored or r.state~='idle' then return end
- if L.canonical(r.node or '')~=L.canonical(t.target) then return end
- if r.action and r.action.kind=='work' then return r.action end
+ if not t.fob or t.phase~='delivery' or t.fobMoored then return end
  local s=require('src.satellites').get(ctx.u,t.fob)
- if not s or s.lost then Tasks.release(ctx.u,r,'forward base lost',ctx.clock);return end
- local J=require('src.sat_jobs')
- local spec=J.freeBerth(ctx,s,'fobdeliver')
- if not spec then
-  t.waitUntil=ctx.clock+J.stay
-  return {kind='hold',key='fobwait/'..t.fob..'/'..t.waitUntil,target={provider='location',id=t.target},untilTime=t.waitUntil}
+ if not s or s.lost then
+  if r.state=='idle' and L.canonical(r.node or '')==L.canonical(t.target) then Tasks.release(ctx.u,r,'forward base lost',ctx.clock) end
+  return
  end
- if t.waitUntil and ctx.clock<t.waitUntil then return end
- r.taskStatus='delivering a ship'
+ local spec=require('src.sat_stop').next(ctx,s,'fobdeliver',t,t.target)
+ if spec and spec.kind=='work' then r.taskStatus='delivering a ship' end
  return spec
 end
 
@@ -525,12 +520,8 @@ Tasks.register("ship_delivery", {
 
 -- On a forward base's berth: hold there a moment, then the ship on the
 -- hauler's berth goes onto a free mooring of the base.
-local Actions=require('src.npc_actions')
-local function handover(ctx,target,dt,a)
+local function handover(ctx,target)
  local Sat=require('src.satellites')
- if Sat.playerOn(target.entity,target.berth) then return 'running' end
- a.held=(a.held or 0)+dt
- if a.held<require('src.sat_jobs').stay then return 'running' end
  local u,r,t=ctx.u,ctx.r,ctx.r.task
  local carried=r.ship.carried or {}
  local rec=t and t.berth and carried[t.berth]
@@ -549,24 +540,7 @@ local function handover(ctx,target,dt,a)
  end
  return 'done'
 end
-Actions.registerOperation('fobdeliver',{
- distance=function() return 0 end,
- inRange=function(ctx,target)
-  local x,y=ctx.e.body:getPosition()
-  return (x-target.x)^2+(y-target.y)^2<(target.entity and 120 or 400)^2
- end,
- offline=handover,
- online=function(ctx,target,dt,a)
-  local e=ctx.e;local vx,vy=e.body:getLinearVelocity()
-  ctx.AI.driveVelocity(e,target.vx or 0,target.vy or 0,(target.vx or 0)-vx,(target.vy or 0)-vy,e.def.ai.throttle)
-  if target.entity then
-   local ex,ey=target.entity.body:getPosition()
-   e.intent.aimX,e.intent.aimY=ex,ey
-  end
-  return handover(ctx,target,dt,a)
- end,
- missing=function() return 'failed','forward base gone' end,
-})
+require('src.sat_stop').register('fobdeliver',{stay=function() return require('src.sat_jobs').stay end,effect=handover,missing='forward base gone'})
 
 -- Ship-delivery berths an area wants among its haulers: one where a
 -- shipyard builds ships for sale, while any shop sells what they build.

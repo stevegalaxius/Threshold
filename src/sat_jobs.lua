@@ -132,14 +132,8 @@ Tasks.register(kind,{
   if r.action and r.action.kind=='work' then return r.action end
   local s=ctx.u.satellites and ctx.u.satellites[t.sat]
   if not s or not wanted(kind,s) then t.serviced=true;return end
-  local spec=J.freeBerth(ctx,s,'satservice')
-  if not spec then
-   -- someone else is on the berth: wait off the station a while
-   t.waitUntil=ctx.clock+J.stay
-   return {kind='hold',key='satwait/'..t.sat..'/'..t.waitUntil,target={provider='location',id=t.target},untilTime=t.waitUntil}
-  end
-  if t.waitUntil and ctx.clock<t.waitUntil then return end
-  r.taskStatus=kind=='satlaunch' and 'launching satellite' or 'refuelling satellite'
+  local spec=require('src.sat_stop').next(ctx,s,'satservice',t,t.target)
+  if spec and spec.kind=='work' then r.taskStatus=kind=='satlaunch' and 'launching satellite' or 'refuelling satellite' end
   return spec
  end,
  actionEnded=function(ctx,a,status)
@@ -187,23 +181,8 @@ Actions.registerTarget('satellite',{resolve=function(ctx,t)
  local x,y=Sat.home(ctx.u,s,game);if not x then return end
  return {x=x,y=y,vx=0,vy=0,record=berth,sat=s,berth=i}
 end})
--- A free berth of satellite s for this ship's work, or nil.
-function J.freeBerth(ctx,s,operation)
- local Sat=require('src.satellites')
- local e=ctx.game and ctx.game.fieldId==s.field and Sat.entity(ctx.game,s.id)
- -- (a satellite with no docking module still has one spot to work from)
- for i=1,math.max(1,Sat.berthCount(s)) do
-  local spec={kind='work',operation=operation,target={provider='satellite',id=s.id,berth=i}}
-  local target=Actions.targets.satellite.resolve(ctx,spec.target)
-  if target and Actions.available(ctx,target) and not Sat.playerOn(e,i) then return spec end
- end
-end
--- On the berth: wait while the player holds it, else mark it this ship's.
-local function onBerth(ctx,target)
- local Sat=require('src.satellites')
- if Sat.playerOn(target.entity,target.berth) then return false end
- return true
-end
+-- A free berth of satellite s for this ship's work (src/sat_stop.lua).
+function J.freeBerth(ctx,s,operation) return require('src.sat_stop').freeBerth(ctx,s,operation) end
 -- Take up to n of item the job loaded back out of the hauler (online, off
 -- the live ship). Returns how many.
 function J.unload(ctx,t,item,n)
@@ -215,11 +194,8 @@ function J.unload(ctx,t,item,n)
  else require('src.transport').carry(ctx.r,item,-n) end
  return n
 end
--- Sit on the berth for J.stay seconds, then the job's effect.
-local function service(ctx,target,dt,a)
- if not onBerth(ctx,target) then return 'running' end -- the player is on the berth
- a.held=(a.held or 0)+dt
- if a.held<J.stay then return 'running' end
+-- After J.stay seconds on the berth (src/sat_stop.lua): the job's effect.
+local function service(ctx,target)
  local Sat,t=require('src.satellites'),ctx.r.task
  local kind=t and t.kind
  if kind=='satlaunch' then
@@ -240,25 +216,7 @@ local function service(ctx,target,dt,a)
  end
  return 'done'
 end
-Actions.registerOperation('satservice',{
- distance=function() return 0 end,
- inRange=function(ctx,target)
-  local x,y=ctx.e.body:getPosition()
-  return (x-target.x)^2+(y-target.y)^2<(target.entity and 120 or 400)^2
- end,
- offline=service,
- online=function(ctx,target,dt,a)
-  -- hold station on the berth, matching the satellite's drift
-  local e=ctx.e;local vx,vy=e.body:getLinearVelocity()
-  ctx.AI.driveVelocity(e,target.vx or 0,target.vy or 0,(target.vx or 0)-vx,(target.vy or 0)-vy,e.def.ai.throttle)
-  if target.entity then
-   local ex,ey=target.entity.body:getPosition()
-   e.intent.aimX,e.intent.aimY=ex,ey
-  end
-  return service(ctx,target,dt,a)
- end,
- missing=function() return 'failed','satellite gone' end,
-})
+require('src.sat_stop').register('satservice',{stay=function() return J.stay end,effect=service})
 
 -- Hub visits: an NPC short of fuel or supplies, deciding what to do next
 -- at a route node, with a working hub nearer than any station that could
@@ -326,31 +284,11 @@ local function shop(ctx,target)
  if n>0 then Sat.hubServed(ctx.u,target.sat) end
  return n
 end
-local function hubHold(ctx,target,dt,a)
- if not onBerth(ctx,target) then return 'running' end
- a.held=(a.held or 0)+dt
- if a.held<J.hubStay then return 'running' end
+local function hubHold(ctx,target)
  if ctx.e then Actions.recordOperation(ctx,function() shop(ctx,target);return 'done' end) else shop(ctx,target) end
  return 'done'
 end
-Actions.registerOperation('hubservice',{
- distance=function() return 0 end,
- inRange=function(ctx,target)
-  local x,y=ctx.e.body:getPosition()
-  return (x-target.x)^2+(y-target.y)^2<(target.entity and 120 or 400)^2
- end,
- offline=hubHold,
- online=function(ctx,target,dt,a)
-  local e=ctx.e;local vx,vy=e.body:getLinearVelocity()
-  ctx.AI.driveVelocity(e,target.vx or 0,target.vy or 0,(target.vx or 0)-vx,(target.vy or 0)-vy,e.def.ai.throttle)
-  if target.entity then
-   local ex,ey=target.entity.body:getPosition()
-   e.intent.aimX,e.intent.aimY=ex,ey
-  end
-  return hubHold(ctx,target,dt,a)
- end,
- missing=function() return 'failed','hub gone' end,
-})
+require('src.sat_stop').register('hubservice',{stay=function() return J.hubStay end,effect=hubHold,missing='hub gone'})
 
 -- The job is done (by anyone): drop the NPC orders for it nobody has taken.
 -- The player's station job for the same satellite (src/sat_quests.lua):
