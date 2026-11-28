@@ -133,6 +133,39 @@ local function playerOrders(u)
  return orders
 end
 
+-- Forward bases (src/satellites.lua, kind "fob"). A ship ordered to one
+-- is delivered like any other, to the trade station of the base's area
+-- (SD.fobTarget), then flown out to the base's moorings by the station's
+-- crew: no hauler routes to a satellite.
+local function active(order)
+ return order.status=='listed' or order.status=='in transit'
+end
+
+function SD.fobTarget(u,fobId)
+ local r=require('src.satellites').get(u,fobId)
+ local place=r and not r.lost and L.station(r.field,'trade')
+ return place and place.id or nil
+end
+-- Whether base fobId has a mooring free for one more ship, counting the
+-- deliveries already ordered to it (but not `except`, the order asking).
+function SD.fobRoom(u,fobId,except)
+ local Sat=require('src.satellites')
+ local r=Sat.get(u,fobId)
+ if not r or r.lost then return false end
+ local rec=u.stations and u.stations['sat:'..fobId]
+ local n=rec and rec.hangar and #rec.hangar or 0
+ for id,order in pairs(playerOrders(u)) do
+  if order.fob==fobId and id~=except and active(order) then n=n+1 end
+ end
+ return n<Sat.fobBerths
+end
+function SD.fobOrders(u,fobId)
+ local list={}
+ for _,order in pairs(playerOrders(u)) do if order.fob==fobId then list[#list+1]=order end end
+ table.sort(list,function(a,b) return tonumber(a.id:match('%d+$'))>tonumber(b.id:match('%d+$')) end)
+ return list
+end
+
 function SD.playerOrders(u,target)
  local list={}
  for _,order in pairs(playerOrders(u)) do
@@ -144,13 +177,19 @@ function SD.playerOrders(u,target)
  return list
 end
 
-local function active(order)
- return order.status=='listed' or order.status=='in transit'
-end
 
 -- The board holds the parking claim, so cancellation and settlement cannot
 -- leave a second saved reservation behind.
 local function destinationParking(u,offer)
+ -- for a forward base: the hauler hands over at the area's trade station,
+ -- and the ship goes on to the base's moorings (SD.fobRoom)
+ if offer.fob then
+  local r=require('src.satellites').get(u,offer.fob)
+  if r and not r.lost then return SD.fobRoom(u,offer.fob,offer.id) and {fob=offer.fob} or nil end
+  -- the base is gone: the ship stays at the trade station instead
+  offer.fob=nil
+  local order=playerOrders(u)[offer.id];if order then order.fob=nil end
+ end
  local Parking=require('src.dealer_parking')
  if not offer.playerDelivery and not offer.parking then
   local stock,def=Dealers().state(u,offer.target)
@@ -268,15 +307,16 @@ function SD.orderPlayer(u,quote)
  if u.credits<price+fee then return nil,'Not enough credits' end
  offer.requires={capabilities={'berths'}}
  offer.playerDelivery=true
+ offer.fob=quote.fob
  offer.parking=destinationParking(u,offer)
- if not offer.parking then return nil,'No suitable parking at this station' end
+ if not offer.parking then return nil,quote.fob and 'Both moorings are taken or promised' or 'No suitable parking at this station' end
  offer.order=true
  local carrier=deliveryCarrier(u,offer)
  if not carrier then return nil,'No compatible NPC carrier is currently available for this pickup' end
  local posted=Tasks.post(u,offer)
  u.credits=u.credits-price-fee
  lot.playerDelivery=posted.id
- orders[posted.id]={id=posted.id,hull=lot.hull,source=offer.source,target=target,lot=lot.id,price=price,fee=fee,
+ orders[posted.id]={id=posted.id,hull=lot.hull,source=offer.source,target=target,fob=quote.fob,lot=lot.id,price=price,fee=fee,
   status='listed',pickupBy=u.clock+PICKUP_WINDOW,carrier=carrier}
  return orders[posted.id]
 end
@@ -416,7 +456,7 @@ Tasks.register("ship_delivery", {
    order.waitingParking=nil
    rec.delivery,rec.lot=nil,nil
    rec.bay,rec.mooring=parking.bay,parking.mooring
-   local record=require('src.stockpile').record(u,station)
+   local record=require('src.stockpile').record(u,parking.fob and 'sat:'..parking.fob or station)
    record.hangar=record.hangar or {}
    record.hangar[#record.hangar+1]=rec
    carried[t.berth]=nil

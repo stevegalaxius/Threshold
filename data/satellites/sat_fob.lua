@@ -13,6 +13,11 @@ satellite {
 		-- docking arm and berth pad, below the bus (the owner's berth)
 		{ name = "docking arm", shape = { -14, 42, 14, 42, 14, 150, -14, 150 }, color = { 0.42, 0.45, 0.5 } },
 		{ name = "berth pad", dock = true, shape = { -60, 150, 60, 150, 60, 186, -60, 186 }, color = { 0.5, 0.52, 0.56 }, lights = { { kind = "nav", color = { 0.3, 1, 0.4 }, x = -60, y = 186 }, { kind = "nav", color = { 0.3, 1, 0.4 }, x = 60, y = 186 } } },
+		-- mooring clamps for the two spare hulls (Sat.fobMoorings)
+		{ name = "mooring arm", shape = { -236, 135, -224, 135, -224, 230, -236, 230 }, color = { 0.42, 0.45, 0.5 }, layer = "detail", collide = false },
+		{ name = "mooring clamp", shape = { -262, 222, -198, 222, -198, 236, -262, 236 }, color = { 0.5, 0.52, 0.56 }, layer = "detail", collide = false, lights = { { kind = "nav", color = { 1, 0.7, 0.2 }, x = -230, y = 236 } } },
+		{ name = "mooring arm", shape = { 224, 135, 236, 135, 236, 230, 224, 230 }, color = { 0.42, 0.45, 0.5 }, layer = "detail", collide = false },
+		{ name = "mooring clamp", shape = { 198, 222, 262, 222, 262, 236, 198, 236 }, color = { 0.5, 0.52, 0.56 }, layer = "detail", collide = false, lights = { { kind = "nav", color = { 1, 0.7, 0.2 }, x = 230, y = 236 } } },
 		-- large dish antenna (the defining feature)
 		{ name = "dish mast", shape = { -1.5, -108, 1.5, -108, 1.5, -54, -1.5, -54 }, color = { 0.67, 0.69, 0.74 }, layer = "detail", collide = false },
 		{ name = "dish", shape = { -42, -132, 42, -132, 30, -114, -30, -114 }, color = { 0.8, 0.82, 0.85 }, layer = "detail", collide = false, lights = { { color = { 1, 0.2, 0.2 }, kind = "strobe", phase = 0, rate = 1, size = 6, x = 0, y = -132 } } },

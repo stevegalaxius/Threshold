@@ -1091,8 +1091,19 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 			local ok, why
 			if act and act.fly then ok, why = Sat.fobSwap(game, act.fly)
 			elseif act and act.load then ok, why = Sat.fobLoad(game, st, act.load)
-			elseif act and act.unload then ok, why = Sat.fobUnload(game, st, act.unload) end
-			if act then game:toast(ok and (act.fly and "SHIPS SWAPPED" or act.load and "SHIP TAKEN ABOARD" or "SHIP MOORED") or why or "CAN'T", 1.4) end
+			elseif act and act.unload then ok, why = Sat.fobUnload(game, st, act.unload)
+			elseif act and act.order then
+				local SD = require("src.ship_delivery")
+				local cost = act.order.price + act.order.fee
+				if game.universe.credits < cost then ok, why = false, "NOT ENOUGH CREDITS"
+				else ok, why = SD.orderPlayer(game.universe, act.order) end
+				if ok then why = nil end
+			elseif act and act.cancel then ok, why = require("src.ship_delivery").cancelPlayer(game.universe, act.cancel) end
+			if act then
+				local done = act.fly and "SHIPS SWAPPED" or act.load and "SHIP TAKEN ABOARD" or act.order and "HULL ORDERED: A HAULER WILL BRING IT"
+					or act.cancel and "ORDER CANCELED. FUNDS RETURNED" or "SHIP MOORED"
+				game:toast(ok and done or (why and tostring(why):upper()) or "CAN'T", 1.8)
+			end
 			return true
 		end
 		if Cargo.tab == "repair" then
@@ -2379,6 +2390,7 @@ function Cargo.wheelmoved(game,y,horizontal)
  if game.state=='docked' and Cargo.tab=='jobs' or game.state~='docked' and Cargo.spaceTab=='jobs' then Jobs.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='news' or game.state~='docked' and Cargo.spaceTab=='news' then NewsView.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='stall' and StallView.wheelmoved then StallView.wheelmoved(game,y) end
+ if game.state=='docked' and Cargo.tab=='moorings' then require('src.ui.fob').wheelmoved(game,y) end
  return true
 end
 Cargo.tabs=TABS

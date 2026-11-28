@@ -395,6 +395,9 @@ function Sat.mine(universe)
 end
 -- The player's forward bases (they don't count toward Sat.playerCap).
 Sat.fobCap, Sat.fobBerths = 2, 2
+-- Where moored hulls sit, in the base's frame (drawn, not flown): either
+-- side of the berth pad, below the panels, noses pointing out.
+Sat.fobMoorings = { { x = -230, clamp = 240, heading = 90 }, { x = 230, clamp = 240, heading = 90 } }
 function Sat.fobs(universe)
 	local out = {}
 	for _, r in pairs(store(universe)) do
