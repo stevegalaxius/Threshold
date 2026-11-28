@@ -40,6 +40,10 @@ Sat.kinds = {
 	-- alerts, or crisis warnings (src/dialogs/sat_broadcast.lua).
 	-- placed by every trade buoy in held systems (Sat.relaySlots), on the
 	-- buoy's inner side (buoyOffset, toward the planet)
+	-- a forward base: one the player puts up with a Forward base kit
+	-- (Sat.deploy). Only its owner docks; it keeps a storage locker (the
+	-- station storage at key "sat:<id>") and moors Sat.fobBerths spare hulls.
+	fob = { design = "sat_fob", dock = "self", actions = { "storage", "moorings" } },
 	broadcast = { design = "sat_relay", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
 }
 -- Kinds that used to orbit on their own: their records become the slot's
@@ -351,7 +355,7 @@ function Sat.tick(universe)
 	end
 	local open = require("src.sat_jobs").open(universe, "satrefuel")
 	for id, r in pairs(all) do
-		if r.owner == "player" and not r.lost then Sat.earn(universe, r) end
+		if r.owner == "player" and not r.lost and r.kind ~= "fob" then Sat.earn(universe, r) end
 		-- dry long enough to have come down (on the map now, the physics
 		-- brings it down instead)
 		if not r.lost and Sat.fuel(universe, r) <= 0 and r.dryAt and clock - r.dryAt >= Sat.deorbit
@@ -384,19 +388,31 @@ Sat.minGap = 600   -- from any other satellite
 function Sat.mine(universe)
 	local out = {}
 	for _, r in pairs(store(universe)) do
-		if r.placed and r.owner == "player" and not r.lost then out[#out + 1] = r end
+		if r.placed and r.owner == "player" and not r.lost and r.kind ~= "fob" then out[#out + 1] = r end
+	end
+	table.sort(out, function(a, b) return a.id < b.id end)
+	return out
+end
+-- The player's forward bases (they don't count toward Sat.playerCap).
+Sat.fobCap, Sat.fobBerths = 2, 2
+function Sat.fobs(universe)
+	local out = {}
+	for _, r in pairs(store(universe)) do
+		if r.placed and r.owner == "player" and not r.lost and r.kind == "fob" then out[#out + 1] = r end
 	end
 	table.sort(out, function(a, b) return a.id < b.id end)
 	return out
 end
 
 -- Whether the player may put one up here, now; false and why if not.
-function Sat.canDeploy(game, ship)
+function Sat.canDeploy(game, ship, kind)
 	local u = game.universe
 	if game.preview or not u or not game.field or game.field.transit or not game.well then return false, "Not in orbit" end
 	if ship ~= game.player then return false, "Not your ship" end
 	if ship.dockState then return false, "Undock first" end
-	if #Sat.mine(u) >= Sat.playerCap then return false, ("You already have %d satellites up"):format(Sat.playerCap) end
+	if kind == "fob" then
+		if #Sat.fobs(u) >= Sat.fobCap then return false, ("You already have %d forward bases up"):format(Sat.fobCap) end
+	elseif #Sat.mine(u) >= Sat.playerCap then return false, ("You already have %d satellites up"):format(Sat.playerCap) end
 	local Rep = require("src.reputation")
 	local f = Rep.ofArea(game.fieldId)
 	if f and Rep.standing(u, f) < Sat.deployRep then return false, "The local authorities won't allow it (need Friendly standing)" end
@@ -416,8 +432,9 @@ function Sat.canDeploy(game, ship)
 end
 
 -- Put one up where the player's ship is. Returns its record.
-function Sat.deploy(game, ship)
-	local ok, why = Sat.canDeploy(game, ship)
+function Sat.deploy(game, ship, kind)
+	kind = kind or "passive"
+	local ok, why = Sat.canDeploy(game, ship, kind)
 	if not ok then return nil, why end
 	local u, w = game.universe, game.well
 	local all = store(u)
@@ -429,8 +446,9 @@ function Sat.deploy(game, ship)
 	local clock = u.clock or 0
 	local Fields = require("src.fields")
 	local planet = Fields[game.fieldId] and Fields[game.fieldId].name or game.fieldId
-	local r = { id = id, field = game.fieldId, kind = "passive", design = Sat.kinds.passive.design,
-		name = ("Your %s satellite %d"):format(planet, u.satSeq), owner = "player", placed = true,
+	local r = { id = id, field = game.fieldId, kind = kind, design = Sat.kinds[kind].design,
+		name = kind == "fob" and ("%s forward base %d"):format(planet, u.satSeq) or ("Your %s satellite %d"):format(planet, u.satSeq),
+		owner = "player", placed = true,
 		alt = alt, rate = rate, angle = math.atan2(y - w.y, x - w.x) - rate * clock,
 		fuel = 1, fuelAt = clock, paidAt = clock, earned = 0 }
 	all[id] = r
@@ -774,8 +792,106 @@ function Sat.keep(game, dt)
 	end
 end
 
+-- Forward bases ------------------------------------------------------------
+--
+-- A forward base (kind "fob") is a station record of its own at key
+-- "sat:<id>" (Game:stationRecord): its storage is the locker the Storage
+-- tab shows, and its hangar list holds the moored hulls, at most
+-- Sat.fobBerths, as plain ship records (the same a station hangar keeps).
+-- They aren't flown or drawn; the Moorings tab (src/ui/fob.lua) swaps
+-- into one, unloads a carried ship onto a free mooring, or loads one onto
+-- your own berths (src/berths.lua).
+
+local function fobKey(r) return "sat:" .. r.id end
+-- The moored hulls of a docked forward base station st.
+function Sat.fobShips(game, st) return game:stationRecord(st).hangar end
+
+-- Fly moored hull i; the ship you're in takes its place.
+function Sat.fobSwap(game, i)
+	local p = game.player
+	local ds = p and p.dockState
+	local st = ds and ds.done and ds.station
+	if not st or not st.fob then return false, "NOT DOCKED AT A FORWARD BASE" end
+	local list = Sat.fobShips(game, st)
+	local rec = list[i]
+	if not rec then return false, "NO SHIP ON THAT MOORING" end
+	local old = require("src.ship").record(p)
+	local x, y = p.body:getPosition()
+	local a = p.body:getAngle()
+	local ship = game:spawnPlayer(rec)
+	list[i] = old
+	ship.body:setPosition(x, y); ship.body:setAngle(a)
+	game.camera.x, game.camera.y = x, y
+	local e = st.entity
+	local idx = ds.satBerthIndex or 1
+	local bx, by = Sat.berthOffset(e, ship, idx)
+	ship.dockState = { station = st, phase = "done", done = true, t = 0, satBerth = { bx, by }, satBerthIndex = idx }
+	if e then e.berthHeld = e.berthHeld or {}; e.berthHeld[idx] = ship end
+	game.state = "docked"
+	require("src.events").emit("swapship", ship, st)
+	return true
+end
+
+-- Moor the ship on your berth `slot` (the last carried, if nil) here.
+function Sat.fobUnload(game, st, slot)
+	local p = game.player
+	local carried = p.carried or {}
+	if not slot then for k in pairs(carried) do slot = math.max(slot or 0, k) end end
+	local rec = slot and carried[slot]
+	if not rec then return false, "NOTHING ON YOUR BERTHS" end
+	local list = Sat.fobShips(game, st)
+	if #list >= Sat.fobBerths then return false, "BOTH MOORINGS TAKEN" end
+	carried[slot] = nil
+	rec.bay, rec.mooring = nil, nil
+	list[#list + 1] = rec
+	require("src.ship").updateMass(p)
+	return true
+end
+
+-- Take moored hull i aboard one of your own berths.
+function Sat.fobLoad(game, st, i)
+	local p = game.player
+	local B = require("src.berths")
+	local list = Sat.fobShips(game, st)
+	local rec = list[i]
+	if not rec then return false, "NO SHIP ON THAT MOORING" end
+	if B.count(p.hull) == 0 then return false, "YOUR SHIP HAS NO BERTHS" end
+	local slot = B.free(p, rec.hull)
+	if not slot then return false, "NO BERTH FITS THAT SHIP" end
+	table.remove(list, i)
+	p.carried = p.carried or {}
+	p.carried[slot] = rec
+	require("src.ship").updateMass(p)
+	return true
+end
+
+-- A forward base is gone: its locker spills as a container where it was
+-- (when it's on the loaded map), and its moored hulls go with it.
+function Sat.fobLost(universe, r)
+	local game = Sat.game
+	local rec = universe.stations and universe.stations[fobKey(r)]
+	if not rec then return end
+	local x, y
+	local at = Sat.lostAt
+	if game and game.universe == universe and at and at.id == r.id then x, y = at.x, at.y end
+	if x and rec.storage and next(require("src.inventory.hold").totals(rec.storage)) then
+		local c = game:spawnContainer(x, y, nil, false, rec.storage)
+		c.loot = require("src.inventory.hold").totals(rec.storage)
+	end
+	local n = #(rec.hangar or {})
+	universe.stations[fobKey(r)] = nil
+	require("src.notify").post(universe, { kind = "alert", title = r.name .. " destroyed",
+		text = n > 0 and ("%d moored ship%s lost with it"):format(n, n > 1 and "s" or "") or "Its locker spilled into space",
+		key = "fob:" .. r.id })
+end
+
 -- Mark destroyed satellites: called when a husk with a sat id dies.
 function Sat.lost(game, e)
+	Sat.game = game
+	if e.body and not e.body:isDestroyed() then
+		local x, y = e.body:getPosition()
+		Sat.lostAt = { id = e.sat, x = x, y = y }
+	end
 	local r = e.sat and Sat.get(game.universe, e.sat)
 	if r then Sat.markLost(game.universe, r) end
 end
@@ -785,6 +901,7 @@ end
 function Sat.markLost(universe, r)
 	if r.lost then return end
 	r.lost = true
+	if r.placed and r.kind == "fob" then Sat.fobLost(universe, r) end
 	if r.placed then
 		-- one the player put up: gone, no replacement (that's another package)
 		require("src.sat_jobs").clear(universe, r.id, "satrefuel")
@@ -920,6 +1037,7 @@ function Sat.permits(game, r, ship)
 	local player = ship == game.player
 	if L.dock == "anyone" then return true end
 	if L.dock == "player" then return player end
+	if L.dock == "self" then return player and r.owner == "player" end
 	if L.dock == "rep" and player and Sat.faction(r) then
 		return (require("src.reputation").standing(game.universe, Sat.faction(r)) or 0) >= (r.minRep or 10)
 	end
@@ -941,6 +1059,7 @@ function Sat.station(game, e)
 	local st = e.satStation
 	st.sat, st.key, st.name, st.body, st.entity = r.id, "sat:" .. r.id, r.name, e.body, e
 	st.marketId = "sat:" .. r.kind
+	st.fob = r.kind == "fob" or nil
 	st.def = { services = services, marketId = st.marketId, repairRate = 2 }
 	return st
 end
@@ -1030,6 +1149,8 @@ function Sat.updateDock(game, ship, dt)
 		b:setAngularVelocity(sb:getAngularVelocity())
 	end
 end
+
+Sat.berthOffset = berthOffset
 
 -- Launch from a satellite berth: a gentle push away from the bus.
 function Sat.undock(game, ship)

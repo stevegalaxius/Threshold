@@ -10,6 +10,9 @@ satellite {
 		{ name = "equipment", shape = { -33, -33, -3, -33, -3, -3, -33, -3 }, color = { 0.36, 0.37, 0.41 }, layer = "detail", collide = false },
 		{ name = "equipment", shape = { 3, 3, 33, 3, 33, 33, 3, 33 }, color = { 0.36, 0.37, 0.41 }, layer = "detail", collide = false },
 		{ name = "owner stripe", shape = { -42, 27, 42, 27, 42, 42, -42, 42 }, color = { 0.75, 0.59, 0.24 }, layer = "detail", collide = false },
+		-- docking arm and berth pad, below the bus (the owner's berth)
+		{ name = "docking arm", shape = { -14, 42, 14, 42, 14, 150, -14, 150 }, color = { 0.42, 0.45, 0.5 } },
+		{ name = "berth pad", dock = true, shape = { -60, 150, 60, 150, 60, 186, -60, 186 }, color = { 0.5, 0.52, 0.56 }, lights = { { kind = "nav", color = { 0.3, 1, 0.4 }, x = -60, y = 186 }, { kind = "nav", color = { 0.3, 1, 0.4 }, x = 60, y = 186 } } },
 		-- large dish antenna (the defining feature)
 		{ name = "dish mast", shape = { -1.5, -108, 1.5, -108, 1.5, -54, -1.5, -54 }, color = { 0.67, 0.69, 0.74 }, layer = "detail", collide = false },
 		{ name = "dish", shape = { -42, -132, 42, -132, 30, -114, -30, -114 }, color = { 0.8, 0.82, 0.85 }, layer = "detail", collide = false, lights = { { color = { 1, 0.2, 0.2 }, kind = "strobe", phase = 0, rate = 1, size = 6, x = 0, y = -132 } } },
