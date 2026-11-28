@@ -593,12 +593,12 @@ T.trunkMinHold=250 -- hold a ship needs to take trunk runs
 T.trunkMinOrders=4 -- a trunk run waits for this many ordinary order lots (E.minOrder)
 T.playerFirstLookSeconds=180 -- orders placed at the station you're docked at wait this long for you before NPCs may take them
 T.satJobPlayerFirst=600     -- s a satellite launch/refuel job is offered to the player before haulers may take it
--- A faction's own satellite (its comms satellite, its field's passives):
+-- A faction's own satellite (its communications and news satellites):
 -- its technicians have its jobs to themselves for this long, then they
 -- spill over to any hauler and to a player in good standing with it.
 T.satTechWindow=1800
 T.satJobRep=15              -- standing with the owner a player needs for its satellite jobs (Friendly)
-T.techniciansPerSystem=1    -- faction technicians per held system with a comms satellite
+T.techniciansPerSystem=1    -- faction technicians per held system with communications satellites
 -- Station jobs (src/quests.lua): player work the shared freight board
 -- can't express (rescues, satellite and site jobs, ore contracts).
 T.questSlots=3           -- open station jobs per station

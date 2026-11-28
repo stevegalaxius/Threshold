@@ -1486,14 +1486,14 @@ Population.register('courier',{
   return r
  end,
 })
--- Faction technicians: a small crew per held system that has a comms
--- satellite, keeping the faction's satellites running (src/sat_jobs.lua).
+-- Faction technicians: a small crew per held system that has
+-- communications satellites, keeping the faction's satellites running (src/sat_jobs.lua).
 Population.register('technician',{
  target=function(f,area)
   local owner=require('src.npc_access').owner(area)
   local fleets=require('src.npc_templates').technician.purchase.fleets
   if not (owner and fleets[owner] and L.station(area,'trade')) then return 0 end
-  return #require('src.satellites').commsSlots(area,f)>0 and T.techniciansPerSystem or 0
+  return require('src.data').satellites[area] and T.techniciansPerSystem or 0
  end,
  nodes=function(game,area)
   local f=Fields[area]
