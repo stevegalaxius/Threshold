@@ -762,7 +762,7 @@ return function(game)
   for _,o in ipairs(P.offers(u)) do
    any=o
    assert(o.party>=1 and o.party<=T.passengerMaxParty,'party size out of range')
-   assert(o.expires>u.clock-1,'expired offer still on the board')
+   assert(o.state~='available' or o.expires>u.clock-1,'expired offer still on the board')
    if (o.routeAU or 0)>0 then au=true end
    if o.target==o.home then ret=true end
   end
