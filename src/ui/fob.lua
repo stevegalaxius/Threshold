@@ -106,6 +106,7 @@ function View.layout(game)
 	return L
 end
 
+local drawOrders
 function View.draw(game, mx, my)
 	local L = View.layout(game)
 	if not L then return end
@@ -137,7 +138,7 @@ function View.draw(game, mx, my)
 	drawOrders(game, L, mx, my)
 end
 
-local function drawOrders(game, L, mx, my)
+function drawOrders(game, L, mx, my)
 	local u = game.universe
 	local c = L.col
 	lg.setFont(HUD.font(16))

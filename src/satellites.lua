@@ -420,7 +420,7 @@ function Sat.canDeploy(game, ship, kind)
 	local f = Rep.ofArea(game.fieldId)
 	if f and Rep.standing(u, f) < Sat.deployRep then return false, "The local authorities won't allow it (need Friendly standing)" end
 	local w = game.well
-	local x, y = ship.body:getPosition()
+	local x, y = Sat.dropPoint(ship, Sat.kinds[kind or "passive"].design)
 	local d = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
 	if d < (game.field.planetR or 0) * 1.25 then return false, "Too low: climb higher first" end
 	if game.arenaRadius and d > game.arenaRadius - 600 then return false, "Too far out for an orbit" end
@@ -435,6 +435,30 @@ function Sat.canDeploy(game, ship, kind)
 end
 
 -- Put one up where the player's ship is. Returns its record.
+-- Using a satellite package or forward base kit takes a few seconds: say
+-- so, since the cast bar can be under an open cargo window.
+require("src.events").on("use_begin", function(e, id)
+	local game = require("src.item_use").game
+	if game and e == game.player and (id == "satellite_package" or id == "fob_kit") and e.casting then
+		game:toast(id == "fob_kit" and "DEPLOYING FORWARD BASE: HOLD STEADY" or "DEPLOYING SATELLITE: HOLD STEADY", e.casting.time)
+	end
+end)
+
+-- Where a deployed satellite comes out: behind the ship, its far side
+-- clear of the hull, so it never appears on top of the ship.
+function Sat.dropPoint(ship, design)
+	local x, y = ship.body:getPosition()
+	local def = data.wrecks[design]
+	local reach = 150
+	if def and def.shape then
+		reach = 0
+		for k = 1, #def.shape, 2 do reach = math.max(reach, math.sqrt(def.shape[k] ^ 2 + def.shape[k + 1] ^ 2)) end
+	end
+	local a = ship.body:getAngle()
+	local d = reach + (ship.halfLength or ship.radius or 40) + 80
+	return x - math.cos(a) * d, y - math.sin(a) * d
+end
+
 function Sat.deploy(game, ship, kind)
 	kind = kind or "passive"
 	local ok, why = Sat.canDeploy(game, ship, kind)
@@ -443,7 +467,7 @@ function Sat.deploy(game, ship, kind)
 	local all = store(u)
 	u.satSeq = (u.satSeq or 0) + 1
 	local id = ("player_sat_%d"):format(u.satSeq)
-	local x, y = ship.body:getPosition()
+	local x, y = Sat.dropPoint(ship, Sat.kinds[kind].design)
 	local alt = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
 	local rate = game:currentSpeed(alt) / math.max(1, alt)
 	local clock = u.clock or 0
