@@ -417,7 +417,8 @@ return function(game)
   assert(def.eligible(u,{affiliation=owner},launch,launch.source),'the faction\'s technician cannot take its launch job')
   -- then it spills over: to any hauler, and to the player in good standing
   launch.techUntil=u.clock;rec.spillAt.satlaunch=u.clock
-  local Rep=require('src.reputation');Rep.addStanding(u,owner,-200)
+  -- (neutral: the station still deals with you, but it's short of Friendly)
+  local Rep=require('src.reputation');Rep.addStanding(u,owner,require('src.tuning').satJobRep/2-Rep.standing(u,owner))
   local q=board();assert(q,'no launch job on the station board after it spilled over')
   local ok,why=Q.accept(u,q.id,u.clock,game)
   assert(not ok and why:match('standing'),'took a faction launch without standing: '..tostring(why))
