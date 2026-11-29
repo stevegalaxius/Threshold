@@ -181,7 +181,7 @@ end
 -- Buy a spare off this station's lot: a hull that can do work r's own
 -- ship can't, that r has work for, within its savings. Returns the tenant.
 function A.buySpare(u,r,key,clock)
- if #(r.assets and r.assets.ships or {})>=T.npcSpareHulls then return end
+ if #(r.assets and r.assets.ships or {})+A.pendingDeliveries(u,r)>=T.npcSpareHulls then return end
  local budget=(r.credits or 0)-T.npcSpareReserve
  if budget<=0 then return end
  local D=require('src.dealers');local def=D.def(key)
@@ -200,10 +200,17 @@ function A.buySpare(u,r,key,clock)
  end
  if not best then return end
  local ship=D.ship(best);ship.armor=best.armor
- -- an independent captain has it taken out to its base (the yard's
- -- delivery, paid in the price); the rest park it here at home
+ -- an independent captain has it flown out to its base by a ship hauler
+ -- (src/ship_delivery.lua SD.orderNpc); the rest park it here at home
  local base=A.base(u,r)
- local rec=A.park(u,r,base and ('sat:'..base.id) or key,ship)
+ if base then
+  local order=require('src.ship_delivery').orderNpc(u,r,key,best,base.id)
+  if order then
+   require('src.simulation_history').note(u,'npc_hull_bought',clock,r.area,{r.id},{hull=best.hull,price=best.price,to=base.id},key)
+  end
+  return order
+ end
+ local rec=A.park(u,r,key,ship)
  if not rec then return end
  D.take(u,key,best.id)
  r.credits=r.credits-best.price
@@ -220,6 +227,8 @@ function A.consider(ctx)
  if r.task or (r.agenda and #r.agenda>0) or r.squad or r.wildcat or r.service or not r.ship then return false end
  if r.ship.carried and next(r.ship.carried) then return false end
  if A.baseVisit(ctx) then return true end
+ -- an errand under way (src/npc_plan.lua): follow it
+ if require('src.npc_plan').follow(ctx) then return true end
  local L=require('src.locations')
  local key=ctx.node and L.canonical(ctx.node)
  if not (key and L.byId[key] and L.byId[key].kind=='station') then return false end
@@ -230,7 +239,9 @@ function A.consider(ctx)
  if (r.assetCheckAt or 0)>clock then return false end
  r.assetCheckAt=clock+T.npcAssetCheck
  if independent and not A.base(u,r) then
-  if (r.credits or 0)>=T.npcBaseSavings then A.buyBase(u,r,r.area,clock) end
+  if (r.credits or 0)>=T.npcBaseSavings and not r.plan then
+   if A.planBase(ctx) then return require('src.npc_plan').follow(ctx) end
+  end
   return false
  end
  local idle=r.stuckSince and clock-r.stuckSince>=T.npcSwapIdle
@@ -488,4 +499,99 @@ function A.seedBases(u)
   end
  end
 end
+-- Errands (src/npc_plan.lua) -----------------------------------------------------
+
+-- Ship deliveries r has on order, still to come.
+function A.pendingDeliveries(u,r)
+ local n=0
+ local offers=require('src.tasks').state(u).offers
+ for id,o in pairs(offers) do
+  if o.kind=='ship_delivery' and o.npcOwner==r.id then
+   -- one no hauler took in time: called off, the money back
+   if o.state=='available' and (u.clock or 0)-(o.placed or 0)>T.npcDeliveryWait then
+    local lot=require('src.dealers').find(u,o.source,o.lot)
+    if lot and lot.playerDelivery==id then lot.playerDelivery=nil end
+    offers[id]=nil
+    r.credits=(r.credits or 0)+(o.price or 0)+(o.npcFee or 0)
+    require('src.accounts').pay(u,o.source,o.price or 0,'bought','ship:'..tostring(o.hull))
+   else n=n+1 end
+  end
+ end
+ return n
+end
+
+-- Stations that sell the forward base kit (data/markets.lua).
+function A.kitSellers()
+ if A.sellers then return A.sellers end
+ local L,Stock=require('src.locations'),require('src.stockpile')
+ local out={}
+ for id,place in pairs(L.byId) do
+  if place.kind=='station' and L.canonical(id)==id then
+   local ok,shops=pcall(Stock.shops,id)
+   for _,shop in ipairs(ok and shops or {}) do
+    if Stock.lists(shop,'fob_kit') then out[#out+1]=id;break end
+   end
+  end
+ end
+ table.sort(out)
+ A.sellers=out
+ return out
+end
+-- Where r should put a base up: here if it's an area with room (out past
+-- civilized space first), else the nearest frontier area with room.
+local function baseArea(u,r,from,clock)
+ local G=require('src.travelgraph')
+ local frontier=T.npcBaseCaps.frontier
+ if r.area and frontier[r.area] and A.basesIn(u,r.area)<A.baseCap(r.area) then return r.area end
+ local best,len
+ local areas={};for a in pairs(frontier) do areas[#areas+1]=a end
+ table.sort(areas)
+ for _,area in ipairs(areas) do
+  if require('src.fields')[area] and A.basesIn(u,area)<A.baseCap(area) then
+   local _,node=require('src.sat_jobs').places(area)
+   local route=node and G.live(from,node,clock)
+   if route and (not len or #route<len) then best,len=area,#route end
+  end
+ end
+ return best
+end
+-- Plan the base errand: buy a kit at the nearest seller with one in
+-- stock, fly to where the base goes, put it up. true when planned.
+function A.planBase(ctx)
+ local u,r,clock=ctx.u,ctx.r,ctx.clock
+ local L,G,Stock=require('src.locations'),require('src.travelgraph'),require('src.stockpile')
+ local from=ctx.node and L.canonical(ctx.node);if not from then return false end
+ local seller,len
+ for _,id in ipairs(A.kitSellers()) do
+  if Stock.available(u,id,'fob_kit')>0 then
+   local route=id==from and {from} or G.live(from,id,clock)
+   if route and (not len or #route<len) then seller,len=id,#route end
+  end
+ end
+ if not seller then return false end
+ local area=baseArea(u,r,seller,clock);if not area then return false end
+ local _,node=require('src.sat_jobs').places(area);if not node then return false end
+ require('src.npc_plan').set(r,'forward base',{{id=seller,purpose='buykit'},{id=node,purpose='deploybase',area=area}},clock)
+ return true
+end
+require('src.npc_plan').register('buykit',function(ctx,stop)
+ local u,r=ctx.u,ctx.r
+ local price=(data.items.fob_kit and data.items.fob_kit.price) or 45000
+ if (r.credits or 0)<price+T.npcSpareReserve then return false,'cannot afford the kit' end
+ if not require('src.stockpile').take(u,stop.id,'fob_kit',1) then return false,'kit sold out' end
+ r.credits=r.credits-price
+ require('src.accounts').receive(u,stop.id,price,'sold','fob_kit')
+ r.baseKit=true
+ return true
+end)
+require('src.npc_plan').register('deploybase',function(ctx,stop)
+ local u,r=ctx.u,ctx.r
+ if not r.baseKit then return false,'no kit' end
+ local s=A.deployBase(u,r,stop.area,ctx.clock)
+ if not s then return false,'no room for a base in '..stop.area end
+ r.baseKit=nil
+ require('src.simulation_history').note(u,'npc_base_deployed',ctx.clock,stop.area,{r.id},{sat=s.id},nil)
+ return true
+end)
+
 return A

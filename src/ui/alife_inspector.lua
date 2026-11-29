@@ -152,6 +152,9 @@ local function details(game)
  local base=require('src.npc_assets').base(game.universe,r)
  Slab.Text(('Independence: %.2f%s'):format(require('src.personality').independence(r),
   base and ('   base: %s in %s (fuel %d%%)'):format(base.name,base.field,math.floor(require('src.satellites').fuel(game.universe,base)*100)) or ''))
+ local plan=require('src.npc_plan').describe(r)
+ if plan then Slab.Text('Plan: '..plan)
+ elseif r.lastPlan then Slab.Text(('Last plan: %s (%s)'):format(r.lastPlan.why,tostring(r.lastPlan.ended))) end
  if r.lastHullSwap then Slab.Text(('Last hull swap: %s -> %s'):format(r.lastHullSwap.from,r.lastHullSwap.to)) end
  Slab.Text('Fuel: '..fuelLine(r,e))
  local maxArmor=require('src.npc_repair').maximum(r)

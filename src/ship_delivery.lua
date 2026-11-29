@@ -148,9 +148,13 @@ function SD.fobRoom(u,fobId,except)
  local Sat=require('src.satellites')
  local r=Sat.get(u,fobId)
  if not r or r.lost then return false end
- local n=#Sat.moored(u,r)
+ local n=#Sat.moored(u,r)+#(u.stations and u.stations['sat:'..fobId] and u.stations['sat:'..fobId].tenants or {})
  for id,order in pairs(playerOrders(u)) do
   if order.fob==fobId and id~=except and active(order) then n=n+1 end
+ end
+ -- and an NPC's own orders out to its base (SD.orderNpc)
+ for id,o in pairs(Tasks.state(u).offers) do
+  if o.kind=='ship_delivery' and o.npcOwner and o.fob==fobId and id~=except then n=n+1 end
  end
  return n<#Sat.moorings(r)
 end
@@ -245,6 +249,26 @@ local function carrierExists(hullId)
   end
  end
  return false
+end
+-- An NPC buys lot ship `lot` at station `source` and has a hauler fly it
+-- out to its forward base fobId (src/npc_assets.lua). It pays the price
+-- now (the dealer banks it) and the hauler's fee on delivery; the ship
+-- goes on a free mooring as the owner's spare. Returns the offer, or nil.
+function SD.orderNpc(u,r,source,lot,fobId)
+ local target=SD.fobTarget(u,fobId)
+ if not target or lot.playerOrder or lot.playerDelivery then return nil end
+ if not carrierExists(lot.hull) or not G.itinerary(source,target,u.clock,true) then return nil end
+ local offer={kind='ship_delivery',source=source,target=target,hull=lot.hull,lot=lot.id,price=lot.price,placed=u.clock,
+  requires={capabilities={'berths'}},order=true,fob=fobId,npcOwner=r.id}
+ offer.npcFee=payment(offer,u.clock)
+ if (r.credits or 0)<lot.price+offer.npcFee then return nil end
+ offer.parking=destinationParking(u,offer)
+ if not offer.parking then return nil end
+ local posted=Tasks.post(u,offer)
+ lot.playerDelivery=posted.id
+ r.credits=r.credits-lot.price-offer.npcFee
+ require('src.accounts').receive(u,source,lot.price,'sold','ship:'..lot.hull)
+ return posted
 end
 function SD.catalogue(u,target,clock)
  local D=Dealers()
@@ -464,6 +488,14 @@ Tasks.register("ship_delivery", {
 		local carried = r.ship.carried or {}
 		local rec = t.berth and carried[t.berth]
 		if not (rec and rec.delivery == t.id) then Tasks.release(u, r, "ship lost", clock) return false end
+  if t.npcOwner and t.fob then
+   -- an NPC's spare out to its base: done once it's moored there
+   if not t.fobMoored then return false end
+   r.credits=(r.credits or 0)+(t.npcFee or 0)
+   r.freightEarnings=(r.freightEarnings or 0)+(t.npcFee or 0)
+   t.settled=true
+   return true
+  end
   if t.playerDelivery and t.fob then
    -- out at the base: nextAction flies it there; done once it's moored
    local order=playerOrders(u)[t.id]
@@ -526,6 +558,20 @@ local function handover(ctx,target)
  local carried=r.ship.carried or {}
  local rec=t and t.berth and carried[t.berth]
  if not rec or rec.delivery~=t.id then return 'failed','ship lost' end
+ if t.npcOwner then
+  -- an NPC's own base: the ship becomes its spare there (src/npc_assets.lua)
+  local Assets=require('src.npc_assets')
+  local owner=u.npcs and u.npcs[t.npcOwner]
+  local ship={}
+  for k,v in pairs(rec) do if k~='delivery' and k~='lot' then ship[k]=v end end
+  ship.cargo=ship.cargo or {}
+  if not (owner and Assets.park(u,owner,'sat:'..target.sat.id,ship)) then return 'failed','no free mooring fits the ship' end
+  carried[t.berth]=nil
+  if not next(carried) then r.ship.carried=nil end
+  mirror(ctx.game,r)
+  t.fobMoored=rec.hull
+  return 'done'
+ end
  local list=Sat.moored(u,target.sat)
  local berth=Sat.freeMooring(target.sat,list,rec.hull)
  if not berth then return 'failed','no free mooring fits the ship' end

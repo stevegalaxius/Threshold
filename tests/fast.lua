@@ -887,6 +887,51 @@ return function(game)
  end
  print('ok  npc bases: seeded past civilized space, moorings, swaps, upkeep')
 
+ -- Errand plans: a captain wanting a base plans a kit stop at a seller and
+ -- a deploy stop; each stop's purpose does its part; a spare for a base is
+ -- ordered out to it with a hauler, and counts against its moorings
+ do
+  local Assets,Plan,Sat=require('src.npc_assets'),require('src.npc_plan'),require('src.satellites')
+  local Stock=require('src.stockpile')
+  local sellers=Assets.kitSellers()
+  assert(#sellers>0,'no station sells the forward base kit')
+  local seller=sellers[1]
+  Stock.add(u,seller,'fob_kit',1)
+  local r
+  for _,n in pairs(u.npcs) do if n.state~='dead' and n.ship and not n.squad and not Assets.base(u,n) and not n.task then r=n;break end end
+  assert(r,'no NPC free for an errand')
+  local saved={credits=r.credits,node=r.node,state=r.state,area=r.area,plan=r.plan,assets=require('src.persistence').copy(r.assets)}
+  r.credits=1e6;r.node=seller;r.state='idle';r.area=require('src.locations').byId[seller].area
+  local ctx={u=u,r=r,clock=u.clock,node=seller}
+  assert(Assets.planBase(ctx),'no base errand planned')
+  assert(r.plan and #r.plan.stops==2 and r.plan.stops[1].purpose=='buykit','base errand has the wrong stops')
+  assert(Plan.purposes.buykit(ctx,r.plan.stops[1]) and r.baseKit,'kit not bought at the seller')
+  local stop=r.plan.stops[2]
+  assert(Plan.purposes.deploybase(ctx,stop),'base not deployed at the end of the errand')
+  local base=Assets.base(u,r)
+  assert(base and base.field==stop.area,'base not where the errand went')
+  Plan.drop(r,'test',u.clock)
+  -- a spare out to it, on a hauler
+  local D=require('src.dealers');local lot,at
+  for id,place in pairs(require('src.locations').byId) do if place.kind=='station' then
+   for _,l in ipairs(D.lots(u,id)) do
+    if not l.playerDelivery and Sat.freeMooring(base,Assets.tenants(u,'sat:'..base.id),l.hull) then lot,at=l,id;break end
+   end
+   end
+   if lot then break end
+  end
+  if lot then
+   local o=require('src.ship_delivery').orderNpc(u,r,at,lot,base.id)
+   assert(o and o.npcOwner==r.id and o.fob==base.id,'NPC spare not ordered out to its base')
+   assert(Assets.pendingDeliveries(u,r)==1,'ordered spare not counted')
+   require('src.tasks').state(u).offers[o.id]=nil;lot.playerDelivery=nil
+  end
+  -- clean up the test's base
+  Sat.markLost(u,base)
+  r.credits,r.node,r.state,r.area,r.plan,r.assets=saved.credits,saved.node,saved.state,saved.area,saved.plan,saved.assets
+ end
+ print('ok  npc errands: kit stop, deploy stop, spare flown out to the base')
+
  -- Passengers: residential demand stays capped and expires; a fast,
  -- comfortable ship earns more than a pod hauler, within the bounds; a
  -- contract runs through the shared controller; resident storage survives
