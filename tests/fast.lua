@@ -1032,7 +1032,10 @@ return function(game)
   local Tasks=require('src.tasks')
   local g=fresh();g:loadField('earth');run(g,1)
   local gu=g.universe
-  local inst=Sites.spawn(gu,'wildcat_nest',{home='mars'})
+  local function freeHome() for _,h in ipairs(Sites.homes()) do if Sites.freeHideout(h) then return h end end end
+  local inst=assert(Sites.spawn(gu,'wildcat_hideout',{home=assert(freeHome(),'no hideout free')}),'hideout site not spawned')
+  local homeDriver=Fields[inst.home].driverId
+  assert(Fields.isHideout(Sites.fieldId(inst.id,1)),'the site is not in a hideout map')
   local crew=W.crew(gu,inst.id)
   assert(#crew>=3 and #crew<=5,'nest crew '..#crew)
   assert(inst.discovered,'a wild site opens off the driver')
@@ -1043,7 +1046,7 @@ return function(game)
   -- out raiding round Mars and home again with loot for the hoard
   local r=crew[1]
   assert(W.sortie(g,r),'sortie failed')
-  assert(not r.garrison and r.area=='mars' and r.wildcat.out,'not out on Mars')
+  assert(not r.garrison and r.area==inst.home and r.wildcat.out,'not out round its planet')
   r.ship.cargo=r.ship.cargo or {};r.ship.cargo.steel_plate=(r.ship.cargo.steel_plate or 0)+6
   if r.ship.hold then local Hold=require('src.inventory.hold');local h=Hold.deserialize(r.ship.hold);Hold.add(h,'steel_plate',6);r.ship.hold=Hold.serialize(h) end
   r.stolenCargo={steel_plate=6}
@@ -1077,7 +1080,7 @@ return function(game)
   end
   assert(#hunters>0,'no armed record to hunt with')
   for _,h in ipairs(hunters) do
-   h.task={id='test/'..h.id,kind='site_bounty',site=inst.id,target=Fields.mars.driverId}
+   h.task={id='test/'..h.id,kind='site_bounty',site=inst.id,target=homeDriver}
    require('src.supplies').provision(h)
    -- (off the scene first, as W.tick does when a hunter reaches the driver)
    local e=g.alifeOnline and g.alifeOnline[h.id]
@@ -1143,33 +1146,31 @@ return function(game)
   -- warp into a site mid-fight: hunters and crew come up as live ships and
   -- go at each other
   do
-   local site=Sites.spawn(gu,'wildcat_nest',{home='mars',discovered=true})
+   local site=assert(Sites.spawn(gu,'wildcat_hideout',{home=assert(freeHome(),'no second hideout free'),discovered=true}),'second hideout site not spawned')
+   local siteDriver=Fields[site.home].driverId
    for _=1,3 do W.harm(gu,W.crew(gu,site.id)[1]) end
    local hs={}
    for _,o in pairs(gu.npcs) do
     if #hs<2 and o.state~='dead' and o.state~='escaped' and not o.assault and require('src.npc_access').capabilities(o).armed and not o.wildcat and not o.squad then hs[#hs+1]=o end
    end
    for _,h in ipairs(hs) do
-    h.task={id='test2/'..h.id,kind='site_bounty',site=site.id,target=Fields.mars.driverId}
+    h.task={id='test2/'..h.id,kind='site_bounty',site=site.id,target=siteDriver}
     require('src.supplies').provision(h);W.beginAssault(gu,h)
    end
    local armor=0;for _,c in ipairs(W.crew(gu,site.id)) do armor=armor+c.ship.armor end
-   -- the approach: a gate home and a gate in that asks first
-   g:enterSite(site.id);run(g,1)
-   local home,gatein
-   for _,e in ipairs(g.entities) do if e.gate then if e.gate.to=='exit' then home=e elseif e.warning then gatein=e end end end
-   assert(home and g:gateOpen(home),'no open gate home on the approach')
-   assert(gatein and gatein.gate.to==2,'no warning gate in on the approach')
-   g.driverMenu={driver=gatein,warning=true}
-   assert(g:engageGate() and g.player.launch and g.player.launch.to==2,'engaging the gate in did not fire')
-   g.player.launch=nil;g.player.driverProtected=nil;gatein.driverShip=nil
-   -- into the crew's pocket (as the gate in would take you)
-   local field=Sites.fieldId(site.id,2);local f=require('src.fields')[field]
-   g:loadField(field,{player=require('src.ship').record(g.player),at={x=f.spawn[1],y=f.spawn[2],angle=-math.pi/2,vx=0,vy=0}})
-   run(g,2)
-   local out
-   for _,e in ipairs(g.entities) do if e.gate and e.gate.to=='exit' then out=e end end
-   assert(out and not g:gateOpen(out),'the way out is open with the crew still there')
+   -- in by the mass driver (as the driver would fire you), out by the lane
+   g:enterSite(site.id);run(g,2)
+   assert(g.fieldId==Sites.fieldId(site.id,1),'not in the hideout')
+   local lane=false
+   for _,m in ipairs(g.moonGates or {}) do if m.to==site.home then lane=true end end
+   assert(lane,'no lane out of the hideout back to its planet')
+   -- and no lane in from the planet: the way in is the driver
+   local G=require('src.travelgraph')
+   local into=G.plan(siteDriver,Sites.fieldId(site.id,1)..'/holding',gu.clock)
+   assert(into and into[#into-1]==Fields[Sites.fieldId(site.id,1)].driverId,'routes into a hideout do not come in by the driver')
+   local out=G.plan(Sites.fieldId(site.id,1)..'/holding',siteDriver,gu.clock)
+   assert(out,'no route out of the hideout')
+   for _,id in ipairs(out) do assert(id~=Fields[Sites.fieldId(site.id,1)].driverId,'a route out of a hideout used its driver') end
    local live={hunter=0,enemy=0}
    for _,e in ipairs(g.entities) do
     if e.kind=='ship' and e.siteHunter then live.hunter=live.hunter+1 end

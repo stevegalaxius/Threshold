@@ -13,6 +13,9 @@
 	  wild     = true             a wildcat site: spawns on its own near a
 	                              planet with traffic and closes once its
 	                              crew is gone (src/wildcats.lua)
+	  hideout  = true             lives in one of a planet's hideout maps
+	                              (Fields.hideouts) instead of pockets of
+	                              its own: one pocket, no gates
 	  fare     = cr to be fired there (else T.siteFare)
 	  warning  = text on the popup at a gate with warning = true
 	  pockets  = {
@@ -105,9 +108,26 @@ end
 -- the template's `warning`): past it there's no way out until the whole
 -- crew is beaten, when the deepest pocket's return gate opens.
 
+-- A wildcat hideout: the crew's own small map off a planet (src/fields.lua
+-- Fields.hideouts), in by mass driver, out by the lane back to the planet.
+-- The crew's forward base holds its hoard (src/wildcats.lua).
+site {
+	id = "wildcat_hideout", name = "Wildcat hideout", kind = "hideout", wild = true, hideout = true,
+	color = { 1, 0.75, 0.3 },
+	pockets = {
+		{ name = "Hideout", radius = 16000, spawn = { 0, 6000 },
+			pieces = {
+				{ type = "enemies", crew = { 3, 5 }, x = 0, y = -3600, r = 2200 },
+			} },
+	},
+}
+
+-- Dungeon sites (below): chains of pockets for another kind of combat site.
+-- They no longer spawn on their own (not wild); wildcats live in hideouts.
+
 -- A wildcat camp in a rock field.
 site {
-	id = "wildcat_nest", name = "Wildcat nest", kind = "nest", wild = true,
+	id = "wildcat_nest", name = "Wildcat nest", kind = "nest",
 	color = { 1, 0.75, 0.3 }, home = { "earth", "mars", "venus", "belt" },
 	warning = "Drive plumes and hot reactor signatures behind the gate: a wildcat camp, dug in among the rocks. Whoever runs it has spiked the gate behind you.",
 	pockets = {
@@ -124,7 +144,7 @@ site {
 
 -- A guarded field, then a gate that opens once it's quiet.
 site {
-	id = "smugglers_hollow", name = "Smugglers' hollow", kind = "dungeon", wild = true,
+	id = "smugglers_hollow", name = "Smugglers' hollow", kind = "dungeon",
 	color = { 1, 0.6, 0.25 }, home = { "belt", "mars" },
 	warning = "The gate's transponder answers with a smugglers' handshake. Two chambers of hollowed rock beyond, and somebody's cache at the back of it. The way out is at the far end.",
 	pockets = {
@@ -147,7 +167,7 @@ site {
 
 -- A picket, a yard, the warden with the vault key, the vault.
 site {
-	id = "iron_vault", name = "Iron vault", kind = "raid", wild = true,
+	id = "iron_vault", name = "Iron vault", kind = "raid",
 	color = { 1, 0.3, 0.3 }, home = { "saturn", "jupiter", "uranus" }, fare = 600,
 	warning = "An armoured gate chain, four links deep, and a picket already turning to meet you. Whatever the warden keeps in the vault, the only gate home is inside it.",
 	pockets = {

@@ -105,16 +105,19 @@ Fields.moons = {
 -- The moons of a planet, in a fixed order.
 function Fields.moonsOf(planet)
 	local out = {}
-	for id, m in pairs(Fields.moons) do if m.parent == planet then table.insert(out, id) end end
+	for id, m in pairs(Fields.moons) do if m.parent == planet and not m.hideout then table.insert(out, id) end end
 	table.sort(out)
 	return out
 end
+-- The wildcat hideouts off a planet (Fields.hideouts), in a fixed order.
+function Fields.hideoutsOf(planet) return Fields.hideouts and Fields.hideouts[planet] or {} end
+function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id].hideout == true end
 
 -- The moons that share a planet with this one (its sisters), in a fixed order.
 function Fields.siblingMoons(id)
 	local m = Fields.moons[id]
 	local out = {}
-	if not m then return out end
+	if not m or m.hideout then return out end
 	for _, other in ipairs(Fields.moonsOf(m.parent)) do
 		if other ~= id then table.insert(out, other) end
 	end
@@ -834,6 +837,12 @@ function Fields.configureLocations(area)
 				{ type = "orbit", radius = F.radius, phase = m.phase + (back and pi or 0), rate = 0 }, nil, to)
 		end
 		for _, moon in ipairs(Fields.moonsOf(area)) do gate(moon, moon, false) end
+		-- a hideout's lane comes out here, but never goes in: the way in is
+		-- the mass driver (oneway; src/travelgraph.lua)
+		for _, h in ipairs(Fields.hideoutsOf(area)) do
+			gate(h, h, false)
+			F.locations[#F.locations].oneway = true
+		end
 		if Fields.moons[area] then gate(Fields.moons[area].parent, area, true) end
 		-- Sister corridors sit on their true bearing, nudged along the edge
 		-- so no two exits' arcs overlap (the planet's stays where it is).
@@ -865,6 +874,13 @@ function Fields.configureLocations(area)
 			end
 		end
 	end
+ -- a hideout's end of the mass driver lane in (src/travelgraph.lua: in
+ -- only, never out)
+ if Fields.isHideout(area) then
+  F.driverId=add('driver_lane','Driver lane','driver',{type='fixed',x=F.spawn[1],y=F.spawn[2]})
+  F.locations[#F.locations].inbound=true
+  F.driverIds={F.driverId}
+ end
  F.drillIds={}
  for i,source in ipairs(Fields.miningSources(area)) do
   F.drillIds[i]=add('drill/'..i,'Drill site '..i,'mining_site',
@@ -878,6 +894,44 @@ function Fields.configureLocations(area)
  F.alifeSecurity=Fields.orbits[area] and F.tradeHome and #F.buoyIds>=2 and {patrol=population.patrol or 2,pirate=population.pirate or 1} or nil
  WorldLayout.connect(F)
 
+end
+
+-- Wildcat hideouts (src/wildcats.lua): a small map off each planet, reached
+-- like a moon but only by mass driver (its lane back out is a moon's). An
+-- empty one is on no chart; a crew moves in when its site opens.
+Fields.hideouts = {}
+do
+	local planets = {}
+	for _, area in ipairs(Fields.list) do
+		local o = Fields.orbits[area]
+		if o and not o.dark and Fields[area] then planets[#planets + 1] = area end
+	end
+	for _, parent in ipairs(planets) do
+		local id = "hideout_" .. parent
+		local seed = 0
+		for i = 1, #parent do seed = (seed * 31 + parent:byte(i)) % 997 end
+		Fields.moons[id] = { parent = parent, period = 1, phase = seed / 997 * pi * 2, gap = 12000, hideout = true,
+			color = { 0.85, 0.5, 0.3 } }
+		local f
+		f = {
+			hideout = true,
+			name = Fields[parent].name .. " hideout",
+			spawn = { 0, 6000 * T.mapScale },
+			radius = 16000 * T.mapScale,
+			mix = MIX.belt,
+			build = function(game)
+				local S = T.mapScale
+				local area = pi * ((16000 * S) ^ 2 - (3500 * S) ^ 2) / 1e6
+				game:spawnAsteroids(floor(area * 0.05 * T.mapDensity), 3500 * S)
+				-- the crew's site, when one is living here (src/sites.lua)
+				local site = f.site and game.universe and require("src.sites").list(game.universe)[f.site]
+				if site then require("src.sites").build(game, site, 1) end
+			end,
+		}
+		Fields[id] = f
+		Fields.hideouts[parent] = { id }
+		Fields.list[#Fields.list + 1] = id
+	end
 end
 
 for _,area in ipairs(Fields.list) do Fields.configureLocations(area) end
