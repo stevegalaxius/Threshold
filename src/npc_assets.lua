@@ -300,8 +300,8 @@ end
 -- keep it fuelled (A.baseUpkeep); a base whose owner is gone runs dry and
 -- comes down, and a destroyed one spills its locker (Sat.fobLost).
 
--- Criminals: wildcats, and the cartel's own (raiders, and anyone homed at
--- a cartel station: src/reputation.lua crewFaction).
+-- Criminals: wildcats, and the cartel's own (raiders, and crews who signed
+-- with it: src/reputation.lua crewFaction).
 function A.criminal(r)
  return r.wildcat or r.workProfile=='raider' or r.workProfile=='wildcat'
   or require('src.reputation').cartelCrew(r) or false

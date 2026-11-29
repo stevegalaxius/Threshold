@@ -71,6 +71,17 @@ local function profileFor(t,id)
  for _,p in ipairs(t.profiles) do roll=roll-p[2];if roll<0 then return p[1] end end
  return t.profiles[1][1]
 end
+-- Tortuga rules: a crew born or homed in cartel space signs with the
+-- cartel only some of the time (T.cartelCrewShare); the rest are honest
+-- captains who like the prices. Rolled once from the id, so it's stable.
+local function idRoll(id)
+ local seed=11
+ for i=1,#(id or '') do seed=(seed*31+id:byte(i))%2147483647 end
+ return (seed%1000)/1000
+end
+function Templates.cartelSigns(r)
+ return idRoll(r.id)<require('src.tuning').cartelCrewShare
+end
 function Templates.job(r)
  if r.job then return r.job end
  local t=Templates[r.populationGroup]
@@ -92,6 +103,13 @@ function Templates.migrate(r)
  -- (the dark grids and their runners are gone: who a crew answers to is
  -- its affiliation and home, src/reputation.lua crewFaction)
  r.darkAccess,r.darkAccessV,r.darkRunner,r.darkWorkAt,r.darkJoinedAt=nil,nil,nil,nil,nil
+ -- (a save from when everyone homed at a cartel station was its crew)
+ if r.affiliation==nil and not r.cartelRolled then
+  local Rep=require('src.reputation')
+  local home=r.homeStation and require('src.locations').canonical(r.homeStation)
+  if home and Rep.ofNode(home)==Rep.CARTEL and Templates.cartelSigns(r) then r.affiliation=Rep.CARTEL end
+  r.cartelRolled=true
+ end
  return r
 end
 function Templates.apply(r,name,area)
@@ -102,6 +120,8 @@ function Templates.apply(r,name,area)
  local owner=require('src.npc_access').owner(area)
  local function resolve(v) if v=='$owner' then return owner elseif v=='$area' then return area else return v end end
  r.affiliation=resolve(t.affiliation);r.authorizations={}
+ if r.affiliation==nil and owner==require('src.reputation').CARTEL and Templates.cartelSigns(r) then r.affiliation=owner end
+ r.cartelRolled=true
  for _,grant in ipairs(t.authorizations or {}) do
   local g={};for k,v in pairs(grant) do g[k]=resolve(v) end
   if g.issuer then r.authorizations[#r.authorizations+1]=g end

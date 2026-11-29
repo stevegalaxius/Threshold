@@ -711,6 +711,9 @@ T.fenceStock = 300 -- most m3 of each good a fence keeps in its back room; it bu
 -- Drug freight into space that bans it (src/npc_access.lua A.smuggles):
 -- cartel crews, and independents at least this aggressive (0..1)
 T.smugglerNerve = 0.85
+-- Share of crews born or homed in cartel space who sign with the cartel;
+-- the rest are independents working out of a free port (src/npc_templates.lua)
+T.cartelCrewShare = 0.5
 T.mapDensity = 0.3
 
 -- Idle NPCs that may look for a new job in one simulation tick (src/alife.lua).
