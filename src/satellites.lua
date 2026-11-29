@@ -743,6 +743,10 @@ function Sat.slotPoint(universe, r, clock)
 	if r.fixed then return r.x or 0, r.y or 0 end
 	if r.anchor then
 		local x, y = require("src.locations").position(r.anchor, clock)
+		if r.dr then
+			local m = math.max(1, math.sqrt(x * x + y * y))
+			return x * (m + r.dr) / m, y * (m + r.dr) / m
+		end
 		return x + (r.ox or 0), y + (r.oy or 0)
 	end
 	if r.buoy then

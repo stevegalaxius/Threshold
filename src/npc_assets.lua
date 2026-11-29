@@ -339,10 +339,17 @@ function A.baseSpot(u,area)
   local anchor=nodes[1+math.floor(rng(u)*#nodes)]
   local a=rng(u)*math.pi*2;local d=T.npcBaseOffMin+rng(u)*(T.npcBaseOffMax-T.npcBaseOffMin)
   local ox,oy=math.cos(a)*d,math.sin(a)*d
+  -- round a planet it rides above or below its anchor's orbit (dr), so it
+  -- stays out of the station orbit as the anchor goes round; elsewhere a
+  -- fixed offset
+  local dr
+  if F.planetR then dr=(rng(u)<.5 and -1 or 1)*d;ox,oy=nil,nil end
   local ok=true
   for k=0,7 do
    local clock=k*1500
-   local ax,ay=L.position(anchor,clock);local x,y=ax+ox,ay+oy
+   local ax,ay=L.position(anchor,clock);local x,y
+   if dr then local m=math.max(1,math.sqrt(ax*ax+ay*ay));x,y=ax*(m+dr)/m,ay*(m+dr)/m
+   else x,y=ax+ox,ay+oy end
    if F.planetR and x*x+y*y<(F.planetR*1.3)^2 then ok=false;break end
    -- the player's orbit rules too (Sat.badOrbit): inside the map's edge,
    -- out of the station orbit itself
@@ -361,7 +368,7 @@ function A.baseSpot(u,area)
    end
    if not ok then break end
   end
-  if ok then return anchor,ox,oy end
+  if ok then return anchor,ox,oy,dr end
  end
 end
 local function baseName(r)
@@ -387,13 +394,13 @@ function A.allowedIn(u,r,area)
 end
 function A.deployBase(u,r,area,clock)
  if A.base(u,r) or A.basesIn(u,area)>=A.baseCap(area) or not A.allowedIn(u,r,area) then return end
- local anchor,ox,oy=A.baseSpot(u,area)
+ local anchor,ox,oy,dr=A.baseSpot(u,area)
  if not anchor then return end
  local Sat=require('src.satellites')
  u.satSeq=(u.satSeq or 0)+1
  local id=('npc_base_%d'):format(u.satSeq)
  local s={id=id,field=area,kind='fob',design=Sat.kinds.fob.design,owner=r.id,placed=true,
-  name=('%s %d'):format(baseName(r),u.satSeq),anchor=anchor,ox=ox,oy=oy,fuel=1,fuelAt=clock or u.clock or 0}
+  name=('%s %d'):format(baseName(r),u.satSeq),anchor=anchor,ox=ox,oy=oy,dr=dr,fuel=1,fuelAt=clock or u.clock or 0}
  u.satellites=u.satellites or {}
  u.satellites[id]=s
  local ledger=A.ledger(r);ledger.bases=ledger.bases or {}
