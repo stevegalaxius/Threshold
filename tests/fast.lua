@@ -359,7 +359,7 @@ return function(game)
  assert(npc,'no NPC for the refuel job')
  local Jobs=require('src.sat_jobs')
  local sat
- for id,r in pairs(u.satellites) do if r.kind~='hub' and not r.lost and Jobs.places(r.field) then sat=r;break end end
+ for id,r in pairs(u.satellites) do if r.kind~='hub' and not Sat.npcOwned(r) and not r.lost and Jobs.places(r.field) then sat=r;break end end
  sat.fuelAt=u.clock-Sat.fuelLife*0.9;Sat.fuel(u,sat)
  local offer=Jobs.post(u,sat,'satrefuel')
  local _,here=Jobs.places(sat.field)
@@ -378,9 +378,9 @@ return function(game)
  npc.task,npc.state,npc.node,npc.action=savedTask,savedState,savedNode,savedAction
  Jobs.clear(u,sat.id)
  local sid
- for id,r in pairs(u.satellites or {}) do if not r.lost and r.kind~='hub' and r.field~=game.fieldId then sid=id;break end end
+ for id,r in pairs(u.satellites or {}) do if not r.lost and r.kind~='hub' and not Sat.npcOwned(r) and r.field~=game.fieldId then sid=id;break end end
  if not sid then
-  for id,r in pairs(u.satellites or {}) do if not r.lost then sid=id;break end end
+  for id,r in pairs(u.satellites or {}) do if not r.lost and not Sat.npcOwned(r) then sid=id;break end end
  end
  assert(sid,'no satellite records')
  local rec=u.satellites[sid]
