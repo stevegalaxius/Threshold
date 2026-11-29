@@ -665,6 +665,51 @@ return function(game)
   assert(math.abs(x-xx)+math.abs(y-yy)<1,'ship jumped turning round')
   for k in pairs(r) do r[k]=nil end;for k,v in pairs(keep) do r[k]=v end
  end
+ -- NPC 149's saved driver arrival. Reloading used to insert Trade buoy 2
+ -- between the ship and Olympus, then draw the rest of the driver's orbit.
+ do
+  local A=require('src.alife')
+  local replay=fresh()
+  local state=replay:saveState()
+  state.clock=797.73333333277219
+  local id='npc/149'
+  local r={id=id,label='Hauler',mobile=true,job='hauler',populationGroup='hauler',
+   speed=736.23115577889,ship=require('src.persistence').copy(state.player.ship),
+   home='enceladus',homeStation='station:enceladus_1',fuelClock=state.clock,
+   action={kind='dock',target={provider='location',id='station:jupiter_1'}}}
+  r.ship.cargo={deuterium_canister=14}
+  r.ship.fuelInitialized=true
+  state.npcs[id]=r
+  r.state,r.area,r.index='travel','jupiter',4
+  r.route={'station:mars_1','mars/mass_driver_3','jupiter/mass_driver','station:jupiter_1'}
+  r.driverArrival,r.depart,r.arrive=794.01230451558285,794.01230451558285,987.07865236228622
+  r.offset={progress=0,x=-46801.15306463265,y=-150351.26159425155}
+  r.spread=0
+  local x,y=A.point(r,state.clock)
+  replay:loadState(state)
+  r=replay.universe.npcs[id]
+  assert(#r.route==r.index and r.route[r.index]=='station:jupiter_1','load changed Olympus itinerary: '..table.concat(r.route,' > '))
+  local xx,yy=A.point(r,state.clock)
+  assert(math.abs(xx-x)+math.abs(yy-y)<1 and A.arrivalLeg(r),'load lost the physical entry point')
+  local eta=r.arrive
+  replay:loadState(replay:saveState())
+  r=replay.universe.npcs[id]
+  assert(#r.route==r.index and r.arrive==eta,'reload changed the arrival leg again')
+  -- A fresh arrival may already have a buoy in the itinerary planned
+  -- before launch. Reconsider it at entry, except when the job needs it.
+  local function enter(required)
+   local r={id=id,speed=736,ship=state.npcs[id].ship}
+   r.route={'mars/mass_driver_3','jupiter/mass_driver','jupiter/trade_buoy_b','station:jupiter_1'}
+   r.state='transit';r.index=2;r.area=nil
+   r.transit={kind='driver',from='mars',to='jupiter'}
+   r.task=required and {target=r.route[3]} or nil
+   r.action={kind='dock',target={provider='location',id='station:jupiter_1'}}
+   A.start(r,state.clock,3,x,y)
+   return r.route[r.index]
+  end
+  assert(enter(false)=='station:jupiter_1','optional arrival buoy survived replanning')
+  assert(enter(true)=='jupiter/trade_buoy_b','skipped a required buoy')
+ end
  -- NPC 150's saved Mars leg. Its former buoy has moved behind the ship.
  do
   local A=require('src.alife')

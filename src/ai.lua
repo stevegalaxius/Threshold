@@ -520,10 +520,11 @@ local function trade(game, e, dt)
 			local previous = route[(e.routeIndex-2)%#route+1]
 			local edge = {from=previous.locationId, to=stop.locationId}
 			local clock = game.universe.clock
-			local p = G.project(e.travelGraph, edge, x, y, clock)
+			local origin = require("src.alife").arrivalLeg(e.alifeRecord,edge)
+			local p = G.project(e.travelGraph, edge, x, y, clock, origin)
 			local look = math.max(500, math.sqrt(vx*vx+vy*vy)*1.5)
-			local ahead = math.min(1, p + look/math.max(1,G.length(e.travelGraph,edge,clock)))
-			hx,hy = G.point(e.travelGraph,edge,ahead,clock)
+			local ahead = math.min(1, p + look/math.max(1,G.length(e.travelGraph,edge,clock,origin)))
+			hx,hy = G.point(e.travelGraph,edge,ahead,clock,origin)
 			if ahead == 1 then hx,hy = sx,sy end
 		elseif w then
 			local rs = sqrt((sx - w.x) ^ 2 + (sy - w.y) ^ 2)

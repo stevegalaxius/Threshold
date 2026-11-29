@@ -96,14 +96,57 @@ local function driverEntry(r,origin,area,clock)
  return ex,ey,b
 end
 
-local function start(r,clock,index)
+-- An inbound shot enters on the origin planet's bearing. The destination
+-- driver identifies the connection, but is physically elsewhere on this map.
+local function arrivalLeg(r,leg)
+ local a=r and r.arrivalLeg
+ if not a or r.state~='travel' then return end
+ local from=leg and leg.from or r.route[(r.index-2)%#r.route+1]
+ local to=leg and leg.to or r.route[r.index]
+ if a.from==from and a.to==to then return a end
+end
+A.arrivalLeg=arrivalLeg
+local function flyFromEntry(r,x,y,clock)
+ local i=r.index
+ local goal=i
+ while goal<#r.route and L.get(r.route[goal]).kind=='buoy' do
+  local id=r.route[goal]
+  if r.service or r.task and (r.task.source==id or r.task.target==id)
+   or r.action and r.action.target and r.action.target.id==id then break end
+  goal=goal+1
+ end
+ local dest=L.get(r.route[goal])
+ if goal>i and dest.area==r.area and dest.kind=='station' and NPC.docksAt(r,dest.id) then
+  local tx,ty=L.position(dest.id,clock)
+  local bx,by=L.position(r.route[i],clock)
+  local via=Graph.lengthBetween(x,y,bx,by)
+  for j=i+1,goal do via=via+Graph.length(graph(r.area),{from=r.route[j-1],to=r.route[j]},clock) end
+  if Graph.lengthBetween(x,y,tx,ty)<via then
+   r.route={unpack(r.route)}
+   for _=i,goal-1 do table.remove(r.route,i) end
+  end
+ end
+ local leg=edge(r)
+ local tx,ty=L.position(leg.to,clock)
+ local sx,sy=A.spread(r)
+ r.arrivalLeg={from=leg.from,to=leg.to,x=x-sx,y=y-sy}
+ r.offset=nil
+ r.depart=clock
+ local kind=L.get(leg.to).kind
+ local distance=Graph.lengthBetween(x,y,tx,ty,false,kind=="moon_gate" or kind=="driver")
+ r.arrive=clock+math.max(.1,distance/r.speed)
+end
+
+local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
+ r.arrivalLeg,r.driverArrival=nil,nil
  r.dockSupplies=nil
  r.nextDecisionAt=nil
- bypassBuoy(r,index,clock)
+ if r.state~='transit' then bypassBuoy(r,index,clock) end
  r.index=index; r.depart=clock
  local leg=edge(r)
  local from,to=L.get(leg.from),L.get(leg.to)
+ local inbound=r.state=='transit' and r.transit and r.transit.kind=='driver' and r.transit.to==to.area and r.transit
  if from.area~=to.area then
   local lane=Graph.transit(leg.from,leg.to,clock)
   if not lane then
@@ -121,34 +164,17 @@ local function start(r,clock,index)
   r.arrive=clock+lane.length/lane.speed
  else
   -- just off a mass driver's lane: wakes come in along its rail (below)
-  r.driverArrival=(r.state=='transit' and from.kind=='driver') and clock or nil
+  r.driverArrival=(inbound and from.kind=='driver') and clock or nil
   r.state='travel'; r.area=to.area; r.transit=nil
   r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/r.speed)
  end
- -- a leg into a mass driver or a dock books its turn there
- if r.state=='travel' then require('src.queue').leg(r) else r.queue=nil end
  r.offset,r.pose,r.docking,r.savedOnline=nil,nil,nil,nil
  if r.driverArrival then
-  -- Off a driver's lane the ship comes in over the map's edge from the
-  -- bearing of the planet it set out from (where that planet is on the
-  -- orrery now), the way the lane really runs, and never out of the gun
-  -- itself, which is where the graph puts the driver. The offset fades as
-  -- the leg goes on, so the offline track (the system map, a wake) starts
-  -- out there and joins the corridor smoothly.
-  local origin=L.byId[r.route[(index-3)%#r.route+1]]
-  local here=Fields[r.area]
-  if origin and origin.area~=r.area and here then
-   local ex,ey=driverEntry(r,origin.area,r.area,clock)
-   local x,y=L.position(leg.from,clock)
-   r.offset={x=ex-x,y=ey-y,progress=0}
-   -- the leg is now flown from out there, so it takes as long as that
-   -- distance at cruise speed (sized from the driver it was far too short,
-   -- and the ship crossed the map at many times its speed)
-   local tx,ty=L.position(leg.to,clock)
-   local distance=math.sqrt((tx-ex)^2+(ty-ey)^2)
-   r.arrive=math.max(r.arrive,clock+distance/r.speed)
-  end
+  local ex,ey=entryX,entryY
+  if not ex then ex,ey=driverEntry(r,inbound.from,to.area,clock) end
+  flyFromEntry(r,ex,ey,clock)
  end
+ if r.state=='travel' then require('src.queue').leg(r) else r.queue=nil end
  r.driverState,r.cityExit=nil,nil
 end
 
@@ -170,14 +196,13 @@ local function takeLocalApproach(game,r,clock,px,py)
  if (x-px)^2+(y-py)^2>T.alifeNear^2 then return end
  local nextIndex=r.index%#r.route+1
  if L.get(r.route[nextIndex]).area~=game.fieldId or game:trafficNeighbour("lane",r) then return end
- start(r,clock,nextIndex)
- r.arrive=r.arrive+remaining
- local leg=edge(r)
- local bx,by=L.position(leg.from,clock)
- local sx,sy=A.spread(r)
- bx,by=bx+sx,by+sy
- r.offset={x=x-bx,y=y-by,progress=0}
- r.depart=clock
+ start(r,clock,nextIndex,x,y)
+ if not r.arrivalLeg then
+  r.arrive=r.arrive+remaining
+  local bx,by=L.position(edge(r).from,clock)
+  local sx,sy=A.spread(r)
+  r.offset={x=x-bx-sx,y=y-by-sy,progress=0}
+ end
  return {x=x,y=y,a=b+math.pi,vx=-math.cos(b)*speed,vy=-math.sin(b)*speed,w=0}
 end
 A.start=start
@@ -354,7 +379,15 @@ function A.seed(game)
   require('src.npc_assets').seedBases(u)
   Population.schedule(game,u.clock)
   A.repairMoonRoutes(game)
-  A.repairApproachRoutes(game)
+  for _,r in pairs(u.npcs) do
+   if r.state=='travel' and r.driverArrival and not arrivalLeg(r) and not r.encounter
+    and L.get(edge(r).from).kind=='driver' then
+    local x,y=A.point(r,u.clock)
+    if r.pose and math.abs(r.pose.clock-u.clock)<.001 then x,y=r.pose.x,r.pose.y end
+    flyFromEntry(r,x,y,u.clock)
+    require('src.queue').leg(r)
+   end
+  end
  end
 end
 
@@ -393,7 +426,7 @@ local function journeyPoint(r,p,clock)
    local x,y=L.position(leg.to,clock);return Graph.withSpread(x,y,p,r.spread)
   end
  end
- local x,y=Graph.point(g,leg,p,clock)
+ local x,y=Graph.point(g,leg,p,clock,arrivalLeg(r))
  return Graph.withSpread(x,y,p,r.spread)
 end
 A.journeyPoint=journeyPoint
@@ -487,52 +520,6 @@ function A.repairMoonRoutes(game)
       local bx,by=journeyPoint(r,p,clock)
       local sx,sy=A.spread(r);r.offset={x=x-bx-sx,y=y-by-sy,progress=p}
      end
-    end
-   end
-  end
- end
-end
-
--- Insert newly authored orbital approaches into existing saved journeys.
--- Keep a travelling ship at its current position while rebasing its next leg.
-function A.repairApproachRoutes(game)
- local clock=game.universe.clock
- for _,r in pairs(game.universe.npcs) do
-  if r.state~='dead' and r.state~='escaped' and r.route then
-   local route,map,first={}, {}, {}
-   local changed=false
-   for i,to in ipairs(r.route) do
-    local from=r.route[(i-2)%#r.route+1]
-    local a,b=L.get(from),L.get(to)
-    first[i]=#route+1
-    if a.area==b.area and Fields[a.area].buoyCorridor
-     and (a.kind=='station' or b.kind=='station')
-     and a.kind~='buoy' and b.kind~='buoy' then
-     local path=Graph.route(graph(a.area),from,to,clock)
-     if path then
-      for j=1,#path.legs-1 do route[#route+1]=path.legs[j].edge.to;changed=true end
-     end
-    end
-    route[#route+1]=to;map[i]=#route
-   end
-   if changed then
-    local x,y
-    -- Inserting a marker on a later leg only shifts this leg's index.
-    -- Its clock, offset and region still describe the same journey.
-    if r.state=='travel' and first[r.index]~=map[r.index] then
-     if r.pose then x,y=r.pose.x,r.pose.y else x,y=A.point(r,clock) end
-    end
-    local index=x and first[r.index] or map[r.index]
-    r.route,r.index=route,index
-    if x then
-     local leg=edge(r)
-     r.area=L.get(leg.to).area
-     local g=graph(r.area)
-     local duration=math.max(.1,Graph.length(g,leg,clock)/r.speed)
-     local p=math.min(.99,Graph.project(g,leg,x,y,clock))
-     r.depart=clock-p*duration;r.arrive=r.depart+duration
-     local bx,by=journeyPoint(r,p,clock)
-     local sx,sy=A.spread(r);r.offset={x=x-bx-sx,y=y-by-sy,progress=p}
     end
    end
   end
@@ -796,8 +783,9 @@ function A.capture(game,e,remote)
   local duration,p
   local known=g.nodes[leg.from] and g.nodes[leg.to]
   if known then
-   duration=math.max(.1,Graph.length(g,leg,clock)/r.speed)
-   p=Graph.project(g,leg,x,y,clock)
+   local a=arrivalLeg(r)
+   duration=math.max(.1,Graph.length(g,leg,clock,a)/r.speed)
+   p=Graph.project(g,leg,x,y,clock,a)
   else
    -- No local graph holds this leg (a stale cross-region route); hand it
    -- back nearly finished so the offline model takes over the next leg.
@@ -1421,9 +1409,10 @@ function A.install(Game)
    elseif e.alifeLane and select(1,self:toLane(e.body:getPosition()))*e.cruiseDir>=self.lane.half then
     A.capture(self,e,true)
     local r=records[id]
-    start(r,clock,r.index%#r.route+1)
-    local target,dx,dy=self:trafficNeighbour(r.area)
-    if target then cross(self,target,e,r,dx,dy)
+    local nextIndex=r.index%#r.route+1
+    local target,dx,dy=self:trafficNeighbour(L.get(r.route[nextIndex]).area)
+    start(r,clock,nextIndex,target and x+dx,target and y+dy)
+    if target and r.area==target.fieldId then cross(self,target,e,r,dx,dy)
     else self:remove(e,true); self.alifeOnline[id]=nil end
    elseif e.alifeDepart then
     local vx,vy=e.body:getLinearVelocity()
