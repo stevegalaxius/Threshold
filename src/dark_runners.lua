@@ -50,6 +50,7 @@ local function recruit(u,clock)
  if not best then return end
  best.darkAccess=true;best.darkRunner=true;best.darkWorkAt=clock;best.darkJoinedAt=clock
  require('src.npc_home').assign(best,home())
+ require('src.npc_assets').rehome(u,best,home())
  local s=state(u);s.lastRecruit=clock;s.backlog=0;s.recruited=(s.recruited or 0)+1
  local place=require('src.locations').byId[home()]
  require('src.simulation_history').note(u,'joined_runners',clock,best.area,{best.id},{home=home(),credits=math.floor(best.credits or 0)},best.node)
@@ -61,6 +62,7 @@ local function retire(u,r,clock)
  r.darkAccess=false;r.darkRunner=nil;r.darkJoinedAt=nil
  local s=state(u);s.retired=(s.retired or 0)+1
  r.homeStation=nil;require('src.npc_home').choose(u,r)
+ require('src.npc_assets').rehome(u,r,r.homeStation)
  require('src.simulation_history').note(u,'left_runners',clock,r.area,{r.id},{home=r.homeStation},r.node)
  local place=require('src.locations').byId[home()]
  publish(u,('%s quits the dark lanes and goes straight'):format(r.label or 'A runner'),place and place.area or 'pluto')

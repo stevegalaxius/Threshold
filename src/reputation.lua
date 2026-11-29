@@ -80,7 +80,10 @@ end
 function Rep.crewFaction(r)
 	if not r then return end
 	if r.affiliation then return r.affiliation end
-	if r.wildcat then return end
+	-- wildcats are unaffiliated criminals; raiders and dark runners are the
+	-- cartel's (raiders by trade, wherever they're homed)
+	if r.wildcat or r.workProfile == "wildcat" then return end
+	if r.workProfile == "raider" then return Rep.CARTEL end
 	local home=r.homeStation
 	if r.darkRunner or home and Rep.ofNode(require('src.locations').canonical(home))==Rep.CARTEL then
 		return Rep.CARTEL

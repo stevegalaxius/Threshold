@@ -59,6 +59,18 @@ function A.shipsAt(u,r,key)
  return out
 end
 
+-- r's home moved (a hauler signing on with the dark runners, or leaving
+-- them: src/dark_runners.lua): the spares it kept at stations go with it,
+-- parked at the new home where they fit (at a base they stay put).
+function A.rehome(u,r,to)
+ if not to then return end
+ for _,s in ipairs(A.ships(u,r)) do
+  if s.key~=to and not s.key:match('^sat:') then
+   local ship=A.unpark(u,r,s.key,s.rec)
+   if not (ship and A.park(u,r,to,ship)) and ship then A.park(u,r,s.key,ship) end
+  end
+ end
+end
 -- Park ship (an NPC ship table) at station key for r. Returns the tenant
 -- record, or nil when there's no room for it there.
 local function baseOf(u,key)
@@ -285,6 +297,10 @@ end
 -- comes down, and a destroyed one spills its locker (Sat.fobLost).
 
 function A.independent(r)
+ -- criminals don't keep bases of their own: raiders and dark runners live
+ -- at the cartel's freeports, and a wildcat crew's base comes with its
+ -- site (src/wildcats.lua)
+ if r.wildcat or r.darkRunner or r.workProfile=='raider' or r.workProfile=='wildcat' then return false end
  return require('src.personality').independence(r)>=T.npcBaseIndependence
 end
 -- r's base (its record), if it has one standing.
@@ -479,7 +495,7 @@ function A.seedBases(u)
  -- home is what an independent captain wants anyway)
  local spare={}
  for _,r in pairs(u.npcs or {}) do
-  if r.state~='dead' and r.ship and not r.squad and not r.garrison and r.workProfile~='local_police' then spare[#spare+1]=r end
+  if r.state~='dead' and r.ship and not r.squad and not r.garrison and r.workProfile~='local_police' and not (r.wildcat or r.darkRunner or r.workProfile=='raider' or r.workProfile=='wildcat') then spare[#spare+1]=r end
  end
  table.sort(spare,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
  local nextSpare=1
@@ -607,7 +623,7 @@ function A.planBase(ctx)
  local from=ctx.node and L.canonical(ctx.node);if not from then return nil end
  local seller,len
  for _,id in ipairs(A.kitSellers()) do
-  if Stock.available(u,id,'fob_kit')>0 then
+  if Stock.available(u,id,'fob_kit')>0 and require('src.npc_access').canDock(r,id,u) then
    local route=id==from and {from} or G.live(from,id,clock)
    if route and (not len or #route<len) then seller,len=id,#route end
   end
