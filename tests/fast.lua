@@ -617,7 +617,8 @@ return function(game)
    for clock=0,1800,300 do
     local function bearing(id) local x,y=G.position(graph,id,clock);return math.atan2(y,x) end
     for _,a in ipairs(f.locations) do for _,b in ipairs(f.locations) do
-     if a~=b and a.kind~='mining_site' and b.kind~='mining_site' then
+     -- a hideout lane's arrival end is never a destination: nothing flies to it
+     if a~=b and a.kind~='mining_site' and b.kind~='mining_site' and not b.oneway then
       local r=assert(G.route(graph,a.id,b.id,clock,600),'no route '..a.id..' -> '..b.id)
       local ids={r.start};for _,leg in ipairs(r.legs) do ids[#ids+1]=leg.edge.to end
       local turned=0
