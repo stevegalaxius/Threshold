@@ -11,6 +11,7 @@ local data=require('src.data')
 local J=require('src.jobs')
 local T=require('src.tuning')
 local Personality=require('src.personality')
+local B=require('src.blockade')
 local Transport={}
 local scan
 local function hold(r)
@@ -56,6 +57,7 @@ local function cargo(r,item,amount)
   r.ship.cargo[item]=(r.ship.cargo[item] or 0)+amount
  end
 end
+Transport.cargo=cargo
 -- Trial packing for a manifest: one hold unpacked once and filled in
 -- place, never written back to the ship. (Fitting each line by copying the
 -- whole ship and re-serialising its hold made garbage enough to stall a
@@ -121,7 +123,10 @@ function Transport.quote(t,clock,u)
   local worth=t.commodityBuyPrice or (d and d.price) or 0
   base=base+worth*T.freightValueShare
   t.premiumPerUnit=u and Transport.premium(u,t,base,clock) or 0
-  t.creditsPerUnit=base+t.premiumPerUnit
+  -- a blockade run pays the courier for the chance of losing the cargo
+  -- (src/blockade.lua): its risk, as a share of the cargo's worth
+  t.riskPerUnit=t.run and worth*(t.runRisk or 0)*T.runRiskPay or nil
+  t.creditsPerUnit=base+t.premiumPerUnit+(t.riskPerUnit or 0)
   if t.handlingPerUnit==nil then
    t.handlingPerUnit=T.freightHandling/math.max(1,t.amount or 1)
    t.handlingLimit=T.freightHandling
@@ -402,7 +407,9 @@ local function lines(t) return t.manifest or {t} end
 function Transport.embargoed(t,via)
  local Rep=require('src.reputation')
  for _,line in ipairs(lines(t)) do
-  if line.layoutScope=='economy' or line.relay or via then
+  -- a run (src/blockade.lua) crosses the embargo on purpose, but only
+  -- straight from seller to buyer: no hub will relay it
+  if (line.layoutScope=='economy' or line.relay or via) and not (line.run and not via and not line.relay) then
    if Rep.embargoed(line.source,line.target,line.item)
     or line.originalSource and Rep.embargoed(line.originalSource,line.target,line.item)
     or via and (Rep.embargoed(line.source,via,line.item) or Rep.embargoed(via,line.target,line.item)) then
@@ -1020,6 +1027,8 @@ Tasks.register('transport',{
    return false
   end
   if station~=t.target then return false end
+  -- a blockade run may have been stopped on the way in (src/blockade.lua)
+  if not r.player and B.isRun(t) then B.check(u,r,t,clock) end
   -- (a milk run's invoice is made once, at the first drop-off, and each
   -- stop is paid its own lines)
   local invoice=t.invoice or Transport.invoice(t);t.invoice=invoice

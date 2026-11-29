@@ -11,6 +11,7 @@ local function owner(u)
  return state.player
 end
 function C.active(game) return owner(game.universe).task end
+function C.activeTask(u) return owner(u).task end
 function C.station(game)
  local p=game.player;local ds=p and not p.dead and p.dockState
  return game.state=='docked' and ds and ds.done and Stock.key(ds.station) or nil

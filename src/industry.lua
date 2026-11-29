@@ -246,7 +246,7 @@ end
 local function move(v,target,step) return target>v and math.min(target,v+step) or math.max(target,v-step) end
 function I.allocate(u,clock,stations,market,dt,pause)
  local C,S,G,Transport=require('src.commodities'),require('src.stockpile'),require('src.travelgraph'),require('src.transport')
- local Dark,T,data=require('src.dark'),require('src.tuning'),require('src.data')
+ local T,data=require('src.tuning'),require('src.data')
  for i,key in ipairs(stations) do
   if pause and i>1 then pause() end
   for id,installation in pairs(I.installations(key)) do
@@ -261,18 +261,15 @@ function I.allocate(u,clock,stations,market,dt,pause)
      for _,output in ipairs(outputs) do
       local value,demand=0,0
       local driven=T.priceDriven[output.item]
-      local darkSource=Dark.isDarkNode(key)
       for _,bid in ipairs(market.state(u).bids[output.item] or {}) do
        if pause then pause(true) end
-       local darkBuyer=Dark.isDarkNode(bid.target)
-       if bid.target~=key and (not driven or not darkSource or darkBuyer or Dark.isFence(bid.target))
+       if bid.target~=key
         and not require('src.reputation').embargoed(key,bid.target,output.item)
         and G.itinerary(key,bid.target,clock) then
         local amount=bid.amount
         local price=bid.price
         if driven then
          amount=math.min(amount,math.max(1,math.floor(30/data.items[output.item].volume)))
-         if darkSource~=darkBuyer then price=price/(1+T.darkCrossingMarkup) end
         end
         local quote=Transport.quote({source=key,target=bid.target,item=output.item,amount=amount},clock)
         local unit=price-Transport.payment(quote)/amount

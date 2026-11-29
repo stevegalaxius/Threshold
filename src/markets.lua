@@ -12,11 +12,9 @@ for _,recipe in ipairs(require('data.industry').recipes) do
  end
 end
 -- Does this station's price for this good float with its stock? Market
--- goods float everywhere. On a dark grid nothing has a fixed price: the
--- shadow market bids up whatever it's short of, food and fuel included,
--- and that bid is what draws smugglers in.
+-- goods float everywhere; the rest have fixed prices.
 function C.floats(key,item)
- return C.items[item] or (key~=nil and require('src.dark').isDarkNode(key)) or false
+ return C.items[item] or false
 end
 function C.state(u) u.markets=u.markets or {prices={},bids={}};return u.markets end
 -- The quoted price: the stock-driven multiplier, times what the news has
@@ -115,7 +113,6 @@ function C.update(u,clock,stations,inbound,pause)
   if pause and i>1 then pause() end
   snapshot[key]={}
   for item in pairs(C.items) do snapshot[key][item]=S.count(u,key,item) end
-  if require('src.dark').isDarkNode(key) then for _,item in ipairs(E.goods()) do snapshot[key][item]=S.count(u,key,item) end end
  end
  local bids,deliveryStock={},{}
  for _,item in ipairs(C.products) do bids[item]={} end
@@ -123,17 +120,9 @@ function C.update(u,clock,stations,inbound,pause)
   if pause then pause() end
   local prices=state.prices[key] or {};state.prices[key]=prices
   local floating=C.items
-  if require('src.dark').isDarkNode(key) then
-   floating={};for item in pairs(C.items) do floating[item]=true end
-   for _,item in ipairs(E.goods()) do floating[item]=true end
-  end
-  local dark=floating~=C.items
   for item in pairs(floating) do
-   -- a dark maker prices against the stock it keeps for itself, not its
-   -- whole buffer, so a full farm sells cheap and the gap to a hungry
-   -- station is what pays the smuggler
    -- (a hub or customs depot wants the stock it holds for its system)
-   local want=E.hubTarget(u,key,item,dark and not C.items[item] and (makes(key,item) or item==require('src.food').item and select(2,require('src.food').rates(key))>0) or nil)
+   local want=E.hubTarget(u,key,item,nil)
    local coming=(inbound[key..'|'..item] or 0)
    local have=snapshot[key][item]+coming
    if T.priceDriven[item] and want>0 then deliveryStock[key..'|'..item]={have=have,want=want} end

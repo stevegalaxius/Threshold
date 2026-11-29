@@ -51,6 +51,8 @@ return {
     local list,n,value=found(ch)
     ch.v.list,ch.v.units,ch.v.value=list,n,value
     if ch.v.dumped or n>0 and math.random()<(ch.v.detect or T.inspectDetect) then return 'caught' end
+    -- blockade-run papers give the cargo away (src/blockade.lua)
+    for _,s in ipairs(list) do if s.run then return 'caught' end end
     return 'clean'
    end },
   caught={
@@ -60,6 +62,12 @@ return {
     for _,s in ipairs(ch.v.dumped or {}) do all[#all+1]=s end
     ch.v.seized=Con().describe(all)
     Con().seize(ch.listener,ch.v.list)
+    -- a seized run heats its lane (src/blockade.lua)
+    local lanes={}
+    for _,s in ipairs(ch.v.list) do if s.run then
+     local k=s.run.source..'>'..s.run.target
+     if not lanes[k] then lanes[k]=true;require('src.blockade').seized(u(ch),s.run.source,s.run.target) end
+    end end
     ch.v.fine=Con().charge(u(ch),(ch.v.value+(ch.v.dumpedValue or 0))*T.inspectFine)
     Rep().addStanding(u(ch),ch.v.faction,-T.inspectStanding)
    end,

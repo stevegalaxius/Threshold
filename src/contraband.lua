@@ -72,6 +72,27 @@ function C.manifest(u,faction,e,deep)
  end
  add(open)
  if deep~=false then add(packed,true) end
+ -- the player's blockade-run contract (src/blockade.lua): the patrol
+ -- reads the papers, so its cargo is found wherever it's stowed
+ if e.isPlayer then
+  local B=require('src.blockade')
+  local t=require('src.player_contracts').activeTask(u)
+  if t and t.kind=='transport' and t.phase=='delivery' then
+   local left={}
+   for id,k in pairs(open) do left[id]=k end
+   for id,k in pairs(packed) do left[id]=(left[id] or 0)+k end
+   for _,line in ipairs(t.manifest or {t}) do
+    if B.illegalFor(u,faction,line) and not C.illegal(u,faction,line.item) then
+     local k=math.min(line.amount or 0,left[line.item] or 0)
+     if k>0 then
+      left[line.item]=left[line.item]-k
+      list[#list+1]={id=line.item,n=k,run={source=line.source,target=line.target}}
+      n=n+k;value=value+k*(line.commodityBuyPrice or data.items[line.item].price or 0)
+     end
+    end
+   end
+  end
+ end
  table.sort(list,function(a,b) if a.id~=b.id then return a.id<b.id end return not a.packed and b.packed end)
  return list,n,value
 end
@@ -156,7 +177,7 @@ function C.update(game)
  if game.time<C.next then return end
  C.next=game.time+1
  local u=game.universe
- C.prune(u)
+ C.prune(u);require("src.blockade").prune(u)
  local p=game.player
  if not stoppable(game,p) then return end
  local px,py=p.body:getPosition()
@@ -169,6 +190,11 @@ function C.update(game)
     -- a station here burning through an outlawed drug has its police
     -- looking harder (src/crisis.lua heat)
     local chance=math.min(T.inspectChanceMax,T.inspectChance+T.crisisInspectBoost*require('src.crisis').heat(u,game.fieldId))
+    -- a player on a blockade run is stopped at least as often as the lane's risk
+    local t=require('src.player_contracts').activeTask(u)
+    if t and t.phase=='delivery' and require('src.blockade').isRun(t) and require('src.blockade').illegalFor(u,faction,t.manifest and t.manifest[1] or t) then
+     chance=math.max(chance,require('src.blockade').risk(u,t.source,t.target))
+    end
     if math.random()<chance then return C.inspect(game,e,p,faction) end
    end
   end

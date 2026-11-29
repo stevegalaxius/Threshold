@@ -165,6 +165,14 @@ function View.drawFreight(game,f,row)
    or q.limit=='standing' and ('Your standing covers %d of the %d ordered; the rest stays on the board.'):format(amount,o.amount)
    or ('Your hold takes %d of the %d ordered; the rest stays on the board.'):format(amount,o.amount)}
  end
+ if o.run then
+  -- a blockade run (src/blockade.lua): say what it risks
+  local B=require('src.blockade');local u=game.universe
+  local hot=B.heat(u,B.lane(o.source,o.target))>=0.5
+  local line=('Blockade run · patrols seize about %d%% of these%s. Pays for the risk.'):format(
+   math.floor(B.risk(u,o.source,o.target)*100+.5),hot and ' · route hot, patrols alert' or '')
+  note={note and (line..' '..note[1]) or line,HUD.WARN}
+ end
  footer(row,f,q,note)
  Station.button(row.button,q and 'Accept freight' or 'Unavailable',false,q~=nil and not f.active)
 end

@@ -211,14 +211,12 @@ function M.build(opts)
  -- at the maker. Mined goods (the baseline) cover what they can first,
  -- nearest first the same way. Cycles stop after enough rounds.
  local Wsys=function(st) return station(st).system end
- -- the dark grids are a closed economy: a dark station serves only dark
- -- stations and a white one only white (src/dark.lua), and a power hostile
- -- to the cartel won't trade with it (src/reputation.lua Rep.embargoed)
- local Dark=require('src.dark')
+ -- a power hostile to the cartel won't trade with it legally
+ -- (src/reputation.lua Rep.embargoed); blockade runs (src/blockade.lua)
+ -- are a priced last resort the model leaves out
  local Rep=require('src.reputation')
- local function side(st) return Dark.isDarkNode(st) end
  local function serves(from,to,item)
-  return side(from)==side(to) and not Rep.embargoed(from,to,item)
+  return not Rep.embargoed(from,to,item)
  end
  local spare={}   -- maker -> units of output it can still make
  for item,list in pairs(makersOf) do for _,mk in ipairs(list) do spare[mk]=mk.pool.capacity*mk.per end end
