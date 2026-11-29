@@ -569,6 +569,11 @@ local function buyKit(u,r,at)
  return true
 end
 A.buyKit=buyKit
+-- As long as the player's own deploy: the kit's use time (data/items.lua).
+function A.deployTime()
+ local use=data.items.fob_kit and data.items.fob_kit.use
+ return use and use.cast or 5
+end
 local function stopOf(t) return t.phase=='pickup' and t.source or t.target end
 local function errandStatus(r)
  local L=require('src.locations');local t=r.task
@@ -619,7 +624,7 @@ require('src.tasks').register('base_errand',{
   if c.clock-(t.made or c.clock)>T.npcPlanLife then
    require('src.tasks').release(c.u,r,'errand too old',c.clock);return nil
   end
-  -- out at the spot, putting the base up (T.npcBaseDeploy)
+  -- out at the spot, putting the base up (A.deployTime)
   if t.deployAt then
    if c.clock<t.deployAt then return {wait=math.min(5,t.deployAt-c.clock)} end
    local u=c.u
@@ -650,7 +655,7 @@ require('src.tasks').register('base_errand',{
   if node~=L.canonical(t.target) then return false end
   if not t.kitAboard then require('src.tasks').release(u,r,'no kit',clock);return false end
   -- the base takes time to put up: the job's continue finishes it
-  t.deployAt=t.deployAt or clock+T.npcBaseDeploy
+  t.deployAt=t.deployAt or clock+A.deployTime()
   r.taskStatus='forward base: putting it up'
   return false
  end,
