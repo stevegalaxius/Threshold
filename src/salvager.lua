@@ -102,7 +102,8 @@ function S.seed(game)
    end end
   end
  end
- Tasks.sync(game.universe,'salvage',specs,function(o)return o.kind=='salvage' end)
+ -- (a cleared hideout's own salvage work, with its waypoint, stays put)
+ Tasks.sync(game.universe,'salvage',specs,function(o)return o.kind=='salvage' and not o.waypoint end)
 end
 Tasks.register('salvage',{
  requires={capabilities={'cargo'}},
@@ -138,12 +139,13 @@ Tasks.register('salvage',{
  feasible=function(u,r,o,node,clock) return G.itinerary(o.source,o.target,clock)~=nil end,
  score=function(u,r,o)
   local areas=S.system(o.system);local wanted=areas[(r.salvageVisit or 0)%#areas+1]
-  return (L.get(o.target).area==wanted and 10000 or 0)-(o.target==r.lastSalvageTarget and 100 or 0)
+  return (o.waypoint and 20000 or 0)+(L.get(o.target).area==wanted and 10000 or 0)-(o.target==r.lastSalvageTarget and 100 or 0)
  end,
  prepare=function(u,r,t,node,clock)
   local area=L.get(t.target).area;local buoys=Fields[area].buoyIds
   local visit=(r.salvageVisit or 0)+1
-  local waypoint=buoys[(visit-1)%math.max(1,#buoys)+1] or t.target
+  -- (a cleared wildcat hideout's salvage goes by way of it: src/wildcats.lua)
+  local waypoint=t.waypoint or buoys[(visit-1)%math.max(1,#buoys)+1] or t.target
   t.route=pathVia(node,waypoint,t.target,clock)
   if not t.route then return false end
   r.salvageVisit=visit;r.lastSalvageTarget=t.target;t.phase='collecting'

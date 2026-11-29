@@ -1111,16 +1111,34 @@ return function(game)
    local why={};for _,h in ipairs(hunters) do why[#why+1]=h.id..' '..tostring(h.state)..' pocket '..tostring(h.assault and h.assault.pocket)..' since '..tostring(h.assault and h.assault.since) end
    error('the fight never ended at '..gu.clock..': '..table.concat(why,'; '))
   end
-  -- cleared: the hideout is gone, its locker spilled, the site a salvage area
+  -- cleared: the hideout is a wreck with the hoard in it, the site a salvage area
   if inst.done then
    assert(inst.salvage and not W.base(gu,inst),'cleared site is not a salvage area')
-   local loose=#W.looseIn(gu,inst)
-   local salvagers=#W.salvagers(gu,inst.id)
-   assert(loose>0 or salvagers>0,'the hoard vanished when the site was cleared')
+   local wrecks=W.wrecksIn(gu,inst)
+   assert(#wrecks>0,'the hideout left no wreck')
    local posted=0
-   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='site_salvage' and o.site==inst.id then posted=posted+1 end end
-   assert(posted>0 or loose==0,'no salvage work posted for the cleared site')
-   print(('ok  wildcats: cleared site left %d loose stacks, %d salvagers inside, %d salvage jobs'):format(loose,salvagers,posted))
+   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='salvage' and o.site==inst.id then posted=posted+1 end end
+   assert(posted>0,'no salvage work posted for the cleared site')
+   print(('ok  wildcats: cleared hideout left %d wrecks, %d salvage jobs by way of it'):format(#wrecks,posted))
+  end
+  -- a wrecked hideout, by hand: the hoard is in its hold, the overflow in containers
+  do
+   local h=assert(freeHome(),'no hideout for the wreck check')
+   local w=assert(Sites.spawn(gu,'wildcat_hideout',{home=h}),'no site for the wreck check')
+   local Hold=require('src.inventory.hold')
+   Hold.add(W.locker(gu,w),'steel_plate',5)
+   w.hoard={electronics=40}
+   W.wreckBase(gu,w)
+   local hull,boxes=0,0
+   for _,id in ipairs(W.wrecksIn(gu,w)) do
+    local rec=gu.alifeWrecks[id]
+    local got=Hold.totals(Hold.deserialize(rec.lootHold))
+    if rec.design then hull=hull+(got.steel_plate or 0) else boxes=boxes+(got.electronics or 0) end
+   end
+   assert(hull==5,'the hideout wreck holds '..hull..' of the locker\'s 5')
+   assert(boxes>0,'the overflow is in no container')
+   Sites.close(gu,w,g)
+   assert(#W.wrecksIn(gu,w)==0,'closing the site left its wrecks')
   end
   -- everyone killed in the fight left a saved wreck in the pocket
   local fallen=0

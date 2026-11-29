@@ -298,7 +298,8 @@ local function take(ctx,target)
     -- stripped bare: the clean-up crew drills the hull apart for its steel
     -- (the same fixed yield a live wreck gives: Game.wreckSteel)
     local hullId=source.kind=='combat' and record.ship and record.ship.hull or source.kind=='live' and record.hull.id or record.hull
-    local steel=source.kind=='live' and (record.steel or 0) or require('src.game').wreckSteel(data.hulls[hullId])
+    -- (a saved wreck that isn't a ship's, a wrecked hideout, carries its own)
+    local steel=source.kind=='live' and (record.steel or 0) or record.steel or require('src.game').wreckSteel(data.hulls[hullId])
     local got=drilled and Hold.add(dest,'steel_plate',steel) or 0
     if got>0 then r.ship.hold=Hold.serialize(dest);r.ship.cargo=Hold.totals(dest);Actions.pickedUp(ctx,'steel_plate',got) end
     if source.kind=='combat' then game.universe.alifeWrecks[source.id]=nil else remove(game,source) end
