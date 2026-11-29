@@ -747,7 +747,7 @@ function Sat.slotPoint(universe, r, clock)
 	if r.buoy then
 		local x, y = require("src.locations").position(r.buoy, clock)
 		local d = math.max(1, math.sqrt(x * x + y * y))
-		local off = (Sat.kinds[r.kind] or {}).buoyOffset or Sat.hubOffset
+		local off = r.kind == "hub" and Sat.hubOffset or Sat.buoyOffset(r)
 		return x + x / d * off, y + y / d * off
 	end
 	if not r.alt then
@@ -759,6 +759,53 @@ function Sat.slotPoint(universe, r, clock)
 	end
 	local a = r.angle + (r.rate or 0) * clock
 	return math.cos(a) * r.alt, math.sin(a) * r.alt
+end
+-- How far out from its buoy a buoy satellite that isn't a hub sits (a
+-- news satellite): its kind's buoyOffset (toward the planet) unless that
+-- puts it in the way of a station orbiting the same planet, when the
+-- nearest offset clear of every station's orbit by Sat.trackClear, and of
+-- the hub spot, is used instead. Worked out once per satellite.
+local offsets = {}
+Sat.buoyOffsets = { -900, -1500, 1900, -2200, 2600, -3000, 3400, -4000, 4200, -5000, 5200 }
+function Sat.buoyOffset(r)
+	if offsets[r.id] then return offsets[r.id] end
+	local L, Fields = require("src.locations"), require("src.fields")
+	local F = Fields[r.field]
+	local base = (Sat.kinds[r.kind] or {}).buoyOffset or Sat.hubOffset
+	if not F then return base end
+	local bx, by = L.position(r.buoy, 0)
+	local br = math.sqrt(bx * bx + by * by)
+	-- each station's orbit, as the range of distances it keeps from the planet
+	local rings = {}
+	for _, id in ipairs(F.stationIds or {}) do
+		local lo, hi = math.huge, 0
+		for k = 0, 7 do
+			local x, y = L.position(id, k * 997)
+			local d = math.sqrt(x * x + y * y)
+			lo, hi = math.min(lo, d), math.max(hi, d)
+		end
+		rings[#rings + 1] = { lo, hi }
+	end
+	local function gap(off)
+		local d, g = br + off, math.huge
+		for _, ring in ipairs(rings) do
+			g = math.min(g, d < ring[1] and ring[1] - d or d > ring[2] and d - ring[2] or 0)
+		end
+		return g
+	end
+	local list = { base }
+	for _, o in ipairs(Sat.buoyOffsets) do if o ~= base then list[#list + 1] = o end end
+	local best, bestGap
+	for _, off in ipairs(list) do
+		local d = br + off
+		if d > (F.planetR or 0) * 1.25 and math.abs(off - Sat.hubOffset) >= Sat.minGap then
+			local g = gap(off)
+			if g >= Sat.trackClear then best = off; break end
+			if not bestGap or g > bestGap then best, bestGap = off, g end
+		end
+	end
+	offsets[r.id] = best or base
+	return offsets[r.id]
 end
 function Sat.hubPoint(universe, r) return Sat.slotPoint(universe, r, universe.clock or 0) end
 

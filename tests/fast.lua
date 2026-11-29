@@ -466,6 +466,32 @@ return function(game)
   Sat.markLost(u,r);assert(not u.satellites[r.id] and #Sat.mine(u)==Sat.playerCap-1,'lost satellite not cleared')
   for _,x in ipairs(Sat.mine(u)) do Sat.markLost(u,x) end
  end
+ -- buoy satellites never sit in a station's orbit: over a day of clock,
+ -- each news satellite keeps clear of every station on its map
+ do
+  local Sat,L,Fields=require('src.satellites'),require('src.locations'),require('src.fields')
+  local n,moved=0,{}
+  for id,F in pairs(Fields) do
+   if type(F)=='table' and F.planetR then
+    for _,slot in ipairs(Sat.newsSlots(id,F)) do
+     n=n+1
+     local r={id=slot.id,field=id,kind=slot.kind,buoy=slot.buoy}
+     if Sat.buoyOffset(r)~=Sat.kinds.news.buoyOffset then moved[#moved+1]=slot.id..'@'..Sat.buoyOffset(r) end
+     for k=0,47 do
+      local clock=k*1800
+      local x,y=Sat.slotPoint(u,r,clock)
+      for _,sid in ipairs(F.stationIds or {}) do
+       local sx,sy=L.position(sid,clock)
+       local d=math.sqrt((sx-x)^2+(sy-y)^2)
+       assert(d>=1500,('%s comes within %.0f of %s'):format(slot.id,d,sid))
+      end
+     end
+    end
+   end
+  end
+  assert(n>0,'no news satellites placed')
+  print(('    %d news satellites clear of stations; moved off a station orbit: %s'):format(n,#moved>0 and table.concat(moved,', ') or 'none'))
+ end
  print('ok  satellites: hubs, fuel, refuel and replacement jobs, your own')
 
  -- 5b. Market stalls: rent one, stock it, and NPCs docking there buy from it.
