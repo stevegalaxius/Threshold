@@ -227,8 +227,6 @@ function A.consider(ctx)
  if r.task or (r.agenda and #r.agenda>0) or r.squad or r.wildcat or r.service or not r.ship then return false end
  if r.ship.carried and next(r.ship.carried) then return false end
  if A.baseVisit(ctx) then return true end
- -- an errand under way (src/npc_plan.lua): follow it
- if require('src.npc_plan').follow(ctx) then return true end
  local L=require('src.locations')
  local key=ctx.node and L.canonical(ctx.node)
  if not (key and L.byId[key] and L.byId[key].kind=='station') then return false end
@@ -239,8 +237,9 @@ function A.consider(ctx)
  if (r.assetCheckAt or 0)>clock then return false end
  r.assetCheckAt=clock+T.npcAssetCheck
  if independent and not A.base(u,r) then
-  if (r.credits or 0)>=T.npcBaseSavings and not r.plan then
-   if A.planBase(ctx) then return require('src.npc_plan').follow(ctx) end
+  if (r.credits or 0)>=T.npcBaseSavings then
+   local route=A.planBase(ctx)
+   if route then return require('src.npc').go(r,route,clock,ctx) end
   end
   return false
  end
@@ -499,7 +498,7 @@ function A.seedBases(u)
   end
  end
 end
--- Errands (src/npc_plan.lua) -----------------------------------------------------
+-- The base errand (a self-assigned job, kind base_errand) -----------------------------------------------------
 
 -- Ship deliveries r has on order, still to come.
 function A.pendingDeliveries(u,r)
@@ -555,12 +554,32 @@ local function baseArea(u,r,from,clock)
  end
  return best
 end
--- Plan the base errand: buy a kit at the nearest seller with one in
--- stock, fly to where the base goes, put it up. true when planned.
+-- The base errand: an ordinary job the captain gives itself, run by the
+-- same task and route code as board work (src/tasks.lua, N.controller).
+-- Phase pickup: dock at the seller and buy a kit. Phase delivery: fly out
+-- to where the base goes and put it up.
+local function buyKit(u,r,at)
+ local price=(data.items.fob_kit and data.items.fob_kit.price) or 45000
+ if (r.credits or 0)<price+T.npcSpareReserve then return false,'cannot afford the kit' end
+ if not require('src.stockpile').take(u,at,'fob_kit',1) then return false,'kit sold out' end
+ r.credits=r.credits-price
+ require('src.accounts').receive(u,at,price,'sold','fob_kit')
+ r.baseKit=true
+ return true
+end
+A.buyKit=buyKit
+local function stopOf(t) return t.phase=='pickup' and t.source or t.target end
+local function errandStatus(r)
+ local L=require('src.locations');local t=r.task
+ local id=stopOf(t)
+ r.taskStatus=(t.phase=='pickup' and 'forward base: buying a kit at ' or 'forward base: putting it up at ')..(L.byId[id] and L.byId[id].name or id)
+end
+-- Give r the base errand: the nearest seller with a kit in stock, then
+-- where the base goes. Returns the route to take, or nil.
 function A.planBase(ctx)
  local u,r,clock=ctx.u,ctx.r,ctx.clock
  local L,G,Stock=require('src.locations'),require('src.travelgraph'),require('src.stockpile')
- local from=ctx.node and L.canonical(ctx.node);if not from then return false end
+ local from=ctx.node and L.canonical(ctx.node);if not from then return nil end
  local seller,len
  for _,id in ipairs(A.kitSellers()) do
   if Stock.available(u,id,'fob_kit')>0 then
@@ -568,30 +587,62 @@ function A.planBase(ctx)
    if route and (not len or #route<len) then seller,len=id,#route end
   end
  end
- if not seller then return false end
- local area=baseArea(u,r,seller,clock);if not area then return false end
- local _,node=require('src.sat_jobs').places(area);if not node then return false end
- require('src.npc_plan').set(r,'forward base',{{id=seller,purpose='buykit'},{id=node,purpose='deploybase',area=area}},clock)
- return true
+ if not seller then return nil end
+ local area=baseArea(u,r,seller,clock);if not area then return nil end
+ local _,node=require('src.sat_jobs').places(area);if not node then return nil end
+ r.task={id='base_errand/'..r.id..'/'..clock,kind='base_errand',phase='pickup',source=seller,target=node,area=area,made=clock}
+ r.taskWorker=true
+ -- docked at the seller already: buy here and set off
+ if seller==from then
+  local ok,why=buyKit(u,r,seller)
+  if not ok then require('src.tasks').release(u,r,why,clock);return nil end
+  r.task.phase='delivery'
+ end
+ errandStatus(r)
+ local route=G.live(from,stopOf(r.task),clock)
+ if not route then require('src.tasks').release(u,r,'no route',clock);return nil end
+ return route
 end
-require('src.npc_plan').register('buykit',function(ctx,stop)
- local u,r=ctx.u,ctx.r
- local price=(data.items.fob_kit and data.items.fob_kit.price) or 45000
- if (r.credits or 0)<price+T.npcSpareReserve then return false,'cannot afford the kit' end
- if not require('src.stockpile').take(u,stop.id,'fob_kit',1) then return false,'kit sold out' end
- r.credits=r.credits-price
- require('src.accounts').receive(u,stop.id,price,'sold','fob_kit')
- r.baseKit=true
- return true
-end)
-require('src.npc_plan').register('deploybase',function(ctx,stop)
- local u,r=ctx.u,ctx.r
- if not r.baseKit then return false,'no kit' end
- local s=A.deployBase(u,r,stop.area,ctx.clock)
- if not s then return false,'no room for a base in '..stop.area end
- r.baseKit=nil
- require('src.simulation_history').note(u,'npc_base_deployed',ctx.clock,stop.area,{r.id},{sat=s.id},nil)
- return true
-end)
+require('src.tasks').register('base_errand',{
+ docks=function(r,id)
+  local t=r.task
+  return t.phase=='pickup' and require('src.locations').canonical(id)==require('src.locations').canonical(t.source)
+ end,
+ stay=function() return 2 end,
+ plan=function(t,station,clock)
+  return require('src.travelgraph').live(station,stopOf(t),clock)
+ end,
+ continue=function(c)
+  local L=require('src.locations')
+  local r,t=c.r,c.r.task
+  if c.clock-(t.made or c.clock)>T.npcPlanLife then
+   require('src.tasks').release(c.u,r,'errand too old',c.clock);return nil
+  end
+  if L.canonical(c.node)~=L.canonical(stopOf(t)) then
+   local path=require('src.travelgraph').live(c.node,stopOf(t),c.clock)
+   if not path then require('src.tasks').release(c.u,r,'no route',c.clock);return nil end
+   if #path>1 then errandStatus(r);return {route=path} end
+  end
+  return {wait=2}
+ end,
+ complete=function(u,r,t,node,clock)
+  local L=require('src.locations')
+  node=L.canonical(node)
+  if t.phase=='pickup' then
+   if node~=L.canonical(t.source) then return false end
+   local ok,why=buyKit(u,r,t.source)
+   if not ok then require('src.tasks').release(u,r,why,clock);return false end
+   t.phase='delivery';errandStatus(r)
+   return false
+  end
+  if node~=L.canonical(t.target) then return false end
+  if not r.baseKit then require('src.tasks').release(u,r,'no kit',clock);return false end
+  local s=A.deployBase(u,r,t.area,clock)
+  if not s then require('src.tasks').release(u,r,'no room for a base in '..t.area,clock);return false end
+  r.baseKit=nil
+  require('src.simulation_history').note(u,'npc_base_deployed',clock,t.area,{r.id},{sat=s.id},nil)
+  return true
+ end,
+})
 
 return A
