@@ -360,11 +360,13 @@ end
 -- standing of their own, so it's affiliation: the faction's own crews
 -- (Rep.crewFaction: a raider homed at a cartel station flies for the
 -- cartel), or crews of a power friendly with it. An unaffiliated captain
--- or wildcat puts its base up only in unclaimed space.
+-- or wildcat puts its base up only outside the major powers' space.
 function A.allowedIn(u,r,area)
  local Rep=require('src.reputation')
  local f=Rep.ofArea(area)
- if not f then return true end
+ -- only the major powers enforce their space (Rep.FACTIONS major): the
+ -- belt, the Shoals and the lesser holdings are open to whoever
+ if not (f and Rep.FACTIONS[f] and Rep.FACTIONS[f].major) then return true end
  local crew=Rep.crewFaction(r)
  return crew~=nil and (crew==f or Rep.stance(f,crew,u)=='friendly')
 end
