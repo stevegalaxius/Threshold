@@ -324,13 +324,13 @@ T.npcSwapIdle=90         -- s without work at home before swapping into a spare
 T.npcBaseIndependence=.6 -- independence from which a captain wants a base over a hangar
 T.npcBaseSavings=60000   -- savings it needs to buy and put one up
 T.npcBaseUpkeep=400      -- credits a base's owner pays to refuel it, each time it runs low
-T.npcBaseSeedShare=.6
+T.npcBaseSeedShare=.6    -- of a frontier area's base cap, how many are up at game start
 T.npcBaseOffMin=4000     -- a base sits this far off a node of its field ...
 T.npcBaseOffMax=7000     -- ... at most this far
 T.npcBaseClear=3000      -- and at least this far from every station and buoy there
-T.npcBaseStay=20
+T.npcBaseStay=20         -- s on its base's berth for a hull swap
 T.npcPlanLife=2700     -- s an NPC errand plan (src/npc_plan.lua) may take before it's dropped
-T.npcDeliveryWait=1800 -- s an NPC's spare waits for a hauler before the order is called off         -- s on its base's berth for a hull swap    -- of a frontier area's base cap, how many are up at game start
+T.npcDeliveryWait=1800 -- s an NPC's spare waits for a hauler before the order is called off
 T.npcBaseCaps={
  civilized=1,            -- every other area
  frontier={antichthon=5,belt=4,ring=4,quarry=3,ceres_quarry=3,shoals=4,cordelia=3,milliways=3,
