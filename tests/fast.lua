@@ -490,6 +490,20 @@ return function(game)
    end
   end
   assert(n>0,'no news satellites placed')
+  -- and no station sits on a trade buoy
+  for id,F in pairs(Fields) do
+   if type(F)=='table' and F.buoyIds then
+    for _,b in ipairs(F.buoyIds) do
+     for _,sid in ipairs(F.stationIds or {}) do
+      for k=0,47 do
+       local bx,by=L.position(b,k*1800);local sx,sy=L.position(sid,k*1800)
+       local d=math.sqrt((sx-bx)^2+(sy-by)^2)
+       assert(d>=2500,('%s sits %.0f from %s %s'):format(sid,d,id,b))
+      end
+     end
+    end
+   end
+  end
   print(('    %d news satellites clear of stations; moved off a station orbit: %s'):format(n,#moved>0 and table.concat(moved,', ') or 'none'))
  end
  print('ok  satellites: hubs, fuel, refuel and replacement jobs, your own')
