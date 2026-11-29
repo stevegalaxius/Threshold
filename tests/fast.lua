@@ -850,6 +850,13 @@ return function(game)
   end
   for area,n in pairs(count) do assert(n<=Assets.baseCap(area),'too many NPC bases in '..area) end
   assert(frontier>0,'no NPC bases out past civilized space')
+  local areas,with,list=0,0,{}
+  for area in pairs(T.npcBaseCaps.frontier) do
+   if Fields[area] then areas=areas+1;if (count[area] or 0)>0 then with=with+1 end;list[#list+1]=area..'='..(count[area] or 0) end
+  end
+  table.sort(list)
+  print('    npc bases: '..table.concat(list,' '))
+  assert(with>=areas*0.75,('only %d of %d frontier areas have NPC bases'):format(with,areas))
   assert(civil<=frontier,'more NPC bases in civilized space than out past it')
   -- one owner: moor a spare, swap into it, pay the fuel
   local s,r

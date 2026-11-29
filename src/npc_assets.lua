@@ -445,25 +445,47 @@ function A.seedBases(u)
    if area then byArea[area]=byArea[area] or {};table.insert(byArea[area],r) end
   end
  end
- local areas={};for a in pairs(byArea) do areas[#areas+1]=a end
+ -- the rest of the most independent captains, wherever they live: an
+ -- area with too few of its own gets its bases from them (a base far from
+ -- home is what an independent captain wants anyway)
+ local spare={}
+ for _,r in pairs(u.npcs or {}) do
+  if r.state~='dead' and r.ship and not r.squad and not r.garrison and r.workProfile~='local_police' then spare[#spare+1]=r end
+ end
+ table.sort(spare,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
+ local nextSpare=1
+ local areas={};for a in pairs(T.npcBaseCaps.frontier) do areas[#areas+1]=a end
  table.sort(areas)
  for _,area in ipairs(areas) do
-  local list=byArea[area]
-  table.sort(list,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
-  local frontier=T.npcBaseCaps.frontier[area]
-  local want=frontier and math.floor(A.baseCap(area)*T.npcBaseSeedShare+.5) or 0
-  for i=1,math.min(want,#list) do
-   local s=A.deployBase(u,list[i],area,u.clock or 0)
-   if s and (list[i].workProfile=='raider' or list[i].workProfile=='wildcat') then
-    local rec=require('src.stockpile').record(u,'sat:'..s.id)
-    local Hold=require('src.inventory.hold')
-    for k=1,3 do
-     local item=A.hideoutLoot[1+math.floor(rng(u)*#A.hideoutLoot)]
-     if data.items[item] then Hold.add(rec.storage,item,1+math.floor(rng(u)*4)) end
+  if require('src.fields')[area] then
+   local list=byArea[area] or {}
+   table.sort(list,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
+   local want=math.floor(A.baseCap(area)*T.npcBaseSeedShare+.5)
+   local placed,i,tries=0,1,0
+   while placed<want and tries<want*4 do
+    tries=tries+1
+    local r=list[i];i=i+1
+    while not r and nextSpare<=#spare do
+     local c=spare[nextSpare];nextSpare=nextSpare+1
+     if not A.base(u,c) then r=c end
+    end
+    if not r then break end
+    if not A.base(u,r) then
+     local s=A.deployBase(u,r,area,u.clock or 0)
+     if s then
+      placed=placed+1
+      if r.workProfile=='raider' or r.workProfile=='wildcat' then
+       local rec=require('src.stockpile').record(u,'sat:'..s.id)
+       local Hold=require('src.inventory.hold')
+       for k=1,3 do
+        local item=A.hideoutLoot[1+math.floor(rng(u)*#A.hideoutLoot)]
+        if data.items[item] then Hold.add(rec.storage,item,1+math.floor(rng(u)*4)) end
+       end
+      end
+     end
     end
    end
   end
  end
 end
-
 return A
