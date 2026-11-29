@@ -61,13 +61,18 @@ end
 
 -- r's home moved (a hauler signing on with the dark runners, or leaving
 -- them: src/dark_runners.lua): the spares it kept at stations go with it,
--- parked at the new home where they fit (at a base they stay put).
+-- parked at the new home where they fit (at a base they stay put); one
+-- that doesn't fit, or with no home to go to, is sold.
 function A.rehome(u,r,to)
- if not to then return end
+ -- (A.forfeit: the sale less rent owed, never left where its owner can't
+ -- dock or swap)
  for _,s in ipairs(A.ships(u,r)) do
   if s.key~=to and not s.key:match('^sat:') then
-   local ship=A.unpark(u,r,s.key,s.rec)
-   if not (ship and A.park(u,r,to,ship)) and ship then A.park(u,r,s.key,ship) end
+   local L=require('src.locations')
+   local fits=to and L.byId[to] and L.byId[to].kind=='station' and L.canonical(to)==to
+    and require('src.dealer_parking').plan(u,to,s.rec.hull,1,nil,true)[1]
+   if fits then A.park(u,r,to,A.unpark(u,r,s.key,s.rec))
+   else A.forfeit(u,s.key,s.rec,'rehomed') end
   end
  end
 end
