@@ -896,7 +896,7 @@ function Fields.configureLocations(area)
 
 end
 
--- Wildcat hideouts (src/wildcats.lua): a small map off each planet, reached
+-- Wildcat hideouts (src/wildcats.lua): a small map off each planet and moon, reached
 -- like a moon but only by mass driver (its lane back out is a moon's). An
 -- empty one is on no chart; a crew moves in when its site opens.
 Fields.hideouts = {}
@@ -906,16 +906,30 @@ do
 		local o = Fields.orbits[area]
 		if o and not o.dark and Fields[area] then planets[#planets + 1] = area end
 	end
+	-- one off each planet, and one off each of its moons (a moon's is
+	-- still its planet's: in by the planet's driver, its lane out to the
+	-- planet)
+	local spots = {}
 	for _, parent in ipairs(planets) do
-		local id = "hideout_" .. parent
+		spots[#spots + 1] = { parent, parent }
+		for _, moon in ipairs(Fields.moonsOf(parent)) do
+			local m = Fields.moons[moon]
+			if Fields[moon] and Fields[moon].planetR and not m.cartel and not (Fields.orbits[moon] and Fields.orbits[moon].dark) then
+				spots[#spots + 1] = { parent, moon }
+			end
+		end
+	end
+	for _, spot in ipairs(spots) do
+		local parent, near = spot[1], spot[2]
+		local id = "hideout_" .. near
 		local seed = 0
-		for i = 1, #parent do seed = (seed * 31 + parent:byte(i)) % 997 end
+		for i = 1, #near do seed = (seed * 31 + near:byte(i)) % 997 end
 		Fields.moons[id] = { parent = parent, period = 1, phase = seed / 997 * pi * 2, gap = 12000, hideout = true,
-			color = { 0.85, 0.5, 0.3 } }
+			near = near ~= parent and near or nil, color = { 0.85, 0.5, 0.3 } }
 		local f
 		f = {
 			hideout = true,
-			name = Fields[parent].name .. " hideout",
+			name = Fields[near].name .. " hideout",
 			spawn = { 0, 6000 * T.mapScale },
 			radius = 16000 * T.mapScale,
 			mix = MIX.belt,
@@ -929,7 +943,8 @@ do
 			end,
 		}
 		Fields[id] = f
-		Fields.hideouts[parent] = { id }
+		Fields.hideouts[parent] = Fields.hideouts[parent] or {}
+		table.insert(Fields.hideouts[parent], id)
 		Fields.list[#Fields.list + 1] = id
 	end
 end
