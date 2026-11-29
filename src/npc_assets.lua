@@ -328,6 +328,10 @@ function A.baseSpot(u,area)
    local clock=k*1500
    local ax,ay=L.position(anchor,clock);local x,y=ax+ox,ay+oy
    if F.planetR and x*x+y*y<(F.planetR*1.3)^2 then ok=false;break end
+   -- the player's orbit rules too (Sat.badOrbit): inside the map's edge,
+   -- out of the station orbit itself
+   local d=math.sqrt(x*x+y*y)
+   if d>(F.radius or 10000)-600 or Sat.onTrack(F,d) then ok=false;break end
    for _,id in ipairs(nodes) do
     local nx,ny=L.position(id,clock)
     if (nx-x)^2+(ny-y)^2<T.npcBaseClear^2 then ok=false;break end
@@ -351,8 +355,24 @@ local function baseName(r)
  return 'Private base'
 end
 -- Put a base up for r in area. Returns its record, or nil.
+-- Whether r may put a base up in area. A faction's space needs its leave,
+-- as the player needs Friendly standing (Sat.canDeploy). NPCs keep no
+-- standing of their own, so: the faction's own captains; crews of a power
+-- friendly with it; and unaffiliated captains with a clean trade (haulers,
+-- miners, traders). Never a raider or wildcat (a hideout goes up only in
+-- unclaimed space), nor a crew whose power is hostile or ambivalent to it.
+-- Unclaimed space needs no one's leave.
+function A.allowedIn(u,r,area)
+ local Rep=require('src.reputation')
+ local f=Rep.ofArea(area)
+ if not f then return true end
+ local crew=Rep.crewFaction(r)
+ if crew then return crew==f or Rep.stance(f,crew,u)=='friendly' end
+ local p=r.workProfile
+ return not (r.wildcat or r.piracy or p=='raider' or p=='wildcat')
+end
 function A.deployBase(u,r,area,clock)
- if A.base(u,r) or A.basesIn(u,area)>=A.baseCap(area) then return end
+ if A.base(u,r) or A.basesIn(u,area)>=A.baseCap(area) or not A.allowedIn(u,r,area) then return end
  local anchor,ox,oy=A.baseSpot(u,area)
  if not anchor then return end
  local Sat=require('src.satellites')
@@ -541,12 +561,12 @@ end
 local function baseArea(u,r,from,clock)
  local G=require('src.travelgraph')
  local frontier=T.npcBaseCaps.frontier
- if r.area and frontier[r.area] and A.basesIn(u,r.area)<A.baseCap(r.area) then return r.area end
+ if r.area and A.allowedIn(u,r,r.area) and A.basesIn(u,r.area)<A.baseCap(r.area) and require('src.fields')[r.area] then return r.area end
  local best,len
  local areas={};for a in pairs(frontier) do areas[#areas+1]=a end
  table.sort(areas)
  for _,area in ipairs(areas) do
-  if require('src.fields')[area] and A.basesIn(u,area)<A.baseCap(area) then
+  if require('src.fields')[area] and A.allowedIn(u,r,area) and A.basesIn(u,area)<A.baseCap(area) then
    local _,node=require('src.sat_jobs').places(area)
    local route=node and G.live(from,node,clock)
    if route and (not len or #route<len) then best,len=area,#route end
