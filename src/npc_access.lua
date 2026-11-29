@@ -43,14 +43,17 @@ function A.canDock(r,id,u,purpose)
  if not place or place.kind~='station' or not r or r.player then return true end
  local station=L.canonical(id)
  if purpose=='fence' and Dark.isFence(station) then return true end
+ -- a drug run docks wherever it's bound, a hostile power's port too: the
+ -- buyer wants it and asks no questions (the patrols on the way do)
+ if purpose=='smuggle' then return true end
  local owner,territory=Rep.ofNode(station),Rep.ofArea(place.area)
  return not Rep.hostileToCrew(u,owner,r) and (territory==owner or not Rep.hostileToCrew(u,territory,r))
 end
 
 function A.canStop(r,id,u)
  local task=r.task
- local purpose=not r.service and not r.worldRecovery and task and task.kind=='fence'
-  and L.canonical(task.target)==L.canonical(id) and 'fence'
+ local bound=not r.service and not r.worldRecovery and task and task.target and L.canonical(task.target)==L.canonical(id)
+ local purpose=bound and (task.kind=='fence' and 'fence' or u and A.smuggling(u,task) and 'smuggle') or nil
  return A.canDock(r,id,u,purpose)
 end
 
@@ -91,15 +94,19 @@ function A.smuggling(u,offer)
  end
  return false
 end
-function A.smuggles(r)
+function A.smuggles(r,u)
  if Rep.cartelCrew(r) then return true end
  if r.wildcat or r.workProfile=='raider' then return false end
+ -- a power's own crews (couriers, technicians, police) don't run what
+ -- their own power bans
+ if r.affiliation and require('src.contraband').bans(u,r.affiliation) then return false end
  local p=require('src.personality').ensure(r)
  return (p.aggression or 0)>=require('src.tuning').smugglerNerve
 end
 function A.eligible(r,offer,capabilities,u)
- if not A.canDock(r,offer.source,u) or not A.canDock(r,offer.target,u,offer.kind) then return false end
- if offer.kind and not r.player and A.smuggling(u,offer) and not A.smuggles(r) then return false end
+ local smuggling=offer.kind and not r.player and A.smuggling(u,offer)
+ if smuggling and not A.smuggles(r,u) then return false end
+ if not A.canDock(r,offer.source,u) or not A.canDock(r,offer.target,u,smuggling and 'smuggle' or offer.kind) then return false end
  local req=offer.requires
  if not req then return true end
  for _,name in ipairs(req.capabilities or {}) do if not capabilities[name] then return false end end
