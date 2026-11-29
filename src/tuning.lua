@@ -711,6 +711,9 @@ T.fenceStock = 300 -- most m3 of each good a fence keeps in its back room; it bu
 -- Drug freight into space that bans it (src/npc_access.lua A.smuggles):
 -- cartel crews, and independents at least this aggressive (0..1)
 T.smugglerNerve = 0.85
+-- A port whose owner is hostile to a crew still serves it, at this markup
+-- on fuel, ammo and shore leave (src/npc_access.lua serviceMarkup)
+T.hostileServiceMarkup = 1.5
 -- Share of crews born or homed in cartel space who sign with the cartel;
 -- the rest are independents working out of a free port (src/npc_templates.lua)
 T.cartelCrewShare = 0.5

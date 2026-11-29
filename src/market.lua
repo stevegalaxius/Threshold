@@ -116,6 +116,11 @@ function Game.repairRate(st)
 	return st and st.def and st.def.repairRate or T.repairRate
 end
 
+-- The repair rate here, with the player's standing (Rep.priceFactor: a
+-- hostile port charges more, a friendly one less).
+function Game:repairRateFor(st)
+	return Game.repairRate(st) * require("src.reputation").priceFactor(self.universe, st.key or st.locationId)
+end
 -- owner is the player's ship or a stored ship record. Returns missing
 -- armor points and the full price.
 function Game:repairQuote(st, owner)
@@ -123,7 +128,7 @@ function Game:repairQuote(st, owner)
 	local max = owner == self.player and owner.stats.armor
 		or stats.compute(hull, owner.loadout or hull.loadout).armor
 	local missing = math.max(0, math.ceil(max - (owner.armor or max)))
-	return missing, missing * Game.repairRate(st), max
+	return missing, missing * self:repairRateFor(st), max
 end
 
 -- Queue work at the station's rate; payment happens as work completes.
@@ -133,7 +138,7 @@ function Game:repairShip(st, owner)
 	local missing = self:repairQuote(st, owner)
 	if missing <= 0 then return nil, "NOTHING TO REPAIR" end
 	if owner.repairOrder then return nil, "REPAIRS ALREADY IN PROGRESS" end
-	local rate = Game.repairRate(st)
+	local rate = self:repairRateFor(st)
 	local points = rate > 0 and math.min(missing, floor(self.universe.credits / rate)) or missing
 	if points <= 0 then return nil, "NOT ENOUGH CREDITS" end
 	owner.repairOrder={key=Stock.key(st),remaining=points,rate=rate,at=self.universe.clock}

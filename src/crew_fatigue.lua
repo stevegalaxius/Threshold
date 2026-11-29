@@ -174,7 +174,8 @@ function F.rate(u,id,r)
  local crowd=1+T.restCrowding*math.min(2,F.resting(u,id)/math.max(1,room))
  local size=math.sqrt(math.max(1,cells(r)/4))
  local home=r and r.homeStation and L.canonical(r.homeStation)==id and T.restHomePrice or 1
- return base*crowd*size*home
+ local markup=u and r and require('src.npc_access').serviceMarkup(u,r,id) or 1
+ return base*crowd*size*home*markup
 end
 -- Seconds a full rest from `fatigue` takes at `id`.
 function F.duration(r,id,fatigue)
