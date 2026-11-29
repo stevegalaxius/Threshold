@@ -121,6 +121,9 @@ D.default = {
 	lost = { "{victim} lost near {area}; {who} blamed" },
 	praise = { "{who} praised for conduct at {area}" },
 	smear = { "Concern over {who}" },
+	-- drugs (Rep.CONTRABAND): never a price, always what it's doing to the station
+	drugs_scarce = { "{good} runs dry at {station}: users go without", "Withdrawal on the decks at {station} as {good} disappears", "{station} clinics see sick crews as the {good} supply dries up" },
+	drugs_rife = { "{good} everywhere at {station}: the habit spreads", "Shift crews at {station} turn to cheap {good}", "{station} medics warn of a {good} wave" },
 	-- traffic (src/news.lua): a station nearly full of ships, or full
 	crowded = { "{station} docks nearly full: expect a wait for a berth", "Traffic builds at {station}: few berths left" },
 	full = { "{station} full: no berths free, ships holding outside", "No room at {station}: arrivals queue off the docks" },
