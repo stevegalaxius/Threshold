@@ -847,7 +847,13 @@ function Fields.configureLocations(area)
 		-- the mass driver (oneway; src/travelgraph.lua)
 		for _, h in ipairs(Fields.hideoutExits and Fields.hideoutExits[area] or {}) do
 			gate(h, h, false)
-			F.locations[#F.locations].oneway = true
+			local g = F.locations[#F.locations]
+			g.oneway = true
+			-- in a moon the lane comes out beside the way back to the planet,
+			-- so ships leaving it head the same way the planet traffic does
+			if Fields.moons[area] then
+				g.motion.phase = Fields.moons[area].phase + pi + T.departArc / F.radius * 2.5
+			end
 		end
 		if Fields.moons[area] then gate(Fields.laneEnd(area), area, true) end
 		-- Sister corridors sit on their true bearing, nudged along the edge
