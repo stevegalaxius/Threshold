@@ -175,6 +175,15 @@ function Export.wreckDef(design)
 		def.loot = copy(design.loot or {})
 		def.lootTable = design.lootTable
 	end
+	-- a satellite's moorings: ship berths like a hull's (src/berths.lua),
+	-- where a forward base holds its spare hulls (src/satellites.lua)
+	if design.kind == "satellite" and design.berths and #design.berths > 0 then
+		def.berths = {}
+		for _, b in ipairs(design.berths) do
+			table.insert(def.berths, { x = b.x, y = b.y, heading = (b.heading or 0) ~= 0 and b.heading or nil, size = b.size,
+				maxLength = b.maxLength, maxWidth = b.maxWidth })
+		end
+	end
 	def.parts = {}
 	for _, part in ipairs(design.parts) do table.insert(def.parts, Export.cleanPart(part)) end
 	return def
@@ -493,7 +502,8 @@ end
 function Export.fromWreck(id)
 	local w = data.wrecks[id]
 	local design = { id = id, name = w.name, kind = w.kind, base = data.list.hulls[1], parts = {}, slots = {},
-		stats = { armor = w.armor, hold = w.hold, mass = w.mass }, loot = copy(w.loot or {}), lootTable = w.lootTable }
+		stats = { armor = w.armor, hold = w.hold, mass = w.mass }, loot = copy(w.loot or {}), lootTable = w.lootTable,
+		berths = w.berths and copy(w.berths) }
 	for _, part in ipairs(w.parts) do
 		if not part.twin then table.insert(design.parts, Export.cleanPart(part)) end
 	end

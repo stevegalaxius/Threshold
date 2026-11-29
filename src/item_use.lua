@@ -104,7 +104,16 @@ function U.def(id)
 	return item and item.use
 end
 
-function U.usable(id) return U.def(id) ~= nil end
+function U.usable(id) -- Put up a forward base of the player's own here (Sat.deploy, kind "fob").
+U.effect("deploy_fob", {
+	check = function(game, e) return require("src.satellites").canDeploy(game, e, "fob") end,
+	apply = function(game, e)
+		local r, why = require("src.satellites").deploy(game, e, "fob")
+		if r then game:toast("FORWARD BASE DEPLOYED", 2) elseif why then game:toast(why:upper(), 2) end
+	end,
+})
+
+return U.def(id) ~= nil end
 
 function U.label(id)
 	local cfg, item = U.def(id), data.items[id]
@@ -226,7 +235,16 @@ end
 function U.quick(game, e, groupName)
 	local id, why = U.firstOf(game, e, groupName)
 	if not id then return false, why end
-	return U.begin(game, e, id)
+	-- Put up a forward base of the player's own here (Sat.deploy, kind "fob").
+U.effect("deploy_fob", {
+	check = function(game, e) return require("src.satellites").canDeploy(game, e, "fob") end,
+	apply = function(game, e)
+		local r, why = require("src.satellites").deploy(game, e, "fob")
+		if r then game:toast("FORWARD BASE DEPLOYED", 2) elseif why then game:toast(why:upper(), 2) end
+	end,
+})
+
+return U.begin(game, e, id)
 end
 
 -- Every frame, for every live ship.
@@ -357,6 +375,15 @@ U.effect("deploy_satellite", {
 	apply = function(game, e)
 		local r, why = require("src.satellites").deploy(game, e)
 		if r then game:toast("SATELLITE DEPLOYED", 2) elseif why then game:toast(why:upper(), 2) end
+	end,
+})
+
+-- Put up a forward base of the player's own here (Sat.deploy, kind "fob").
+U.effect("deploy_fob", {
+	check = function(game, e) return require("src.satellites").canDeploy(game, e, "fob") end,
+	apply = function(game, e)
+		local r, why = require("src.satellites").deploy(game, e, "fob")
+		if r then game:toast("FORWARD BASE DEPLOYED", 2) elseif why then game:toast(why:upper(), 2) end
 	end,
 })
 

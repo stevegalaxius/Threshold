@@ -315,6 +315,32 @@ T.directLinkAngle=math.pi*.8 -- NPCs fly straight (round the planet) between nod
 -- kept well short of half the planet, where 'which way round' flips frame to frame
 T.ramAggroShare=.15 -- a ram this share of max armour (or more) makes the victim hostile
 T.npcIdleHomeDelay=60 -- seconds without work before returning to the assigned home station
+-- NPC property (src/npc_assets.lua): spare hulls parked at home
+T.npcSpareHulls=1        -- spare hulls one NPC keeps
+T.npcSpareSavings=20000  -- savings over which a captain may buy a spare for other work
+T.npcSpareReserve=5000   -- credits it keeps after buying one (the rent)
+T.npcSpareChance=0.25    -- chance a look at the lot buys one
+T.npcAssetCheck=300      -- s between one NPC's looks at its property
+T.npcSwapIdle=90         -- s without work at home before swapping into a spare
+-- NPC forward bases (src/npc_assets.lua): independent captains keep their
+-- spares at a base of their own. Few in civilized space, many out past it.
+T.npcBaseIndependence=.6 -- independence from which a captain wants a base over a hangar
+T.npcBaseSavings=60000   -- savings it needs to buy and put one up
+T.npcBaseUpkeep=400      -- credits a base's owner pays to refuel it, each time it runs low
+T.npcBaseSeedShare=.6    -- of a frontier area's base cap, how many are up at game start
+T.npcBaseSeedWindow=7200 -- s after the start that seeding goes on, as later crews turn up
+T.npcBaseOffMin=4000     -- a base sits this far off a node of its field ...
+T.npcBaseOffMax=7000     -- ... at most this far
+T.npcBaseClear=3000      -- and at least this far from every station and buoy there
+T.npcBaseStay=20         -- s on its base's berth for a hull swap
+T.npcPlanLife=2700     -- s an NPC's base errand job (src/npc_assets.lua) may take before it's dropped
+T.npcDeliveryWait=1800 -- s an NPC's spare waits for a hauler before the order is called off
+T.npcBaseCaps={
+ civilized=1,            -- every other area
+ frontier={antichthon=5,belt=4,ring=4,quarry=3,ceres_quarry=3,shoals=4,cordelia=3,milliways=3,
+  jupiter=3,io=2,europa=2,ganymede=2,callisto=3,saturn=3,enceladus=2,titan=2,
+  uranus=3,titania=2,neptune=3,triton=2,pluto=3},
+}
 T.offlineCombatTick, T.offlineCombatHit, T.offlineCombatRounds = 4, 0.15, 12
 T.offlineCombatSegment, T.offlineRetreat = 0.12, 90
 -- Offline combat rule (encounters.lua): pirates attack only at these odds or
@@ -349,6 +375,7 @@ T.population = {
  hauler={minDelay=180,maxDelay=300},
  patrol={minDelay=180,maxDelay=300},
  courier={minDelay=240,maxDelay=420},
+ technician={minDelay=240,maxDelay=420},
  miner={minDelay=180,maxDelay=300},
  hunter={minDelay=300,maxDelay=600},
 }
@@ -371,6 +398,10 @@ T.hoardFenceAt = 30           -- units of stolen goods on a site's hoard that se
 T.bountyNoticeSeconds = 300
 T.huntersPerWildcat = 0.5     -- the hunter population follows the wildcats alive
 T.bountyPerHead, T.bountyPerArmor = 6000, 10
+T.siteSalvageLife = 2700      -- s a cleared site stays open as a salvage area, at most
+T.siteSalvageSlots = 3        -- salvage jobs posted per cleared site, by way of its hideout
+T.hideoutWreckSteel = 40      -- steel a wrecked hideout is cut down to once it's stripped
+T.factionFleetShare = .85     -- chance a faction crew flies the faction's own service hull (where it has any)
 T.bountySlots = 3             -- hunters the board sends at one site at once
 T.huntersPerSystem = 3        -- bounty hunters per owned system with a trade station
 T.hunterReadyHealth = 0.8     -- share of armour a hunter wants before it takes a bounty
@@ -596,6 +627,12 @@ T.trunkMinHold=250 -- hold a ship needs to take trunk runs
 T.trunkMinOrders=4 -- a trunk run waits for this many ordinary order lots (E.minOrder)
 T.playerFirstLookSeconds=180 -- orders placed at the station you're docked at wait this long for you before NPCs may take them
 T.satJobPlayerFirst=600     -- s a satellite launch/refuel job is offered to the player before haulers may take it
+-- A faction's own satellite (its communications and news satellites):
+-- its technicians have its jobs to themselves for this long, then they
+-- spill over to any hauler and to a player in good standing with it.
+T.satTechWindow=1800
+T.satJobRep=15              -- standing with the owner a player needs for its satellite jobs (Friendly)
+T.techniciansPerSystem=1    -- faction technicians per held system with communications satellites
 -- Station jobs (src/quests.lua): player work the shared freight board
 -- can't express (rescues, satellite and site jobs, ore contracts).
 T.questSlots=3           -- open station jobs per station
@@ -605,6 +642,9 @@ T.questDeadline=3600     -- time to finish once accepted
 T.questMaxVolume=60      -- m3 asked for in one ore contract
 T.questTick=60
 T.questKindMax=2         -- open offers of one kind per station
+-- (satellite jobs: one each per station, so a system full of relays and
+-- hubs can't fill a station's board with refuels: src/sat_quests.lua)
+T.questKindMaxBy={sat_refuel=1,sat_launch=1}
 T.questCooldown={rescue=120,ore_delivery=300,drug_crisis=900,lounge_supply=600} -- per station, after posting that kind
 T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1,drug_crisis=1,lounge_supply=1} -- default order when the arbiter can choose; a location's questWeights overrides
 T.questStanding=2        -- giver faction standing for a finished job
@@ -668,15 +708,15 @@ T.freeStationDrift = { 0.022, 0.03, 0.018 }
 T.darkCrossingAU = 8      -- extra AU the economy counts on a supply run between the white and dark networks
 T.darkCrossingMarkup = 0.5 -- the same, as a price markup, for priced commodities
 T.fenceStock = 300 -- most m3 of each good a fence keeps in its back room; it buys only loot pirates sold at dark stations
--- Dark runners (src/dark_runners.lua): white haulers who sign on with
--- Milliways while dark freight goes unclaimed, and quit when it dries up.
-T.darkRunnerHome = 'station:pluto_1'
-T.darkRecruitWait = 300   -- s dark orders sit unclaimed before haulers sign on
-T.darkRecruitEvery = 120  -- s between rounds of recruiting
-T.darkRecruitBatch = 4    -- at most this many sign on in a round
-T.darkOrdersPerRunner = 4 -- one more runner for every this many orders waiting
-T.darkRetireIdle = 7200   -- s without dark work before a runner goes straight
-T.darkRunnerMax = 40
+-- Drug freight into space that bans it (src/npc_access.lua A.smuggles):
+-- cartel crews, and independents at least this aggressive (0..1)
+T.smugglerNerve = 0.85
+-- A port whose owner is hostile to a crew still serves it, at this markup
+-- on fuel, ammo and shore leave (src/npc_access.lua serviceMarkup)
+T.hostileServiceMarkup = 1.5
+-- Share of crews born or homed in cartel space who sign with the cartel;
+-- the rest are independents working out of a free port (src/npc_templates.lua)
+T.cartelCrewShare = 0.5
 T.mapDensity = 0.3
 
 -- Idle NPCs that may look for a new job in one simulation tick (src/alife.lua).

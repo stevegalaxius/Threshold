@@ -144,7 +144,7 @@ local function arbitrate(u,st,clock,ctx,s)
  while open<T.questSlots do
   local kinds={}
   for _,kind in ipairs(Q.order) do
-   if (count[kind] or 0)<T.questKindMax and clock>=(cool[kind] or 0) then kinds[#kinds+1]=kind end
+   if (count[kind] or 0)<((T.questKindMaxBy or {})[kind] or T.questKindMax) and clock>=(cool[kind] or 0) then kinds[#kinds+1]=kind end
   end
   table.sort(kinds,function(a,b)
    local la,lb=a==s.lastKind[st],b==s.lastKind[st]
@@ -260,6 +260,8 @@ function Q.accept(u,id,clock,game)
  if not Q.willOffer(u,q.giver) then return nil,'This station will not work with you' end
  local site=Q.sites and Q.sites[q.kind]
  if site and site.busy and site.busy(u,q) then s.offers[id]=nil;return nil,'A hauler has already taken this job' end
+ local why=site and site.refuse and site.refuse(u,q)
+ if why then return nil,why end
  if q.give then
   local p=game and game.player
   if not p or require('src.ship').canFit(p,q.item,1)<1 then return nil,'No room in the hold for the '..(data.items[q.item].name or q.item) end

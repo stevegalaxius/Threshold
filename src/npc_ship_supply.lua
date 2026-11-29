@@ -149,10 +149,11 @@ function S.seed(u,area,role)
  local Templates=require('src.npc_templates');local Rank=require('src.npc_rank')
  local base=Templates.purchase(role);if not base then return end
  local policy=Rank.policy(base,Rank.roll())
- -- a faction's police and couriers fly its own service hulls
+ -- a faction's crews mostly fly its own service hulls (T.factionFleetShare),
+ -- where it has them; otherwise whatever suits the job
  local owner=require('src.npc_access').owner(area)
  local fleet=policy.fleets and policy.fleets[owner or '']
- if fleet then policy.hulls=fleet end
+ if fleet and random()<require('src.tuning').factionFleetShare then policy.hulls=fleet end
  -- The world was running before the game began: what a dealer happens to
  -- have on its lot or shelf this minute doesn't decide what it flies.
  local ship=S.generated(u,policy,nil,area,true)
@@ -178,7 +179,7 @@ function S.acquire(u,area,policy,roll)
  -- otherwise made on the spot.
  local owner=require('src.npc_access').owner(area)
  local fleet=policy.fleets and policy.fleets[owner or '']
- if fleet and require('src.dealers').serviceYard(owner) then
+ if fleet and roll()<require('src.tuning').factionFleetShare and require('src.dealers').serviceYard(owner) then
   local ship,acq=S.fromYard(u,owner,policy,(policy.role or "service").."/"..area)
   if ship then return ship,acq end
   return nil

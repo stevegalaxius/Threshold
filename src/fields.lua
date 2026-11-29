@@ -105,16 +105,25 @@ Fields.moons = {
 -- The moons of a planet, in a fixed order.
 function Fields.moonsOf(planet)
 	local out = {}
-	for id, m in pairs(Fields.moons) do if m.parent == planet then table.insert(out, id) end end
+	for id, m in pairs(Fields.moons) do if m.parent == planet and not m.hideout then table.insert(out, id) end end
 	table.sort(out)
 	return out
+end
+-- The wildcat hideouts off a planet (Fields.hideouts), in a fixed order.
+function Fields.hideoutsOf(planet) return Fields.hideouts and Fields.hideouts[planet] or {} end
+function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id].hideout == true end
+-- Where a moon's lane comes out: its planet, or for a hideout off a moon,
+-- that moon (a hideout still belongs to its planet's system: parent).
+function Fields.laneEnd(id)
+	local m = Fields.moons[id]
+	return m and (m.near or m.parent)
 end
 
 -- The moons that share a planet with this one (its sisters), in a fixed order.
 function Fields.siblingMoons(id)
 	local m = Fields.moons[id]
 	local out = {}
-	if not m then return out end
+	if not m or m.hideout then return out end
 	for _, other in ipairs(Fields.moonsOf(m.parent)) do
 		if other ~= id then table.insert(out, other) end
 	end
@@ -199,6 +208,8 @@ end
 
 -- Where a planet is around the Sun at this clock, in AU.
 function Fields.orbitPos(id, clock)
+	-- a moon or hideout sits where its planet does
+	while not Fields.orbits[id] and Fields.moons[id] do id = Fields.moons[id].parent end
 	local o = Fields.orbits[id]
 	local a = o.phase + clock / (T.yearLength * o.year) * pi * 2
 	return cos(a) * o.au, sin(a) * o.au
@@ -252,13 +263,14 @@ Fields.station = {
 }
 
 -- Debris: what you hit in space. Each planet map has a mix (weights for
--- the kinds below), so the inner worlds are mostly junk and satellites and
+-- the kinds below), so the inner worlds are mostly junk and
 -- the outer reaches mostly rock and ice. See Game:spawnDebris.
 --   rock   plain asteroids        ice   ice asteroids (pale, brittle)
---   junk   dead hardware          sat   working satellites (blinking)
+--   junk   dead hardware
+-- (Working satellites are real ones now: src/satellites.lua.)
 local MIX = {
-	inner = { junk = 4, sat = 2, rock = 4 },
-	mars = { junk = 3, sat = 2, rock = 5 },
+	inner = { junk = 4, rock = 6 },
+	mars = { junk = 3, rock = 7 },
 	belt = { rock = 9, ice = 1 },
 	giant = { rock = 5, ice = 4, junk = 1 },
 	ice = { ice = 8, rock = 2 },
@@ -577,7 +589,7 @@ end
 -- Each planet's map. Planet sizes are as set; how roomy a map is comes
 -- from depth, and its character from density, mix and belt.
 Fields.mercury = planetField({ name = "Mercury", R = 5700, depth = 15000, rocky = true, lumpy = 0,
-	density = 0.07, mix = { junk = 3, sat = 2, rock = 5 }, belt = 1.1,
+	density = 0.07, mix = { junk = 3, rock = 7 }, belt = 1.1,
 	enemies = { { "gunner", 2 }, { "swarmer", 2 } } })
 Fields.venus = planetField({ name = "Venus", R = 14300, depth = 18000,
 	density = 0.1, mix = MIX.inner, belt = 1.1, track2 = 0.8,   -- second station orbit, out past the belt
@@ -586,8 +598,8 @@ Fields.earth = planetField({ name = "Earth", R = 15000, depth = 18000,
 	density = 0.1, mix = MIX.inner, belt = 1.1, track2 = 0.8,   -- second station orbit, out past the belt
 	enemies = { { "brawler", 2 }, { "sniper", 2 }, { "gunner", 2 } } })
 Fields.mars = planetField({ name = "Mars", R = 7500, depth = 17000, hue = { 0.85, 0.38, 0.24 },   -- rust red
-	density = 0.005, mix = { junk = 7, sat = 5, rock = 1 },
-	belt = 0.025, beltMix = { junk = 7, sat = 5, rock = 1 }, traders = 9,
+	density = 0.005, mix = { junk = 7, rock = 1 },
+	belt = 0.025, beltMix = { junk = 7, rock = 1 }, traders = 9,
 	enemies = { { "gunner", 2 }, { "interceptor", 2 } },
 	extra = function(game, R) if game.field.ladderId then game:spawnHeavenLadder(0, 0, R + 1100) end end })
 -- The asteroid belt: Ceres in the middle and rock everywhere.
@@ -634,7 +646,7 @@ Fields.neptune = planetField({ name = "Neptune", R = 30000, depth = 20000, gas =
 -- The moons' maps (see Fields.moons). Airless bodies retain their rocky
 -- silhouettes; infrastructure can be added separately without replacing them.
 Fields.luna = planetField({ name = "Luna", R = 4000, depth = 15000, rocky = true, lumpy = 0, maria = 6, parent = "earth",
-	hue = { 0.62, 0.62, 0.6 }, density = 0.08, mix = { rock = 6, junk = 3, sat = 1 }, belt = 0.6,
+	hue = { 0.62, 0.62, 0.6 }, density = 0.08, mix = { rock = 7, junk = 3 }, belt = 0.6,
 	enemies = { { "gunner", 2 }, { "swarmer", 2 } } })
 Fields.phobos = planetField({ name = "Phobos", surfaceMine = true, R = 1400, depth = 9000, rocky = true, landable = true, parent = "mars",
 	hue = { 0.5, 0.42, 0.38 }, density = 0.04, mix = { rock = 1 }, belt = 0.45, beltIn = 0.15, beltOut = 0.4 })
@@ -843,7 +855,19 @@ function Fields.configureLocations(area)
 				{ type = "orbit", radius = F.radius, phase = m.phase + (back and pi or 0), rate = 0 }, nil, to)
 		end
 		for _, moon in ipairs(Fields.moonsOf(area)) do gate(moon, moon, false) end
-		if Fields.moons[area] then gate(Fields.moons[area].parent, area, true) end
+		-- a hideout's lane comes out here, but never goes in: the way in is
+		-- the mass driver (oneway; src/travelgraph.lua)
+		for _, h in ipairs(Fields.hideoutExits and Fields.hideoutExits[area] or {}) do
+			gate(h, h, false)
+			local g = F.locations[#F.locations]
+			g.oneway = true
+			-- in a moon the lane comes out beside the way back to the planet,
+			-- so ships leaving it head the same way the planet traffic does
+			if Fields.moons[area] then
+				g.motion.phase = Fields.moons[area].phase + pi + T.departArc / F.radius * 2.5
+			end
+		end
+		if Fields.moons[area] then gate(Fields.laneEnd(area), area, true) end
 		-- Sister corridors sit on their true bearing, nudged along the edge
 		-- so no two exits' arcs overlap (the planet's stays where it is).
 		local moon = Fields.moons[area]
@@ -874,6 +898,13 @@ function Fields.configureLocations(area)
 			end
 		end
 	end
+ -- a hideout's end of the mass driver lane in (src/travelgraph.lua: in
+ -- only, never out)
+ if Fields.isHideout(area) then
+  F.driverId=add('driver_lane','Driver lane','driver',{type='fixed',x=F.spawn[1],y=F.spawn[2]})
+  F.locations[#F.locations].inbound=true
+  F.driverIds={F.driverId}
+ end
  F.drillIds={}
  for i,source in ipairs(Fields.miningSources(area)) do
   F.drillIds[i]=add('drill/'..i,'Drill site '..i,'mining_site',
@@ -887,6 +918,62 @@ function Fields.configureLocations(area)
  F.alifeSecurity=Fields.orbits[area] and F.tradeHome and #F.buoyIds>=2 and {patrol=population.patrol or 2,pirate=population.pirate or 1} or nil
  WorldLayout.connect(F)
 
+end
+
+-- Wildcat hideouts (src/wildcats.lua): a small map off each planet and moon, reached
+-- like a moon but only by mass driver (its lane back out is a moon's). An
+-- empty one is on no chart; a crew moves in when its site opens.
+Fields.hideouts = {}
+Fields.hideoutExits = {}   -- by the map each hideout's lane comes out in
+do
+	local planets = {}
+	for _, area in ipairs(Fields.list) do
+		local o = Fields.orbits[area]
+		if o and not o.dark and Fields[area] then planets[#planets + 1] = area end
+	end
+	-- one off each planet, and one off each of its moons (a moon's is
+	-- still its planet's: in by the planet's driver; its lane comes out at
+	-- the moon, Fields.laneEnd)
+	local spots = {}
+	for _, parent in ipairs(planets) do
+		spots[#spots + 1] = { parent, parent }
+		for _, moon in ipairs(Fields.moonsOf(parent)) do
+			local m = Fields.moons[moon]
+			if Fields[moon] and Fields[moon].planetR and not m.cartel and not (Fields.orbits[moon] and Fields.orbits[moon].dark) then
+				spots[#spots + 1] = { parent, moon }
+			end
+		end
+	end
+	for _, spot in ipairs(spots) do
+		local parent, near = spot[1], spot[2]
+		local id = "hideout_" .. near
+		local seed = 0
+		for i = 1, #near do seed = (seed * 31 + near:byte(i)) % 997 end
+		Fields.moons[id] = { parent = parent, period = 1, phase = seed / 997 * pi * 2, gap = 12000, hideout = true,
+			near = near ~= parent and near or nil, color = { 0.85, 0.5, 0.3 } }
+		local f
+		f = {
+			hideout = true,
+			name = Fields[near].name .. " hideout",
+			spawn = { 0, 6000 * T.mapScale },
+			radius = 16000 * T.mapScale,
+			mix = MIX.belt,
+			build = function(game)
+				local S = T.mapScale
+				local area = pi * ((16000 * S) ^ 2 - (3500 * S) ^ 2) / 1e6
+				game:spawnAsteroids(floor(area * 0.05 * T.mapDensity), 3500 * S)
+				-- the crew's site, when one is living here (src/sites.lua)
+				local site = f.site and game.universe and require("src.sites").list(game.universe)[f.site]
+				if site then require("src.sites").build(game, site, 1) end
+			end,
+		}
+		Fields[id] = f
+		Fields.hideouts[parent] = Fields.hideouts[parent] or {}
+		table.insert(Fields.hideouts[parent], id)
+		Fields.hideoutExits[near] = Fields.hideoutExits[near] or {}
+		table.insert(Fields.hideoutExits[near], id)
+		Fields.list[#Fields.list + 1] = id
+	end
 end
 
 for _,area in ipairs(Fields.list) do Fields.configureLocations(area) end

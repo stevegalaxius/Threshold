@@ -102,7 +102,7 @@ return function(game)
    local open,bountied,posted,out,hoard,cleared,hin,hall,fenced=0,0,0,0,0,u.sitesCleared or 0,0,0,0
    for _,inst in pairs(u.sites or {}) do if inst.crew then
     open=open+1;if inst.bounty then bountied=bountied+1 end
-    for _,n in pairs(inst.hoard or {}) do hoard=hoard+n end
+    hoard=hoard+require('src.wildcats').hoardUnits(u,inst)
    end end
    for _,r in pairs(u.npcs or {}) do if r.state~='dead' and r.state~='escaped' then
     if r.wildcat then if r.garrison then posted=posted+1 else out=out+1 end end

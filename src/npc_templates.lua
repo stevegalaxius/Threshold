@@ -35,6 +35,11 @@ local Templates={
 -- haul and the faction still moves its own goods.
 Templates.courier={job='hauler',network='white',purchase={role='hauler',budget=300000,minCargo=4,requires={cargo=true},faction='$owner',
  fleets=Templates.patrol.purchase.fleets},label='Faction Courier',profile='freight_regular',homePurpose='trade',mobile=true,affiliation='$owner'}
+-- Faction technicians: the faction's satellite crews. Its service hulls,
+-- and its satellites' refuel and replacement jobs to themselves for a
+-- while (src/sat_jobs.lua, T.satTechWindow) before anyone else may take them.
+Templates.technician={job='hauler',network='white',purchase={role='hauler',budget=200000,minCargo=2,requires={cargo=true},faction='$owner',
+ fleets=Templates.patrol.purchase.fleets},label='Faction Technician',profile='sat_tender',homePurpose='trade',affiliation='$owner'}
 -- A hauler bought for ship delivery: any hull with berths (src/berths.lua),
 -- and a temperament for moving ships. Same population, same label.
 Templates.berthPurchase={role='hauler',budget=400000,requires={berths=true}}
@@ -66,6 +71,17 @@ local function profileFor(t,id)
  for _,p in ipairs(t.profiles) do roll=roll-p[2];if roll<0 then return p[1] end end
  return t.profiles[1][1]
 end
+-- Tortuga rules: a crew born or homed in cartel space signs with the
+-- cartel only some of the time (T.cartelCrewShare); the rest are honest
+-- captains who like the prices. Rolled once from the id, so it's stable.
+local function idRoll(id)
+ local seed=11
+ for i=1,#(id or '') do seed=(seed*31+id:byte(i))%2147483647 end
+ return (seed%1000)/1000
+end
+function Templates.cartelSigns(r)
+ return idRoll(r.id)<require('src.tuning').cartelCrewShare
+end
 function Templates.job(r)
  if r.job then return r.job end
  local t=Templates[r.populationGroup]
@@ -73,15 +89,6 @@ function Templates.job(r)
 end
 function Templates.network(r) return r.network or (Templates[r.populationGroup] or {}).network or 'white' end
 function Templates.isDark(r) return Templates.network(r)=='dark' end
--- Dark access: who may trade, work and berth on the dark grids. Every dark
--- NPC (raiders) has it, as does anyone born on a dark grid and every hauler
--- who signed on with the Milliways runners (src/dark_runners.lua). Ordinary
--- crews go no further than a fence.
-function Templates.darkAccess(r)
- if r.player or Templates.isDark(r) then return true end
- -- born on a dark grid, or signed on with the runners (src/dark_runners.lua)
- return r.darkAccess==true
-end
 -- Fill job/network on records saved before they existed, and fold retired
 -- groups into their replacement. Safe to call every load.
 function Templates.migrate(r)
@@ -93,30 +100,28 @@ function Templates.migrate(r)
  end
  local t=Templates[r.populationGroup]
  if t then r.job=r.job or t.job;r.network=r.network or t.network end
- if r.darkAccess==nil and r.job then
-  -- someone already living on a dark grid keeps living there
-  local home=r.homeStation and require('src.locations').byId[r.homeStation]
-  r.darkAccess=Templates.darkAccess(r) or (home~=nil and require('src.dark').isDarkArea(home.area))
+ -- (the dark grids and their runners are gone: who a crew answers to is
+ -- its affiliation and home, src/reputation.lua crewFaction)
+ r.darkAccess,r.darkAccessV,r.darkRunner,r.darkWorkAt,r.darkJoinedAt=nil,nil,nil,nil,nil
+ -- (a save from when everyone homed at a cartel station was its crew)
+ if r.affiliation==nil and not r.cartelRolled then
+  local Rep=require('src.reputation')
+  local home=r.homeStation and require('src.locations').canonical(r.homeStation)
+  if home and Rep.ofNode(home)==Rep.CARTEL and Templates.cartelSigns(r) then r.affiliation=Rep.CARTEL end
+  r.cartelRolled=true
  end
- -- (a save from when a fixed share of white crews worked the dark grids:
- -- only those who live there or signed on keep it)
- if r.darkAccess and not r.darkRunner and not r.darkAccessV then
-  local home=r.homeStation and require('src.locations').byId[r.homeStation]
-  r.darkAccess=home~=nil and require('src.dark').isDarkArea(home.area) or false
- end
- r.darkAccessV=2
  return r
 end
 function Templates.apply(r,name,area)
  local t=assert(Templates[name],'unknown NPC template '..name)
  r.populationGroup=name;r.label=t.label;r.workProfile=profileFor(t,r.id)
- r.job=t.job;r.network=t.network;r.darkAccess=nil
- -- born on a dark grid: whoever it is, it knows the way
- r.darkAccess=Templates.darkAccess(r) or (area~=nil and require('src.dark').isDarkArea(area))
+ r.job=t.job;r.network=t.network
  r.homePurpose=t.homePurpose;r.mobile=t.mobile;r.roamingHome=t.roamingHome
  local owner=require('src.npc_access').owner(area)
  local function resolve(v) if v=='$owner' then return owner elseif v=='$area' then return area else return v end end
  r.affiliation=resolve(t.affiliation);r.authorizations={}
+ if r.affiliation==nil and owner==require('src.reputation').CARTEL and Templates.cartelSigns(r) then r.affiliation=owner end
+ r.cartelRolled=true
  for _,grant in ipairs(t.authorizations or {}) do
   local g={};for k,v in pairs(grant) do g[k]=resolve(v) end
   if g.issuer then r.authorizations[#r.authorizations+1]=g end

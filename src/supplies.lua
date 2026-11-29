@@ -113,6 +113,7 @@ end
 -- leave (its credits stop at 0), so nobody is stranded at a dock.
 local function charge(r,u,key,id,n)
  local p=unitPrice(u,key,id)
+ if type(key)~='table' and u then p=p*require('src.npc_access').serviceMarkup(u,r,key) end
  -- (fuel goes out even to a ship that can't pay; the station banks only
  -- what it was actually paid, or it was minting the rest)
  local cost=math.min(n*p,math.max(0,r.credits or 0))

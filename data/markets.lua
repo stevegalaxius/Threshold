@@ -59,32 +59,32 @@ market { id = "market:mercury_2", station = "Haephestus Logistics", sells = {   
 } }
 -- Logistics hubs: trunk-freight terminals, one per hubbed planet system.
 market { id = "market:belt_3", station = "Ceres Logistics", sells = {
-	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 },
+	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 market { id = "market:jupiter_3", station = "Jovian Logistics", sells = {
-	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 },
+	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 market { id = "market:uranus_3", station = "Uranian Logistics", sells = {
-	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 },
+	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 market { id = "market:mars_4", station = "Zhuhai Logistics", sells = {
-	{ "shell_m", 4 }, { "missile_s", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 },
+	{ "shell_m", 4 }, { "missile_s", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 market { id = "market:triton_3", station = "Triton Logistics", sells = {
-	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 },
+	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 market { id = "market:venus_2", station = "Cloudline Station", sells = {
 	{ "hold_pod_s", 1 }, { "cargo_container", 2 },
 } }
 market { id = "market:venus_4", station = "Venus Logistics", sells = {
-	{ "rounds_s", 4 }, { "shell_s", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 },
+	{ "rounds_s", 4 }, { "shell_s", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 -- Specialized shelves take their stock from production and freight.
 market { id = "market:saturn_1", station = "Zebulun's Bounty", sells = {
 	{ "food_crate", 0 }, { "fertilizer", 0 },
 } }
 market { id = "market:saturn_3", station = "Saturn Logistics", sells = {
-	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 },
+	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 -- Moon customs: each moon's exports leave, and its imports arrive, here.
 market { id = "market:io_3", station = "Io Customs", sells = {

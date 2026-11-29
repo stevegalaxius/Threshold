@@ -129,6 +129,41 @@ function Rent.tick(u, game)
 			end
 		end
 	end
+	Rent.tickTenants(u)
+end
+
+-- NPC-owned hulls (src/npc_assets.lua) pay out of their owner's wallet;
+-- one whose owner is gone, or can't pay past the grace, goes up for sale.
+function Rent.tickTenants(u)
+	local clock = u.clock
+	local Assets = require("src.npc_assets")
+	local keys = {}
+	-- (an NPC's own base, "sat:<id>", charges its owner nothing)
+	for key, r in pairs(u.stations or {}) do if r.tenants and #r.tenants > 0 and key:sub(1, 4) ~= "sat:" then keys[#keys + 1] = key end end
+	table.sort(keys)
+	for _, key in ipairs(keys) do
+		local list = u.stations[key].tenants
+		for i = #list, 1, -1 do
+			local rec = list[i]
+			local owner = Assets.owns(u, rec)
+			if not owner then Assets.forfeit(u, key, rec, "owner gone")
+			else
+				local l = Rent.lease(u, key, rec)
+				while l.paidTo <= clock do
+					l.paidTo = l.paidTo + HOUR
+					local due = l.rate + (l.owed or 0)
+					if (owner.credits or 0) >= due then
+						owner.credits = owner.credits - due
+						require("src.accounts").receive(u, key, due, "sold", "rent")
+						l.paid, l.owed = (l.paid or 0) + due, 0
+					elseif (l.owed or 0) < l.rate * Rent.graceHours then
+						l.owed = (l.owed or 0) + l.rate
+					end
+				end
+				if (l.owed or 0) >= l.rate * Rent.graceHours then Assets.forfeit(u, key, rec, "unpaid rent") end
+			end
+		end
+	end
 end
 
 -- Total an hour for everything you keep parked (for the HUD / Manage tab).

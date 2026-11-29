@@ -54,6 +54,8 @@ N.T={
  runMin=90,runMax=1800, -- at random (a live feed, not a clock), within these
  burstMin=40,burstMax=240, -- a run's later headlines go live this much apart
  storyLife=2*3600,    -- a story stays in the feed this long
+ crowded=.85,         -- a station this full of ships makes the news ("crowded")
+ crowdGap=3*3600,     -- and the same station not again for this long
  nudgeLife=2*3600,    -- a story's price nudge decays to nothing over this
  nudgeScale=.35,      -- nudge = (reported ratio - 1) * this
  nudgeCap=.3,         -- all story nudges on one good at one station, together
@@ -334,6 +336,11 @@ function N.publish(u,st)
  end
  st.faction=st.faction or (st.station and Rep().ofNode(st.station))
  st.pick=st.pick or s.nextId
+ -- a drug's price move is told as a story about its use there: scarce
+ -- ("drugs_scarce": users go without) or plentiful ("drugs_rife")
+ if st.good and Rep().CONTRABAND[st.good] and (st.kind=='shortage' or st.kind=='glut') then
+  st.kind=st.kind=='shortage' and 'drugs_scarce' or 'drugs_rife'
+ end
  s.stories[#s.stories+1]=st
  while #s.stories>N.T.keep do table.remove(s.stories,1) end
  if st.clock>(u.clock or 0) then st.held=true else N.tell(u,st) end
@@ -504,7 +511,10 @@ function N.tickerLines(u,o)
  -- outlet's next run
  if N.tickerOf(u,o).next==0 then refreshTicker(u,N.state(u),o,u.clock or 0) end
  local out={}
- for _,line in pairs(N.tickerOf(u,o).lines) do out[#out+1]=line end
+ -- (drugs aren't quoted at a price: they make the news as stories about
+ -- their use at the station instead, N.publish)
+ local drugs=Rep().CONTRABAND
+ for _,line in pairs(N.tickerOf(u,o).lines) do if not drugs[line.item] then out[#out+1]=line end end
  table.sort(out,function(a,b)
   if (a.wire~=nil)~=(b.wire~=nil) then return a.wire==nil end
   if a.key~=b.key then return a.key<b.key end
@@ -731,7 +741,7 @@ local function run(u,s,o,since,clock)
   if printed>=N.T.perTick or clock-((s.lastPrice or {})[o] or -math.huge)<N.T.priceGap then break end
   local line=c.line
   if not recentAbout(s,nil,line.key,line.item,clock-N.T.storyLife) then
-   if mood=='friendly' then
+   if mood=='friendly' and not Rep().CONTRABAND[line.item] then
     N.publish(u,{outlet=o,kind='tip',tip=true,area=line.area,station=line.key,good=line.item,reported=line.real,real=line.real,
      headline=('Tip: %s at %s is really %s'):format(itemName(line.item),placeName(line.key),pct(line.real))})
    end
@@ -760,6 +770,23 @@ local function run(u,s,o,since,clock)
   end
  end
  deathStories(u,s,o,since,clock)
+ -- traffic: a station in its beat almost full of ships, or full
+ do
+  local Room=require('src.dock_room')
+  s.crowdedAt=s.crowdedAt or {}
+  for _,area in ipairs(N.beat(u,o)) do
+   for _,key in ipairs(L().stations(area,'trade')) do
+    if clock-(s.crowdedAt[key] or -math.huge)>=N.T.crowdGap then
+     local used,places=Room.occupancy(u,key)
+     if places and places>0 and used/places>=N.T.crowded then
+      s.crowdedAt[key]=clock
+      N.publish(u,{outlet=o,kind=used>=places and 'full' or 'crowded',area=area,station=key})
+      break
+     end
+    end
+   end
+  end
+ end
  copyStories(u,s,o,clock)
  -- what it thinks of you, printed with nothing new behind it
  local area=d.beat[1]
@@ -984,7 +1011,7 @@ function N.onTrade(u,key,sold)
   for i=#s.stories,1,-1 do
    local st=s.stories[i]
    if clock-st.clock>N.T.storyLife then break end
-   if st.station==key and st.good==item and st.kind=='shortage' and not st.tip and not st.quest then
+   if st.station==key and st.good==item and (st.kind=='shortage' or st.kind=='drugs_scarce') and not st.tip and not st.quest then
     -- hype is selling into a story that isn't true: a rumour, or a
     -- shortage the station doesn't really have now
     local now=(require('src.markets').state(u).prices[key] or {})[item] or 1

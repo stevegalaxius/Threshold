@@ -3301,7 +3301,7 @@ end
 -- a husk like a dead ship's, so it drifts, loots and breaks apart the same.
 -- A container (or prop) drawn in the Shipyard, filled from its loot table
 -- or the one given (lootTable).
-function Game:spawnWreck(id, x, y, a, vx, vy, lootTable)
+function Game:spawnWreck(id, x, y, a, vx, vy, lootTable, preparedHold)
 	Game.buildYield()
 	local def = data.wrecks[id]
 	if not def then return nil end
@@ -3318,7 +3318,7 @@ function Game:spawnWreck(id, x, y, a, vx, vy, lootTable)
 		stats = { armor = def.armor / T.huskToughness, hold = def.hold, mass = def.mass },
 		cargo = cargo, loadout = {},
 	}
-	local h = self:spawnHusk(ghost, x, y, a or random() * pi * 2, (vx or 0) / 0.6, (vy or 0) / 0.6, (random() - 0.5) * 0.2)
+	local h = self:spawnHusk(ghost, x, y, a or random() * pi * 2, (vx or 0) / 0.6, (vy or 0) / 0.6, (random() - 0.5) * 0.2, preparedHold)
 	h.placed = def.kind
 	return h
 end

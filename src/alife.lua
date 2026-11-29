@@ -351,6 +351,7 @@ function A.seed(game)
    if not r.garrison then r.speed=NPC.travelSpeed(r.ship) end
   end
   Homes.seed(u)
+  require('src.npc_assets').seedBases(u)
   Population.schedule(game,u.clock)
   A.repairMoonRoutes(game)
   A.repairApproachRoutes(game)
@@ -1534,8 +1535,10 @@ require('src.ship_delivery')   -- ship haulers: their population and task
 Population.register('courier',{
  target=function(f,area)
   local owner=require('src.npc_access').owner(area)
-  local fleets=require('src.npc_templates').courier.purchase.fleets
-  return f.alifeSecurity and owner and fleets[owner] and L.station(area,'trade') and T.couriersPerSystem or 0
+  -- (every faction has couriers; its own service hulls where it has them)
+  local Rep=require('src.reputation')
+  -- (the cartel's haulers are the ones homed at its stations)
+  return f.alifeSecurity and owner and owner~=Rep.CARTEL and L.station(area,'trade') and T.couriersPerSystem or 0
  end,
  -- couriers roam like traders: the whole fleet stays within the sum of targets
  budget=function()
@@ -1551,6 +1554,25 @@ Population.register('courier',{
   local r=A.createTrader(game,area,game.universe.nextNpcId+1,'courier')
   local owner=r.affiliation
   if owner then r.label=owner:sub(1,1):upper()..owner:sub(2)..' Logistics' end
+  return r
+ end,
+})
+-- Faction technicians: a small crew per held system that has
+-- communications satellites, keeping the faction's satellites running (src/sat_jobs.lua).
+Population.register('technician',{
+ target=function(f,area)
+  local owner=require('src.npc_access').owner(area)
+  if not (owner and owner~=require('src.reputation').CARTEL and L.station(area,'trade')) then return 0 end
+  return require('src.data').satellites[area] and T.techniciansPerSystem or 0
+ end,
+ nodes=function(game,area)
+  local f=Fields[area]
+  return #f.buoyIds>0 and f.buoyIds or f.stationIds
+ end,
+ create=function(game,area,node,clock)
+  local r=A.createTrader(game,area,game.universe.nextNpcId+1,'technician')
+  local owner=r.affiliation
+  if owner then r.label=owner:sub(1,1):upper()..owner:sub(2)..' Technician' end
   return r
  end,
 })

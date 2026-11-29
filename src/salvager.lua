@@ -196,6 +196,10 @@ Tasks.register('salvage',{
  prepare=function(u,r,t,node,clock)
   -- straight to the wreck's area: the crew collects there (src/offline_loot.lua)
   t.route=node==t.target and {node,node} or G.live(node,t.target,clock)
+  -- a cleared wildcat hideout is off the station's map: in by the driver,
+  -- out by its lane, then on to sell (src/wildcats.lua)
+  local hide=t.pieceArea and Fields.isHideout(t.pieceArea) and Fields[t.pieceArea].holdingId
+  if hide then t.route=node==hide and pathVia(node,node,t.target,clock) or pathVia(node,hide,t.target,clock) end
   if not t.route then return false end
   if #t.route==1 then t.route[2]=t.route[1] end
   r.lastSalvageTarget=t.target;t.phase='collecting'

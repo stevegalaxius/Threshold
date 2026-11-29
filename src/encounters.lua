@@ -705,7 +705,16 @@ function E.materialize(game,px,py,clock)
   if clock>=w.expires then u.alifeWrecks[id]=nil
   elseif px and not game.lane and not game.flight and w.area==game.fieldId then
    local x,y=G.wreckPoint(w,clock)
-   if (x-px)^2+(y-py)^2<T.alifeNear^2 then
+   if (x-px)^2+(y-py)^2<T.alifeNear^2 and (w.design or w.container) then
+    -- a saved wreck that isn't a ship's: a wrecked hideout (its design's
+    -- husk) or a cargo container, each with its hold (src/wildcats.lua)
+    local hold=w.lootHold and Hold.deserialize(w.lootHold,function(item)return data.items[item]~=nil end)
+    local e
+    if w.container then e=game:spawnContainer(x,y,w.container,false,hold)
+    else e=game:spawnWreck(w.design,x,y,nil,0,0,nil,hold) end
+    if e then e.alifeWreckId=id end
+    u.alifeWrecks[id]=nil
+   elseif (x-px)^2+(y-py)^2<T.alifeNear^2 then
     local s=w.ship
     local ship=Ship.new(game,{hull=s.hull,loadout=copy(s.loadout),cargo=copy(s.cargo),
      hold=s.hold and Hold.deserialize(s.hold,function(item)return data.items[item]~=nil end),

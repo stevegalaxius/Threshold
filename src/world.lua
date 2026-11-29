@@ -226,6 +226,8 @@ function Game:stationRoster(st)
  local list={}
  for _,rec in ipairs(self:stationParkingRecord(st).hangar) do list[#list+1]=rec end
  if st.locationId and st.locationId~=st.key then return list end
+ -- NPC-owned hulls parked here (src/npc_assets.lua)
+ for _,rec in ipairs(self:stationRecord(st).tenants or {}) do list[#list+1]=rec end
  local key=require('src.stockpile').key(st)
  local dealer=self.universe.dealers and self.universe.dealers[key]
  if not dealer then dealer=require('src.dealers').state(self.universe,st) end
@@ -483,7 +485,7 @@ function Game:saveState()
   end
 		local shops = {}
 		for i, m in pairs(r.shops or {}) do shops[i] = saveShop(m) end
-		stations[key] = { storage = Hold.serialize(r.storage), hangar = hangar, accessHangars=accessHangars, shops = shops, shop = r.shop, moorings=Persistence.copy(r.moorings), repairMaterial=r.repairMaterial, food=Persistence.copy(r.food),usage=Persistence.copy(r.usage),shortages=Persistence.copy(r.shortages) }
+		stations[key] = { storage = Hold.serialize(r.storage), hangar = hangar, tenants = Persistence.copy(r.tenants), accessHangars=accessHangars, shops = shops, shop = r.shop, moorings=Persistence.copy(r.moorings), repairMaterial=r.repairMaterial, food=Persistence.copy(r.food),usage=Persistence.copy(r.usage),shortages=Persistence.copy(r.shortages) }
 	end
 	local u = self.universe
 	-- saved mid-lane: you load back into the same lane (state.trip), where
@@ -625,7 +627,7 @@ function Game:loadState(state)
 		self.universe.stations[key] = {
 			storage = r.storage and Hold.atLeast(Hold.deserialize(r.storage, known), require("src.stockpile").storageSize(key))
 				or require("src.stockpile").newStorage(key),
-			hangar = hangar, accessHangars=accessHangars, moorings=Persistence.copy(r.moorings), repairMaterial=r.repairMaterial,food=Persistence.copy(r.food),usage=Persistence.copy(r.usage),shortages=Persistence.copy(r.shortages),
+			hangar = hangar, accessHangars=accessHangars, tenants=(function() local out={};for _,t in ipairs(r.tenants or {}) do if data.renamedHulls[t.hull] then t.hull=data.renamedHulls[t.hull];if t.ship then t.ship.hull=t.hull end end;if data.hulls[t.hull] then out[#out+1]=Persistence.copy(t) end end;return out end)(), moorings=Persistence.copy(r.moorings), repairMaterial=r.repairMaterial,food=Persistence.copy(r.food),usage=Persistence.copy(r.usage),shortages=Persistence.copy(r.shortages),
 			shop = r.shop,
 		}
 		-- shops; a save from before shops had one market, which is shop 1

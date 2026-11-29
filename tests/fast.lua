@@ -364,7 +364,7 @@ return function(game)
  assert(npc,'no NPC for the refuel job')
  local Jobs=require('src.sat_jobs')
  local sat
- for id,r in pairs(u.satellites) do if r.kind~='hub' and not r.lost and Jobs.places(r.field) then sat=r;break end end
+ for id,r in pairs(u.satellites) do if r.kind~='hub' and not Sat.npcOwned(r) and not r.lost and Jobs.places(r.field) then sat=r;break end end
  sat.fuelAt=u.clock-Sat.fuelLife*0.9;Sat.fuel(u,sat)
  local offer=Jobs.post(u,sat,'satrefuel')
  local _,here=Jobs.places(sat.field)
@@ -383,9 +383,9 @@ return function(game)
  npc.task,npc.state,npc.node,npc.action=savedTask,savedState,savedNode,savedAction
  Jobs.clear(u,sat.id)
  local sid
- for id,r in pairs(u.satellites or {}) do if not r.lost and r.kind~='hub' and r.field~=game.fieldId then sid=id;break end end
+ for id,r in pairs(u.satellites or {}) do if not r.lost and r.kind~='hub' and not Sat.npcOwned(r) and r.field~=game.fieldId then sid=id;break end end
  if not sid then
-  for id,r in pairs(u.satellites or {}) do if not r.lost then sid=id;break end end
+  for id,r in pairs(u.satellites or {}) do if not r.lost and not Sat.npcOwned(r) then sid=id;break end end
  end
  assert(sid,'no satellite records')
  local rec=u.satellites[sid]
@@ -406,17 +406,35 @@ return function(game)
  -- left dry, its orbit decays and it comes down: lost, with a launch job
  rec.fuelAt=u.clock-Sat.fuelLife-Sat.deorbit;rec.seenAt=nil;u.satCheckAt=nil;Sat.tick(u)
  assert(rec.lost,'neglected satellite never came down')
- -- the same job on the player's station board
- local Q=require('src.quests');Q.state(u).next=0;Q.state(u).offers={};Q.state(u).cooldown={};Q.update(u,u.clock,game)
- local posted
- for _,q in pairs(Q.state(u).offers) do if q.kind=='sat_launch' and q.subject==sid then posted=q end end
- assert(posted,'no launch job on the station board')
+ local Q=require('src.quests')
+ local function board() Q.state(u).next=0;Q.state(u).offers={};Q.state(u).cooldown={};Q.update(u,u.clock,game)
+  for _,q in pairs(Q.state(u).offers) do if q.kind=='sat_launch' and q.subject==sid then return q end end end
  local launch
  for _,o in pairs(require('src.tasks').state(u).offers) do if o.kind=='satlaunch' and o.sat==sid then launch=o end end
  assert(launch,'no launch job posted')
- assert(not require('src.tasks').npcMayClaim(u,launch,u.clock),'haulers can take a new launch job before the player sees it')
- -- once the player holds the launch, haulers leave its board job alone
  local def=require('src.tasks').definitions.satlaunch
+ local owner=Sat.faction(rec)
+ if owner then
+  -- a faction's satellite: its technicians have the job to themselves a while
+  assert(launch.techOwner==owner,'faction satellite job not held for its technicians')
+  assert(not board(),'launch job on the player\'s board before it spilled over')
+  assert(not def.eligible(u,{},launch,launch.source),'a hauler took a faction launch before it spilled over')
+  assert(def.eligible(u,{affiliation=owner},launch,launch.source),'the faction\'s technician cannot take its launch job')
+  -- then it spills over: to any hauler, and to the player in good standing
+  launch.techUntil=u.clock;rec.spillAt.satlaunch=u.clock
+  -- (neutral: the station still deals with you, but it's short of Friendly)
+  local Rep=require('src.reputation');Rep.addStanding(u,owner,require('src.tuning').satJobRep/2-Rep.standing(u,owner))
+  local q=board();assert(q,'no launch job on the station board after it spilled over')
+  local ok,why=Q.accept(u,q.id,u.clock,game)
+  assert(not ok and why:match('standing'),'took a faction launch without standing: '..tostring(why))
+  Rep.addStanding(u,owner,300)
+ else
+  assert(not require('src.tasks').npcMayClaim(u,launch,u.clock),'haulers can take a new launch job before the player sees it')
+ end
+ -- the same job on the player's station board
+ local posted=board()
+ assert(posted,'no launch job on the station board')
+ -- once the player holds the launch, haulers leave its board job alone
  assert(def.eligible(u,{},launch,launch.source),'hauler cannot take an open launch job')
  assert(Q.accept(u,posted.id,u.clock,game),'could not accept the launch job')
  assert(not def.eligible(u,{},launch,launch.source),'hauler took a launch the player holds')
@@ -452,6 +470,46 @@ return function(game)
   assert(o and (o.npcClaimAt or 0)<=u.clock,'ordered refuel not open to haulers')
   Sat.markLost(u,r);assert(not u.satellites[r.id] and #Sat.mine(u)==Sat.playerCap-1,'lost satellite not cleared')
   for _,x in ipairs(Sat.mine(u)) do Sat.markLost(u,x) end
+ end
+ -- buoy satellites never sit in a station's orbit: over a day of clock,
+ -- each news satellite keeps clear of every station on its map
+ do
+  local Sat,L,Fields=require('src.satellites'),require('src.locations'),require('src.fields')
+  local n,moved=0,{}
+  for id,F in pairs(Fields) do
+   if type(F)=='table' and F.planetR then
+    for _,slot in ipairs(Sat.newsSlots(id,F)) do
+     n=n+1
+     local r={id=slot.id,field=id,kind=slot.kind,buoy=slot.buoy}
+     if Sat.buoyOffset(r)~=Sat.kinds.news.buoyOffset then moved[#moved+1]=slot.id..'@'..Sat.buoyOffset(r) end
+     for k=0,47 do
+      local clock=k*1800
+      local x,y=Sat.slotPoint(u,r,clock)
+      for _,sid in ipairs(F.stationIds or {}) do
+       local sx,sy=L.position(sid,clock)
+       local d=math.sqrt((sx-x)^2+(sy-y)^2)
+       assert(d>=1500,('%s comes within %.0f of %s'):format(slot.id,d,sid))
+      end
+     end
+    end
+   end
+  end
+  assert(n>0,'no news satellites placed')
+  -- and no station sits on a trade buoy
+  for id,F in pairs(Fields) do
+   if type(F)=='table' and F.buoyIds then
+    for _,b in ipairs(F.buoyIds) do
+     for _,sid in ipairs(F.stationIds or {}) do
+      for k=0,47 do
+       local bx,by=L.position(b,k*1800);local sx,sy=L.position(sid,k*1800)
+       local d=math.sqrt((sx-bx)^2+(sy-by)^2)
+       assert(d>=2500,('%s sits %.0f from %s %s'):format(sid,d,id,b))
+      end
+     end
+    end
+   end
+  end
+  print(('    %d news satellites clear of stations; moved off a station orbit: %s'):format(n,#moved>0 and table.concat(moved,', ') or 'none'))
  end
  print('ok  satellites: hubs, fuel, refuel and replacement jobs, your own')
 
@@ -730,6 +788,158 @@ return function(game)
   assert(ok,'freight bundling tripped on a satellite job: '..tostring(err))
  end
  print('ok  jobs: wreck bounties, ore contracts and the Jobs tab')
+ -- NPC property: a spare hull parks at the owner's home as a tenant (not
+ -- in the player's hangar), swaps with the ship it flies, pays rent from
+ -- the owner's wallet, and goes up for sale when the owner can't pay or dies.
+ do
+  local Assets,Rent,data=require('src.npc_assets'),require('src.berth_rent'),require('src.data')
+  local L=require('src.locations')
+  local r,home
+  for _,n in pairs(u.npcs) do
+   local h=n.state~='dead' and n.ship and not n.squad and require('src.npc_home').get(n,u)
+   if h and L.byId[h] and L.byId[h].kind=='station' and L.canonical(h)==h and require('src.dealers').def(h) then r,home=n,h;break end
+  end
+  assert(r,'no NPC with a home station that has a lot')
+  local other
+  for id,h in pairs(data.hulls) do if id~=r.ship.hull and h.shape and (h.hold or 0)>0 and not h.station then other=id;break end end
+  local held=r.ship.hull;local original=require('src.persistence').copy(r.ship)
+  local rec=Assets.park(u,r,home,{hull=other,loadout=data.fitLoadout(data.hulls[other],data.hulls[other].loadout),cargo={}})
+  assert(rec,'no room to park an NPC spare at '..home)
+  assert(#Assets.ships(u,r)==1,'spare not on the ledger')
+  local st=require('src.stockpile').record(u,home)
+  for _,p in ipairs(st.hangar or {}) do assert(p~=rec,'NPC spare is in the player hangar') end
+  local was=r.state;r.state='docked';r.node=home
+  r.ship.hold=nil;r.ship.cargo={}
+  assert(Assets.swap(u,r,home,rec,u.clock),'swap into the spare failed')
+  assert(r.ship.hull==other,'not flying the spare after a swap')
+  local back=Assets.ships(u,r)[1]
+  assert(back and back.rec.hull==held,'the old ship is not parked after a swap')
+  -- rent comes out of the owner's wallet
+  local credits=r.credits;r.credits=1e6
+  back.rec.lease.paidTo=u.clock-1
+  Rent.tickTenants(u)
+  assert(r.credits<1e6 and #Assets.ships(u,r)==1,'NPC did not pay its berth rent')
+  -- can't pay: forfeited to the lot
+  r.credits=0;back.rec.lease.paidTo=u.clock-(Rent.graceHours+2)*3600;back.rec.lease.owed=0
+  Rent.tickTenants(u)
+  assert(#Assets.ships(u,r)==0 and #Assets.tenants(u,home)==0,'unpaid NPC spare not forfeited')
+  -- the owner dies: its spare goes too
+  local again=Assets.park(u,r,home,{hull=held,loadout=r.ship.loadout,cargo={}})
+  assert(again,'no room to park the second spare')
+  local state=r.state;r.state='dead'
+  Rent.tickTenants(u)
+  assert(#Assets.tenants(u,home)==0,'dead NPC still owns a parked hull')
+  r.state=was;r.credits=credits;r.ship=original;r.assets=nil
+ end
+ print('ok  npc property: spare hulls park, swap, pay rent and are forfeited')
+
+ -- NPC forward bases: seeded mostly out past civilized space, within each
+ -- area's cap, clear of stations; a spare moors there and swaps; the owner
+ -- pays the fuel
+ do
+  local Assets,Sat,T=require('src.npc_assets'),require('src.satellites'),require('src.tuning')
+  local L,Fields=require('src.locations'),require('src.fields')
+  assert(u.npcBasesSeeded,'NPC bases were not seeded')
+  -- (seeding goes on as crews that join after the start turn up)
+  Assets.seedBases(u)
+  local count,frontier,civil={},0,0
+  for _,s in pairs(u.satellites) do
+   if s.kind=='fob' and Sat.npcOwned(s) and not s.lost then
+    count[s.field]=(count[s.field] or 0)+1
+    if T.npcBaseCaps.frontier[s.field] then frontier=frontier+1 else civil=civil+1 end
+    local x,y=Sat.slotPoint(u,s,u.clock)
+    for _,sid in ipairs(Fields[s.field].stationIds or {}) do
+     local sx,sy=L.position(sid,u.clock)
+     assert((sx-x)^2+(sy-y)^2>=2500^2,s.id..' sits on top of '..sid)
+    end
+    assert(Sat.faction(s)==nil,'an NPC base answers to a faction')
+   end
+  end
+  for area,n in pairs(count) do assert(n<=Assets.baseCap(area),'too many NPC bases in '..area) end
+  assert(frontier>0,'no NPC bases out past civilized space')
+  local areas,with,list=0,0,{}
+  for area in pairs(T.npcBaseCaps.frontier) do
+   if Fields[area] then areas=areas+1;if (count[area] or 0)>0 then with=with+1 end;list[#list+1]=area..'='..(count[area] or 0) end
+  end
+  table.sort(list)
+  print('    npc bases: '..table.concat(list,' '))
+  assert(with>=areas*0.75,('only %d of %d frontier areas have NPC bases'):format(with,areas))
+  assert(civil<=frontier,'more NPC bases in civilized space than out past it')
+  -- one owner: moor a spare, swap into it, pay the fuel
+  local s,r
+  for _,b in pairs(u.satellites) do
+   if b.kind=='fob' and Sat.npcOwned(b) and not b.lost and u.npcs[b.owner] then s,r=b,u.npcs[b.owner];break end
+  end
+  assert(s,'no owned NPC base')
+  local original=require('src.persistence').copy(r.ship);local credits=r.credits;local assets=require('src.persistence').copy(r.assets)
+  local key='sat:'..s.id
+  local small
+  for id,h in pairs(require('src.data').hulls) do
+   if h.shape and not h.station and (h.hold or 0)>0 and Sat.freeMooring(s,Assets.tenants(u,key),id) then small=id;break end
+  end
+  assert(small,'no hull fits a base mooring')
+  local rec=Assets.park(u,r,key,{hull=small,loadout={},cargo={}})
+  assert(rec and rec.fobBerth,'spare not moored at the base')
+  r.ship.hold=nil;r.ship.cargo={}
+  local flew=r.ship.hull
+  if Sat.freeMooring(s,Assets.tenants(u,key),flew,rec) then
+   assert(Assets.swap(u,r,key,rec,u.clock),'swap at the base failed')
+   assert(r.ship.hull==small,'not flying the spare from the base')
+  end
+  r.credits=1e6
+  assert(Assets.baseUpkeep(u,s) and r.credits<1e6,'owner did not pay its base fuel')
+  -- put things back
+  for _,t in ipairs(Assets.tenants(u,key)) do if t.owner==r.id then Assets.unpark(u,r,key,t) end end
+  r.ship=original;r.credits=credits;r.assets=assets
+ end
+ print('ok  npc bases: seeded past civilized space, moorings, swaps, upkeep')
+
+ -- Errand plans: a captain wanting a base plans a kit stop at a seller and
+ -- a deploy stop; each stop's purpose does its part; a spare for a base is
+ -- ordered out to it with a hauler, and counts against its moorings
+ do
+  local Assets,Sat,Tasks=require('src.npc_assets'),require('src.satellites'),require('src.tasks')
+  local Stock=require('src.stockpile')
+  local sellers=Assets.kitSellers()
+  assert(#sellers>0,'no station sells the forward base kit')
+  local seller=sellers[1]
+  Stock.add(u,seller,'fob_kit',1)
+  local r
+  for _,n in pairs(u.npcs) do if n.state~='dead' and n.ship and not n.squad and not Assets.base(u,n) and not n.task then r=n;break end end
+  assert(r,'no NPC free for an errand')
+  local saved={credits=r.credits,node=r.node,state=r.state,area=r.area,assets=require('src.persistence').copy(r.assets)}
+  r.credits=1e6;r.node=seller;r.state='idle';r.area=require('src.locations').byId[seller].area
+  local ctx={u=u,r=r,clock=u.clock,node=seller}
+  assert(Assets.planBase(ctx),'no base errand planned')
+  local t=r.task
+  assert(t and t.kind=='base_errand' and t.phase=='delivery' and t.kitAboard and (r.ship.cargo or {}).fob_kit==1,'kit not loaded at the seller it was docked at')
+  local def=Tasks.definitions.base_errand
+  def.complete(u,r,t,t.target,u.clock)
+  assert(t.deployAt and not Assets.base(u,r),'base went up without the deploy time')
+  def.continue({u=u,r=r,node=t.target,clock=t.deployAt})
+  assert(not r.task and ((r.ship.cargo or {}).fob_kit or 0)==0,'errand not finished with the kit used up')
+  local base=Assets.base(u,r)
+  assert(base and base.field==t.area,'base not where the errand went')
+  -- a spare out to it, on a hauler
+  local D=require('src.dealers');local lot,at
+  for id,place in pairs(require('src.locations').byId) do if place.kind=='station' then
+   for _,l in ipairs(D.lots(u,id)) do
+    if not l.playerDelivery and Sat.freeMooring(base,Assets.tenants(u,'sat:'..base.id),l.hull) then lot,at=l,id;break end
+   end
+   end
+   if lot then break end
+  end
+  if lot then
+   local o=require('src.ship_delivery').orderNpc(u,r,at,lot,base.id)
+   assert(o and o.npcOwner==r.id and o.fob==base.id,'NPC spare not ordered out to its base')
+   assert(Assets.pendingDeliveries(u,r)==1,'ordered spare not counted')
+   require('src.tasks').state(u).offers[o.id]=nil;lot.playerDelivery=nil
+  end
+  -- clean up the test's base
+  Sat.markLost(u,base)
+  r.credits,r.node,r.state,r.area,r.assets=saved.credits,saved.node,saved.state,saved.area,saved.assets
+ end
+ print('ok  npc errands: base errand job (kit, deploy), spare flown out to the base')
 
  -- Passengers: residential demand stays capped and expires; a fast,
  -- comfortable ship earns more than a pod hauler, within the bounds; a
@@ -749,7 +959,7 @@ return function(game)
   for _,o in ipairs(P.offers(u)) do
    any=o
    assert(o.party>=1 and o.party<=T.passengerMaxParty,'party size out of range')
-   assert(o.expires>u.clock-1,'expired offer still on the board')
+   assert(o.state~='available' or o.expires>u.clock-1,'expired offer still on the board')
    if (o.routeAU or 0)>0 then au=true end
    if o.target==o.home then ret=true end
   end
@@ -827,7 +1037,16 @@ return function(game)
   local Tasks=require('src.tasks')
   local g=fresh();g:loadField('earth');run(g,1)
   local gu=g.universe
-  local inst=Sites.spawn(gu,'wildcat_nest',{home='mars'})
+  local function freeHome()
+   for _,h in ipairs(Sites.homes()) do if Sites.freeHideout(gu,h) then return h end end
+   -- every hideout taken: close one of the sites the world opened
+   for _,i in pairs(Sites.list(gu)) do
+    if Sites.template(i).hideout then local h=i.home;Sites.close(gu,i,g);if Sites.freeHideout(gu,h) then return h end end
+   end
+  end
+  local inst=assert(Sites.spawn(gu,'wildcat_hideout',{home=assert(freeHome(),'no hideout free')}),'hideout site not spawned')
+  local homeDriver=Fields[inst.home].driverId
+  assert(Fields.isHideout(Sites.fieldId(inst.id,1)),'the site is not in a hideout map')
   local crew=W.crew(gu,inst.id)
   assert(#crew>=3 and #crew<=5,'nest crew '..#crew)
   assert(inst.discovered,'a wild site opens off the driver')
@@ -838,7 +1057,7 @@ return function(game)
   -- out raiding round Mars and home again with loot for the hoard
   local r=crew[1]
   assert(W.sortie(g,r),'sortie failed')
-  assert(not r.garrison and r.area=='mars' and r.wildcat.out,'not out on Mars')
+  assert(not r.garrison and r.area==inst.home and r.wildcat.out,'not out round its planet')
   r.ship.cargo=r.ship.cargo or {};r.ship.cargo.steel_plate=(r.ship.cargo.steel_plate or 0)+6
   if r.ship.hold then local Hold=require('src.inventory.hold');local h=Hold.deserialize(r.ship.hold);Hold.add(h,'steel_plate',6);r.ship.hold=Hold.serialize(h) end
   r.stolenCargo={steel_plate=6}
@@ -847,7 +1066,10 @@ return function(game)
   r.state='idle';r.node=r.task.target
   W.tick(g,gu.clock)
   assert(r.garrison,'not back at its post')
-  assert((inst.hoard.steel_plate or 0)==6,'hoard got '..tostring(inst.hoard.steel_plate))
+  assert(W.base(gu,inst),'the crew has no hideout')
+  local got=W.hoardTotals(gu,inst).steel_plate or 0
+  assert(got==6,'hoard got '..tostring(got))
+  assert((require('src.inventory.hold').totals(W.locker(gu,inst)).steel_plate or 0)==6,'hoard not in the hideout locker')
   -- every site is under bounty: on the driver, with hunter slots on the board
   W.postBounty(gu,inst)
   assert(inst.bounty and inst.discovered,'no bounty on the site')
@@ -869,7 +1091,7 @@ return function(game)
   end
   assert(#hunters>0,'no armed record to hunt with')
   for _,h in ipairs(hunters) do
-   h.task={id='test/'..h.id,kind='site_bounty',site=inst.id,target=Fields.mars.driverId}
+   h.task={id='test/'..h.id,kind='site_bounty',site=inst.id,target=homeDriver}
    require('src.supplies').provision(h)
    -- (off the scene first, as W.tick does when a hunter reaches the driver)
    local e=g.alifeOnline and g.alifeOnline[h.id]
@@ -893,6 +1115,35 @@ return function(game)
   if not (inst.done or not ours()) then
    local why={};for _,h in ipairs(hunters) do why[#why+1]=h.id..' '..tostring(h.state)..' pocket '..tostring(h.assault and h.assault.pocket)..' since '..tostring(h.assault and h.assault.since) end
    error('the fight never ended at '..gu.clock..': '..table.concat(why,'; '))
+  end
+  -- cleared: the hideout is a wreck with the hoard in it, the site a salvage area
+  if inst.done then
+   assert(inst.salvage and not W.base(gu,inst),'cleared site is not a salvage area')
+   local wrecks=W.wrecksIn(gu,inst)
+   assert(#wrecks>0,'the hideout left no wreck')
+   local posted=0
+   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='salvage' and o.pieceArea==inst.area then posted=posted+1 end end
+   assert(posted>0,'no salvage work posted for the cleared site')
+   print(('ok  wildcats: cleared hideout left %d wrecks, %d salvage jobs by way of it'):format(#wrecks,posted))
+  end
+  -- a wrecked hideout, by hand: the hoard is in its hold, the overflow in containers
+  do
+   local h=assert(freeHome(),'no hideout for the wreck check')
+   local w=assert(Sites.spawn(gu,'wildcat_hideout',{home=h}),'no site for the wreck check')
+   local Hold=require('src.inventory.hold')
+   Hold.add(W.locker(gu,w),'steel_plate',5)
+   w.hoard={electronics=40}
+   W.wreckBase(gu,w)
+   local hull,boxes=0,0
+   for _,id in ipairs(W.wrecksIn(gu,w)) do
+    local rec=gu.alifeWrecks[id]
+    local got=Hold.totals(Hold.deserialize(rec.lootHold))
+    if rec.design then hull=hull+(got.steel_plate or 0) else boxes=boxes+(got.electronics or 0) end
+   end
+   assert(hull==5,'the hideout wreck holds '..hull..' of the locker\'s 5')
+   assert(boxes>0,'the overflow is in no container')
+   Sites.close(gu,w,g)
+   assert(#W.wrecksIn(gu,w)==0,'closing the site left its wrecks')
   end
   -- everyone killed in the fight left a saved wreck in the pocket
   local fallen=0
@@ -924,33 +1175,34 @@ return function(game)
   -- warp into a site mid-fight: hunters and crew come up as live ships and
   -- go at each other
   do
-   local site=Sites.spawn(gu,'wildcat_nest',{home='mars',discovered=true})
+   local site=assert(Sites.spawn(gu,'wildcat_hideout',{home=assert(freeHome(),'no second hideout free'),discovered=true}),'second hideout site not spawned')
+   local siteDriver=Fields[site.home].driverId
    for _=1,3 do W.harm(gu,W.crew(gu,site.id)[1]) end
    local hs={}
    for _,o in pairs(gu.npcs) do
     if #hs<2 and o.state~='dead' and o.state~='escaped' and not o.assault and require('src.npc_access').capabilities(o).armed and not o.wildcat and not o.squad then hs[#hs+1]=o end
    end
    for _,h in ipairs(hs) do
-    h.task={id='test2/'..h.id,kind='site_bounty',site=site.id,target=Fields.mars.driverId}
+    h.task={id='test2/'..h.id,kind='site_bounty',site=site.id,target=siteDriver}
     require('src.supplies').provision(h);W.beginAssault(gu,h)
    end
    local armor=0;for _,c in ipairs(W.crew(gu,site.id)) do armor=armor+c.ship.armor end
-   -- the approach: a gate home and a gate in that asks first
-   g:enterSite(site.id);run(g,1)
-   local home,gatein
-   for _,e in ipairs(g.entities) do if e.gate then if e.gate.to=='exit' then home=e elseif e.warning then gatein=e end end end
-   assert(home and g:gateOpen(home),'no open gate home on the approach')
-   assert(gatein and gatein.gate.to==2,'no warning gate in on the approach')
-   g.driverMenu={driver=gatein,warning=true}
-   assert(g:engageGate() and g.player.launch and g.player.launch.to==2,'engaging the gate in did not fire')
-   g.player.launch=nil;g.player.driverProtected=nil;gatein.driverShip=nil
-   -- into the crew's pocket (as the gate in would take you)
-   local field=Sites.fieldId(site.id,2);local f=require('src.fields')[field]
-   g:loadField(field,{player=require('src.ship').record(g.player),at={x=f.spawn[1],y=f.spawn[2],angle=-math.pi/2,vx=0,vy=0}})
-   run(g,2)
-   local out
-   for _,e in ipairs(g.entities) do if e.gate and e.gate.to=='exit' then out=e end end
-   assert(out and not g:gateOpen(out),'the way out is open with the crew still there')
+   -- in by the mass driver (as the driver would fire you), out by the lane
+   g:enterSite(site.id);run(g,2)
+   assert(g.fieldId==Sites.fieldId(site.id,1),'not in the hideout')
+   local lane=false
+   for _,m in ipairs(g.moonGates or {}) do if m.to==Fields.laneEnd(Sites.fieldId(site.id,1)) then lane=true end end
+   assert(lane,'no lane out of the hideout back to its planet')
+   -- and no lane in from the planet: the way in is the driver
+   local G=require('src.travelgraph')
+   local into=G.plan(siteDriver,Sites.fieldId(site.id,1)..'/holding',gu.clock)
+   assert(into and into[#into-1]==Fields[Sites.fieldId(site.id,1)].driverId,'routes into a hideout do not come in by the driver')
+   local out=G.plan(Sites.fieldId(site.id,1)..'/holding',siteDriver,gu.clock)
+   -- (a moon's hideout comes out at the moon: two transits home)
+   local moonOut=Fields.moons[Sites.fieldId(site.id,1)].near
+   if moonOut then local via=false;for _,id in ipairs(out or {}) do if require('src.locations').byId[id].area==moonOut then via=true end end;assert(via,'a moon hideout lane does not come out at its moon') end
+   assert(out,'no route out of the hideout')
+   for _,id in ipairs(out) do assert(id~=Fields[Sites.fieldId(site.id,1)].driverId,'a route out of a hideout used its driver') end
    local live={hunter=0,enemy=0}
    for _,e in ipairs(g.entities) do
     if e.kind=='ship' and e.siteHunter then live.hunter=live.hunter+1 end

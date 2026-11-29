@@ -31,21 +31,109 @@ local Sat = {}
 local berthOffsetFor
 
 Sat.kinds = {
-	passive = { design = "sat_passive", dock = "none", actions = {} },
+	-- a communications satellite: faction infrastructure, the many that
+	-- orbit each planet. Closed; its refuel and replacement jobs go to the
+	-- owner's technicians first, then spill over to any hauler and to a
+	-- player in good standing with the owner (src/sat_jobs.lua,
+	-- src/sat_quests.lua). ("passive" is the saved kind name.)
+	passive = { design = "sat_comms", dock = "none", actions = {} },
 	-- a hub: a larger satellite with a shop, a mini station for ships
 	-- passing through (placed per planet: data/satellite_orbits.lua, hubs)
 	hub = { design = "sat_hub", dock = "anyone", actions = { "vend" },
 		vend = { "deuterium_canister", "rounds_s", "rounds_m", "shell_s", "patch_kit" } },
+	-- a forward base: one the player puts up with a Forward base kit
+	-- (Sat.deploy). Only its owner docks; it keeps a storage locker (the
+	-- station storage at key "sat:<id>") and moors spare hulls on the
+	-- moorings its design has (Sat.moorings: edited in the Shipyard).
+	fob = { design = "sat_fob", dock = "self", actions = { "storage", "moorings" } },
+	-- a news satellite: one by each trade buoy of a held system
+	-- (Sat.newsSlots), on the buoy's inner side (buoyOffset, toward the
+	-- planet). It broadcasts: hails passing ships with its owner's news and
+	-- price watch (src/dialogs/sat_broadcast.lua).
+	news = { design = "sat_broadcast", dock = "none", actions = { "broadcast" }, buoyOffset = -900 },
 }
 -- Kinds that used to orbit on their own: their records become the slot's
 -- new kind and the old husk is taken away (Sat.populate).
-Sat.retired = { fuel = true, vendor = true }
+Sat.retired = { fuel = true, vendor = true, comms = true }
 
 local function copy(t)
 	if type(t) ~= "table" then return t end
 	local o = {}
 	for k, v in pairs(t) do o[k] = copy(v) end
 	return o
+end
+
+-- Broadcasts ---------------------------------------------------------------
+--
+-- A news satellite (kind "news") hails the player when they pass within
+-- Sat.broadcastRange (src/dialogs/sat_broadcast.lua). What it plays is its
+-- owner's paper (src/news.lua): the outlet's latest headlines and its
+-- ticker lines for the area, spin and all. In unclaimed space it carries
+-- the papers read everywhere. Each satellite hails again only after
+-- Sat.broadcastCooldown (r.hailedAt, saved with the record).
+Sat.broadcastRange, Sat.broadcastCooldown = 1800, 600
+Sat.broadcastLines = 5      -- items in one broadcast, at most
+
+local function areaName(f) local F = require("src.fields")[f]; return F and F.name or f end
+local function ownerName(r)
+	local f = Sat.faction(r)
+	local d = f and require("src.reputation").FACTIONS[f]
+	return d and d.name or "the local traffic authority"
+end
+
+-- What a satellite plays now: a list of { text, kind } ('news', 'market',
+-- 'traffic'), newest stories first, then the area's prices.
+function Sat.broadcastItems(universe, r)
+	local N = require("src.news")
+	local items = {}
+	local outlets = N.carried(nil, r.field)
+	local clock = universe.clock or 0
+	for _, o in ipairs(outlets) do
+		for _, st in ipairs(N.find(universe, { outlet = o, within = N.T.storyLife }, 4)) do
+			if #items >= 3 then break end
+			if st.clock <= clock and not st.notice then items[#items + 1] = { text = N.headline(st), kind = (st.kind == "crowded" or st.kind == "full") and "traffic" or "news" } end
+		end
+	end
+	local mine = outlets[1]
+	if mine then
+		local local_, wire = {}, {}
+		for _, line in ipairs(N.tickerLines(universe, mine)) do
+			local t = line.area == r.field and not line.wire and local_ or wire
+			t[#t + 1] = line
+		end
+		for _, line in ipairs(#local_ > 0 and local_ or wire) do
+			if #items >= Sat.broadcastLines - 1 then break end
+			items[#items + 1] = { text = "Price watch: " .. N.tickerText(line), kind = "market" }
+		end
+	end
+	return items
+end
+
+-- Whether a satellite would hail now.
+function Sat.mayHail(universe, r)
+	if r.kind ~= "news" or r.lost or Sat.dry(r) then return false end
+	local clock = universe.clock or 0
+	return not r.hailedAt or clock - r.hailedAt >= Sat.broadcastCooldown
+end
+
+-- Open a broadcast from satellite husk e to ship (the player). Returns the
+-- channel, or false and why.
+function Sat.broadcast(game, e, ship)
+	local u = game.universe
+	local r = e and e.sat and Sat.get(u, e.sat)
+	if not r or not ship then return false, "no target" end
+	if not Sat.mayHail(u, r) then return false, "quiet" end
+	if ship.comms or e.comms then return false, "already in comms" end
+	local items = Sat.broadcastItems(u, r)
+	r.hailedAt = u.clock or 0
+	if not r.freq then
+		local h = 0
+		for i = 1, #r.id do h = (h * 31 + r.id:byte(i)) % 9973 end
+		r.freq = 400 + (h % 900) / 10
+	end
+	return require("src.comms").open(game, "sat_broadcast", e, ship,
+		{ sat = r.id, satName = r.name, area = areaName(r.field), owner = ownerName(r),
+			freq = ("%.1f"):format(r.freq), items = items, idx = 0 })
 end
 
 local function store(universe)
@@ -92,11 +180,27 @@ local function bandAlt(field, lo, hi, u)
 	return segs[#segs][2]
 end
 
+-- News satellite slots for a field: one by each trade buoy, in civilized
+-- space only (a system some faction holds, Sat.faction). Not rolled, so
+-- they never move the field's other satellites.
+function Sat.newsSlots(fieldId, field)
+	local out = {}
+	local F = require("src.fields")[fieldId]
+	if not F or not F.planetR or not require("src.npc_access").owner(fieldId) then return out end
+	for n, buoy in ipairs(F.buoyIds or {}) do
+		local place = require("src.locations").byId[buoy]
+		out[#out + 1] = { id = ("%s_news_%d"):format(fieldId, n), n = n, kind = "news", buoy = buoy,
+			name = ("%s news satellite"):format(place and place.name or ((field and field.name or fieldId) .. " " .. n)) }
+	end
+	return out
+end
+
 -- A rolled, seeded list of { id, kind, alt, angle } for a field: the same
 -- every time, so a field always has the same satellites.
 function Sat.layout(fieldId, field)
 	local def = data.satellites[fieldId]
-	if not def or not field or not field.planetR then return {} end
+	if not field then return {} end
+	if not def or not field.planetR then return Sat.newsSlots(fieldId, field) end
 	local seed = 0
 	for i = 1, #fieldId do seed = seed * 31 + fieldId:byte(i) end
 	local rng = love.math.newRandomGenerator(seed % 2147483647 + 1)
@@ -119,7 +223,7 @@ function Sat.layout(fieldId, field)
 		local alt = bandAlt(field, R + (edge - R) * band[1], R + (edge - R) * band[2], rng:random())
 		out[n] = { id = ("%s_sat_%02d"):format(fieldId, n), n = n, kind = kind,
 			alt = alt, angle = rng:random() * math.pi * 2,
-			name = ("%s sat %02d"):format(def.names or field.name or fieldId, n) }
+			name = ("%s comms sat %02d"):format(def.names or field.name or fieldId, n) }
 	end
 	-- hubs: their own slots (ids <field>_hub_<n>), after the mix,
 	-- so adding hubs never reshuffles a field's other satellites
@@ -132,6 +236,10 @@ function Sat.layout(fieldId, field)
 			alt = hubAlt, angle = rng:random() * math.pi * 2,
 			name = ("%s trade hub%s"):format(def.names or field.name or fieldId, (def.hubs or 0) > 1 and (" " .. n) or "") }
 	end
+	-- news satellites (kind "news") by a held system's trade buoys
+	-- (Sat.newsSlots), on the buoy's inner side so a hub on the same buoy
+	-- keeps the outer
+	for _, slot in ipairs(Sat.newsSlots(fieldId, field)) do out[#out + 1] = slot end
 	return out
 end
 
@@ -147,6 +255,12 @@ function Sat.record(universe, slot, fieldId)
 	elseif Sat.retired[r.kind] and r.kind ~= slot.kind then
 		r.kind, r.design, r.dock, r.actions, r.vend, r.retiredHusk = slot.kind, Sat.kinds[slot.kind].design, nil, nil, nil, true
 	end
+	-- a kind whose design changed since this record was made (older saves)
+	-- gets the new one, and its old husk is taken away
+	local K = Sat.kinds[r.kind]
+	if K and r.design ~= K.design and r.owner ~= "player" then
+		r.design, r.name, r.retiredHusk = K.design, slot.name or r.name, true
+	end
 	return r
 end
 
@@ -155,8 +269,11 @@ function Sat.get(universe, id) return universe and universe.satellites and unive
 -- The faction a satellite answers to: whoever holds its planet (nil in
 -- unclaimed space). Not authored per satellite: it follows the area.
 function Sat.faction(r)
+	if Sat.npcOwned(r) then return nil end
 	return r and r.field and require("src.npc_access").owner(r.field) or nil
 end
+-- An NPC's own satellite (a forward base, src/npc_assets.lua).
+function Sat.npcOwned(r) return r and r.owner ~= nil and r.owner ~= "player" end
 -- Whose money a satellite runs on: its planet's faction account
 -- ('faction:<id>'), not any one station's. That pays the player's income,
 -- buys the hauler runs and banks a hub's shelf sales. Unclaimed space
@@ -237,9 +354,11 @@ function Sat.tick(universe)
 			end
 		end
 	end
+	-- (NPC bases go on being seeded for a while after the start)
+	require("src.npc_assets").seedBases(universe)
 	local open = require("src.sat_jobs").open(universe, "satrefuel")
 	for id, r in pairs(all) do
-		if r.owner == "player" and not r.lost then Sat.earn(universe, r) end
+		if r.owner == "player" and not r.lost and r.kind ~= "fob" then Sat.earn(universe, r) end
 		-- dry long enough to have come down (on the map now, the physics
 		-- brings it down instead)
 		if not r.lost and Sat.fuel(universe, r) <= 0 and r.dryAt and clock - r.dryAt >= Sat.deorbit
@@ -248,6 +367,11 @@ function Sat.tick(universe)
 		end
 		-- low on its own fuel, or (a hub) its shelf nearly out of canisters
 		local low = not r.lost and (Sat.fuel(universe, r) < Sat.refuelAt or Sat.hubLow(universe, r))
+		-- an NPC's own base: its owner pays for the fuel, no board job
+		if low and Sat.npcOwned(r) then
+			require("src.npc_assets").baseUpkeep(universe, r)
+			low = false
+		end
 		if low and not open[id] then
 			require("src.sat_jobs").post(universe, r, "satrefuel")
 		end
@@ -272,53 +396,106 @@ Sat.minGap = 600   -- from any other satellite
 function Sat.mine(universe)
 	local out = {}
 	for _, r in pairs(store(universe)) do
-		if r.placed and r.owner == "player" and not r.lost then out[#out + 1] = r end
+		if r.placed and r.owner == "player" and not r.lost and r.kind ~= "fob" then out[#out + 1] = r end
+	end
+	table.sort(out, function(a, b) return a.id < b.id end)
+	return out
+end
+-- The player's forward bases (they don't count toward Sat.playerCap).
+Sat.fobCap = 2
+function Sat.fobs(universe)
+	local out = {}
+	for _, r in pairs(store(universe)) do
+		if r.placed and r.owner == "player" and not r.lost and r.kind == "fob" then out[#out + 1] = r end
 	end
 	table.sort(out, function(a, b) return a.id < b.id end)
 	return out
 end
 
 -- Whether the player may put one up here, now; false and why if not.
-function Sat.canDeploy(game, ship)
+function Sat.canDeploy(game, ship, kind)
 	local u = game.universe
 	if game.preview or not u or not game.field or game.field.transit or not game.well then return false, "Not in orbit" end
 	if ship ~= game.player then return false, "Not your ship" end
 	if ship.dockState then return false, "Undock first" end
-	if #Sat.mine(u) >= Sat.playerCap then return false, ("You already have %d satellites up"):format(Sat.playerCap) end
+	if kind == "fob" then
+		if #Sat.fobs(u) >= Sat.fobCap then return false, ("You already have %d forward bases up"):format(Sat.fobCap) end
+	elseif #Sat.mine(u) >= Sat.playerCap then return false, ("You already have %d satellites up"):format(Sat.playerCap) end
 	local Rep = require("src.reputation")
 	local f = Rep.ofArea(game.fieldId)
 	if f and Rep.standing(u, f) < Sat.deployRep then return false, "The local authorities won't allow it (need Friendly standing)" end
+	-- the first of the drop points (behind, either side, ahead) that makes
+	-- a good orbit; the reason the best one fails otherwise
+	local why
+	for _, pt in ipairs(Sat.dropPoints(ship, Sat.kinds[kind or "passive"].design)) do
+		why = Sat.badOrbit(game, pt[1], pt[2])
+		if not why then return true, nil, pt[1], pt[2] end
+	end
+	return false, why
+end
+
+-- Why a satellite can't be put up at x, y (nil when it can).
+function Sat.badOrbit(game, x, y)
 	local w = game.well
-	local x, y = ship.body:getPosition()
 	local d = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
-	if d < (game.field.planetR or 0) * 1.25 then return false, "Too low: climb higher first" end
-	if game.arenaRadius and d > game.arenaRadius - 600 then return false, "Too far out for an orbit" end
-	if Sat.onTrack(game.field, d) then return false, "In the station orbit: move above or below it" end
+	if d < (game.field.planetR or 0) * 1.25 then return "Too low: climb higher first" end
+	if game.arenaRadius and d > game.arenaRadius - 600 then return "Too far out for an orbit" end
+	if Sat.onTrack(game.field, d) then return "In the station orbit: move above or below it" end
 	for _, e in ipairs(game.entities) do
 		if e.sat and not e.removed and e.body then
 			local ex, ey = e.body:getPosition()
-			if (ex - x) ^ 2 + (ey - y) ^ 2 < Sat.minGap ^ 2 then return false, "Too close to another satellite" end
+			if (ex - x) ^ 2 + (ey - y) ^ 2 < Sat.minGap ^ 2 then return "Too close to another satellite" end
 		end
 	end
-	return true
 end
 
 -- Put one up where the player's ship is. Returns its record.
-function Sat.deploy(game, ship)
-	local ok, why = Sat.canDeploy(game, ship)
+-- Using a satellite package or forward base kit takes a few seconds: say
+-- so, since the cast bar can be under an open cargo window.
+require("src.events").on("use_begin", function(e, id)
+	local game = require("src.item_use").game
+	if game and e == game.player and (id == "satellite_package" or id == "fob_kit") and e.casting then
+		game:toast(id == "fob_kit" and "DEPLOYING FORWARD BASE: HOLD STEADY" or "DEPLOYING SATELLITE: HOLD STEADY", e.casting.time)
+	end
+end)
+
+-- Where a deployed satellite comes out: behind the ship, its far side
+-- clear of the hull, so it never appears on top of the ship.
+function Sat.dropPoints(ship, design)
+	local x, y = ship.body:getPosition()
+	local bx, by = Sat.dropPoint(ship, design)
+	local dx, dy = bx - x, by - y
+	return { { bx, by }, { x - dy, y + dx }, { x + dy, y - dx }, { x - dx, y - dy } }
+end
+function Sat.dropPoint(ship, design)
+	local x, y = ship.body:getPosition()
+	local def = data.wrecks[design]
+	local reach = 150
+	if def and def.shape then
+		reach = 0
+		for k = 1, #def.shape, 2 do reach = math.max(reach, math.sqrt(def.shape[k] ^ 2 + def.shape[k + 1] ^ 2)) end
+	end
+	local a = ship.body:getAngle()
+	local d = reach + (ship.halfLength or ship.radius or 40) + 80
+	return x - math.cos(a) * d, y - math.sin(a) * d
+end
+
+function Sat.deploy(game, ship, kind)
+	kind = kind or "passive"
+	local ok, why, x, y = Sat.canDeploy(game, ship, kind)
 	if not ok then return nil, why end
 	local u, w = game.universe, game.well
 	local all = store(u)
 	u.satSeq = (u.satSeq or 0) + 1
 	local id = ("player_sat_%d"):format(u.satSeq)
-	local x, y = ship.body:getPosition()
 	local alt = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
 	local rate = game:currentSpeed(alt) / math.max(1, alt)
 	local clock = u.clock or 0
 	local Fields = require("src.fields")
 	local planet = Fields[game.fieldId] and Fields[game.fieldId].name or game.fieldId
-	local r = { id = id, field = game.fieldId, kind = "passive", design = Sat.kinds.passive.design,
-		name = ("Your %s satellite %d"):format(planet, u.satSeq), owner = "player", placed = true,
+	local r = { id = id, field = game.fieldId, kind = kind, design = Sat.kinds[kind].design,
+		name = kind == "fob" and ("%s forward base %d"):format(planet, u.satSeq) or ("Your %s satellite %d"):format(planet, u.satSeq),
+		owner = "player", placed = true,
 		alt = alt, rate = rate, angle = math.atan2(y - w.y, x - w.x) - rate * clock,
 		fuel = 1, fuelAt = clock, paidAt = clock, earned = 0 }
 	all[id] = r
@@ -435,7 +612,7 @@ function Sat.populate(game)
 		-- left on a station track moves off it, and relearns its rate)
 		if not r.placed and slot.alt and r.alt ~= slot.alt then r.alt, r.rate = slot.alt, nil end
 		r.alt = r.alt or slot.alt
-		if not r.rate and not r.buoy and game.currentSpeed then
+		if not r.rate and not r.buoy and not r.anchor and not r.fixed and game.currentSpeed then
 			-- first visit: learn the current's turn rate at its altitude, and
 			-- phase the slot so it's where it is now (an old save's satellite
 			-- where it was left, a new one at its seeded angle)
@@ -563,10 +740,22 @@ Sat.keepGain, Sat.keepMax, Sat.keepBlend = 0.4, 80, 2
 
 -- Where the slot is at `clock`, about the planet (the map's origin).
 function Sat.slotPoint(universe, r, clock)
+	-- an NPC's forward base: held off a node of its field, moving with it
+	-- one fixed in its field (a wildcat site's hideout, src/wildcats.lua)
+	if r.fixed then return r.x or 0, r.y or 0 end
+	if r.anchor then
+		local x, y = require("src.locations").position(r.anchor, clock)
+		if r.dr then
+			local m = math.max(1, math.sqrt(x * x + y * y))
+			return x * (m + r.dr) / m, y * (m + r.dr) / m
+		end
+		return x + (r.ox or 0), y + (r.oy or 0)
+	end
 	if r.buoy then
 		local x, y = require("src.locations").position(r.buoy, clock)
 		local d = math.max(1, math.sqrt(x * x + y * y))
-		return x + x / d * Sat.hubOffset, y + y / d * Sat.hubOffset
+		local off = r.kind == "hub" and Sat.hubOffset or Sat.buoyOffset(r)
+		return x + x / d * off, y + y / d * off
 	end
 	if not r.alt then
 		local Fields = require("src.fields")
@@ -577,6 +766,53 @@ function Sat.slotPoint(universe, r, clock)
 	end
 	local a = r.angle + (r.rate or 0) * clock
 	return math.cos(a) * r.alt, math.sin(a) * r.alt
+end
+-- How far out from its buoy a buoy satellite that isn't a hub sits (a
+-- news satellite): its kind's buoyOffset (toward the planet) unless that
+-- puts it in the way of a station orbiting the same planet, when the
+-- nearest offset clear of every station's orbit by Sat.trackClear, and of
+-- the hub spot, is used instead. Worked out once per satellite.
+local offsets = {}
+Sat.buoyOffsets = { -900, -1500, 1900, -2200, 2600, -3000, 3400, -4000, 4200, -5000, 5200 }
+function Sat.buoyOffset(r)
+	if offsets[r.id] then return offsets[r.id] end
+	local L, Fields = require("src.locations"), require("src.fields")
+	local F = Fields[r.field]
+	local base = (Sat.kinds[r.kind] or {}).buoyOffset or Sat.hubOffset
+	if not F then return base end
+	local bx, by = L.position(r.buoy, 0)
+	local br = math.sqrt(bx * bx + by * by)
+	-- each station's orbit, as the range of distances it keeps from the planet
+	local rings = {}
+	for _, id in ipairs(F.stationIds or {}) do
+		local lo, hi = math.huge, 0
+		for k = 0, 7 do
+			local x, y = L.position(id, k * 997)
+			local d = math.sqrt(x * x + y * y)
+			lo, hi = math.min(lo, d), math.max(hi, d)
+		end
+		rings[#rings + 1] = { lo, hi }
+	end
+	local function gap(off)
+		local d, g = br + off, math.huge
+		for _, ring in ipairs(rings) do
+			g = math.min(g, d < ring[1] and ring[1] - d or d > ring[2] and d - ring[2] or 0)
+		end
+		return g
+	end
+	local list = { base }
+	for _, o in ipairs(Sat.buoyOffsets) do if o ~= base then list[#list + 1] = o end end
+	local best, bestGap
+	for _, off in ipairs(list) do
+		local d = br + off
+		if d > (F.planetR or 0) * 1.25 and math.abs(off - Sat.hubOffset) >= Sat.minGap then
+			local g = gap(off)
+			if g >= Sat.trackClear then best = off; break end
+			if not bestGap or g > bestGap then best, bestGap = off, g end
+		end
+	end
+	offsets[r.id] = best or base
+	return offsets[r.id]
 end
 function Sat.hubPoint(universe, r) return Sat.slotPoint(universe, r, universe.clock or 0) end
 
@@ -643,10 +879,162 @@ function Sat.keep(game, dt)
 			if not e.removed then b:setLinearVelocity(vx + (wx - vx) * k, vy + (wy - vy) * k) end
 		end
 	end
+	-- News satellites hail the player as they pass (in flight only).
+	local p = game.player
+	local pb = p and not p.dead and not p.removed and not p.comms and not p.dockState and game.state ~= "docked" and p.body
+	if pb and not pb:isDestroyed() then
+		local px, py = pb:getPosition()
+		local R2 = Sat.broadcastRange * Sat.broadcastRange
+		for _, e in ipairs(game.entities) do
+			local r = e.sat and not e.removed and not e.dead and e.body and Sat.get(u, e.sat)
+			if r and r.kind == "news" and not e.body:isDestroyed() then
+				local sx, sy = e.body:getPosition()
+				if (sx - px) ^ 2 + (sy - py) ^ 2 < R2 and Sat.mayHail(u, r) then
+					if Sat.broadcast(game, e, p) then break end
+				end
+			end
+		end
+	end
+end
+
+-- Forward bases ------------------------------------------------------------
+--
+-- A forward base (kind "fob") is a station record of its own at key
+-- "sat:<id>" (Game:stationRecord): its storage is the locker the Storage
+-- tab shows, and its hangar list holds the moored hulls as plain ship
+-- records (the same a station hangar keeps), each with rec.fobBerth, the
+-- mooring it's on. Moorings are the satellite design's berths (Sat.moorings,
+-- placed with the Shipyard's Moorings tool, the same as a hull's ship
+-- berths: src/berths.lua), and a hull goes only on one it fits. Moored
+-- hulls are drawn there, not flown; the Moorings tab (src/ui/fob.lua)
+-- swaps into one, unloads a carried ship onto a free mooring, or loads
+-- one onto your own berths.
+
+local function fobKey(r) return "sat:" .. r.id end
+-- A satellite's moorings: its design's berths.
+function Sat.moorings(r)
+	local def = r and data.wrecks[r.design]
+	return def and def.berths or {}
+end
+-- The first free mooring of r that fits hullId (`except`: a moored record
+-- whose own mooring counts as free), or nil.
+function Sat.freeMooring(r, list, hullId, except)
+	local B = require("src.berths")
+	for i, b in ipairs(Sat.moorings(r)) do
+		local taken = false
+		for _, rec in ipairs(list) do if rec ~= except and rec.fobBerth == i then taken = true end end
+		if not taken and B.fitsSize(b, hullId) then return i end
+	end
+end
+-- The moored hulls of forward base r (universe u), each on its mooring
+-- (an older record without one, or on one the design no longer has, is
+-- given a free one it fits).
+function Sat.moored(u, r)
+	u.stations = u.stations or {}
+	local rec = require("src.stockpile").record(u, fobKey(r))
+	rec.hangar = rec.hangar or {}
+	local n = #Sat.moorings(r)
+	for _, ship in ipairs(rec.hangar) do
+		if not ship.fobBerth or ship.fobBerth > n then ship.fobBerth = nil; ship.fobBerth = Sat.freeMooring(r, rec.hangar, ship.hull, ship) end
+	end
+	return rec.hangar
+end
+-- The moored hulls of a docked forward base station st.
+function Sat.fobShips(game, st) return Sat.moored(game.universe, Sat.get(game.universe, st.sat)) end
+
+-- Fly moored hull i; the ship you're in takes its place.
+function Sat.fobSwap(game, i)
+	local p = game.player
+	local ds = p and p.dockState
+	local st = ds and ds.done and ds.station
+	if not st or not st.fob then return false, "NOT DOCKED AT A FORWARD BASE" end
+	local list = Sat.fobShips(game, st)
+	local rec = list[i]
+	if not rec then return false, "NO SHIP ON THAT MOORING" end
+	local r = Sat.get(game.universe, st.sat)
+	local berth = Sat.freeMooring(r, list, p.hull.id, rec)
+	if not berth then return false, "YOUR SHIP DOESN'T FIT A MOORING HERE" end
+	local old = require("src.ship").record(p)
+	old.fobBerth = berth
+	local x, y = p.body:getPosition()
+	local a = p.body:getAngle()
+	local ship = game:spawnPlayer(rec)
+	list[i] = old
+	ship.body:setPosition(x, y); ship.body:setAngle(a)
+	game.camera.x, game.camera.y = x, y
+	local e = st.entity
+	local idx = ds.satBerthIndex or 1
+	local bx, by = Sat.berthOffset(e, ship, idx)
+	ship.dockState = { station = st, phase = "done", done = true, t = 0, satBerth = { bx, by }, satBerthIndex = idx }
+	if e then e.berthHeld = e.berthHeld or {}; e.berthHeld[idx] = ship end
+	game.state = "docked"
+	require("src.events").emit("swapship", ship, st)
+	return true
+end
+
+-- Moor the ship on your berth `slot` (the last carried, if nil) here.
+function Sat.fobUnload(game, st, slot)
+	local p = game.player
+	local carried = p.carried or {}
+	if not slot then for k in pairs(carried) do slot = math.max(slot or 0, k) end end
+	local rec = slot and carried[slot]
+	if not rec then return false, "NOTHING ON YOUR BERTHS" end
+	local list = Sat.fobShips(game, st)
+	local berth = Sat.freeMooring(Sat.get(game.universe, st.sat), list, rec.hull)
+	if not berth then return false, "NO FREE MOORING FITS THAT SHIP" end
+	carried[slot] = nil
+	rec.bay, rec.mooring, rec.fobBerth = nil, nil, berth
+	list[#list + 1] = rec
+	require("src.ship").updateMass(p)
+	return true
+end
+
+-- Take moored hull i aboard one of your own berths.
+function Sat.fobLoad(game, st, i)
+	local p = game.player
+	local B = require("src.berths")
+	local list = Sat.fobShips(game, st)
+	local rec = list[i]
+	if not rec then return false, "NO SHIP ON THAT MOORING" end
+	if B.count(p.hull) == 0 then return false, "YOUR SHIP HAS NO BERTHS" end
+	local slot = B.free(p, rec.hull)
+	if not slot then return false, "NO BERTH FITS THAT SHIP" end
+	table.remove(list, i)
+	rec.fobBerth = nil
+	p.carried = p.carried or {}
+	p.carried[slot] = rec
+	require("src.ship").updateMass(p)
+	return true
+end
+
+-- A forward base is gone: its locker spills as a container where it was
+-- (when it's on the loaded map), and its moored hulls go with it.
+function Sat.fobLost(universe, r)
+	local game = Sat.game
+	local rec = universe.stations and universe.stations[fobKey(r)]
+	if not rec then return end
+	local x, y
+	local at = Sat.lostAt
+	if game and game.universe == universe and at and at.id == r.id then x, y = at.x, at.y end
+	if x and rec.storage and next(require("src.inventory.hold").totals(rec.storage)) then
+		local c = game:spawnContainer(x, y, nil, false, rec.storage)
+		c.loot = require("src.inventory.hold").totals(rec.storage)
+	end
+	local n = #(rec.hangar or {})
+	universe.stations[fobKey(r)] = nil
+	if r.owner ~= "player" then return end
+	require("src.notify").post(universe, { kind = "alert", title = r.name .. " destroyed",
+		text = n > 0 and ("%d moored ship%s lost with it"):format(n, n > 1 and "s" or "") or "Its locker spilled into space",
+		key = "fob:" .. r.id })
 end
 
 -- Mark destroyed satellites: called when a husk with a sat id dies.
 function Sat.lost(game, e)
+	Sat.game = game
+	if e.body and not e.body:isDestroyed() then
+		local x, y = e.body:getPosition()
+		Sat.lostAt = { id = e.sat, x = x, y = y }
+	end
 	local r = e.sat and Sat.get(game.universe, e.sat)
 	if r then Sat.markLost(game.universe, r) end
 end
@@ -656,6 +1044,7 @@ end
 function Sat.markLost(universe, r)
 	if r.lost then return end
 	r.lost = true
+	if r.placed and r.kind == "fob" then Sat.fobLost(universe, r) end
 	if r.placed then
 		-- one the player put up: gone, no replacement (that's another package)
 		require("src.sat_jobs").clear(universe, r.id, "satrefuel")
@@ -791,6 +1180,7 @@ function Sat.permits(game, r, ship)
 	local player = ship == game.player
 	if L.dock == "anyone" then return true end
 	if L.dock == "player" then return player end
+	if L.dock == "self" then return player and r.owner == "player" end
 	if L.dock == "rep" and player and Sat.faction(r) then
 		return (require("src.reputation").standing(game.universe, Sat.faction(r)) or 0) >= (r.minRep or 10)
 	end
@@ -812,6 +1202,7 @@ function Sat.station(game, e)
 	local st = e.satStation
 	st.sat, st.key, st.name, st.body, st.entity = r.id, "sat:" .. r.id, r.name, e.body, e
 	st.marketId = "sat:" .. r.kind
+	st.fob = r.kind == "fob" or nil
 	st.def = { services = services, marketId = st.marketId, repairRate = 2 }
 	return st
 end
@@ -901,6 +1292,8 @@ function Sat.updateDock(game, ship, dt)
 		b:setAngularVelocity(sb:getAngularVelocity())
 	end
 end
+
+Sat.berthOffset = berthOffset
 
 -- Launch from a satellite berth: a gentle push away from the bus.
 function Sat.undock(game, ship)

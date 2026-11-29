@@ -171,4 +171,9 @@ salvage { id = "hydrogen_canister", name = "Hydrogen canister", volume = 0.25, m
 salvage { id = "satellite_package", name = "Satellite package", description = "A folded relay satellite. Use it in orbit to put it up as your own: it earns while it has fuel. Use it at a launch job's site to replace a lost one.",
 	volume = 1, mass = 1, price = 12000, w = 2, h = 2, stack = 1,
 	use = { label = "Launch satellite", cast = 3, effects = { { "deploy_satellite" }, { "quest", item = "satellite_package" } } } }
+-- A folded forward base (src/satellites.lua, kind "fob"): a satellite of
+-- your own with a storage locker and moorings for two spare hulls.
+salvage { id = "fob_kit", name = "Forward base kit", description = "A folded forward operating base. Use it in orbit to put it up: only you can dock, it keeps a storage locker, and it moors two of your spare ships.",
+	volume = 2, mass = 2, price = 45000, w = 2, h = 2, stack = 1,
+	use = { label = "Deploy forward base", cast = 5, effects = { { "deploy_fob" } } } }
 salvage { id = "deuterium_canister", name = "Deuterium canister", volume = 0.25, mass = 0.15, price = 130, w = 1, h = 1, stack = 4 }

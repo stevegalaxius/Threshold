@@ -71,4 +71,22 @@ function R.room(u,r,id)
  for h in pairs(byHull) do places=math.max(places,R.capacity(id,h)) end
  return total<places and (byHull[r.ship.hull] or 0)<mine
 end
+-- How full station `id` is: ships there now (docked records, the
+-- player's parked ships, NPC-owned spares, the dealer's lot) against the
+-- places it has, counted for the smallest hull among them (as R.room
+-- does). Returns used, places (places nil when the station is unbounded).
+function R.occupancy(u,id)
+ local total,byHull=docked(u,id)
+ local rec=u.stations and u.stations[id]
+ local function count(list) for _,s in ipairs(list or {}) do if s.hull then byHull[s.hull]=(byHull[s.hull] or 0)+1;total=total+1 end end end
+ count(rec and rec.hangar);count(rec and rec.tenants)
+ count(u.dealers and u.dealers[id] and u.dealers[id].lots)
+ local places
+ for h in pairs(byHull) do
+  local c=R.capacity(id,h)
+  if c==math.huge then return total,nil end
+  places=math.max(places or 0,c)
+ end
+ return total,places
+end
 return R

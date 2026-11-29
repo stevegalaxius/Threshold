@@ -45,6 +45,7 @@ local function context(u,key)
  if not station or station.def~=def then station={key=key,def=def,docks=def.docks,dock=def.docks[1]};P.stations[key]=station end
  local roster={};local record=require('src.stockpile').record(u,key)
  for _,rec in ipairs(record.hangar or {}) do roster[#roster+1]=rec end
+ for _,rec in ipairs(record.tenants or {}) do roster[#roster+1]=rec end
  for _,lot in ipairs(u.dealers and u.dealers[key] and u.dealers[key].lots or {}) do roster[#roster+1]=lot end
  local entities={};local online=live and binding.game.alifeOnline or {}
  if live then for _,e in ipairs(binding.game.entities) do

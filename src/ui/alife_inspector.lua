@@ -138,6 +138,21 @@ local function details(game)
    r.lastAction.reason and (' / '..r.lastAction.reason) or ''))
  end
  Slab.Text(('Credits: %d   freight earnings: %d'):format(r.credits or 0,r.freightEarnings or 0))
+ -- property: spare hulls parked at stations (src/npc_assets.lua)
+ local owned=require('src.npc_assets').ships(game.universe,r)
+ if #owned>0 then
+  local parts={}
+  for _,s in ipairs(owned) do
+   local h=require('src.data').hulls[s.rec.hull]
+   parts[#parts+1]=('%s at %s%s'):format(h and h.name or s.rec.hull,L.byId[s.key] and L.byId[s.key].name or s.key,
+    s.rec.lease and (s.rec.lease.owed or 0)>0 and (' (owes %d)'):format(s.rec.lease.owed) or '')
+  end
+  Slab.Text('Owns: '..table.concat(parts,', '))
+ end
+ local base=require('src.npc_assets').base(game.universe,r)
+ Slab.Text(('Independence: %.2f%s'):format(require('src.personality').independence(r),
+  base and ('   base: %s in %s (fuel %d%%)'):format(base.name,base.field,math.floor(require('src.satellites').fuel(game.universe,base)*100)) or ''))
+ if r.lastHullSwap then Slab.Text(('Last hull swap: %s -> %s'):format(r.lastHullSwap.from,r.lastHullSwap.to)) end
  Slab.Text('Fuel: '..fuelLine(r,e))
  local maxArmor=require('src.npc_repair').maximum(r)
  Slab.Text(('Hull: %.0f / %.0f   needs: %s'):format(e and e.armor or r.ship.armor or 0,maxArmor,tostring(require('src.upkeep').need(r,e) or 'none')))

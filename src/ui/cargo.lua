@@ -72,6 +72,7 @@ local Jobs = require("src.ui.jobs")
 local NewsView = require("src.ui.news")
 local StallView = require("src.ui.stall")
 local Repair = require("src.ui.repair")
+local FobView = require("src.ui.fob")
 local Station=require("src.ui.station")
 local stats = require("src.stats")
 local T = require("src.tuning")
@@ -142,8 +143,9 @@ local function sides(game)
 	if game.state == "docked" and p.dockState then
 		-- station storage, then a parked ship's hold if one is open (Cargo.other)
 		local st = p.dockState.station
-		-- (a satellite has no storage: src/satellites.lua)
-		if not st.sat then table.insert(list, { title = "Station storage", hold = game:stationStorage(st), storage = true, station = st }) end
+		-- (a satellite has no storage, but a forward base has its locker:
+		-- src/satellites.lua)
+		if not st.sat or st.fob then table.insert(list, { title = st.fob and "Locker" or "Station storage", hold = game:stationStorage(st), storage = true, station = st }) end
 		if trading() then
 			-- the market: your hold or storage (one at a time, picked with the
 			-- panel's own tabs), the trade grid, then the station's shelf
@@ -637,7 +639,7 @@ end
 -- over it. The window is the panels of whichever tab is showing.
 -- In order: trade and work first, then your ships and goods, then the
 -- station's own services to ships, then the station itself.
-local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='news',label='News'}}
+local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='news',label='News'}}
 -- The tabs this station offers: Storage, Jobs, Manage and News everywhere
 -- (a satellite has no jobs or management), the rest by its services
 -- (Game.stationServices).
@@ -648,7 +650,8 @@ local function offered(game)
  local manufacturing=dealer and dealer.assembly and not dealer.service and Dealers.buildsShips(st)
  for _,t in ipairs(TABS) do
   local always=t.id=='cargo' or t.id=='news' or (t.id=='jobs' or t.id=='stall') and not (st and st.sat)
-  if always or t.id=='shipyard' and manufacturing or t.id~='shipyard' and have[t.id] then out[#out+1]=t end
+  if t.id=='moorings' then if FobView.has(st) then out[#out+1]=t end
+  elseif always or t.id=='shipyard' and manufacturing or t.id~='shipyard' and have[t.id] then out[#out+1]=t end
  end
  return out
 end
@@ -677,7 +680,7 @@ function Cargo.setTab(game,id)
 end
 function Cargo.workspace(game)
  local fx,fw=Station.frame()
- if Cargo.tab=='hangar' or Cargo.tab=='shipyard' or Cargo.tab=='repair' then
+ if Cargo.tab=='hangar' or Cargo.tab=='shipyard' or Cargo.tab=='repair' or Cargo.tab=='moorings' then
   local _,by,_,bh=Station.body();return {x=fx,w=fw,bottom=by+bh}
  end
  local _,by,_,bh=Station.body()
@@ -1081,6 +1084,28 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 		if Cargo.tab == "news" then return NewsView.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "jobs" then return Jobs.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "stall" then return StallView.mousepressed(game,mx,my,button) end
+		if Cargo.tab == "moorings" then
+			local act = FobView.mousepressed(game, mx, my, button)
+			local st = game.player.dockState.station
+			local Sat = require("src.satellites")
+			local ok, why
+			if act and act.fly then ok, why = Sat.fobSwap(game, act.fly)
+			elseif act and act.load then ok, why = Sat.fobLoad(game, st, act.load)
+			elseif act and act.unload then ok, why = Sat.fobUnload(game, st, act.unload)
+			elseif act and act.order then
+				local SD = require("src.ship_delivery")
+				local cost = act.order.price + act.order.fee
+				if game.universe.credits < cost then ok, why = false, "NOT ENOUGH CREDITS"
+				else ok, why = SD.orderPlayer(game.universe, act.order) end
+				if ok then why = nil end
+			elseif act and act.cancel then ok, why = require("src.ship_delivery").cancelPlayer(game.universe, act.cancel) end
+			if act then
+				local done = act.fly and "SHIPS SWAPPED" or act.load and "SHIP TAKEN ABOARD" or act.order and "HULL ORDERED: A HAULER WILL BRING IT"
+					or act.cancel and "ORDER CANCELED. FUNDS RETURNED" or "SHIP MOORED"
+				game:toast(ok and done or (why and tostring(why):upper()) or "CAN'T", 1.8)
+			end
+			return true
+		end
 		if Cargo.tab == "repair" then
 			local act = Repair.mousepressed(game, mx, my, button)
 			local st = game.player.dockState.station
@@ -1703,7 +1728,7 @@ end
 
 -- A satellite under the cursor: its name, kind, owner and whether it's
 -- working, so you can tell one from another without docking.
-local SAT_KIND = { passive = "Relay satellite", hub = "Hub satellite: fuel and supplies" }
+local SAT_KIND = { passive = "Communications satellite", hub = "Hub satellite: fuel and supplies", news = "News satellite", fob = "Forward base" }
 function Cargo.drawSatTooltip(game)
 	local Sat = require("src.satellites")
 	local hit = hoveredInRange(game, function(e) return e.sat end)
@@ -1969,6 +1994,12 @@ function Cargo.draw(game)
 			lg.setFont(HUD.font(14))
 			lg.setColor(HUD.DIM)
 			Station.footer('Drag a ship to another spot in the bay or onto a free berth outside.','Click selects  \194\183  R rotates while dragging  \194\183  Double-click flies  \194\183  Mouse wheel scrolls berths')
+			return
+		end
+		if Cargo.tab == "moorings" then
+			FobView.draw(game, mx, my)
+			lg.setFont(HUD.font(14))
+			Station.footer('Your forward base moors up to two spare hulls.','Fly swaps you into one  9483  a carrier can moor or take aboard the ship on its berth')
 			return
 		end
 		if Cargo.tab == "repair" then
@@ -2359,6 +2390,7 @@ function Cargo.wheelmoved(game,y,horizontal)
  if game.state=='docked' and Cargo.tab=='jobs' or game.state~='docked' and Cargo.spaceTab=='jobs' then Jobs.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='news' or game.state~='docked' and Cargo.spaceTab=='news' then NewsView.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='stall' and StallView.wheelmoved then StallView.wheelmoved(game,y) end
+ if game.state=='docked' and Cargo.tab=='moorings' then require('src.ui.fob').wheelmoved(game,y) end
  return true
 end
 Cargo.tabs=TABS

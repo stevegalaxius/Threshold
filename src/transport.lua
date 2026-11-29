@@ -767,12 +767,12 @@ function Transport.unloadRecovery(u,r,t,station,clock)
  return mode
 end
 
--- Only a pilot with dark contacts, the appetite for the risk, and a
+-- Only a cartel pilot, with the appetite for the risk, and a
 -- reachable fence turns a failed delivery into theft.
 function Transport.freightFence(u,r,t,from,clock,cargoOnboard)
  if r.agenda and #r.agenda>0 then return end
  local Access=require('src.npc_access')
- if not Access.darkAccess(r) and not require('src.reputation').cartelCrew(r) then return end
+ if not require('src.reputation').cartelCrew(r) then return end
  local traits=Personality.ensure(r)
  if traits.ambition<.9 or traits.aggression<.8 then return end
  if Transport.recoveryMode(u,t,Transport.returnStation(t),clock)~='return' then return end
