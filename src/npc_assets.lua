@@ -366,7 +366,6 @@ function A.baseSpot(u,area)
 end
 local function baseName(r)
  local p=r.workProfile
- if p=='raider' or p=='wildcat' then return 'Hideout' end
  if p=='industrial' then return 'Mining camp' end
  return 'Private base'
 end
@@ -415,6 +414,8 @@ end
 -- Low on fuel: its owner pays to top it up; a base with no owner (or a
 -- broke one) is left to run dry.
 function A.baseUpkeep(u,s)
+ -- a wildcat site's hideout: its crew keeps it fuelled while the site's open
+ if s.site then require('src.satellites').refuel(u,s.id,nil);return true end
  local r=u.npcs and u.npcs[s.owner]
  if not r or r.state=='dead' or r.state=='escaped' or (r.credits or 0)<T.npcBaseUpkeep then return false end
  r.credits=r.credits-T.npcBaseUpkeep
@@ -474,9 +475,8 @@ require('src.sat_stop').register('basevisit',{
 })
 
 -- Game start: some of each area's bases already up, owned by the most
--- independent captains living or working there; hideouts keep some loot
--- in the locker.
-A.hideoutLoot={'amphetamines','fentanyl','cannabinoid_moss','explosives','electronics'}
+-- independent captains living or working there. (A wildcat crew's
+-- hideout comes with its site: src/wildcats.lua W.makeBase.)
 function A.seedBases(u)
  if u.npcBasesSeeded then return end
  u.npcBasesSeeded=true
@@ -519,14 +519,6 @@ function A.seedBases(u)
      local s=A.deployBase(u,r,area,u.clock or 0)
      if s then
       placed=placed+1
-      if r.workProfile=='raider' or r.workProfile=='wildcat' then
-       local rec=require('src.stockpile').record(u,'sat:'..s.id)
-       local Hold=require('src.inventory.hold')
-       for k=1,3 do
-        local item=A.hideoutLoot[1+math.floor(rng(u)*#A.hideoutLoot)]
-        if data.items[item] then Hold.add(rec.storage,item,1+math.floor(rng(u)*4)) end
-       end
-      end
      end
     end
    end

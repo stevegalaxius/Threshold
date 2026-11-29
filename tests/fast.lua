@@ -1050,7 +1050,10 @@ return function(game)
   r.state='idle';r.node=r.task.target
   W.tick(g,gu.clock)
   assert(r.garrison,'not back at its post')
-  assert((inst.hoard.steel_plate or 0)==6,'hoard got '..tostring(inst.hoard.steel_plate))
+  assert(W.base(gu,inst),'the crew has no hideout')
+  local got=W.hoardTotals(gu,inst).steel_plate or 0
+  assert(got==6,'hoard got '..tostring(got))
+  assert((require('src.inventory.hold').totals(W.locker(gu,inst)).steel_plate or 0)==6,'hoard not in the hideout locker')
   -- every site is under bounty: on the driver, with hunter slots on the board
   W.postBounty(gu,inst)
   assert(inst.bounty and inst.discovered,'no bounty on the site')
@@ -1096,6 +1099,17 @@ return function(game)
   if not (inst.done or not ours()) then
    local why={};for _,h in ipairs(hunters) do why[#why+1]=h.id..' '..tostring(h.state)..' pocket '..tostring(h.assault and h.assault.pocket)..' since '..tostring(h.assault and h.assault.since) end
    error('the fight never ended at '..gu.clock..': '..table.concat(why,'; '))
+  end
+  -- cleared: the hideout is gone, its locker spilled, the site a salvage area
+  if inst.done then
+   assert(inst.salvage and not W.base(gu,inst),'cleared site is not a salvage area')
+   local loose=#W.looseIn(gu,inst)
+   local salvagers=#W.salvagers(gu,inst.id)
+   assert(loose>0 or salvagers>0,'the hoard vanished when the site was cleared')
+   local posted=0
+   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='site_salvage' and o.site==inst.id then posted=posted+1 end end
+   assert(posted>0 or loose==0,'no salvage work posted for the cleared site')
+   print(('ok  wildcats: cleared site left %d loose stacks, %d salvagers inside, %d salvage jobs'):format(loose,salvagers,posted))
   end
   -- everyone killed in the fight left a saved wreck in the pocket
   local fallen=0

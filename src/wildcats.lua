@@ -20,7 +20,8 @@
 	           (src/security.lua, src/robbery.lua, src/encounters.lua).
 	  home     with loot, hurt, or after T.wildcatSortieTime, it flies back
 	           to the driver and returns to its post. Stolen cargo goes on
-	           the site's hoard (inst.hoard).
+	           the hoard, in the locker of the crew's hideout: a forward
+	           base in the site's deepest pocket (W.makeBase).
 	  fence    when the hoard passes T.hoardFenceAt, one wildcat carries it
 	           to a dark station and sells it there
 	           (src/piracy.lua fencing), so it turns up as shadow stock.
@@ -46,10 +47,9 @@
 	When the player is in the pocket, both sides are live ships and fight
 	there instead (src/ai.lua pickTarget).
 
-	A site whose crew is all gone is done (inst.done) and closes once
-	you're out of it. If hunters cleared it, what was left of the hoard is
-	handed back to the station that paid the bounty; if you did, it drops
-	in containers in the pocket where the last one died.
+	A site whose crew is all gone is done (inst.done): the hideout's locker
+	spills round where it stood and the site becomes a salvage area (see
+	Salvage below) until it's picked clean, when it closes.
 ]]
 local data=require('src.data')
 local T=require('src.tuning')
@@ -110,7 +110,16 @@ end
 function W.hunters(u,site)
  local out={}
  for _,r in pairs(u.npcs or {}) do
-  if r.assault and r.assault.site==site and alive(r) then out[#out+1]=r end
+  if r.assault and r.assault.site==site and not r.assault.salvage and alive(r) then out[#out+1]=r end
+ end
+ table.sort(out,function(a,b) return a.id<b.id end)
+ return out
+end
+-- Ships inside a cleared site, picking it over (W.salvageStep).
+function W.salvagers(u,site)
+ local out={}
+ for _,r in pairs(u.npcs or {}) do
+  if r.assault and r.assault.site==site and r.assault.salvage and alive(r) then out[#out+1]=r end
  end
  table.sort(out,function(a,b) return a.id<b.id end)
  return out
@@ -159,6 +168,7 @@ function W.roll(u,inst)
  local def=require('src.sites').template(inst)
  if not def or inst.crew then return end
  inst.crew=true
+ W.makeBase(u,inst)
  for n,pk in ipairs(def.pockets) do
   for _,pc in ipairs(pk.pieces or {}) do
    if pc.type=='enemies' then
@@ -194,6 +204,8 @@ function W.disband(u,site,game)
   if alive(r) and r.garrison and r.garrison.site==site then
    r.state='escaped';r.garrison=nil
    Tasks.release(u,r,'site closed',u.clock or 0)
+  elseif alive(r) and r.assault and r.assault.site==site and r.assault.salvage then
+   W.endSalvage(game,u,r)
   elseif alive(r) and r.assault and r.assault.site==site then
    W.endAssault(game,u,r,'site closed')
   end
@@ -203,24 +215,92 @@ function W.disband(u,site,game)
  end
 end
 
--- Hoard ------------------------------------------------------------------------
+-- Base and hoard ----------------------------------------------------------------
+--
+-- A crew keeps its hoard in the locker of its forward base, put up in the
+-- site's deepest pocket by an enemy post (a satellite record: kind fob,
+-- owner 'site:<inst>', fixed in its pocket). What won't fit in the locker
+-- is kept beside it on inst.hoard, and counts as the hoard all the same.
 
-function W.hoardUnits(inst)
+local function deepest(def)
+ return #def.pockets
+end
+function W.makeBase(u,inst)
+ local def=require('src.sites').template(inst)
+ if not def or inst.base then return end
+ local n=deepest(def);local pk=def.pockets[n]
+ local x,y=0,0
+ for _,pc in ipairs(pk.pieces or {}) do
+  if pc.type=='enemies' then x,y=pc.x or 0,pc.y or 0;break end
+ end
+ local a=random()*math.pi*2
+ x,y=x+math.cos(a)*500,y+math.sin(a)*500
+ local Sat=require('src.satellites')
+ u.satSeq=(u.satSeq or 0)+1
+ local id=('site_base_%d'):format(u.satSeq)
+ u.satellites=u.satellites or {}
+ u.satellites[id]={id=id,field=fieldId(inst.id,n),kind='fob',design=Sat.kinds.fob.design,
+  owner='site:'..inst.id,site=inst.id,placed=true,fixed=true,x=x,y=y,
+  name=(require('src.sites').name(inst) or 'Wildcat')..' hideout',fuel=1,fuelAt=u.clock or 0}
+ require('src.stockpile').record(u,'sat:'..id)
+ inst.base=id
+ return u.satellites[id]
+end
+function W.base(u,inst)
+ local s=inst.base and u.satellites and u.satellites[inst.base]
+ return s and not s.lost and s or nil
+end
+local function locker(u,inst)
+ local s=W.base(u,inst)
+ return s and require('src.stockpile').record(u,'sat:'..s.id).storage or nil
+end
+W.locker=locker
+local function hoardTotals(u,inst)
+ local out={}
+ local h=locker(u,inst)
+ if h then for id,n in pairs(Hold.totals(h)) do out[id]=(out[id] or 0)+n end end
+ for id,n in pairs(inst.hoard or {}) do out[id]=(out[id] or 0)+n end
+ return out
+end
+W.hoardTotals=hoardTotals
+function W.hoardUnits(u,inst)
  local n=0
- for _,k in pairs(inst.hoard or {}) do n=n+k end
+ for _,k in pairs(hoardTotals(u,inst)) do n=n+k end
  return n
 end
-local function addHoard(inst,id,n)
+local function addHoard(u,inst,id,n)
  if n<=0 or not data.items[id] then return end
+ local h=locker(u,inst)
+ if h then n=n-(Hold.add(h,id,n) or 0) end
+ if n<=0 then return end
  inst.hoard=inst.hoard or {}
  inst.hoard[id]=(inst.hoard[id] or 0)+n
 end
-local function stashInner(inst,inner)
+-- Take up to n of item id off the hoard (the overflow first). Returns taken.
+local function takeHoard(u,inst,id,n)
+ local took=0
+ local extra=inst.hoard and inst.hoard[id] or 0
+ if extra>0 then
+  local k=math.min(n,extra);inst.hoard[id]=extra-k;if inst.hoard[id]<=0 then inst.hoard[id]=nil end
+  took=k
+ end
+ local h=took<n and locker(u,inst)
+ if h then took=took+(Hold.take(h,id,n-took) or 0) end
+ return took
+end
+-- Everything on the hoard, taken off it: {id=n}.
+function W.emptyHoard(u,inst)
+ local all=hoardTotals(u,inst)
+ for id,n in pairs(all) do takeHoard(u,inst,id,n) end
+ inst.hoard={}
+ return all
+end
+local function stashInner(u,inst,inner)
  local h=type(inner)=='string' and Hold.deserialize(inner) or inner
  if not h then return end
  for _,g in ipairs(h.grids) do for _,s in ipairs(g.stacks) do
-  addHoard(inst,s.id,s.n)
-  if s.inner then stashInner(inst,s.inner) end
+  addHoard(u,inst,s.id,s.n)
+  if s.inner then stashInner(u,inst,s.inner) end
  end end
 end
 -- Unload what a wildcat stole onto its site's hoard.
@@ -228,13 +308,13 @@ function W.stash(u,r,inst)
  local Grid=require('src.inventory.grid')
  local h=r.ship.hold and Hold.deserialize(r.ship.hold,function(id) return data.items[id]~=nil end)
  local cargo=h and Hold.totals(h) or r.ship.cargo or {}
- local before=W.hoardUnits(inst)
+ local before=W.hoardUnits(u,inst)
  if h then
   for _,g in ipairs(h.grids) do for i=#g.stacks,1,-1 do
    local s=g.stacks[i]
    if s.stolen then
-    addHoard(inst,s.id,s.n)
-    if s.inner then stashInner(inst,s.inner) end
+    addHoard(u,inst,s.id,s.n)
+    if s.inner then stashInner(u,inst,s.inner) end
     if r.stolenCargo then r.stolenCargo[s.id]=math.max(0,(r.stolenCargo[s.id] or 0)-s.n) end
     Grid.remove(g,s)
    end
@@ -245,28 +325,29 @@ function W.stash(u,r,inst)
   local n=math.min(count,cargo[id] or 0)
   if n>0 then
    if h then Hold.take(h,id,n) else cargo[id]=cargo[id]-n;if cargo[id]==0 then cargo[id]=nil end end
-   addHoard(inst,id,n)
+   addHoard(u,inst,id,n)
   end
  end
  if h then r.ship.hold=Hold.serialize(h);cargo=Hold.totals(h) end
  r.ship.cargo=cargo;r.stolenCargo={};r.lootUntil=nil
- return W.hoardUnits(inst)-before
+ return W.hoardUnits(u,inst)-before
 end
 -- Load as much of the hoard as fits into r's hold, marked stolen so the
 -- fence buys it (src/piracy.lua P.unload).
-local function loadHoard(r,inst)
+local function loadHoard(u,r,inst)
  local h=r.ship.hold and Hold.deserialize(r.ship.hold,function(id) return data.items[id]~=nil end)
  local cargo=h and Hold.totals(h) or r.ship.cargo or {}
  local room=math.max(0,(Stats.compute(data.hulls[r.ship.hull],r.ship.loadout).hold or 0))
  for id,n in pairs(cargo) do room=room-(data.items[id] and data.items[id].volume or 1)*n end
  local moved=0
- local ids={};for id in pairs(inst.hoard or {}) do ids[#ids+1]=id end;table.sort(ids)
+ local all=hoardTotals(u,inst)
+ local ids={};for id in pairs(all) do ids[#ids+1]=id end;table.sort(ids)
  for _,id in ipairs(ids) do
-  local n=inst.hoard[id];local v=data.items[id] and data.items[id].volume or 1
+  local n=all[id];local v=data.items[id] and data.items[id].volume or 1
   local k=math.min(n,math.floor(room/math.max(.001,v)))
   if h and k>0 then k=Hold.add(h,id,k) elseif k>0 then cargo[id]=(cargo[id] or 0)+k end
   if k>0 then
-   inst.hoard[id]=n-k;if inst.hoard[id]<=0 then inst.hoard[id]=nil end
+   takeHoard(u,inst,id,k)
    r.stolenCargo=r.stolenCargo or {};r.stolenCargo[id]=(r.stolenCargo[id] or 0)+k
    room=room-k*v;moved=moved+k
   end
@@ -322,7 +403,7 @@ function W.fenceRun(game,r,inst)
  local u=game.universe;local clock=u.clock or 0
  local driver=driverOf(r.home);if not driver then return false end
  local base=fenceFor(u,r.home,driver,clock);if not base then return false end
- if loadHoard(r,inst)<=0 then return false end
+ if loadHoard(u,r,inst)<=0 then return false end
  leave(game,r,clock)
  r.wildcat.fencing=true;inst.fencer=r.id
  r.piracy={phase='escape',base=base,origin=driver,started=clock}
@@ -428,7 +509,7 @@ local function postedAdvance(r,clock,u,game)
  -- the site is never left empty
  if W.posted(u,g.site)<=1 then return true end
  if r.ship.armor<full*T.wildcatSortieHealth then return true end
- if W.hoardUnits(inst)>=T.hoardFenceAt and not (inst.fencer and alive(u.npcs[inst.fencer])) then
+ if W.hoardUnits(u,inst)>=T.hoardFenceAt and not (inst.fencer and alive(u.npcs[inst.fencer])) then
   if W.fenceRun(game,r,inst) then return true end
  end
  W.sortie(game,r)
@@ -696,16 +777,18 @@ function W.cleared(game,u,inst,by)
  u.sitesCleared=(u.sitesCleared or 0)+1
  local def=require('src.sites').template(inst)
  for n=1,#def.pockets do inst.pockets[n]=inst.pockets[n] or {};inst.pockets[n].cleared=true end
- if by~='player' then
-  -- hunters bring what's left of the hoard back to the station that paid
-  local to=inst.bounty and inst.bounty.station or require('src.wreck_bounty').payer(inst.home)
-  if to then for id,n in pairs(inst.hoard or {}) do require('src.stockpile').add(u,to,id,n) end end
-  inst.hoard={}
- end
- for _,r in ipairs(W.hunters(u,inst.id)) do W.endAssault(game,u,r,'completed') end
+ -- the hideout's locker spills where it stood, and the site is a salvage
+ -- area: whoever cleared it is there first, then the board's salvagers
+ W.spill(u,inst)
  for id,o in pairs(Tasks.state(u).offers) do
   if o.kind=='site_bounty' and o.site==inst.id then Tasks.state(u).offers[id]=nil end
  end
+ for _,r in ipairs(W.hunters(u,inst.id)) do
+  -- hunters with room fill their holds before they go
+  if require('src.npc_operations').room(r,'steel_plate')>0 then W.startSalvage(u,r,inst,true)
+  else W.endAssault(game,u,r,'completed') end
+ end
+ W.openSalvage(u,inst)
  news(u,inst,(by=='player' and 'Wildcats of %s off %s wiped out by a lone pilot' or 'Bounty hunters clear the wildcats out of %s off %s'):format(siteName(inst),areaName(inst.home)),'cleared')
  require('src.simulation_history').note(u,'site_cleared',clock,inst.home,{},{site=inst.id,by=by},nil)
 end
@@ -799,8 +882,10 @@ end
 function W.tick(game,clock)
  local u=game.universe
  local online=game.alifeOnline or {}
- -- every wildcat site is under bounty from the moment it opens
+ -- every wildcat site is under bounty from the moment it opens (and a
+ -- site from a save before hideouts gets one)
  for _,inst in pairs(sites(u)) do
+  if inst.crew and not inst.done and not inst.base then W.makeBase(u,inst) end
   if not inst.bounty and not inst.done and inst.crew then
    local def=require('src.sites').template(inst)
    if def and def.wild then W.postBounty(u,inst) end
@@ -812,7 +897,16 @@ function W.tick(game,clock)
   if alive(r) and r.task and (r.state=='idle' or r.state=='docked') and r.node
    and L.canonical(r.node)==L.canonical(r.task.target or '') then
    local kind=r.task.kind
-   if kind=='wildcat_home' or kind=='site_bounty' then
+   if kind=='site_salvage' and r.task.phase~='selling' then
+    local e=online[id]
+    if e then
+     require('src.alife').capture(game,e,false)
+     if not e.removed then game:remove(e,true) end
+     online[id]=nil
+    end
+    local inst=sites(u)[r.task.site]
+    if inst and W.salvageOpen(u,inst) then W.startSalvage(u,r,inst) else Tasks.release(u,r,'site picked clean',clock) end
+   elseif kind=='wildcat_home' or kind=='site_bounty' then
     local e=online[id]
     if e then
      require('src.alife').capture(game,e,false)
@@ -821,6 +915,13 @@ function W.tick(game,clock)
     end
     if kind=='wildcat_home' then W.arrive(u,r) else W.beginAssault(u,r) end
    end
+  end
+ end
+ -- salvagers inside a cleared site sweep it (not while you're in that
+ -- pocket: there they're live ships)
+ for _,r in pairs(u.npcs or {}) do
+  if alive(r) and r.assault and r.assault.salvage and not online[r.id] and game.fieldId~=r.area then
+   W.salvageStep(game,u,r,clock)
   end
  end
  if clock<(u.siteFightNext or 0) then return end
@@ -855,6 +956,160 @@ function W.tick(game,clock)
    end
   end
  end
+end
+
+-- Salvage ------------------------------------------------------------------------
+--
+-- A cleared site is a salvage area (W.openSalvage): its hideout's locker
+-- lies spilled in the deepest pocket as loose cargo (src/loose.lua), the
+-- wrecks where they fell. Whoever cleared it is there first; the system's
+-- stations post site_salvage work, and haulers come in through the driver,
+-- fill their holds (W.salvageStep, an offline sweep of the pocket's loose
+-- cargo) and sell it at a station like any other salvage. The site closes
+-- when it's picked clean or T.siteSalvageLife runs out (src/sites.lua prune).
+
+local function looseIn(u,inst)
+ local out={}
+ local def=require('src.sites').template(inst)
+ if not def then return out end
+ local fields={}
+ for n=1,#def.pockets do fields[fieldId(inst.id,n)]=n end
+ for id,rec in pairs(require('src.loose').records(u)) do
+  if rec.kind=='loot' and fields[rec.area] and (rec.count or 0)>0 then out[#out+1]=rec end
+ end
+ table.sort(out,function(a,b) return a.id<b.id end)
+ return out
+end
+W.looseIn=looseIn
+-- The hoard, out of the hideout's locker and onto the pocket floor round
+-- where the hideout stood; the hideout is wrecked.
+function W.spill(u,inst)
+ local all=W.emptyHoard(u,inst)
+ local s=inst.base and u.satellites and u.satellites[inst.base]
+ local def=require('src.sites').template(inst)
+ local field=s and s.field or (def and fieldId(inst.id,#def.pockets))
+ local cx,cy=s and s.x or 0,s and s.y or 0
+ local clock=u.clock or 0
+ local records=require('src.loose').records(u)
+ local ids={};for id in pairs(all) do ids[#ids+1]=id end;table.sort(ids)
+ for _,id in ipairs(ids) do
+  local left=all[id]
+  local stack=math.max(1,(data.items[id] and data.items[id].stack) or 10)
+  while left>0 do
+   local k=math.min(left,stack);left=left-k
+   local a,d=random()*math.pi*2,200+random()*900
+   u.nextLooseId=(u.nextLooseId or 0)+1
+   local lid='loot/'..u.nextLooseId
+   records[lid]={id=lid,area=field,kind='loot',item=id,count=k,x=cx+math.cos(a)*d,y=cy+math.sin(a)*d,
+    vx=0,vy=0,spin=0,clock=clock}
+  end
+ end
+ -- (gone, not lost: a lost satellite is one somebody relaunches)
+ if s then u.satellites[s.id]=nil end
+end
+function W.salvageOpen(u,inst)
+ return inst.salvage and (u.clock or 0)<inst.salvage.closes and #looseIn(u,inst)>0 or false
+end
+function W.openSalvage(u,inst)
+ if inst.salvage then return end
+ local clock=u.clock or 0
+ inst.salvage={opened=clock,closes=clock+T.siteSalvageLife}
+ if #looseIn(u,inst)==0 then return end
+ local driver=driverOf(inst.home);if not driver then return end
+ local stations={}
+ for _,area in ipairs(require('src.salvager').system(systemOf(inst.home))) do
+  for _,id in ipairs(L.stations(area,'trade')) do stations[#stations+1]=id end
+ end
+ table.sort(stations)
+ for i=1,T.siteSalvageSlots do
+  local source=stations[1+(i-1)%math.max(1,#stations)]
+  if source then Tasks.post(u,{kind='site_salvage',source=source,target=driver,site=inst.id,slot=i,cooldown=60}) end
+ end
+ news(u,inst,('%s off %s declared a salvage area'):format(siteName(inst),areaName(inst.home)),'salvage')
+end
+function W.closeSalvage(u,inst)
+ for id,o in pairs(Tasks.state(u).offers) do
+  if o.kind=='site_salvage' and o.site==inst.id then Tasks.state(u).offers[id]=nil end
+ end
+ local records=require('src.loose').records(u)
+ for _,rec in ipairs(looseIn(u,inst)) do records[rec.id]=nil end
+ local s=inst.base and u.satellites and u.satellites[inst.base]
+ if s then u.satellites[s.id]=nil end
+end
+-- In to pick the site over: the deepest pocket, where the hideout stood.
+function W.startSalvage(u,r,inst,already)
+ local clock=u.clock or 0
+ local def=require('src.sites').template(inst)
+ local n=#def.pockets
+ if already then Tasks.release(u,r,'completed',clock) end
+ r.task={id='site_salvage/'..r.id..'/'..clock,kind='site_salvage',site=inst.id,phase='salvaging',
+  source=driverOf(inst.home),target=driverOf(inst.home)}
+ r.taskWorker=true
+ local x,y=0,0
+ local s=inst.base and u.satellites and u.satellites[inst.base]
+ if s then x,y=(s.x or 0)+300,(s.y or 0)+300 end
+ r.assault={site=inst.id,pocket=n,x=x,y=y,since=clock,salvage=true}
+ r.area=fieldId(inst.id,n);r.state='assault'
+ r.route={};r.index=1;r.node=nil;r.transit=nil;r.encounter=nil
+ r.pose,r.offset,r.savedOnline,r.docking,r.action=nil,nil,nil,nil,nil
+ r.salvageCargo=r.salvageCargo or {}
+ r.taskStatus='salvaging '..siteName(inst)
+ trace(r,clock,'salvaging '..inst.id)
+end
+-- One offline sweep for a salvager inside: what fits in its hold, a
+-- stack at a time (T.siteSalvageEvery). Out to sell when full or done.
+function W.salvageStep(game,u,r,clock)
+ if clock<(r.salvageStepAt or 0) then return end
+ r.salvageStepAt=clock+T.siteSalvageEvery
+ local inst=sites(u)[r.assault.site]
+ local Ops,Transport=require('src.npc_operations'),require('src.transport')
+ local took=false
+ for _,rec in ipairs(inst and looseIn(u,inst) or {}) do
+  local k=math.min(rec.count,Ops.room(r,rec.item))
+  if k>0 then
+   Transport.carry(r,rec.item,k)
+   r.salvageCargo[rec.item]=(r.salvageCargo[rec.item] or 0)+k
+   rec.count=rec.count-k
+   if rec.count<=0 then require('src.loose').records(u)[rec.id]=nil end
+   took=true;break
+  end
+ end
+ if not took then W.endSalvage(game,u,r) end
+end
+-- Out of the site with what it took: on to a station to sell it.
+function W.endSalvage(game,u,r)
+ local clock=u.clock or 0
+ local inst=sites(u)[r.assault.site]
+ local home=inst and inst.home or r.home
+ local driver=driverOf(home)
+ local online=game and game.alifeOnline and game.alifeOnline[r.id]
+ if online then
+  require('src.alife').capture(game,online,false)
+  if not online.removed then game:remove(online,true) end
+  game.alifeOnline[r.id]=nil
+ end
+ r.assault=nil
+ r.area=home;r.node=driver;r.route={driver,driver};r.index=1
+ r.state='idle';r.untilTime=clock;r.nextDecisionAt=nil
+ r.pose,r.offset,r.savedOnline=nil,nil,nil
+ local any=false
+ for _,n in pairs(r.salvageCargo or {}) do if n>0 then any=true end end
+ local Access=require('src.npc_access')
+ local target
+ for _,area in ipairs(require('src.salvager').system(systemOf(home))) do
+  for _,id in ipairs(L.stations(area,'trade')) do
+   if not target and Access.canDock(r,id,u) then target=id end
+  end
+ end
+ local t=r.task
+ if not any or not target or not t or t.kind~='site_salvage' then
+  Tasks.release(u,r,any and 'nowhere to sell' or 'nothing left',clock)
+  return
+ end
+ t.phase='selling';t.target=target;r.salvageReturn=true;r.salvageGoal=target
+ r.taskStatus='selling salvage from '..(inst and siteName(inst) or 'a site')
+ trace(r,clock,'out of the site to sell at '..target)
+ if game then require('src.npc').travel(game,r,target,clock) end
 end
 
 -- Older saves: garrison records from before wildcats, and sites rolled the
@@ -898,6 +1153,39 @@ Tasks.register('site_bounty',{
  continue=function(c)
   local t=c.r.task
   if not sites(c.u)[t.site] or sites(c.u)[t.site].done then Tasks.release(c.u,c.r,'site gone',c.clock);return end
+  if L.canonical(c.node)~=L.canonical(t.target) then
+   local path=require('src.travelgraph').live(c.node,t.target,c.clock)
+   if path and #path>1 then return {route=path} end
+  end
+  return {wait=2}
+ end,
+})
+
+Tasks.register('site_salvage',{
+ requires={capabilities={'cargo'}},
+ eligible=function(u,r,o,node)
+  local inst=sites(u)[o.site]
+  if not inst or not W.salvageOpen(u,inst) or L.canonical(node)~=L.canonical(o.source) then return false end
+  return require('src.npc_operations').room(r,'steel_plate')>0
+ end,
+ feasible=function(u,r,o,node,clock) return require('src.travelgraph').live(node,o.target,clock)~=nil end,
+ score=function(u,r,o) return -(o.slot or 0) end,
+ prepare=function(u,r,t) t.phase='to the site';r.salvageCargo={};return true end,
+ plan=function(t,node,clock) return require('src.travelgraph').live(node,t.target,clock) end,
+ docks=function(r,id) return r.task.phase=='selling' and L.canonical(id)==L.canonical(r.task.target) end,
+ stay=function() return T.salvagerStay end,
+ complete=function(u,r,t,node,clock,game)
+  if t.phase~='selling' or L.canonical(node)~=L.canonical(t.target) then return false end
+  require('src.salvager').sell(game or {universe=u},r,node,clock)
+  return true
+ end,
+ release=function(u,r) r.salvageReturn=nil;r.salvageGoal=nil end,
+ continue=function(c)
+  local t=c.r.task
+  if t.phase~='selling' then
+   local inst=sites(c.u)[t.site]
+   if not inst or not W.salvageOpen(c.u,inst) then Tasks.release(c.u,c.r,'site picked clean',c.clock);return end
+  end
   if L.canonical(c.node)~=L.canonical(t.target) then
    local path=require('src.travelgraph').live(c.node,t.target,c.clock)
    if path and #path>1 then return {route=path} end

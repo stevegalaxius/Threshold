@@ -112,6 +112,7 @@ end
 -- Close a site: its fields and saved pockets go.
 function Sites.close(u, inst, game)
 	require("src.wildcats").disband(u, inst.id, game)
+	require("src.wildcats").closeSalvage(u, inst)
 	Sites.unregister(inst)
 	for n = 1, #(Sites.template(inst) or { pockets = {} }).pockets do
 		if u.areas then u.areas[Sites.fieldId(inst.id, n)] = nil end
@@ -124,7 +125,10 @@ end
 function Sites.prune(u, here, game)
 	local inside = Sites.of(here)
 	for id, inst in pairs(Sites.list(u)) do
-		local gone = not Sites.template(inst) or (inst.expires and (u.clock or 0) >= inst.expires) or inst.done
+		-- (a cleared site stays open while it's a salvage area: src/wildcats.lua)
+		local W = require("src.wildcats")
+		local gone = not Sites.template(inst) or (inst.expires and (u.clock or 0) >= inst.expires)
+			or inst.done and not W.salvageOpen(u, inst)
 		if gone and id ~= inside then Sites.close(u, inst, game) end
 	end
 end
@@ -477,28 +481,6 @@ function Game:findGate(gate)
 	end
 end
 
--- The site's hoard, in cargo containers round the middle of this pocket.
-function Game:dropHoard(inst)
-	local left = {}
-	for id, n in pairs(inst.hoard or {}) do if n > 0 then left[id] = n end end
-	inst.hoard = {}
-	for _ = 1, 12 do
-		if not next(left) then break end
-		local x, y
-		for _ = 1, 20 do
-			local a, d = random() * pi * 2, 600 + random() * 1800
-			x, y = cos(a) * d, sin(a) * d
-			if self:isClear(x, y, 200) then break end
-		end
-		local e = self:spawnContainer(x, y, "cargo_container", false)
-		local before = {}
-		for id, n in pairs(left) do before[id] = n end
-		left = require("src.inventory.hold").fill(e.hold, before, { random = random })
-		e.loot = require("src.inventory.hold").totals(e.hold)
-		self:containerMass(e)
-	end
-end
-
 -- Into a site's first pocket, fired off a mass driver on `bearing` (else
 -- straight there: the debug warp).
 function Game:enterSite(instId, bearing)
@@ -570,7 +552,7 @@ function Game:updateSites(dt)
 			self:toast("POCKET CLEAR", 1.6)
 			-- the last of the crew died here: the hoard is yours
 			if inst.crew and not inst.done and require("src.wildcats").posted(self.universe, siteId) == 0 then
-				self:dropHoard(inst)
+				-- (the hideout's locker spills where it stood: W.cleared)
 				require("src.wildcats").cleared(self, self.universe, inst, "player")
 				self:toast("SITE CLEARED", 2.5)
 			end

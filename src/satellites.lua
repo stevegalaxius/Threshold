@@ -610,7 +610,7 @@ function Sat.populate(game)
 		-- left on a station track moves off it, and relearns its rate)
 		if not r.placed and slot.alt and r.alt ~= slot.alt then r.alt, r.rate = slot.alt, nil end
 		r.alt = r.alt or slot.alt
-		if not r.rate and not r.buoy and not r.anchor and game.currentSpeed then
+		if not r.rate and not r.buoy and not r.anchor and not r.fixed and game.currentSpeed then
 			-- first visit: learn the current's turn rate at its altitude, and
 			-- phase the slot so it's where it is now (an old save's satellite
 			-- where it was left, a new one at its seeded angle)
@@ -739,6 +739,8 @@ Sat.keepGain, Sat.keepMax, Sat.keepBlend = 0.4, 80, 2
 -- Where the slot is at `clock`, about the planet (the map's origin).
 function Sat.slotPoint(universe, r, clock)
 	-- an NPC's forward base: held off a node of its field, moving with it
+	-- one fixed in its field (a wildcat site's hideout, src/wildcats.lua)
+	if r.fixed then return r.x or 0, r.y or 0 end
 	if r.anchor then
 		local x, y = require("src.locations").position(r.anchor, clock)
 		return x + (r.ox or 0), y + (r.oy or 0)
