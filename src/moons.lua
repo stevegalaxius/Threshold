@@ -45,7 +45,7 @@ function Game:spawnMoonGates()
 	end
 	local moon = Fields.moons[id]
 	if moon then
-		add(moon.parent, moon.gap)
+		add(Fields.laneEnd(id), moon.gap)
 		-- sister moons: a direct highway, no stop at the planet
 		for _, sister in ipairs(Fields.siblingMoons(id)) do
 			local _, length = Fields.moonLink(id, sister)

@@ -95,8 +95,8 @@ function G.transit(from,to,clock)
  -- (a hideout's lane is out only)
  if a.oneway then return nil end
  if a.kind~='moon_gate' or b.kind~='moon_gate' or a.destination~=b.area or b.destination~=a.area then return nil end
- local moon=Fields.moons[a.area] and Fields.moons[a.area].parent==b.area and a.area
-  or Fields.moons[b.area] and Fields.moons[b.area].parent==a.area and b.area
+ local moon=Fields.moons[a.area] and Fields.laneEnd(a.area)==b.area and a.area
+  or Fields.moons[b.area] and Fields.laneEnd(b.area)==a.area and b.area
  if moon then return {from=a.area,to=b.area,moon=moon,length=Fields.moons[moon].gap} end
  local ma,mb=Fields.moons[a.area],Fields.moons[b.area]
  if ma and mb and ma.parent==mb.parent then
@@ -193,7 +193,8 @@ plan=function(source,target,clock,exact,live)
    return join(sub(source,a.area..'/to_'..b.area),sub(b.area..'/to_'..a.area,target))
   end
   if moon then
-   return join(sub(source,a.area..'/to_'..moon.parent),sub(moon.parent..'/to_'..a.area,target))
+   local out=Fields.laneEnd(a.area)
+   return join(sub(source,a.area..'/to_'..out),sub(out..'/to_'..a.area,target))
   end
   moon=Fields.moons[b.area]
   if moon then

@@ -112,6 +112,12 @@ end
 -- The wildcat hideouts off a planet (Fields.hideouts), in a fixed order.
 function Fields.hideoutsOf(planet) return Fields.hideouts and Fields.hideouts[planet] or {} end
 function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id].hideout == true end
+-- Where a moon's lane comes out: its planet, or for a hideout off a moon,
+-- that moon (a hideout still belongs to its planet's system: parent).
+function Fields.laneEnd(id)
+	local m = Fields.moons[id]
+	return m and (m.near or m.parent)
+end
 
 -- The moons that share a planet with this one (its sisters), in a fixed order.
 function Fields.siblingMoons(id)
@@ -839,11 +845,11 @@ function Fields.configureLocations(area)
 		for _, moon in ipairs(Fields.moonsOf(area)) do gate(moon, moon, false) end
 		-- a hideout's lane comes out here, but never goes in: the way in is
 		-- the mass driver (oneway; src/travelgraph.lua)
-		for _, h in ipairs(Fields.hideoutsOf(area)) do
+		for _, h in ipairs(Fields.hideoutExits and Fields.hideoutExits[area] or {}) do
 			gate(h, h, false)
 			F.locations[#F.locations].oneway = true
 		end
-		if Fields.moons[area] then gate(Fields.moons[area].parent, area, true) end
+		if Fields.moons[area] then gate(Fields.laneEnd(area), area, true) end
 		-- Sister corridors sit on their true bearing, nudged along the edge
 		-- so no two exits' arcs overlap (the planet's stays where it is).
 		local moon = Fields.moons[area]
@@ -900,6 +906,7 @@ end
 -- like a moon but only by mass driver (its lane back out is a moon's). An
 -- empty one is on no chart; a crew moves in when its site opens.
 Fields.hideouts = {}
+Fields.hideoutExits = {}   -- by the map each hideout's lane comes out in
 do
 	local planets = {}
 	for _, area in ipairs(Fields.list) do
@@ -907,8 +914,8 @@ do
 		if o and not o.dark and Fields[area] then planets[#planets + 1] = area end
 	end
 	-- one off each planet, and one off each of its moons (a moon's is
-	-- still its planet's: in by the planet's driver, its lane out to the
-	-- planet)
+	-- still its planet's: in by the planet's driver; its lane comes out at
+	-- the moon, Fields.laneEnd)
 	local spots = {}
 	for _, parent in ipairs(planets) do
 		spots[#spots + 1] = { parent, parent }
@@ -945,6 +952,8 @@ do
 		Fields[id] = f
 		Fields.hideouts[parent] = Fields.hideouts[parent] or {}
 		table.insert(Fields.hideouts[parent], id)
+		Fields.hideoutExits[near] = Fields.hideoutExits[near] or {}
+		table.insert(Fields.hideoutExits[near], id)
 		Fields.list[#Fields.list + 1] = id
 	end
 end

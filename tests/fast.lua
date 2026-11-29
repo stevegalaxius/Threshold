@@ -1186,13 +1186,16 @@ return function(game)
    g:enterSite(site.id);run(g,2)
    assert(g.fieldId==Sites.fieldId(site.id,1),'not in the hideout')
    local lane=false
-   for _,m in ipairs(g.moonGates or {}) do if m.to==site.home then lane=true end end
+   for _,m in ipairs(g.moonGates or {}) do if m.to==Fields.laneEnd(Sites.fieldId(site.id,1)) then lane=true end end
    assert(lane,'no lane out of the hideout back to its planet')
    -- and no lane in from the planet: the way in is the driver
    local G=require('src.travelgraph')
    local into=G.plan(siteDriver,Sites.fieldId(site.id,1)..'/holding',gu.clock)
    assert(into and into[#into-1]==Fields[Sites.fieldId(site.id,1)].driverId,'routes into a hideout do not come in by the driver')
    local out=G.plan(Sites.fieldId(site.id,1)..'/holding',siteDriver,gu.clock)
+   -- (a moon's hideout comes out at the moon: two transits home)
+   local moonOut=Fields.moons[Sites.fieldId(site.id,1)].near
+   if moonOut then local via=false;for _,id in ipairs(out or {}) do if require('src.locations').byId[id].area==moonOut then via=true end end;assert(via,'a moon hideout lane does not come out at its moon') end
    assert(out,'no route out of the hideout')
    for _,id in ipairs(out) do assert(id~=Fields[Sites.fieldId(site.id,1)].driverId,'a route out of a hideout used its driver') end
    local live={hunter=0,enemy=0}

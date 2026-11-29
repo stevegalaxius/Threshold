@@ -774,8 +774,11 @@ function W.cleared(game,u,inst,by)
  for id,o in pairs(Tasks.state(u).offers) do
   if o.kind=='site_bounty' and o.site==inst.id then Tasks.state(u).offers[id]=nil end
  end
- for _,r in ipairs(W.hunters(u,inst.id)) do W.endAssault(game,u,r,'completed') end
  W.openSalvage(u,inst)
+ -- the hunters are there first: those with room take the salvage
+ for _,r in ipairs(W.hunters(u,inst.id)) do
+  if not W.lootAfter(game,u,r,inst) then W.endAssault(game,u,r,'completed') end
+ end
  news(u,inst,(by=='player' and 'Wildcats of %s off %s wiped out by a lone pilot' or 'Bounty hunters clear the wildcats out of %s off %s'):format(siteName(inst),areaName(inst.home)),'cleared')
  require('src.simulation_history').note(u,'site_cleared',clock,inst.home,{},{site=inst.id,by=by},nil)
 end
@@ -1007,6 +1010,32 @@ function W.openSalvage(u,inst)
   end
  end
  news(u,inst,('%s off %s declared a salvage area'):format(siteName(inst),areaName(inst.home)),'salvage')
+end
+-- A hunter in the hideout when it's cleared stays and picks it over: one
+-- of the site's salvage jobs, taken where it stands. false if it can't.
+function W.lootAfter(game,u,r,inst)
+ local clock=u.clock or 0
+ local area=fieldId(inst.id,1)
+ local holding=Fields[area] and Fields[area].holdingId
+ if not holding or require('src.npc_operations').room(r,'steel_plate')<=0 then return false end
+ local offer
+ for _,o in pairs(Tasks.state(u).offers) do
+  if o.kind=='salvage' and o.site==inst.id and not o.owner then offer=o;break end
+ end
+ if not offer then return false end
+ local online=game and game.alifeOnline and game.alifeOnline[r.id]
+ Tasks.release(u,r,'completed',clock)
+ r.assault=nil
+ r.area=area;r.node=holding;r.route={holding,holding};r.index=1
+ r.state='idle';r.untilTime=clock;r.nextDecisionAt=nil
+ if not online then r.pose,r.offset,r.savedOnline=nil,nil,nil end
+ local t=copy(offer);t.phase='prepare';t.assigned=clock;t.state=nil
+ local def=Tasks.definitions.salvage
+ if def.prepare and not def.prepare(u,r,t,holding,clock) then return true end
+ offer.owner=r.id;offer.state='reserved'
+ r.task=t;r.taskWorker=true;r.taskStatus='salvaging '..siteName(inst)
+ trace(r,clock,'stayed to salvage '..inst.id)
+ return true
 end
 function W.closeSalvage(u,inst)
  for id,o in pairs(Tasks.state(u).offers) do
