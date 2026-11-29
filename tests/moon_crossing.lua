@@ -121,7 +121,7 @@ return function()
  g.universe.npcs[outgoing.id]=outgoing
  A.start(outgoing,g.universe.clock,2)
  local ex,ey=gate.x+math.cos(gate.a)*T.alifeGateExit,gate.y+math.sin(gate.a)*T.alifeGateExit
- local evx,evy=math.cos(gate.a)*400,math.sin(gate.a)*400
+ local evx,evy=math.cos(gate.a)*55,math.sin(gate.a)*55
  local departing=A.wake(g,outgoing,{x=ex,y=ey,vx=evx,vy=evy,a=gate.a,w=0})
  departing.alifeDepart=true
  g:updateTrafficBodies(g.universe.clock,g.player.body:getPosition())
@@ -132,6 +132,18 @@ return function()
  assert(not g.alifeOnline[outgoing.id] and departing.removed)
  assert(math.abs(lx-ex-st.trip.origin.x)<1 and math.abs(ly-ey-st.trip.origin.y)<1)
  assert(math.abs(lvx-evx)<1 and math.abs(lvy-evy)<1,'outbound transfer changed velocity')
+
+ -- Leaving the gate slowly preserves the entry velocity, then the ship
+ -- accelerates under its own power to cover the long leg.
+ local burned=false
+ for _=1,120 do
+  g.universe.clock=g.universe.clock+1/120;g.time=g.time+1/120
+  g:stepSides(1/120)
+  burned=burned or cruising.mainBurn>.1
+ end
+ lvx,lvy=cruising.body:getLinearVelocity()
+ assert(burned and lvx*math.cos(gate.a)+lvy*math.sin(gate.a)>75,
+  'moon traffic kept the gate crossing speed as its cruise speed')
 
  local rocks={}
  for _,list in ipairs({g.entities,g.sleepers}) do
@@ -151,6 +163,35 @@ return function()
  assert(rock.removed)
  local witness=g:spawnAsteroid(300,40,40,'rock')
  local cx,cy=g:laneEndCenter(false)
+ -- Leave the player in transit while traffic crosses into the staged moon.
+ local endX,endY=g:fromLane(g.lane.half-15,cruising.cruiseOffset)
+ cruising.body:setPosition(endX,endY)
+ local exitAngle=g:laneHeading(g.lane.half)
+ cruising.body:setAngle(exitAngle)
+ cruising.body:setLinearVelocity(math.cos(exitAngle)*400,math.sin(exitAngle)*400)
+ local fx,fy=g:fromLane(g.lane.half-900,cruising.cruiseOffset)
+ g.player.body:setPosition(fx,fy)
+ g.player.body:setLinearVelocity(0,0)
+ local ahead=g.trip.dest.scene
+ for _=1,120 do
+  g:step(1/120)
+  g:updateTrafficBodies(g.universe.clock,g.player.body:getPosition())
+  if ahead.alifeOnline[outgoing.id] then break end
+ end
+ local localShip=assert(ahead.alifeOnline[outgoing.id])
+ assert(not localShip.cruise and localShip.route[localShip.routeIndex].locationId=='deimos/to_phobos')
+ local ax,ay=localShip.body:getPosition()
+ for _=1,120 do g:step(1/120) end
+ local bx,by=localShip.body:getPosition()
+ assert(g.lane and ahead.alifeOnline[outgoing.id]==localShip and (bx-ax)^2+(by-ay)^2>100,
+  'traffic failed to continue its local leg while observed from the lane')
+ local arc=require('src.local_navigation').orbitTurn
+ local turn=arc(math.pi-.01)
+ for _,offset in ipairs({.01,-.02,.02}) do
+  turn=arc(math.pi+offset,turn)
+  assert(turn>0,'orbital steering reversed near opposite bearings')
+ end
+ assert(arc(math.pi+.4,turn)<0,'orbital steering retained a materially longer route')
  local gx,gy,heading=require('src.locations').position('deimos/to_mars',0)
  local c,s=math.cos(heading),math.sin(heading)
  g.player.body:setPosition(cx+gx-5*c,cy+gy-5*s)
@@ -163,7 +204,14 @@ return function()
  local returnGate=gateTo('mars')
  atGate(returnGate,5,563)
  checkMarsSky()
- assert(g.trip.to=='mars' and g.world==world and witness.body:getWorld()==world)
+ assert(g.trip.to=='mars' and g.world==world)
+ if witness.sleep then
+  local retained=false
+  for _,rock in ipairs(g.sleepers) do if rock==witness then retained=true;break end end
+  assert(retained,'turnaround lost the sleeping lane rock')
+ else
+  assert(witness.body:getWorld()==world)
+ end
  assert(not witness.removed and rock.removed,'turnaround rebuilt the destroyed rock')
  g:updateLane(1/60)
  assert(not g.pendingArrive,'turnaround sent the player straight back to Deimos')

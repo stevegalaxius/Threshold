@@ -731,7 +731,7 @@ function A.capture(game,e,remote)
   local x,y=e.body:getPosition(); local vx,vy=e.body:getLinearVelocity()
   local previous=r.transit.departure
   local distance=previous and (previous.distance or 0)+math.sqrt((x-previous.x)^2+(y-previous.y)^2) or 0
-  r.transit.speed=math.max(50,math.sqrt(vx*vx+vy*vy))
+  r.transit.speed=r.transit.moon and r.speed or math.max(50,math.sqrt(vx*vx+vy*vy))
   r.depart=clock-distance/r.transit.speed
   r.arrive=r.depart+r.transit.length/r.transit.speed
   r.transit.departure={x=x,y=y,vx=vx,vy=vy,clock=clock,area=game.fieldId,distance=distance,
@@ -743,7 +743,7 @@ function A.capture(game,e,remote)
   local along,n=game:toLane(e.body:getPosition())
   local p=math.min(.999,((along*e.cruiseDir)+game.lane.half)/game.trip.length)
   local vx,vy=e.body:getLinearVelocity()
-  r.transit.speed=math.max(50,math.sqrt(vx*vx+vy*vy))
+  r.transit.speed=r.transit.moon and r.speed or math.max(50,math.sqrt(vx*vx+vy*vy))
   r.transit.departure=nil
   local duration=game.trip.length/r.transit.speed
   r.depart=clock-p*duration; r.arrive=r.depart+duration
@@ -873,6 +873,7 @@ local function followOrbit(game,e,stop)
  -- only our own waypoint tables: a real entity's body is Box2D userdata
  -- (and the entity itself is what the ship docks with)
  local w=game.well;if not w or type(stop.body)~='table' or not stop.body.getPosition then return end
+ local previousTurn
  local get=stop.body.getPosition
  stop.body.getPosition=function(self,...)
   local tx,ty=get(self,...)
@@ -882,7 +883,8 @@ local function followOrbit(game,e,stop)
   local rs,rt=math.sqrt(ax*ax+ay*ay),math.sqrt(bx*bx+by*by)
   if rt<1 or math.abs(rs-rt)>rt*T.alifeArcBand then return tx,ty end
   local a,b=math.atan2(ay,ax),math.atan2(by,bx)
-  local turn=(b-a+math.pi)%(2*math.pi)-math.pi
+  local turn=require("src.local_navigation").orbitTurn(b-a,previousTurn)
+  previousTurn=turn
   if math.abs(turn)<=T.alifeArcStep then return tx,ty end
   local step=turn>0 and T.alifeArcStep or -T.alifeArcStep
   local r=rs+(rt-rs)*math.abs(step/turn)
@@ -987,7 +989,7 @@ function A.wake(game,r,crossing)
   e.egressSpeed=math.max(math.min(entry.cruiseSpeed or base,base),base*.6)
  elseif lane then
   e.alifeLane=true; e.cruise=true; e.cruiseDir=lane.dir; e.cruiseOffset=lane.n
-  e.cruiseSpeed=lane.speed/T.laneFlow
+  e.cruiseSpeed=(game.trip.moon and r.speed or lane.speed)/T.laneFlow
   if lane.anchor then
    r.depart=game.universe.clock-(lane.along*lane.dir+game.lane.half)/lane.speed
    r.arrive=r.depart+game.trip.length/lane.speed
@@ -1433,10 +1435,8 @@ function A.install(Game)
      -- already started that leg
      self:remove(e,true);self.alifeOnline[id]=nil
     else
-    r.transit.speed=r.transit.kind=='driver' and T.laneFlow or math.max(50,math.sqrt(vx*vx+vy*vy))
-    r.arrive=clock+r.transit.length/r.transit.speed
     e.alifeDepart=nil; e.alifeEgress=true; e.route=nil
-    e.egressHeading=e.driverProtected and math.atan2(vy,vx) or math.atan2(y,x); e.egressSpeed=math.max(r.transit.speed,r.speed*.6)
+    e.egressHeading=e.driverProtected and math.atan2(vy,vx) or math.atan2(y,x); e.egressSpeed=e.driverProtected and r.transit.speed or e.npcCruise
     e.intent=Ship.emptyIntent()
     A.capture(self,e,true)
     end

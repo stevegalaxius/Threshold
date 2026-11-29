@@ -1741,12 +1741,19 @@ function Game:cruise(e, dt)
 	local dir = e.cruiseDir or (self:laneFlow(n) >= 0 and 1 or -1)
 	local tx, ty = cos(phi) * dir, sin(phi) * dir
 	local want = T.laneFlow * (e.cruiseSpeed or 1)
+	local remaining = max(0, self.lane.half - along * dir)
+	if self.trip.moon and e.npcCruise then
+		local brake = require("src.local_navigation").brakeAccel(e)
+		want = min(want, sqrt(e.npcCruise ^ 2 + 2 * brake * remaining))
+	end
 	local across = e.cruiseOffset and (e.cruiseOffset - n) * 0.4 or 0
 	local wvx, wvy = tx * want - sin(phi) * across, ty * want + cos(phi) * across
 	-- Retaliation still runs for the same trader while it flies its lane.
 	if e.def then AI.think(self, e, dt or 1 / 120) end
-	AI.navigate(self,e,wvx,wvy,sqrt(wvx*wvx+wvy*wvy),0,0,self.lane.half-along*dir)
-	if not e.aggressor then e.intent.aimX, e.intent.aimY = x + tx * 1000, y + ty * 1000 end
+	AI.navigate(self,e,wvx,wvy,sqrt(wvx*wvx+wvy*wvy),0,0,remaining)
+	if not e.aggressor and not e.aiFightTarget then
+		e.intent.aimX, e.intent.aimY = e.routeAimX or x + tx * 1000, e.routeAimY or y + ty * 1000
+	end
 end
 
 -- Gas giants -----------------------------------------------------------------
