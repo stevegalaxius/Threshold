@@ -115,6 +115,16 @@ local function layout(game)
   add(lot,lot.hull,lot.bay)
   for _,ship in ipairs(L.ships) do if ship.owner==lot then ship.dealer=true end end
  end
+	-- hulls NPCs keep parked here (src/npc_assets.lua): shown, selectable
+	-- to look at, but not yours, not flown and not for sale
+	L.tenants = {}
+	for _, rec in ipairs(game:stationRecord(st).tenants or {}) do
+		if not st.locationId or st.locationId == st.key then
+			L.tenants[rec] = true
+			add(rec, rec.hull, rec.bay)
+			for _, ship in ipairs(L.ships) do if ship.owner == rec then ship.tenant = true end end
+		end
+	end
 	add(p, p.hull.id, p.bay)
 	-- Visiting NPC ships docked inside occupy cells too; show them so the
 	-- space they block isn't a mystery. They can't be selected or moved.
@@ -153,12 +163,13 @@ end
 local function selected(game, L)
 	local sel = Hangar.sel
 	if sel ~= game.player then
-		local here = L.lots[sel]
+		local here = L.lots[sel] or L.tenants[sel]
 		for _, rec in ipairs(L.list) do if rec == sel then here = true end end
 		if not here then Hangar.sel = game.player end
 	end
 	for _, s in ipairs(L.ships) do if s.owner == Hangar.sel then return s end end
  if L.lots[Hangar.sel] then return {owner=Hangar.sel,hull=Hangar.sel.hull,dealer=true} end
+ if L.tenants[Hangar.sel] then return {owner=Hangar.sel,hull=Hangar.sel.hull,tenant=true} end
 	return nil
 end
 
@@ -338,7 +349,7 @@ local function drawBerths(game, L, mx, my, sel)
 		lg.setLineWidth(sel == s and 2 or 1)
 		lg.rectangle("line", s.x + 2.5, s.y + 2.5, s.w - 5, s.h - 5, 4, 4)
 		lg.setLineWidth(1)
-		local name = (s.dealer and "For sale: " or "")..data.hulls[s.hull].name
+		local name = (s.dealer and "For sale: " or s.tenant and "Parked: " or "")..data.hulls[s.hull].name
 		if s.exterior then
 			drawHull(data.hulls[s.hull], s.x + 90, s.y + 4, s.w - 96, s.h - 8, false, col, alpha)
 			lg.setFont(HUD.font(14))
@@ -388,7 +399,7 @@ local function drawCard(game, L, mx, my, sel)
 	local x, w = I.x + PAD, I.w - PAD * 2
 	local y = I.y + 12
 
-	y = Sheet.label(sel and sel.dealer and (owner.playerOrder and "Paid build" or "Dealer ship") or flying and "Active ship" or "Stored ship", x, y)
+	y = Sheet.label(sel and sel.dealer and (owner.playerOrder and "Paid build" or "Dealer ship") or sel and sel.tenant and "Parked ship" or flying and "Active ship" or "Stored ship", x, y)
 	lg.setFont(HUD.font(20))
 	lg.setColor(HUD.INK)
 	lg.print(hull.name, x, y)
@@ -419,6 +430,12 @@ local function drawCard(game, L, mx, my, sel)
 	y = Sheet.label(("Fit \194\183 %d of %d slots"):format(fitted, #hull.slots), x, y)
 	y = Sheet.slots(hull, loadout, x, y, w, L.fly.y - 22) + 4
 
+ if sel and sel.tenant then
+  lg.setFont(HUD.font(13))
+  lg.setColor(HUD.DIM)
+  lg.printf(("Owned by %s. Parked, unmanned, not for sale."):format(owner.ownerName or "a local captain"),x,L.fly.y,w)
+  return
+ end
  if sel and sel.dealer then
   local ti=not owner.playerOrder and Hangar.tradeIn or nil
   local credit=ti and math.max(0,game.shipSellPrice(ti)-require('src.berth_rent').owed(ti)) or 0
@@ -502,7 +519,9 @@ function Hangar.mousepressed(game, mx, my, button)
 	Hangar.confirmSell = nil
  local buyConfirmation=Hangar.confirmBuy
  Hangar.confirmBuy=nil
- if sel and sel.dealer then
+ if sel and sel.tenant then
+  -- someone else's: nothing to press
+ elseif sel and sel.dealer then
   if not owner.playerOrder and (inRect(L.cargo,mx,my) or inRect(L.move,mx,my)) then
    local index=listIndex(L,Hangar.tradeIn) or 0
    local step=inRect(L.cargo,mx,my) and -1 or 1
@@ -536,7 +555,7 @@ function Hangar.mousepressed(game, mx, my, button)
  end
  local s=shipAt(L,mx,my)
  if not s then return end
- if s.dealer then
+ if s.dealer or s.tenant then
   Hangar.sel=s.owner
   Hangar.tradeIn=nil
   return
@@ -591,7 +610,7 @@ function Hangar.focus(game, ownerToShow)
 	local L = layout(game)
 	if not L then return end
 	local owner = Hangar.sel
-	local valid = owner == game.player or L.lots[owner] or listIndex(L, owner) ~= nil
+	local valid = owner == game.player or L.lots[owner] or L.tenants[owner] or listIndex(L, owner) ~= nil
 	if not valid then owner = game.player; Hangar.sel = owner end
 	local index = owner == game.player and owner.parkingMooring or owner.mooring
 	if index then Hangar.scroll = max(0, index - L.visibleRows) end
