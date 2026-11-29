@@ -198,6 +198,8 @@ end
 
 -- Where a planet is around the Sun at this clock, in AU.
 function Fields.orbitPos(id, clock)
+	-- a moon or hideout sits where its planet does
+	while not Fields.orbits[id] and Fields.moons[id] do id = Fields.moons[id].parent end
 	local o = Fields.orbits[id]
 	local a = o.phase + clock / (T.yearLength * o.year) * pi * 2
 	return cos(a) * o.au, sin(a) * o.au
