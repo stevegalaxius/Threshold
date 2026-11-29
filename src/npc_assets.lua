@@ -61,20 +61,33 @@ end
 
 -- Park ship (an NPC ship table) at station key for r. Returns the tenant
 -- record, or nil when there's no room for it there.
+local function baseOf(u,key)
+ return key:sub(1,4)=='sat:' and require('src.satellites').get(u,key:sub(5)) or nil
+end
 function A.park(u,r,key,ship)
  local hull=data.hulls[ship.hull];if not hull then return end
  local L=require('src.locations')
- if not (L.byId[key] and L.byId[key].kind=='station') or L.canonical(key)~=key then return end
- local spot=require('src.dealer_parking').plan(u,key,ship.hull,1,nil,true)[1]
- if not spot then return end
+ local spot
+ local base=baseOf(u,key)
+ if base then
+  -- the owner's own base: on a free mooring it fits, no rent
+  if base.lost or base.owner~=r.id then return end
+  local berth=require('src.satellites').freeMooring(base,A.tenants(u,key),ship.hull)
+  if not berth then return end
+  spot={fobBerth=berth}
+ else
+  if not (L.byId[key] and L.byId[key].kind=='station') or L.canonical(key)~=key then return end
+  spot=require('src.dealer_parking').plan(u,key,ship.hull,1,nil,true)[1]
+  if not spot then return end
+ end
  local ledger=A.ledger(r)
  ledger.seq=(ledger.seq or 0)+1
  local rec={hull=ship.hull,loadout=copy(ship.loadout),color=copy(ship.color),paint=ship.paint,armor=ship.armor,
-  bay=spot.bay,mooring=spot.mooring,owner=r.id,ownerName=r.name or r.label,asset=ledger.seq,ship=copy(ship)}
+  bay=spot.bay,mooring=spot.mooring,fobBerth=spot.fobBerth,owner=r.id,ownerName=r.name or r.label,asset=ledger.seq,ship=copy(ship)}
  local list=A.tenants(u,key)
  list[#list+1]=rec
  ledger.ships[#ledger.ships+1]={key=key,asset=rec.asset,hull=rec.hull}
- require('src.berth_rent').lease(u,key,rec)
+ if not base then require('src.berth_rent').lease(u,key,rec) end
  return rec
 end
 -- Take tenant rec off station key (and r's ledger). Returns its ship table.
@@ -187,7 +200,10 @@ function A.buySpare(u,r,key,clock)
  end
  if not best then return end
  local ship=D.ship(best);ship.armor=best.armor
- local rec=A.park(u,r,key,ship)
+ -- an independent captain has it taken out to its base (the yard's
+ -- delivery, paid in the price); the rest park it here at home
+ local base=A.base(u,r)
+ local rec=A.park(u,r,base and ('sat:'..base.id) or key,ship)
  if not rec then return end
  D.take(u,key,best.id)
  r.credits=r.credits-best.price
@@ -203,16 +219,23 @@ function A.consider(ctx)
  local u,r,clock=ctx.u,ctx.r,ctx.clock
  if r.task or (r.agenda and #r.agenda>0) or r.squad or r.wildcat or r.service or not r.ship then return false end
  if r.ship.carried and next(r.ship.carried) then return false end
+ if A.baseVisit(ctx) then return true end
  local L=require('src.locations')
  local key=ctx.node and L.canonical(ctx.node)
  if not (key and L.byId[key] and L.byId[key].kind=='station') then return false end
- -- (an NPC keeps its spares at home, and swaps there)
- if require('src.npc_home').get(r,u)~=key then return false end
+ local independent=A.independent(r)
+ -- (a captain that isn't independent keeps its spares at home, and swaps
+ -- there; an independent one keeps them at its base, A.baseVisit)
+ if not independent and require('src.npc_home').get(r,u)~=key then return false end
  if (r.assetCheckAt or 0)>clock then return false end
  r.assetCheckAt=clock+T.npcAssetCheck
+ if independent and not A.base(u,r) then
+  if (r.credits or 0)>=T.npcBaseSavings then A.buyBase(u,r,r.area,clock) end
+  return false
+ end
  local idle=r.stuckSince and clock-r.stuckSince>=T.npcSwapIdle
  local changed=false
- if idle then
+ if idle and not independent then
   local spares=A.shipsAt(u,r,key)
   if #spares>0 then
    local now=A.workFor(u,r,r.ship,clock)
@@ -235,6 +258,212 @@ function A.consider(ctx)
   require('src.alife').wake(game,r)
  end
  return changed
+end
+
+-- Forward bases ----------------------------------------------------------------
+--
+-- An independent captain (personality independence >= T.npcBaseIndependence)
+-- keeps its property at a forward base of its own rather than a station
+-- hangar: a satellite record of kind "fob" with owner = its id, held off a
+-- node of its field (r.anchor, r.ox, r.oy: Sat.slotPoint), with the same
+-- locker and moorings a player's has (its spares are tenants of station
+-- key "sat:<id>", on rec.fobBerth). Areas cap how many NPC bases they hold
+-- (T.npcBaseCaps): few in civilized space, many out past it. Some are up
+-- at game start (A.seedBases); after that a captain with the savings buys
+-- a kit and puts one up where it's working (A.buyBase). Its owner pays to
+-- keep it fuelled (A.baseUpkeep); a base whose owner is gone runs dry and
+-- comes down, and a destroyed one spills its locker (Sat.fobLost).
+
+function A.independent(r)
+ return require('src.personality').independence(r)>=T.npcBaseIndependence
+end
+-- r's base (its record), if it has one standing.
+function A.base(u,r)
+ for _,id in ipairs(r.assets and r.assets.bases or {}) do
+  local s=require('src.satellites').get(u,id)
+  if s and not s.lost and s.owner==r.id then return s end
+ end
+end
+function A.baseCap(area)
+ local caps=T.npcBaseCaps
+ return caps.frontier[area] or caps.civilized
+end
+function A.basesIn(u,area)
+ local n=0
+ for _,s in pairs(u.satellites or {}) do
+  if s.kind=='fob' and s.field==area and not s.lost and s.owner and s.owner~='player' then n=n+1 end
+ end
+ return n
+end
+local function rng(u)
+ u.baseSeed=((u.baseSeed or 917)*48271)%2147483647
+ return u.baseSeed/2147483647
+end
+-- A spot for a base in area: off one of its nodes, well clear of every
+-- station, buoy and satellite there, out of the lanes. anchor, ox, oy or nil.
+function A.baseSpot(u,area)
+ local Fields,L,Sat=require('src.fields'),require('src.locations'),require('src.satellites')
+ local F=Fields[area];if not F then return end
+ local nodes={}
+ for _,id in ipairs(F.buoyIds or {}) do nodes[#nodes+1]=id end
+ for _,id in ipairs(F.stationIds or {}) do nodes[#nodes+1]=id end
+ if #nodes==0 and F.holdingId then nodes[1]=F.holdingId end
+ if #nodes==0 then return end
+ for _=1,24 do
+  local anchor=nodes[1+math.floor(rng(u)*#nodes)]
+  local a=rng(u)*math.pi*2;local d=T.npcBaseOffMin+rng(u)*(T.npcBaseOffMax-T.npcBaseOffMin)
+  local ox,oy=math.cos(a)*d,math.sin(a)*d
+  local ok=true
+  for k=0,7 do
+   local clock=k*1500
+   local ax,ay=L.position(anchor,clock);local x,y=ax+ox,ay+oy
+   if F.planetR and x*x+y*y<(F.planetR*1.3)^2 then ok=false;break end
+   for _,id in ipairs(nodes) do
+    local nx,ny=L.position(id,clock)
+    if (nx-x)^2+(ny-y)^2<T.npcBaseClear^2 then ok=false;break end
+   end
+   if not ok then break end
+   for _,s in pairs(u.satellites or {}) do
+    if s.field==area and not s.lost then
+     local sx,sy=Sat.slotPoint(u,s,clock)
+     if sx and (sx-x)^2+(sy-y)^2<(Sat.minGap*2)^2 then ok=false;break end
+    end
+   end
+   if not ok then break end
+  end
+  if ok then return anchor,ox,oy end
+ end
+end
+local function baseName(r)
+ local p=r.workProfile
+ if p=='raider' or p=='wildcat' then return 'Hideout' end
+ if p=='industrial' then return 'Mining camp' end
+ return 'Private base'
+end
+-- Put a base up for r in area. Returns its record, or nil.
+function A.deployBase(u,r,area,clock)
+ if A.base(u,r) or A.basesIn(u,area)>=A.baseCap(area) then return end
+ local anchor,ox,oy=A.baseSpot(u,area)
+ if not anchor then return end
+ local Sat=require('src.satellites')
+ u.satSeq=(u.satSeq or 0)+1
+ local id=('npc_base_%d'):format(u.satSeq)
+ local s={id=id,field=area,kind='fob',design=Sat.kinds.fob.design,owner=r.id,placed=true,
+  name=('%s %d'):format(baseName(r),u.satSeq),anchor=anchor,ox=ox,oy=oy,fuel=1,fuelAt=clock or u.clock or 0}
+ u.satellites=u.satellites or {}
+ u.satellites[id]=s
+ local ledger=A.ledger(r);ledger.bases=ledger.bases or {}
+ ledger.bases[#ledger.bases+1]=id
+ require('src.stockpile').record(u,'sat:'..id)
+ return s
+end
+-- Buy a kit and put it up in area (the kit's price, wherever it's docked).
+function A.buyBase(u,r,area,clock)
+ local price=(data.items.fob_kit and data.items.fob_kit.price) or 45000
+ if (r.credits or 0)<price+T.npcSpareReserve then return end
+ local s=A.deployBase(u,r,area,clock)
+ if not s then return end
+ r.credits=r.credits-price
+ require('src.simulation_history').note(u,'npc_base_deployed',clock,area,{r.id},{sat=s.id},nil)
+ return s
+end
+-- Low on fuel: its owner pays to top it up; a base with no owner (or a
+-- broke one) is left to run dry.
+function A.baseUpkeep(u,s)
+ local r=u.npcs and u.npcs[s.owner]
+ if not r or r.state=='dead' or r.state=='escaped' or (r.credits or 0)<T.npcBaseUpkeep then return false end
+ r.credits=r.credits-T.npcBaseUpkeep
+ require('src.satellites').refuel(u,s.id,r.id)
+ return true
+end
+
+-- Out at its base, between jobs: swap into a spare moored there that opens
+-- work, flying out to the base and back (src/sat_stop.lua "basevisit").
+function A.baseVisit(ctx)
+ local u,r,clock=ctx.u,ctx.r,ctx.clock
+ if r.action and r.action.operation=='basevisit' then return true end
+ if r.state~='idle' or not r.area or not r.stuckSince or clock-r.stuckSince<T.npcSwapIdle then return false end
+ if (r.baseVisitAt or 0)>clock then return false end
+ local s=A.base(u,r)
+ if not s or s.field~=r.area then return false end
+ r.baseVisitAt=clock+T.npcAssetCheck
+ local spares=A.tenants(u,'sat:'..s.id)
+ local now=A.workFor(u,r,r.ship,clock)
+ local pick,score
+ for _,rec in ipairs(spares) do
+  if rec.owner==r.id then
+   local v=A.workFor(u,r,rec.ship,clock)
+   if v>now and (not pick or v>score) then pick,score=rec,v end
+  end
+ end
+ if not pick then return false end
+ local Stop=require('src.sat_stop')
+ local spec=Stop.freeBerth(ctx,s,'basevisit')
+ if not spec then return false end
+ local Actions=require('src.npc_actions')
+ local a=Actions.request(ctx,spec);a.fromJob=true
+ r.baseSwap=pick.asset
+ r.taskStatus='flying out to '..s.name
+ Actions.step(ctx)
+ return true
+end
+require('src.sat_stop').register('basevisit',{
+ stay=function() return T.npcBaseStay end,
+ missing='base gone',
+ effect=function(ctx,target)
+  local u,r=ctx.u,ctx.r
+  local s=target.sat
+  local key='sat:'..s.id
+  local pick
+  for _,rec in ipairs(A.tenants(u,key)) do if rec.owner==r.id and rec.asset==r.baseSwap then pick=rec end end
+  r.baseSwap=nil
+  if not pick then return 'failed','spare gone' end
+  if not A.swap(u,r,key,pick,ctx.clock) then return 'failed','no swap' end
+  if ctx.e and ctx.game then
+   local game,e=ctx.game,ctx.e
+   game:remove(e,true)
+   require('src.alife').wake(game,r)
+  end
+  return 'done'
+ end,
+})
+
+-- Game start: some of each area's bases already up, owned by the most
+-- independent captains living or working there; hideouts keep some loot
+-- in the locker.
+A.hideoutLoot={'amphetamines','fentanyl','cannabinoid_moss','explosives','electronics'}
+function A.seedBases(u)
+ if u.npcBasesSeeded then return end
+ u.npcBasesSeeded=true
+ local L=require('src.locations')
+ local Pers=require('src.personality')
+ local byArea={}
+ for _,r in pairs(u.npcs or {}) do
+  if r.state~='dead' and r.ship and not r.squad and not r.garrison and A.independent(r) then
+   local home=r.homeStation and L.byId[r.homeStation]
+   local area=r.area or home and home.area
+   if area then byArea[area]=byArea[area] or {};table.insert(byArea[area],r) end
+  end
+ end
+ local areas={};for a in pairs(byArea) do areas[#areas+1]=a end
+ table.sort(areas)
+ for _,area in ipairs(areas) do
+  local list=byArea[area]
+  table.sort(list,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
+  local frontier=T.npcBaseCaps.frontier[area]
+  local want=frontier and math.floor(A.baseCap(area)*T.npcBaseSeedShare+.5) or 0
+  for i=1,math.min(want,#list) do
+   local s=A.deployBase(u,list[i],area,u.clock or 0)
+   if s and (list[i].workProfile=='raider' or list[i].workProfile=='wildcat') then
+    local rec=require('src.stockpile').record(u,'sat:'..s.id)
+    local Hold=require('src.inventory.hold')
+    for k=1,3 do
+     local item=A.hideoutLoot[1+math.floor(rng(u)*#A.hideoutLoot)]
+     if data.items[item] then Hold.add(rec.storage,item,1+math.floor(rng(u)*4)) end
+    end
+   end
+  end
+ end
 end
 
 return A

@@ -269,8 +269,11 @@ function Sat.get(universe, id) return universe and universe.satellites and unive
 -- The faction a satellite answers to: whoever holds its planet (nil in
 -- unclaimed space). Not authored per satellite: it follows the area.
 function Sat.faction(r)
+	if Sat.npcOwned(r) then return nil end
 	return r and r.field and require("src.npc_access").owner(r.field) or nil
 end
+-- An NPC's own satellite (a forward base, src/npc_assets.lua).
+function Sat.npcOwned(r) return r and r.owner ~= nil and r.owner ~= "player" end
 -- Whose money a satellite runs on: its planet's faction account
 -- ('faction:<id>'), not any one station's. That pays the player's income,
 -- buys the hauler runs and banks a hub's shelf sales. Unclaimed space
@@ -362,6 +365,11 @@ function Sat.tick(universe)
 		end
 		-- low on its own fuel, or (a hub) its shelf nearly out of canisters
 		local low = not r.lost and (Sat.fuel(universe, r) < Sat.refuelAt or Sat.hubLow(universe, r))
+		-- an NPC's own base: its owner pays for the fuel, no board job
+		if low and Sat.npcOwned(r) then
+			require("src.npc_assets").baseUpkeep(universe, r)
+			low = false
+		end
 		if low and not open[id] then
 			require("src.sat_jobs").post(universe, r, "satrefuel")
 		end
@@ -602,7 +610,7 @@ function Sat.populate(game)
 		-- left on a station track moves off it, and relearns its rate)
 		if not r.placed and slot.alt and r.alt ~= slot.alt then r.alt, r.rate = slot.alt, nil end
 		r.alt = r.alt or slot.alt
-		if not r.rate and not r.buoy and game.currentSpeed then
+		if not r.rate and not r.buoy and not r.anchor and game.currentSpeed then
 			-- first visit: learn the current's turn rate at its altitude, and
 			-- phase the slot so it's where it is now (an old save's satellite
 			-- where it was left, a new one at its seeded angle)
@@ -730,6 +738,11 @@ Sat.keepGain, Sat.keepMax, Sat.keepBlend = 0.4, 80, 2
 
 -- Where the slot is at `clock`, about the planet (the map's origin).
 function Sat.slotPoint(universe, r, clock)
+	-- an NPC's forward base: held off a node of its field, moving with it
+	if r.anchor then
+		local x, y = require("src.locations").position(r.anchor, clock)
+		return x + (r.ox or 0), y + (r.oy or 0)
+	end
 	if r.buoy then
 		local x, y = require("src.locations").position(r.buoy, clock)
 		local d = math.max(1, math.sqrt(x * x + y * y))
@@ -1001,6 +1014,7 @@ function Sat.fobLost(universe, r)
 	end
 	local n = #(rec.hangar or {})
 	universe.stations[fobKey(r)] = nil
+	if r.owner ~= "player" then return end
 	require("src.notify").post(universe, { kind = "alert", title = r.name .. " destroyed",
 		text = n > 0 and ("%d moored ship%s lost with it"):format(n, n > 1 and "s" or "") or "Its locker spilled into space",
 		key = "fob:" .. r.id })

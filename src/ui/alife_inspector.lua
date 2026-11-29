@@ -149,6 +149,9 @@ local function details(game)
   end
   Slab.Text('Owns: '..table.concat(parts,', '))
  end
+ local base=require('src.npc_assets').base(game.universe,r)
+ Slab.Text(('Independence: %.2f%s'):format(require('src.personality').independence(r),
+  base and ('   base: %s in %s (fuel %d%%)'):format(base.name,base.field,math.floor(require('src.satellites').fuel(game.universe,base)*100)) or ''))
  if r.lastHullSwap then Slab.Text(('Last hull swap: %s -> %s'):format(r.lastHullSwap.from,r.lastHullSwap.to)) end
  Slab.Text('Fuel: '..fuelLine(r,e))
  local maxArmor=require('src.npc_repair').maximum(r)

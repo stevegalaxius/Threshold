@@ -1313,9 +1313,10 @@ local function drawHusk(game, h)
 		-- the design's berths, drawn like a carrier's)
 		if r and r.kind == "fob" then
 			local st = game.universe.stations and game.universe.stations["sat:" .. r.id]
-			if st and st.hangar and #st.hangar > 0 then
+			if st and ((st.hangar and #st.hangar > 0) or (st.tenants and #st.tenants > 0)) then
 				local carried = {}
-				for _, rec in ipairs(st.hangar) do if rec.fobBerth then carried[rec.fobBerth] = rec end end
+				for _, rec in ipairs(st.hangar or {}) do if rec.fobBerth then carried[rec.fobBerth] = rec end end
+				for _, rec in ipairs(st.tenants or {}) do if rec.fobBerth then carried[rec.fobBerth] = rec end end
 				require("src.berths").draw({ carried = carried, hull = { berths = require("src.satellites").moorings(r) } }, outline)
 			end
 		end

@@ -828,6 +828,58 @@ return function(game)
  end
  print('ok  npc property: spare hulls park, swap, pay rent and are forfeited')
 
+ -- NPC forward bases: seeded mostly out past civilized space, within each
+ -- area's cap, clear of stations; a spare moors there and swaps; the owner
+ -- pays the fuel
+ do
+  local Assets,Sat,T=require('src.npc_assets'),require('src.satellites'),require('src.tuning')
+  local L,Fields=require('src.locations'),require('src.fields')
+  assert(u.npcBasesSeeded,'NPC bases were not seeded')
+  local count,frontier,civil={},0,0
+  for _,s in pairs(u.satellites) do
+   if s.kind=='fob' and Sat.npcOwned(s) and not s.lost then
+    count[s.field]=(count[s.field] or 0)+1
+    if T.npcBaseCaps.frontier[s.field] then frontier=frontier+1 else civil=civil+1 end
+    local x,y=Sat.slotPoint(u,s,u.clock)
+    for _,sid in ipairs(Fields[s.field].stationIds or {}) do
+     local sx,sy=L.position(sid,u.clock)
+     assert((sx-x)^2+(sy-y)^2>=2500^2,s.id..' sits on top of '..sid)
+    end
+    assert(Sat.faction(s)==nil,'an NPC base answers to a faction')
+   end
+  end
+  for area,n in pairs(count) do assert(n<=Assets.baseCap(area),'too many NPC bases in '..area) end
+  assert(frontier>0,'no NPC bases out past civilized space')
+  assert(civil<=frontier,'more NPC bases in civilized space than out past it')
+  -- one owner: moor a spare, swap into it, pay the fuel
+  local s,r
+  for _,b in pairs(u.satellites) do
+   if b.kind=='fob' and Sat.npcOwned(b) and not b.lost and u.npcs[b.owner] then s,r=b,u.npcs[b.owner];break end
+  end
+  assert(s,'no owned NPC base')
+  local original=require('src.persistence').copy(r.ship);local credits=r.credits;local assets=require('src.persistence').copy(r.assets)
+  local key='sat:'..s.id
+  local small
+  for id,h in pairs(require('src.data').hulls) do
+   if h.shape and not h.station and (h.hold or 0)>0 and Sat.freeMooring(s,Assets.tenants(u,key),id) then small=id;break end
+  end
+  assert(small,'no hull fits a base mooring')
+  local rec=Assets.park(u,r,key,{hull=small,loadout={},cargo={}})
+  assert(rec and rec.fobBerth,'spare not moored at the base')
+  r.ship.hold=nil;r.ship.cargo={}
+  local flew=r.ship.hull
+  if Sat.freeMooring(s,Assets.tenants(u,key),flew,rec) then
+   assert(Assets.swap(u,r,key,rec,u.clock),'swap at the base failed')
+   assert(r.ship.hull==small,'not flying the spare from the base')
+  end
+  r.credits=1e6
+  assert(Assets.baseUpkeep(u,s) and r.credits<1e6,'owner did not pay its base fuel')
+  -- put things back
+  for _,t in ipairs(Assets.tenants(u,key)) do if t.owner==r.id then Assets.unpark(u,r,key,t) end end
+  r.ship=original;r.credits=credits;r.assets=assets
+ end
+ print('ok  npc bases: seeded past civilized space, moorings, swaps, upkeep')
+
  -- Passengers: residential demand stays capped and expires; a fast,
  -- comfortable ship earns more than a pod hauler, within the bounds; a
  -- contract runs through the shared controller; resident storage survives

@@ -138,7 +138,8 @@ function Rent.tickTenants(u)
 	local clock = u.clock
 	local Assets = require("src.npc_assets")
 	local keys = {}
-	for key, r in pairs(u.stations or {}) do if r.tenants and #r.tenants > 0 then keys[#keys + 1] = key end end
+	-- (an NPC's own base, "sat:<id>", charges its owner nothing)
+	for key, r in pairs(u.stations or {}) do if r.tenants and #r.tenants > 0 and key:sub(1, 4) ~= "sat:" then keys[#keys + 1] = key end end
 	table.sort(keys)
 	for _, key in ipairs(keys) do
 		local list = u.stations[key].tenants

@@ -318,6 +318,7 @@ function A.seed(game)
    if not r.garrison then r.speed=NPC.cruise(r.ship) end
   end
   Homes.seed(u)
+  require('src.npc_assets').seedBases(u)
   Population.schedule(game,u.clock)
   A.repairMoonRoutes(game)
   A.repairApproachRoutes(game)

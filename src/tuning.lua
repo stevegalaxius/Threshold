@@ -319,6 +319,22 @@ T.npcSpareReserve=5000   -- credits it keeps after buying one (the rent)
 T.npcSpareChance=0.25    -- chance a look at the lot buys one
 T.npcAssetCheck=300      -- s between one NPC's looks at its property
 T.npcSwapIdle=90         -- s without work at home before swapping into a spare
+-- NPC forward bases (src/npc_assets.lua): independent captains keep their
+-- spares at a base of their own. Few in civilized space, many out past it.
+T.npcBaseIndependence=.6 -- independence from which a captain wants a base over a hangar
+T.npcBaseSavings=60000   -- savings it needs to buy and put one up
+T.npcBaseUpkeep=400      -- credits a base's owner pays to refuel it, each time it runs low
+T.npcBaseSeedShare=.6
+T.npcBaseOffMin=4000     -- a base sits this far off a node of its field ...
+T.npcBaseOffMax=7000     -- ... at most this far
+T.npcBaseClear=3000      -- and at least this far from every station and buoy there
+T.npcBaseStay=20         -- s on its base's berth for a hull swap    -- of a frontier area's base cap, how many are up at game start
+T.npcBaseCaps={
+ civilized=1,            -- every other area
+ frontier={antichthon=5,belt=4,ring=4,quarry=3,ceres_quarry=3,shoals=4,cordelia=3,milliways=3,
+  jupiter=3,io=2,europa=2,ganymede=2,callisto=3,saturn=3,enceladus=2,titan=2,
+  uranus=3,titania=2,neptune=3,triton=2,pluto=3},
+}
 T.offlineCombatTick, T.offlineCombatHit, T.offlineCombatRounds = 4, 0.15, 12
 T.offlineCombatSegment, T.offlineRetreat = 0.12, 90
 -- Offline combat rule (encounters.lua): pirates attack only at these odds or
