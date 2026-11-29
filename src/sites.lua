@@ -28,8 +28,25 @@ local cos, sin, pi, sqrt, random = math.cos, math.sin, math.pi, math.sqrt, love.
 -- pockets of its own.
 Sites.bound = {}
 function Sites.fieldId(instId, n) return Sites.bound[instId] or ("site/%s/%d"):format(instId, n) end
--- A free hideout map off planet home, or nil.
-function Sites.freeHideout(home)
+-- The hideout maps are shared by every universe this run opens (a new
+-- game, a load, the tests' fresh worlds): bind them to u's sites, once per
+-- universe, before anything reads who lives where.
+function Sites.bindHideouts(u)
+	if Sites.boundFor == u then return end
+	Sites.boundFor = u
+	for instId, area in pairs(Sites.bound) do
+		local f = Fields[area]
+		if f and f.site == instId then f.site, f.pocket = nil, nil end
+	end
+	Sites.bound = {}
+	for _, inst in pairs(Sites.list(u)) do
+		local def = Sites.template(inst)
+		if def and def.hideout then Sites.register(inst) end
+	end
+end
+-- A free hideout map off planet home in universe u, or nil.
+function Sites.freeHideout(u, home)
+	Sites.bindHideouts(u)
 	for _, id in ipairs(Fields.hideoutsOf(home)) do
 		if Fields[id] and not Fields[id].site then return id end
 	end
@@ -89,6 +106,8 @@ end
 -- Bumped when wild templates change shape (2: an approach pocket first).
 Sites.LAYOUT = 3   -- 3: wildcats live in hideouts
 function Sites.restore(u)
+	Sites.boundFor = nil
+	Sites.bindHideouts(u)
 	for _, inst in pairs(Sites.list(u)) do Sites.register(inst) end
 	for _, inst in pairs(Sites.list(u)) do
 		local def = Sites.template(inst)
@@ -119,7 +138,7 @@ function Sites.spawn(u, templateId, opts)
 	if type(home) == "table" then home = home[random(1, #home)] end
 	home = Fields.orbits[home] and home or "earth"
 	-- (a hideout site needs a free hideout map off its planet)
-	local area = def.hideout and Sites.freeHideout(home)
+	local area = def.hideout and Sites.freeHideout(u, home)
 	if def.hideout and not area then return nil end
 	u.nextSiteId = (u.nextSiteId or 0) + 1
 	local id = ("%s_%d"):format(templateId, u.nextSiteId)
@@ -193,6 +212,7 @@ end
 function Sites.tick(game, clock)
 	local u = game.universe
 	if game.preview or game.sideScene then return end
+	Sites.bindHideouts(u)
 	if clock >= (u.sitePruneNext or 0) then
 		u.sitePruneNext = clock + 30
 		Sites.prune(u, game.fieldId, game)
@@ -220,7 +240,7 @@ function Sites.tick(game, clock)
 		end
 		if open >= T.sitesMax then break end
 		local homes = {}
-		for _, area in ipairs(Sites.homes()) do if (per[area] or 0) < T.sitesPerPlanet and Sites.freeHideout(area) then homes[#homes + 1] = area end end
+		for _, area in ipairs(Sites.homes()) do if (per[area] or 0) < T.sitesPerPlanet and Sites.freeHideout(u, area) then homes[#homes + 1] = area end end
 		local wild = Sites.wildTemplates()
 		if #homes == 0 or #wild == 0 then break end
 		made = Sites.spawn(u, wild[random(#wild)], { home = homes[random(#homes)] }) or made

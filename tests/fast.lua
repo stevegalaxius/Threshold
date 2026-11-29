@@ -1033,10 +1033,10 @@ return function(game)
   local g=fresh();g:loadField('earth');run(g,1)
   local gu=g.universe
   local function freeHome()
-   for _,h in ipairs(Sites.homes()) do if Sites.freeHideout(h) then return h end end
+   for _,h in ipairs(Sites.homes()) do if Sites.freeHideout(gu,h) then return h end end
    -- every hideout taken: close one of the sites the world opened
    for _,i in pairs(Sites.list(gu)) do
-    if Sites.template(i).hideout then local h=i.home;Sites.close(gu,i,g);if Sites.freeHideout(h) then return h end end
+    if Sites.template(i).hideout then local h=i.home;Sites.close(gu,i,g);if Sites.freeHideout(gu,h) then return h end end
    end
   end
   local inst=assert(Sites.spawn(gu,'wildcat_hideout',{home=assert(freeHome(),'no hideout free')}),'hideout site not spawned')
