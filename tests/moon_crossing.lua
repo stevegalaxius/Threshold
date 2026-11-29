@@ -174,5 +174,44 @@ return function()
  local ix,iy=inbound.body:getPosition()
  local vx,vy=inbound.body:getLinearVelocity()
  assert(ix*ix+iy*iy>g.arenaRadius^2 and ix*vx+iy*vy<0,'driver arrival did not fly in from outside')
+ -- Short corridors can put the far moon's outer belt on screen from the
+ -- local map. Sample an identifiable rock through the actual renderer.
+ local L=require('src.locations')
+ g=Game.new({field='mars',preview=true})
+ local phobos=gateTo('phobos')
+ g.camera.zoom=T.minZoom
+ atGate(phobos,-5,0)
+ local preview=assert(g.laneStage)
+ local far=assert(preview.far and preview.far.scene,'far moon missing before crossing')
+ local function sideOf(scene)
+  for _,side in ipairs(g:sideScenes()) do if side.scene==scene then return side end end
+  error('visible far world missing')
+ end
+ local side=sideOf(far)
+ local rx,ry=g.camera.x-side.x+1100,g.camera.y-side.y-900
+ local marker=far:spawnAsteroid(rx,ry,100,'rock')
+ marker.rare,marker.fill,marker.shade=nil,{0,1,0},1
+ local function drawn()
+  local lg=love.graphics
+  local w,h=lg.getDimensions()
+  local canvas=lg.newCanvas(w,h)
+  lg.push('all');lg.setCanvas(canvas);lg.origin();lg.clear()
+  require('src.render').world(g)
+  lg.pop()
+  local offset=sideOf(far)
+  local sx,sy=g.camera:toScreen(rx+offset.x,ry+offset.y)
+  local pixels=canvas:newImageData()
+  local red,green,blue=pixels:getPixel(math.floor(sx),math.floor(sy))
+  pixels:release();canvas:release()
+  assert(green>.9 and red<.1 and blue<.1,'far belt missing from rendered frame')
+ end
+ drawn()
+ atGate(phobos,5,6008)
+ assert(g.trip.dest.scene==far,'handoff replaced visible moon')
+ drawn()
+
+ local gx,gy,da=L.position('deimos/to_phobos',0)
+ local _,_,pa=L.position('phobos/to_deimos',0)
+ assert(math.cos(da-pa)<-.999999,'sister gates point past each other')
  print('ok  grid crossing: inbound traffic, debris continuity, reverse flight and out-of-view expiry')
 end

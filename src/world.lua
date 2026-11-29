@@ -668,7 +668,7 @@ function Game:loadState(state)
    pl.at=replacement and {station=replacement} or {x=Fields[field].spawn[1],y=Fields[field].spawn[2]}
   end
  end
-	self:loadField(field, { player = pl and loadShip(pl.ship), at = pl and pl.at, skipCapture = true })
+	self:loadField(field, { player = pl and loadShip(pl.ship), at = self:restoreLaneCourse(pl and pl.at), skipCapture = true })
 	local p = self.player
 	if p and self.lane and pl.at then
 		p.laneEntered = pl.at.laneEntered

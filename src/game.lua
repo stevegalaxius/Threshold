@@ -222,7 +222,7 @@ function Game:loadField(id, opts)
 	if not opts.skipCapture then self:captureArea() end
 	-- Side scenes the trip kept (the planet behind the lane, the one built
 	-- ahead) go with the lane, unless one is the map being adopted.
-	if not opts.retain and self.trail then self.trail.scene:releaseScene(opts.skipCapture); self.trail = nil end
+	if not opts.retain and self.trail then self:dropTrail(opts.skipCapture) end
 	if self.laneStage and not opts.retain then self:dropLaneStage(opts.skipCapture) end
 	if not opts.retain and self.trip then
 		local function drop(scene) if scene and scene ~= opts.prepared then scene:releaseScene(opts.skipCapture) end end
