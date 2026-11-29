@@ -498,21 +498,25 @@ function A.seedBases(u)
   if r.state~='dead' and r.ship and not r.squad and not r.garrison and r.workProfile~='local_police' and not (r.wildcat or r.darkRunner or r.workProfile=='raider' or r.workProfile=='wildcat') then spare[#spare+1]=r end
  end
  table.sort(spare,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
- local nextSpare=1
  local areas={};for a in pairs(T.npcBaseCaps.frontier) do areas[#areas+1]=a end
  table.sort(areas)
  for _,area in ipairs(areas) do
   if require('src.fields')[area] then
-   local list=byArea[area] or {}
+   local list={}
+   for _,c in ipairs(byArea[area] or {}) do if A.allowedIn(u,c,area) then list[#list+1]=c end end
    table.sort(list,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
    local want=math.floor(A.baseCap(area)*T.npcBaseSeedShare+.5)
    local placed,i,tries=0,1,0
    while placed<want and tries<want*4 do
     tries=tries+1
     local r=list[i];i=i+1
-    while not r and nextSpare<=#spare do
-     local c=spare[nextSpare];nextSpare=nextSpare+1
-     if not A.base(u,c) then r=c end
+    -- the most independent captain left that may build here (in a major
+    -- power's space, one of its own crews: A.allowedIn)
+    if not r then
+     for k=1,#spare do
+      local c=spare[k]
+      if c and not A.base(u,c) and A.allowedIn(u,c,area) then r=c;spare[k]=false;break end
+     end
     end
     if not r then break end
     if not A.base(u,r) then
