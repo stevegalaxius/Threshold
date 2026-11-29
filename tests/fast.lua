@@ -743,6 +743,50 @@ return function(game)
   assert(ok,'freight bundling tripped on a satellite job: '..tostring(err))
  end
  print('ok  jobs: wreck bounties, ore contracts and the Jobs tab')
+ -- NPC property: a spare hull parks at the owner's home as a tenant (not
+ -- in the player's hangar), swaps with the ship it flies, pays rent from
+ -- the owner's wallet, and goes up for sale when the owner can't pay or dies.
+ do
+  local Assets,Rent,data=require('src.npc_assets'),require('src.berth_rent'),require('src.data')
+  local L=require('src.locations')
+  local r,home
+  for _,n in pairs(u.npcs) do
+   local h=n.state~='dead' and n.ship and not n.squad and require('src.npc_home').get(n,u)
+   if h and L.byId[h] and L.byId[h].kind=='station' and L.canonical(h)==h and require('src.dealers').def(h) then r,home=n,h;break end
+  end
+  assert(r,'no NPC with a home station that has a lot')
+  local other
+  for id,h in pairs(data.hulls) do if id~=r.ship.hull and h.shape and (h.hold or 0)>0 and not h.station then other=id;break end end
+  local held=r.ship.hull;local original=require('src.persistence').copy(r.ship)
+  local rec=Assets.park(u,r,home,{hull=other,loadout=data.fitLoadout(data.hulls[other],data.hulls[other].loadout),cargo={}})
+  assert(rec,'no room to park an NPC spare at '..home)
+  assert(#Assets.ships(u,r)==1,'spare not on the ledger')
+  local st=require('src.stockpile').record(u,home)
+  for _,p in ipairs(st.hangar or {}) do assert(p~=rec,'NPC spare is in the player hangar') end
+  local was=r.state;r.state='docked';r.node=home
+  r.ship.hold=nil;r.ship.cargo={}
+  assert(Assets.swap(u,r,home,rec,u.clock),'swap into the spare failed')
+  assert(r.ship.hull==other,'not flying the spare after a swap')
+  local back=Assets.ships(u,r)[1]
+  assert(back and back.rec.hull==held,'the old ship is not parked after a swap')
+  -- rent comes out of the owner's wallet
+  local credits=r.credits;r.credits=1e6
+  back.rec.lease.paidTo=u.clock-1
+  Rent.tickTenants(u)
+  assert(r.credits<1e6 and #Assets.ships(u,r)==1,'NPC did not pay its berth rent')
+  -- can't pay: forfeited to the lot
+  r.credits=0;back.rec.lease.paidTo=u.clock-(Rent.graceHours+2)*3600;back.rec.lease.owed=0
+  Rent.tickTenants(u)
+  assert(#Assets.ships(u,r)==0 and #Assets.tenants(u,home)==0,'unpaid NPC spare not forfeited')
+  -- the owner dies: its spare goes too
+  local again=Assets.park(u,r,home,{hull=held,loadout=r.ship.loadout,cargo={}})
+  assert(again,'no room to park the second spare')
+  local state=r.state;r.state='dead'
+  Rent.tickTenants(u)
+  assert(#Assets.tenants(u,home)==0,'dead NPC still owns a parked hull')
+  r.state=was;r.credits=credits;r.ship=original;r.assets=nil
+ end
+ print('ok  npc property: spare hulls park, swap, pay rent and are forfeited')
 
  -- Passengers: residential demand stays capped and expires; a fast,
  -- comfortable ship earns more than a pod hauler, within the bounds; a

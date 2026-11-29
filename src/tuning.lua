@@ -312,6 +312,13 @@ T.directLinkAngle=math.pi*.8 -- NPCs fly straight (round the planet) between nod
 -- kept well short of half the planet, where 'which way round' flips frame to frame
 T.ramAggroShare=.15 -- a ram this share of max armour (or more) makes the victim hostile
 T.npcIdleHomeDelay=60 -- seconds without work before returning to the assigned home station
+-- NPC property (src/npc_assets.lua): spare hulls parked at home
+T.npcSpareHulls=1        -- spare hulls one NPC keeps
+T.npcSpareSavings=20000  -- savings over which a captain may buy a spare for other work
+T.npcSpareReserve=5000   -- credits it keeps after buying one (the rent)
+T.npcSpareChance=0.25    -- chance a look at the lot buys one
+T.npcAssetCheck=300      -- s between one NPC's looks at its property
+T.npcSwapIdle=90         -- s without work at home before swapping into a spare
 T.offlineCombatTick, T.offlineCombatHit, T.offlineCombatRounds = 4, 0.15, 12
 T.offlineCombatSegment, T.offlineRetreat = 0.12, 90
 -- Offline combat rule (encounters.lua): pirates attack only at these odds or

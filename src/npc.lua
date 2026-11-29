@@ -513,6 +513,8 @@ function N.decide(u,r,node,at,game)
  local Upkeep=require('src.upkeep')
  if r.state=='docked' then r.state='idle';r.node=node end
  if Upkeep.plan(r,at,nil,u) then return true end
+ -- between jobs at home: swap into a spare hull, or buy one (src/npc_assets.lua)
+ if require('src.npc_assets').consider(ctx) then return true end
  local plan=j.next(ctx)
  if plan and plan.route then
   r.stuckSince=nil;r.waitingHomeBerth=nil
