@@ -21,7 +21,11 @@ local function pose(u,r,clock)
   local ax,ay=oldPosition(u,route[((r.index or 1)-2)%#route+1],clock)
   if ax and x then
    local p=math.max(0,math.min(1,(clock-r.depart)/math.max(.1,r.arrive-r.depart)))
-   local bx,by=G.interpolate(ax,ay,x,y,p,endpoint(u,route[((r.index or 1)-2)%#route+1]),endpoint(u,id))
+   local from=route[((r.index or 1)-2)%#route+1]
+   local fromEnd=endpoint(u,from)
+   local arrival=r.arrivalLeg
+   if arrival and arrival.from==from and arrival.to==id then ax,ay,fromEnd=arrival.x,arrival.y,false end
+   local bx,by=G.interpolate(ax,ay,x,y,p,fromEnd,endpoint(u,id))
    bx,by=G.withSpread(bx,by,p,r.spread)
    if r.offset then
     local fade=(1-p)/math.max(.001,1-(r.offset.progress or 0))

@@ -27,10 +27,16 @@ function G.interpolate(x,y,xx,yy,progress,incoming,outgoing)
  return cos(a)*r, sin(a)*r
 end
 
-function G.point(graph,edge,progress,clock)
+local function legOrigin(graph,edge,clock,origin)
+ if origin then return origin.x,origin.y,false end
  local x,y=G.position(graph,edge.from,clock)
+ return x,y,endpoint(edge.from)
+end
+
+function G.point(graph,edge,progress,clock,origin)
+ local x,y,fromEnd=legOrigin(graph,edge,clock,origin)
  local xx,yy=G.position(graph,edge.to,clock)
- return G.interpolate(x,y,xx,yy,progress,endpoint(edge.from),endpoint(edge.to))
+ return G.interpolate(x,y,xx,yy,progress,fromEnd,endpoint(edge.to))
 end
 
 function G.withSpread(x,y,progress,spread)
@@ -229,10 +235,12 @@ local function lengthBetween(x,y,xx,yy,fromEnd,toEnd)
  local arc=delta(atan2(y,x),atan2(yy,xx))*(r+rr)/2
  return sqrt((rr-r)^2+arc^2)
 end
-function G.length(graph,edge,clock)
- local x,y=G.position(graph,edge.from,clock)
+G.lengthBetween=lengthBetween
+
+function G.length(graph,edge,clock,origin)
+ local x,y,fromEnd=legOrigin(graph,edge,clock,origin)
  local xx,yy=G.position(graph,edge.to,clock)
- return lengthBetween(x,y,xx,yy,endpoint(edge.from),endpoint(edge.to))
+ return lengthBetween(x,y,xx,yy,fromEnd,endpoint(edge.to))
 end
 
 -- Where everything in an area is at one instant, worked out once and shared
@@ -269,13 +277,14 @@ local function legLength(graph,s,edge)
 end
 
 -- Recover progress on the ship's existing journey, without changing topology.
-function G.project(graph,edge,x,y,clock)
- local ax,ay=G.position(graph,edge.from,clock)
+function G.project(graph,edge,x,y,clock,origin)
+ local ax,ay,fromEnd=legOrigin(graph,edge,clock,origin)
  local bx,by=G.position(graph,edge.to,clock)
+ local radial=fromEnd or endpoint(edge.to)
  local angle=delta(atan2(ay,ax),atan2(by,bx))
  local p
  local ar,br=sqrt(ax*ax+ay*ay),sqrt(bx*bx+by*by)
- if (endpoint(edge.from) or endpoint(edge.to)) and math.abs(br-ar)>1 then
+ if radial and math.abs(br-ar)>1 then
   p=(sqrt(x*x+y*y)-ar)/(br-ar)
  elseif math.abs(angle)>.001 then
   p=delta(atan2(ay,ax),atan2(y,x))/angle
