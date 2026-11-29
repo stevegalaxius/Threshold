@@ -35,7 +35,7 @@ function Lo.adopt(game,p)
  local u=game.universe
  u.nextLooseId=(u.nextLooseId or 0)+1
  local id='loot/'..u.nextLooseId
- Lo.records(u)[id]={id=id,area=game.fieldId,kind='loot',item=p.item,count=p.count,
+ Lo.records(u)[id]={id=id,area=game.fieldId,kind='loot',item=p.item,count=p.count,tag=p.tag,
   x=p.x,y=p.y,vx=p.vx,vy=p.vy,spin=p.spin,clock=u.clock,orbit=persistence().orbit(game,p.x,p.y)}
  p.looseId=id
  game.miningLive=game.miningLive or {}

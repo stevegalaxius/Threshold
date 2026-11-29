@@ -2171,7 +2171,7 @@ function Game:spawnAsteroids(n, minD)
 end
 
 -- inner: what a loaded container carries (its hold).
-function Game:spawnPickup(x, y, item, count, inner)
+function Game:spawnPickup(x, y, item, count, inner, tag)
 	Game.buildYield()
 	if data.items[item].kind == "container" then          -- a stowed container floats out as itself
 		for _ = 1, count do self:spawnContainer(x + (random() - 0.5) * 40, y + (random() - 0.5) * 40, item, false, inner) end
@@ -2180,6 +2180,7 @@ function Game:spawnPickup(x, y, item, count, inner)
 	local a = random() * pi * 2
 	local s = 40 + random() * 120
 	local p = self:pickupView(x, y, item, count, cos(a) * s, sin(a) * s)
+	p.tag = tag
 	require("src.loose").adopt(self, p)
 	return p
 end
@@ -2193,7 +2194,9 @@ end
 
 -- Push something out of the player's hold: it floats out behind the ship
 -- as an ordinary pickup (the tractor beam can reel it back in).
-function Game:eject(e, id, count, inner)
+-- tag: the origin tag the goods carry (src/cargo_tags.lua); they keep it
+-- floating, so a jettison and pickup doesn't launder them.
+function Game:eject(e, id, count, inner, tag)
 	local x, y = e.body:getPosition()
 	local a = e.body:getAngle()
 	local vx, vy = e.body:getLinearVelocity()
@@ -2205,6 +2208,7 @@ function Game:eject(e, id, count, inner)
 		local boxes = {}
 		for _ = 1, count do
 			local box = self:spawnContainer(x + c * back2 - s * side, y + s * back2 + c * side, id, false, inner)
+			box.tag = tag
 			box.body:setLinearVelocity(vx - c * 60, vy - s * 60)
 			boxes[#boxes + 1] = box
 		end
@@ -2220,6 +2224,7 @@ function Game:eject(e, id, count, inner)
 	end
 	local pickup = self:pickupView(x + c * back - s * side, y + s * back + c * side, id, count,
 		vx - c * 90 + (random() - 0.5) * 30, vy - s * 90 + (random() - 0.5) * 30)
+	pickup.tag = tag
 	require("src.loose").adopt(self, pickup)
 	self:toast(("-%d %s"):format(count, data.items[id].name), 1.2, "pickup")
 	events.emit("eject", e, id, count, pickup)
@@ -3191,6 +3196,11 @@ function Game:reap()
 			table.remove(self.entities, i)
 			if not e.drone then
 				local husk = self:spawnHusk(e, x, y, a, vx, vy, w)
+				-- what a ship the player killed carried is stolen from its faction
+				local victim = e.alifeId and self.universe.npcs[e.alifeId]
+				if victim and History.entityId(e.lastHitBy) == "player" and husk and husk.hold then
+					husk.stolenTag = require("src.cargo_tags").stealAll(husk.hold, victim)
+				end
 				if e.isPlayer then self.playerHusk = husk end
 				local r=e.alifeId and self.universe.npcs[e.alifeId]
 				if r then husk.historyWreckId=History.wreck(self.universe,r,self.universe.clock,self.fieldId) end
@@ -3515,7 +3525,7 @@ function Game:breakOff(h, piece)
 	if part.explode then
 		-- this part bursts instead of drifting off: its share scatters
 		local salvage=require('src.wreck_salvage')
-		for id,n in pairs(taken) do salvage.scatter(self,x,y,{id=id,n=n},h.drilled or h.shotSalvage) end
+		for id,n in pairs(taken) do salvage.scatter(self,x,y,{id=id,n=n,tag=h.stolenTag},h.drilled or h.shotSalvage) end
 		for _,st in ipairs(stacks) do salvage.scatter(self,x,y,st,h.drilled or h.shotSalvage) end
 		self:spark(x, y, 28, { 1, 0.7, 0.35 })
 		self:explode(x, y, part.reach * 1.2, 0, 0)
@@ -3533,6 +3543,8 @@ function Game:breakOff(h, piece)
 		hold = Hold.pack(taken, 4, 3, h.hull.name .. " wreckage", random, stacks), hp = h.armorBase * piece.frac * 0.5,
 		flicker = random() * 10,
 	}
+	-- a stolen wreck's parts are stolen too (src/cargo_tags.lua)
+	if h.stolenTag then require("src.cargo_tags").tagAll(bits.hold, h.stolenTag); bits.stolenTag = h.stolenTag end
 	bits.loot = Hold.totals(bits.hold)
 	bits.steel, bits.drilled, bits.origin = piece.steel or 0, h.drilled, h.origin
 	bits.shotSalvage=h.shotSalvage

@@ -31,7 +31,7 @@ function Loot.takeStack(destination,source)
    end
    if s.inner then local n,id,moved=Loot.takeStack(destination,s.inner);if n>0 then return n,id,moved end end
   else
-   local n=Hold.add(destination,s.id,s.n)
+   local n=Hold.add(destination,s.id,s.n,s.tag and {tag=s.tag} or nil)
    if n>0 then s.n=s.n-n;if s.n==0 then Grid.remove(g,s) end;return n,s.id end
   end
  end end

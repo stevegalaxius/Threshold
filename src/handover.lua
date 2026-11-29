@@ -44,7 +44,9 @@ function H.give(game,giver,ids,n)
   if k>0 then
    if giver.hold then k=Hold.take(giver.hold,id,k);giver.cargo=Hold.totals(giver.hold)
    else giver.cargo[id]=giver.cargo[id]-k;if giver.cargo[id]<=0 then giver.cargo[id]=nil end end
-   if k>0 then Ship.updateMass(giver);game:eject(giver,id,k);out=out+k end
+   -- goods handed to the player under threat are stolen (src/cargo_tags.lua)
+   local tag=giver.asked and giver.asked.asker==game.player and require('src.cargo_tags').stolenFrom(game.universe.npcs[giver.alifeId or ''])
+   if k>0 then Ship.updateMass(giver);game:eject(giver,id,k,nil,tag or nil);out=out+k end
   end
  end
  return out

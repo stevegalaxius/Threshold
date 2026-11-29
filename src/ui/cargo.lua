@@ -471,7 +471,7 @@ function sendHome(game, s)
 	if not st then return end
 	if s.owner == "station" then
 		local shelf = game:stationMarket(st).hold
-		local c = { id = s.id, n = s.n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear }
+		local c = { id = s.id, n = s.n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, tag = s.tag }
 		while not Hold.placeStack(shelf, c) do Grid.addRows(shelf.grids[1], 1) end
 		return
 	end
@@ -518,7 +518,7 @@ local function toTrade(L, r, s)
 	-- the station's shelf stacks without limit: take one ordinary stack off it
 	local _, _, cap = Shapes.of(s.id)
 	local n = r.side.market and min(s.n, cap) or s.n
-	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, owner = r.side.market and "station" or "player" }
+	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, tag = s.tag, owner = r.side.market and "station" or "player" }
 	local grid=trade.hold.grids[c.owner=='station' and 2 or 1]
  if not Hold.placeStack({grids={grid}},c) then return false end
 	if n < s.n then s.n = s.n - n else Grid.remove(r.g, s) end
@@ -548,7 +548,7 @@ local function returnHand(game)
 	local fw, fh = h.w0, h.h0
 	if Grid.isFree(f.grid, f.x, f.y, fw, fh) then
 		Grid.place(f.grid, { id = h.id, n = h.n, x = f.x, y = f.y, w = fw, h = fh, rot = h.rot0, inner = h.inner, shipRecord=h.shipRecord,
-			owner = h.side.trade and h.owner or nil, resale = h.resale, wear = h.wear })
+			owner = h.side.trade and h.owner or nil, resale = h.resale, wear = h.wear, tag = h.tag })
 		return
 	end
 	if h.side.trade or h.side.market then sendHome(game, h) return end
@@ -558,7 +558,7 @@ local function returnHand(game)
 	if left > 0 and p and p.dockState and p.dockState.done then
 		left = left - moveInto(game:stationStorage(p.dockState.station), { id = h.id, n = left, inner = h.inner })
 	end
-	if left > 0 and p and not p.dead then game:eject(p, h.id, left, h.inner) end
+	if left > 0 and p and not p.dead then game:eject(p, h.id, left, h.inner, h.tag) end
 end
 
 local function finish(game, L)
@@ -930,7 +930,7 @@ local function menuItems(game, L, r, s, mx, my)
 				s.n = s.n - n
 				if s.n <= 0 then Grid.remove(r.g, s) end
 				changed(r.side)
-				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil)
+				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil, s.tag)
 			end
 		end
 		if s.n > 1 then add("Eject one", eject(1)) end
@@ -1254,7 +1254,7 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 		local hand = {
 			id = s.id, n = take, w = s.w, h = s.h, rot = s.rot, w0 = s.w, h0 = s.h, rot0 = s.rot, inner = s.inner, shipRecord=s.shipRecord,
 			dx = cx - s.x, dy = cy - s.y, side = r.side,
-			owner = r.side.market and "station" or s.owner or "player", resale = s.resale,
+			owner = r.side.market and "station" or s.owner or "player", resale = s.resale, wear = s.wear, tag = s.tag,
 			from = { grid = r.g, hold = r.side.hold, x = s.x, y = s.y },
 		}
 		if take < s.n then
@@ -1288,7 +1288,7 @@ local function dropSpot(L, mx, my)
  local target = Grid.at(r.g, cx, cy)
 	local _, _, cap = Shapes.of(h.id)
 	if target and target.id == h.id and target.n < cap and not target.inner and not h.inner
-		and target.resale == h.resale and (not r.side.trade or target.owner == h.owner) then
+		and target.resale == h.resale and Hold.tagKey(target.tag) == Hold.tagKey(h.tag) and (not r.side.trade or target.owner == h.owner) then
 		return r, x, y, "merge", target
 	end
 	return r, x, y, Grid.isFree(r.g, x, y, h.w, h.h) and "place" or "blocked"
@@ -1318,11 +1318,11 @@ function Cargo.mousereleased(game, mx, my, button)
 	elseif how == "place" then
 		Cargo.hand = nil
 		Grid.place(r.g, { id = h.id, n = h.n, x = x, y = y, w = h.w, h = h.h, rot = h.rot, inner = h.inner, shipRecord=h.shipRecord,
-			owner = r.side.trade and h.owner or nil, resale = (r.side.trade or r.side.market) and h.resale or nil })
+			owner = r.side.trade and h.owner or nil, resale = (r.side.trade or r.side.market) and h.resale or nil, wear = h.wear, tag = h.tag })
 		changed(r.side); changed(h.side)
 	elseif not r and not overPanel(L, mx, my) and game.state ~= "docked" and h.side.ship then
 		Cargo.hand = nil
-		game:eject(h.side.ship, h.id, h.n, h.inner)
+		game:eject(h.side.ship, h.id, h.n, h.inner, h.tag)
 		changed(h.side)
 	else
 		finish(game, L)
@@ -1403,6 +1403,14 @@ local function drawStack(item, n, x, y, w, h, cs, alpha, tag, entry)
   lg.setColor(0,0,0,.9*alpha)
   for ox=-1,1 do for oy=-1,1 do if ox~=0 or oy~=0 then lg.print(label,tx+ox,ty+oy) end end end
   lg.setColor(1,1,1,alpha);lg.print(label,tx,ty)
+ end
+ -- an origin tag (src/cargo_tags.lua): a letter in the top corner
+ local origin=entry and entry.tag and require('src.cargo_tags').badge(entry.tag)
+ if origin then
+  lg.setFont(HUD.font(12));local f=lg.getFont()
+  local bw=f:getWidth(origin)+6;local bx,by=math.floor(x+w-bw-3),math.floor(y+3)
+  lg.setColor(.55,.12,.10,.92*alpha);lg.rectangle('fill',bx,by,bw,f:getHeight())
+  lg.setColor(1,.85,.75,alpha);lg.print(origin,bx+3,by)
  end
  if tag and tag.frame then
   lg.setColor(tag.color[1],tag.color[2],tag.color[3],alpha)
@@ -2317,6 +2325,13 @@ function Cargo.draw(game)
 				for id, n in pairs(Hold.totals(s.inner)) do k, m = k + n, m + data.items[id].mass * n end
 				hint2 = ("Loaded: %d items, %.1f t   Double-click to open"):format(k, m)
 			else hint2 = "Right-click: actions" end
+			if s.tag then
+				local Tags = require('src.cargo_tags')
+				local note = Tags.label(s.tag)
+				local why = market and r.side.station and Tags.refusal(game.universe, require('src.stockpile').key(r.side.station), s.tag)
+				if why then note = note .. ": this station won't buy it" end
+				hint2 = hint2 and (note .. "   " .. hint2) or note
+			end
 			if r.side.ship == game.player and ItemUse.usable(s.id) then
 				local ok, why = ItemUse.can(game, game.player, s.id)
 				local use = "U: " .. ItemUse.label(s.id) .. (ok and "" or " (" .. why .. ")")

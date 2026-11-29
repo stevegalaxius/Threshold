@@ -384,7 +384,7 @@ function M.materialize(game)
      e.body:setLinearVelocity(vx,vy);e.body:setLinearDamping(M.chunkDamping(r.area))
      game.miningLive[id]={kind='rock',object=e}
     else
-     local p=game:pickupView(x,y,r.item,r.count,vx,vy);p.looseId=id
+     local p=game:pickupView(x,y,r.item,r.count,vx,vy);p.looseId=id;p.tag=r.tag
      game.miningLive[id]={kind='loot',object=p}
     end
    end

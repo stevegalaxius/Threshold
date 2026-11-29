@@ -25,7 +25,7 @@ function Tractor.pull(game,ship,pickup,dt)
  -- close in, the player's beam takes it aboard at once, rather than
  -- dragging it into the hull first
  if edge<12 or (ship.isPlayer and edge<(require('src.tuning').pickupInstant or 50)) then
-  local n=Ship.addCargo(ship,pickup.item,pickup.count)
+  local n=Ship.addCargo(ship,pickup.item,pickup.count,pickup.tag)
   if n>0 then
    pickup.count=pickup.count-n
    if ship.isPlayer then game:toast(('+%d %s'):format(n,data.items[pickup.item].name),1.4,'pickup') end

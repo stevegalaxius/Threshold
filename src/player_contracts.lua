@@ -11,6 +11,17 @@ local function owner(u)
  return state.player
 end
 function C.active(game) return owner(game.universe).task end
+-- The origin tag a contract's cargo carries in the player's hold.
+function C.tag(t) return {kind='contracted',contract=t.id} end
+-- Clear that tag (delivery, cancellation, loss).
+function C.untag(game,t)
+ local p=game.player
+ if not (t and p and p.hold) then return end
+ for _,line in ipairs(t.manifest or {t}) do
+  if line.item then Hold.retag(p.hold,line.item,math.huge,C.tag(t),nil) end
+ end
+ p.cargo=Hold.totals(p.hold)
+end
 function C.activeTask(u) return owner(u).task end
 function C.station(game)
  local p=game.player;local ds=p and not p.dead and p.dockState
@@ -207,8 +218,14 @@ function C.advance(game)
  end
  if t.phase=='pickup' then
   local ok=Transport.load(game.universe,r,t);detach(game,r,ok)
+  -- the loaded cargo is marked as the contract's (src/cargo_tags.lua)
+  if ok and game.player.hold then
+   for _,line in ipairs(t.manifest or {t}) do Hold.retag(game.player.hold,line.item,line.amount,false,C.tag(t)) end
+  end
   return ok,ok and 'Contract cargo loaded' or 'Pickup stock is unavailable'
  end
+ -- (delivery takes the contract's own stacks, not lookalikes)
+ detach(game,r,false);C.untag(game,t);r=attach(game)
  local done=Tasks.arrive(game.universe,r,here,clock,game)
  local payment=r.credits or 0
  detach(game,r,done)
@@ -216,6 +233,7 @@ function C.advance(game)
 end
 local function failLoaded(game,r,reason)
  local u,t=game.universe,r.task
+ C.untag(game,t)
  -- Loaded goods already left source inventory. The failed shipment
  -- must never go back on the board as an available pickup.
  Tasks.release(u,r,reason,u.clock)
@@ -290,6 +308,7 @@ end
 function C.collectLapsed(game)
  local here=C.station(game);local u=game.universe;local r=owner(u);local t=r.task
  if not (here and t and t.lapsed) then return end
+ C.untag(game,t)
  local p=game.player;local item=t.item;local n=math.min(t.amount or t.party or 0,p.cargo[item] or 0)
  if n>0 then
   if p.hold then Hold.take(p.hold,item,n);p.cargo=Hold.totals(p.hold) else p.cargo[item]=p.cargo[item]-n end
@@ -318,6 +337,7 @@ end
 function C.cancel(game)
  local here=C.station(game);local t=C.active(game)
  if not here or not t then return nil,'Dock at a station to cancel your contract' end
+ C.untag(game,t)
  if t.kind=='passenger' then
   -- the party gets off here, unpaid
   local p=game.player;local item=t.item or 'passengers';local n=math.min(t.party or 0,p.cargo[item] or 0)

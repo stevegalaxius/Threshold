@@ -86,7 +86,7 @@ function C.manifest(u,faction,e,deep)
      local k=math.min(line.amount or 0,left[line.item] or 0)
      if k>0 then
       left[line.item]=left[line.item]-k
-      list[#list+1]={id=line.item,n=k,run={source=line.source,target=line.target}}
+      list[#list+1]={id=line.item,n=k,run={source=line.source,target=line.target,tag=require('src.player_contracts').tag(t)}}
       n=n+k;value=value+k*(line.commodityBuyPrice or data.items[line.item].price or 0)
      end
     end
@@ -109,9 +109,11 @@ end
 
 -- Take the listed goods out of e's hold for good (seized, not ejected),
 -- from containers in it too.
-local function takeDeep(h,id,n)
+local function takeDeep(h,id,n,tag)
  local Hold=require('src.inventory.hold')
- local got=Hold.take(h,id,n)
+ local got=Hold.take(h,id,n,tag)
+ -- (run cargo: the contract's own stacks first, then any lookalike)
+ if tag and got<n then got=got+Hold.take(h,id,n-got) end
  for _,g in ipairs(h.grids) do
   for _,st in ipairs(g.stacks) do
    if got>=n then return got end
@@ -123,7 +125,7 @@ end
 function C.seize(e,list)
  local Hold=require('src.inventory.hold');local Ship=require('src.ship')
  for _,s in ipairs(list) do
-  if e.hold then takeDeep(e.hold,s.id,s.n)
+  if e.hold then takeDeep(e.hold,s.id,s.n,s.run and s.run.tag or nil)
   else e.cargo[s.id]=nil end
  end
  if e.hold then e.cargo=Hold.totals(e.hold) end
