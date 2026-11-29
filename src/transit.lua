@@ -1537,9 +1537,8 @@ function Game:populateLane()
 	for _ = 1, floor(span / 10000 * T.laneRocks) do
 		local s, n = s1 + rng:random() * span, (rng:random() * 2 - 1) * W * 0.9
 		local cluster = rng:random() < 0.25 and 3 or 1
-		-- the road itself is clear, so the way on reads at a glance: the
-		-- only rocks on it are ones drifting across it from the sides
-		local across = (n > 0 and -1 or 1) * (120 + rng:random() * 200)
+		-- Only a mass-driver road has cross traffic from the rock field.
+		local across = not trip.moon and (n > 0 and -1 or 1) * (120 + rng:random() * 200)
 		n = (n > 0 and 1 or -1) * (W + rng:random() * T.laneRamp)
 		for k = 1, cluster do
 			local r = 25 + rng:random() ^ 2 * (k == 1 and 140 or 50)
@@ -1547,11 +1546,10 @@ function Game:populateLane()
 			if x then
 				local e = self:spawnAsteroid(x, y, r, self:pickDebris(mix), nil, true)
 				e.lane = "rock"
-				local _, _, phi = self:toLane(x, y)
-				-- (it lies still asleep, so it's still beside the road when
-				-- you get there however long the trip; it starts drifting
-				-- in once it wakes, as you come up on it)
-				e.drift = { -sin(phi) * across, cos(phi) * across }
+				if across then
+					local _, _, phi = self:toLane(x, y)
+					e.drift = { -sin(phi) * across, cos(phi) * across }
+				end
 			end
 		end
 	end
@@ -1564,7 +1562,6 @@ function Game:populateLane()
 		if x then
 			local e = self:spawnAsteroid(x, y, r, self:pickDebris(mix), nil, true)
 			e.lane = "offroad"
-			if trip.moon then e.drift = {rng:random()*16-8, rng:random()*16-8} end
 		end
 	end
 	-- A denser debris belt continues beyond the soft edge. Lay it out with

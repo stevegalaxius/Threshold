@@ -17,12 +17,39 @@ return function()
   g.camera.x,g.camera.y=b:getPosition()
   g:updateMoonGates(0)
  end
+ -- Draw through the normal background entry point at the same camera
+ -- position as a settled Mars sky, including on the first lane frame.
+ local function checkMarsSky()
+  local lg=love.graphics
+  local canvas=lg.newCanvas(96,96)
+  lg.push('all');lg.setCanvas(canvas);lg.origin()
+  require('src.sky').draw(g.camera,'mars','mars',1)
+  lg.setCanvas()
+  local reference=canvas:newImageData()
+  lg.setCanvas(canvas)
+  require('src.render').background(g.camera,g.fieldId,g)
+  lg.pop()
+  local actual=canvas:newImageData()
+  local matches=reference:getString()==actual:getString()
+  reference:release();actual:release();canvas:release()
+  assert(matches,'moon flight changed the planetary backdrop')
+ end
  local gate=gateTo('deimos')
  atGate(gate,-200,0)
  assert(g.laneStage and g:finishLaneStage(),'parked observer has no view into the lane')
  local st=g.laneStage
  local lane=st.scene
  local world=lane.world
+ local checked=0
+ for _,rock in ipairs(lane.sleepers) do
+  if rock.lane then
+   assert(not rock.drift and rock.sleep.vx==0 and rock.sleep.vy==0,
+    'moon-lane rock acquired scripted motion')
+   checked=checked+1
+  end
+ end
+ assert(checked>0,'no moon-lane debris tested')
+ checkMarsSky()
  -- Use the normal simulation step. Hit a rock that initially belongs to
  -- the other world and require a real Box2D hull contact with that rock.
  local function hitSideRock(side)
@@ -111,6 +138,7 @@ return function()
   for _,e in ipairs(list) do if e.kind=='asteroid' then rocks[e]=true end end
  end
  atGate(gate,5,563)
+ checkMarsSky()
  assert(g.world==world and g.trip.originScene.alifeOnline[r.id]==arrived)
  for _,list in ipairs({g.trip.originScene.entities,g.trip.originScene.sleepers}) do
   for _,e in ipairs(list) do rocks[e]=nil end
@@ -131,8 +159,10 @@ return function()
  assert(g.pendingArrive==true,'did not reach destination gate')
  g.pendingArrive=nil;g:arrive(false)
  assert(g.fieldId=='deimos' and g.trail.scene.world==world)
+ checkMarsSky()
  local returnGate=gateTo('mars')
  atGate(returnGate,5,563)
+ checkMarsSky()
  assert(g.trip.to=='mars' and g.world==world and witness.body:getWorld()==world)
  assert(not witness.removed and rock.removed,'turnaround rebuilt the destroyed rock')
  g:updateLane(1/60)

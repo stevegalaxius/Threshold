@@ -717,7 +717,7 @@ function Game:debrisBody(e, x, y, angle, spin)
 	local m = 0.12 * radius * radius * (kind == "ice" and 0.6 or 1)
 	body:setMassData(0, 0, m, m * radius * radius * 0.5)
 	-- rocks around a planet keep their orbits, so no drag there
-	body:setLinearDamping(self.trip and self.trip.moon and e.lane == "offroad" and 0 or self.field and self.field.rockDrag or 0.25)
+	body:setLinearDamping(self.field and self.field.rockDrag or 0.25)
 	body:setAngularDamping(0.2)
 	body:setAngularVelocity(spin or 0)
 	fixture:setUserData(e)
