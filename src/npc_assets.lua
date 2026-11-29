@@ -70,7 +70,7 @@ function A.park(u,r,key,ship)
  local ledger=A.ledger(r)
  ledger.seq=(ledger.seq or 0)+1
  local rec={hull=ship.hull,loadout=copy(ship.loadout),color=copy(ship.color),paint=ship.paint,armor=ship.armor,
-  bay=spot.bay,mooring=spot.mooring,owner=r.id,ownerName=r.name,asset=ledger.seq,ship=copy(ship)}
+  bay=spot.bay,mooring=spot.mooring,owner=r.id,ownerName=r.name or r.label,asset=ledger.seq,ship=copy(ship)}
  local list=A.tenants(u,key)
  list[#list+1]=rec
  ledger.ships[#ledger.ships+1]={key=key,asset=rec.asset,hull=rec.hull}

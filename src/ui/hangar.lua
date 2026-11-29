@@ -433,7 +433,7 @@ local function drawCard(game, L, mx, my, sel)
  if sel and sel.tenant then
   lg.setFont(HUD.font(13))
   lg.setColor(HUD.DIM)
-  lg.printf(("Owned by %s. Parked, unmanned, not for sale."):format(owner.ownerName or "a local captain"),x,L.fly.y,w)
+  lg.printf(("Owned by a %s. Parked, unmanned, not for sale."):format(owner.ownerName and owner.ownerName:lower() or "local captain"),x,L.fly.y,w)
   return
  end
  if sel and sel.dealer then
