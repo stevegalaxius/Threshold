@@ -73,7 +73,7 @@ end
 -- hails again only after Sat.broadcastCooldown (r.hailedAt, saved with the
 -- record), and one the player jammed stays quiet for Sat.jamQuiet.
 Sat.broadcastRange, Sat.broadcastCooldown, Sat.jamQuiet = 1800, 600, 3600
-Sat.broadcastLines = 4      -- items in one broadcast, at most
+Sat.broadcastLines = 5      -- items in one broadcast, at most
 
 -- Station idents, read between items: {owner} is the faction, {area} the place.
 Sat.broadcastIdents = {
@@ -99,7 +99,7 @@ function Sat.broadcastItems(universe, r)
 	local clock = universe.clock or 0
 	for _, o in ipairs(outlets) do
 		for _, st in ipairs(N.find(universe, { outlet = o, within = N.T.storyLife }, 4)) do
-			if #items >= 2 then break end
+			if #items >= 3 then break end
 			if st.clock <= clock and not st.notice then items[#items + 1] = { text = N.headline(st), kind = "news" } end
 		end
 	end
@@ -115,10 +115,6 @@ function Sat.broadcastItems(universe, r)
 			items[#items + 1] = { text = "Price watch: " .. N.tickerText(line), kind = "market" }
 		end
 	end
-	local idents = Sat.broadcastIdents
-	local seed = math.floor(clock / 60) + #(r.id or "")
-	local ident = idents[seed % #idents + 1]:gsub("{owner}", ownerName(r)):gsub("{area}", areaName(r.field))
-	table.insert(items, math.min(#items + 1, 2), { text = ident, kind = "ident" })
 	return items
 end
 

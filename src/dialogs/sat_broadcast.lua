@@ -40,17 +40,25 @@ local function canJam(ch) return Sat().faction(Sat().get(ch.game.universe,ch.v.s
 
 return {
  start='hail',
- notice={title='Broadcast: ',text='Press C to tune in',chip='BCAST',verb='tune in'},
+ notice={title='News: ',text='Press C to read',chip='NEWS',verb='read'},
  nodes={
+  -- The hail is the first item itself: no preamble.
   hail={
-   text='"{satName}, broadcasting for {owner} on {freq} MHz. All vessels in {area}, tune in for traffic and market news."',
+   text=function(ch)
+    ch.v.idx=1
+    local it=item(ch)
+    if not it then return '"{satName}: no news on this channel."' end
+    return ('[%s] %s'):format(KIND[it.kind] or 'BULLETIN',it.text)
+   end,
    timeout=T.inspectWindow,onTimeout='ignored',
    tick=fading,
-   options={
-    {'Tune in',pick=function(ch) ch.v.idx=1;return 'play' end},
-    {'Jam the signal',show=canJam,pick=jam},
-    {'Tune out',go='tuned_out'},
-   },
+   options=function(ch)
+    local opts={}
+    if ch.v.items[2] then opts[#opts+1]={'Next: '..(KIND[ch.v.items[2].kind] or 'bulletin'):lower(),pick=function(ch) ch.v.idx=2;return 'play' end} end
+    opts[#opts+1]={'Tune out',go='tuned_out'}
+    if canJam(ch) then opts[#opts+1]={'Jam the signal',pick=jam} end
+    return opts
+   end,
   },
 
   -- One item a visit: the node re-enters itself for the next.
@@ -86,9 +94,9 @@ return {
    end,
    text='"-- carrier lost --" The {owner} channel dissolves into static. Someone will have logged that.',
   },
-  ignored={text='"{satName}, standing by on {freq}."'},
-  tuned_out={text='You tune out. {satName} keeps broadcasting to the empty lanes.'},
-  signoff={text='"That is all from {satName}. {owner}: safe lanes, open markets."'},
-  faded={text='"...{freq}... ...k-- ..." The signal fades as you leave range.'},
+  ignored={text='{satName}: end of bulletin.'},
+  tuned_out={text='You tune out {satName}.'},
+  signoff={text='{satName}: end of bulletin.'},
+  faded={text='The {satName} signal fades as you leave range.'},
  },
 }
