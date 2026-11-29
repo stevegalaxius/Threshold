@@ -328,6 +328,7 @@ T.npcBaseSeedShare=.6    -- of a frontier area's base cap, how many are up at ga
 T.npcBaseOffMin=4000     -- a base sits this far off a node of its field ...
 T.npcBaseOffMax=7000     -- ... at most this far
 T.npcBaseClear=3000      -- and at least this far from every station and buoy there
+T.npcBaseDeploy=60      -- s out at the spot putting a forward base up
 T.npcBaseStay=20         -- s on its base's berth for a hull swap
 T.npcPlanLife=2700     -- s an NPC's base errand job (src/npc_assets.lua) may take before it's dropped
 T.npcDeliveryWait=1800 -- s an NPC's spare waits for a hauler before the order is called off

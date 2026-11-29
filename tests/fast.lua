@@ -905,10 +905,12 @@ return function(game)
   local ctx={u=u,r=r,clock=u.clock,node=seller}
   assert(Assets.planBase(ctx),'no base errand planned')
   local t=r.task
-  assert(t and t.kind=='base_errand' and t.phase=='delivery' and r.baseKit,'kit not bought at the seller it was docked at')
+  assert(t and t.kind=='base_errand' and t.phase=='delivery' and t.kitAboard and (r.ship.cargo or {}).fob_kit==1,'kit not loaded at the seller it was docked at')
   local def=Tasks.definitions.base_errand
-  assert(def.complete(u,r,t,t.target,u.clock),'base not deployed at the end of the errand')
-  Tasks.release(u,r,'completed',u.clock)
+  def.complete(u,r,t,t.target,u.clock)
+  assert(t.deployAt and not Assets.base(u,r),'base went up without the deploy time')
+  def.continue({u=u,r=r,node=t.target,clock=t.deployAt})
+  assert(not r.task and ((r.ship.cargo or {}).fob_kit or 0)==0,'errand not finished with the kit used up')
   local base=Assets.base(u,r)
   assert(base and base.field==t.area,'base not where the errand went')
   -- a spare out to it, on a hauler

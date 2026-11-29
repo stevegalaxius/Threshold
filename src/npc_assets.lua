@@ -561,10 +561,11 @@ end
 local function buyKit(u,r,at)
  local price=(data.items.fob_kit and data.items.fob_kit.price) or 45000
  if (r.credits or 0)<price+T.npcSpareReserve then return false,'cannot afford the kit' end
+ if require('src.npc_operations').room(r,'fob_kit')<1 then return false,'no room for the kit' end
  if not require('src.stockpile').take(u,at,'fob_kit',1) then return false,'kit sold out' end
  r.credits=r.credits-price
  require('src.accounts').receive(u,at,price,'sold','fob_kit')
- r.baseKit=true
+ require('src.transport').carry(r,'fob_kit',1)
  return true
 end
 A.buyKit=buyKit
@@ -596,7 +597,7 @@ function A.planBase(ctx)
  if seller==from then
   local ok,why=buyKit(u,r,seller)
   if not ok then require('src.tasks').release(u,r,why,clock);return nil end
-  r.task.phase='delivery'
+  r.task.kitAboard=true;r.task.phase='delivery'
  end
  errandStatus(r)
  local route=G.live(from,stopOf(r.task),clock)
@@ -618,6 +619,17 @@ require('src.tasks').register('base_errand',{
   if c.clock-(t.made or c.clock)>T.npcPlanLife then
    require('src.tasks').release(c.u,r,'errand too old',c.clock);return nil
   end
+  -- out at the spot, putting the base up (T.npcBaseDeploy)
+  if t.deployAt then
+   if c.clock<t.deployAt then return {wait=math.min(5,t.deployAt-c.clock)} end
+   local u=c.u
+   local s=A.deployBase(u,r,t.area,c.clock)
+   if not s then require('src.tasks').release(u,r,'no room for a base in '..t.area,c.clock);return nil end
+   require('src.transport').carry(r,'fob_kit',-1);t.kitAboard=nil
+   require('src.simulation_history').note(u,'npc_base_deployed',c.clock,t.area,{r.id},{sat=s.id},nil)
+   require('src.tasks').release(u,r,'completed',c.clock)
+   return nil
+  end
   if L.canonical(c.node)~=L.canonical(stopOf(t)) then
    local path=require('src.travelgraph').live(c.node,stopOf(t),c.clock)
    if not path then require('src.tasks').release(c.u,r,'no route',c.clock);return nil end
@@ -632,16 +644,24 @@ require('src.tasks').register('base_errand',{
    if node~=L.canonical(t.source) then return false end
    local ok,why=buyKit(u,r,t.source)
    if not ok then require('src.tasks').release(u,r,why,clock);return false end
-   t.phase='delivery';errandStatus(r)
+   t.kitAboard=true;t.phase='delivery';errandStatus(r)
    return false
   end
   if node~=L.canonical(t.target) then return false end
-  if not r.baseKit then require('src.tasks').release(u,r,'no kit',clock);return false end
-  local s=A.deployBase(u,r,t.area,clock)
-  if not s then require('src.tasks').release(u,r,'no room for a base in '..t.area,clock);return false end
-  r.baseKit=nil
-  require('src.simulation_history').note(u,'npc_base_deployed',clock,t.area,{r.id},{sat=s.id},nil)
-  return true
+  if not t.kitAboard then require('src.tasks').release(u,r,'no kit',clock);return false end
+  -- the base takes time to put up: the job's continue finishes it
+  t.deployAt=t.deployAt or clock+T.npcBaseDeploy
+  r.taskStatus='forward base: putting it up'
+  return false
+ end,
+ -- given up with the kit still aboard: it's sold back at its price
+ -- (the money back, the kit off the books) so the hold isn't left
+ -- holding a job's cargo with no job
+ release=function(u,r,t,reason)
+  if t.kitAboard then
+   require('src.transport').carry(r,'fob_kit',-1);t.kitAboard=nil
+   r.credits=(r.credits or 0)+((data.items.fob_kit and data.items.fob_kit.price) or 45000)
+  end
  end,
 })
 
