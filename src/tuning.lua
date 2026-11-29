@@ -397,6 +397,7 @@ T.bountyPerHead, T.bountyPerArmor = 6000, 10
 T.siteSalvageLife = 2700      -- s a cleared site stays open as a salvage area, at most
 T.siteSalvageSlots = 3        -- site_salvage jobs posted per cleared site
 T.siteSalvageEvery = 20       -- s per stack a salvager takes inside a site (offline)
+T.factionFleetShare = .85     -- chance a faction crew flies the faction's own service hull (where it has any)
 T.bountySlots = 3             -- hunters the board sends at one site at once
 T.huntersPerSystem = 3        -- bounty hunters per owned system with a trade station
 T.hunterReadyHealth = 0.8     -- share of armour a hunter wants before it takes a bounty

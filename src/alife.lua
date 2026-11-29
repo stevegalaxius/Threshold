@@ -1467,8 +1467,10 @@ require('src.ship_delivery')   -- ship haulers: their population and task
 Population.register('courier',{
  target=function(f,area)
   local owner=require('src.npc_access').owner(area)
-  local fleets=require('src.npc_templates').courier.purchase.fleets
-  return f.alifeSecurity and owner and fleets[owner] and L.station(area,'trade') and T.couriersPerSystem or 0
+  -- (every faction has couriers; its own service hulls where it has them)
+  local Rep=require('src.reputation')
+  -- (the cartel's haulers are its dark runners: src/dark_runners.lua)
+  return f.alifeSecurity and owner and owner~=Rep.CARTEL and L.station(area,'trade') and T.couriersPerSystem or 0
  end,
  -- couriers roam like traders: the whole fleet stays within the sum of targets
  budget=function()
@@ -1492,8 +1494,7 @@ Population.register('courier',{
 Population.register('technician',{
  target=function(f,area)
   local owner=require('src.npc_access').owner(area)
-  local fleets=require('src.npc_templates').technician.purchase.fleets
-  if not (owner and fleets[owner] and L.station(area,'trade')) then return 0 end
+  if not (owner and owner~=require('src.reputation').CARTEL and L.station(area,'trade')) then return 0 end
   return require('src.data').satellites[area] and T.techniciansPerSystem or 0
  end,
  nodes=function(game,area)
