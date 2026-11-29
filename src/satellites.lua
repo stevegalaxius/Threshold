@@ -354,6 +354,8 @@ function Sat.tick(universe)
 			end
 		end
 	end
+	-- (NPC bases go on being seeded for a while after the start)
+	require("src.npc_assets").seedBases(universe)
 	local open = require("src.sat_jobs").open(universe, "satrefuel")
 	for id, r in pairs(all) do
 		if r.owner == "player" and not r.lost and r.kind ~= "fob" then Sat.earn(universe, r) end

@@ -484,9 +484,14 @@ require('src.sat_stop').register('basevisit',{
 -- Game start: some of each area's bases already up, owned by the most
 -- independent captains living or working there. (A wildcat crew's
 -- hideout comes with its site: src/wildcats.lua W.makeBase.)
+-- Some crews (faction couriers, technicians) join the world after it
+-- starts, so seeding goes on for T.npcBaseSeedWindow (from Sat.tick),
+-- topping each area up to its share as builders turn up.
 function A.seedBases(u)
- if u.npcBasesSeeded then return end
- u.npcBasesSeeded=true
+ local clock=u.clock or 0
+ if u.npcBasesSeedDone then return end
+ if not u.npcBasesSeeded then u.npcBasesSeeded=clock end
+ if type(u.npcBasesSeeded)~='number' or clock>u.npcBasesSeeded+T.npcBaseSeedWindow then u.npcBasesSeedDone=true;return end
  local L=require('src.locations')
  local Pers=require('src.personality')
  local byArea={}
@@ -513,7 +518,7 @@ function A.seedBases(u)
    for _,c in ipairs(byArea[area] or {}) do if A.allowedIn(u,c,area) then list[#list+1]=c end end
    table.sort(list,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
    local want=math.floor(A.baseCap(area)*T.npcBaseSeedShare+.5)
-   local placed,i,tries=0,1,0
+   local placed,i,tries=A.basesIn(u,area),1,0
    while placed<want and tries<want*4 do
     tries=tries+1
     local r=list[i];i=i+1

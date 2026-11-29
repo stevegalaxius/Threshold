@@ -835,6 +835,8 @@ return function(game)
   local Assets,Sat,T=require('src.npc_assets'),require('src.satellites'),require('src.tuning')
   local L,Fields=require('src.locations'),require('src.fields')
   assert(u.npcBasesSeeded,'NPC bases were not seeded')
+  -- (seeding goes on as crews that join after the start turn up)
+  Assets.seedBases(u)
   local count,frontier,civil={},0,0
   for _,s in pairs(u.satellites) do
    if s.kind=='fob' and Sat.npcOwned(s) and not s.lost then
