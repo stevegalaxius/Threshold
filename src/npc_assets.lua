@@ -357,19 +357,16 @@ end
 -- Put a base up for r in area. Returns its record, or nil.
 -- Whether r may put a base up in area. A faction's space needs its leave,
 -- as the player needs Friendly standing (Sat.canDeploy). NPCs keep no
--- standing of their own, so: the faction's own captains; crews of a power
--- friendly with it; and unaffiliated captains with a clean trade (haulers,
--- miners, traders). Never a raider or wildcat (a hideout goes up only in
--- unclaimed space), nor a crew whose power is hostile or ambivalent to it.
--- Unclaimed space needs no one's leave.
+-- standing of their own, so it's affiliation: the faction's own crews
+-- (Rep.crewFaction: a raider homed at a cartel station flies for the
+-- cartel), or crews of a power friendly with it. An unaffiliated captain
+-- or wildcat puts its base up only in unclaimed space.
 function A.allowedIn(u,r,area)
  local Rep=require('src.reputation')
  local f=Rep.ofArea(area)
  if not f then return true end
  local crew=Rep.crewFaction(r)
- if crew then return crew==f or Rep.stance(f,crew,u)=='friendly' end
- local p=r.workProfile
- return not (r.wildcat or r.piracy or p=='raider' or p=='wildcat')
+ return crew~=nil and (crew==f or Rep.stance(f,crew,u)=='friendly')
 end
 function A.deployBase(u,r,area,clock)
  if A.base(u,r) or A.basesIn(u,area)>=A.baseCap(area) or not A.allowedIn(u,r,area) then return end
