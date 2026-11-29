@@ -303,7 +303,8 @@ local function aroundStations(game, e, x, y, hx, hy, docking)
 				if (px - cx) ^ 2 + (py - cy) ^ 2 < R * R and t > 0 and t < 1 and ds > R * 0.9 then
 					local a0 = atan2(y - cy, x - cx)
 					local a1 = atan2(hy - cy, hx - cx)
-					local gap = wrap(a1 - a0)
+					local gap = Nav.orbitTurn(a1 - a0, e.bypassStation == st and e.bypassTurn)
+					e.bypassStation, e.bypassTurn = st, gap
 					if math.abs(gap) > 0.15 then
 						local a = a0 + (gap > 0 and 1 or -1) * min(math.abs(gap), 0.5)
 						local rr = max(R * 1.1, ds)
@@ -319,7 +320,7 @@ AI.aroundStations = aroundStations
 
 -- A ship in a dock's runway corridor, inside the hull's circle, of a station
 -- it isn't docking at (just undocked, or passing through): the way out is
--- the way in, straight down the axis to the marker. The Ring Station's dock
+-- the way in, straight down the axis to the marker. Providence's dock
 -- sits deep in its horseshoe, and a hauler heading off from there for a far
 -- stop turned across the inside of the horseshoe and rammed its walls.
 local function outOfRunway(game, e, x, y, docking)
@@ -432,7 +433,7 @@ local function trade(game, e, dt)
 		-- not its turn yet at this driver or dock: hold in line (src/queue.lua)
 		local queued,queuePlace,runwayBusy
 		local staging
-		if e.alifeId then queued,queuePlace,runwayBusy=require("src.queue").holding(game,e,stop) end
+		if e.alifeId then queued,queuePlace,runwayBusy=require("src.queue").holding(game,e,stop,true) end
 		if queued then
 			-- Real docks need hull clearance. A station on another map is
 			-- only a route point and uses the queue's default spacing.
@@ -527,7 +528,8 @@ local function trade(game, e, dt)
 		elseif w then
 			local rs = sqrt((sx - w.x) ^ 2 + (sy - w.y) ^ 2)
 			local am = atan2(y - w.y, x - w.x)
-			local gap = wrap(atan2(sy - w.y, sx - w.x) - am)
+			local gap = Nav.orbitTurn(atan2(sy - w.y, sx - w.x) - am, e.orbitStop == stop and e.orbitTurn)
+			e.orbitStop, e.orbitTurn = stop, gap
 			-- Cloud-city traffic must finish circling above the gravity band
 			-- before descending toward the tunnel's outer runway.
 			local stepA = stop.city and 0.08 or 0.2
@@ -535,7 +537,13 @@ local function trade(game, e, dt)
 				local ah = am + (gap > 0 and stepA or -stepA)
 				local currentR = sqrt((x - w.x)^2 + (y - w.y)^2)
 				local lookR = currentR + (rs - currentR) * stepA / math.abs(gap)
-				if stop.city then lookR = max(currentR, w.radius + T.surfacePullRange + 1000) end
+				if stop.city then
+					-- Bring the orbital waypoint down to the tunnel over the
+					-- last arc segment, including when the city drifts away.
+					local high = max(currentR, w.radius + T.surfacePullRange + 1000)
+					local fraction = min(1, (math.abs(gap) - stepA) / stepA)
+					lookR = rs + (high - rs) * fraction
+				end
 				hx, hy = w.x + cos(ah) * lookR, w.y + sin(ah) * lookR
 			end
 		end
@@ -567,7 +575,7 @@ local function trade(game, e, dt)
 			end
 		end
 		-- Once lined up in the cone it flies in to its own dock, which can sit
-		-- well inside the hull's circle (the Ring Station's is deep in the
+		-- well inside the hull's circle (Providence's is deep in the
 		-- horseshoe): steering round that station there turned it away from
 		-- the door every time and left it circling for ever.
 		local docking = stop.dock and e.alifeId and not e.dockMarker and stop or nil

@@ -62,6 +62,7 @@ return function(game)
  require("tests.faction_combat")()
  require("tests.aggression")()
  require("tests.encounter_handoff")()
+ require("tests.moon_crossing")()
  require("tests.loaded_freight")()
  require("tests.delivery_parking")()
  require("tests.player_contract_loss")()
@@ -204,6 +205,10 @@ return function(game)
   end
   -- military yards: hidden from buyers, stocked for their faction's police
   local Dealers=require('src.dealers')
+  local kyrakos='station:jupiter_2'
+  assert(Dealers.def(kyrakos).service=='jove' and #Dealers.lots(u,kyrakos,true)==0
+   and not Dealers.serviceYard('jove') and not Dealers.buildsShips(kyrakos),
+   'Kyrakos assigned ships before its fleet was authored')
   for _,faction in ipairs({'estates','diwan'}) do
    local yard=Dealers.serviceYard(faction)
    assert(yard,'no military yard for '..faction)
@@ -1117,7 +1122,7 @@ return function(game)
    local wrecks=W.wrecksIn(gu,inst)
    assert(#wrecks>0,'the hideout left no wreck')
    local posted=0
-   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='salvage' and o.site==inst.id then posted=posted+1 end end
+   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='salvage' and o.pieceArea==inst.area then posted=posted+1 end end
    assert(posted>0,'no salvage work posted for the cleared site')
    print(('ok  wildcats: cleared hideout left %d wrecks, %d salvage jobs by way of it'):format(#wrecks,posted))
   end
@@ -1214,6 +1219,77 @@ return function(game)
    print(('ok  wildcats: warped in on %d hunters and %d crew mid-fight'):format(live.hunter,live.enemy))
   end
   print(('ok  wildcats: crew of %d, raid and home, bounty, %d dead after the hunters%s'):format(#crew,dead,inst.done and ', site cleared' or ''))
+ end
+ -- Police gear comes through the economy: a service hull's assembly takes
+ -- its stock modules, and a police pilot is issued a scanner off the shelf.
+ do
+  local data=require('src.data');local Ind=require('data.industry');local C=require('src.commodities')
+  for _,hulls in pairs(Ind.serviceLineups) do for _,id in ipairs(hulls) do
+   local fit=Ind.serviceFits[id];local loadout=data.hulls[id].loadout
+   assert(fit and #fit==#loadout,id..': D.serviceFits out of step with its hull')
+   for i=1,#loadout do assert(fit[i]==loadout[i],id..': D.serviceFits out of step with its hull') end
+   local wants=0;for _,input in ipairs(C.inputs(C.byId['assemble_'..id])) do if data.modules[input.item] then wants=wants+input.n end end
+   assert(wants==#loadout,id..': assembly does not take its modules')
+  end end
+  assert(C.makes('station:mercury_4','scanner'),'nothing makes Deep Scanners')
+  local g=fresh();local u=g.universe;local S=require('src.npc_ship_supply');local D=require('src.dealers')
+  local key=D.serviceYard('estates')
+  assert(require('src.reserves').minimum(key,'scanner')>=Ind.serviceYardStock.scanner,'the yard keeps no scanners')
+  local ship={hull='estates_rapier',loadout={}};for i,id in ipairs(data.hulls.estates_rapier.loadout) do ship.loadout[i]=id end
+  Stock.take(u,key,'scanner',Stock.count(u,key,'scanner'))
+  assert(not S.issueGear(u,key,ship,{role='patrol'}),'issued a scanner with none in stock')
+  for _,id in ipairs(ship.loadout) do assert(id~='scanner','issued a scanner with none in stock') end
+  local before=Stock.count(u,key,'scanner');Stock.add(u,key,'scanner',1)
+  assert(S.issueGear(u,key,ship,{role='patrol'}),'no scanner issued')
+  local has=false;for _,id in ipairs(ship.loadout) do has=has or id=='scanner';assert(id~='tug_beam','the scanner should replace the tug beam') end
+  assert(has and Stock.count(u,key,'scanner')==before and Stock.count(u,key,'tug_beam')>=1,'scanner swap did not go through the yard shelf')
+  print('ok  police gear: yards import their modules and issue scanners from stock')
+ end
+ -- Drug crises (src/crisis.lua): a hungry station takes fentanyl at its
+ -- peak, posts a crisis delivery, and settles back once fed; a wildcat in
+ -- its system turns its moss demand off; police there look harder.
+ do
+  local g=fresh();local u=g.universe;local T=require('src.tuning')
+  local Cr=require('src.crisis');local Q=require('src.quests');local C=require('src.commodities');local Food=require('src.food')
+  local key='station:callisto_1';local fent=C.byId.use_fentanyl
+  assert(Cr.consumers()[key],'Valhalla Port takes no crisis drugs')
+  local calm=Cr.useScale(u,key,fent)
+  assert(math.abs(calm-T.crisisBaseUse)<1e-9,'a calm station uses more than its base share')
+  local calmTarget=require('src.economy').target(u,key,'fentanyl')
+  local clock=u.clock or 0
+  for _=1,math.ceil(T.crisisFoodCheckHours*12)+24 do clock=clock+300;Cr.step(u,key,'food_shortage',1,300,clock) end
+  local e=Cr.get(u,key,'fentanyl')
+  assert(e.active and e.intensity>.9,'a food shortage started no fentanyl crisis')
+  assert(Cr.useScale(u,key,fent)>.95,'the crisis did not run fentanyl use to its peak')
+  assert(require('src.economy').target(u,key,'fentanyl')>calmTarget,'the crisis did not raise the fentanyl target')
+  assert(Cr.tradeScale(u,key,'steel_plate')<1 and Cr.tradeScale(u,key,Food.item)==1,'trade cut wrong (food must be spared)')
+  local ctx={taken={},stations={key},perStation={},perKind={}}
+  local offer=Q.generators.drug_crisis.propose(u,key,clock,ctx)[1]
+  assert(offer and offer.item=='fentanyl' and offer.amount>0 and offer.unit>require('src.markets').price(u,key,'fentanyl'),'no crisis delivery posted')
+  for _=1,math.ceil(T.crisisFoodResolveHours*12)+30 do clock=clock+300;Cr.step(u,key,'food_shortage',0,300,clock) end
+  assert(not e.active and e.intensity==0,'the fentanyl crisis never ended')
+  assert(not Q.generators.drug_crisis.keep(u,{giver=key,item='fentanyl'}),'a crisis delivery outlived its crisis')
+  -- moss is steady leisure use, damped while wildcats are in the system
+  local moss=C.byId.use_moss
+  assert(Cr.useScale(u,key,moss)==1,'calm moss use is not its authored rate')
+  -- safe skies build a boom: more moss, a lounge run, police with time on their hands
+  for _=1,math.ceil((T.mossBoomHours+T.mossBoomRamp)*12)+2 do clock=clock+300;Cr.step(u,key,'wildcat_threat',0,300,clock) end
+  assert(math.abs(Cr.useScale(u,key,moss)-T.mossBoomUse)<1e-9,'a long clear spell built no moss boom')
+  local run=Q.generators.lounge_supply.propose(u,key,clock,{taken={}})[1]
+  assert(run and run.item=='cannabinoid_moss' and run.amount>0,'a moss boom posted no lounge run')
+  assert(Cr.heat(u,L.byId[key].area)>0,'a boom in Jovian space freed no patrols')
+  local ctx2=Cr.context(u)
+  local sys=Fields.moons[L.byId[key].area] and Fields.moons[L.byId[key].area].parent or L.byId[key].area
+  ctx2.wildcats[sys]=1
+  assert(Cr.signal.wildcat_threat(u,key,ctx2)==1,'a wildcat in the system was not noticed')
+  for _=1,60 do clock=clock+300;Cr.step(u,key,'wildcat_threat',1,300,clock) end
+  assert(math.abs(Cr.useScale(u,key,moss)-T.crisisThreatUse)<1e-9,'wildcats did not damp moss use')
+  assert(Cr.intensity(u,key)==0 and #Q.generators.drug_crisis.propose(u,key,clock,{taken={}})==0 and not Q.generators.lounge_supply.keep(u,{giver=key}),'damped moss counted as a crisis or kept its boom')
+  -- Elysium (Earth) is an Estates fence: a fentanyl crisis there heats up Earth's police
+  for _=1,200 do clock=clock+300;Cr.step(u,'station:earth_2','food_shortage',1,300,clock) end
+  assert(Cr.heat(u,L.byId['station:earth_2'].area)>0,'an outlawed crisis added no police heat')
+  assert(Cr.heat(u,L.byId['station:triton_1'].area)==0 or not require('src.contraband').inspects(u,require('src.reputation').ofNode('station:triton_1')),'Neptune has nobody to enforce a ban')
+  print('ok  drug crises: food shortage drives fentanyl, delivery offered, settles; wildcats damp moss; police heat')
  end
  print('ALL TESTS PASSED')
 end

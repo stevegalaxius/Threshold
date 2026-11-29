@@ -33,8 +33,11 @@ Rep.FACTIONS = {
 	ceres     = { name = "Ceres Concern" },
 	milliways = { name = "Milliways" },
 	bowman    = { name = "Bowman Atmospherics" },
+	-- Providence (the belt hub across the Sun from Ceres): a neutral
+	-- exchange open to every house and owned by all of them jointly.
+	providence = { name = "Providence" },
 }
-Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman" }
+Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman", "providence" }
 
 -- The cartel and how each major power treats it. A hostile power embargoes
 -- it (Rep.embargoed: no trade with cartel stations, no contraband in its
@@ -105,11 +108,14 @@ function Rep.embargoed(s, c, item)
 	local L = require("src.locations")
 	local Dark = require("src.dark")
 	if Dark.isFence(c) or Dark.isFence(s) then return false end
+	-- the drugs trade everywhere: illegal, but the stations buy them anyway;
+	-- the risk is the police on the way in (src/contraband.lua)
+	if item and Rep.CONTRABAND[item] then return false end
 	local fs, fc = Rep.ofNode(L.canonical(s)), Rep.ofNode(L.canonical(c))
 	local function hostile(f) return Rep.stance(f, Rep.CARTEL) == "hostile" end
 	if fs == Rep.CARTEL and hostile(fc) then return true end
 	if fc == Rep.CARTEL and hostile(fs) then return true end
-	if item and Rep.CONTRABAND[item] and hostile(fc) then return true end
+
 	return false
 end
 
@@ -117,7 +123,7 @@ end
 Rep.AREAS = {
 	mercury = "estates", venus = "estates", earth = "estates", luna = "estates", station = "estates",
 	mars = "zhuhai", phobos = "zhuhai", deimos = "zhuhai",
-	belt = "ceres", ceres_quarry = "ceres", quarry = "ceres",
+	belt = "ceres", ceres_quarry = "ceres", quarry = "ceres", ring = "ceres",
 	jupiter = "jove", io = "jove", europa = "jove", ganymede = "jove", callisto = "jove",
 	saturn = "diwan", enceladus = "diwan", titan = "diwan",
 	uranus = "bowman", titania = "bowman",
@@ -126,6 +132,7 @@ Rep.AREAS = {
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {
 	["station:pluto_1"] = "milliways",
+	["station:ring_1"] = "providence",
 }
 
 -- Tiers, lowest first: the first whose max the value is under.

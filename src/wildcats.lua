@@ -143,7 +143,7 @@ function W.recruit(u,inst,n,x,y,tag)
  local r={id='npc/'..u.nextNpcId,home=inst.home,aiProfile='raider',spread=0,ship=ship,
   wildcat={site=inst.id,pocket=n,x=x,y=y,tag=tag or nil},
   spawnedAt=clock,spawnOrigin='wildcat'}
- r.speed=require('src.npc').cruise(r.ship)
+ r.speed=require('src.npc').travelSpeed(r.ship)
  require('src.npc_templates').apply(r,'wildcat',inst.home)
  require('src.personality').ensure(r)
  require('src.npc_home').choose(u,r)
@@ -994,21 +994,9 @@ function W.openSalvage(u,inst)
  local clock=u.clock or 0
  inst.salvage={opened=clock,closes=clock+T.siteSalvageLife}
  if #wrecksIn(u,inst)==0 then return end
- local area=fieldId(inst.id,1)
- local waypoint=Fields[area] and Fields[area].holdingId
- if not waypoint then return end
- local root=systemOf(inst.home)
- local stations={}
- for _,a in ipairs(require('src.salvager').system(root)) do
-  for _,id in ipairs(L.stations(a,'trade')) do stations[#stations+1]=id end
- end
- table.sort(stations)
- for i=1,T.siteSalvageSlots do
-  local source=stations[1+(i-1)%math.max(1,#stations)]
-  if source then
-   Tasks.post(u,{kind='salvage',source=source,target=source,system=root,waypoint=waypoint,site=inst.id,slot=i,cooldown=30})
-  end
- end
+ -- (each wreck and container is listed on the salvage board by itself:
+ -- src/salvager.lua pieces)
+ require('src.salvager').refresh(u,clock)
  news(u,inst,('%s off %s declared a salvage area'):format(siteName(inst),areaName(inst.home)),'salvage')
 end
 -- A hunter in the hideout when it's cleared stays and picks it over: one
@@ -1020,7 +1008,7 @@ function W.lootAfter(game,u,r,inst)
  if not holding or require('src.npc_operations').room(r,'steel_plate')<=0 then return false end
  local offer
  for _,o in pairs(Tasks.state(u).offers) do
-  if o.kind=='salvage' and o.site==inst.id and not o.owner then offer=o;break end
+  if o.kind=='salvage' and o.pieceArea==area and not o.owner then offer=o;break end
  end
  if not offer then return false end
  local online=game and game.alifeOnline and game.alifeOnline[r.id]
@@ -1039,7 +1027,7 @@ function W.lootAfter(game,u,r,inst)
 end
 function W.closeSalvage(u,inst)
  for id,o in pairs(Tasks.state(u).offers) do
-  if o.kind=='salvage' and o.site==inst.id and not o.owner then Tasks.state(u).offers[id]=nil end
+  if o.kind=='salvage' and o.pieceArea==fieldId(inst.id,1) and not o.owner then Tasks.state(u).offers[id]=nil end
  end
  for _,id in ipairs(wrecksIn(u,inst)) do u.alifeWrecks[id]=nil end
  local s=inst.base and u.satellites and u.satellites[inst.base]
@@ -1121,7 +1109,7 @@ Population.register('hunter',{
    route={node,node},index=1,node=node,state='idle',untilTime=clock,
    ship={hull=def.hull,loadout=loadout,cargo={},armor=Stats.compute(hull,loadout).armor}}
   if game.arrivalShip then r.ship=copy(game.arrivalShip) end
-  r.speed=require('src.npc').cruise(r.ship)
+  r.speed=require('src.npc').travelSpeed(r.ship)
   require('src.npc_templates').apply(r,'hunter',area)
   require('src.personality').ensure(r)
   require('src.npc_home').choose(u,r)

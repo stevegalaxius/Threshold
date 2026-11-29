@@ -105,7 +105,7 @@ function M.create(game,area,clock)
   state='idle',spread=0,
   ship={hull=def.hull,loadout=copy(def.loadout),cargo={},armor=Stats.compute(hull,def.loadout).armor}}
  if game.arrivalShip then r.ship=copy(game.arrivalShip) end
- r.speed=require('src.npc').cruise(r.ship)
+ r.speed=require('src.npc').travelSpeed(r.ship)
  require('src.npc_templates').apply(r,'miner',area)
  require('src.personality').ensure(r)
  Homes.choose(u,r)
@@ -115,7 +115,7 @@ function M.create(game,area,clock)
 end
 function M.seed(game)
  local u=game.universe;local state=M.state(u)
- -- Drop sites whose source is gone (Ring Station's rocks moved to the
+ -- Drop sites whose source is gone (Providence's rocks moved to the
  -- Quarry), or their rigs keep drawing and ejecting with nothing to mine.
  for id in pairs(state.sites) do
   if not L.byId[id] then state.sites[id]=nil end

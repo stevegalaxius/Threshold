@@ -601,12 +601,47 @@ local function laneEntry(trip)
 	local probe = { lane = { R = Game.laneShape(trip.length, trip.bearing, trip.moon), rot = trip.rot, half = trip.length / 2 } }
 	local half = trip.length / 2
 	if trip.moon then
-		local mx, my = laneXYFor(probe.lane, -half, -T.laneWidth / 4)
+		local mx, my = laneXYFor(probe.lane, -half, 0)
 		return mx - cos(trip.bearing) * T.rampLead, my - sin(trip.bearing) * T.rampLead
 	end
 	local mx, my = laneXYFor(probe.lane, -half, -T.laneWidth / 2)
 	local h = -half / probe.lane.R + trip.rot
 	return mx - cos(h) * T.laneRunup, my - sin(h) * T.laneRunup, h
+end
+
+-- A save made on a previous course stores poses in that lane's rotated
+-- frame. Preserve distance along/across it when its authored heading moves.
+function Game:restoreLaneCourse(at)
+	local trip=self.trip
+	local heading=trip and trip.moon and Fields.fixedMoonCourse(trip.from,trip.to)
+	if not heading then return at end
+	local _,rot=Game.laneShape(trip.length,heading,true)
+	local delta=(rot-(trip.rot or 0)+pi)%(2*pi)-pi
+	if abs(delta)<1e-7 then return at end
+	local c,s=cos(delta),sin(delta)
+	local function rotate(p,angle)
+		p.x,p.y=c*p.x-s*p.y,s*p.x+c*p.y
+		local vx,vy=p.vx or 0,p.vy or 0
+		p.vx,p.vy=c*vx-s*vy,s*vx+c*vy
+		p[angle]=(p[angle] or 0)+delta
+	end
+	local prefix=trip.from.."/"..trip.to.."/"
+	for _,r in pairs(self.universe.npcs or {}) do
+		local pose=r.pose
+		if pose and pose.lane==prefix..tostring(trip.rot) then
+			rotate(pose,"a")
+			pose.lane=prefix..tostring(rot)
+		end
+	end
+	trip.rot,trip.bearing,trip.destination=rot,heading,nil
+	local lx,ly=laneEntry(trip)
+	local gx,gy=Locations.position(trip.from.."/to_"..trip.to,0)
+	trip.origin={x=lx-gx,y=ly-gy}
+	if at and at.x then
+		at=require("src.persistence").copy(at)
+		rotate(at,"angle")
+	end
+	return at
 end
 
 -- Build the lane ahead of you while you're still on the map, so it's
@@ -625,32 +660,63 @@ function Game:stageLane(to, moon, lane, ex, ey)
 	return st
 end
 
-function Game:dropLaneStage(forget)
-	local st = self.laneStage
-	self.laneStage = nil
-	if st and st.scene then st.scene:releaseScene(forget) end
+local function releasePreview(preview, forget)
+	if not preview then return end
+	if preview.far and preview.far.scene then preview.far.scene:releaseScene(forget) end
+	if preview.scene then preview.scene:releaseScene(forget) end
 end
 
--- Each frame: build on the staged lane.
+function Game:dropLaneStage(forget)
+	releasePreview(self.laneStage, forget)
+	self.laneStage = nil
+end
+
+function Game:dropTrail(forget)
+	releasePreview(self.trail, forget)
+	self.trail = nil
+end
+
+-- A moon's outer belt can reach the observer before the lane begins.
+-- Build the same destination scene the player will fly into, at the same
+-- translation used inside the lane. Allow time to stage it off screen.
+local function stageFarMap(game, st)
+	if not st.trip.moon or st.far and (st.far.scene or st.far.failed) then return end
+	local x,y = st.scene:laneEndCenter(false)
+	local dx = x - st.trip.origin.x - game.camera.x
+	local dy = y - st.trip.origin.y - game.camera.y
+	local radius = Fields[st.to].radius + T.mapOuter + game:viewReach()
+	local distance = sqrt(dx*dx + dy*dy)
+	if distance > radius + T.laneDropBehind then return end
+	local far = st.far or {stage = game:stageField(st.to), x=x, y=y}
+	st.far = far
+	repeat
+		if Game.advanceStage(far.stage,T.laneStageBudget) then
+			far.scene,far.failed = far.stage.scene,far.stage.failed
+			if far.scene then far.scene.time = game.time end
+			return
+		end
+	until distance > radius
+end
+
 function Game:updateLaneStage()
 	local st = self.laneStage
-	if not st or st.scene or st.failed then return end
-	if Game.advanceStage(st.stage, T.laneStageBudget) then
+	if not st or st.failed then return end
+	if not st.scene and Game.advanceStage(st.stage, T.laneStageBudget) then
 		if st.stage.failed then st.failed = true return end
 		st.scene = st.stage.scene
 		st.scene.time = self.time
 	end
+	if st.scene then stageFarMap(self,st) end
 end
 
 function Game:finishLaneStage()
 	local st = self.laneStage
 	if not st or st.failed then return false end
-	if not st.scene then
-		while not Game.advanceStage(st.stage, 1) do end
-		if st.stage.failed then st.failed = true return false end
-		st.scene = st.stage.scene
-		st.scene.time = self.time
+	while not st.scene do
+		self:updateLaneStage()
+		if st.failed then return false end
 	end
+	stageFarMap(self,st)
 	return true
 end
 
@@ -673,6 +739,7 @@ function Game:enterStagedLane(st)
 	local origin = self:retainField()
 	self.trip = trip
 	trip.originScene = origin
+	trip.dest = st.far
 	self:loadField("lane", { player = record, at = at, prepared = scene, retain = true, quiet = true, deferALife = true })
 	self:clearArrival(origin, o.x, o.y, true)
 	p = self.player
@@ -711,8 +778,30 @@ function Game:launchTrip(to, moon, lane)
 	local from = self.fieldId
 	-- already in a lane (a second ask in the same step): nothing to do
 	if self.lane or not Fields[from] then return end
+	-- Re-enter the very same world. The S curve has point symmetry:
+	-- reversing its coordinate axes preserves every world-space position.
+	local trail = self.trail
+	if moon and trail and trail.to == to then
+		self.trail = nil
+		self:dropLaneStage()
+		local trip = trail.scene.trip
+		if trip.from ~= from then
+			trip.from, trip.to = trip.to, trip.from
+			trip.origin, trip.destination = trip.destination, trip.origin
+			trip.rot = (trip.rot + pi) % (2*pi)
+			trip.bearing = (trip.bearing + pi) % (2*pi)
+			trail.scene.lane.rot = trip.rot
+			for _, ship in pairs(trail.scene.alifeOnline or {}) do
+				if ship.alifeLane then
+					ship.cruiseDir = -ship.cruiseDir
+					ship.cruiseOffset = -ship.cruiseOffset
+				end
+			end
+		end
+		return self:enterStagedLane({trip = trip, scene = trail.scene, far = trail.far})
+	end
 	-- the lane behind you from the last trip, if it's still in view
-	if self.trail then self.trail.scene:releaseScene(); self.trail = nil end
+	self:dropTrail()
 	-- the lane built ahead of you for this trip (Game:stageLane), if any
 	local staged = self.laneStage
 	if staged and staged.to == to and not self.launchBlocked and not self.driverCut and self:finishLaneStage() then
@@ -829,6 +918,15 @@ function Game:laneEndCenter(back)
 	local F = Fields[id]
 	local s = back and -lane.half or lane.half
 	local ex, ey = self:fromLane(s, 0)
+	if trip.moon and not back then
+		if not trip.destination then
+			local gx, gy = Locations.position(id .. "/to_" .. trip.from, 0)
+			local h = self:laneHeading(s)
+			trip.destination = {x = ex + cos(h) * T.rampLead - gx,
+				y = ey + sin(h) * T.rampLead - gy}
+		end
+		return trip.destination.x, trip.destination.y
+	end
 	local h = self:laneHeading(s) + (back and pi or 0)
 	local d = (F and F.radius or 10000) - 1500
 	return ex + cos(h) * d, ey + sin(h) * d
@@ -859,11 +957,19 @@ function Game:sideScenes()
 			list[#list + 1] = { scene = trip.dest.scene, x = trip.dest.x, y = trip.dest.y, dest = true }
 		end
 	end
+	local function farMap(preview, x, y)
+		local far = preview.far
+		if far and far.scene and not far.scene.released then
+			list[#list+1] = {scene=far.scene, x=x+far.x, y=y+far.y}
+		end
+	end
 	local t = self.trail
+	if t then farMap(t,t.x,t.y) end
 	if t and not t.scene.released then list[#list + 1] = { scene = t.scene, x = t.x, y = t.y, trail = true } end
 	-- the lane built ahead of you, before you're in it
 	local st = self.laneStage
 	if st and st.scene and not st.scene.released then
+		farMap(st,-st.trip.origin.x,-st.trip.origin.y)
 		list[#list + 1] = { scene = st.scene, x = -st.trip.origin.x, y = -st.trip.origin.y, staged = true }
 	end
 	return list
@@ -871,10 +977,39 @@ end
 
 -- Has a side scene woken this A-Life record? (The game you're in leaves it
 -- to that scene.)
+local function owns(scene, id)
+	return scene and not scene.released and scene.alifeOnline and scene.alifeOnline[id]
+end
+
 function Game:sideOwns(id)
 	local trip = self.trip
-	local d = trip and trip.dest and trip.dest.scene
-	return d and not d.released and d.alifeOnline and d.alifeOnline[id] ~= nil
+	return owns(trip and trip.originScene, id)
+		or owns(trip and trip.dest and trip.dest.scene, id)
+		or owns(self.laneStage and self.laneStage.scene, id)
+		or owns(self.trail and self.trail.scene, id)
+		or owns(self.trail and self.trail.far and self.trail.far.scene,id)
+		or owns(self.laneStage and self.laneStage.far and self.laneStage.far.scene,id)
+end
+
+-- Translate a crossing ship into the neighbouring physics world.
+function Game:trafficNeighbour(area, record)
+	local root = self.sideScene and self.mainScene or self
+	if not root then return end
+	local sides = root:sideScenes()
+	local x,y = 0,0
+	if self ~= root then
+		for _,side in ipairs(sides) do
+			if side.scene == self then x,y = side.x,side.y; break end
+		end
+	end
+	local function matches(scene)
+		return scene ~= self and scene.fieldId == area and
+			(not record or require("src.alife").laneDirection(scene,record))
+	end
+	if matches(root) then return root,x,y end
+	for _,side in ipairs(sides) do
+		if matches(side.scene) then return side.scene,x-side.x,y-side.y end
+	end
 end
 
 -- How far the view reaches from the ship, at the widest it can be.
@@ -904,23 +1039,30 @@ function Game:stepSides(dt)
 		scene.focus.x, scene.focus.y, scene.focus.vx, scene.focus.vy = fx, fy, vx, vy
 		scene.camera.x, scene.camera.y = fx, fy
 		scene.camera.zoom = self.camera.zoom
+		scene.mainScene = self
 		scene:stepScene(dt, self.time)
-		if side.dest and self.universe.clock >= (scene.prewakeNext or 0) then
+		if self.universe.clock >= (scene.prewakeNext or 0) then
 			scene.prewakeNext = self.universe.clock + 0.5
 			self:prewakeScene(scene, fx, fy)
 		end
 		-- far enough away to let go: past its edge by more than the view
 		local r = scene.arenaRadius or 10000
 		local away = sqrt(fx * fx + fy * fy)
-		if side.origin and self.lane and p and p.laneEntered and away > r + reach + T.laneDropBehind then
+		if side.origin and self.lane and p and p.laneEntered and away > r + T.mapOuter + reach + T.laneDropBehind then
 			scene:releaseScene()
 			self.trip.originScene = nil
+			self.trip.returning = nil
 		elseif side.trail then
 			local s = self.trail
 			local ex, ey = s.endX, s.endY
-			if not ex or (fx - ex) ^ 2 + (fy - ey) ^ 2 > (reach + T.laneDropBehind) ^ 2 then
-				scene:releaseScene()
-				self.trail = nil
+			local visible = ex and (fx - ex) ^ 2 + (fy - ey) ^ 2 <= (reach + T.laneDropBehind) ^ 2
+			if not visible and s.far then
+				local farReach = s.far.scene.arenaRadius + T.mapOuter + reach
+				visible = (fx-s.far.x)^2 + (fy-s.far.y)^2 <= farReach^2
+			end
+			if visible then s.lastSeen = self.universe.clock end
+			if not visible and (not s.to or self.universe.clock - s.lastSeen >= T.moonLaneMemory) then
+				self:dropTrail()
 			end
 		end
 	end
@@ -932,14 +1074,18 @@ function Game:prewakeScene(scene, fx, fy)
 	local u, ALife = self.universe, require("src.alife")
 	local clock = u.clock
 	scene.alifeOnline = scene.alifeOnline or {}
+	scene:updateTrafficBodies(clock, fx, fy)
 	for id, r in pairs(u.npcs or {}) do
-		if r.area == scene.fieldId and not (self.alifeOnline and self.alifeOnline[id]) and not scene.alifeOnline[id]
-			and r.state ~= "dead" and r.state ~= "escaped" and r.state ~= "transit" then
+		if not self.alifeOnline[id] and not self:sideOwns(id) and
+			(r.area == scene.fieldId or ALife.laneDirection(scene, r)) then
 			ALife.advance(r, clock, u, scene)
-			if r.area == scene.fieldId and r.state ~= "dead" and r.state ~= "escaped" and r.state ~= "transit" then
-				local x, y = ALife.point(r, clock)
-				if x and (x - fx) ^ 2 + (y - fy) ^ 2 < T.alifeNear ^ 2 then ALife.wake(scene, r) end
+			local x, y
+			local sample = ALife.laneSample(scene, r, clock)
+			if sample then x, y = sample.x, sample.y
+			elseif r.area == scene.fieldId and r.state ~= "dead" and r.state ~= "escaped" then
+				x, y = ALife.point(r, clock)
 			end
+			if x and (x-fx)^2 + (y-fy)^2 < T.alifeNear^2 then ALife.wake(scene, r) end
 		end
 	end
 	require('src.encounters').syncOnline(scene)
@@ -1028,6 +1174,7 @@ end
 -- map ahead's own loose rock is cleared from the road for the first
 -- stretch in, so you don't come out of the lane into it.
 function Game:clearArrival(scene, ox, oy, back)
+	if self.trip.moon then return end
 	local half = self.lane.half
 	local ex, ey = self:fromLane(half, 0)
 	ex, ey = ex - ox, ey - oy
@@ -1088,13 +1235,20 @@ function Game:arrive(back)
 	local effects = self.effects
 	-- the far end's other scene goes; the lane carries on behind you
 	local other = back and trip.dest and trip.dest.scene or not back and trip.originScene
-	if other and other ~= scene then other:releaseScene() end
-	if trip.returning and trip.returning.scene ~= scene and trip.returning.scene then trip.returning.scene:releaseScene() end
-	if self.trail then self.trail.scene:releaseScene(); self.trail = nil end
+	local far
+	if other and other ~= scene and not other.released then
+		if trip.moon then
+			local x,y = self:laneEndCenter(not back)
+			far = {scene=other,x=x,y=y}
+		else other:releaseScene() end
+	end
+	if trip.returning and trip.returning.scene ~= scene and trip.returning.scene ~= other and trip.returning.scene then trip.returning.scene:releaseScene() end
+	self:dropTrail()
 	local ex, ey = self:fromLane(back and -self.lane.half or self.lane.half, 0)
 	local laneScene = self:retainField({ lane = true })
 	local moon = trip.moon
-	self:loadField(to, { player = ship, at = at, prepared = scene, retain = true })
+	if moon then laneScene.trip.bearing = trip.bearing or self:laneHeading(self.lane.half) end
+	self:loadField(to, { player = ship, at = at, prepared = scene, retain = true, deferALife = true })
 	p = self.player
 	p.body:setAngularVelocity(spin)
 	self:restoreFlight(p, carry, -ox, -oy)
@@ -1109,7 +1263,8 @@ function Game:arrive(back)
 		if fx.x then fx.x, fx.y = fx.x - ox, fx.y - oy; table.insert(self.effects, fx) end
 	end
 	-- the lane, behind you now: its own coordinates, less the offset
-	self.trail = { scene = laneScene, x = -ox, y = -oy, endX = ex, endY = ey }
+	self.trail = { scene = laneScene, x = -ox, y = -oy, endX = ex, endY = ey,
+		far = far, to = moon and from, lastSeen = self.universe.clock }
 	self:updateALife(true)
 end
 
@@ -1382,9 +1537,8 @@ function Game:populateLane()
 	for _ = 1, floor(span / 10000 * T.laneRocks) do
 		local s, n = s1 + rng:random() * span, (rng:random() * 2 - 1) * W * 0.9
 		local cluster = rng:random() < 0.25 and 3 or 1
-		-- the road itself is clear, so the way on reads at a glance: the
-		-- only rocks on it are ones drifting across it from the sides
-		local across = (n > 0 and -1 or 1) * (120 + rng:random() * 200)
+		-- Only a mass-driver road has cross traffic from the rock field.
+		local across = not trip.moon and (n > 0 and -1 or 1) * (120 + rng:random() * 200)
 		n = (n > 0 and 1 or -1) * (W + rng:random() * T.laneRamp)
 		for k = 1, cluster do
 			local r = 25 + rng:random() ^ 2 * (k == 1 and 140 or 50)
@@ -1392,11 +1546,10 @@ function Game:populateLane()
 			if x then
 				local e = self:spawnAsteroid(x, y, r, self:pickDebris(mix), nil, true)
 				e.lane = "rock"
-				local _, _, phi = self:toLane(x, y)
-				-- (it lies still asleep, so it's still beside the road when
-				-- you get there however long the trip; it starts drifting
-				-- in once it wakes, as you come up on it)
-				e.drift = { -sin(phi) * across, cos(phi) * across }
+				if across then
+					local _, _, phi = self:toLane(x, y)
+					e.drift = { -sin(phi) * across, cos(phi) * across }
+				end
 			end
 		end
 	end
@@ -1564,13 +1717,20 @@ function Game:updateLane(dt)
 		return
 	end
 	if ps > -lane.half then p.laneEntered = true end
+	if self.trip.moon then
+		local back = ps < 0
+		local cx, cy = self:laneEndCenter(back)
+		local x, y = p.body:getPosition()
+		local vx, vy = p.body:getLinearVelocity()
+		local dx, dy = x - cx, y - cy
+		local radius = Fields[back and self.trip.from or self.trip.to].radius
+		if dx*dx + dy*dy < radius^2 and dx*vx + dy*vy < 0 then
+			self.pendingArrive = back and "back" or true
+		end
+		return
+	end
 	if ps > lane.half - 400 and not p.launch then self.pendingArrive = true end
-	-- turned round and flew back out the near end: home again (off a
-	-- map's edge you start short of the mouth, so only once you're in)
-	local vx, vy = p.body:getLinearVelocity()
-	local reversing = vx * cos(ph) + vy * sin(ph) < 0
-	-- (only off a moon hop: a driver's lane has no way back)
-	if self.trip.moon and ps < -lane.half - 200 and (p.laneEntered or not self.trip.origin or reversing) then self.pendingArrive = "back" end
+
 end
 
 -- Traffic flies its own side of the lane at its own speed, nose along
@@ -1581,13 +1741,19 @@ function Game:cruise(e, dt)
 	local dir = e.cruiseDir or (self:laneFlow(n) >= 0 and 1 or -1)
 	local tx, ty = cos(phi) * dir, sin(phi) * dir
 	local want = T.laneFlow * (e.cruiseSpeed or 1)
+	local remaining = max(0, self.lane.half - along * dir)
+	if self.trip.moon and e.npcCruise then
+		local brake = require("src.local_navigation").brakeAccel(e)
+		want = min(want, sqrt(e.npcCruise ^ 2 + 2 * brake * remaining))
+	end
 	local across = e.cruiseOffset and (e.cruiseOffset - n) * 0.4 or 0
 	local wvx, wvy = tx * want - sin(phi) * across, ty * want + cos(phi) * across
 	-- Retaliation still runs for the same trader while it flies its lane.
-	-- (not a lane-behind-you ghost: its record went back to the universe)
-	if e.def and not e.ghostCruise then AI.think(self, e, dt or 1 / 120) end
-	AI.navigate(self,e,wvx,wvy,sqrt(wvx*wvx+wvy*wvy),0,0,self.lane.half-along*dir)
-	if not e.aggressor then e.intent.aimX, e.intent.aimY = x + tx * 1000, y + ty * 1000 end
+	if e.def then AI.think(self, e, dt or 1 / 120) end
+	AI.navigate(self,e,wvx,wvy,sqrt(wvx*wvx+wvy*wvy),0,0,remaining)
+	if not e.aggressor and not e.aiFightTarget then
+		e.intent.aimX, e.intent.aimY = e.routeAimX or x + tx * 1000, e.routeAimY or y + ty * 1000
+	end
 end
 
 -- Gas giants -----------------------------------------------------------------

@@ -80,31 +80,29 @@ end
 -- Keep this map alive as a side scene (Game:stepScene) while the player
 -- carries on in the next one: the planet behind a lane's mouth, or the lane
 -- behind you once you're out of it. Everything in it stays where it is and
--- keeps moving. A-Life ships become ghosts that coast on (their records go
--- back to the universe as usual), and mining rocks stay as they are.
--- opts.lane: this is the lane being left behind (its traffic keeps cruising)
+-- keeps moving. A-Life ships stay owned by this world until they fly
+-- across to its neighbour or are captured on unload.
 function Game:retainField(opts)
+	self:returnNearbyDebris()
+	self.borrowedDebris = nil
 	opts = opts or {}
 	Mining.captureResources(self)
-	self:captureALife(false,true)
-	for id, e in pairs(self.alifeOnline or {}) do
-		e.alifeId = nil
-		if not (opts.lane and e.cruise) then e.ghost = true; e.cruise = nil else e.ghostCruise = true end
-		self.alifeOnline[id] = nil
-	end
-	if self.alifeActiveArea == self.fieldId then
-		for _, r in pairs(self.universe.npcs or {}) do
-			if r.area == self.fieldId then r.pose, r.offset, r.docking, r.savedOnline = nil, nil, nil, nil end
-		end
-		self.alifeActiveArea = nil
-	end
+	self.alifeActiveArea = nil
 	local scene = setmetatable({}, Game)
 	for k, v in pairs(self) do scene[k] = v end
 	scene.camera = Camera.new()
 	for k, v in pairs(self.camera) do scene.camera[k] = v end
-	scene.trip = opts.lane and self.trip and { moon = self.trip.moon } or nil
+	scene.trip = nil
+	if opts.lane then
+		scene.trip = {}
+		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au"}) do
+			scene.trip[key] = self.trip[key]
+		end
+	end
 	scene.contacts = {}
-	scene.alifeOnline, scene.alifeActiveArea, scene.preview = {}, nil, true
+	scene.alifeOnline, scene.alifeActiveArea, scene.preview = self.alifeOnline or {}, nil, true
+	scene.laneStage = nil
+	for _, ship in pairs(scene.alifeOnline) do ship.alifeGame = scene end
 	scene.autosaveOff, scene.sideScene, scene.live = true, true, true
 	scene.toasts, scene.flash, scene.cover, scene.trail = {}, nil, nil, nil
 	scene.pendingGate, scene.pendingSite, scene.pendingFlight, scene.pendingArrive = nil, nil, nil, nil
@@ -213,6 +211,8 @@ end
 --                coming out of the driver from that planet, { x, y, angle,
 --                vx, vy }, or the field's spawn point
 function Game:loadField(id, opts)
+	self:returnNearbyDebris()
+	self.borrowedDebris = nil
 	opts = opts or {}
 	require("src.comms").reset(true)   -- conversations hold this map's ships
 	Mining.unload(self)
@@ -222,7 +222,7 @@ function Game:loadField(id, opts)
 	if not opts.skipCapture then self:captureArea() end
 	-- Side scenes the trip kept (the planet behind the lane, the one built
 	-- ahead) go with the lane, unless one is the map being adopted.
-	if not opts.retain and self.trail then self.trail.scene:releaseScene(opts.skipCapture); self.trail = nil end
+	if not opts.retain and self.trail then self:dropTrail(opts.skipCapture) end
 	if self.laneStage and not opts.retain then self:dropLaneStage(opts.skipCapture) end
 	if not opts.retain and self.trip then
 		local function drop(scene) if scene and scene ~= opts.prepared then scene:releaseScene(opts.skipCapture) end end
@@ -263,7 +263,7 @@ function Game:loadField(id, opts)
 		-- A-Life ships the scene already had flying (woken ahead of you)
 		-- stay as they are, now this game's
 		self.alifeOnline = self.alifeOnline or {}
-		for id, e in pairs(scene.alifeOnline or {}) do self.alifeOnline[id] = e end
+		for id, e in pairs(scene.alifeOnline or {}) do self.alifeOnline[id] = e; e.alifeGame = self end
 		scene.alifeOnline = {}
 		self.world:setCallbacks(function(...) self:beginContact(...) end)
 		scene.released = true
@@ -282,6 +282,9 @@ function Game:loadField(id, opts)
 	end
 	if opts.prepared then self:syncLocations() end
 	self:placePlayer(opts.player, opts.at)
+	if not opts.retain and not self.preview and self.player and self.moonGates and not self.lane then
+		self:prepareMoonLane(self.player.body:getPosition())
+	end
 	-- Cull distant generated debris before NPC placement and the first AI step.
 	-- Otherwise local steering scans the entire freshly built belt once.
 	if not opts.prepared then self:updateSleepers() end
@@ -521,7 +524,7 @@ function Game:updateSleepers()
 	local awake = {}
 	for _, e in ipairs(self.entities) do
 		local slept = false
-		if e.kind == "asteroid" and not e.giant and not e.miningId and not e.dead and not e.removed and not e.reentry then
+		if e.kind == "asteroid" and not e.giant and not e.miningId and not (self.borrowedDebris and self.borrowedDebris[e]) and not e.dead and not e.removed and not e.reentry then
 			local b = e.body
 			local x, y = b:getPosition()
 			if (x - px) ^ 2 + (y - py) ^ 2 > far2 and not (abs(x - cx) < hw + m2 and abs(y - cy) < hh + m2) then
@@ -605,7 +608,8 @@ function Game:spawnOuterBelt()
 		local d = R - 500 + u * (W + 500)
 		local r = 30 + rng:random() ^ 2 * 160
 		local x, y = cx + cos(a) * d, cy + sin(a) * d
-		if self:isClear(x, y, r + 40) then
+		-- The fixed moon mouths receive their outer debris from the lane.
+		if not self:onMoonRoad(x,y) and self:isClear(x, y, r + 40) then
 			local e = self:spawnAsteroid(x, y, r, self:pickDebris(f.mix), nil, true)
 			e.outer = true
 		end
@@ -721,6 +725,79 @@ function Game:debrisBody(e, x, y, angle, spin)
 	e.body, e.fixture = body, fixture
 end
 
+
+local function moveLooseRock(from,to,rock,dx,dy,id)
+	local body = rock.body
+	local x,y = body:getPosition()
+	local vx,vy = body:getLinearVelocity()
+	local angle,spin = body:getAngle(),body:getAngularVelocity()
+	local drag,angularDrag = body:getLinearDamping(),body:getAngularDamping()
+	for i,e in ipairs(from.entities) do
+		if e == rock then table.remove(from.entities,i);break end
+	end
+	body:destroy()
+	rock.id,rock.previousBody = id,nil
+	to:debrisBody(rock,x+dx,y+dy,angle,spin)
+	rock.body:setLinearVelocity(vx,vy)
+	rock.body:setLinearDamping(drag)
+	rock.body:setAngularDamping(angularDrag)
+	table.insert(to.entities,rock)
+end
+
+-- Return departing rocks to their owning grid, with the motion and damage
+-- from the collision. A discarded transient grid leaves its rock here.
+function Game:returnNearbyDebris(x,y)
+	for rock,home in pairs(self.borrowedDebris or {}) do
+		local keep = not rock.removed and not rock.dead and not home.scene.released
+		if keep then
+			local rx,ry = rock.body:getPosition()
+			keep = x and (rx-x)^2+(ry-y)^2 < (self.player.halfLength+rock.radius+1500)^2
+			if not keep then moveLooseRock(self,home.scene,rock,-home.x,-home.y,home.id) end
+		end
+		if not keep then self.borrowedDebris[rock] = nil end
+	end
+end
+
+-- Box2D cannot make a contact across worlds. Give loose debris on the
+-- ship's approach one real body in the active world before stepping it.
+function Game:bringNearbyDebris(dt)
+	local p = self.player
+	if self.sideScene or not p or p.dead then return end
+	local x, y = p.body:getPosition()
+	if self.borrowedDebris then self:returnNearbyDebris(x,y) end
+	if not (self.trip or self.trail or self.laneStage) then return end
+	local vx, vy = p.body:getLinearVelocity()
+	local padding = p.halfLength + 500
+	for _, side in ipairs(self:sideScenes()) do
+		local scene = side.scene
+		local sx, sy = x - side.x, y - side.y
+		if scene.debrisObserver ~= self.world then
+			-- A freshly staged world sorted sleepers around its original spawn.
+			scene.camera.x, scene.camera.y = sx, sy
+			scene.sleepCursor = nil
+			scene:updateSleepers()
+			scene.debrisObserver = self.world
+		end
+		local nearby
+		local ex, ey = sx + vx * dt, sy + vy * dt
+		scene.world:queryBoundingBox(min(sx,ex)-padding, min(sy,ey)-padding,
+			max(sx,ex)+padding, max(sy,ey)+padding, function(fixture)
+				local rock = fixture:getUserData()
+				if rock and rock.kind == "asteroid" and not rock.dead and not rock.giant and not rock.miningId then
+					nearby = nearby or {}
+					nearby[rock] = true
+				end
+				return true
+			end)
+		if nearby then
+			self.borrowedDebris = self.borrowedDebris or {}
+			for rock in pairs(nearby) do
+				self.borrowedDebris[rock] = {scene=scene,x=side.x,y=side.y,id=rock.id}
+				moveLooseRock(scene,self,rock,side.x,side.y,self:nextId())
+			end
+		end
+	end
+end
 
 -- Is a circle at (x, y) clear of asteroids and structures (by margin)?
 function Game:isClear(x, y, margin)
@@ -1415,8 +1492,8 @@ end
 
 -- Station-local position of a point, and whether it's in the tractor zone
 -- (over the runway, in front of the door), and from which side.
-function Game:inTractorZone(st, x, y)
-	for _, d in ipairs(st.docks or { st.dock }) do
+function Game:inTractorZone(st, x, y, dock)
+	for _, d in ipairs(dock and { dock } or st.docks or { st.dock }) do
 		local lx, ly = dockLocal(st, 1, x, y, d)
 		local side = (d.both and lx < 0) and -1 or 1
 		lx, ly = lx * side, ly * side
@@ -1462,9 +1539,9 @@ function Game:tryBerthTractor(e, st, dock, berth, pose)
 	return true
 end
 
-function Game:tryHangarTractor(e, st)
+function Game:tryHangarTractor(e, st, assignedDock)
 	local x, y = e.body:getPosition()
-	local inZone, lx, _, side, dock = self:inTractorZone(st, x, y)
+	local inZone, lx, _, side, dock = self:inTractorZone(st, x, y, assignedDock)
 	if not inZone or not self:fitsDock(e, dock) or relativeDockSpeed2(e, st) > 550^2 then return false end
 	if require("src.queue").dockBusy(self, st, dock, e) then return false end
 	local door = dock.x2 + e.halfLength + 40
@@ -1502,7 +1579,7 @@ function Game:updateDocking(dt)
 							if ap and ap.stop == stop and ap.berth then
 								Approach.tryBerth(self, e, stop)
 							else
-								self:tryHangarTractor(e, stop)
+								self:tryHangarTractor(e, stop, e.alifeId and AI.approachDock(e, stop))
 							end
 						end
 					end
@@ -2363,9 +2440,7 @@ function Game:step(dt, sample)
 				e.life = e.life - dt
 				if e.life <= 0 then e.dead = true end
 			end
-			if e.ghost then
-				-- a side scene's former A-Life ship: it just coasts on
-			elseif e.dockState then
+			if e.dockState then
 				-- the player flies on under the beam until it's pulled inside
 				if e == self.player and e.dockState.phase == "tractor" then Ship.fly(e, dt) end
 				self:updateDockedShip(e, dt)
@@ -2427,6 +2502,7 @@ function Game:step(dt, sample)
 	self:updateTow(dt)
 	self:updateLootHold(dt)
 	if sample then markStep(sample, "navigation_and_world") end
+	self:bringNearbyDebris(dt)
 	self.world:update(dt)
 	if sample then markStep(sample, "box2d") end
 	require("src.exhaust_damage").update(self,dt)
@@ -3067,7 +3143,9 @@ function Game:reap()
 			e.body:destroy()
 			e.removed = true
 			local o = e.owner
-			if o and not o.dead and e.itemId then
+			-- an owner that has left the map (handed off, docked away) has a
+			-- destroyed body: the drone is lost with it rather than crashing
+			if o and not o.dead and not o.removed and o.body and not o.body:isDestroyed() and e.itemId then
 				local wear = 1 - e.armor / e.stats.armor
 				local s = { id = e.itemId, n = 1, wear = wear > 0.005 and wear or nil }
 				if not o.hold then

@@ -468,9 +468,9 @@ function Game:saveState()
 	-- the maps alive beside this one (src/transit.lua) are saved as they are
 	for _, side in ipairs(self:sideScenes()) do
 		local scene = side.scene
+		scene:captureALife(false)
 		if not side.trail then
 			require("src.mining").captureResources(scene)
-			scene:captureALife(false)
 			scene:captureArea()
 		end
 	end
@@ -495,6 +495,7 @@ function Game:saveState()
 	local state_trip = nil
 	if trip and self.lane and not self.flight then
 		state_trip = { from = trip.from, to = trip.to, au = trip.au, length = trip.length, rot = trip.rot,
+			bearing = trip.bearing, destination = Persistence.copy(trip.destination),
 			moon = trip.moon, origin = trip.origin and { x = trip.origin.x, y = trip.origin.y } }
 	end
 	local state = { field = field, trip = state_trip, kills = self.kills, home = u.home, stations = stations,
@@ -669,7 +670,7 @@ function Game:loadState(state)
    pl.at=replacement and {station=replacement} or {x=Fields[field].spawn[1],y=Fields[field].spawn[2]}
   end
  end
-	self:loadField(field, { player = pl and loadShip(pl.ship), at = pl and pl.at, skipCapture = true })
+	self:loadField(field, { player = pl and loadShip(pl.ship), at = self:restoreLaneCourse(pl and pl.at), skipCapture = true })
 	local p = self.player
 	if p and self.lane and pl.at then
 		p.laneEntered = pl.at.laneEntered

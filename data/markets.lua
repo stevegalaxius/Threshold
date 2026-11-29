@@ -34,6 +34,10 @@ local generalStore = {
 	{ "ember_reactor", 1 }, { "hold_pod_s", 1 }, { "climate_pod_s", 1 }, { "cargo_container", 2 },
 }
 market { id = "market:general", station = "General store", sells = generalStore }
+market { id = "market:jupiter_1", station = "Olympus", sells = generalStore }
+market { id = "market:jupiter_2", station = "Kyrakos Naval Yard",
+	dealer = { name = "Kyrakos Naval Yard", hulls = {}, lots = 0,
+		service = "jove", civilianExchange = "station:jupiter_1" }, sells = {} }
 -- Residential services do not grant ship sales; passenger refits stay available.
 market { id = "market:venus_1", station = "Hub Station", sells = {
 	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
@@ -135,6 +139,12 @@ market { id = "market:luna_1", station = "Tranquility Dock", sells = {   -- mine
 market { id = "market:luna_2", station = "Shackleton Station", sells = {   -- polar depot
 	{ "cargo_container", 3 }, { "nav_computer", 1 },
 } }
+market { id = "market:luna_4", station = "Kepler Avionics Works", sells = {
+	{ "guidance_computer", 1 }, { "drone_uplink", 1 },
+} }
+market { id = "market:ganymede_5", station = "Ganymede Outfitting Works", sells = {
+	{ "hold_pod_s", 1 }, { "climate_pod_s", 1 },
+} }
 market { id = "market:europa_1", station = "Conamara Station", sells = {   -- ice haulers
 	{ "hold_pod_s", 1 }, { "mule_engine", 1 }, { "rounds_m", 4 },
 } }
@@ -199,8 +209,8 @@ market { id = "market:titania_2", station = "Messina Research Station", sells = 
 	{ "nav_computer", 1 }, { "pulse_s_base", 1 }, { "guidance_computer", 1 },
 } }
 
--- Ring Station and its Quarry.
-market { id = "market:ring_1", station = "Ring Station", dealer = { name = "Ring Station Ship Sales", hulls = { "mack_mustang", "mack_burro", "mack_longhorn", "ferrous_mule" }, lots = 5, restock = 12, markup = 0.85, trims = { "stripped" } }, sells = {   -- belt crossroads
+-- Providence and its Quarry.
+market { id = "market:ring_1", station = "Providence", dealer = { name = "Providence Ship Sales", hulls = { "mack_mustang", "mack_burro", "mack_longhorn", "ferrous_mule" }, lots = 5, restock = 12, markup = 0.85, trims = { "stripped" } }, sells = {   -- belt crossroads
 	{ "iron_ore", 4 },
 	{ "rounds_s", 6 }, { "rounds_m", 4 }, { "shell_s", 3 }, { "gun_s_base", 2 },
 	{ "hold_pod_s", 2 }, { "cargo_container", 3 }, { "nav_computer", 1 },

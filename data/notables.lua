@@ -2,7 +2,7 @@
 	Notables: the world's named, unique people (src/notables.lua).
 
 	Not pilots. Each one lives at a seat, rides between a few stations as a
-	VIP passenger, and leaders also go to summits at Ring Station. They
+	VIP passenger, and leaders also go to summits at Providence. They
 	never respawn. When one dies (or is captured) the world changes for
 	good: their role says how, and the numbers below say how much.
 
@@ -76,17 +76,17 @@ D.cast = {
 	-- Jove ------------------------------------------------------------------
 	{ id = "jove_leader", role = "leader", faction = "jove",
 	  name = "Councillor Teodor Vey", office = "Presiding Councillor of the Accord",
-	  seat = "station:jupiter_2", circuit = {},
+	  seat = "station:jupiter_1", circuit = {},
 	  goods = { "deuterium_canister", "hydrogen_canister" },
-	  -- Kyrakos stops looking the other way
+	  -- The Accord stops looking the other way
 	  stances = { { with = "milliways", to = "hostile" } } },
 	{ id = "jove_journalist", role = "journalist", faction = "jove",
 	  name = "Marisol Achterberg", office = "editor of the Jovian Ledger",
-	  seat = "station:callisto_1", circuit = { "station:jupiter_2" },
+	  seat = "station:callisto_1", circuit = { "station:jupiter_1" },
 	  outlet = "ledger", rival = "beltway" },
 	{ id = "jove_magnate", role = "magnate", faction = "jove",
 	  name = "Hesper Okonkwo", office = "skimmer baron of Olympus",
-	  seat = "station:jupiter_1", circuit = { "station:jupiter_2" },
+	  seat = "station:jupiter_1", circuit = { "station:jupiter_3" },
 	  works = { { station = "station:jupiter_1", facility = "skim_deuterium" } },
 	  goods = { "deuterium_canister" } },
 
@@ -212,7 +212,7 @@ D.headlines = {
 	hostile = { "{name}, {office}, is dead, and few here will weep", "Good riddance: {name} killed" },
 	other = { "{name}, {office}, killed", "Death of {name} shakes {faction}" },
 	captured = { "{name} taken: {office} held at {station}" },
-	summit = { "Summit at Ring Station: {names} to attend", "Grand summit: every leader bound for Ring Station" },
+	summit = { "Summit at Providence: {names} to attend", "Grand summit: every leader bound for Providence" },
 }
 
 return D

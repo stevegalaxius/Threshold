@@ -43,7 +43,12 @@ local C=require('src.commodities')
 local Food=require('src.food')
 local T=require('src.tuning')
 local Dark=require('src.dark')
+local Crisis=require('src.crisis')
 local E={scaleMin=.25,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=4*3600,expire=1200,reserveHours=1,scope='economy'}
+local useLocalReserve={
+ fertilizer=true,explosives=true,medical_supplies=true,water=true,[Food.item]=true,
+ superconducting_coils=true,thermal_ceramics=true,
+}
 -- Every trade station keeps at least this much of these on hand.
 E.floor={deuterium_canister=40}
 E.sliceFlows=6   -- stations caught up per piece of a spread update (E.spread)
@@ -241,7 +246,7 @@ local function preparePlans(u,stations,pause)
 end
 local function capacityUse(u,key,item)
  local n=item==Food.item and Food.rates(key) or 0
- for _,c in ipairs(C.byItem(item)) do n=n+(c.use[key] or 0) end
+ for _,c in ipairs(C.byItem(item)) do n=n+(c.use[key] or 0)*Crisis.useScale(u,key,c) end
  return n+(inputPlan(u,key).rates[item] or 0)
 end
 local function serviceUse(u,key,item)
@@ -295,7 +300,9 @@ end
 target=function(u,key,item,supplier)
  local use=serviceUse(u,key,item)
  if item==Food.item then use=math.max(use,(Food.rates(key))) end
- for _,c in ipairs(C.byItem(item)) do use=math.max(use,c.use[key] or 0) end
+ for _,c in ipairs(C.byItem(item)) do use=math.max(use,(c.use[key] or 0)*Crisis.useScale(u,key,c)) end
+ -- a station in crisis keeps less of everything else (src/crisis.lua)
+ use=use*Crisis.tradeScale(u,key,item)
  -- Keep a pickup-and-transit buffer for inputs whose use depends on
  -- currently allocated production. The buffer cannot shrink to zero
  -- just because the last batch was blocked by a shortage.
@@ -556,6 +563,7 @@ local function run(u,clock,pause)
  memo={}
  local state=Tasks.state(u)
  Transport.refreshOffers(u,clock)
+ require('src.salvager').refresh(u,clock) -- salvage listings follow the wrecks
  -- count what's ordered or on the way; an order nobody has taken in
  -- E.expire seconds is withdrawn, to be placed again from wherever the
  -- stock is now
@@ -681,9 +689,8 @@ local function run(u,clock,pause)
    local level=E.orderLevel(u,s,item,want,producer)
    -- a hub's stock is all for passing on: imports to its own system,
    -- exports to other hubs (routed decides which way)
-   -- Keep local chemical and essential supply demand covered without
-   -- holding a full lot off the market.
-   local reserve=(T.priceDriven[item] and producer and item~='fertilizer' and item~='explosives' and item~='medical_supplies' and item~='water' and item~=Food.item) and E.lot or level
+   -- Keep local inputs covered without holding a full lot off small shelves.
+   local reserve=(T.priceDriven[item] and producer and not useLocalReserve[item]) and E.lot or level
    spare[s]=have-((hubPlan.kind[s] and hubPlan.kind[s][item]) and 0 or reserve)
    local coming=have+(inbound[s..'|'..item] or 0)
    if want>0 and coming<want then

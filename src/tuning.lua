@@ -306,6 +306,9 @@ T.raidShortageBias=.25
 T.pirateBerths={max=10,fuelReserves=2}
 -- One NPC cruise speed; hulls vary it by at most npcCruiseSpread either way.
 T.npcCruise,T.npcCruiseSpread=650,.15
+-- Passenger speed bonus: full share for a ship this much (fraction) faster
+-- than the reference hull over a trip (src/passengers.lua P.speed).
+T.passengerSpeedRange=.5
 T.npcCruiseReferenceHull='ferrous_mule' -- the hull that cruises at exactly T.npcCruise (stock fit)
 T.directLinkAngle=math.pi*.8 -- NPCs fly straight (round the planet) between nodes up to this far apart (at 2/3 pi,
 -- two stations just past it with nothing between went the long way round);
@@ -494,6 +497,7 @@ end
 -- map's edge. Crossing it outward hands off immediately without taking
 -- control or zooming the camera. The lane mouth starts rampLead ahead.
 T.departArc = 9000
+T.moonLaneMemory = 180 -- seconds out of view before discarding the last moon corridor
 T.rampLead = 1500
 -- Past a map's edge (Game:applyBoundary): outward speed bleeds away at up
 -- to edgeBrake per second, reaching full strength edgeSoft px out, and a
@@ -641,8 +645,8 @@ T.questKindMax=2         -- open offers of one kind per station
 -- (satellite jobs: one each per station, so a system full of relays and
 -- hubs can't fill a station's board with refuels: src/sat_quests.lua)
 T.questKindMaxBy={sat_refuel=1,sat_launch=1}
-T.questCooldown={rescue=120,ore_delivery=300} -- per station, after posting that kind
-T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1} -- default order when the arbiter can choose; a location's questWeights overrides
+T.questCooldown={rescue=120,ore_delivery=300,drug_crisis=900,lounge_supply=600} -- per station, after posting that kind
+T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1,drug_crisis=1,lounge_supply=1} -- default order when the arbiter can choose; a location's questWeights overrides
 T.questStanding=2        -- giver faction standing for a finished job
 T.questFailStanding=1    -- and lost for a failed or abandoned one
 T.rescueMinAge=60        -- stranded this long before a station posts the rescue
@@ -681,6 +685,9 @@ T.collideShip,T.collidePickup,T.pickupRadius=2,3,6
 T.alifeGoneLinger=300
 
 T.wreckSteelPerTonne = 1 / 40   -- steel plates a drilled wreck yields, per tonne of hull
+T.salvagePiecesPerCrew=2 -- a salvage job is open only while its area holds more than this many pieces per crew already on it
+T.salvageTripCost=150 -- score a salvage listing loses for flying to another body (src/salvager.lua)
+T.npcSalvageRate=.9 -- NPC salvage sells at this share of the station's price (src/salvager.lua)
 T.salvagerCollectTime=180   -- salvage jobs fill the hold (src/scavenge.lua)
 T.salvagerRange,T.salvagerStay=6000,30
 T.wreckBountyBase=800      -- CR a system's trade station pays for each ship wreck cleared (src/wreck_bounty.lua)
@@ -767,6 +774,7 @@ T.hubPriceBand=.5
 -- a price-driven maker's price, from an empty output shelf to a full one
 T.makerPriceEmpty,T.makerPriceFull=1.4,.85
 T.tradeCourierAfter=300 -- s a trade run waits for a trader before it's posted as a courier contract
+T.brokeFreightPull=9 -- a hauler under tradeReserve weights freight this many times over (src/tasks.lua)
 T.tradeReserve=500 -- credits a trader keeps back after buying a cargo (src/transport.lua)
 -- Courier standing (src/transport.lua Transport.answer): a clean delivery
 -- earns courierRepGain with the buyer's faction; losing cargo costs
@@ -781,6 +789,7 @@ T.courierBanRep=-40
 -- Contraband inspections (src/contraband.lua, src/dialogs/inspection.lua)
 T.inspectRange = 1400        -- px: a holding squad leader hails ships this close
 T.inspectChance = 0.6        -- chance a holding squad bothers with you
+T.inspectChanceMax = 0.95    -- ceiling once a drug crisis adds its heat (src/crisis.lua)
 T.inspectWindow = 25         -- s to answer a hail before it counts as running
 T.inspectScanTime = 6        -- s a scan takes; you have to stay in range
 T.inspectLeash = 2200        -- px: leave this far from the patrol mid-inspection and you're running
@@ -791,6 +800,50 @@ T.inspectStanding = 8        -- standing lost when caught
 T.inspectRunStanding = 15    -- standing lost for running
 T.wantedTime = 300           -- s that power's police shoot on sight after you run
 T.bribeMin, T.bribeShare, T.bribeStanding = 250, 0.4, 5
-T.bribeChance = { estates = 0.2, diwan = 0.35 }   -- by inspecting power
+T.bribeChance = { estates = 0.2, diwan = 0.35, zhuhai = 0.5, jove = 0.85 }   -- by inspecting power
+-- Powers that ban the cartel's drugs (src/contraband.lua): their police
+-- inspect for them and their markets take them only through a fence.
+-- Unowned space (Neptune) has nobody to ban anything.
+T.drugBan = { estates=true, diwan=true, zhuhai=true, jove=true }
+-- Police yards that issue no Deep Scanner: their patrols inspect by eye.
+T.policeNoScanner = { jove=true }   -- Kyrakos doesn't spend on it
+
+
+-- Station crises: drug demand that follows what a station is going through
+-- (src/crisis.lua). A use_* stim or fentanyl facility's authored capacity is
+-- its peak; moss runs at its authored rate unless wildcats are about.
+T.crisisTick=60               -- s of game clock between crisis updates
+T.crisisBaseUse=.3            -- share of the peak a calm station still uses
+T.crisisEase=3                -- intensity moves at most this much a game hour
+T.crisisHeldDecay=.5          -- a lapse in the condition takes back this much of the time it has held
+T.crisisFloor=.25             -- an active crisis is at least this intense
+T.crisisTradeCut=.35          -- stock of other goods given up at full intensity (food never)
+-- amphetamines: production pressure
+T.crisisBusyDocked=7          -- NPC ships docked (a half hour's average) before crews feel it; full at one and a half times this
+T.crisisBusyHours=.33          -- game hours that has to last before a crisis starts
+T.crisisBusyResolveHours=.25   -- and hours of quiet before it ends
+-- fentanyl: food shortage
+T.crisisFoodHours=2           -- under this many hours of food in store counts as short
+T.crisisFoodCheckHours=.33
+T.crisisFoodResolveHours=.25
+-- cannabinoid moss: steady leisure use, damped while wildcats are about
+T.crisisCalmWildcats=0        -- live wildcats the system can hold and still count as safe
+T.crisisThreatHours=.33       -- wildcats about this long before the docks go quiet
+T.crisisThreatResolveHours=.5 -- and gone this long before moss use returns
+T.crisisThreatUse=.3          -- share of its moss a threatened station still uses
+T.mossBoomHours=.5            -- hours without wildcats before the lounges start to fill
+T.mossBoomRamp=1.5            -- and hours more to a full boom
+T.mossBoomUse=1.6             -- moss use at a full boom, as a share of the authored rate
+T.mossBoomHeat=.6             -- police heat a full boom adds (patrols with no wildcats to chase)
+T.loungeMin=.5                -- boom before a station posts lounge_supply runs
+T.loungeHours=1               -- a run covers this many hours of boom use
+T.loungePremium=1.15          -- unit pay as a share of local price
+-- what a crisis does beyond the market
+T.crisisInspectBoost=.3       -- added to T.inspectChance near a station in an outlawed crisis
+T.crisisQuestMin=.4           -- intensity before a station posts a drug_crisis delivery
+T.crisisQuestHours=1          -- the delivery covers this many hours of its crisis use
+T.crisisQuestMinAmount=6
+T.crisisQuestPremium=1.3      -- unit pay as a share of local price, at the crisis floor
+T.crisisQuestUrgency=.7       -- added to the premium at full intensity
 
 return T
