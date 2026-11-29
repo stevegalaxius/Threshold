@@ -68,20 +68,11 @@ end
 -- A news satellite (kind "news") hails the player when they pass within
 -- Sat.broadcastRange (src/dialogs/sat_broadcast.lua). What it plays is its
 -- owner's paper (src/news.lua): the outlet's latest headlines and its
--- ticker lines for the area, spin and all, between station idents. In
--- unclaimed space it carries the papers read everywhere. Each satellite
--- hails again only after Sat.broadcastCooldown (r.hailedAt, saved with the
--- record), and one the player jammed stays quiet for Sat.jamQuiet.
-Sat.broadcastRange, Sat.broadcastCooldown, Sat.jamQuiet = 1800, 600, 3600
+-- ticker lines for the area, spin and all. In unclaimed space it carries
+-- the papers read everywhere. Each satellite hails again only after
+-- Sat.broadcastCooldown (r.hailedAt, saved with the record).
+Sat.broadcastRange, Sat.broadcastCooldown = 1800, 600
 Sat.broadcastLines = 5      -- items in one broadcast, at most
-
--- Station idents, read between items: {owner} is the faction, {area} the place.
-Sat.broadcastIdents = {
-	"This channel is maintained by {owner}. Unauthorized transmission on this frequency is an offence.",
-	"{owner} reminds all operators: open your manifests before approaching a controlled node.",
-	"Traffic in {area} is monitored for your safety. Report suspicious vessels on this frequency.",
-	"{owner} patrols keep these lanes open for law-abiding operators.",
-}
 
 local function areaName(f) local F = require("src.fields")[f]; return F and F.name or f end
 local function ownerName(r)
@@ -91,7 +82,7 @@ local function ownerName(r)
 end
 
 -- What a satellite plays now: a list of { text, kind } ('news', 'market',
--- 'ident'), newest stories first, then the area's prices.
+-- 'traffic'), newest stories first, then the area's prices.
 function Sat.broadcastItems(universe, r)
 	local N = require("src.news")
 	local items = {}
@@ -100,7 +91,7 @@ function Sat.broadcastItems(universe, r)
 	for _, o in ipairs(outlets) do
 		for _, st in ipairs(N.find(universe, { outlet = o, within = N.T.storyLife }, 4)) do
 			if #items >= 3 then break end
-			if st.clock <= clock and not st.notice then items[#items + 1] = { text = N.headline(st), kind = "news" } end
+			if st.clock <= clock and not st.notice then items[#items + 1] = { text = N.headline(st), kind = (st.kind == "crowded" or st.kind == "full") and "traffic" or "news" } end
 		end
 	end
 	local mine = outlets[1]
@@ -122,7 +113,6 @@ end
 function Sat.mayHail(universe, r)
 	if r.kind ~= "news" or r.lost or Sat.dry(r) then return false end
 	local clock = universe.clock or 0
-	if r.jammedAt and clock - r.jammedAt < Sat.jamQuiet then return false end
 	return not r.hailedAt or clock - r.hailedAt >= Sat.broadcastCooldown
 end
 

@@ -2,24 +2,20 @@
 	A broadcast satellite's hail (src/satellites.lua, Sat.broadcast): a
 	satellite calls out to the passing player on its frequency and, if they
 	tune in, plays its owner's paper: headlines, the area's price watch,
-	station idents (Sat.broadcastItems). It's one-way: the player listens,
-	skips on, tunes out, or jams it.
+	(Sat.broadcastItems). It's one-way: the player reads on or tunes out.
 
 	ch.v (set by Sat.broadcast):
 	  sat       the satellite's id (its record: Sat.get)
 	  satName, area, owner, freq   for the text
-	  items     { text, kind } to play, kind 'news' | 'market' | 'ident'
+	  items     { text, kind } to play, kind 'news' | 'market'
 	  idx       the item playing now (0 before the first)
 
 	The speaker is the satellite's husk, so the channel drops if it's shot
 	down (Comms.update: lost contact); flying out of range fades it out.
-
-	Jamming is free to do but not unseen: the owner loses a little standing
-	with the player and the satellite stays silent for Sat.jamQuiet.
 ]]
 local T=require('src.tuning')
 
-local KIND={news='NEWS',market='MARKET',ident='STATION'}
+local KIND={news='NEWS',market='MARKET',traffic='TRAFFIC'}
 
 local function Sat() return require('src.satellites') end
 local function item(ch) return ch.v.items[ch.v.idx] end
@@ -35,8 +31,6 @@ local function outOfRange(ch)
 end
 local function fading(ch) if outOfRange(ch) then return 'faded' end end
 
-local function jam(ch) return 'jam' end
-local function canJam(ch) return Sat().faction(Sat().get(ch.game.universe,ch.v.sat))~=nil end
 
 return {
  start='hail',
@@ -56,7 +50,6 @@ return {
     local opts={}
     if ch.v.items[2] then opts[#opts+1]={'Next: '..(KIND[ch.v.items[2].kind] or 'bulletin'):lower(),pick=function(ch) ch.v.idx=2;return 'play' end} end
     opts[#opts+1]={'Tune out',go='tuned_out'}
-    if canJam(ch) then opts[#opts+1]={'Jam the signal',pick=jam} end
     return opts
    end,
   },
@@ -79,21 +72,10 @@ return {
      opts[#opts+1]={'End of bulletin',go='signoff'}
     end
     opts[#opts+1]={'Tune out',go='tuned_out'}
-    if canJam(ch) then opts[#opts+1]={'Jam the signal',pick=jam} end
     return opts
    end,
   },
 
-  jam={
-   enter=function(ch)
-    local u=ch.game.universe
-    local r=Sat().get(u,ch.v.sat)
-    local f=Sat().faction(r)
-    if r then r.jammedAt=u.clock or 0 end
-    if f then require('src.reputation').addStanding(u,f,-2) end
-   end,
-   text='"-- carrier lost --" The {owner} channel dissolves into static. Someone will have logged that.',
-  },
   ignored={text='{satName}: end of bulletin.'},
   tuned_out={text='You tune out {satName}.'},
   signoff={text='{satName}: end of bulletin.'},

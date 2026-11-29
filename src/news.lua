@@ -54,6 +54,8 @@ N.T={
  runMin=90,runMax=1800, -- at random (a live feed, not a clock), within these
  burstMin=40,burstMax=240, -- a run's later headlines go live this much apart
  storyLife=2*3600,    -- a story stays in the feed this long
+ crowded=.85,         -- a station this full of ships makes the news ("crowded")
+ crowdGap=3*3600,     -- and the same station not again for this long
  nudgeLife=2*3600,    -- a story's price nudge decays to nothing over this
  nudgeScale=.35,      -- nudge = (reported ratio - 1) * this
  nudgeCap=.3,         -- all story nudges on one good at one station, together
@@ -760,6 +762,23 @@ local function run(u,s,o,since,clock)
   end
  end
  deathStories(u,s,o,since,clock)
+ -- traffic: a station in its beat almost full of ships, or full
+ do
+  local Room=require('src.dock_room')
+  s.crowdedAt=s.crowdedAt or {}
+  for _,area in ipairs(N.beat(u,o)) do
+   for _,key in ipairs(L().stations(area,'trade')) do
+    if clock-(s.crowdedAt[key] or -math.huge)>=N.T.crowdGap then
+     local used,places=Room.occupancy(u,key)
+     if places and places>0 and used/places>=N.T.crowded then
+      s.crowdedAt[key]=clock
+      N.publish(u,{outlet=o,kind=used>=places and 'full' or 'crowded',area=area,station=key})
+      break
+     end
+    end
+   end
+  end
+ end
  copyStories(u,s,o,clock)
  -- what it thinks of you, printed with nothing new behind it
  local area=d.beat[1]

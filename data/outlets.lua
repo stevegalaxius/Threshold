@@ -121,6 +121,9 @@ D.default = {
 	lost = { "{victim} lost near {area}; {who} blamed" },
 	praise = { "{who} praised for conduct at {area}" },
 	smear = { "Concern over {who}" },
+	-- traffic (src/news.lua): a station nearly full of ships, or full
+	crowded = { "{station} docks nearly full: expect a wait for a berth", "Traffic builds at {station}: few berths left" },
+	full = { "{station} full: no berths free, ships holding outside", "No room at {station}: arrivals queue off the docks" },
 }
 
 return D
