@@ -20,17 +20,16 @@
 	           (src/security.lua, src/robbery.lua, src/encounters.lua).
 	  home     with loot, hurt, or after T.wildcatSortieTime, it flies back
 	           to the driver and returns to its post. Stolen cargo goes on
-	           the hoard, in the locker of the crew's hideout: a forward
-	           base in the site's deepest pocket (W.makeBase).
+	           the hoard, in the locker of the crew's hideout base
+	           (W.makeBase), overflowing into containers.
 	  fence    when the hoard passes T.hoardFenceAt, one wildcat carries it
-	           to a dark station and sells it there
-	           (src/piracy.lua fencing), so it turns up as shadow stock.
+	           to a fence (a white station's back room: Dark.fences) and
+	           sells it there (src/piracy.lua fencing).
 	           While docked it trades a worn hull in on the used lot and
 	           flies back in a new one.
 
-	Wildcats are raiders, so Milliways and the other dark raiders leave
-	them alone and the dark stations deal with them. They never belong to
-	Milliways and never touch its standing.
+	Wildcats are unaffiliated criminals: not the cartel's, so they never
+	touch its standing and sell at fences rather than its havens.
 
 	Bounties: every wildcat site is under bounty from the moment it opens,
 	paid by its system's paying station (src/wreck_bounty.lua payer): the
@@ -352,12 +351,11 @@ end
 
 -- A pirate haven's station that buys stolen goods, reachable from `from`: any of
 -- them, picked at random, so the hoard isn't always sold at the same one.
+-- (unaffiliated: no cartel haven takes them in, so a fence's back room it is)
 local function fenceFor(u,home,from,clock)
  local out={}
- for _,area in ipairs(require('src.dark').havens()) do
-  for _,id in ipairs(require('src.security').bases(area)) do
-   if require('src.travelgraph').live(from,id,clock) then out[#out+1]=id end
-  end
+ for _,id in ipairs(require('src.dark').fences()) do
+  if require('src.travelgraph').live(from,id,clock) then out[#out+1]=id end
  end
  table.sort(out)
  return out[1] and out[math.floor(random()*#out)+1]
@@ -389,7 +387,7 @@ function W.sortie(game,r)
  return true
 end
 
--- Out to sell the hoard at a dark station.
+-- Out to sell the hoard at a fence.
 function W.fenceRun(game,r,inst)
  local u=game.universe;local clock=u.clock or 0
  local driver=driverOf(r.home);if not driver then return false end

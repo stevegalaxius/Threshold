@@ -36,18 +36,11 @@ function A.policeGrant(r,area)
  end
 end
 function A.police(r,area) return A.policeGrant(r,area)~=nil end
--- Does this offer touch a dark grid (its stations or its area)?
-function A.darkOffer(offer)
- return (offer.source and Dark.isDarkNode(offer.source)) or (offer.target and Dark.isDarkNode(offer.target))
-  or (offer.area and Dark.isDarkArea(offer.area)) or false
-end
-function A.darkAccess(r) return r~=nil and require('src.npc_templates').darkAccess(r) end
 -- Territory and port ownership both apply to docking. A fence run may use
 -- its named fence; routine trips to that same station still need access.
 function A.canDock(r,id,u,purpose)
  local place=L.byId[id]
  if not place or place.kind~='station' or not r or r.player then return true end
- if Dark.isDarkArea(place.area) and not A.darkAccess(r) then return false end
  local station=L.canonical(id)
  if purpose=='fence' and Dark.isFence(station) then return true end
  local owner,territory=Rep.ofNode(station),Rep.ofArea(place.area)
@@ -85,18 +78,28 @@ function A.jobRisk(r,from,offer,u)
  return A.travelRisk(r,from,pickup,u)+A.travelRisk(r,pickup,offer.target,u)
 end
 
+-- Drugs bound for space that bans them (src/contraband.lua) are the
+-- cartel's to run, and the odd reckless independent's (T.smugglerNerve).
+function A.smuggling(u,offer)
+ local target=offer.target and L.byId[offer.target]
+ if not target then return false end
+ local power=Rep.ofNode(L.canonical(offer.target)) or Rep.ofArea(target.area)
+ local C=require('src.contraband')
+ if not C.bans(u,power) then return false end
+ for _,line in ipairs(offer.manifest or {offer}) do
+  if line.item and Rep.CONTRABAND[line.item] then return true end
+ end
+ return false
+end
+function A.smuggles(r)
+ if Rep.cartelCrew(r) then return true end
+ if r.wildcat or r.workProfile=='raider' then return false end
+ local p=require('src.personality').ensure(r)
+ return (p.aggression or 0)>=require('src.tuning').smugglerNerve
+end
 function A.eligible(r,offer,capabilities,u)
  if not A.canDock(r,offer.source,u) or not A.canDock(r,offer.target,u,offer.kind) then return false end
- if offer.kind then
-  -- (whether this NPC works the dark side is the same for every offer it
-  -- weighs: asked once and kept with its capabilities)
-  local dark=capabilities and capabilities.darkAccess
-  if dark==nil then
-   dark=A.darkAccess(r)
-   if capabilities then capabilities.darkAccess=dark end
-  end
-  if not dark and A.darkOffer(offer) then return false end
- end
+ if offer.kind and not r.player and A.smuggling(u,offer) and not A.smuggles(r) then return false end
  local req=offer.requires
  if not req then return true end
  for _,name in ipairs(req.capabilities or {}) do if not capabilities[name] then return false end end

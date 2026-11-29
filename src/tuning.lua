@@ -708,15 +708,9 @@ T.freeStationDrift = { 0.022, 0.03, 0.018 }
 T.darkCrossingAU = 8      -- extra AU the economy counts on a supply run between the white and dark networks
 T.darkCrossingMarkup = 0.5 -- the same, as a price markup, for priced commodities
 T.fenceStock = 300 -- most m3 of each good a fence keeps in its back room; it buys only loot pirates sold at dark stations
--- Dark runners (src/dark_runners.lua): white haulers who sign on with
--- Milliways while dark freight goes unclaimed, and quit when it dries up.
-T.darkRunnerHome = 'station:pluto_1'
-T.darkRecruitWait = 300   -- s dark orders sit unclaimed before haulers sign on
-T.darkRecruitEvery = 120  -- s between rounds of recruiting
-T.darkRecruitBatch = 4    -- at most this many sign on in a round
-T.darkOrdersPerRunner = 4 -- one more runner for every this many orders waiting
-T.darkRetireIdle = 7200   -- s without dark work before a runner goes straight
-T.darkRunnerMax = 40
+-- Drug freight into space that bans it (src/npc_access.lua A.smuggles):
+-- cartel crews, and independents at least this aggressive (0..1)
+T.smugglerNerve = 0.85
 T.mapDensity = 0.3
 
 -- Idle NPCs that may look for a new job in one simulation tick (src/alife.lua).

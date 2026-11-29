@@ -55,7 +55,6 @@ local function access(game,o)
   for _,name in ipairs(req and req.capabilities or {}) do if not caps[name] then add(needs(name)) end end
   if req and req.authorization then add(req.authorization..' authorization') end
  end
- if #missing==0 and A.darkOffer and A.darkOffer(o) then return false,'Dark-side freight: needs contacts there' end
  return false,#missing>0 and ('Needs '..table.concat(missing,' and ')) or 'Requirements not met'
 end
 function C.quote(game,o)

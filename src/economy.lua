@@ -909,7 +909,6 @@ function E.update(u,clock)
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
  run(u,clock)
- require('src.dark_runners').update(u,clock)
 end
 -- The same update a piece a step. All at once it was the longest step of
 -- every minute by far (every good at every station): a hitch you could set
@@ -932,7 +931,6 @@ function E.spread(u,clock)
  if spreading[u] then return E.pump(u) end
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
- require('src.dark_runners').update(u,clock)
  -- A piece ends at each station or good, and sooner (pause(true), asked
  -- inside the long loops) once it has done real work: planned a route or
  -- caught up a few stations' production. Counted, not timed, so the same

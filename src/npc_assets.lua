@@ -59,8 +59,7 @@ function A.shipsAt(u,r,key)
  return out
 end
 
--- r's home moved (a hauler signing on with the dark runners, or leaving
--- them: src/dark_runners.lua): the spares it kept at stations go with it,
+-- r's home moved: the spares it kept at stations go with it,
 -- parked at the new home where they fit (at a base they stay put); one
 -- that doesn't fit, or with no home to go to, is sold.
 function A.rehome(u,r,to)
@@ -301,11 +300,17 @@ end
 -- keep it fuelled (A.baseUpkeep); a base whose owner is gone runs dry and
 -- comes down, and a destroyed one spills its locker (Sat.fobLost).
 
+-- Criminals: wildcats, and the cartel's own (raiders, and anyone homed at
+-- a cartel station: src/reputation.lua crewFaction).
+function A.criminal(r)
+ return r.wildcat or r.workProfile=='raider' or r.workProfile=='wildcat'
+  or require('src.reputation').cartelCrew(r) or false
+end
 function A.independent(r)
  -- criminals don't keep bases of their own: raiders and dark runners live
  -- at the cartel's freeports, and a wildcat crew's base comes with its
  -- site (src/wildcats.lua)
- if r.wildcat or r.darkRunner or r.workProfile=='raider' or r.workProfile=='wildcat' then return false end
+ if A.criminal(r) then return false end
  return require('src.personality').independence(r)>=T.npcBaseIndependence
 end
 -- r's base (its record), if it has one standing.
@@ -512,7 +517,7 @@ function A.seedBases(u)
  -- home is what an independent captain wants anyway)
  local spare={}
  for _,r in pairs(u.npcs or {}) do
-  if r.state~='dead' and r.ship and not r.squad and not r.garrison and r.workProfile~='local_police' and not (r.wildcat or r.darkRunner or r.workProfile=='raider' or r.workProfile=='wildcat') then spare[#spare+1]=r end
+  if r.state~='dead' and r.ship and not r.squad and not r.garrison and r.workProfile~='local_police' and not A.criminal(r) then spare[#spare+1]=r end
  end
  table.sort(spare,function(a,b) return Pers.independence(a)>Pers.independence(b) or Pers.independence(a)==Pers.independence(b) and a.id<b.id end)
  local areas={};for a in pairs(T.npcBaseCaps.frontier) do areas[#areas+1]=a end

@@ -1537,7 +1537,7 @@ Population.register('courier',{
   local owner=require('src.npc_access').owner(area)
   -- (every faction has couriers; its own service hulls where it has them)
   local Rep=require('src.reputation')
-  -- (the cartel's haulers are its dark runners: src/dark_runners.lua)
+  -- (the cartel's haulers are the ones homed at its stations)
   return f.alifeSecurity and owner and owner~=Rep.CARTEL and L.station(area,'trade') and T.couriersPerSystem or 0
  end,
  -- couriers roam like traders: the whole fleet stays within the sum of targets
