@@ -91,7 +91,10 @@ function Render.background(cam, area, game)
 	-- (on a lane: how far you've slowed, from the launch speed down to the
 	-- speed you arrive at, brings up the destination's look)
 	local toward, arrived
-	if game and game.lane and game.trip and game.player and game.player.body and not game.player.body:isDestroyed() then
+	if game and game.lane and game.trip and game.trip.moon then
+		-- The entire moon corridor lies in the same planetary sky.
+		area = game.trip.from
+	elseif game and game.lane and game.trip and game.player and game.player.body and not game.player.body:isDestroyed() then
 		toward = game.trip.to
 		local s = game:toLane(Pose.position(game.player))
 		local v0, v1 = game:shotLaunch(), T.laneEntrySpeed
@@ -1755,7 +1758,7 @@ function Render.world(game, overlay, boundaryAngle)
 		-- save, whose map isn't kept alive behind the mouth)
 		if game.trip and game.trip.moon then
 			local o = game.trip.origin
-			if o and not game.trip.originScene then drawFieldWorld(game, require("src.fields")[game.trip.from], o.x, o.y) end
+			if o and not overlay and not game.trip.originScene then drawFieldWorld(game, require("src.fields")[game.trip.from], o.x, o.y) end
 		end
 		drawLane(game)
 	end

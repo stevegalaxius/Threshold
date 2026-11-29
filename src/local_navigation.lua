@@ -5,6 +5,16 @@ local Nav={}
 local pi,cos,sin,sqrt,abs,min,max=math.pi,math.cos,math.sin,math.sqrt,math.abs,math.min,math.max
 local ANGLES={0,.35,-.35,.7,-.7,1.1,-1.1,pi/2,-pi/2,2.2,-2.2,2.65,-2.65,pi}
 local function wrap(a)return (a+pi)%(2*pi)-pi end
+-- At the far side of an orbit, a small motion of the target can change
+-- the shortest arc by half a turn in either direction. Keep flying the
+-- chosen way until the alternative saves at least one lookahead step.
+function Nav.orbitTurn(angle,previous)
+ local gap=wrap(angle)
+ if previous and gap*previous<0 and 2*(pi-abs(gap))<T.alifeArcStep then
+  return gap+(previous>0 and 2*pi or -2*pi)
+ end
+ return gap
+end
 -- All nearby NPCs can query the same fixture. Reuse world geometry until
 -- its transform or velocity changes; weak keys release destroyed fixtures.
 -- (kept per body, and held there: a fixture handle nobody else keeps is

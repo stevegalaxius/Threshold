@@ -74,6 +74,31 @@ end
 
 function Game:onMoonRoad(x, y) return self:moonGateAt(x, y) ~= nil end
 
+-- Build in slices on approach. A save can open directly beside the
+-- mouth, in which case the first frame already needs its lane.
+function Game:prepareMoonLane(x,y)
+ local gate=self:moonGateAt(x,y)
+ local near=gate
+ local view=self:viewReach()
+ local reach=view+10000
+ if not near then
+  local best=reach^2
+  for _,candidate in ipairs(self.moonGates) do
+   local d=(x-candidate.x)^2+(y-candidate.y)^2
+   if d<best then near,best=candidate,d end
+  end
+ end
+ -- Prepare the fixed mouth even on a tangential approach or at rest.
+ -- The translation belongs to the two grids, independent of the pilot.
+ if near and (x-near.x)^2+(y-near.y)^2<reach^2 and not (self.trail and self.trail.to==near.to) then
+  local stage=self:stageLane(near.to,{bearing=near.a,length=near.length},nil,near.x,near.y)
+  if not stage.scene and (x-near.x)^2+(y-near.y)^2<view^2 then self:finishLaneStage() end
+ elseif self.laneStage and self.laneStage.trip.moon then
+  self:dropLaneStage()
+ end
+ return gate
+end
+
 -- Crossing a moon exit is a scene handoff, not a scripted launch.
 -- The retained origin and translated camera preserve the view.
 function Game:updateMoonGates(dt)
@@ -85,27 +110,16 @@ function Game:updateMoonGates(dt)
  -- through a moon exit on the way must not hijack it
  if p.launch or p.driverTractor or self.driverMenu or self.pendingFlight then return end
  local x,y=p.body:getPosition()
- local r=math.sqrt(x*x+y*y)
- -- coming up on a moon exit: lay its lane out ahead of you, beside the
- -- map, so it's there (rocks and all) as you cross (Game:stageLane)
- local ahead=self:viewReach()+10000
- if r<self.arenaRadius and r>self.arenaRadius-ahead then
-  local vx,vy=p.body:getLinearVelocity()
-  local g=vx*x+vy*y>0 and self:moonGateAt(x,y)
-  if g then
-   local R=self.arenaRadius
-   self:stageLane(g.to,{bearing=math.atan2(y,x),length=g.length},nil,x/r*R,y/r*R)
-  end
- elseif self.laneStage and r<self.arenaRadius-ahead*1.5 then
-  self:dropLaneStage()
- end
- if x*x+y*y<self.arenaRadius^2 then return end
+ local gate=self:prepareMoonLane(x,y)
+ if not gate or x*x+y*y<self.arenaRadius^2 then return end
  local vx,vy=p.body:getLinearVelocity()
  if vx*x+vy*y<=0 then return end
- local g=self:moonGateAt(x,y)
- if not g then return end
- self:launchTrip(g.to,{bearing=math.atan2(y,x),length=g.length})
- self:toast(("TRANSIT TO %s"):format(Fields[g.to].name:upper()),2.5)
+ local moon={bearing=gate.a,length=gate.length}
+ if not (self.trail and self.trail.to==gate.to) then
+  self:stageLane(gate.to,moon,nil,gate.x,gate.y)
+ end
+ self:launchTrip(gate.to,moon)
+ self:toast(("TRANSIT TO %s"):format(Fields[gate.to].name:upper()),2.5)
 end
 
 end

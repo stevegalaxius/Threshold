@@ -466,6 +466,7 @@ end
 -- map's edge. Crossing it outward hands off immediately without taking
 -- control or zooming the camera. The lane mouth starts rampLead ahead.
 T.departArc = 9000
+T.moonLaneMemory = 180 -- seconds out of view before discarding the last moon corridor
 T.rampLead = 1500
 -- Past a map's edge (Game:applyBoundary): outward speed bleeds away at up
 -- to edgeBrake per second, reaching full strength edgeSoft px out, and a

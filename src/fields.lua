@@ -80,7 +80,7 @@ Fields.orbits = {
 Fields.moons = {
 	luna = { parent = "earth", period = 0.075, phase = 1.0, gap = 30000, color = { 0.8, 0.8, 0.78 } },
 	phobos = { parent = "mars", period = 0.02, phase = 2.5, gap = 14000, color = { 0.65, 0.55, 0.5 } },
-	deimos = { parent = "mars", period = 0.04, phase = 5.0, gap = 20000, color = { 0.7, 0.6, 0.5 } },
+	deimos = { parent = "mars", period = 0.04, phase = 5.0, gap = 20000, corridors = {phobos = -pi/2}, color = { 0.7, 0.6, 0.5 } },
 	io = { parent = "jupiter", period = 0.025, phase = 1.8, gap = 22000, color = { 0.95, 0.8, 0.35 } },
 	callisto = { parent = "jupiter", period = 0.2, phase = 5.2, gap = 54000, color = { 0.6, 0.57, 0.52 } },
 	enceladus = { parent = "saturn", period = 0.03, phase = 1.6, gap = 24000, color = { 0.7, 0.88, 0.95 } },
@@ -121,6 +121,13 @@ function Fields.siblingMoons(id)
 	return out
 end
 
+function Fields.fixedMoonCourse(a,b)
+	local ma,mb=Fields.moons[a],Fields.moons[b]
+	local heading=ma and ma.corridors and ma.corridors[b]
+	local reverse=mb and mb.corridors and mb.corridors[a]
+	return heading or (reverse and reverse+pi)
+end
+
 -- The highway between two sister moons: the bearing (radians) it leaves
 -- moon a on, and its length in px. Each moon is put at its gap along its
 -- authored phase round the planet, the same fixed frame the planet's
@@ -130,7 +137,10 @@ function Fields.moonLink(a, b)
 	local ax, ay = cos(ma.phase) * ma.gap, sin(ma.phase) * ma.gap
 	local bx, by = cos(mb.phase) * mb.gap, sin(mb.phase) * mb.gap
 	local dx, dy = bx - ax, by - ay
-	return math.atan2(dy, dx), math.max(12000, math.sqrt(dx * dx + dy * dy))
+	-- A fixed course has one authored heading. The reciprocal mouth faces
+	-- down the same lane, with room on both moons for their Mars exits.
+	return Fields.fixedMoonCourse(a,b) or math.atan2(dy,dx),
+		math.max(12000, math.sqrt(dx*dx + dy*dy))
 end
 
 -- Which way a moon lies from its planet at this clock (radians).
