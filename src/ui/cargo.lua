@@ -1527,7 +1527,8 @@ local GOOD, BAD, FLAVOR = { 0.35, 1, 0.45 }, { 1, 0.4, 0.35 }, { 1, 0.82, 0.45 }
 -- kind and maker, one line per stat (with the change against what's fitted
 -- in green or red), flavour text, then price and what you can do.
 -- Returns w, h, draw(x, y).
--- origin: { title, text, color } for a stack's origin tag (src/cargo_tags.lua)
+-- origin: { label, color } for a stack's origin tag (src/cargo_tags.lua),
+-- shown at the start of the hint line in the tag's colour
 local function card(item, n, hint, price, against, header, origin)
 	local W, P = 300, 12
 	local big, small, tiny = HUD.font(15), HUD.font(12), HUD.font(11)
@@ -1592,12 +1593,7 @@ local function card(item, n, hint, price, against, header, origin)
 		+ (#descLines > 0 and (#descLines * 15 + 8) or 0) + (#stats > 0 and 40 or 0)
 
 		+ (price and 20 or 0) + (hint and 24 or 0) + P - 4
-	local originLines
-	if origin then
-		local _, wrapped = tiny:getWrap(origin.text, W - P * 2)
-		originLines = wrapped
-		h = h + 24 + #wrapped * 14
-	end
+	if origin and not hint then h = h + 24 end
 	return W, h, function(x, y)
 		lg.setColor(0.02, 0.06, 0.09, 0.96)
 		lg.rectangle("fill", x, y, W, h, 6, 6)
@@ -1669,19 +1665,19 @@ local function card(item, n, hint, price, against, header, origin)
 			cy = cy + 40
 		end
 		if price then lg.setFont(small); lg.setColor(PRICE); lg.print(price, x + P, cy + 2); cy = cy + 20 end
-		if origin then
-			-- the tag's name in its symbol's colour, and what it means
-			local c = origin.color
-			lg.setFont(small); lg.setColor(c[1], c[2], c[3], 1); lg.print(origin.title, x + P, cy + 4)
-			cy = cy + 22
-			lg.setFont(tiny); lg.setColor(c[1], c[2], c[3], 0.85)
-			for _, line in ipairs(originLines) do lg.print(line, x + P, cy); cy = cy + 14 end
-			cy = cy + 2
-		end
-		if hint then
+		if hint or origin then
 			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.2)
 			lg.line(x + P, cy + 4, x + W - P, cy + 4)
-			lg.setFont(tiny); lg.setColor(HUD.DIM); lg.print(hint, x + P, cy + 9)
+			lg.setFont(tiny)
+			local hx = x + P
+			if origin then
+				-- the tag's name in its symbol's colour, the rest as usual
+				local c = origin.color
+				lg.setColor(c[1], c[2], c[3], 1); lg.print(origin.label, hx, cy + 9)
+				hx = hx + tiny:getWidth(origin.label)
+			end
+			local rest = origin and origin.refused and (" this station won't buy it" .. (hint and "   " .. hint or "")) or (origin and hint and "   " .. hint) or hint
+			if rest then lg.setColor(HUD.DIM); lg.print(rest, hx, cy + 9) end
 		end
 	end
 end
@@ -2354,10 +2350,9 @@ function Cargo.draw(game)
 			if s.tag then
 				local Tags = require('src.cargo_tags')
 				local sym = Tags.symbol(s.tag)
-				local text = Tags.explain(s.tag)
 				local why = market and r.side.station and Tags.refusal(game.universe, require('src.stockpile').key(r.side.station), s.tag)
-				if why then text = text .. " This station won't buy it." end
-				origin = sym and { title = Tags.label(s.tag), text = text, color = sym.color }
+				origin = { label = Tags.label(s.tag), color = sym and sym.color or HUD.DIM }
+				if why then origin.label = origin.label .. ":"; origin.refused = true end
 			end
 			if r.side.ship == game.player and ItemUse.usable(s.id) then
 				local ok, why = ItemUse.can(game, game.player, s.id)
