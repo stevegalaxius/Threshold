@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Generate Shipyard hulls around pressure bodies, payloads and flight decks.
+"""Build new hulls from working assemblies cut from data/ships at their native scale.
 
 python tools/shipgen/framegen.py
 python tools/shipgen/framegen.py --role hauler -n 12 --seed 41 --out ./previews
 
 Count is per role. Each batch contains Lua hulls and a PNG contact sheet.
-The layout seed identifies the accepted design, including its equipment.
+Pass an explicit seed to replay a batch in an empty output folder. With existing
+output, the generator skips previously used IDs and similar saved outlines.
 """
 import argparse
-from collections import Counter
+from itertools import chain
 import os
 from pathlib import Path
 import random
@@ -24,316 +25,187 @@ import validate
 from PIL import Image, ImageDraw, ImageFont
 
 
-# Coordinates run from the engine face (0) to the bow (100). Width is set
-# independently by each arrangement. Structural plate and overlay geometry
-# are kept separate so a marking can never provide a collision surface.
-class Hull:
-    def __init__(self, scale, role):
-        self.role = role
-        self.scale = scale
-        self.parts = []
-        self.engines = []
-        self.mounts = []
-        self.berths = []
-
-    def plate(self, name, points, paint="primary", **fields):
-        part = dict(name=name, poly=geom.dedupe([(x*self.scale, y*self.scale)
-                                                 for x,y in points]), **fields)
-        if paint:
-            part["paint"] = paint
-        self.parts.append(part)
-
-    def section(self, name, stations, y=0, **fields):
-        # Each station describes one transverse section of this single plate.
-        edge = [(x,y-w) for x,w in stations]
-        edge.extend((x,y+w) for x,w in reversed(stations))
-        self.plate(name, edge, **fields)
-
-    def pair(self, name, points, **fields):
-        self.plate(name, points, **fields)
-        self.plate(name, geom.mirror(points), **fields)
-
-    def marking(self, name, points, color):
-        self.plate(name, points, paint=None, color=color, layer="detail", collide=False)
-
-    def bridge(self, x, y, length, width):
-        self.section("bridge coaming", [(x,width*.65),(x+length*.22,width),
-                     (x+length*.77,width*.85),(x+length,width*.44)], y,
-                     paint="secondary", core=True, breakable=False, role="cockpit")
-        self.marking("forward windows", [(x+length*.52,y-width*.76),(x+length*.77,y-width*.68),
-                     (x+length*.96,y-width*.34),(x+length*.96,y+width*.34),
-                     (x+length*.77,y+width*.68),(x+length*.52,y+width*.76)],
-                     [.23,.43,.50])
-
-    def drive(self, x, y, length, width):
-        self.section("engine cowl", [(x,width*.75),(x+length*.24,width),
-                     (x+length*.8,width),(x+length,width*.52)], y,
-                     paint="secondary",role="engine",core=True,breakable=False)
-        self.section("exhaust collar", [(x-.8,width*.7),(x+length*.15,width*.79)], y,
-                     paint=None,shade=.60,role="engine",layer="detail",collide=False)
-        self.engines.append((x,y))
+def clip_section(poly, cut, aft):
+    """Cut a plate at a transverse bulkhead, retaining the original outer edges."""
+    clipped = []
+    for i, (x, y) in enumerate(poly):
+        px, py = poly[i-1]
+        if (px < cut < x) or (x < cut < px):
+            clipped.append((cut, py + (y-py)*(cut-px)/(x-px)))
+        if (x <= cut if aft else x >= cut):
+            clipped.append((x, y))
+    return geom.dedupe(clipped)
 
 
-def lifting_body(h, rng):
-    # Blended wing roots, a continuous pressure cabin and trailing engine bays.
-    tip = rng.uniform(8,45)
-    span = rng.uniform(23,40)
-    waist = rng.uniform(7,12)
-    h.pair("swept lifting surface", [(14,4),(19,15),(tip-5,span-2),(tip+1,span),
-           (64,19),(84,7),(76,3)], paint="primary")
-    h.section("ventral keel", [(5,6),(17,waist),(58,waist+2),(82,8),(100,1.5)],
-              core=True,breakable=False)
-    h.pair("wing root fairing", [(11,7),(15,13),(32,15),(72,7),(82,4),(51,6)],
-           paint="secondary")
-    for sign in [-1,1]:
-        h.drive(0,sign*7,22,4.8)
-        h.mounts.append((45,sign*12))
-    h.bridge(54,0,23,waist*.58)
-    h.mounts += [(81,0),(32,0)]
+def fleet_sections(templates):
+    """Keep complete assemblies of plates, lights and fittings in native ship units."""
+    result = [[], []]
+    for hull in templates.values():
+        if hull.get("playable") is False or hull.get("class") in ("drone", "pod"):
+            continue
+        parts = validate.expand(hull["_parts"])
+        left, _, right, _ = geom.bounds([p["poly"] for p in parts])
+        for end, aft in enumerate((True, False)):
+            for fraction in (.30, .46, .62, .75):
+                cut = round(left + fraction*(right-left))
+                assembly = []
+                joints = []
+                for part in parts:
+                    poly = clip_section(part["poly"], cut, aft)
+                    if len(poly) < 3 or geom.area(poly) < 12:
+                        continue
+                    plate = {k:v for k,v in part.items() if k in shipgen.luatable_fields
+                             and k not in ("shape", "mirror", "lights")}
+                    plate["poly"] = [(x-cut,y) for x,y in poly]
+                    lights = []
+                    for light in part.get("lights", []):
+                        x, y = light["x"], light["y"]
+                        if part.get("twin"):
+                            y = -y
+                        if (x <= cut if aft else x >= cut):
+                            lights.append(dict(light, x=x-cut, y=y))
+                    plate["lights"] = lights
+                    assembly.append(plate)
+                    if plate.get("layer") is None and plate.get("collide") is not False:
+                        seam = [y for x,y in poly if x == cut]
+                        if len(seam) >= 2:
+                            joints.append((min(seam), max(seam)))
+                if not joints:
+                    continue
+                # Only join where a load-bearing plate actually meets the bulkhead.
+                joint = max(joints, key=lambda span: span[1]-span[0])
+                if joint[1]-joint[0] < 5:
+                    continue
+                slots = [dict(family=s["family"], x=s["x"]-cut,y=s["y"])
+                         for s in hull["slots"] if s.get("family") in ("engine","hardpoint","bay")
+                         and "x" in s and (s["x"] <= cut if aft else s["x"] >= cut)]
+                _, bottom, _, top = geom.bounds([p["poly"] for p in assembly])
+                result[end].append(dict(source=hull["id"], parts=assembly, slots=slots,
+                                        joint=joint, name=hull["name"],
+                                        beam=top-bottom,
+                                        length=cut-left if aft else right-cut))
+    return result
 
 
-def split_bow(h, rng):
-    # Recessed command cabin between two continuous forward weapon chines.
-    spread = rng.uniform(10,18)
-    mouth = rng.uniform(42,71)
-    h.section("armoured citadel", [(4,8),(18,spread+3),(35,spread+1),
-              (mouth,spread*.62),(mouth+7,4)],core=True,breakable=False)
-    h.pair("forward chine", [(9,spread-3),(16,spread+5),(37,spread+9),
-           (83,spread+3),(100,spread-2),(98,spread-5),(mouth,spread-5),(38,4)])
-    h.pair("chine armour", [(25,spread+2),(32,spread+6),(74,spread+2),
-           (91,spread-1),(54,spread-1)],paint="secondary")
-    for sign in [-1,1]:
-        h.drive(0,sign*7,22,5)
-        h.mounts.extend([(92,sign*spread),(58,sign*spread)])
-    h.bridge(mouth-22,0,21,4.5)
-    h.mounts += [(26,0),(38,0)]
-
-
-def freight_body(h, rng):
-    # Transverse cargo cells bolted to a continuous keel. An armoured
-    # bulkhead at each end protects the hold from bow and engine damage.
-    fore = rng.uniform(67,80)
-    width = rng.uniform(11,20)
-    h.section("load keel", [(4,7),(13,10),(fore,9),(93,7),(99,3)],
-              paint="secondary",core=True,breakable=False)
-    h.section("aft bulkhead", [(6,8),(12,width+2),(19,width),(21,9)])
-    count = rng.randint(2,5)
-    pitch = (fore-18)/count
-    rounded = rng.choice([True,False])
-    for i in range(count):
-        x = 18+pitch*i
-        bevel = pitch*(.23 if rounded else .09)
-        h.section("freight cell", [(x,width*.70),(x+bevel,width),
-                  (x+pitch*.80-bevel*.45,width),(x+pitch*.84,width*.75)],cargo=True)
-        h.section("retaining band", [(x+pitch*.4,width*.99),(x+pitch*.48,width*.99)],
-                  paint="secondary",layer="detail",collide=False)
-    h.section("forward bulkhead", [(fore-1,width),(fore+4,width+1),(90,10),(99,5)])
-    h.bridge(fore+3,0,14,5)
-    if width >= 15 and count <= 3:
-        for sign in [-1,1]:
-            h.drive(0,sign*6.3,17,4.5)
-    else:
-        h.drive(0,0,15,7)
-    h.mounts += [(93,0),(13,-8),(13,8)]
-
-
-def hammerhead(h, rng):
-    # Wide transverse bow on converging shoulders, with a recessed waist.
-    span = rng.uniform(17,29)
-    brow = rng.uniform(66,80)
-    h.section("machinery hull", [(5,7),(16,14),(29,14),(50,7),(brow+9,9)],
-              core=True,breakable=False)
-    h.section("transverse bow", [(brow-10,5),(brow,span-3),(brow+7,span),
-              (94,span-1),(100,span*.58)],cargo=True)
-    h.pair("shoulder armour", [(15,9),(20,15),(35,12),(brow+3,9),
-           (brow+6,5),(37,7)],paint="secondary")
-    h.drive(0,0,19,7)
-    h.bridge(brow+1,0,16,5.5)
-    h.mounts += [(91,-span*.68),(91,span*.68),(33,-7),(33,7),(53,0)]
-
-
-def offset_cabin(h, rng):
-    # A full-length payload body and a shorter, integrated command blister.
-    side = rng.choice([-1,1])
-    start = rng.uniform(25,47)
-    width = rng.uniform(9,15)
-    h.section("payload casing", [(5,6),(17,width),(73,width),(91,width*.72),(99,4)],
-              cargo=True,core=True,breakable=False)
-    h.plate("command blister", [(start,side*4),(start+4,side*17),
-            (start+15,side*23),(73,side*23),(90,side*14),(91,side*5)])
-    h.bridge(56,side*16,18,4.3)
-    h.section("dorsal access trunk", [(19,3),(30,4),(76,4),(86,2)],
-              -side*3,paint="secondary")
-    for x in [32,46,60]:
-        h.marking("service hatch", [(x,-side*6),(x+8,-side*6),
-                  (x+7,-side*9),(x+1,-side*9)], [.30,.32,.32])
-    h.drive(0,0,18,6)
-    h.mounts += [(88,0),(74,side*15),(32,0)]
-
-
-def flight_deck(h, rng):
-    # A single broad landing deck with clear centreline, an offset island,
-    # and engines beneath the stern. Berth dimensions stay in game units.
-    width = rng.uniform(15,23)
-    side = rng.choice([-1,1])
-    end = rng.uniform(79,94)
-    h.section("engineering hull", [(5,6),(14,width*.78),(69,width*.7),(100,3)],
-              core=True,breakable=False,paint="secondary")
-    h.section("landing deck", [(10,width*.70),(18,width),(end-7,width),
-              (end,width*.69)],role="dock")
-    for sign in [-1,1]:
-        h.section("deck edge", [(19,1),(end-9,1)], sign*(width-2),
-                  layer="detail",collide=False,paint="secondary")
-        h.drive(0,sign*6,18,4.8)
-    h.bridge(end-29,side*(width-5),17,3.4)
-    if h.scale >= 2:
-        for x in [32,59]:
-            h.berths.append(dict(x=x*h.scale,y=0,size=52,maxWidth=32,heading=0))
-    h.mounts += [(92,0),(20,side*(width-5)),(end-7,-side*(width-4))]
-
-
-def forward_drive(h, rng):
-    # MACK's useful inversion: engines at the head, freight behind them.
-    # The exhaust tracks run outside the payload for its entire length.
-    width = rng.uniform(7,13)
-    cab = rng.uniform(57,70)
-    h.section("load bearing keel", [(1,4),(8,6),(cab,7),(94,5),(100,2)],
-              paint="secondary",core=True,breakable=False)
-    count = rng.randint(2,4)
-    pitch = (cab-5)/count
-    for i in range(count):
-        x = 3+i*pitch
-        h.section("sealed cargo module",[(x,width*.7),(x+2,width),
-                  (x+pitch*.73,width),(x+pitch*.81,width*.75)],cargo=True)
-    h.pair("drive saddle",[(cab,2),(cab+9,15),(cab+12,width+12),
-           (cab+22,width+10),(90,7),(96,3)],paint="secondary")
-    for sign in [-1,1]:
-        h.drive(cab+3,sign*(width+10),18,4.3)
-    h.section("tractor body",[(cab-2,7),(cab+5,12),(88,12),(99,6)])
-    h.bridge(81,0,15,5)
-    h.mounts += [(94,-6),(94,6),(cab+12,-16),(cab+12,16)]
-
-
-def twin_hull(h, rng):
-    # Two full pressure hulls share a short armoured command section.
-    # On the tender the flat tops are two real landing strips.
-    sep = rng.uniform(13,20)
-    joint = rng.uniform(31,57)
-    beam = rng.uniform(7.5,10)
-    h.section("command traverse",[(joint-9,sep),(joint+5,sep+1),
-              (joint+19,sep*.68),(joint+24,4)],paint="secondary",
-              core=True,breakable=False)
-    stagger = rng.choice([0, rng.uniform(9,22)]) if h.role!="carrier" else 0
-    for sign in [-1,1]:
-        y=sign*sep
-        bow = 100 - (stagger if sign>0 else 0)
-        h.section("port hull" if sign<0 else "starboard hull",
-                  [(4,beam*.65),(14,beam),(bow-31,beam),(bow-14,beam*.76),
-                   (bow,beam*.21)],y,cargo=True)
-        h.drive(0,y,18,beam*.79)
-        if h.role=="carrier":
-            h.section("landing strip",[(23,beam*.8),(69,beam*.8),(74,beam*.64)],
-                      y,role="dock",paint="secondary")
-            h.berths.append(dict(x=48*h.scale,y=y*h.scale,size=58,
-                                 maxWidth=min(34,beam*h.scale),heading=0))
-        else:
-            h.section("dorsal plating",[(24,beam*.56),(35,beam*.73),
-                      (bow-28,beam*.62),(bow-15,beam*.29)],y,paint="secondary")
-        h.mounts.extend([(bow-15,y),(26,y),(bow-34,y)])
-    h.bridge(joint-5,0,19,4.5)
-
-
-def escort(h, rng):
-    # A long forward gun housing with the machinery concentrated abaft it.
-    sweep = rng.uniform(4,25)
-    span = rng.uniform(15,26)
-    bow = rng.uniform(6,10)
-    h.pair("drive shoulder",[(9,span-5),(11+sweep,span+2),(49,11),
-           (65,4),(42,2),(24,span-8)],paint="secondary")
-    h.section("forward battery housing",[(14,4),(31,9),(53,bow),
-              (89,bow*.75),(100,bow*.38)],core=True,breakable=False)
-    for sign in [-1,1]:
-        y=span*sign
-        h.section("machinery nacelle",[(4,4),(11,6),(19+sweep,5),
-                  (28+sweep,2)],y)
-        h.drive(0,y,14,4.2)
-    h.section("armoured barbette",[(59,bow*.76),(66,bow*.9),(87,bow*.7),
-              (94,bow*.46)],paint="secondary")
-    h.bridge(30,0,18,4)
-    h.mounts += [(91,0),(71,0),(18,-span),(18,span),(47,3)]
-
-
-def packet(h, rng):
-    # Passenger accommodation takes the widest, uninterrupted part of the
-    # hull. The propulsion fins run back from this body in one sweep.
-    waist = rng.uniform(12,18)
-    shoulder = rng.uniform(37,58)
-    tip = rng.uniform(0,18)
-    h.pair("swept stern",[(tip,waist+6),(tip+7,waist+8),(shoulder+15,waist*.66),
-           (69,4),(39,3),(20,waist*.68)],paint="secondary")
-    h.section("passenger saloon",[(5,4),(15,waist*.7),(shoulder,waist),
-              (74,waist*.72),(96,5),(100,2)],core=True,breakable=False)
-    h.section("observation gallery",[(24,2),(38,waist*.52),(63,waist*.54),
-              (81,3),(84,1)],paint="secondary")
-    for x in range(39,66,5):
-        for sign in [-1,1]:
-            y=sign*waist*.34
-            h.marking("saloon window",[(x,y-1),(x+3,y-1),(x+3,y+1),(x,y+1)],
-                      [.49,.68,.70])
-    h.drive(0,0,18,5)
-    h.bridge(73,0,17,4.5)
-    h.mounts += [(87,0),(32,-8),(32,8)]
-
-
-def flank_deck(h, rng):
-    # A tender carries a wide apron beside its long, narrow service hull.
-    side=rng.choice([-1,1])
-    h.section("service hull",[(2,4),(12,8),(63,9),(90,6),(100,2)],
-              core=True,breakable=False)
-    end=rng.uniform(71,85)
-    outer=rng.uniform(24,31)
-    h.plate("landing apron",[(14,side*4),(18,side*(outer-3)),(25,side*outer),
-            (end-6,side*outer),(end,side*(outer-5)),(end+6,side*5)])
-    for x in [32,58]:
-        h.berths.append(dict(x=x*h.scale,y=side*outer*.59*h.scale,
-                             heading=0,size=52,maxWidth=30))
-    h.section("outer deck rail",[(26,.7),(end-7,.7)],side*(outer-1.5),
-              paint="secondary",layer="detail",collide=False)
-    h.bridge(64,-side*2,20,4)
-    h.drive(0,0,22,5)
-    h.mounts += [(89,0),(22,-side*5),(55,-side*5)]
-
-
-FAMILIES = {
-    "fighter": (lifting_body,split_bow,escort,offset_cabin),
-    "gunship": (split_bow,hammerhead,lifting_body,escort,twin_hull),
-    "hauler": (freight_body,offset_cabin,hammerhead,forward_drive,twin_hull),
-    "heavy": (hammerhead,split_bow,lifting_body,escort,twin_hull),
-    "yacht": (offset_cabin,lifting_body,packet),
-    "carrier": (flight_deck,twin_hull,flank_deck),
-}
-
-
-def build(role, seed):
-    rng = random.Random("frame/%s/%s" % (role,seed))
-    families = list(FAMILIES[role])
-    random.Random("order/%s/%s" % (role,seed//len(families))).shuffle(families)
-    family = families[seed % len(families)]
+def build(role, seed, pool):
+    rng = random.Random("bulkheads/%s/%d" % (role,seed))
     spec = design.ROLE_SPEC[role]
     brief = design.plan(rng,role)
-    h = Hull(rng.uniform(*spec["L"])/100,role)
-    family(h,rng)
-    slots = [dict(family="engine",x=x*h.scale,y=y*h.scale) for x,y in h.engines]
-    # The cabin and fitted weapons occupy actual geometry in each plan.
+    length = rng.uniform(*spec["L"])
+    # The midship mission section determines how much room remains for machinery
+    # and accommodation. Each end is selected independently at its authored scale.
+    share = rng.uniform(.27,.52) if role in ("carrier","hauler") else rng.uniform(.12,.40)
+    gap = round(length*share)
+    aft_length = (length-gap)*rng.uniform(.32,.68)
+    parts, slots, joints, sources = [], [], [], []
+    paired_end = rng.choice([None, None, 0, 1])
+    labels = []
+    for end, (sections, target, offset) in enumerate(zip(
+            pool, (aft_length, length-gap-aft_length), (0, gap))):
+        paired = end == paired_end
+        fits = [s for s in sections if .75*target <= s["length"] <= 1.25*target
+                and s["source"] not in sources and (not paired or s["beam"] < length*.29)]
+        if not fits:
+            return
+        section = rng.choice(fits)
+        sources.append(section["source"])
+        labels.append(("paired " if paired else "") + section["name"])
+        # A pair of complete machinery or forward hulls shares a transverse
+        # bulkhead. Mirror the fittings as well as the plates on its second side.
+        center = sum(section["joint"])/2
+        separation = section["beam"]*.55 + rng.uniform(2,7)
+        axes = [(1,separation),(-1,-separation)] if paired else [(1,0)]
+        faces = []
+        for sign, axis in axes:
+            def lateral(y):
+                return round(axis + sign*(y-center), 1)
+            for p in section["parts"]:
+                parts.append(dict(p, poly=[(x+offset,lateral(y)) for x,y in p["poly"]],
+                                  lights=[dict(l,x=l["x"]+offset,y=lateral(l["y"]))
+                                          for l in p["lights"]]))
+            slots.extend(dict(s,x=s["x"]+offset,y=lateral(s["y"])) for s in section["slots"])
+            faces.extend(lateral(y) for y in section["joint"])
+        joints.append((min(faces),max(faces)))
+    if not any(s["family"] == "engine" for s in slots):
+        return
+    if not any(l["kind"]=="window" and l.get("w") and l.get("h")
+               for p in parts for l in p["lights"]):
+        return
+    (a,b),(c,d) = joints
+    # Loft two dissimilar bulkheads together. Machinery, holds and landing
+    # decks change both the middle cross-section and the fittings it carries.
+    mid = round((a+b+c+d)/4)
+    half = max(5,round((b-a+d-c)/4))
+    berths = []
+    waist = round(half*rng.uniform(.48,1.35))
+    if role == "carrier":
+        if gap < 74:
+            return
+        # A centred, side-mounted or double landing bay gets a clear
+        # rectangular footprint between the bulkheads, measured in game units.
+        centers = rng.choice([[mid], [mid-12], [mid+12], [mid-18,mid+18]])
+        low, high = min(centers)-20, max(centers)+20
+        berths = [dict(x=gap/2,y=y,heading=0,size=52,maxWidth=30) for y in centers]
+    else:
+        low, high = mid-waist, mid+waist
+    deck = [(0,a),(gap*.14,low),(gap*.86,low),(gap,c),
+            (gap,d),(gap*.86,high),(gap*.14,high),(0,b)]
+    parts.insert(0,dict(name="landing deck" if berths else "midship structure",
+                        poly=geom.dedupe(deck),paint="secondary",core=True,breakable=False))
+    if role == "hauler":
+        storage = rng.choice(["internal hold","transverse containers","saddle tanks","sidecar"])
+        if storage == "internal hold":
+            parts[0].update(name="enclosed hold",cargo=True,paint="primary")
+        else:
+            # Short crosswise containers stack along a keel. Saddle tanks
+            # run lengthwise on either side, or only to port on a sidecar.
+            if storage == "transverse containers":
+                stations = rng.randint(1,max(1,min(4,gap//18)))
+                pitch = gap/stations
+                width = min(waist+12, length*.19)
+                boxes = [(i*pitch+1.5,mid-width,(i+1)*pitch-1.5,mid+width)
+                         for i in range(stations)]
+            else:
+                sides = [-1,1] if storage == "saddle tanks" else [rng.choice([-1,1])]
+                beam = rng.uniform(7, min(19,length*.10))
+                boxes = []
+                for side in sides:
+                    inner = mid+side*(waist-2)
+                    boxes.append((gap*.10,inner,gap*.90,inner+side*beam))
+            for box in boxes:
+                parts.append(dict(name=storage,cargo=True,paint="primary",poly=geom.box(*box,ch=4)))
+    # Blueprint mounts are available locations. Fit only the role's battery.
+    available = slots
+    slots = [s for s in available if s["family"] == "engine"]
+    for family in ("hardpoint","bay"):
+        required = brief["n_hard" if family=="hardpoint" else "n_bay"]
+        mounted = sorted((s for s in available if s["family"] == family),
+                         key=lambda s: -s["x"])[:required]
+        slots.extend(mounted)
+        # Fill the planned battery along the central equipment spine.
+        for i in range(max(0,required-len(mounted))):
+            x = gap*(.25+.5*(i+.5)/required)
+            slots.append(dict(family=family,x=x,y=mid + (0 if family=="hardpoint" else waist*.5)))
     slots.append(dict(family="reactor"))
-    for kind, count in [("hardpoint",brief["n_hard"]),("bay",brief["n_bay"])]:
-        for _ in range(min(count,len(h.mounts))):
-            x,y = h.mounts.pop(0)
-            slots.append(dict(family=kind,x=x*h.scale,y=y*h.scale))
     slots.extend(dict(family="utility") for _ in range(brief["n_util"]))
     return dict(role=role,seed=seed,plan=brief,name=generate.ship_name(rng),
-                parts=h.parts,slots=slots,berths=h.berths,sym=False,
-                asym=family.__name__.replace("_"," "),L_range=spec["L"],aspect=(.20,.83))
+                parts=parts,slots=slots,berths=berths,sym=False,asym=" + ".join(labels),
+                L_range=spec["L"],aspect=spec["aspect"])
+
+
+def outline_key(signature):
+    # Discard length AND beam. A widened or port/starboard-flipped copy should
+    # still count as the same outline. Bit masks keep history comparisons cheap.
+    mask = signature.crop(signature.getbbox()).resize((48,32),Image.Resampling.NEAREST)
+    return int.from_bytes(mask.tobytes(),"big")
+
+
+# The original tool supports Python 3.8; int.bit_count arrived in 3.10.
+popcount = getattr(int, "bit_count", lambda mask: bin(mask).count("1"))
+
+
+def overlaps(a,b):
+    return popcount(a & b) / popcount(a | b)
 
 
 def contact_sheet(kept, path):
@@ -359,7 +231,18 @@ def contact_sheet(kept, path):
         left, top = (i%cols)*width, (i//cols)*height
         ox = left+(width-(x0+x1)*scale)/2
         oy = top+(height-42-(y0+y1)*scale)/2
-        render.draw_ship(draw, ship, hull, ox, oy, scale)
+        # The shared sketch renderer draws all lights as dots. Leave native
+        # panes out of that pass and draw them at their authored dimensions.
+        preview_parts = [dict(p, lights=[l for l in p.get("lights", []) if l["kind"] != "window"])
+                         for p in ship["parts"]]
+        render.draw_ship(draw, dict(ship, parts=preview_parts), hull, ox, oy, scale)
+        for part in ship["parts"]:
+            for light in part.get("lights", []):
+                if light["kind"] == "window":
+                    x, y = ox + light["x"]*scale, oy + light["y"]*scale
+                    w, h = light.get("w", 2)*scale, light.get("h", 1.5)*scale
+                    draw.rectangle((x-w/2, y-h/2, x+w/2, y+h/2),
+                                   fill=render.rgb(light.get("color", [1,.95,.85])))
         draw.text((left+10, top+height-41), hull["name"], fill=(230,230,236), font=font)
         label = "%s / %s / seed %d" % (ship["role"], ship["asym"], ship["seed"])
         draw.text((left+10, top+height-22), label, fill=(155,164,180), font=font)
@@ -381,7 +264,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--role",choices=["all", *design.ROLE_SPEC],default="all")
     parser.add_argument("-n","--count",type=int,default=3,help="ships per role")
-    parser.add_argument("--seed",type=int,help="first candidate seed (default continues previous batches)")
+    parser.add_argument("--seed",type=int,help="first candidate seed (default picks a fresh random starting seed)")
     parser.add_argument("--out",type=Path,help="parent of the new batch folder")
     args = parser.parse_args()
     if args.count < 1 or (args.seed is not None and args.seed < 0):
@@ -396,28 +279,40 @@ def main():
                  if t.get("playable") is not False and "price" in t and t.get("loadout")]
     silhouettes = [(key,validate.signature({"parts":t["_parts"]})) for key,t in templates.items()]
     silhouettes.extend((key,sig) for key,(_,sig) in found.items() if sig is not None)
+    pool = fleet_sections(templates)
+    history = [outline_key(sig) for _,sig in silhouettes]
     batch = Path(tempfile.mkdtemp(prefix=datetime.now().strftime("batch_%Y%m%d_%H%M%S_"),dir=root))
     kept = []
     for role in design.ROLE_SPEC if args.role=="all" else [args.role]:
         prefix = "frame"+role
-        seed = args.seed if args.seed is not None else shipgen.next_seed(found,prefix)
+        seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1, 1_000_000_000)
         count = 0
-        seen_layouts = Counter()
-        for attempt in range(100*args.count):
+        for attempt in range(3000*args.count):
             while "gen_%s_%d" % (prefix,seed) in found:
                 seed += 1
             sid = "gen_%s_%d" % (prefix,seed)
             candidate = seed
             seed += 1
-            ship = build(role,candidate)
-            # Sample across the role before repeating a successful layout.
-            # Relax late in the search if a stock or earlier hull rules one out.
-            if attempt < 60*args.count and seen_layouts[ship["asym"]] > min(
-                    seen_layouts[f.__name__.replace("_"," ")] for f in FAMILIES[role]):
+            ship = build(role,candidate,pool)
+            if ship is None:
                 continue
             shipgen.recentre(ship)
-            generate.add_lights(ship)
-            problems,metrics = validate.check(ship,silhouettes)
+            # Compare and validate exactly the coordinates the Lua writer stores.
+            for part in ship["parts"]:
+                part["poly"] = geom.dedupe([(shipgen.r1(x),shipgen.r1(y)) for x,y in part["poly"]])
+                for light in part.get("lights", []):
+                    light["x"],light["y"] = shipgen.r1(light["x"]),shipgen.r1(light["y"])
+            if any(len(p["poly"]) < 3 for p in ship["parts"]):
+                continue
+            for fitting in chain(ship["slots"],ship["berths"]):
+                if "x" in fitting:
+                    fitting["x"],fitting["y"] = shipgen.r1(fitting["x"]),shipgen.r1(fitting["y"])
+            sig = validate.signature(ship)
+            key = outline_key(sig)
+            reflected = outline_key(sig.transpose(Image.Transpose.FLIP_TOP_BOTTOM))
+            if any(max(overlaps(key,other),overlaps(reflected,other)) > .78 for other in history):
+                continue
+            problems,metrics = validate.check(ship)
             if problems:
                 continue
             if any(validate.iou(metrics["sig"], previous) > .84
@@ -428,11 +323,11 @@ def main():
                 continue
             hull = shipgen.to_hull(ship,metrics)
             hull.update(id=sid,maker="Framegen")
-            hull["description"] = "%s frame, %s." % (ship["asym"].capitalize(),shipgen.describe(ship))
+            hull["description"] = "%s frame, %s." % (ship["asym"],shipgen.describe(ship))
             (batch/(sid+".lua")).write_text(shipgen.hull_source(hull,ship,metrics),encoding="utf-8")
             kept.append((ship,metrics,hull))
             silhouettes.append((sid,metrics["sig"]))
-            seen_layouts[ship["asym"]] += 1
+            history.append(key)
             count += 1
             if count==args.count:
                 break
