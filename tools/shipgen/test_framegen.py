@@ -14,6 +14,11 @@ import validate
 
 
 class GeneratedHulls(unittest.TestCase):
+    def test_quantized_plate_cannot_fold_back_along_a_chine(self):
+        self.assertFalse(framegen.export_polygon([(42,33.5),(38.5,41),(36,41),(42,41),(45,41),(102,33.5)]))
+        self.assertEqual(framegen.export_polygon([(0,0),(5,0),(10,0),(10,8),(0,8)]),
+                         [(0,0),(10,0),(10,8),(0,8)])
+
     def test_second_batch_keeps_panes_and_changes_outline(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -36,6 +41,8 @@ class GeneratedHulls(unittest.TestCase):
                 for flipped in (left, left.transpose(Image.Transpose.FLIP_TOP_BOTTOM)):
                     overlap = framegen.overlaps(framegen.outline_key(flipped), framegen.outline_key(right))
                     self.assertLessEqual(overlap, .78)
+                    exterior = framegen.overlaps(framegen.exterior_key(flipped), framegen.exterior_key(right))
+                    self.assertLessEqual(exterior, .80)
 
 
 if __name__ == "__main__":
