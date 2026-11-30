@@ -350,12 +350,12 @@ end
 
 -- Add items to the hold; returns how many actually fit. In a grid hold
 -- they top up partial stacks, then go in the first space that fits.
-function Ship.addCargo(e, itemId, count)
+function Ship.addCargo(e, itemId, count, tag)
 	if not data.items[itemId] or count <= 0 then return 0 end
 	local n
 	if e.hold then
 		Hold.sync(e.hold, e.cargo)
-		n = Hold.add(e.hold, itemId, count)
+		n = Hold.add(e.hold, itemId, count, tag and { tag = tag } or nil)
 		e.cargo[itemId] = Hold.count(e.hold, itemId)
 	else
 		n = Ship.canFit(e, itemId, count)

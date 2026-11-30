@@ -43,6 +43,8 @@ local C=require('src.commodities')
 local Food=require('src.food')
 local T=require('src.tuning')
 local Dark=require('src.dark')
+local Rep=require('src.reputation')
+local Blockade=require('src.blockade')
 local Crisis=require('src.crisis')
 local E={scaleMin=.25,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=4*3600,expire=1200,reserveHours=1,scope='economy'}
 local useLocalReserve={
@@ -348,10 +350,7 @@ end
 -- Distance between two stations, for picking the nearest supplier: the AU
 -- between their planets (a moon counts as its planet), and 0 for the same.
 local function root(area) local m=Fields.moons[area];return m and m.parent or area end
--- For hub routing the dark grids are one system: the dark network, whose
--- hub (Milliways, hub=true) is the one door between it and the white
--- systems. Distances still use the real planet (root).
-local function hubRoot(area) if Dark.isDarkArea(area) then return 'dark' end return root(area) end
+local function hubRoot(area) return root(area) end
 E.hubRoot=hubRoot
 local function distance(a,b,clock)
  local ra,rb=root(L.byId[a].area),root(L.byId[b].area)
@@ -494,15 +493,13 @@ end
 -- Whether s may sell item to c under hub routing.
 local function routed(plan,s,c,item)
  local as,ac=L.byId[s].area,L.byId[c].area
- -- the Estates and the Diwan won't trade with the cartel (src/reputation.lua)
- if require('src.reputation').embargoed(s,c,item) then return false end
+ -- the Estates and the Diwan won't trade with the cartel (src/reputation.lua),
+ -- but a smuggler will run it straight across, no hubs (src/blockade.lua);
+ -- the buyer loop prices the risk
+ if require('src.reputation').embargoed(s,c,item) then return true end
  -- contraband is smuggled to a fence straight from wherever it is: the
  -- hubs on the way may be a hostile power's
  if require('src.reputation').CONTRABAND[item] and Dark.isFence(c) then return true end
- -- dark goods enter the white network only at a fence, straight from
- -- any dark station; from there the white rules below move them on
- local darkS,darkC=Dark.isDarkNode(s),Dark.isDarkNode(c)
- if darkS and not darkC then return Dark.isFence(c) end
  -- a price-driven good goes wherever the spread pays for the haul: no hub
  -- or customs legs (a hub is just a station with its own use)
  if T.priceDriven[item] then return true end
@@ -629,9 +626,6 @@ local function run(u,clock,pause)
   local o,k=entry.o,entry.key
   if remaining[k]==nil then
    local level=levels[k]
-   if Dark.isFence(o.target) and o.source and Dark.isDarkNode(o.source) then
-    level=math.max(level,math.floor(T.fenceStock/require('src.data').items[o.item].volume))
-   end
    remaining[k]=math.max(0,level-Stock.count(u,o.target,o.item)-(claimed[k] or 0))
   end
   local amount=math.min(o.amount,remaining[k])
@@ -711,13 +705,13 @@ local function run(u,clock,pause)
   end
   -- neediest first: the emptiest shelf against its target gets first call
   table.sort(buyers,function(a,b) return a.fill<b.fill or a.fill==b.fill and a.c<b.c end)
-  -- Two passes: first every buyer fills from its own network (white or
-  -- dark), then what's still short may buy across. A dark farm feeds the
-  -- dark stations before its surplus goes out to the white market.
+  -- Two passes: first every buyer fills from sources that pay at its
+  -- price, then a shortage bid may fund what's still short. A source across
+  -- the cartel embargo competes like any other, its cost marked up for
+  -- the lane's risk (a blockade run, src/blockade.lua).
   for pass=1,2 do
   for _,entry in ipairs(buyers) do
    local c,short=entry.c,entry.left or entry.short;local need=entry.need
-   local darkBuyer=Dark.isDarkNode(c)
    -- a source waits until it can spare a full lot (E.orderLot) before it
    -- ships: a trickle of spare stock posted every minute filled the board
    -- with orders of a few cubic metres. Food, water and fuel take any part
@@ -732,7 +726,8 @@ local function run(u,clock,pause)
    local starving=E.shortageAge(u,c,item,clock)>=T.unmetShortageAge
    while short>0 do
     local best,bestScore
-    local fallback,fallbackBid,fallbackAmount
+    local fallback,fallbackBid,fallbackAmount,fallbackRun
+    local bestRun
     for _,s in ipairs(participants) do
      -- hub to hub is a trunk run: it waits until the exporter can spare
      -- T.trunkMinOrders ordinary lots (at most a trunk lot), unless the
@@ -746,20 +741,20 @@ local function run(u,clock,pause)
      -- maker's shelf, so otherwise no order was ever posted
      if starving then need=math.min(need,math.max(T.orderMinLoad,E.lot)) end
      local early=not entry.bridgeETA or (L.byId[s].area==L.byId[c].area and clock+180<entry.bridgeETA)
-     if early and s~=c and spare[s]>=math.min(need,short) and (pass==2 or Dark.isDarkNode(s)==darkBuyer) and routed(hubPlan,s,c,item) then
+     local run=Rep.embargoed(s,c,item)
+     if early and s~=c and spare[s]>=math.min(need,short) and routed(hubPlan,s,c,item) then
       local k=s..'>'..c
       if reach[k]==nil then reach[k]=reachable(s,c,clock) end
       if reach[k] then
-       -- crossing between the white and dark networks costs like a long
-       -- haul: each side buys from its own first and trades across only
-       -- for what its own network can't spare
-       local crossing=Dark.isDarkNode(s)~=Dark.isDarkNode(c) and T.darkCrossingAU or 0
+       -- a run's cost carries its risk: the hotter the lane, the less it pays
+       local risk=run and Blockade.risk(u,s,c) or 0
+       local crossing=risk*T.runRiskAU
        local score=(distance(s,c,clock)+crossing)*100-spare[s]
        local Chemicals=require('src.markets')
        if Chemicals.items[item] or Chemicals.floats(c,item) then
         local amount=math.min(math.max(1,math.floor(30/require('src.data').items[item].volume)),short,spare[s])
         score=(T.priceDriven[item] and Transport.goodsPrice(u,s,item) or Chemicals.price(u,s,item))+Transport.payment(Transport.quote({source=s,target=c,item=item,amount=amount},clock))/amount-spare[s]*1e-6
-        if crossing>0 then score=score*(1+T.darkCrossingMarkup) end
+        if run then score=score*Blockade.markup(risk) end
        end
        -- a price-driven good moves only where it pays: the buyer's price
        -- must beat the source's price plus the haul (score, landed cost)
@@ -770,20 +765,24 @@ local function run(u,clock,pause)
         local amount=math.min(short,spare[s],math.floor(math.min(30,T.orderMaxVolume)/volume))
         local quote=Transport.quote({source=s,target=c,item=item,amount=amount},clock)
         local landed=Transport.goodsPrice(u,s,item)+Transport.payment(quote)/amount
-        if crossing>0 then landed=landed*(1+T.darkCrossingMarkup) end
+        if run then landed=landed*Blockade.markup(risk) end
         local bid=math.floor(landed*100+1)/100
         if (not fallbackBid or bid<fallbackBid)
          and require('src.accounts').spendable(u,c)>=math.ceil(bid*amount) then
-         fallback,fallbackBid,fallbackAmount=s,bid,amount
+         fallback,fallbackBid,fallbackAmount,fallbackRun=s,bid,amount,run and risk or nil
         end
        end
+       local priced=Chemicals.items[item] or Chemicals.floats(c,item)
        local pays=not T.priceDriven[item] or score<Chemicals.price(u,c,item)
-       if pays and (not bestScore or score<bestScore) then best,bestScore=s,score end
+       -- a run goes only where the buyer's price beats its cost, risk
+       -- included; goods with no market price aren't worth the risk
+       if run then pays=priced and score<Chemicals.price(u,c,item) end
+       if pays and (not bestScore or score<bestScore) then best,bestScore,bestRun=s,score,run and risk or nil end
       end
      end
     end
     local shortageBid
-    if not best and pass==2 and fallback then best,shortageBid=fallback,fallbackBid end
+    if not best and pass==2 and fallback then best,shortageBid,bestRun=fallback,fallbackBid,fallbackRun end
     if not best and pass==1 then break end
     if not best then
      -- only real scarcity counts: spare stock that just can't reach this
@@ -823,7 +822,7 @@ local function run(u,clock,pause)
      break
     end
     -- hub to hub is a trunk run: a bulk lot for a big freighter
-    local trunk=hubPlan.kind[best]~=nil and hubPlan.kind[c]~=nil and root(L.byId[best].area)~=root(L.byId[c].area)
+    local trunk=not bestRun and hubPlan.kind[best]~=nil and hubPlan.kind[c]~=nil and root(L.byId[best].area)~=root(L.byId[c].area)
     local vol=require('src.data').items[item].volume
     local n=math.min(math.max(1,math.floor((trunk and T.trunkLot or T.orderMaxVolume)/vol)),short,spare[best])
     if shortageBid then n=math.min(n,fallbackAmount) end
@@ -840,7 +839,9 @@ local function run(u,clock,pause)
      -- a price-driven good is moved by a trader who buys it and sells it
      -- on (src/transport.lua), not by a courier the buyer pays
      trade=T.priceDriven[item] or nil,
-     trunk=trunk or nil,requires=trunk and {capabilities={'cargo','bulk'}} or nil},clock,u))
+     trunk=trunk or nil,requires=trunk and {capabilities={'cargo','bulk'}} or nil,
+     -- a blockade run: only smugglers take it, and it pays for its risk
+     run=bestRun and true or nil,runRisk=bestRun},clock,u))
     spare[best]=spare[best]-n;short=short-n
    end
    entry.left=short
@@ -858,10 +859,8 @@ local function run(u,clock,pause)
     unmet[item]=(unmet[item] or 0)+math.max(0,entry.need)
    end
   end
-  -- Fences: each buys the loot pirates sold at the dark stations (up to
-  -- T.fenceStock m3 a good), from the one holding most. A dark station's
-  -- own output stays home unless a white buyer is short (pass 2 above).
-  -- A fence's stock over its own needs is spare like any white station's,
+  -- Fences: each buys the loot pirates sold at the cartel's stations (up
+  -- to T.fenceStock m3 a good), from the one holding most. A fence's stock over its own needs is spare like any white station's,
   -- so the passes above sell it on into the white network.
   for _,f in ipairs(fences) do if spare[f]~=nil then
    local vol=require('src.data').items[item].volume

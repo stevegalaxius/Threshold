@@ -510,7 +510,7 @@ function Game:saveState()
 		nextLooseId = u.nextLooseId, merchants = Persistence.copy(u.merchants), industry = Persistence.copy(u.industry),
 		arbiter = Persistence.copy(u.arbiter), fleetSeeded = Persistence.copy(u.fleetSeeded), satWearAt = u.satWearAt, squads = Persistence.copy(u.squads), accounts = Persistence.copy(u.accounts), wreckBounty = Persistence.copy(u.wreckBounty), madeAt = Persistence.copy(u.madeAt),
 		news = Persistence.copy(u.news), notifications = Persistence.copy(u.notifications),
-		comms = Persistence.copy(u.comms), contraband = Persistence.copy(u.contraband),
+		comms = Persistence.copy(u.comms), contraband = Persistence.copy(u.contraband), blockade = Persistence.copy(u.blockade),
 		worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
 		wreckContractNotice = self.state == "dead" and self.wreckContractNotice or nil }
 	local p = self.player
@@ -556,6 +556,7 @@ function Game:loadState(state)
 	self.universe.notables = Persistence.copy(state.notables)
 	self.universe.notifications = Persistence.copy(state.notifications)
 	self.universe.contraband = Persistence.copy(state.contraband)
+	self.universe.blockade = Persistence.copy(state.blockade)
 	self.universe.comms = Persistence.copy(state.comms)
 	require("src.comms").load(self)
 	require("src.notify").clear()

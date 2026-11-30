@@ -705,9 +705,21 @@ T.mapScale = 1.5
 -- rad/s: stations outside a planet's well tumble whole, core and all, at
 -- one of these rates (src/fields.lua place.drift); a turn every 3-5 minutes
 T.freeStationDrift = { 0.022, 0.03, 0.018 }
-T.darkCrossingAU = 8      -- extra AU the economy counts on a supply run between the white and dark networks
-T.darkCrossingMarkup = 0.5 -- the same, as a price markup, for priced commodities
-T.fenceStock = 300 -- most m3 of each good a fence keeps in its back room; it buys only loot pirates sold at dark stations
+T.fenceStock = 300 -- most m3 of each good a fence keeps in its back room
+-- Blockade runs across the cartel embargo (src/blockade.lua). One risk per
+-- lane: the chance a run is stopped and seized. It starts at runRisk, each
+-- recent seizure adds runHeatRisk (heat halves every runHeatHalfLife s),
+-- and it never passes runRiskMax.
+T.runRisk = 0.15
+T.runHeatRisk = 0.12
+T.runRiskMax = 0.8
+T.runHeatHalfLife = 4*3600
+-- The risk priced in: the planner marks a run's cost up by risk*runRiskPay,
+-- and the courier is paid that share of the cargo's worth on top of freight.
+T.runRiskPay = 1.5
+-- A run costs the planner like this many extra AU per unit of risk, for
+-- goods with no market price.
+T.runRiskAU = 40
 -- Drug freight into space that bans it (src/npc_access.lua A.smuggles):
 -- cartel crews, and independents at least this aggressive (0..1)
 T.smugglerNerve = 0.85

@@ -471,7 +471,7 @@ function sendHome(game, s)
 	if not st then return end
 	if s.owner == "station" then
 		local shelf = game:stationMarket(st).hold
-		local c = { id = s.id, n = s.n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear }
+		local c = { id = s.id, n = s.n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, tag = s.tag }
 		while not Hold.placeStack(shelf, c) do Grid.addRows(shelf.grids[1], 1) end
 		return
 	end
@@ -518,7 +518,7 @@ local function toTrade(L, r, s)
 	-- the station's shelf stacks without limit: take one ordinary stack off it
 	local _, _, cap = Shapes.of(s.id)
 	local n = r.side.market and min(s.n, cap) or s.n
-	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, owner = r.side.market and "station" or "player" }
+	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, tag = s.tag, owner = r.side.market and "station" or "player" }
 	local grid=trade.hold.grids[c.owner=='station' and 2 or 1]
  if not Hold.placeStack({grids={grid}},c) then return false end
 	if n < s.n then s.n = s.n - n else Grid.remove(r.g, s) end
@@ -548,7 +548,7 @@ local function returnHand(game)
 	local fw, fh = h.w0, h.h0
 	if Grid.isFree(f.grid, f.x, f.y, fw, fh) then
 		Grid.place(f.grid, { id = h.id, n = h.n, x = f.x, y = f.y, w = fw, h = fh, rot = h.rot0, inner = h.inner, shipRecord=h.shipRecord,
-			owner = h.side.trade and h.owner or nil, resale = h.resale, wear = h.wear })
+			owner = h.side.trade and h.owner or nil, resale = h.resale, wear = h.wear, tag = h.tag })
 		return
 	end
 	if h.side.trade or h.side.market then sendHome(game, h) return end
@@ -558,7 +558,7 @@ local function returnHand(game)
 	if left > 0 and p and p.dockState and p.dockState.done then
 		left = left - moveInto(game:stationStorage(p.dockState.station), { id = h.id, n = left, inner = h.inner })
 	end
-	if left > 0 and p and not p.dead then game:eject(p, h.id, left, h.inner) end
+	if left > 0 and p and not p.dead then game:eject(p, h.id, left, h.inner, h.tag) end
 end
 
 local function finish(game, L)
@@ -930,7 +930,7 @@ local function menuItems(game, L, r, s, mx, my)
 				s.n = s.n - n
 				if s.n <= 0 then Grid.remove(r.g, s) end
 				changed(r.side)
-				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil)
+				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil, s.tag)
 			end
 		end
 		if s.n > 1 then add("Eject one", eject(1)) end
@@ -1254,7 +1254,7 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 		local hand = {
 			id = s.id, n = take, w = s.w, h = s.h, rot = s.rot, w0 = s.w, h0 = s.h, rot0 = s.rot, inner = s.inner, shipRecord=s.shipRecord,
 			dx = cx - s.x, dy = cy - s.y, side = r.side,
-			owner = r.side.market and "station" or s.owner or "player", resale = s.resale,
+			owner = r.side.market and "station" or s.owner or "player", resale = s.resale, wear = s.wear, tag = s.tag,
 			from = { grid = r.g, hold = r.side.hold, x = s.x, y = s.y },
 		}
 		if take < s.n then
@@ -1288,7 +1288,7 @@ local function dropSpot(L, mx, my)
  local target = Grid.at(r.g, cx, cy)
 	local _, _, cap = Shapes.of(h.id)
 	if target and target.id == h.id and target.n < cap and not target.inner and not h.inner
-		and target.resale == h.resale and (not r.side.trade or target.owner == h.owner) then
+		and target.resale == h.resale and Hold.tagKey(target.tag) == Hold.tagKey(h.tag) and (not r.side.trade or target.owner == h.owner) then
 		return r, x, y, "merge", target
 	end
 	return r, x, y, Grid.isFree(r.g, x, y, h.w, h.h) and "place" or "blocked"
@@ -1318,11 +1318,11 @@ function Cargo.mousereleased(game, mx, my, button)
 	elseif how == "place" then
 		Cargo.hand = nil
 		Grid.place(r.g, { id = h.id, n = h.n, x = x, y = y, w = h.w, h = h.h, rot = h.rot, inner = h.inner, shipRecord=h.shipRecord,
-			owner = r.side.trade and h.owner or nil, resale = (r.side.trade or r.side.market) and h.resale or nil })
+			owner = r.side.trade and h.owner or nil, resale = (r.side.trade or r.side.market) and h.resale or nil, wear = h.wear, tag = h.tag })
 		changed(r.side); changed(h.side)
 	elseif not r and not overPanel(L, mx, my) and game.state ~= "docked" and h.side.ship then
 		Cargo.hand = nil
-		game:eject(h.side.ship, h.id, h.n, h.inner)
+		game:eject(h.side.ship, h.id, h.n, h.inner, h.tag)
 		changed(h.side)
 	else
 		finish(game, L)
@@ -1403,6 +1403,23 @@ local function drawStack(item, n, x, y, w, h, cs, alpha, tag, entry)
   lg.setColor(0,0,0,.9*alpha)
   for ox=-1,1 do for oy=-1,1 do if ox~=0 or oy~=0 then lg.print(label,tx+ox,ty+oy) end end end
   lg.setColor(1,1,1,alpha);lg.print(label,tx,ty)
+ end
+ -- an origin tag (src/cargo_tags.lua): a small colour-coded symbol in
+ -- the top-left corner (clear of the trade marker strip), outlined in black
+ -- so it reads over the art without a box behind it
+ local origin=entry and entry.tag and require('src.cargo_tags').symbol(entry.tag)
+ if origin then
+  local r=math.max(2.5,math.min(4,cs*.11))
+  local cx,cy=x+r+6,y+r+4
+  local pts
+  if origin.shape=='diamond' then pts={cx,cy-r,cx+r,cy,cx,cy+r,cx-r,cy}
+  elseif origin.shape=='triangle' then pts={cx,cy-r,cx+r,cy+r*.8,cx-r,cy+r*.8} end
+  local c=origin.color
+  lg.setLineWidth(2);lg.setColor(0,0,0,.9*alpha)
+  if pts then lg.polygon('line',pts) else lg.circle('line',cx,cy,r) end
+  lg.setColor(c[1],c[2],c[3],alpha)
+  if pts then lg.polygon('fill',pts) else lg.circle('fill',cx,cy,r) end
+  lg.setLineWidth(1)
  end
  if tag and tag.frame then
   lg.setColor(tag.color[1],tag.color[2],tag.color[3],alpha)
@@ -1510,7 +1527,9 @@ local GOOD, BAD, FLAVOR = { 0.35, 1, 0.45 }, { 1, 0.4, 0.35 }, { 1, 0.82, 0.45 }
 -- kind and maker, one line per stat (with the change against what's fitted
 -- in green or red), flavour text, then price and what you can do.
 -- Returns w, h, draw(x, y).
-local function card(item, n, hint, price, against, header)
+-- origin: { label, color } for a stack's origin tag (src/cargo_tags.lua),
+-- shown at the start of the hint line in the tag's colour
+local function card(item, n, hint, price, against, header, origin)
 	local W, P = 300, 12
 	local big, small, tiny = HUD.font(15), HUD.font(12), HUD.font(11)
 	local m = data.modules[item.id]
@@ -1574,6 +1593,7 @@ local function card(item, n, hint, price, against, header)
 		+ (#descLines > 0 and (#descLines * 15 + 8) or 0) + (#stats > 0 and 40 or 0)
 
 		+ (price and 20 or 0) + (hint and 24 or 0) + P - 4
+	if origin and not hint then h = h + 24 end
 	return W, h, function(x, y)
 		lg.setColor(0.02, 0.06, 0.09, 0.96)
 		lg.rectangle("fill", x, y, W, h, 6, 6)
@@ -1645,19 +1665,28 @@ local function card(item, n, hint, price, against, header)
 			cy = cy + 40
 		end
 		if price then lg.setFont(small); lg.setColor(PRICE); lg.print(price, x + P, cy + 2); cy = cy + 20 end
-		if hint then
+		if hint or origin then
 			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.2)
 			lg.line(x + P, cy + 4, x + W - P, cy + 4)
-			lg.setFont(tiny); lg.setColor(HUD.DIM); lg.print(hint, x + P, cy + 9)
+			lg.setFont(tiny)
+			local hx = x + P
+			if origin then
+				-- the tag's name in its symbol's colour, the rest as usual
+				local c = origin.color
+				lg.setColor(c[1], c[2], c[3], 1); lg.print(origin.label, hx, cy + 9)
+				hx = hx + tiny:getWidth(origin.label)
+			end
+			local rest = origin and origin.refused and (" this station won't buy it" .. (hint and "   " .. hint or "")) or (origin and hint and "   " .. hint) or hint
+			if rest then lg.setColor(HUD.DIM); lg.print(rest, hx, cy + 9) end
 		end
 	end
 end
 
 -- against: the module id this one would replace; its own card ("Currently
 -- fitted") is drawn alongside so the two can be read side by side.
-local function tooltip(item, n, mx, my, hint, price, against)
+local function tooltip(item, n, mx, my, hint, price, against, origin)
 	local sw, sh = lg.getDimensions()
-	local w, h, draw = card(item, n, hint, price, against)
+	local w, h, draw = card(item, n, hint, price, against, nil, origin)
 	local x, y = min(mx + 18, sw - w - 4), min(my + 18, sh - h - 4)
 	draw(x, y)
 	local am = against and against ~= item.id and data.items[against]
@@ -2317,6 +2346,14 @@ function Cargo.draw(game)
 				for id, n in pairs(Hold.totals(s.inner)) do k, m = k + n, m + data.items[id].mass * n end
 				hint2 = ("Loaded: %d items, %.1f t   Double-click to open"):format(k, m)
 			else hint2 = "Right-click: actions" end
+			local origin
+			if s.tag then
+				local Tags = require('src.cargo_tags')
+				local sym = Tags.symbol(s.tag)
+				local why = market and r.side.station and Tags.refusal(game.universe, require('src.stockpile').key(r.side.station), s.tag)
+				origin = { label = Tags.label(s.tag), color = sym and sym.color or HUD.DIM }
+				if why then origin.label = origin.label .. ":"; origin.refused = true end
+			end
 			if r.side.ship == game.player and ItemUse.usable(s.id) then
 				local ok, why = ItemUse.can(game, game.player, s.id)
 				local use = "U: " .. ItemUse.label(s.id) .. (ok and "" or " (" .. why .. ")")
@@ -2331,7 +2368,7 @@ function Cargo.draw(game)
 					if data.fits(slot, im) then against = pl.loadout[k] or nil; if against then break end end
 				end
 			end
-			tooltip(item, s.n, mx, my, hint2, price, against)
+			tooltip(item, s.n, mx, my, hint2, price, against, origin)
 		end
 	end
 	-- the open shop menu, over everything else

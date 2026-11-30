@@ -86,6 +86,8 @@ end
 -- Drugs bound for space that bans them (src/contraband.lua) are the
 -- cartel's to run, and the odd reckless independent's (T.smugglerNerve).
 function A.smuggling(u,offer)
+ -- a blockade run across the cartel embargo (src/blockade.lua)
+ if require('src.blockade').isRun(offer) then return true end
  local target=offer.target and L.byId[offer.target]
  if not target then return false end
  local power=Rep.ofNode(L.canonical(offer.target)) or Rep.ofArea(target.area)
