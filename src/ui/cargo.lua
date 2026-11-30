@@ -1409,13 +1409,13 @@ local function drawStack(item, n, x, y, w, h, cs, alpha, tag, entry)
  -- so it reads over the art without a box behind it
  local origin=entry and entry.tag and require('src.cargo_tags').symbol(entry.tag)
  if origin then
-  local r=math.max(3.5,math.min(6,cs*.16))
-  local cx,cy=x+r+7,y+r+5
+  local r=math.max(2.5,math.min(4,cs*.11))
+  local cx,cy=x+r+6,y+r+4
   local pts
   if origin.shape=='diamond' then pts={cx,cy-r,cx+r,cy,cx,cy+r,cx-r,cy}
   elseif origin.shape=='triangle' then pts={cx,cy-r,cx+r,cy+r*.8,cx-r,cy+r*.8} end
   local c=origin.color
-  lg.setLineWidth(2.5);lg.setColor(0,0,0,.9*alpha)
+  lg.setLineWidth(2);lg.setColor(0,0,0,.9*alpha)
   if pts then lg.polygon('line',pts) else lg.circle('line',cx,cy,r) end
   lg.setColor(c[1],c[2],c[3],alpha)
   if pts then lg.polygon('fill',pts) else lg.circle('fill',cx,cy,r) end
