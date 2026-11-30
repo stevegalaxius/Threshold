@@ -1527,7 +1527,8 @@ local GOOD, BAD, FLAVOR = { 0.35, 1, 0.45 }, { 1, 0.4, 0.35 }, { 1, 0.82, 0.45 }
 -- kind and maker, one line per stat (with the change against what's fitted
 -- in green or red), flavour text, then price and what you can do.
 -- Returns w, h, draw(x, y).
-local function card(item, n, hint, price, against, header)
+-- origin: { title, text, color } for a stack's origin tag (src/cargo_tags.lua)
+local function card(item, n, hint, price, against, header, origin)
 	local W, P = 300, 12
 	local big, small, tiny = HUD.font(15), HUD.font(12), HUD.font(11)
 	local m = data.modules[item.id]
@@ -1591,6 +1592,12 @@ local function card(item, n, hint, price, against, header)
 		+ (#descLines > 0 and (#descLines * 15 + 8) or 0) + (#stats > 0 and 40 or 0)
 
 		+ (price and 20 or 0) + (hint and 24 or 0) + P - 4
+	local originLines
+	if origin then
+		local _, wrapped = tiny:getWrap(origin.text, W - P * 2)
+		originLines = wrapped
+		h = h + 24 + #wrapped * 14
+	end
 	return W, h, function(x, y)
 		lg.setColor(0.02, 0.06, 0.09, 0.96)
 		lg.rectangle("fill", x, y, W, h, 6, 6)
@@ -1662,6 +1669,15 @@ local function card(item, n, hint, price, against, header)
 			cy = cy + 40
 		end
 		if price then lg.setFont(small); lg.setColor(PRICE); lg.print(price, x + P, cy + 2); cy = cy + 20 end
+		if origin then
+			-- the tag's name in its symbol's colour, and what it means
+			local c = origin.color
+			lg.setFont(small); lg.setColor(c[1], c[2], c[3], 1); lg.print(origin.title, x + P, cy + 4)
+			cy = cy + 22
+			lg.setFont(tiny); lg.setColor(c[1], c[2], c[3], 0.85)
+			for _, line in ipairs(originLines) do lg.print(line, x + P, cy); cy = cy + 14 end
+			cy = cy + 2
+		end
 		if hint then
 			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.2)
 			lg.line(x + P, cy + 4, x + W - P, cy + 4)
@@ -1672,9 +1688,9 @@ end
 
 -- against: the module id this one would replace; its own card ("Currently
 -- fitted") is drawn alongside so the two can be read side by side.
-local function tooltip(item, n, mx, my, hint, price, against)
+local function tooltip(item, n, mx, my, hint, price, against, origin)
 	local sw, sh = lg.getDimensions()
-	local w, h, draw = card(item, n, hint, price, against)
+	local w, h, draw = card(item, n, hint, price, against, nil, origin)
 	local x, y = min(mx + 18, sw - w - 4), min(my + 18, sh - h - 4)
 	draw(x, y)
 	local am = against and against ~= item.id and data.items[against]
@@ -2334,12 +2350,14 @@ function Cargo.draw(game)
 				for id, n in pairs(Hold.totals(s.inner)) do k, m = k + n, m + data.items[id].mass * n end
 				hint2 = ("Loaded: %d items, %.1f t   Double-click to open"):format(k, m)
 			else hint2 = "Right-click: actions" end
+			local origin
 			if s.tag then
 				local Tags = require('src.cargo_tags')
-				local note = Tags.label(s.tag)
+				local sym = Tags.symbol(s.tag)
+				local text = Tags.explain(s.tag)
 				local why = market and r.side.station and Tags.refusal(game.universe, require('src.stockpile').key(r.side.station), s.tag)
-				if why then note = note .. ": this station won't buy it" end
-				hint2 = hint2 and (note .. "   " .. hint2) or note
+				if why then text = text .. " This station won't buy it." end
+				origin = sym and { title = Tags.label(s.tag), text = text, color = sym.color }
 			end
 			if r.side.ship == game.player and ItemUse.usable(s.id) then
 				local ok, why = ItemUse.can(game, game.player, s.id)
@@ -2355,7 +2373,7 @@ function Cargo.draw(game)
 					if data.fits(slot, im) then against = pl.loadout[k] or nil; if against then break end end
 				end
 			end
-			tooltip(item, s.n, mx, my, hint2, price, against)
+			tooltip(item, s.n, mx, my, hint2, price, against, origin)
 		end
 	end
 	-- the open shop menu, over everything else

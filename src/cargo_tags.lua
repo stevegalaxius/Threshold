@@ -42,6 +42,18 @@ function Tags.live(u,t)
  local active=u and require('src.player_contracts').activeTask(u)
  return active~=nil and active.id==t.contract
 end
+-- What the tag means, for the tooltip.
+function Tags.explain(t)
+ if t.kind=='cartel' then
+  return 'Bought at a cartel station. Powers hostile to the cartel won\'t buy it; fences and everyone else will.'
+ elseif t.kind=='stolen' then
+  local f=t.faction and require('src.reputation').FACTIONS[t.faction]
+  return ('Taken from a ship you robbed or wrecked. %s markets won\'t buy it; fences and everyone else will.'):format(f and f.name or 'Its owner\'s')
+ elseif t.kind=='contracted' then
+  return 'Freight you carry under contract. It isn\'t yours to sell; only a fence will buy it.'
+ end
+ return ''
+end
 -- The stack-corner symbol: a shape and colour per kind, so it reads
 -- without colour too. Cartel: amber diamond; stolen: red triangle;
 -- contracted: blue circle.
