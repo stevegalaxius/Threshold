@@ -42,10 +42,15 @@ function Tags.live(u,t)
  local active=u and require('src.player_contracts').activeTask(u)
  return active~=nil and active.id==t.contract
 end
--- One letter for the stack corner.
-function Tags.badge(t)
- return t and ({cartel='C',stolen='S',contracted='K'})[t.kind] or nil
-end
+-- The stack-corner symbol: a shape and colour per kind, so it reads
+-- without colour too. Cartel: amber diamond; stolen: red triangle;
+-- contracted: blue circle.
+local SYMBOLS={
+ cartel={shape='diamond',color={1,.68,.18}},
+ stolen={shape='triangle',color={.95,.28,.24}},
+ contracted={shape='circle',color={.35,.68,1}},
+}
+function Tags.symbol(t) return t and SYMBOLS[t.kind] or nil end
 
 -- The tag goods bought at this station carry, if any.
 function Tags.boughtAt(stationKey,item)

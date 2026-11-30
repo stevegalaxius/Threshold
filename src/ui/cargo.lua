@@ -1404,13 +1404,22 @@ local function drawStack(item, n, x, y, w, h, cs, alpha, tag, entry)
   for ox=-1,1 do for oy=-1,1 do if ox~=0 or oy~=0 then lg.print(label,tx+ox,ty+oy) end end end
   lg.setColor(1,1,1,alpha);lg.print(label,tx,ty)
  end
- -- an origin tag (src/cargo_tags.lua): a letter in the top corner
- local origin=entry and entry.tag and require('src.cargo_tags').badge(entry.tag)
+ -- an origin tag (src/cargo_tags.lua): a small colour-coded symbol in
+ -- the top-left corner (clear of the trade marker strip), outlined in black
+ -- so it reads over the art without a box behind it
+ local origin=entry and entry.tag and require('src.cargo_tags').symbol(entry.tag)
  if origin then
-  lg.setFont(HUD.font(12));local f=lg.getFont()
-  local bw=f:getWidth(origin)+6;local bx,by=math.floor(x+w-bw-3),math.floor(y+3)
-  lg.setColor(.55,.12,.10,.92*alpha);lg.rectangle('fill',bx,by,bw,f:getHeight())
-  lg.setColor(1,.85,.75,alpha);lg.print(origin,bx+3,by)
+  local r=math.max(3.5,math.min(6,cs*.16))
+  local cx,cy=x+r+7,y+r+5
+  local pts
+  if origin.shape=='diamond' then pts={cx,cy-r,cx+r,cy,cx,cy+r,cx-r,cy}
+  elseif origin.shape=='triangle' then pts={cx,cy-r,cx+r,cy+r*.8,cx-r,cy+r*.8} end
+  local c=origin.color
+  lg.setLineWidth(2.5);lg.setColor(0,0,0,.9*alpha)
+  if pts then lg.polygon('line',pts) else lg.circle('line',cx,cy,r) end
+  lg.setColor(c[1],c[2],c[3],alpha)
+  if pts then lg.polygon('fill',pts) else lg.circle('fill',cx,cy,r) end
+  lg.setLineWidth(1)
  end
  if tag and tag.frame then
   lg.setColor(tag.color[1],tag.color[2],tag.color[3],alpha)
