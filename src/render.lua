@@ -91,7 +91,10 @@ function Render.background(cam, area, game)
 	-- (on a lane: how far you've slowed, from the launch speed down to the
 	-- speed you arrive at, brings up the destination's look)
 	local toward, arrived
-	if game and game.lane and game.trip and game.trip.moon then
+	if game and game.space then
+		-- a system space lies in its planet's sky
+		area = game.space.system
+	elseif game and game.lane and game.trip and game.trip.moon then
 		-- The entire moon corridor lies in the same planetary sky.
 		area = game.trip.from
 	elseif game and game.lane and game.trip and game.player and game.player.body and not game.player.body:isDestroyed() then
@@ -115,6 +118,8 @@ local function drawLocalBoundary(game, labelAngle)
 	local c = COLORS.edge
 	lg.setColor(c[1], c[2], c[3], c[4] * 0.6)
 	local E, n = game:edgeRadius(), 360
+	-- (a map in a system space has no edge of its own)
+	if E == math.huge then n = 0 end
 	for i = 0, n - 1, 2 do
 		local a1, a2 = i / n * pi * 2, (i + 1) / n * pi * 2
 		lg.line(cos(a1) * E, sin(a1) * E, cos(a2) * E, sin(a2) * E)
@@ -1701,6 +1706,39 @@ local function drawFieldWorld(game, F, px, py)
 		body = { getPosition = function() return px, py end } })
 end
 
+-- A system space (src/system_space.lua): its nav buoys, and every bubble
+-- that isn't alive beside you drawn as its planet or moon at its place, so
+-- you can see where everything is from anywhere in the system.
+local function drawSystemSpace(game, overlay)
+	local planet = game.space and game.space.system or Fields.systemOf(game.fieldId or "")
+	if not planet then return end
+	local clock = game.universe and game.universe.clock or 0
+	if not overlay then
+		local live = {}
+		for _, side in ipairs(game.spaceSides and game:spaceSides() or {}) do
+			if side.bubble then live[side.bubble] = true end
+		end
+		local ox, oy = 0, 0
+		if not game.space then ox, oy = Fields.bodyCenter(game.fieldId, clock) end
+		for _, id in ipairs(Fields.systemBodies(planet)) do
+			if id ~= game.fieldId and not live[id] then
+				local cx, cy = Fields.bodyCenter(id, clock)
+				drawFieldWorld(game, Fields[id], cx - ox, cy - oy)
+			end
+		end
+	end
+	for _, b in ipairs(game.spaceBuoys or {}) do
+		local s = max(1, screenPx) * 10
+		local blink = (game.time * 0.8 + b.k * 0.13) % 1 < 0.15
+		lg.setColor(0.55, 0.85, 1, 0.75)
+		lg.polygon("line", b.x, b.y - s, b.x + s, b.y, b.x, b.y + s, b.x - s, b.y)
+		if blink then
+			lg.setColor(0.7, 0.95, 1, 0.95)
+			lg.circle("fill", b.x, b.y, s * 0.4)
+		end
+	end
+end
+
 function Render.world(game, overlay, boundaryAngle)
 	-- (a live side scene is stepped, so its bodies are where they are)
 	local restorePreview = overlay and not game.live and require("src.preview").begin(game)
@@ -1729,6 +1767,7 @@ function Render.world(game, overlay, boundaryAngle)
 	end
 	game.camera:apply()
 	drawLocalBoundary(game,boundaryAngle)
+	drawSystemSpace(game, overlay)
 	if game.lane then
 		-- the planet you left off the edge of (a moon trip loaded from a
 		-- save, whose map isn't kept alive behind the mouth)

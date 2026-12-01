@@ -7,46 +7,73 @@ loops between planets. This replaces the mass drivers and planet lanes.
 It is being built in phases; this page says what exists now and what the
 plan is.
 
-## Built: open edges (Jupiter only so far)
+## Built: Jupiter system space (player only)
 
-A system listed in `T.openEdgeSystems` (`src/tuning.lua`) gets open edges.
-For now that is only Jupiter. `Fields.openEdge(id)` is true for the planet
-and its moons, but not for hideouts or cartel grids.
+`T.systemSpace` (`src/tuning.lua`) lists the systems with a system space;
+for now only Jupiter. The space itself is `Fields.space_jupiter`, about
+960k px across. `src/system_space.lua` runs it.
 
-- **No rock wall.** `Game:spawnOuterBelt` lays nothing on these maps. The
-  map's radius is just where its own debris ends.
-- **The soft brake moves out.** `Game:edgeRadius` puts it
-  `T.openEdgeMargin` (30k px) past the map's edge, and `applyBoundary` and
-  the dashed edge line use that radius.
-- **Open gaps to the moons.** A moon trip is still the lane scene and the
-  same handoff (`stageLane`, `stepScene`, `releaseScene`, continuous exit),
-  but when `Game:openGap` is true:
-  - there's no belt past the sides;
-  - the sides have a sparse scatter of rock (`T.gapOffroad` per 10k px);
-  - the soft side edge sits `T.gapHalfWidth` px off the line.
+- **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
+  `Fields.bodyCenter(id, clock)`: its orbit distance from
+  `T.systemSpace.jupiter.orbits` (Io 150k, Europa 220k, Ganymede 300k,
+  Callisto 400k px), on the bearing of Jupiter's old gate to it.
+  - The moons are fixed for now (`T.moonOrbitSpeed = 0`).
+  - Every position goes through `bodyCenter`, so slow orbits can be
+    switched on later.
+  - Hideouts and cartel grids aren't part of the space
+    (`Fields.systemOf`).
+- **No walls.** There's no rock wall, no moon gates and no edge brake on
+  these maps.
+  - Fly `T.spaceHandoff` px past a map's edge and you cross into the space.
+  - Fly that far inside a bubble's edge and you cross into its map.
+  - Either way it's the same seamless handoff as the lanes: your ship,
+    speed, controls and camera carry over, and the map you left stays
+    alive beside you as a side scene.
+  - The space has a soft brake only at its own outer edge.
+- **Staging.** Bubbles you come up on are built a slice per frame
+  (`updateSpaceStaging`, the lane's `laneStageBudget` and
+  `laneStageAhead`). They're let go once you're `laneDropBehind` clear.
+  In a bubble, the space around it is built as you near the edge.
+- **Seeing where things are.**
+  - Each moon and the planet is on the compass strip, with its distance,
+    from anywhere in the system.
+  - Bodies not alive beside you are drawn as their planet or moon at their
+    place.
+- **Nav buoys.** A chain of fixed beacons runs from Jupiter's edge to each
+  moon's (`T.spaceBuoySpacing`, 15k px).
+  - They're permanent infrastructure: drawn, not bodies, so they can't be
+    destroyed.
+  - Satellites are meant to hang off them later.
+- **Rock.** There's sparse loose rock across the space
+  (`T.spaceDebris`), laid from a fixed seed. The space is never saved.
+- **Saves.** A save made out in space is written as the nearest bubble's
+  map, with you outside its edge, which puts you straight back out in
+  the space on load.
+- **NPCs aren't in the space yet.** NPC travel between moons is still the
+  old gate timers in `src/travelgraph.lua`, out of sight. They can't be
+  seen flying across.
 
-  Moon trips already had no current and no speed boost.
-- **Pathing is unchanged.** Gate pairs and gap lengths in
-  `src/travelgraph.lua` work as before.
-
-`tests/open_edge.lua` checks all of this in the fast suite.
+`tests/open_edge.lua` checks that crossing out of Jupiter and into Io
+keeps your speed and position, and that saving out in space works.
 
 ## Plan
 
-1. **All moon systems.** Open edges for every planet and its moons, then
-   delete the wall and the hazard-belt code.
-2. **Hideouts in open space.** A hideout is an area far past the outermost
+1. **NPCs in the space.** Moon traffic flies physically through it along
+   the buoy chains, with an offline twin that uses the same distances.
+2. **All moon systems.** A system space for every planet with moons, then
+   delete the wall, moon-gate and moon-lane code.
+3. **Hideouts in open space.** A hideout is an area far past the outermost
    moon, on its own bearing. Anyone flying out there can find it; it isn't
    listed or gated behind discovery. It is reached by a gap like a moon's,
    not by the planet's mass driver. Leaving one never puts a planet in
    view.
-3. **Cyclers.** These are moving travel nodes on a schedule. Each cycler
+4. **Cyclers.** These are moving travel nodes on a schedule. Each cycler
    passes through the open space beside a planet's map, and you match
    course and dock. The ride is 2 minutes for now while testing; the real
    curve comes later. NPCs book berths and ride the same timers offline.
    Capacity and missed passes are where the friction comes from. Planet
    drivers and planet lanes are removed.
-4. **Life aboard.** Markets, bars and jobs on cyclers, plus raids, outages
+5. **Life aboard.** Markets, bars and jobs on cyclers, plus raids, outages
    and news.
 
 The full design and the decisions behind it are in the "Cyclers: replacing

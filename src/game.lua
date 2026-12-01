@@ -224,6 +224,7 @@ function Game:loadField(id, opts)
 	-- ahead) go with the lane, unless one is the map being adopted.
 	if not opts.retain and self.trail then self:dropTrail(opts.skipCapture) end
 	if self.laneStage and not opts.retain then self:dropLaneStage(opts.skipCapture) end
+	if not opts.retain then self:dropSystemSpace(opts.skipCapture) end
 	if not opts.retain and self.trip then
 		local function drop(scene) if scene and scene ~= opts.prepared then scene:releaseScene(opts.skipCapture) end end
 		drop(self.trip.originScene)
@@ -252,12 +253,14 @@ function Game:loadField(id, opts)
 	if self.field.dark and self.universe and not self.preview then require("src.dark").discover(self.universe, id) end
 	self.arenaRadius = self.field.radius or 10000
 	self.well, self.lane, self.driverMenu, self.ladder = nil, nil, nil, nil
+	self.space, self.spaceBuoys = nil, nil
 	if not self.field.transit then self.trip = nil end
 	self.stationCount = 0
 	if opts.prepared then
 		local scene = opts.prepared
 		for _, key in ipairs({ "entities", "sleepers", "sleepTick", "projectiles", "pickups", "effects",
-			"contacts", "well", "moonGates", "stationCount", "idCounter", "ladder", "miningLive", "pickupBodies", "lane", "arenaRadius" }) do
+			"contacts", "well", "moonGates", "stationCount", "idCounter", "ladder", "miningLive", "pickupBodies", "lane", "arenaRadius",
+			"space", "spaceBuoys" }) do
 			self[key] = scene[key]
 		end
 		-- A-Life ships the scene already had flying (woken ahead of you)
@@ -2497,6 +2500,7 @@ function Game:step(dt, sample)
 	self:updateSites(dt)
 	self:updateCoast(dt)
 	self:updateMoonGates(dt)
+	self:updateSystemSpace(dt)
 	self:updateOrbits(dt)
 	self:updateCities(dt)
 	self:updateTow(dt)
@@ -2545,6 +2549,11 @@ function Game:step(dt, sample)
 		self.pendingArrive = nil
 		self:arrive(back)
 		self.resetClock = true
+	elseif self.pendingSpace then
+		local to = self.pendingSpace
+		self.pendingSpace = nil
+		self:crossSpace(to)
+		self.resetClock = true
 	end
 end
 
@@ -2574,13 +2583,12 @@ function Game:updateCover(dt)
 end
 
 -- Soft arena edge: brake outward motion, then drift gently inward.
--- Where the soft brake starts: the map's edge, or in an open-edge system
--- (T.openEdgeSystems) well out past it, so the edge itself is just where
--- the map's own debris ends.
+-- Where the soft brake starts: the map's edge. A map in a system space
+-- (src/system_space.lua) has none: past its edge you're out in the space,
+-- which has its own edge.
 function Game:edgeRadius()
-	local R = self.arenaRadius
-	if self.field and not self.field.transit and Fields.openEdge(self.fieldId) then R = R + T.openEdgeMargin end
-	return R
+	if self.field and not self.field.transit and Fields.openEdge(self.fieldId) then return math.huge end
+	return self.arenaRadius
 end
 
 function Game:applyBoundary()
@@ -3630,6 +3638,7 @@ function Game:frame(dt, aimX, aimY)
 	self:ageEffects(dt)
 	self:updateStaging()
 	self:updateLaneStage()
+	self:updateSpaceStaging()
 	for j = #self.toasts, 1, -1 do
 		local t = self.toasts[j]
 		t.t = t.t + dt
@@ -3705,6 +3714,7 @@ require("src.world")(Game)
 require("src.station_parking")(Game)
 require("src.transit")(Game)
 require("src.moons")(Game)
+require("src.system_space")(Game)
 require("src.sites").install(Game)
 require("src.computers")(Game)
 require("src.market")(Game)

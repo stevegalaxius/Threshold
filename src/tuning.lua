@@ -479,15 +479,22 @@ T.rampLead = 1500
 -- to edgeBrake per second, reaching full strength edgeSoft px out, and a
 -- drift of edgeDrift px/s^2 carries you slowly back in.
 T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
--- Open-edge systems (docs/world/open-space.md): a planet and its moons
--- whose maps have no rock wall. Past the map's edge is open space, and the
--- soft brake above waits openEdgeMargin px further out. The moon gaps in
--- these systems are open space too: gapOffroad rocks per 10k px instead of
--- the lane's walls, and the soft side edge gapHalfWidth px off the line.
-T.openEdgeSystems = { jupiter = true }
-T.openEdgeMargin = 30000
-T.gapOffroad = 1.5
-T.gapHalfWidth = 14000
+-- System space (src/system_space.lua, docs/world/open-space.md): a planet
+-- whose moons sit as bubbles in one big open space around it, with no
+-- walls. radius: the space's own soft edge, from the planet's centre;
+-- orbits: each moon's distance from the planet (px), on the bearing of
+-- the planet's gate to it. Moons are fixed for now (T.moonOrbitSpeed 0);
+-- every position goes through Fields.bodyCenter so they can move later.
+T.systemSpace = {
+	jupiter = { radius = 480000, orbits = { io = 150000, europa = 220000, ganymede = 300000, callisto = 400000 } },
+}
+T.moonOrbitSpeed = 0
+-- how far past a map's edge you cross into space, or inside it you cross
+-- back (px; either way, so you never flicker at the line)
+T.spaceHandoff = 600
+-- loose rock in system space (per 100M px^2), and the nav buoys laid
+-- from the planet's edge to each moon's (px apart)
+T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 
 
 -- Surface drills emit bounded batches; both online and offline mining share them.

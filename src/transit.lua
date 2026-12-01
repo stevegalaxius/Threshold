@@ -1420,13 +1420,10 @@ function Game:populateLane()
 			end
 		end
 	end
-	-- off the road, either side (in an open gap: a sparse scatter across
-	-- the whole width, and no belt past it)
-	local open = self:openGap()
-	local spread = open and self:laneBoundary() - W - 200 or T.laneRamp + 2000
-	for _ = 1, floor(ospan / 10000 * (open and T.gapOffroad or T.laneOffroad)) do
+	-- off the road, either side
+	for _ = 1, floor(ospan / 10000 * T.laneOffroad) do
 		local side = rng:random() < 0.5 and -1 or 1
-		local s, n = o1 + rng:random() * ospan, side * (W + 200 + rng:random() * spread)
+		local s, n = o1 + rng:random() * ospan, side * (W + 200 + rng:random() * (T.laneRamp + 2000))
 		local r = 30 + rng:random() ^ 2 * 160
 		local x, y = at(s, n, r + 40)
 		if x then
@@ -1436,7 +1433,7 @@ function Game:populateLane()
 	end
 	-- A denser debris belt continues beyond the soft edge. Lay it out with
 	-- the rest of the trip; it must not pop into view as the player wanders.
-	if span>0 and T.laneOffroad>0 and not open then
+	if span>0 and T.laneOffroad>0 then
 		local edge=self:laneBoundary()
 		local depth=self:moonHazardDepth()
 		lane.hazardDepth=depth
@@ -1487,15 +1484,7 @@ function Game:shotSpeed(s)
 end
 
 function Game:laneBoundary()
- if self:openGap() then return math.min(T.gapHalfWidth,self.lane.R*.5) end
  return T.laneWidth+T.laneRamp+2500
-end
-
--- A moon trip in an open-edge system (Fields.openEdge): the gap between
--- the two maps is open space, not a walled lane.
-function Game:openGap()
- local trip=self.trip
- return self.lane and trip and trip.moon and (Fields.openEdge(trip.from) or Fields.openEdge(trip.to)) or false
 end
 
 function Game:updateLane(dt)

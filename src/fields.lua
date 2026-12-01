@@ -113,12 +113,32 @@ end
 -- The wildcat hideouts off a planet (Fields.hideouts), in a fixed order.
 function Fields.hideoutsOf(planet) return Fields.hideouts and Fields.hideouts[planet] or {} end
 function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id].hideout == true end
--- Whether a map is in an open-edge system (T.openEdgeSystems): a planet
--- listed there, or one of its moons. Hideouts keep their walls for now.
-function Fields.openEdge(id)
+-- The planet whose system space (T.systemSpace) a map sits in: the
+-- planet itself or one of its moons. Hideouts and cartel grids keep their
+-- own walled maps.
+function Fields.systemOf(id)
 	local m = Fields.moons[id]
-	if m and (m.hideout or m.cartel) then return false end
-	return T.openEdgeSystems[m and m.parent or id] == true
+	if m and (m.hideout or m.cartel) then return nil end
+	local planet = m and m.parent or id
+	return T.systemSpace[planet] and planet or nil
+end
+function Fields.openEdge(id) return Fields.systemOf(id) ~= nil end
+-- The bodies of a system space: the planet, then its moons in order.
+function Fields.systemBodies(planet)
+	local out = { planet }
+	for _, m in ipairs(Fields.moonsOf(planet)) do
+		if T.systemSpace[planet].orbits[m] then out[#out + 1] = m end
+	end
+	return out
+end
+-- Where a body's map sits in its system space (the planet at the centre),
+-- at this clock. Moons ride on the bearing of the planet's gate to them.
+function Fields.bodyCenter(id, clock)
+	local m = Fields.moons[id]
+	if not m then return 0, 0 end
+	local d = T.systemSpace[m.parent].orbits[id] or m.gap
+	local a = m.phase + (clock or 0) * T.moonOrbitSpeed / d
+	return cos(a) * d, sin(a) * d
 end
 -- Where a moon's lane comes out: its planet, or for a hideout off a moon,
 -- that moon (a hideout still belongs to its planet's system: parent).
@@ -695,6 +715,14 @@ Fields.triton = planetField({ name = "Triton", R = 3200, depth = 15000, parent =
 	enemies = { { "interceptor", 3 }, { "sniper", 1 } } })
 
 -- The transit lane: built from game.trip (see Game:launchTrip).
+-- Each planet's system space (src/system_space.lua): the open space its
+-- moons' maps sit in, never saved (its rock and buoys are laid the same
+-- every visit).
+for planet, sys in pairs(T.systemSpace) do
+	Fields["space_" .. planet] = { name = Fields[planet].name .. " space", spawn = { 0, 0 }, radius = sys.radius,
+		transit = true, space = planet, build = function(game) game:buildSystemSpace(planet) end }
+end
+
 Fields.lane = {
 	name = "In transit",
 	spawn = { 0, 0 },

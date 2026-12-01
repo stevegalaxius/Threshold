@@ -195,6 +195,20 @@ local function destinations(game)
 	for _, g in ipairs(game.moonGates or {}) do
 		out[#out + 1] = { label = g.label, x = g.x, y = g.y, radius = 0, col = { 0.6, 0.85, 1 } }
 	end
+	-- the other bodies of a system space (src/system_space.lua), each at
+	-- its map's centre, so you can steer for a moon from anywhere
+	local planet = game.space and game.space.system or Fields.systemOf(game.fieldId or "")
+	if planet then
+		local clock = game.universe and game.universe.clock or 0
+		local ox, oy = 0, 0
+		if not game.space then ox, oy = Fields.bodyCenter(game.fieldId, clock) end
+		for _, id in ipairs(Fields.systemBodies(planet)) do
+			if id ~= game.fieldId then
+				local cx, cy = Fields.bodyCenter(id, clock)
+				out[#out + 1] = { label = Fields[id].name, x = cx - ox, y = cy - oy, radius = Fields[id].radius, col = { 0.75, 0.9, 1 } }
+			end
+		end
+	end
 	-- active site jobs on this map (src/quest_sites.lua)
 	if game.universe then
 		for _, m in ipairs(require("src.quests").markers(game)) do
@@ -211,6 +225,11 @@ local function planetsOf(game)
 			local x, y = Pose.position(e)
 			out[#out + 1] = { x = x, y = y, r = e.radius }
 		end
+	end
+	-- out in a system space the planet is only drawn, not a body
+	if game.space then
+		local F = Fields[game.space.system]
+		out[#out + 1] = { x = 0, y = 0, r = F.planetR }
 	end
 	return out
 end

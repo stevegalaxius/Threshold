@@ -34,6 +34,8 @@ return function(Game)
 function Game:spawnMoonGates()
 	self.moonGates = {}
 	local id, F = self.fieldId, self.field
+	-- in a system space the moons are flown to, not gated (src/system_space.lua)
+	if Fields.openEdge(id) then return end
 	local Dark = require("src.dark")
 	local function add(to, length)
 		-- an unfound dark grid has no way out to it on the player's map
