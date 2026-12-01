@@ -18,7 +18,7 @@ Last checked against `main`: 2026-11-25.
 
 ### World
 - Planets, moons, moon gates and mass driver lanes on an orbital clock (`src/fields.lua`, `src/transit.lua`).
-- Jupiter system space ([open-space.md](world/open-space.md)): Jupiter and its moons are bubbles in one open space about 840k px across, their maps stretched 1.6× wider with the same rock counts, with no walls, moon gates or edge brake. Flying out of or into a map is a seamless handoff, nav buoys mark the way to each moon, and the moons are on the compass. Only the player flies it for now; NPC moon traffic is still timers.
+- Jupiter system space ([open-space.md](world/open-space.md)): Jupiter and its moons are bubbles in one open space about 840k px across, their maps stretched 1.6× wider with the same rock counts, with no walls, moon gates or edge brake. Flying out of or into a map is a seamless handoff, the moons turn round Jupiter together as a rigid wheel, nav buoys chain Jupiter to each moon and the moons to their neighbours, and the moons are on the compass. Only the player flies it for now; NPC moon traffic is still timers.
 - Cartel grids: Milliways, the Shoals, Cordelia and Antichthon, charted and open (`docs/world/cartel.md`). The dark-grid system (`src/dark.lua`) is kept but no grid uses it now.
 - Instanced sites with acceleration gates (`data/sites.lua`, `src/sites.lua`).
 - Wildcat sites ([wildcats.md](world/wildcats.md)): sites open on their own near planets with traffic, crewed by wildcats that raid that planet and pile what they steal on the site's hoard. Losses there get a bounty posted, paid per wildcat to whoever lands the last hit; bounty hunters clear sites offline, and you can warp in on their fight.

@@ -16,10 +16,18 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
 - **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
   `Fields.bodyCenter(id, clock)`: its orbit distance from
   `T.systemSpace.jupiter.orbits` (Io 160k, Europa 215k, Ganymede 270k,
-  Callisto 340k px), on the bearing of Jupiter's old gate to it.
-  - The moons are fixed for now (`T.moonOrbitSpeed = 0`).
-  - Every position goes through `bodyCenter`, so slow orbits can be
-    switched on later.
+  Callisto 340k px), starting on the bearing of Jupiter's old gate to it.
+  - The moons turn round Jupiter together as one rigid wheel, once every
+    `T.moonOrbitPeriod` (3 hours; `Fields.systemTurn`). Callisto moves at
+    about 200 px/s, Io about 90.
+  - It isn't how real moons orbit, but the distances between the bodies
+    never change. The buoy chains hold their shape, and offline travel
+    times stay fixed.
+  - Each side scene's offset follows its body every frame. Crossing into
+    or out of a moon's map turns your velocity into the new frame
+    (`Fields.bodyVelocity`), so nothing jumps; saves out in space store
+    velocity relative to the nearest body.
+  - Set the period to 0 to hold the moons still.
   - Hideouts and cartel grids aren't part of the space
     (`Fields.systemOf`).
 - **Roomier maps.** The planet's and moons' own maps stretch their open
@@ -43,8 +51,11 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
     from anywhere in the system.
   - Bodies not alive beside you are drawn as their planet or moon at their
     place.
-- **Nav buoys.** A chain of fixed beacons runs from Jupiter's edge to each
-  moon's (`T.spaceBuoySpacing`, 15k px).
+- **Nav buoys.** A chain of beacons runs from Jupiter's edge to each
+  moon's (`T.spaceBuoySpacing`, 15k px), and from each moon to its
+  neighbours round the planet, where the straight run clears Jupiter's
+  map and the other moons (at Jupiter: a ring Io, Ganymede, Callisto,
+  Europa). They're laid on the wheel and turn with it (`placeBuoys`).
   - They're permanent infrastructure: drawn, not bodies, so they can't be
     destroyed.
   - They're drawn as the same machine as a planet's trade buoys: the
@@ -54,7 +65,9 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
     enough to show there's a chain.
   - Satellites are meant to hang off them later.
 - **Rock.** There's sparse loose rock across the space
-  (`T.spaceDebris`), laid from a fixed seed. The space is never saved.
+  (`T.spaceDebris`), laid from a fixed seed, clear of the bubbles. The
+  moons sweep their orbits: sleeping rock a bubble comes over is
+  removed. The space is never saved.
 - **Saves.** A save made out in space is written as the nearest bubble's
   map, with you outside its edge, which puts you straight back out in
   the space on load.

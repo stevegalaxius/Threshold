@@ -18,6 +18,12 @@
 	bubble's map with you outside its edge, which puts you back out here on
 	load.
 
+	The moons turn round the planet together as one rigid wheel
+	(Fields.systemTurn), so the bubbles, and the buoys between them, move
+	through the space while keeping the same distances. Each side scene's
+	offset follows its body every frame, and a crossing turns your velocity
+	into the new map's frame.
+
 	Player only for now: NPC travel between the bubbles is still the moon
 	gates' timers (src/travelgraph.lua), out of sight.
 
@@ -77,24 +83,88 @@ function Game:buildSystemSpace(planet)
 		end
 	end
 	-- Buoys: fixed beacons, not bodies (nothing can knock them off station).
-	-- Satellites will hang off them later.
+	-- Satellites will hang off them later. Laid on the wheel at clock 0
+	-- (rx, ry) and turned with it (placeBuoys).
 	self.spaceBuoys = {}
-	local hub = bodies[1]
-	for i = 2, #bodies do
-		local m = bodies[i]
-		local dx, dy = m.x - hub.x, m.y - hub.y
+	local rest = {}
+	for _, id in ipairs(Fields.systemBodies(planet)) do
+		local x, y = Fields.bodyCenter(id, 0)
+		rest[#rest + 1] = { id = id, x = x, y = y, r = Fields[id].radius }
+	end
+	local function chain(from, to)
+		local dx, dy = to.x - from.x, to.y - from.y
 		local len = sqrt(dx * dx + dy * dy)
 		local ux, uy = dx / len, dy / len
-		local s0, s1 = hub.r + 3000, len - m.r - 3000
+		local s0, s1 = from.r + 3000, len - to.r - 3000
 		local count = max(1, floor((s1 - s0) / T.spaceBuoySpacing))
 		local a = math.atan2(uy, ux)
 		for k = 0, count do
 			local s = s0 + (s1 - s0) * k / count
 			-- runway lights toward the next buoy each way (src/render.lua)
 			local arms = {}
-			if k < count then arms[#arms + 1] = { a = a } end
-			if k > 0 then arms[#arms + 1] = { a = a + math.pi } end
-			self.spaceBuoys[#self.spaceBuoys + 1] = { x = hub.x + ux * s, y = hub.y + uy * s, to = m.id, a = a, k = k, arms = arms }
+			if k < count then arms[#arms + 1] = { ra = a } end
+			if k > 0 then arms[#arms + 1] = { ra = a + math.pi } end
+			self.spaceBuoys[#self.spaceBuoys + 1] = { rx = from.x + ux * s, ry = from.y + uy * s, ra = a,
+				from = from.id, to = to.id, k = k, arms = arms }
+		end
+	end
+	local hub = rest[1]
+	for i = 2, #rest do chain(hub, rest[i]) end
+	-- and moon to moon, between neighbours round the planet, where the
+	-- straight run between them clears the planet's map and the other moons
+	local ring = {}
+	for i = 2, #rest do ring[#ring + 1] = rest[i] end
+	table.sort(ring, function(p, q) return math.atan2(p.y, p.x) < math.atan2(q.y, q.x) end)
+	local function clearOf(p, q, b, pad)
+		local dx, dy = q.x - p.x, q.y - p.y
+		local t = math.min(1, max(0, ((b.x - p.x) * dx + (b.y - p.y) * dy) / (dx * dx + dy * dy)))
+		local cx, cy = p.x + dx * t - b.x, p.y + dy * t - b.y
+		return cx * cx + cy * cy > (b.r + pad) ^ 2
+	end
+	if #ring > 1 then
+		for i = 1, #ring do
+			local p, q = ring[i], ring[i % #ring + 1]
+			if p ~= q and not (#ring == 2 and i == 2) then
+				local ok = true
+				for _, b in ipairs(rest) do
+					if b ~= p and b ~= q and not clearOf(p, q, b, T.spaceBuoySpacing) then ok = false break end
+				end
+				if ok then chain(p, q) end
+			end
+		end
+	end
+	self:placeBuoys()
+end
+
+-- Turn the buoys with the wheel to where they are at this clock.
+function Game:placeBuoys()
+	local clock = self.universe and self.universe.clock or 0
+	for _, b in ipairs(self.spaceBuoys or {}) do
+		local x, y, turn = Fields.systemPoint(b.rx, b.ry, clock)
+		b.x, b.y, b.a = x, y, b.ra + turn
+		for _, arm in ipairs(b.arms) do arm.a = arm.ra + turn end
+	end
+end
+
+-- The moons sweep their orbits clear: loose rock a bubble has come over is
+-- gone (only sleeping rock; anything awake is near you and stays).
+local function sweep(game)
+	if not game.space or (game.sweepAt or 0) > game.time then return end
+	game.sweepAt = game.time + 1
+	local clock = game.universe and game.universe.clock or 0
+	local bodies = {}
+	for i, id in ipairs(Fields.systemBodies(game.space.system)) do
+		if i > 1 then
+			local x, y = Fields.bodyCenter(id, clock)
+			bodies[#bodies + 1] = { x = x, y = y, r2 = (Fields[id].radius + 500) ^ 2 }
+		end
+	end
+	for _, e in ipairs(game.sleepers or {}) do
+		if not e.removed and e.sleep and e.sleep.still then
+			local x, y = e.body.x, e.body.y
+			for _, b in ipairs(bodies) do
+				if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r2 then e.removed = true break end
+			end
 		end
 	end
 end
@@ -163,10 +233,13 @@ function Game:updateSpaceStaging()
 	local ahead, behind = viewAhead(self), viewAhead(self) + T.laneDropBehind
 	local clock = self.universe.clock
 	if self.space then
+		self:placeBuoys()
+		sweep(self)
 		for _, id in ipairs(Fields.systemBodies(self.space.system)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
 			local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2) - Fields[id].radius
 			local side = self.space.sides[id]
+			if side then side.x, side.y = cx, cy end
 			if d < ahead then
 				if not side then
 					side = { stage = self:stageField(id), x = cx, y = cy }
@@ -186,8 +259,13 @@ function Game:updateSpaceStaging()
 	local planet = Fields.systemOf(self.fieldId)
 	if not planet then return end
 	local d = self.arenaRadius - sqrt(x * x + y * y)
+	local cx, cy = Fields.bodyCenter(self.fieldId, clock)
 	local t = self.spaceTrail
 	if t then
+		-- the space slides past as this map rides round the wheel
+		t.x, t.y = -cx, -cy
+		t.scene:placeBuoys()
+		sweep(t.scene)
 		if d > behind then
 			t.scene:releaseScene()
 			self.spaceTrail = nil
@@ -195,12 +273,12 @@ function Game:updateSpaceStaging()
 		return
 	end
 	if d < ahead then
-		local cx, cy = Fields.bodyCenter(self.fieldId, clock)
 		local st = self.spaceStage
 		if not st then
-			st = { stage = self:stageField(spaceId(planet)), x = -cx, y = -cy }
+			st = { stage = self:stageField(spaceId(planet)) }
 			self.spaceStage = st
 		end
+		st.x, st.y = -cx, -cy
 		if Game.advanceStage(st.stage, T.laneStageBudget) then
 			self.spaceStage = nil
 			if st.stage.scene then
@@ -220,13 +298,14 @@ local function finish(stage)
 end
 
 -- Hand the player from this game into `scene`, which sits at (ox, oy) from
--- here (its coordinates + offset = ours). Only your ship and the camera
--- move; this game becomes a side scene, which is returned.
-local function handoff(game, id, scene, ox, oy)
+-- here (its coordinates + offset = ours) and moves at (ovx, ovy). Only your
+-- ship and the camera move; this game becomes a side scene, which is
+-- returned.
+local function handoff(game, id, scene, ox, oy, ovx, ovy)
 	local p = game.player
 	local px, py = p.body:getPosition()
 	local vx, vy = p.body:getLinearVelocity()
-	local at = { x = px - ox, y = py - oy, angle = p.body:getAngle(), vx = vx, vy = vy }
+	local at = { x = px - ox, y = py - oy, angle = p.body:getAngle(), vx = vx - ovx, vy = vy - ovy }
 	local spin = p.body:getAngularVelocity()
 	local carry = game:carryFlight(p)
 	local record = Ship.record(p)
@@ -267,7 +346,8 @@ function Game:crossSpace(to)
 		end
 		self.spaceTrail, self.spaceStage = nil, nil
 		-- the space sits at -c from this map
-		local bubble = handoff(self, spaceId(planet), scene, -cx, -cy)
+		local vx, vy = Fields.bodyVelocity(here, clock)
+		local bubble = handoff(self, spaceId(planet), scene, -cx, -cy, -vx, -vy)
 		self.space.sides[here] = { scene = bubble, x = cx, y = cy }
 	else
 		local side = self.space and self.space.sides[to]
@@ -282,15 +362,18 @@ function Game:crossSpace(to)
 			if id ~= to and s.scene then s.scene:releaseScene() end
 			self.space.sides[id] = nil
 		end
-		local space = handoff(self, to, scene, side.x, side.y)
+		local cx, cy = Fields.bodyCenter(to, clock)
+		local vx, vy = Fields.bodyVelocity(to, clock)
+		local space = handoff(self, to, scene, cx, cy, vx, vy)
 		space.space = { system = space.space.system, sides = {} }
-		self.spaceTrail = { scene = space, x = -side.x, y = -side.y }
+		self.spaceTrail = { scene = space, x = -cx, y = -cy }
 	end
 	self:updateALife(true)
 end
 
 -- Where to write a save made out in space: the nearest bubble's map, with
--- you where you are relative to it (outside its edge).
+-- you where you are relative to it (outside its edge), and how fast that
+-- map is moving.
 function Game:spaceSaveFrame()
 	if not self.space then return end
 	local p = self.player
@@ -302,7 +385,7 @@ function Game:spaceSaveFrame()
 		local d = (x - cx) ^ 2 + (y - cy) ^ 2 - Fields[id].radius ^ 2
 		if not bd or d < bd then best, bx, by, bd = id, cx, cy, d end
 	end
-	return best, bx, by
+	return best, bx, by, Fields.bodyVelocity(best, self.universe.clock)
 end
 
 -- The space's side scenes join the lane's (src/transit.lua).

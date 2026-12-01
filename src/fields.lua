@@ -131,14 +131,38 @@ function Fields.systemBodies(planet)
 	end
 	return out
 end
+-- How far a system space has turned at this clock. Its moons go round the
+-- planet together, as one rigid wheel (T.moonOrbitPeriod). Real moons
+-- don't, but this way the distances between them never change, so the
+-- buoy chains hold and offline travel times stay the same.
+function Fields.systemTurn(clock)
+	local P = T.moonOrbitPeriod
+	if not P or P <= 0 then return 0 end
+	return (clock or 0) / P * 2 * math.pi
+end
+-- A point fixed to the turning wheel (laid out at clock 0), at this clock,
+-- and how far the wheel has turned.
+function Fields.systemPoint(x, y, clock)
+	local a = Fields.systemTurn(clock)
+	local c, s = cos(a), sin(a)
+	return x * c - y * s, x * s + y * c, a
+end
 -- Where a body's map sits in its system space (the planet at the centre),
--- at this clock. Moons ride on the bearing of the planet's gate to them.
+-- at this clock. Moons start on the bearing of the planet's gate to them.
 function Fields.bodyCenter(id, clock)
 	local m = Fields.moons[id]
 	if not m then return 0, 0 end
 	local d = T.systemSpace[m.parent].orbits[id] or m.gap
-	local a = m.phase + (clock or 0) * T.moonOrbitSpeed / d
+	local a = m.phase + Fields.systemTurn(clock)
 	return cos(a) * d, sin(a) * d
+end
+-- How fast a body's map is moving through its system space (px/s).
+function Fields.bodyVelocity(id, clock)
+	local P = T.moonOrbitPeriod
+	if not Fields.moons[id] or not P or P <= 0 then return 0, 0 end
+	local x, y = Fields.bodyCenter(id, clock)
+	local w = 2 * math.pi / P
+	return -y * w, x * w
 end
 -- Where a moon's lane comes out: its planet, or for a hideout off a moon,
 -- that moon (a hideout still belongs to its planet's system: parent).

@@ -23,7 +23,15 @@ return function()
   end
  end
  -- Out of Jupiter's map toward Io, coasting: into the space, same speed.
- local ix,iy=Fields.bodyCenter('io',0)
+ -- The moons turn round Jupiter as one rigid wheel: the gaps between them
+ -- never change.
+ do
+  local ax,ay=Fields.bodyCenter('io',0);local bx,by=Fields.bodyCenter('callisto',0)
+  local cx,cy=Fields.bodyCenter('io',5000);local dx,dy=Fields.bodyCenter('callisto',5000)
+  assert(T.moonOrbitPeriod<=0 or math.abs(ax-cx)>1,'moons did not move')
+  assert(math.abs(math.sqrt((ax-bx)^2+(ay-by)^2)-math.sqrt((cx-dx)^2+(cy-dy)^2))<1,'moons moved apart')
+ end
+ local ix,iy=Fields.bodyCenter('io',g.universe.clock)
  local d=math.sqrt(ix*ix+iy*iy)
  local ux,uy=ix/d,iy/d
  local R=g.arenaRadius
@@ -44,14 +52,25 @@ return function()
  assert(math.abs(vx*ux+vy*uy-control)<30,'crossing or open space braked the ship')
  assert(g.space.sides.jupiter and g.space.sides.jupiter.scene,'Jupiter not kept beside the space')
  assert(#g.spaceBuoys>0,'no nav buoys')
- -- Jump ahead to just outside Io's bubble and coast in.
+ local m2m=0
+ for _,bu in ipairs(g.spaceBuoys) do if bu.from~='jupiter' then m2m=m2m+1 end end
+ assert(m2m>0,'no buoys between the moons')
+ -- Jump ahead to just outside Io's bubble and coast in. Io is moving:
+ -- arriving, your speed is taken relative to it.
  local IR=Fields.io.radius
+ ix,iy=Fields.bodyCenter('io',g.universe.clock)
+ local ivx,ivy=Fields.bodyVelocity('io',g.universe.clock)
  b:setPosition(ix-ux*(IR+300),iy-uy*(IR+300))
+ b:setLinearVelocity(ux*1500+ivx,uy*1500+ivy)
  fly(120)
  assert(g.fieldId=='io','did not cross into Io: '..g.fieldId)
  assert(g.spaceTrail and g.spaceTrail.scene,'space not kept behind on arrival')
  x,y=b:getPosition()
  assert(x*x+y*y<IR*IR,'arrived outside Io\'s map')
+ vx,vy=b:getLinearVelocity()
+ -- (Io moves across your line at about 90 px/s: none of it shows up here)
+ local fwd=vx*ux+vy*uy
+ assert(fwd>1250 and fwd<1510 and math.abs(-vx*uy+vy*ux)<30,'arriving in Io did not keep speed relative to it')
  -- A save out in space comes back as Io's frame, outside its edge.
  g:step(1/120)
  b:setPosition(-ux*(IR+5000),-uy*(IR+5000))
@@ -60,5 +79,5 @@ return function()
  assert(g.fieldId=='space_jupiter','did not leave Io')
  local state=g:saveState()
  assert(state.field=='io' and state.player.at.x*state.player.at.x+state.player.at.y*state.player.at.y>IR*IR,'space save not written in Io\'s frame')
- print('ok  system space: out of Jupiter, '..#g.spaceBuoys..' buoys, into Io and out, saved in Io\'s frame')
+ print('ok  system space: out of Jupiter, '..#g.spaceBuoys..' buoys ('..m2m..' moon to moon), into Io and out, saved in Io\'s frame')
 end

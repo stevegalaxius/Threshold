@@ -483,12 +483,14 @@ T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
 -- whose moons sit as bubbles in one big open space around it, with no
 -- walls. radius: the space's own soft edge, from the planet's centre;
 -- orbits: each moon's distance from the planet (px), on the bearing of
--- the planet's gate to it. Moons are fixed for now (T.moonOrbitSpeed 0);
--- every position goes through Fields.bodyCenter so they can move later.
+-- the planet's gate to it at clock 0.
 T.systemSpace = {
 	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },
 }
-T.moonOrbitSpeed = 0
+-- Seconds for a system's moons to go once round their planet. They turn
+-- together as a rigid wheel (Fields.systemTurn): you see them move, but
+-- the distances between them never change. 0 holds them still.
+T.moonOrbitPeriod = 3 * 3600
 -- how much further a system space's maps stretch their open space (on top
 -- of T.mapScale), debris thinned to keep the same counts
 T.spaceMapStretch = 1.6
