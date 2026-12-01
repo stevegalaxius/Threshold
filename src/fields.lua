@@ -171,13 +171,73 @@ function Fields.laneEnd(id)
 	return m and (m.near or m.parent)
 end
 
--- The moons that share a planet with this one (its sisters), in a fixed order.
+-- The links of a system space, as pairs of body ids: the planet to each
+-- moon, and each moon to its neighbours round the planet where the straight
+-- run between them clears the planet's map and the other moons. The buoy
+-- chains run along them (src/system_space.lua), and so do the NPCs. The
+-- wheel turns rigidly, so they're worked out once, at clock 0.
+local spaceLinkCache = {}
+function Fields.spaceLinks(planet)
+	local cached = spaceLinkCache[planet]
+	if cached then return cached end
+	local rest = {}
+	for _, id in ipairs(Fields.systemBodies(planet)) do
+		local x, y = Fields.bodyCenter(id, 0)
+		rest[#rest + 1] = { id = id, x = x, y = y, r = assert(Fields[id] and Fields[id].radius, "system space body without a map: " .. id) }
+	end
+	local links = {}
+	for i = 2, #rest do links[#links + 1] = { rest[1].id, rest[i].id } end
+	local ring = {}
+	for i = 2, #rest do ring[#ring + 1] = rest[i] end
+	table.sort(ring, function(p, q) return math.atan2(p.y, p.x) < math.atan2(q.y, q.x) end)
+	local function clearOf(p, q, b, pad)
+		local dx, dy = q.x - p.x, q.y - p.y
+		local t = math.min(1, math.max(0, ((b.x - p.x) * dx + (b.y - p.y) * dy) / (dx * dx + dy * dy)))
+		local cx, cy = p.x + dx * t - b.x, p.y + dy * t - b.y
+		return cx * cx + cy * cy > (b.r + pad) ^ 2
+	end
+	-- (two moons are one pair, not a ring of two)
+	for i = 1, (#ring > 2 and #ring or #ring - 1) do
+		local p, q = ring[i], ring[i % #ring + 1]
+		local ok = true
+		for _, b in ipairs(rest) do
+			if b ~= p and b ~= q and not clearOf(p, q, b, T.spaceBuoySpacing) then ok = false break end
+		end
+		if ok then links[#links + 1] = { p.id, q.id } end
+	end
+	spaceLinkCache[planet] = links
+	return links
+end
+function Fields.spaceLinked(a, b)
+	local planet = Fields.systemOf(a)
+	if not planet or Fields.systemOf(b) ~= planet then return false end
+	for _, l in ipairs(Fields.spaceLinks(planet)) do
+		if (l[1] == a and l[2] == b) or (l[1] == b and l[2] == a) then return true end
+	end
+	return false
+end
+-- The run from body a's map edge to body b's, in their system space at
+-- this clock: where it leaves a, where it reaches b, and its length (the
+-- same at every clock: the wheel is rigid).
+function Fields.spaceEnds(a, b, clock)
+	local ax, ay = Fields.bodyCenter(a, clock)
+	local bx, by = Fields.bodyCenter(b, clock)
+	local dx, dy = bx - ax, by - ay
+	local d = math.sqrt(dx * dx + dy * dy)
+	local ux, uy = dx / d, dy / d
+	local ra, rb = Fields[a].radius, Fields[b].radius
+	return ax + ux * ra, ay + uy * ra, bx - ux * rb, by - uy * rb, math.max(1000, d - ra - rb)
+end
+
+-- The moons that share a planet with this one (its sisters), in a fixed
+-- order. In a system space, only those a buoy chain links it to.
 function Fields.siblingMoons(id)
 	local m = Fields.moons[id]
 	local out = {}
 	if not m or m.hideout then return out end
+	local open = Fields.systemOf(id)
 	for _, other in ipairs(Fields.moonsOf(m.parent)) do
-		if other ~= id then table.insert(out, other) end
+		if other ~= id and (not open or Fields.spaceLinked(id, other)) then table.insert(out, other) end
 	end
 	return out
 end
@@ -921,7 +981,9 @@ function Fields.configureLocations(area)
 			add("to_" .. to, "Departure to " .. Fields[to].name, "moon_gate",
 				{ type = "orbit", radius = F.radius, phase = m.phase + (back and pi or 0), rate = 0 }, nil, to)
 		end
-		for _, moon in ipairs(Fields.moonsOf(area)) do gate(moon, moon, false) end
+		if not Fields.systemOf(area) then
+			for _, moon in ipairs(Fields.moonsOf(area)) do gate(moon, moon, false) end
+		end
 		-- a hideout's lane comes out here, but never goes in: the way in is
 		-- the mass driver (oneway; src/travelgraph.lua)
 		for _, h in ipairs(Fields.hideoutExits and Fields.hideoutExits[area] or {}) do
@@ -934,10 +996,27 @@ function Fields.configureLocations(area)
 				g.motion.phase = Fields.moons[area].phase + pi + T.departArc / F.radius * 2.5
 			end
 		end
-		if Fields.moons[area] then gate(Fields.laneEnd(area), area, true) end
+		-- In a system space there are no gates to fly through: a departure
+		-- is the point on the map's edge facing the body it's for, turning
+		-- with the wheel. Ships fly off the edge there and on along the
+		-- buoys (src/system_space.lua). Not shown on the map.
+		local planet = Fields.systemOf(area)
+		local moon = Fields.moons[area]
+		if planet then
+			local P = T.moonOrbitPeriod
+			local ways = {}
+			if moon then ways[1] = moon.parent else ways = Fields.moonsOf(area) end
+			for _, sister in ipairs(moon and Fields.siblingMoons(area) or {}) do ways[#ways + 1] = sister end
+			for _, to in ipairs(ways) do
+				local ax, ay, bx, by = Fields.spaceEnds(area, to, 0)
+				add("to_" .. to, "Departure to " .. Fields[to].name, "moon_gate",
+					{ type = "orbit", radius = F.radius, phase = math.atan2(by - ay, bx - ax), rate = P and P > 0 and 2 * pi / P or 0 }, nil, to)
+				F.locations[#F.locations].space = planet
+			end
+			moon = nil
+		elseif moon then gate(Fields.laneEnd(area), area, true) end
 		-- Sister corridors sit on their true bearing, nudged along the edge
 		-- so no two exits' arcs overlap (the planet's stays where it is).
-		local moon = Fields.moons[area]
 		if moon then
 			local sep = T.departArc / F.radius * 2.5
 			local function d(a, b) return (b - a + pi) % (2 * pi) - pi end

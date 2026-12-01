@@ -871,7 +871,7 @@ function Game:trafficNeighbour(area, record)
 	end
 	local function matches(scene)
 		return scene ~= self and scene.fieldId == area and
-			(not record or require("src.alife").laneDirection(scene,record))
+			(not record or require("src.alife").laneDirection(scene,record) or require("src.alife").spaceDirection(scene,record))
 	end
 	if matches(root) then return root,x,y end
 	for _,side in ipairs(sides) do
@@ -944,10 +944,10 @@ function Game:prewakeScene(scene, fx, fy)
 	scene:updateTrafficBodies(clock, fx, fy)
 	for id, r in pairs(u.npcs or {}) do
 		if not self.alifeOnline[id] and not self:sideOwns(id) and
-			(r.area == scene.fieldId or ALife.laneDirection(scene, r)) then
+			(r.area == scene.fieldId or ALife.laneDirection(scene, r) or ALife.spaceDirection(scene, r)) then
 			ALife.advance(r, clock, u, scene)
 			local x, y
-			local sample = ALife.laneSample(scene, r, clock)
+			local sample = ALife.laneSample(scene, r, clock) or ALife.spaceSample(scene, r, clock)
 			if sample then x, y = sample.x, sample.y
 			elseif r.area == scene.fieldId and r.state ~= "dead" and r.state ~= "escaped" then
 				x, y = ALife.point(r, clock)

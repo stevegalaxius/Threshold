@@ -101,6 +101,13 @@ function G.transit(from,to,clock)
  -- (a hideout's lane is out only)
  if a.oneway then return nil end
  if a.kind~='moon_gate' or b.kind~='moon_gate' or a.destination~=b.area or b.destination~=a.area then return nil end
+ -- across a system space: along the buoy chain, edge to edge
+ -- (src/system_space.lua; the same length at every clock)
+ if a.space and a.space==b.space then
+  local _,_,_,_,length=Fields.spaceEnds(a.area,b.area,0)
+  local ma=Fields.moons[a.area]
+  return {from=a.area,to=b.area,space=a.space,moon=ma and a.area or b.area,length=length}
+ end
  local moon=Fields.moons[a.area] and Fields.laneEnd(a.area)==b.area and a.area
   or Fields.moons[b.area] and Fields.laneEnd(b.area)==a.area and b.area
  if moon then return {from=a.area,to=b.area,moon=moon,length=Fields.moons[moon].gap} end
@@ -195,7 +202,10 @@ plan=function(source,target,clock,exact,live)
    return join(sub(source,Fields[other.parent].driverId),sub(Fields[b.area].driverId,target))
   end
   -- (out of one: its lane back to the planet, below)
-  if moon and other and moon.parent==other.parent and not moon.hideout then
+  -- (in a system space, only sisters a buoy chain links: the rest go by
+  -- way of the planet, below)
+  if moon and other and moon.parent==other.parent and not moon.hideout
+   and (not Fields.systemOf(a.area) or Fields.spaceLinked(a.area,b.area)) then
    return join(sub(source,a.area..'/to_'..b.area),sub(b.area..'/to_'..a.area,target))
   end
   if moon then

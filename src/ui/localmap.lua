@@ -28,8 +28,11 @@ function Map.places(game)
   end
  else
   for _,place in ipairs(Locations.list(game.fieldId)) do
+   -- (a system space's departures are just points on the open edge)
+   if not place.space then
    local x,y=Locations.position(place.id,game.universe.clock)
    result[#result+1]={id=place.id,name=place.name,kind=place.kind,x=x,y=y}
+   end
   end
  end
  return result

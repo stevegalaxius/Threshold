@@ -74,17 +74,37 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
 - **Saves.** A save made out in space is written as the nearest bubble's
   map, with you outside its edge, which puts you straight back out in
   the space on load.
-- **NPCs aren't in the space yet.** NPC travel between moons is still the
-  old gate timers in `src/travelgraph.lua`, out of sight. They can't be
-  seen flying across.
+- **No gates.** The system's links (`Fields.spaceLinks`) are the planet to
+  each moon and the buoy-chain neighbours round the ring. A moon's
+  sisters (`Fields.siblingMoons`) are only the ones a chain links it to.
+  - Each link's departure is a point on the map's open edge facing the
+    body it's for (still `moon_gate` locations inside, marked `space`).
+    It turns with the wheel and isn't drawn or listed on the local map.
+  - Routes between moons with no chain go by way of the planet (Io to
+    Callisto runs through Jupiter's map).
+- **NPC traffic.** A link's leg (`G.transit`, `space = planet`) is as long
+  as the chain, edge to edge (`Fields.spaceEnds`). The wheel is rigid, so
+  that never changes, and offline the leg is a plain timer at the ship's
+  speed.
+  - Online, out in the space, a ship on a leg is placed along its chain
+    from the leg's clock (`A.spaceSample`), on its own side so the two
+    ways pass. It's woken when near, steers along the chain
+    (`A.spaceHeading`), and when it reaches the far map crosses into it if
+    that map is alive beside you (`updateTrafficBodies`).
+  - A ship leaving a map flies off the edge at its departure and crosses
+    into the space if it's alive beside you (`A.crossingTarget`).
+  - Crossings change the ship's velocity into the new frame, as yours do.
+  - A ship's place on the chain sets its leg's clock when it's put back
+    to sleep.
 
 `tests/open_edge.lua` checks that crossing out of Jupiter and into Io
 keeps your speed and position, and that saving out in space works.
+`tests/space_traffic.lua` checks the links and routes, and flies a hauler
+along the chain into Io.
 
 ## Plan
 
-1. **NPCs in the space.** Moon traffic flies physically through it along
-   the buoy chains, with an offline twin that uses the same distances.
+1. **NPCs in the space.** Done for Jupiter (above).
 2. **All moon systems.** A system space for every planet with moons, then
    delete the wall, moon-gate and moon-lane code.
 3. **Hideouts in open space.** A hideout is an area far past the outermost

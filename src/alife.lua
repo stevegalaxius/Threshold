@@ -651,6 +651,65 @@ function A.laneSample(game,r,clock)
   vy=anchor and entry.vy or math.sin(a)*speed,heading=a,n=n,dir=dir,speed=speed,along=along,anchor=anchor}
 end
 
+-- Out in a system space (src/system_space.lua), a ship between two bodies
+-- flies the buoy chain between their maps' edges. These place it on that
+-- chain from its leg's clock, the online twin of the offline timer: the
+-- wheel is rigid, so the chain's length never changes, only where it is.
+function A.spaceDirection(game,r)
+ local t=r.state=='transit' and r.transit
+ return t and t.space and game.space and game.space.system==t.space or nil
+end
+-- (each ship keeps to its own side of the chain, so the two ways pass)
+local function spaceSide(r) return 700+math.abs(r.spread or 0) end
+function A.spaceSample(game,r,clock)
+ if not A.spaceDirection(game,r) then return end
+ local t=r.transit
+ local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
+ local f=math.max(0,math.min(1,(legClock(r,clock)-r.depart)/math.max(.01,r.arrive-r.depart)))
+ local ux,uy=(bx-ax)/len,(by-ay)/len
+ local n=spaceSide(r)
+ local x,y=ax+(bx-ax)*f-uy*n,ay+(by-ay)*f+ux*n
+ local speed=t.speed or r.speed
+ local w=T.moonOrbitPeriod>0 and 2*math.pi/T.moonOrbitPeriod or 0
+ return {x=x,y=y,vx=ux*speed-y*w,vy=uy*speed+x*w,heading=math.atan2(uy,ux),f=f,speed=speed}
+end
+-- How far along its chain a ship at (x, y) is (0 to 1).
+function A.spaceProgress(r,x,y,clock)
+ local t=r.transit
+ local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
+ return math.max(0,math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(len*len)))
+end
+-- Which way a ship flying the chain steers: at a point a little further
+-- along its side of the chain, and at the end into the map it's bound for.
+function A.spaceHeading(game,e)
+ local r=e.alifeRecord
+ local t=r and r.state=='transit' and r.transit
+ if not t or not t.space then return end
+ local x,y=e.body:getPosition()
+ local clock=game.universe.clock
+ local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
+ local ux,uy=(bx-ax)/len,(by-ay)/len
+ local f=math.min(1,A.spaceProgress(r,x,y,clock)+6000/len)
+ local n=spaceSide(r)
+ local tx,ty=ax+(bx-ax)*f-uy*n,ay+(by-ay)*f+ux*n
+ if f>=1 then tx,ty=bx+ux*3000,by+uy*3000 end
+ return math.atan2(ty-y,tx-x)
+end
+-- A ship flying the chain has reached the map it's bound for.
+function A.spaceArrived(e,r,clock)
+ local t=r and r.state=='transit' and r.transit
+ if not t or not t.space then return end
+ local x,y=e.body:getPosition()
+ local cx,cy=Fields.bodyCenter(t.to,clock)
+ return (x-cx)^2+(y-cy)^2<(Fields[t.to].radius-T.spaceHandoff)^2
+end
+-- Where a crossing ship goes next: the lane it's on, or the system space.
+function A.crossingTarget(game,r)
+ local t=r and r.transit
+ if t and t.space then return game:trafficNeighbour('space_'..t.space,r) end
+ return game:trafficNeighbour('lane',r)
+end
+
 local function shipRecord(e)
  local s=Ship.record(e)
  return {hull=s.hull,loadout=copy(s.loadout),armor=s.armor,color=copy(s.color),
@@ -713,6 +772,16 @@ function A.capture(game,e,remote)
   -- Rebase the remaining approach; becoming remote cannot complete it.
   action.rebase={x=x,y=y};action.origin,action.goal,action.arriveAt=nil,nil,nil
   action.started,action.lastClock,action.lastWork=clock,clock,clock
+  return
+ end
+ if e.alifeSpace and r.state=='transit' and r.transit and r.transit.space then
+  -- out in a system space: its place along the chain sets the leg's clock
+  local x,y=e.body:getPosition()
+  local t=r.transit
+  local duration=t.length/t.speed
+  r.depart=clock-A.spaceProgress(r,x,y,clock)*duration;r.arrive=r.depart+duration
+  t.departure=nil
+  r.pose,r.offset,r.docking,r.savedOnline=nil,nil,nil,nil
   return
  end
  if e.alifeEgress then
@@ -948,9 +1017,10 @@ function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
- local egress=A.egressSample(game,r,game.universe.clock)
- local battle=not egress and not lane and Encounters.battlePose(game,r)
- local p=egress or lane or battle or A.sample(r,game.universe.clock)
+ local space=A.spaceSample(game,r,game.universe.clock)
+ local egress=not space and A.egressSample(game,r,game.universe.clock)
+ local battle=not egress and not lane and not space and Encounters.battlePose(game,r)
+ local p=egress or lane or space or battle or A.sample(r,game.universe.clock)
  local exact=r.pose and math.abs(r.pose.clock-game.universe.clock)<.001 and r.pose
  if exact and lane and exact.lane~=game.trip.from..'/'..game.trip.to..'/'..tostring(game.trip.rot) then exact=nil end
  exact=crossing or exact
@@ -966,7 +1036,12 @@ function A.wake(game,r,crossing)
  Fuel.observe(game.universe,r,game.universe.clock,e)
  e.alifeRecord=r;e.alifeGame=game
  e.fleeing=r.fleeing
- if egress then
+ if space then
+  -- flying the buoy chain (steered by A.spaceHeading, src/ai.lua)
+  e.alifeSpace=true;e.alifeEgress=true;e.intent=Ship.emptyIntent()
+  e.egressHeading=space.heading;e.egressSpeed=space.speed
+  r.transit.departure=nil
+ elseif egress then
   e.driverProtected=r.transit.kind=='driver' or nil
   e.coasting=e.driverProtected or nil
   e.alifeEgress=true; e.intent=Ship.emptyIntent()
@@ -1304,10 +1379,10 @@ function A.install(Game)
    -- (a record the map ahead has woken is that map's: src/transit.lua)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
     local localArea=r.area==self.fieldId and not self.lane
-    if localArea or A.laneDirection(self,r) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
+    if localArea or A.laneDirection(self,r) or A.spaceDirection(self,r) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
-    local lane=A.laneSample(self,r,clock)
+    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
     localArea=r.area==self.fieldId and not self.lane
     if px and (egress or lane or localArea and r.state~='dead' and r.state~='escaped' and r.state~='transit') then
@@ -1374,6 +1449,13 @@ function A.install(Game)
  local function cross(game,target,e,r,dx,dy)
   local x,y=e.body:getPosition()
   local vx,vy=e.body:getLinearVelocity()
+  -- into or out of a moving moon map in a system space: into its frame
+  local clock=game.universe.clock
+  if target.space and not game.space then
+   local bx,by=Fields.bodyVelocity(game.fieldId,clock);vx,vy=vx+bx,vy+by
+  elseif game.space and not target.space then
+   local bx,by=Fields.bodyVelocity(target.fieldId,clock);vx,vy=vx-bx,vy-by
+  end
   local pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=vx,vy=vy,w=e.body:getAngularVelocity()}
   if target.lane then
    local along,n=target:toLane(pose.x,pose.y)
@@ -1395,8 +1477,8 @@ function A.install(Game)
    if not e.removed and e.body and not e.body:isDestroyed() then x,y=e.body:getPosition()
    else e.removed=true end
    local target,dx,dy
-   if x and not e.dead and e.alifeEgress and not (e.driverProtected and A.shotBlocked(self,e)) then
-    target,dx,dy=self:trafficNeighbour("lane",records[id])
+   if x and not e.dead and e.alifeEgress and not e.alifeSpace and not (e.driverProtected and A.shotBlocked(self,e)) then
+    target,dx,dy=A.crossingTarget(self,records[id])
    end
    if e.dead then
     -- Normal reap must still produce the wreck and death effects.
@@ -1406,6 +1488,20 @@ function A.install(Game)
     A.capture(self,e,false)
     self:remove(e,true)
     self.alifeOnline[id]=nil
+   elseif e.alifeSpace and A.spaceArrived(e,records[id],clock) then
+    -- off the buoy chain into the map it was bound for: on with its next
+    -- leg there, crossing into that map if it's alive beside us
+    A.capture(self,e,true)
+    local r=records[id]
+    local nextIndex=r.index%#r.route+1
+    local target,dx,dy=self:trafficNeighbour(r.transit.to)
+    start(r,clock,nextIndex)
+    if target and r.area==target.fieldId then cross(self,target,e,r,dx,dy)
+    else self:remove(e,true); self.alifeOnline[id]=nil end
+   elseif e.alifeSpace and not (records[id] and A.spaceDirection(self,records[id])) then
+    -- its record left the chain under it (redirected): the record has
+    -- already moved on, so the ship just goes
+    self:remove(e,true); self.alifeOnline[id]=nil
    elseif e.alifeLane and select(1,self:toLane(e.body:getPosition()))*e.cruiseDir>=self.lane.half then
     A.capture(self,e,true)
     local r=records[id]

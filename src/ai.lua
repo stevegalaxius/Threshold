@@ -382,7 +382,7 @@ local function trade(game, e, dt)
 	local route = e.route
 	it.thrust, it.strafe, it.firePrimary = 0, 0, false
 	if e.alifeEgress then
-		local a = e.egressHeading or e.body:getAngle()
+		local a = e.alifeSpace and require("src.alife").spaceHeading(game, e) or e.egressHeading or e.body:getAngle()
 		local dx, dy = cos(a), sin(a)
 		local speed = e.egressSpeed or e.npcCruise or ai.cruise or T.traderCruise
 		local mx,my,scale,danger,clear=Nav.steer(game,e,dx,dy,speed,0,0,{brake=brakeAccel(e)})
