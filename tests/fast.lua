@@ -850,17 +850,33 @@ return function(game)
  do
   local Assets,Rent,data=require('src.npc_assets'),require('src.berth_rent'),require('src.data')
   local L=require('src.locations')
-  local r,home
-  for _,n in pairs(u.npcs) do
-   local h=n.state~='dead' and n.ship and not n.squad and require('src.npc_home').get(n,u)
-   if h and L.byId[h] and L.byId[h].kind=='station' and L.canonical(h)==h and require('src.dealers').def(h) then r,home=n,h;break end
+  -- The spare is the smallest other hull with a hold at least as big as the
+  -- owner's ship, so the ship it leaves can take the spare's place. The
+  -- owner is the first (by id) whose home lot has room: how full a lot is
+  -- after the hour of simulation above depends on the run's random seed.
+  local function spareFor(hull)
+   local own=data.hulls[hull];local best
+   for id,h in pairs(data.hulls) do
+    if id~=hull and h.shape and (h.hold or 0)>0 and not h.station and h.playable~=false and (h.mass or 0)>=(own and own.mass or 0)
+     and (not best or (h.mass or 0)<(data.hulls[best].mass or 0)) then best=id end
+   end
+   return best
   end
-  assert(r,'no NPC with a home station that has a lot')
-  local other
-  for id,h in pairs(data.hulls) do if id~=r.ship.hull and h.shape and (h.hold or 0)>0 and not h.station then other=id;break end end
-  local held=r.ship.hull;local original=require('src.persistence').copy(r.ship)
-  local rec=Assets.park(u,r,home,{hull=other,loadout=data.fitLoadout(data.hulls[other],data.hulls[other].loadout),cargo={}})
-  assert(rec,'no room to park an NPC spare at '..home)
+  local ids={};for id in pairs(u.npcs) do ids[#ids+1]=id end;table.sort(ids)
+  local r,home,rec,held,original,other,tried
+  for _,id in ipairs(ids) do
+   local n=u.npcs[id]
+   local h=n.state~='dead' and n.ship and not n.squad and require('src.npc_home').get(n,u)
+   local spare=h and spareFor(n.ship.hull)
+   if spare and L.byId[h] and L.byId[h].kind=='station' and L.canonical(h)==h and require('src.dealers').def(h) then
+    tried=(tried and tried..', ' or '')..h
+    local before=require('src.persistence').copy(n.ship)
+    rec=Assets.park(u,n,h,{hull=spare,loadout=data.fitLoadout(data.hulls[spare],data.hulls[spare].loadout),cargo={}})
+    if rec then r,home,held,original,other=n,h,n.ship.hull,before,spare;break end
+   end
+  end
+  assert(tried,'no NPC with a home station that has a lot')
+  assert(rec,'no room to park an NPC spare at any NPC home lot: '..tried)
   assert(#Assets.ships(u,r)==1,'spare not on the ledger')
   local st=require('src.stockpile').record(u,home)
   for _,p in ipairs(st.hangar or {}) do assert(p~=rec,'NPC spare is in the player hangar') end
