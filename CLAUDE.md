@@ -16,10 +16,9 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Play | `love .` |
 | Fast test suite (about 30 s; run before every PR) | `love . --test` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
-| Docking probes | `love . --dockprobe`, `love . --playerdock` |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
-| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, leak (see `tools/probes/README.md`) |
+| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak (see `tools/probes/README.md`) |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
 

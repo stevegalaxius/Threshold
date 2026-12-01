@@ -18,6 +18,8 @@ mining, economy, arbiter, population) for N game hours, then print a summary.
 | `passengers` | 3 h | Fares posted, delivered and expired; carriers; residents per residential station | Changing passengers, residential stations or berths |
 | `quests` | 3 h | Open delivery and rescue quests every half hour, and ships stranded without fuel | Changing quest generators or the fuel economy |
 | `shortage` | 3 h | Every station shortage: how old it is, whether supply is in flight, has no supplier, or is stale; the top items short | Any economy change that might starve a station |
+| `dock` | 3 min | How NPCs dock and launch on the starting map: docks completed, station contacts above the ram grace, NPC deaths against stations. Also `love . --dockprobe [minutes]` | Changing station layouts, dock geometry or approach AI |
+| `player_dock` | short | Puts the player on each Earth station's runway and flies it at the door. Also `love . --playerdock` | Changing docking capture or runways |
 | `leak` | ~4 min live | Frame and update cost, garbage, draw calls, bodies and growing tables while waves of enemies spawn and die; per-function profile | Hunting the slowdown after fights (backlog B-015) |
 
 `leak` runs in a live session with god mode on, spawning four gunners every 20 s and
