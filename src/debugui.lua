@@ -198,22 +198,6 @@ local function tuningSection()
 	if Slab.Button("Reset to defaults") then T.reset() end
 end
 
-local function flightSection(game)
-	for _, s in ipairs(T.flightSpecs) do
-		Slab.Text(s.label)
-		if Slab.InputNumberSlider("flight_" .. s.key, T[s.key], s.min, s.max, { W = 300, Precision = s.precision }) then
-			T[s.key] = Slab.GetInputNumber()
-		end
-	end
-	if Slab.Button("Reset flight and catch") then T.resetFlight() end
-	if Fields.orbits[game.fieldId] and game.player and not game.player.dead then
-		if Slab.Button("Arrive here again (try the catch)") then
-			local Ship = require("src.ship")
-			game:loadField(game.fieldId, { player = Ship.record(game.player), at = { catch = true } })
-		end
-	end
-end
-
 local function laneSection(game)
 	if game.lane and game.lane.hazardDepth then Slab.Text(("Current outer rock depth: %.0f px"):format(game.lane.hazardDepth)) end
 	for _, s in ipairs(T.laneSpecs) do
@@ -226,9 +210,6 @@ local function laneSection(game)
 	if Fields.orbits[game.fieldId] and game.player and not game.player.dead then
 		local to = game.fieldId == "mars" and "earth" or "mars"
 		if Slab.Button("Straight into a lane to " .. Fields[to].name) then game:launchTrip(to) end
-	end
-	if Slab.Button(T.travelMode == "lane" and "Drivers send you: highway (switch to warp + catch)" or "Drivers send you: warp + catch (switch to highway)") then
-		T.travelMode = T.travelMode == "lane" and "flight" or "lane"
 	end
 end
 
@@ -417,7 +398,6 @@ function Debug.update(dt, game)
 		section("dbg_ship", "Ship, modules and hold", shipSection, game)
 		section("dbg_readout", "Handling readout", readout, game)
 		section("dbg_tuning", "Flight tuning", tuningSection)
-		section("dbg_flight", "Flight and catch", flightSection, game)
 		section("dbg_lane", "Transit lane (highway)", laneSection, game)
 		if Slab.Button("A-Life debug window (F6)") then Debug.toggleALife() end
 		section("dbg_news", "News feed", newsSection, game)

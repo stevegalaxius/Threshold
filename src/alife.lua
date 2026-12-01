@@ -182,7 +182,7 @@ end
 -- Join the following local leg at the sampled position and preserve its ETA.
 local function takeLocalApproach(game,r,clock,px,py)
  local t=r.transit
- if game.flight or not px or r.state~='transit' or not t or t.to~=game.fieldId then return end
+ if not px or r.state~='transit' or not t or t.to~=game.fieldId then return end
  local remaining=r.arrive-clock
  if remaining<=0 then return end
  local speed=t.kind=='driver' and NPC.cruise(r.ship) or r.speed
@@ -623,7 +623,7 @@ function A.shotBlocked(game,e)
 end
 function A.egressSample(game,r,clock)
  local entry=r.state=='transit' and r.transit.departure
- if not entry or game.lane or game.flight or entry.area~=game.fieldId then return end
+ if not entry or game.lane or entry.area~=game.fieldId then return end
  local elapsed=math.max(0,clock-entry.clock)
  return {x=entry.x+entry.vx*elapsed,y=entry.y+entry.vy*elapsed,
   vx=entry.vx,vy=entry.vy,heading=math.atan2(entry.vy,entry.vx)}
@@ -1303,13 +1303,13 @@ function A.install(Game)
  function Game:alifeVisit(id,r,clock,px,py,remote,force)
    -- (a record the map ahead has woken is that map's: src/transit.lua)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
-    local localArea=r.area==self.fieldId and not self.lane and not self.flight
+    local localArea=r.area==self.fieldId and not self.lane
     if localArea or A.laneDirection(self,r) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
     local lane=A.laneSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
-    localArea=r.area==self.fieldId and not self.lane and not self.flight
+    localArea=r.area==self.fieldId and not self.lane
     if px and (egress or lane or localArea and r.state~='dead' and r.state~='escaped' and r.state~='transit') then
      local x,y
      if egress then x,y=egress.x,egress.y elseif lane then x,y=lane.x,lane.y else x,y=A.point(r,clock) end

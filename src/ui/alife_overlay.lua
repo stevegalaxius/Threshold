@@ -57,7 +57,7 @@ function O.npcs(game)
    local x,y
    if e then x,y=e.body:getPosition()
    elseif game.lane then local p=A.laneSample(game,r,clock);if p then x,y=p.x,p.y end
-   elseif not game.flight and r.area==game.fieldId and r.state~='transit' then x,y=A.point(r,clock) end
+   elseif r.area==game.fieldId and r.state~='transit' then x,y=A.point(r,clock) end
    if x then out[#out+1]={id=id,r=r,e=e,x=x,y=y} end
   end
  end
@@ -81,7 +81,7 @@ function O.draw(game,toScreen,font)
  -- screen space: the world pass leaves its zoom-scaled line width behind
  lg.setLineWidth(1)
  -- simulation connections
- local view=st.overlay and not game.lane and not game.flight and Graph.build(game.fieldId)
+ local view=st.overlay and not game.lane and Graph.build(game.fieldId)
  if view then
   -- authored links only (gates, drivers, ladders): ordinary nodes fly by
   -- line of sight and would fill the map with lines

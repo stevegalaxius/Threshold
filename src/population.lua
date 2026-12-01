@@ -154,7 +154,7 @@ function P.spawn(game,area,role,nearPlayer)
  if #anchors==0 then anchors=nodes end
  local node=anchors[love.math.random(#anchors)]
  local x,y
- local localArea=area==game.fieldId and not game.lane and not game.flight
+ local localArea=area==game.fieldId and not game.lane
  if nearPlayer and localArea then x,y=entryPoint(game) end
  if x then
   local distance=math.huge

@@ -27,7 +27,6 @@ local CommsUI = require("src.ui.comms")
 local Orrery = require("src.ui.orrery")
 local LocalMap = require("src.ui.localmap")
 local Traffic=require("src.ui.npc_traffic")
-local TransitView = require("src.ui.transitview")
 local Pause = require("src.ui.pause")
 local Editor = require("src.editor")
 local Intro = require("src.ui.intro")
@@ -213,13 +212,6 @@ function love.draw()
 	end
 	if LocalMap.isOpen(game) then
 		LocalMap.draw(game)
-		Pause.draw(game)
-		Debug.draw()
-		return
-	end
-	if TransitView.isOpen(game) then
-		TransitView.draw(game)
-		HUD.drawToasts(game, 130)
 		Pause.draw(game)
 		Debug.draw()
 		return

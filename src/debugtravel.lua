@@ -18,7 +18,7 @@ function Travel.go(game,area,place)
  local record=p and not p.dead and p.body and not p.body:isDestroyed() and Ship.record(p) or nil
  require('src.ui.cargo').close(game)
  game:loadField(area,{player=record})
- game.flight=nil;game.trip=nil
+ game.trip=nil
  game.localMap=nil
  if place then
   local target=game:locationEntity(place)
