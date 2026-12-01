@@ -663,7 +663,12 @@ end
 local function spaceSide(r) return 700+math.abs(r.spread or 0) end
 function A.spaceSample(game,r,clock)
  if not A.spaceDirection(game,r) then return end
- local t=r.transit
+ return A.spacePoint(r,clock)
+end
+-- (the same, for anyone: the system map draws it from anywhere)
+function A.spacePoint(r,clock)
+ local t=r.state=='transit' and r.transit
+ if not t or not t.space then return end
  local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
  local f=math.max(0,math.min(1,(legClock(r,clock)-r.depart)/math.max(.01,r.arrive-r.depart)))
  local ux,uy=(bx-ax)/len,(by-ay)/len

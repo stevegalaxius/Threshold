@@ -3,6 +3,7 @@
 local L=require('src.locations')
 local Graph=require('src.travelgraph')
 local Trace=require('src.alife_trace')
+local Fields=require('src.fields')
 local O={state={selected=nil,overlay=false,labels='all'}}
 local lg=love.graphics
 
@@ -45,11 +46,24 @@ local function stopName(id)
  return place and (place.name or id) or tostring(id)
 end
 
--- Every NPC that is in this map right now: {id,r,e,x,y} in world units.
+-- On a system map (src/ui/localmap.lua), where an area's own coordinates
+-- sit in the frame of the map you're in; nil for an area outside it.
+local function areaOffset(game,area,clock)
+ local planet,sx,sy=require('src.ui.localmap').systemFrame(game)
+ if not planet or not area or not Fields[area] or Fields.systemOf(area)~=planet then return end
+ local cx,cy=Fields.bodyCenter(area,clock)
+ return cx+sx,cy+sy
+end
+O.areaOffset=areaOffset
+
+-- Every NPC that is in this map right now: {id,r,e,x,y} in world units. On
+-- a system map, every NPC in the system: in each moon's map at its place,
+-- and out on the buoy chains between them.
 function O.npcs(game)
  local out,clock=game.universe and game.universe.npcs and {} ,game.universe.clock
  if not out then return {} end
  local A=require('src.alife')
+ local planet,sx,sy=require('src.ui.localmap').systemFrame(game)
  for id,r in pairs(game.universe.npcs) do
   if r.state~='dead' and r.state~='escaped' then
    local e=game.alifeOnline and game.alifeOnline[id]
@@ -57,7 +71,14 @@ function O.npcs(game)
    local x,y
    if e then x,y=e.body:getPosition()
    elseif game.lane then local p=A.laneSample(game,r,clock);if p then x,y=p.x,p.y end
-   elseif r.area==game.fieldId and r.state~='transit' then x,y=A.point(r,clock) end
+   elseif r.area==game.fieldId and r.state~='transit' then x,y=A.point(r,clock)
+   elseif planet and r.state=='transit' then
+    local p=r.transit and r.transit.space==planet and A.spacePoint(r,clock)
+    if p then x,y=p.x+sx,p.y+sy end
+   elseif planet and r.area then
+    local ox,oy=areaOffset(game,r.area,clock)
+    if ox then x,y=A.point(r,clock);if x then x,y=x+ox,y+oy end end
+   end
    if x then out[#out+1]={id=id,r=r,e=e,x=x,y=y} end
   end
  end
@@ -118,42 +139,68 @@ function O.draw(game,toScreen,font)
   local n,r,e=sel.n,sel.n.r,sel.n.e
   -- the rest of its route through this map, drawn as it will fly it (round
   -- the planet, leg by leg), from the leg under way to the last stop
-  if r.route and not game.lane and (r.state=='travel' or r.state=='idle' or r.state=='docked') then
-   local g=Graph.build(game.fieldId)
+  -- On a system map it carries on through the other maps and along the
+  -- buoy chains between them.
+  local system=require('src.ui.localmap').systemFrame(game)
+  local area=r.area or (r.state=='transit' and r.transit and r.transit.to)
+  if r.route and not game.lane and (r.state=='travel' or r.state=='idle' or r.state=='docked' or system and r.state=='transit') then
    local pts={sel.x,sel.y}
    local _,live,aim=heading(r,e)
-   local first=r.state=='travel' and live or #r.route+1
+   local first=(r.state=='travel' or r.state=='transit') and (live or r.index) or #r.route+1
    for i=first,#r.route do
     local from,to=r.route[i-1] or r.route[i],r.route[i]
-    if not (g.nodes[from] and g.nodes[to]) then break end
-    local edge={from=from,to=to}
-    local origin=i==first and require('src.alife').arrivalLeg(r,edge)
+    local a,b=L.byId[from],L.byId[to]
+    if not (a and b) then break end
     local start=0
-    if i==first and r.state=='travel' and e then
-     -- the nearest point of the drawn leg to the ship. Graph.project goes by
-     -- radius on a gate's or driver's leg, and a ship swinging wide of that
-     -- line came out at 0: the line jumped back to the gate it had left and
-     -- redrew the whole leg behind it
-     local bd
-     for k=0,32 do
-      local x,y=Graph.point(g,edge,k/32,clock,origin);local d=(x-n.x)^2+(y-n.y)^2
-      if not bd or d<bd then bd,start=d,k/32 end
+    if i==first and (r.state=='travel' or r.state=='transit') and not e then
+     start=math.max(0,math.min(1,(clock-(r.depart or clock))/math.max(.01,(r.arrive or clock)-(r.depart or clock))))
+    end
+    if a.area~=b.area then
+     -- a crossing: along its chain, or nowhere to draw (a lane, a driver)
+     local planet,sx,sy=require('src.ui.localmap').systemFrame(game)
+     if not planet or not Fields.spaceLinked(a.area,b.area) then break end
+     local ax,ay,bx,by=Fields.spaceEnds(a.area,b.area,clock)
+     local x,y=toScreen(game,bx+sx,by+sy);pts[#pts+1]=x;pts[#pts+1]=y
+    else
+     local ox,oy=0,0
+     if a.area~=game.fieldId then
+      ox,oy=areaOffset(game,a.area,clock)
+      if not ox then break end
      end
-    elseif i==first and r.state=='travel' then start=math.max(0,math.min(1,(clock-(r.depart or clock))/math.max(.01,(r.arrive or clock)-(r.depart or clock)))) end
-    for k=1,16 do
-     local x,y=toScreen(game,Graph.point(g,edge,start+(1-start)*k/16,clock,origin));pts[#pts+1]=x;pts[#pts+1]=y
+     local g=Graph.build(a.area)
+     if not (g.nodes[from] and g.nodes[to]) then break end
+     local edge={from=from,to=to}
+     local origin=i==first and require('src.alife').arrivalLeg(r,edge)
+     if i==first and r.state=='travel' and e then
+      -- the nearest point of the drawn leg to the ship. Graph.project goes by
+      -- radius on a gate's or driver's leg, and a ship swinging wide of that
+      -- line came out at 0: the line jumped back to the gate it had left and
+      -- redrew the whole leg behind it
+      local bd
+      for k=0,32 do
+       local x,y=Graph.point(g,edge,k/32,clock,origin);local d=(x+ox-n.x)^2+(y+oy-n.y)^2
+       if not bd or d<bd then bd,start=d,k/32 end
+      end
+     end
+     for k=1,16 do
+      local x,y=Graph.point(g,edge,start+(1-start)*k/16,clock,origin)
+      x,y=toScreen(game,x+ox,y+oy);pts[#pts+1]=x;pts[#pts+1]=y
+     end
     end
    end
    if #pts>=4 then lg.setColor(1,.85,.4,.6);lg.line(pts) end
    -- and where the ship is actually steering this moment (detours, the
    -- runway, the arc round the planet), in cyan
-   if aim then
+   if aim and e then
     local ax,ay=toScreen(game,aim.x,aim.y)
     lg.setColor(.3,.9,1,.9);lg.line(sel.x,sel.y,ax,ay);lg.circle('line',ax,ay,4)
    end
    local last=r.route[#r.route]
-   if L.byId[last] and L.byId[last].area==game.fieldId then
-    local x,y=toScreen(game,L.position(last,clock));lg.setColor(1,.85,.4,.8);lg.circle('line',x,y,6)
+   local place=L.byId[last]
+   local ox,oy
+   if place and place.area==game.fieldId then ox,oy=0,0 elseif place then ox,oy=areaOffset(game,place.area,clock) end
+   if ox then
+    local x,y=L.position(last,clock);x,y=toScreen(game,x+ox,y+oy);lg.setColor(1,.85,.4,.8);lg.circle('line',x,y,6)
    end
   end
   -- its place in line at a driver or a dock

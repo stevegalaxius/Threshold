@@ -54,6 +54,10 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
   map's edge, the buoy chains, and the other bodies' stations as small
   marks. It opens fitted to the system and zooms in to a map's own
   stations. It still works in the frame of the map you're in.
+  - Every NPC in the system is on it (`src/ui/alife_overlay.lua`): in each
+    moon's map at its record's place, and out on the chains at its leg's
+    place (`A.spacePoint`). A selected ship's route carries on through
+    the other maps and along the chains.
 - **Seeing where things are.**
   - Each moon and the planet is on the compass strip, with its distance,
     from anywhere in the system.
