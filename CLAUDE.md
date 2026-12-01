@@ -3,8 +3,7 @@
 Threshold is a 2D space trader/shooter in LÖVE 11.5 with plain Lua (LuaJIT). You fly
 between planets, moons and stations, trade, haul, mine and fight in a universe where
 A-Life NPCs do the same work whether you watch or not. About 100k lines; `src/` holds
-the logic, `data/` the content. `QWEN.md` is an older overview by another agent;
-this file supersedes it where they differ.
+the logic, `data/` the content.
 
 Read this first, then `docs/status.md` (what is built), `docs/backlog.md` (what
 isn't, with `B-###` ids) and the doc for the system you are touching (map below;
@@ -64,7 +63,8 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
 | UI screens | `src/ui/`, `src/dialogs/`, `src/inventory/`, `src/hud.lua` | |
-| In-game editor | `src/editor/` | `docs/tools/icon-builder.md` |
+| In-game editor | `src/editor/` | `docs/tools/icon-builder.md`, `docs/tools/station-editor.md` |
+| Content and data format | `src/data.lua`, `data/` | `docs/content.md` |
 | Mods | `mods/` | `mods/README.md` |
 
 If a system you change has no doc, or its doc is wrong, fix the doc in the same PR.
@@ -79,6 +79,10 @@ When a backlog item ships, delete it from `docs/backlog.md` and add it under Bui
 4. **One job board for everyone.** NPCs and the player compete for the same freight, mining, salvage, patrol and raid work.
 5. **Consequences stay local.** Standing per faction, heat per node, goodwill per NPC.
 6. **Emergent first, director second.** Pace by nudging the simulation, not by scripted spawns.
+
+## Debug keys
+
+F1 debug panel, F2 editor, F4 NPC traffic, F6 A-Life inspector, F7 frame profiler, F8 performance snapshot.
 
 ## Code conventions
 
