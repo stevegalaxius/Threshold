@@ -89,6 +89,15 @@ return function(game)
   assert(#g.entities>0,'map '..id..' has no entities')
  end
  print('ok  content: '..#Fields.list..' maps load')
+ -- The station registry (docs/stations.md) matches src/world_layout.lua.
+ do
+  local f=io.open('src/world_layout.lua','r')
+  if f then
+   f:close()
+   assert(require('tools.station_doc').current(),'docs/stations.md is out of date: run luajit tools/station_doc.lua')
+   print('ok  station registry up to date')
+  else print('skip station registry: run from the repo root to check it') end
+ end
 
  -- 2. Boot: the starting map runs ten seconds of play with a live player.
  game.autosaveOff=true

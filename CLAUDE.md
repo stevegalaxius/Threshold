@@ -1,0 +1,92 @@
+# Threshold: guide for Claude and other agents
+
+Threshold is a 2D space trader/shooter in LÖVE 11.5 with plain Lua (LuaJIT). You fly
+between planets, moons and stations, trade, haul, mine and fight in a universe where
+A-Life NPCs do the same work whether you watch or not. About 100k lines; `src/` holds
+the logic, `data/` the content. `QWEN.md` is an older overview by another agent;
+this file supersedes it where they differ.
+
+Read this first, then `docs/status.md` (what is built, what is next), then the doc
+for the system you are touching (map below).
+
+## Running and testing
+
+| What | Command |
+|---|---|
+| Play | `love .` |
+| Fast test suite (about 30 s; run before every PR) | `love . --test` |
+| Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
+| Docking probes | `love . --dockprobe`, `love . --playerdock` |
+| Comms checks | `love . --commstest`, `love . --commsshot` |
+| Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
+| Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
+| World-state doc | `luajit tools/worldstate_doc.lua` |
+
+The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per frame.
+For any economy change (recipes, facilities, station layout, freight tuning) use the
+`threshold-economy-check` skill before and after.
+
+`tests/fast.lua` is the suite. Add a check there only if it is fast; longer
+checks go in their own `tests/*.lua` with a `love . --<flag>`.
+
+## Stations: always give the location
+
+There are 69 stations. **Whenever you name a station, in chat, docs, PRs or
+commits, give its location too**: "Thule Prime (Luna, Earth)", "Pele Works (Io,
+Jupiter)", "Saturn Logistics (Saturn)". Look it up in
+[`docs/stations.md`](docs/stations.md), the generated registry (location, id,
+faction, services, facilities, layout).
+
+Stations are defined in `src/world_layout.lua` (grouped by the body they orbit);
+designs live in `data/stations/<layout>.lua`, markets in `data/markets.lua`,
+ownership in `src/reputation.lua` (`Rep.AREAS`, `Rep.NODES`). After adding,
+renaming or moving a station, run `luajit tools/station_doc.lua`; `love . --test`
+fails while `docs/stations.md` is stale. Its Notes column is hand-written and kept.
+
+## System map
+
+| System | Main files | Docs |
+|---|---|---|
+| Core loop, collisions, explosions | `main.lua`, `src/game.lua`, `src/tuning.lua` | |
+| Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
+| Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/ammunition-economy.md` |
+| World, areas, travel | `src/fields.lua`, `moons.lua`, `transit.lua`, `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |
+| Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/wildcats.md`, `docs/cartel.md` |
+| Saves | `src/world.lua`, `save.lua`, `persistence.lua`, `world_migration.lua` | |
+| Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua` | `docs/economy-model.md` |
+| Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry.md`, `docs/mining-production.md` |
+| Freight, contracts, buy orders | `src/transport.lua`, `tasks.lua`, `player_contracts.lua`, `buy_orders.lua` | `docs/player-contracts.md`, `docs/freight-capacity.md` |
+| A-Life NPCs | `src/alife.lua`, `npc.lua`, `npc_*.lua`, `arbiter.lua`, `population.lua`, `director.lua` | `docs/alife-design.md`, `docs/npc-actions.md` |
+| Passengers, crews, food | `src/passengers.lua`, `crew_fatigue.lua`, `food.lua` | `docs/passengers.md` |
+| Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/notables.md`, `docs/world-state.md` |
+| Satellites | `src/satellites.lua`, `sat_jobs.lua`, `sat_quests.lua` | |
+| Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/used-ships.md` |
+| Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
+| UI screens | `src/ui/`, `src/dialogs/`, `src/inventory/`, `src/hud.lua` | |
+| In-game editor | `src/editor/` | `docs/icon-builder.md` |
+| Mods | `mods/` | `mods/README.md` |
+
+If a system you change has no doc, or its doc is wrong, fix the doc in the same PR.
+When something ships, move its line in `docs/status.md` from To build to Built.
+
+## Design rules
+
+1. **Records are the truth, bodies are temporary.** NPC records save; Box2D bodies are built from them and folded back.
+2. **Online and offline follow the same rules.** Any NPC behaviour added online needs its offline twin, and the reverse.
+3. **Content is plain Lua tables** in `data/`, with no side effects (loaded through `src/data.lua`). Mods use the same format.
+4. **One job board for everyone.** NPCs and the player compete for the same freight, mining, salvage, patrol and raid work.
+5. **Consequences stay local.** Standing per faction, heat per node, goodwill per NPC.
+6. **Emergent first, director second.** Pace by nudging the simulation, not by scripted spawns.
+
+## Code conventions
+
+- Modules are plain tables of functions; no classes. String ids everywhere (`station:saturn_3`, factions, items).
+- Match the surrounding file's style (tabs vs one-space indent varies by file); keep diffs small.
+- Keep simulation out of draw code; keep tuning numbers in `src/tuning.lua` or the data files.
+- Comments say why, in plain sentences, like the existing ones.
+
+## Working on this repo
+
+- **Pull requests:** keep follow-up work on a thread's existing PR. Open a new PR only for clearly unrelated work or when asked.
+- Before opening or updating a PR, run `love . --test`. If LÖVE is not available (cloud containers), say which checks you could not run.
+- Shared notes, mockups and soak logs live in the project folder (`notes/`, `mockups/`, `soaks/`), not the repo. Anything an agent will need again belongs in `docs/`.
