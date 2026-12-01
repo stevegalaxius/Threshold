@@ -268,4 +268,4 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Test Hub | `station:station_1` | The Estates | shipyard, hangar |  |  |  |
+| Test Hub | `station:station_1` | The Estates | shipyard, hangar |  |  | Debug blueprint map only; not in the live game |

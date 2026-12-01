@@ -23,8 +23,9 @@
 	                       gas giants with rings (Jupiter's Olympus and
 	                       Uranus's Herschel float in the cloud tops)
 	  lane                 the transit lane between two planets
-	The old levels below stay as instance maps for missions later; for now
-	they're reached from the debug panel.
+	Instance blueprints: not part of the live game. They're kept as starting
+	points for mission and site instances (blueprint = true), and reached
+	only from the debug panel's field list.
 
 	  asteroids  open space with a scattering of breakable rocks
 	  giant      one huge asteroid in the middle, far too big to damage,
@@ -223,6 +224,7 @@ function Fields.distance(a, b, clock)
 end
 
 Fields.asteroids = {
+	blueprint = true,
 	instance = true,
 	name = "Asteroid field",
 	spawn = { 0, 0 },
@@ -235,6 +237,7 @@ Fields.asteroids = {
 }
 
 Fields.giant = {
+	blueprint = true,
  miningAsteroids={{x=0,y=0,radius=1800}},
 	instance = true,
 	name = "Giant asteroid",
@@ -249,6 +252,7 @@ Fields.giant = {
 }
 
 Fields.station = {
+	blueprint = true,
 	instance = true,
 	name = "Space station",
 	spawn = { 0, 2600 },

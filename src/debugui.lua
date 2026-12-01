@@ -216,7 +216,7 @@ end
 local function spawnSection(game)
 	Slab.Text("Playing field")
 	local fopts = {}
-	for _, id in ipairs(Fields.list) do fopts[#fopts + 1] = { label = Fields[id].name, value = id } end
+	for _, id in ipairs(Fields.list) do fopts[#fopts + 1] = { label = Fields[id].name .. (Fields[id].blueprint and " (blueprint)" or ""), value = id } end
 	combo("dbg_field", game.field and game.field.name or "", fopts, function(id) require("src.debugtravel").go(game,id) end)
 	local population=require('src.population')
 	local roles={}
