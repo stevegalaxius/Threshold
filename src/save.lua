@@ -5,14 +5,13 @@
 	  return { version = 1, field = "planet", ... }
 
 	It's read back in an empty sandbox, so a save file can only hold data,
-	never run code. version lets later builds upgrade old saves
-	(Save.upgrade) instead of refusing them.
+	never run code. A save from another VERSION is refused (Save.upgrade).
 
 	Files live in LÖVE's save folder (love.filesystem.getSaveDirectory()),
 	one per slot: save_<slot>.lua.
 ]]
 
-local Save = { VERSION = 4 }
+local Save = { VERSION = 5 }
 
 local function isIdent(k)
 	return type(k) == "string" and k:match("^[%a_][%w_]*$") ~= nil
@@ -87,68 +86,12 @@ function Save.decode(src)
 	return v
 end
 
--- Walk a save and renumber every ship record ({ hull = id, loadout = ... })
--- whose hull's slots were reordered: loadout, triggers, loads and the
--- hold's per-pod grids.
-function Save.remapSlots(state)
-	local data = require("src.data")
-	local seen = {}
-	local function walk(t)
-		if seen[t] then return end
-		seen[t] = true
-		local hull = type(t.hull) == "string" and data.hulls[t.hull]
-		local perm = hull and hull.slotRemap
-		if perm and type(t.loadout) == "table" then
-			t.loadout = data.permuteSlots(t.loadout, perm)
-			t.triggers = data.permuteSlots(t.triggers, perm)
-			t.loads = data.permuteSlots(t.loads, perm)
-			if type(t.hold) == "table" and type(t.hold.grids) == "table" then
-				for _, g in ipairs(t.hold.grids) do
-					local n = type(g.key) == "string" and tonumber(g.key:match("^slot(%d+)$"))
-					if n and perm[n] then g.key = "slot" .. perm[n] end
-				end
-			end
-		end
-		for _, v in pairs(t) do if type(v) == "table" then walk(v) end end
-	end
-	walk(state)
-end
-
--- Items taken out of the game: a save that still holds them drops them
--- (hold stacks, cargo counts, stock), so it loads instead of failing on an
--- unknown item.
-Save.RETIRED = { salvage_kit = true, overdrive_cell = true, martian_ore = true }
-function Save.dropRetired(state)
-	local seen = {}
-	local function walk(t, key)
-		if seen[t] then return end
-		seen[t] = true
-		for k in pairs(Save.RETIRED) do if type(t[k]) == "number" then t[k] = nil end end
-		if key == "stacks" then
-			-- a stack list closes up
-			for i = #t, 1, -1 do if type(t[i]) == "table" and Save.RETIRED[t[i].id] then table.remove(t, i) end end
-		else
-			-- anything else (a grid's cell map) just loses the entry
-			for k, v in pairs(t) do if type(v) == "table" and Save.RETIRED[v.id] then t[k] = nil end end
-		end
-		for k, v in pairs(t) do if type(v) == "table" then walk(v, k) end end
-	end
-	walk(state)
-end
-
--- Bring an older save up to the current version. Each step upgrades one
--- version. Version 2 adds world-object snapshots; version 3 adds NPC records.
+-- Saves from an older build don't load: while the game is pre-alpha there
+-- are no upgrade steps, so bump VERSION whenever the save format changes.
 function Save.upgrade(state)
-	if (state.version or 0) > Save.VERSION then return nil, "made by a newer version of the game" end
-	state.areas = state.areas or {}
-	state.nextObjectId = state.nextObjectId or 0
-	state.npcs, state.npcAreas = state.npcs or {}, state.npcAreas or {}
-	state.nextNpcId = state.nextNpcId or 0
-	-- Version 4 puts every hull's slots in one order (data.sortSlots): any
-	-- ship record keyed by the old slot numbers follows its hull's remap.
-	if (state.version or 0) < 4 then Save.remapSlots(state) end
-	Save.dropRetired(state)
-	state.version = Save.VERSION
+	local v = state.version or 0
+	if v > Save.VERSION then return nil, "made by a newer version of the game" end
+	if v < Save.VERSION then return nil, "made by an older build of the game: start a new game" end
 	return state
 end
 

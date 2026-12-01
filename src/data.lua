@@ -21,10 +21,10 @@ local data = {
 -- Slot families. A hardpoint takes a gun, artillery piece or laser; a bay
 -- takes a launcher (missiles, torpedoes, drones). Which trigger fires each
 -- is set per slot (see Ship.triggerFor).
-local FAMILIES = { hardpoint = true, bay = true, engine = true, reactor = true, utility = true, computer = true }
+local FAMILIES = { hardpoint = true, bay = true, engine = true, reactor = true, utility = true }
 -- Module families. A "weapon" (gun, artillery, laser) fits a hardpoint;
 -- every other family fits the slot of the same name.
-local MODULE_FAMILIES = { weapon = true, bay = true, engine = true, reactor = true, utility = true, computer = true }
+local MODULE_FAMILIES = { weapon = true, bay = true, engine = true, reactor = true, utility = true }
 local SIZES = { S = 1, M = 2, L = 3, any = 0 }   -- "any": shared slots every hull class uses alike
 local WEAPON_KINDS = { cannon = true, laser = true, drill = true, missile = true, drone = true }
 -- The ammo families a weapon chambers when it doesn't list its own
@@ -38,22 +38,8 @@ data.CHAMBERS = { cannon = { "gun" }, missile = { "missile", "torpedo" }, drone 
 -- power, fireRate shots a second) or, with beam = true, a beam (per-second
 -- damage and power while held). They fire down separate paths in Weapons.fire.
 data.LASERS = { laser = true }
-local OLD_KINDS = { gun = { "cannon", "gun" }, artillery = { "cannon", "artillery" }, torpedo = { "missile" } }
 local MOUNTS = { fixed = true, gimbal = true, turret = true }
 data.FAMILIES, data.SIZES = FAMILIES, SIZES
-
--- Slots saved before hardpoints and bays (editor designs) used primary,
--- secondary and auxiliary; read them as the new families.
-function data.migrateSlot(slot)
-	if slot.family == "primary" then slot.family = "hardpoint"
-	elseif slot.family == "secondary" then slot.family, slot.trigger = "hardpoint", slot.trigger or "secondary"
-	elseif slot.family == "auxiliary" then slot.family = "bay"
-	-- The utility slot is deprecated: it reads as a computer slot, and
-	-- utility modules (pods, tug beam, flares) fit computer slots.
-	-- the computer slot is called utility now; old files read the same
-	elseif slot.family == "computer" then slot.family = "utility" end
-	return slot
-end
 
 -- Every hull lists its slots in one order, so slot numbers mean the same
 -- thing on every ship: weapons first (numbered as on the hull outline),
@@ -110,9 +96,7 @@ function data.fits(slot, m)
 	-- a module sized "any" fits a slot of any size (computers and utilities)
 	if m.size ~= slot.size and m.size ~= "any" then return false end
 	if m.family == "weapon" then return slot.family == "hardpoint" end
-	-- deprecated utility modules ride in computer slots
 	-- computers, pods, tug beams and flares all go in utility slots
-	if m.family == "utility" or m.family == "computer" then return slot.family == "utility" or slot.family == "computer" end
 	return m.family == slot.family
 end
 
@@ -250,7 +234,6 @@ local function prepareHull(def)
 	if def.helm and def.helm ~= "strafe" and def.helm ~= "turn" then fail(("hull '%s' has unknown helm '%s' (use strafe or turn)"):format(def.id, tostring(def.helm))) end
 	if not MOUNTS[def.mount] then fail(("hull '%s' has unknown mount '%s' (use fixed, gimbal or turret)"):format(def.id, tostring(def.mount))) end
 	for i, slot in ipairs(def.slots) do
-		data.migrateSlot(slot)
 		if slot.mount and not MOUNTS[slot.mount] then fail(("hull '%s' slot %d has unknown mount '%s'"):format(def.id, i, tostring(slot.mount))) end
 		if not FAMILIES[slot.family] then fail(("hull '%s' slot %d has unknown family '%s'"):format(def.id, i, tostring(slot.family))) end
 		if slot.trigger and slot.trigger ~= "primary" and slot.trigger ~= "secondary" and slot.trigger ~= "tertiary" then fail(("hull '%s' slot %d has unknown trigger '%s' (use primary, secondary or tertiary)"):format(def.id, i, tostring(slot.trigger))) end
@@ -464,7 +447,6 @@ function api.module(def)
 	need(def, "family", "module"); need(def, "size", "module"); need(def, "mass", "module")
 	if not MODULE_FAMILIES[def.family] then fail(("module '%s' has unknown family '%s'"):format(def.id, tostring(def.family))) end
 	if not SIZES[def.size] then fail(("module '%s' has unknown size '%s'"):format(def.id, tostring(def.size))) end
-	if def.family == "computer" then def.family = "utility" end   -- old name
 	if def.computer then
 		for _,field in ipairs({"radarRange","uplinkRange","lookahead","predictionTime","lockCone","controlLimit"}) do
 			local value=def[field]
@@ -474,16 +456,6 @@ function api.module(def)
 		end
 		if def.lockCone and def.lockCone>180 then fail(("computer '%s': lockCone must be at most 180 degrees"):format(def.id)) end
 		if def.controlLimit and def.controlLimit%1~=0 then fail(("computer '%s': controlLimit must be an integer"):format(def.id)) end
-	end
-	-- pulse / beam kinds (briefly separate) are lasers
-	if def.weapon and (def.weapon.kind == "pulse" or def.weapon.kind == "beam") then
-		def.weapon.beam = def.weapon.kind == "beam" or nil
-		def.weapon.kind = "laser"
-	end
-	local old = def.weapon and OLD_KINDS[def.weapon.kind]
-	if old then
-		def.weapon.kind = old[1]
-		if old[2] and not def.weapon.chambers then def.weapon.chambers = { old[2] } end
 	end
 	if def.weapon and def.weapon.chambers ~= nil and type(def.weapon.chambers) ~= "table" then
 		fail(("module '%s': chambers should be a list of ammo families, like { \"gun\", \"artillery\" }"):format(def.id))
@@ -926,7 +898,7 @@ local MODULE_SHAPES = {
 local function moduleShape(m)
 	local kind = m.family
 	if m.family == "weapon" then kind = data.LASERS[m.weapon and m.weapon.kind] and "laser" or "gun"
-	elseif m.family == "computer" or not MODULE_SHAPES[m.family] then kind = "utility" end
+	elseif not MODULE_SHAPES[m.family] then kind = "utility" end
 	return MODULE_SHAPES[kind][m.size] or { 3, 3 }
 end
 function addModuleItems()

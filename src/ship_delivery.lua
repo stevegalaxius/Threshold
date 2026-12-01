@@ -119,17 +119,6 @@ local function playerOrders(u)
  local board=Tasks.state(u)
  board.shipPurchases=board.shipPurchases or {}
  local orders=board.shipPurchases
- local legacy={}
- for key,order in pairs(orders) do
-  if key~=order.id then legacy[#legacy+1]={key=key,order=order} end
- end
- for _,entry in ipairs(legacy) do
-  local order=entry.order
-  local offer=board.offers[order.id]
-  order.target=entry.key
-  order.pickupBy=(offer and offer.placed or u.clock)+PICKUP_WINDOW
-  orders[entry.key],orders[order.id]=nil,order
- end
  return orders
 end
 

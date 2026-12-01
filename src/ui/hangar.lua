@@ -629,6 +629,6 @@ function Hangar.cancel()
 	Hangar.confirmSell = nil
 end
 
-Hangar.layout = layout     -- for the autotest
+Hangar.layout = layout
 
 return Hangar

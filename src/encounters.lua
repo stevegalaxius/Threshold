@@ -615,7 +615,7 @@ function E.syncOnline(game)
   end
  end
  local u=game.universe
- if game.lane or game.flight then return end
+ if game.lane then return end
  local wake,seen,queue={},{},{}
  local function add(r)
   if active(r) and r.area==game.fieldId and not seen[r.id] then
@@ -703,7 +703,7 @@ function E.materialize(game,px,py,clock)
  local u=game.universe
  for id,w in pairs(u.alifeWrecks or {}) do
   if clock>=w.expires then u.alifeWrecks[id]=nil
-  elseif px and not game.lane and not game.flight and w.area==game.fieldId then
+  elseif px and not game.lane and w.area==game.fieldId then
    local x,y=G.wreckPoint(w,clock)
    if (x-px)^2+(y-py)^2<T.alifeNear^2 and (w.design or w.container) then
     -- a saved wreck that isn't a ship's: a wrecked hideout (its design's

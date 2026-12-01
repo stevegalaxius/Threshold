@@ -337,7 +337,7 @@ function M.breakRock(game,e,pickup)
  end
 end
 function M.materialize(game)
- if game.lane or game.flight then return end
+ if game.lane then return end
  -- game.focus: a map built ahead of the player (Game:stepScene, the lane's
  -- far end) streams in round where the player will come in
  local focus=game.focus

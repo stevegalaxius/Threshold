@@ -27,7 +27,6 @@ local CommsUI = require("src.ui.comms")
 local Orrery = require("src.ui.orrery")
 local LocalMap = require("src.ui.localmap")
 local Traffic=require("src.ui.npc_traffic")
-local TransitView = require("src.ui.transitview")
 local Pause = require("src.ui.pause")
 local Editor = require("src.editor")
 local Intro = require("src.ui.intro")
@@ -35,7 +34,6 @@ local Intro = require("src.ui.intro")
 local STEP = 1 / 120
 local accumulator = 0
 local game
-local autotest
 local lastIntent = { aimX = 0, aimY = 0 }
 local camAimX, camAimY, camAimHeld  -- what the camera leads toward (see love.update)
 
@@ -46,7 +44,7 @@ function love.load(args)
 	-- Headless test runs: print an error and quit instead of showing the
 	-- error screen, which waits for a click and never exits.
 	for _, a in ipairs(args or {}) do
-		if (a == "--test" or a:match("^%-%-%a+test$")) then
+		if (a == "--test" or a == "--probe" or a:match("^%-%-%a+test$")) then
 			love.errorhandler = function(msg)
 				print("Error: " .. tostring(msg) .. "\n" .. debug.traceback("", 2))
 				os.exit(1)
@@ -71,14 +69,23 @@ function love.load(args)
 		end)
 		return
 	end
-	data.load()
-	for _, a in ipairs(args or {}) do
-		if a == "--autotest" then autotest = require("src.autotest") end
+	-- Test runs start from a fixed random seed so a failure happens again on
+	-- the next run; --seed N picks another (probes stay random unless given one).
+	local seed
+	for i, a in ipairs(args or {}) do
+		if a == "--seed" then seed = tonumber(args[i + 1]) end
+		if not seed and (a == "--test" or a:match("^%-%-%a+test$") or a == "--soak") then seed = 1 end
 	end
+	if seed then
+		love.math.setRandomSeed(seed)
+		math.randomseed(seed)
+		print("random seed " .. seed)
+	end
+	data.load()
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tests.dock_probe", ["--playerdock"] = "tests.player_dock_probe" }
+	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock" }
 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
 	-- measures the service demand it uses (data/economy_baseline.lua).
 	for _, a in ipairs(args or {}) do
@@ -94,6 +101,24 @@ function love.load(args)
  for _,a in ipairs(args or {}) do
   if a=='--industrycatalogue' then print(require('src.industry_catalogue').markdown());love.event.quit();return end
  end
+	-- Probes (tools/probes/README.md): love . --probe <name> [--hours N].
+	-- They print measurements for tuning; they don't pass or fail.
+	local probe
+	for i, a in ipairs(args or {}) do
+		if a == "--probe" then probe = args[i + 1] end
+		if a == "--hours" then _G.PROBE_HOURS = tonumber(args[i + 1]) end
+	end
+	if probe == "leak" then
+		-- Watches a live session instead: it hooks love.update, spawns waves and quits itself.
+		_G.__game = game
+		require("tools.probes.leak")
+	elseif probe then
+		game.autosaveOff = true
+		local ok, err = xpcall(function() require("tools.probes." .. probe)(game) end, debug.traceback)
+		if not ok then print(err) end
+		love.event.quit(ok and 0 or 1)
+		return
+	end
 	for _, a in ipairs(args or {}) do
 		if suites[a] then
 			game.autosaveOff = true
@@ -105,17 +130,15 @@ function love.load(args)
 	end
 	love.mouse.setVisible(false)
 	require("src.worker").start()
-	if autotest then
-		autotest.start(game)
-	elseif require("src.save").newest() then
+	if require("src.save").newest() then
 		game:loadFrom()                    -- carry on from the latest save
 	end
 end
 
--- Closing the game saves it (unless you're dead or it's the autotest).
+-- Closing the game saves it (unless you're dead).
 function love.quit()
 	require("src.worker").stop("quit")
-	if not autotest and game and game.player and not game.player.dead then
+	if game and game.player and not game.player.dead then
 		Cargo.clearTrade(game)          -- goods out on the trade grid go home first
 		game:autosave()
 	end
@@ -135,14 +158,11 @@ function love.update(dt, trace)
 	end
 	if Pause.isOpen() then
 		love.mouse.setVisible(true)
-		if autotest then autotest.update(game, dt) end
 		return
 	end
 
 	local intent
-	if autotest then
-		intent = autotest.intent(game, dt)
-	else
+	do
 		intent = Input.read(game, Debug.blocksMouse() or CommsUI.blocksMouse(game) or Cargo.isOpen(game) or Orrery.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game), Debug.blocksKeyboard() or LocalMap.isOpen(game) or Traffic.isOpen(game))
 		-- With the cargo screen up the mouse is busy, so hold the aim
 		-- straight ahead instead of chasing the cursor. The camera keeps
@@ -162,7 +182,6 @@ function love.update(dt, trace)
 			camAimX, camAimY = intent.aimX, intent.aimY
 		end
 	end
-	if autotest then camAimX, camAimY = intent.aimX, intent.aimY end
 	lastIntent = intent
 	game:setPlayerIntent(intent)
 
@@ -194,8 +213,6 @@ function love.update(dt, trace)
 	game:frame(dt, camAimX, camAimY)
 	Cargo.update(game)
 	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or Cargo.isOpen(game) or Orrery.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
-
-	if autotest then autotest.update(game, dt) end
 end
 
 function love.draw()
@@ -207,13 +224,6 @@ function love.draw()
 	end
 	if LocalMap.isOpen(game) then
 		LocalMap.draw(game)
-		Pause.draw(game)
-		Debug.draw()
-		return
-	end
-	if TransitView.isOpen(game) then
-		TransitView.draw(game)
-		HUD.drawToasts(game, 130)
 		Pause.draw(game)
 		Debug.draw()
 		return

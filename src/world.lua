@@ -188,7 +188,6 @@ function Game:placePlayer(rec, at)
 		if st and st.dock then self:dockInstantly(p, st, at) return p end
 	end
 	if at.driver and self:placeAtDriver(p, at.exit) then return p end
-	if at.catch and self:placeForCatch(p) then return p end
 	if at.x then
 		p.body:setPosition(at.x, at.y)
 		p.body:setAngle(at.angle or 0)
@@ -489,11 +488,11 @@ function Game:saveState()
 	end
 	local u = self.universe
 	-- saved mid-lane: you load back into the same lane (state.trip), where
-	-- you were on it; the warp trip (self.flight) still lands you at the catch
-	local field = self.flight and self.flight.to or self.fieldId
+	-- you were on it
+	local field = self.fieldId
 	local trip = self.trip
 	local state_trip = nil
-	if trip and self.lane and not self.flight then
+	if trip and self.lane then
 		state_trip = { from = trip.from, to = trip.to, au = trip.au, length = trip.length, rot = trip.rot,
 			bearing = trip.bearing, destination = Persistence.copy(trip.destination),
 			moon = trip.moon, origin = trip.origin and { x = trip.origin.x, y = trip.origin.y } }
@@ -528,7 +527,6 @@ function Game:saveState()
 			-- in a lane, x/y are the lane's own coordinates (rebuilt from state.trip)
 			if self.trip and not self.lane then where = { driver = self.trip.from, exit = self:laneExit() } end
 			if self.lane then where.laneEntered = p.laneEntered end
-			if self.flight or p.catching then where = { catch = true } end
 		end
 		state.player = { ship = saveShip(Ship.record(p)), at = where }
 	end
@@ -536,7 +534,6 @@ function Game:saveState()
 end
 
 function Game:loadState(state)
- state=require("src.world_migration").ids(state)
  require("src.comms").reset()
  -- the maps kept alive beside a lane go with the game they belonged to
  for _,side in ipairs(self:sideScenes()) do side.scene:releaseScene(true) end

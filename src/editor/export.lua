@@ -139,7 +139,6 @@ function Export.hullDef(design)
 	def.cargo = nil   -- hulls carry no starting cargo; a ship's hold starts empty
 	if design.slots then
 		def.slots = copy(design.slots)
-		for _, slot in ipairs(def.slots) do data.migrateSlot(slot) end
 		-- Explicit defaults win, including intentionally empty slots. Older designs
 		-- inherit the base loadout until they are edited.
 		local loadout = {}

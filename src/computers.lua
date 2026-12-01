@@ -123,7 +123,7 @@ function Game:updateComputers(dt)
 	if not p or p.dead then return end
 	local ship = self:pilotedShip()
 	local nav=self:computer(p,"nav")
-	p.navThreat = nav and not ship.catching and not ship.dockState
+	p.navThreat = nav and not ship.dockState
 		and Prediction.threat(self, ship, nav.lookahead or T.navLookahead, nav.radarRange or 12000) or nil
 	if p.navThreat then
 		-- Brief fade-in only. A cleared course must never retain a stale line.

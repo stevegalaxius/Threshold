@@ -11,7 +11,7 @@
 	           "drone" (uplinkRange px); see src/computers.lua. Others give
 	           hold (cubic metres), tractorRange (pixels) or tractorPower
 	           (added to the basic beam's 1: looting pull and towing speed),
-	           and several stack. ("computer" is still read as utility.)
+	           and several stack.
 	  weapon   (cannons, lasers, drills) fits a hull's hardpoint slot.
 	  bay      (missile racks and drone bays) fits a bay slot.
 	           Either fires on whichever trigger its slot is set to, and

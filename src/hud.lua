@@ -179,15 +179,14 @@ local function drawTopBar(game)
 	end
 end
 
--- Where you can go: drivers, docks, the next braking ring and moon exits.
+-- Where you can go: drivers, docks and moon exits.
 local function destinations(game)
 	local out = {}
 	for _, e in ipairs(game.entities) do
-		local nextRing = e.kind == "catchring" and game.player and game.player.catching and game:nextCatchRing() == e
-		if e.body and not e.body:isDestroyed() and (e.kind == "driver" or nextRing or (e.kind == "station" and e.dock)) then
+		if e.body and not e.body:isDestroyed() and (e.kind == "driver" or (e.kind == "station" and e.dock)) then
 			local x, y = Pose.position(e)
 			out[#out + 1] = {
-				label = nextRing and ("Braking ring " .. e.index) or e.kind == "driver" and (e.gate and e.name or "Mass driver") or e.name,
+				label = e.kind == "driver" and (e.gate and e.name or "Mass driver") or e.name,
 				x = x, y = y, radius = e.radius or e.ringR or 0,
 				col = e.kind == "driver" and (e.color or { 0.55, 0.85, 1 }) or { 1, 0.8, 0.45 },
 			}
@@ -646,25 +645,6 @@ local function drawTrip(game)
 	bar(w / 2 - bw / 2, 72, bw, 14, frac, AQUA, "", ("%d%%"):format(floor(frac * 100)))
 end
 
--- Inbound to a catcher: your speed against the fastest the driver will
--- catch, and how many braking rings are left.
-local function drawCatch(game)
-	local p = game.player
-	if not p or p.dead or not p.catching then return end
-	local w, h = lg.getDimensions()
-	local vx, vy = p.body:getLinearVelocity()
-	local speed = sqrt(vx * vx + vy * vy)
-	local left = 0
-	for _, e in ipairs(game.entities) do if e.kind == "catchring" and not e.passed then left = left + 1 end end
-	local ok = speed <= T.catchBaySpeed
-	lg.setFont(font(15))
-	lg.setColor(ok and { 0.5, 1, 0.6 } or WARN)
-	lg.printf(("INBOUND  %d px/s   catch at %d or less"):format(speed, T.catchBaySpeed), 0, h - 150, w, "center")
-	lg.setFont(font(12))
-	lg.setColor(DIM)
-	lg.printf(("%d braking ring%s ahead"):format(left, left == 1 and "" or "s"), 0, h - 128, w, "center")
-end
-
 -- Deep Scanner (a computer): hover a wreck or container within its range
 -- and see what's inside before you open it.
 drawScanTip = function(game, mx, my)
@@ -769,7 +749,6 @@ function HUD.draw(game, aimX, aimY, uiOpen)
 	drawStrip(game)
 	drawOffscreen(game)
 	drawTrip(game)
-	drawCatch(game)
 	if not uiOpen then drawHoldGrid(game) end
 	drawTopBar(game)
 	drawDeath(game)

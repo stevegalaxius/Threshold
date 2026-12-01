@@ -26,7 +26,7 @@ function Map.places(game)
    local x,y=game:fromLane(exit[1],0)
    result[#result+1]={id=exit[2],name=Fields[exit[2]].name,kind='moon_gate',x=x,y=y}
   end
- elseif not game.flight then
+ else
   for _,place in ipairs(Locations.list(game.fieldId)) do
    local x,y=Locations.position(place.id,game.universe.clock)
    result[#result+1]={id=place.id,name=place.name,kind=place.kind,x=x,y=y}
@@ -37,7 +37,7 @@ end
 function Map.fit(game)
  local m=game.localMap
  local f=Fields[game.fieldId]
- local r=not game.lane and not game.flight and (f.radius or 5000) or 1000
+ local r=not game.lane and (f.radius or 5000) or 1000
  local x1,y1,x2,y2=-r,-r,r,r
  local function include(x,y)
   x1,y1,x2,y2=math.min(x1,x),math.min(y1,y),math.max(x2,x),math.max(y2,y)
@@ -47,7 +47,7 @@ function Map.fit(game)
  if game.lane then
   for i=0,64 do include(game:fromLane(-game.lane.half+game.lane.half*2*i/64,0)) end
  end
- if require('src.ui.alife_overlay').state.overlay and not game.lane and not game.flight then
+ if require('src.ui.alife_overlay').state.overlay and not game.lane then
   local view=Graph.build(game.fieldId)
   for _,id in ipairs(view.order) do include(Graph.position(view,id,game.universe.clock)) end
  end
@@ -204,7 +204,7 @@ function Map.draw(game)
  lg.setColor(.3,.55,.65,.3); lg.rectangle('line',v.x,v.y,v.w,v.h)
  lg.setScissor(v.x,v.y,v.w,v.h)
  local cx,cy=Map.toScreen(game,0,0)
- if not game.lane and not game.flight then
+ if not game.lane then
   if f.radius then
    lg.setColor(.3,.55,.65,.25); lg.circle('line',cx,cy,f.radius*scale,128)
   end

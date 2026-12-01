@@ -867,14 +867,6 @@ local function quickFit(game, L, r, s)
 	if not fitHand(game, L, best) then finish(game, L) end
 end
 
--- A double-click: Cargo.quickFit for the autotest.
-Cargo.quickFit = function(game, x, y)
-	local L = layout(game)
-	local r, cx, cy = cellAt(L, x, y)
-	local s = r and Grid.at(r.g, cx, cy)
-	if s then quickFit(game, L, r, s) end
-end
-
 
 -- Right-click menu --------------------------------------------------------
 
@@ -970,22 +962,6 @@ local function menuClick(game, mx, my, button)
 	return true
 end
 
--- Pick the open menu's first item whose label starts with `prefix` (for
--- the autotest). Returns true if it ran.
-function Cargo.menuChoose(game, prefix)
-	local m = Cargo.menu
-	if not m then return false end
-	local _, rects = menuRects(m)
-	for _, b in ipairs(rects) do
-		if b.it.label:sub(1, #prefix) == prefix then
-			menuClick(game, b.x + 2, b.y + 2, 1)
-			return not b.it.why
-		end
-	end
-	Cargo.menu = nil
-	return false
-end
-
 local function drawMenu(game)
 	local m = Cargo.menu
 	if not m then return end
@@ -1010,7 +986,7 @@ local function drawMenu(game)
 	end
 end
 
--- mods: { ctrl, shift } to stand in for the keyboard (the autotest uses it).
+-- mods: { ctrl, shift } to stand in for the keyboard (tests use it).
 function Cargo.mousepressed(game, mx, my, button, mods)
 	if not Cargo.isOpen(game) then return false end
 	if Cargo.menu and menuClick(game, mx, my, button) then return true end
@@ -1451,7 +1427,7 @@ local SIZE_NAME = { S = "Small", M = "Medium", L = "Large", any = "Any size" }
 local function kindLine(item)
 	local m = data.modules[item.id]
 	if item.kind == "ship" then return "Ship" end
-	if m then return "Module \194\183 " .. (m.computer and "Computer" or ((m.family == "computer" or m.family == "utility") and "Utility" or m.family:gsub("^%l", string.upper))) end
+	if m then return "Module \194\183 " .. (m.computer and "Computer" or (m.family:gsub("^%l", string.upper))) end
 	if item.kind == "ammo" then return "Ammo \194\183 " .. ((item.family or "?"):gsub("^%l", string.upper)) end
 	if item.kind == "container" then return "Container" end
 	return (item.kind and item.kind:gsub("^%l", string.upper)) or "Item"
@@ -1536,7 +1512,7 @@ local function card(item, n, hint, price, against, header, origin)
 	local size = item.size and (SIZE_NAME[item.size] or item.size)
 	if m then
 		-- the badge says what slot it takes: "Medium engine", "Small bay"
-		local fam = m.family == "computer" and "utility" or m.family   -- (old name)
+		local fam = m.family
 		size = (m.size == "any" or not m.size) and (fam:gsub("^%l", string.upper)) or ((SIZE_NAME[m.size] or m.size) .. " " .. fam)
 	elseif item.kind == "ammo" then
 		-- ammo says what it is and its size: "Small rounds", "Medium shells"
@@ -2432,7 +2408,7 @@ function Cargo.wheelmoved(game,y,horizontal)
 end
 Cargo.tabs=TABS
 Cargo.tabRects=tabRects
-Cargo.layout = layout       -- for the autotest
+Cargo.layout = layout
 
 -- Where toasts go while the screen is up: under the window and its help.
 function Cargo.toastY(game)

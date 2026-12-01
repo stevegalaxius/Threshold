@@ -101,7 +101,7 @@ end
 -- and computer modules do unlike jobs (pods, computers, tug beams), so
 -- they are never swapped.
 local function role(m)
- if m.family=='utility' or m.family=='computer' then return nil end
+ if m.family=='utility' then return nil end
  local w=m.weapon
  if not w then return m.family..'|'..tostring(m.kind) end
  return m.family..'|'..tostring(w.kind or m.kind)..'|'..table.concat(w.chambers or {},',')

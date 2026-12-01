@@ -1210,7 +1210,6 @@ local function designWindow(E, Editor)
 			Slab.SameLine()
 			local fopts = {}
 			for _, f in ipairs(FAMILIES) do table.insert(fopts, { label = f, value = f }) end
-			data.migrateSlot(slot)
 			combo("yard_slotfam" .. i, slot.family, fopts, function(f)
 				E.pushUndo()
 				slot.family = f

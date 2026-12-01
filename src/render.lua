@@ -778,43 +778,6 @@ local function drawLane(game)
 	end
 end
 
--- Catch rings: a lit hoop for each braking ring, the next one brightest,
--- passed ones dimmed, joined by a faint guide line in to the driver. The
--- player's predicted path runs from the nose while inbound.
-local function drawCatchRing(game, e)
-	local x, y = Pose.position(e)
-	local p = game.player
-	local inbound = p and not p.dead and p.catching
-	local nextRing = inbound and game:nextCatchRing()
-	local col = e.passed and { 0.4, 0.9, 0.5, 0.35 } or (e == nextRing and { 0.6, 1, 1, 0.95 } or { 0.55, 0.85, 1, 0.5 })
-	local pulse = (e == nextRing) and (0.5 + 0.5 * sin(game.time * 6)) or 0
-	lg.setColor(col[1], col[2], col[3], 0.06 + 0.06 * pulse)
-	lg.circle("fill", x, y, e.radius)
-	lg.setColor(col)
-	lg.setLineWidth(outline(4 + 3 * pulse))
-	lg.circle("line", x, y, e.radius, 64)
-	-- the guide line toward the driver
-	local dx, dy = cos(e.angle), sin(e.angle)
-	lg.setColor(0.55, 0.85, 1, 0.12)
-	lg.setLineWidth(outline(2))
-	local reach = T.catchSpacing - e.radius
-	lg.line(x - dx * e.radius, y - dy * e.radius, x - dx * reach, y - dy * reach)
-end
-
-local function drawPredicted(game)
-	local p = game.player
-	if not p or p.dead or not p.catching then return end
-	local x, y = Pose.position(p)
-	local vx, vy = p.body:getLinearVelocity()
-	lg.setColor(1, 0.85, 0.4, 0.45)
-	lg.setLineWidth(outline(2))
-	local n = 20
-	for i = 0, n - 1, 2 do
-		local t1, t2 = i / n * 3, (i + 1) / n * 3
-		lg.line(x + vx * t1, y + vy * t1, x + vx * t2, y + vy * t2)
-	end
-end
-
 -- The lane buff: a crackling outline round any ship inside a transit
 -- lane.
 local function drawLaneBuff(e)
@@ -1775,7 +1738,6 @@ function Render.world(game, overlay, boundaryAngle)
 	end
 	drawRange(game)
 	if not overlay then drawJobSites(game) end
-	drawPredicted(game)
 	drawPickups(game)
 	drawDecoys(game)
 	-- only what's on screen (with a margin for big things)
@@ -1879,7 +1841,6 @@ function Render.world(game, overlay, boundaryAngle)
 		elseif e.kind == "driver" then
 			local bx, by = drawBreech(e)
 			if nearPoint(bx, by, (e.barrel or T.driverBarrel) + (e.zone or T.driverZone) + 400) then drawDriver(game, e) end
-		elseif e.kind == "catchring" then if near(e, (e.radius or 0) + 400) then drawCatchRing(game, e) end
 		elseif e.kind == "husk" then if near(e, 1200) then drawHusk(game, e) end
 		elseif e.kind == "container" then if near(e, 600) then drawContainer(game, e) end end
 	end

@@ -172,7 +172,7 @@ end
 -- driver, and not while another conversation is open.
 local function stoppable(game,p)
  return p and not p.dead and not p.removed and not p.dockState and not p.launch and not p.driverTractor
-  and not p.cruise and not game.flight and not game.sideScene and game.state~='docked' and not p.comms
+  and not p.cruise and not game.sideScene and game.state~='docked' and not p.comms
 end
 
 function C.update(game)

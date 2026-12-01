@@ -53,7 +53,7 @@ return function(game)
   return table.concat(z,' ')
  end
  local watch={'deuterium_canister','steel_plate','flare'}
- for _,id in ipairs({'ammo_kinetic','missile','ammo_small','slug'}) do if data.items[id] then watch[#watch+1]=id end end
+ for _,id in ipairs({'rounds_s','rounds_m','shell_s','missile_m'}) do if data.items[id] then watch[#watch+1]=id end end
  local function sumShort() local n=0 for _,v in pairs(u.accountSubsidy or {}) do n=n+v end return n end
  -- Tally the ledger per soak hour as it is written. Game hours don't track
  -- soak hours (a side scene stops the clock; the player's interplanetary

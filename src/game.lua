@@ -2428,13 +2428,6 @@ function Game:step(dt, sample)
 	-- one stamp per step: per-step caches (src/local_navigation.lua) key on it
 	self.navStamp = (self.navStamp or 0) + 1
 
-	if self.flight then
-		self:updateFlight(dt)
-		if sample then markStep(sample, "flight") end
-		self:updateALife(nil,sample)
-		if sample then markStep(sample, "alife") end
-		return
-	end
 	self.time = self.time + dt
 	if self.universe and not self.sideScene then self.universe.clock = self.universe.clock + dt end
 
@@ -2500,7 +2493,7 @@ function Game:step(dt, sample)
 	self:updateCrush(dt)
 	self:updateDrivers(dt)
 	self:updateSites(dt)
-	self:updateCatch(dt)
+	self:updateCoast(dt)
 	self:updateMoonGates(dt)
 	self:updateOrbits(dt)
 	self:updateCities(dt)
@@ -2544,10 +2537,7 @@ function Game:step(dt, sample)
 	elseif self.pendingFlight then
 		local to = self.pendingFlight
 		self.pendingFlight = nil
-		-- the highway, or the warp trip and the catch (debug panel picks)
-		go(function()
-			if T.travelMode == "flight" then self:beginFlight(to) else self:launchTrip(to) end
-		end)
+		go(function() self:launchTrip(to) end)
 	elseif self.pendingArrive then
 		local back = self.pendingArrive == "back"
 		self.pendingArrive = nil
@@ -2593,7 +2583,7 @@ function Game:applyBoundary()
 		-- gently: past the edge your outward speed bleeds away (harder the
 		-- further out) and you drift slowly back in, rather than being
 		-- sprung back. Heading out a way to a moon, it lets you go.
-		if d > R and e.kind ~= "asteroid" and not e.fleeing and not e.catching and not e.launch and not e.alifeEgress
+		if d > R and e.kind ~= "asteroid" and not e.fleeing and not e.launch and not e.alifeEgress
 			and not ((e.isPlayer or e.alifeId and e.route and e.route[e.routeIndex].kind == "moon_gate") and self:onMoonRoad(x, y)) then
 			local nx, ny = x / d, y / d
 			local vx, vy = b:getLinearVelocity()
@@ -3670,9 +3660,9 @@ function Game:followCamera(dt, aimX, aimY)
 		self:updateComputers(dt)
 		local ship = self:pilotedShip()
 		local x, y = Pose.position(ship)
-		if p.launch or p.runup or p.coasting or p.catching then
+		if p.launch or p.runup or p.coasting then
 			-- carried by a driver (launching, on the run-up, coasting the
-			-- lane or coming in to the catch): one rule for all of it, look
+			-- lane): one rule for all of it, look
 			-- down the line ahead. The follow lags its target by v/8, so a
 			-- target v/4 out leaves the view v/8 ahead of the ship, held
 			-- within a fixed share of the screen so it never runs off.
