@@ -467,10 +467,14 @@ local function planetField(o)
 	-- with big: the chance of an occasional large chunk.
 	local bands = {}
 	if o.gas then
-		for _, rb in ipairs(o.rings or {}) do
+		for k, rb in ipairs(o.rings or {}) do
 			local big = rb.big or 0
 			table.insert(bands, { R + depth * rb[1], R + depth * rb[2], (rb.density or 0) * dens, { ice = 1 }, big = big,
 				size = function() return random() < big and 60 + random() * 60 or 10 + random() ^ 3 * 60 end })
+			-- (the outermost carries on past the map's edge into the system
+			-- space, T.systemSpace[planet].ring)
+			local sys = T.systemSpace[name:lower()]
+			if k == #o.rings and sys and sys.ring then bands[#bands].open = true end
 		end
 	elseif o.belts then
 		-- several belts, each { inner, outer (fractions of depth), density
@@ -773,7 +777,7 @@ Fields.saturn = planetField({ name = "Saturn", R = 45000, depth = 34000, gas = t
 	-- C ring (faint), B ring (dense, the odd big chunk), the Cassini
 	-- division, then the A ring (medium)
 	-- (stretched x1.617 from the surface so the A ring meets the edge)
-	rings = { { 0.243, 0.404, density = 0.5 }, { 0.404, 0.679, density = 3, big = 0.03 }, { 0.744, 0.97, density = 1.5 } },
+	rings = { { 0.243, 0.404, density = 0.5 }, { 0.404, 0.679, density = 3, big = 0.03 }, { 0.744, 0.97, density = 3 } },
 	enemies = { { "gunner", 3 }, { "sniper", 2 }, { "swarmer", 3 } } })
 Fields.uranus = planetField({ name = "Uranus", R = 30000, depth = 20000, gas = true,
 	hue = { 0.55, 0.85, 0.9 },
