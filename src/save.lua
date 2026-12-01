@@ -5,8 +5,7 @@
 	  return { version = 1, field = "planet", ... }
 
 	It's read back in an empty sandbox, so a save file can only hold data,
-	never run code. A save from another VERSION is refused (see Save.upgrade)
-	(Save.upgrade) instead of refusing them.
+	never run code. A save from another VERSION is refused (Save.upgrade).
 
 	Files live in LÖVE's save folder (love.filesystem.getSaveDirectory()),
 	one per slot: save_<slot>.lua.
