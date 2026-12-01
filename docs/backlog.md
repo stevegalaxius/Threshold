@@ -57,3 +57,4 @@ Unapproved ideas worth keeping. One line each; promote to Designed when a doc ex
 - **B-016** F-key bindings overlap between `main.lua` and the local map.
 - **B-017** Drones, the cargo pod and the Brute Runt have no `turnResponse`.
 - **B-018** Audio: there isn't any.
+- **B-029** Find and fix seed-dependent checks in the fast suite: run `love . --test --seed N` for a handful of seeds. Known so far: the inbound mass-driver arrival check in `tests/moon_crossing.lua` (around line 254) failed once out of two runs before tests had a fixed seed.
