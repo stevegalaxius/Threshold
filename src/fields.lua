@@ -334,8 +334,12 @@ local function planetField(o)
 	local name, R = o.name, o.R
 	-- T.mapScale stretches every planet map's open space; T.mapDensity
 	-- thins its debris so a bigger map doesn't carry (scale^2) more rocks.
-	local depth = (o.depth or 35000) * T.mapScale
-	local dens = T.mapDensity
+	-- A map in a system space (T.systemSpace) is stretched further by
+	-- T.spaceMapStretch, with its debris thinned to keep the same counts:
+	-- there's room out there, and a roomier map eases you into it.
+	local stretch = (T.systemSpace[o.parent or name:lower()] and T.spaceMapStretch) or 1
+	local depth = (o.depth or 35000) * T.mapScale * stretch
+	local dens = T.mapDensity / (stretch * stretch)
 	local edge = R + depth
 	-- Everything is laid out as fractions of the open space (depth), so a
 	-- roomier map spreads its belt and stations out instead of leaving

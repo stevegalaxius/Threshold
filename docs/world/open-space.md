@@ -11,17 +11,21 @@ plan is.
 
 `T.systemSpace` (`src/tuning.lua`) lists the systems with a system space;
 for now only Jupiter. The space itself is `Fields.space_jupiter`, about
-720k px across. `src/system_space.lua` runs it.
+840k px across. `src/system_space.lua` runs it.
 
 - **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
   `Fields.bodyCenter(id, clock)`: its orbit distance from
-  `T.systemSpace.jupiter.orbits` (Io 120k, Europa 165k, Ganymede 215k,
-  Callisto 280k px), on the bearing of Jupiter's old gate to it.
+  `T.systemSpace.jupiter.orbits` (Io 160k, Europa 215k, Ganymede 270k,
+  Callisto 340k px), on the bearing of Jupiter's old gate to it.
   - The moons are fixed for now (`T.moonOrbitSpeed = 0`).
   - Every position goes through `bodyCenter`, so slow orbits can be
     switched on later.
   - Hideouts and cartel grids aren't part of the space
     (`Fields.systemOf`).
+- **Roomier maps.** The planet's and moons' own maps stretch their open
+  space by a further `T.spaceMapStretch` (1.6), so stations, belts and
+  rings sit further out. Debris is thinned to keep the same rock counts.
+  Jupiter's map is about 98k px in radius, and the moons' about 38–45k.
 - **No walls.** There's no rock wall, no moon gates and no edge brake on
   these maps.
   - Fly `T.spaceHandoff` px past a map's edge and you cross into the space.

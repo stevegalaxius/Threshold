@@ -486,9 +486,12 @@ T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
 -- the planet's gate to it. Moons are fixed for now (T.moonOrbitSpeed 0);
 -- every position goes through Fields.bodyCenter so they can move later.
 T.systemSpace = {
-	jupiter = { radius = 360000, orbits = { io = 120000, europa = 165000, ganymede = 215000, callisto = 280000 } },
+	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },
 }
 T.moonOrbitSpeed = 0
+-- how much further a system space's maps stretch their open space (on top
+-- of T.mapScale), debris thinned to keep the same counts
+T.spaceMapStretch = 1.6
 -- how far past a map's edge you cross into space, or inside it you cross
 -- back (px; either way, so you never flicker at the line)
 T.spaceHandoff = 600
