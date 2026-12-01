@@ -244,7 +244,7 @@ function Orrery.draw(game)
 			lg.setColor(HUD.DIM)
 			lg.print(("+%d more"):format(d.more), P.x + 14, d.y + 2)
 		elseif d.area then
-			local col = Fields.orbits[d.area].color or { 0.8, 0.4, 0.6 }
+			local col = (Fields.orbits[d.area] or Fields.moons[d.area] or {}).color or { 0.8, 0.4, 0.6 }   -- a site can sit off a moon
 			lg.setColor(0, 0, 0, d == hd and 0.55 or 0.3)
 			lg.rectangle("fill", d.x, d.y, d.w, d.h, 6, 6)
 			local k, kx, ky = 5, d.x + 14, d.y + 13
