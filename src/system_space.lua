@@ -87,9 +87,14 @@ function Game:buildSystemSpace(planet)
 		local ux, uy = dx / len, dy / len
 		local s0, s1 = hub.r + 3000, len - m.r - 3000
 		local count = max(1, floor((s1 - s0) / T.spaceBuoySpacing))
+		local a = math.atan2(uy, ux)
 		for k = 0, count do
 			local s = s0 + (s1 - s0) * k / count
-			self.spaceBuoys[#self.spaceBuoys + 1] = { x = hub.x + ux * s, y = hub.y + uy * s, to = m.id, a = math.atan2(uy, ux), k = k }
+			-- runway lights toward the next buoy each way (src/render.lua)
+			local arms = {}
+			if k < count then arms[#arms + 1] = { a = a } end
+			if k > 0 then arms[#arms + 1] = { a = a + math.pi } end
+			self.spaceBuoys[#self.spaceBuoys + 1] = { x = hub.x + ux * s, y = hub.y + uy * s, to = m.id, a = a, k = k, arms = arms }
 		end
 	end
 end

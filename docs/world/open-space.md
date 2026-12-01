@@ -43,6 +43,11 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
   moon's (`T.spaceBuoySpacing`, 15k px).
   - They're permanent infrastructure: drawn, not bodies, so they can't be
     destroyed.
+  - They're drawn as the same machine as a planet's trade buoys: the
+    Jupiter region's `buoyProp` in the world layout, else
+    `defaults.buoyProp`, else the plain beacon.
+  - A short, dim row of runway lights reaches toward each neighbour, just
+    enough to show there's a chain.
   - Satellites are meant to hang off them later.
 - **Rock.** There's sparse loose rock across the space
   (`T.spaceDebris`), laid from a fixed seed. The space is never saved.

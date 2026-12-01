@@ -1727,15 +1727,31 @@ local function drawSystemSpace(game, overlay)
 			end
 		end
 	end
+	-- the buoys: the same machine as a planet's trade buoys (its F2 prop
+	-- when the world layout gives one), each with runway lights reaching
+	-- toward its neighbours, strobes chasing out along the way to go
+	local layout = require("src.world_layout")
+	local nav = layout.navigation and layout.navigation[planet]
+	local prop = nav and nav.buoyProp or layout.defaults and layout.defaults.buoyProp
+	if prop and not (data.wrecks[prop] and data.wrecks[prop].kind == "prop") then prop = nil end
+	local lr = max(5, 3 * screenPx)
 	for _, b in ipairs(game.spaceBuoys or {}) do
-		local s = max(1, screenPx) * 10
-		local blink = (game.time * 0.8 + b.k * 0.13) % 1 < 0.15
-		lg.setColor(0.55, 0.85, 1, 0.75)
-		lg.polygon("line", b.x, b.y - s, b.x + s, b.y, b.x, b.y + s, b.x - s, b.y)
-		if blink then
-			lg.setColor(0.7, 0.95, 1, 0.95)
-			lg.circle("fill", b.x, b.y, s * 0.4)
+		for _, arm in ipairs(b.arms or {}) do
+			local ax, ay = cos(arm.a), sin(arm.a)
+			-- a short, dim row: just enough to read as a chain
+			local n = 5
+			for i = 1, n do
+				local fade = 1 - i / (n + 1)
+				local lx, ly = b.x + ax * (100 + i * 110), b.y + ay * (100 + i * 110)
+				local lit = (game.time * 0.8 - i / n) % 1 < 0.12
+				lg.setColor(0.35, 1, 0.5, (lit and 0.7 or 0.25) * fade)
+				lg.circle("fill", lx, ly, lr)
+			end
 		end
+		b.blink = b.blink or b.k * 0.37 % 1
+		b.body = b.body or { getPosition = function() return b.x, b.y end, getAngle = function() return b.a end }
+		b.propId = prop
+		drawBuoy(game, b)
 	end
 end
 
