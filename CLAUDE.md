@@ -14,7 +14,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | What | Command |
 |---|---|
 | Play | `love .` |
-| Fast test suite (about 30 s; run before every PR) | `love . --test` |
+| Fast test suite (about 30 s; run before every PR) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |

@@ -69,6 +69,18 @@ function love.load(args)
 		end)
 		return
 	end
+	-- Test runs start from a fixed random seed so a failure happens again on
+	-- the next run; --seed N picks another (probes stay random unless given one).
+	local seed
+	for i, a in ipairs(args or {}) do
+		if a == "--seed" then seed = tonumber(args[i + 1]) end
+		if not seed and (a == "--test" or a:match("^%-%-%a+test$") or a == "--soak") then seed = 1 end
+	end
+	if seed then
+		love.math.setRandomSeed(seed)
+		math.randomseed(seed)
+		print("random seed " .. seed)
+	end
 	data.load()
 	Debug.init()
 	game = Game.new()
