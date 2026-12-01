@@ -19,6 +19,20 @@ local function playerPos(game)
  if game.player and not game.player.dead and game.player.body and not game.player.body:isDestroyed() then return game.player.body:getPosition() end
  return 0,0
 end
+-- In a system space (src/system_space.lua) the map shows the whole system:
+-- the planet, every moon's map and the buoy chains between them. It still
+-- works in the frame of the map you're in (so the overlay, picking and
+-- teleport don't change); this gives the system's planet and where its
+-- centre sits in that frame.
+local function systemFrame(game)
+ if game.lane then return end
+ local planet=game.space and game.space.system or Fields.systemOf(game.fieldId or '')
+ if not planet then return end
+ local ox,oy=0,0
+ if not game.space then ox,oy=Fields.bodyCenter(game.fieldId,game.universe.clock) end
+ return planet,-ox,-oy
+end
+Map.systemFrame=systemFrame
 function Map.places(game)
  local result={}
  if game.lane and game.trip then
@@ -44,6 +58,12 @@ function Map.fit(game)
  local x1,y1,x2,y2=-r,-r,r,r
  local function include(x,y)
   x1,y1,x2,y2=math.min(x1,x),math.min(y1,y),math.max(x2,x),math.max(y2,y)
+ end
+ local planet,sx,sy=systemFrame(game)
+ if planet then
+  -- the whole system, wherever you are in it
+  local R=require('src.tuning').systemSpace[planet].radius
+  x1,y1,x2,y2=sx-R,sy-R,sx+R,sy+R
  end
  include(playerPos(game))
  for _,p in ipairs(Map.places(game)) do include(p.x,p.y) end
@@ -137,7 +157,7 @@ function Map.wheelmoved(game,y)
  if inside(viewport(),mx,my) then
   local x,y0=Map.toWorld(game,mx,my)
   local m=game.localMap
-  m.zoom=math.max(.5,math.min(64,m.zoom*1.2^y))
+  m.zoom=math.max(.5,math.min(systemFrame(game) and 512 or 64,m.zoom*1.2^y))
   local xx,yy=Map.toWorld(game,mx,my)
   m.x,m.y=m.x+x-xx,m.y+y0-yy
  end
@@ -198,7 +218,13 @@ function Map.draw(game)
  lg.setColor(.015,.035,.055,.98); lg.rectangle('fill',0,0,w,h)
  lg.setFont(HUD.font(20)); lg.setColor(HUD.AQUA)
  local name=game.lane and (Fields[game.trip.from].name..' / '..Fields[game.trip.to].name) or f.name
+ local planet,sx,sy=systemFrame(game)
+ if planet then
+  local here=game.space and 'open space' or f.name
+  lg.print('SYSTEM MAP  /  '..Fields[planet].name..' system  /  '..here,24,22)
+ else
  lg.print('LOCAL MAP  /  '..name,24,22)
+ end
  lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
  lg.print('M / Esc  close',w-110,30)
  lg.print('Drag to pan   /   Wheel to zoom   /   Home fit region   /   P center on ship',24,h-33)
@@ -207,7 +233,52 @@ function Map.draw(game)
  lg.setColor(.3,.55,.65,.3); lg.rectangle('line',v.x,v.y,v.w,v.h)
  lg.setScissor(v.x,v.y,v.w,v.h)
  local cx,cy=Map.toScreen(game,0,0)
- if not game.lane then
+ if planet then
+  local T=require('src.tuning')
+  local R=T.systemSpace[planet].radius
+  local px0,py0=Map.toScreen(game,sx,sy)
+  lg.setColor(.3,.55,.65,.12); lg.circle('line',px0,py0,R*scale,256)
+  -- the buoy chains: a dotted run from edge to edge
+  for _,l in ipairs(Fields.spaceLinks(planet)) do
+   local ax,ay,bx,by,len=Fields.spaceEnds(l[1],l[2],clock)
+   local n=math.max(1,math.floor(len/T.spaceBuoySpacing))
+   lg.setColor(.35,1,.5,.18)
+   local x1,y1=Map.toScreen(game,ax+sx,ay+sy);local x2,y2=Map.toScreen(game,bx+sx,by+sy)
+   lg.line(x1,y1,x2,y2)
+   lg.setColor(.35,1,.5,.55)
+   for k=0,n do
+    local t=k/n
+    local dx,dy=Map.toScreen(game,ax+(bx-ax)*t+sx,ay+(by-ay)*t+sy)
+    lg.circle('fill',dx,dy,1.5)
+   end
+  end
+  -- each body: its map's edge, the world itself and its name; the other
+  -- bodies' stations as small dim marks
+  for _,id in ipairs(Fields.systemBodies(planet)) do
+   local F=Fields[id]
+   local bx,by=Fields.bodyCenter(id,clock)
+   bx,by=bx+sx,by+sy
+   local x,y=Map.toScreen(game,bx,by)
+   local here=id==game.fieldId
+   lg.setColor(.3,.55,.65,here and .35 or .2); lg.circle('line',x,y,F.radius*scale,128)
+   if F.planetR then
+    lg.setColor(.09,.16,.2); lg.circle('fill',x,y,math.max(2,F.planetR*scale),96)
+    lg.setColor(.35,.55,.65,.6); lg.circle('line',x,y,math.max(2,F.planetR*scale),96)
+   end
+   lg.setColor(here and HUD.AQUA or HUD.DIM)
+   lg.printf(F.name,x-100,y-math.max(F.planetR and F.planetR*scale or 0,6)-18,200,'center')
+   if not here then
+    for _,place in ipairs(Locations.list(id)) do
+     if place.kind=='station' and not place.space then
+      local lx,ly=Locations.position(place.id,clock)
+      local qx,qy=Map.toScreen(game,lx+bx,ly+by)
+      lg.setColor(colors.station[1],colors.station[2],colors.station[3],.45)
+      lg.rectangle('line',qx-2,qy-2,4,4)
+     end
+    end
+   end
+  end
+ elseif not game.lane then
   if f.radius then
    lg.setColor(.3,.55,.65,.25); lg.circle('line',cx,cy,f.radius*scale,128)
   end
@@ -240,7 +311,8 @@ function Map.draw(game)
   if p.kind=='station' then lg.rectangle('line',x-4,y-4,8,8)
   elseif p.kind=='moon_gate' then lg.polygon('line',x,y-6,x+6,y,x,y+6,x-6,y)
   else lg.circle('line',x,y,4) end
-  lg.print(tostring(i),x+7,y-14)
+  -- (zoomed out on a whole system, the numbers would pile up on the map)
+  if not planet or (f.radius or 0)*scale>90 then lg.print(tostring(i),x+7,y-14) end
   if m.selected==p.id then
    lg.setColor(1,.85,.4); lg.circle('line',x,y,12)
    lg.print(p.name,x+16,y+4)

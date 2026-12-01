@@ -49,6 +49,11 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
 - **Place title.** Each crossing fades in the name of the space you're
   now in ("Io", "Jupiter system") near the top of the screen
   (`game.placeTitle`, drawn by `src/hud.lua`).
+- **System map.** In a system space the map (M, `src/ui/localmap.lua`)
+  shows the whole system: the planet and every moon at its place, each
+  map's edge, the buoy chains, and the other bodies' stations as small
+  marks. It opens fitted to the system and zooms in to a map's own
+  stations. It still works in the frame of the map you're in.
 - **Seeing where things are.**
   - Each moon and the planet is on the compass strip, with its distance,
     from anywhere in the system.
