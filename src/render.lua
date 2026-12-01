@@ -109,15 +109,17 @@ local function drawLocalBoundary(game, labelAngle)
 	lg.push("all")
 	lg.setLineWidth(1)
 
-	-- Arena edge: a faint dashed line where the map ends (past it, you
-	-- slow down and drift back: Game:applyBoundary)
+	-- Arena edge: a faint dashed line where the soft brake starts (past
+	-- it, you slow down and drift back: Game:applyBoundary). In an
+	-- open-edge system that's well out past the map itself.
 	local c = COLORS.edge
 	lg.setColor(c[1], c[2], c[3], c[4] * 0.6)
-	local R, n = game.arenaRadius, 360
+	local E, n = game:edgeRadius(), 360
 	for i = 0, n - 1, 2 do
 		local a1, a2 = i / n * pi * 2, (i + 1) / n * pi * 2
-		lg.line(cos(a1) * R, sin(a1) * R, cos(a2) * R, sin(a2) * R)
+		lg.line(cos(a1) * E, sin(a1) * E, cos(a2) * E, sin(a2) * E)
 	end
+	local R = game.arenaRadius
 	-- the ways out to moons (src/moons.lua): a solid, brighter stretch of
 	-- it, with ticks pointing out. Cross it heading out and you're off.
 	local arc = T.departArc / 2 / R

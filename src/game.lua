@@ -598,6 +598,8 @@ function Game:spawnOuterBelt()
 	local f = self.field
 	-- (a map with no planet, a site's pocket, rings its centre all the same)
 	if not f or f.transit or T.mapOuter <= 0 then return end
+	-- (an open-edge system has no wall: past its edge is open space)
+	if Fields.openEdge(self.fieldId) then return end
 	local cx, cy = self.well and self.well.x or 0, self.well and self.well.y or 0
 	local R, W = self.arenaRadius, T.mapOuter
 	local rng = love.math.newRandomGenerator(random(1, 2147483646))
@@ -2572,8 +2574,17 @@ function Game:updateCover(dt)
 end
 
 -- Soft arena edge: brake outward motion, then drift gently inward.
-function Game:applyBoundary()
+-- Where the soft brake starts: the map's edge, or in an open-edge system
+-- (T.openEdgeSystems) well out past it, so the edge itself is just where
+-- the map's own debris ends.
+function Game:edgeRadius()
 	local R = self.arenaRadius
+	if self.field and not self.field.transit and Fields.openEdge(self.fieldId) then R = R + T.openEdgeMargin end
+	return R
+end
+
+function Game:applyBoundary()
+	local R = self:edgeRadius()
 	for _, e in ipairs(self.entities) do
 		local b = e.kind ~= "asteroid" and e.body   -- (rock drifts on out)
 		if b then

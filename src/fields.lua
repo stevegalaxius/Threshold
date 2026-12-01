@@ -113,6 +113,13 @@ end
 -- The wildcat hideouts off a planet (Fields.hideouts), in a fixed order.
 function Fields.hideoutsOf(planet) return Fields.hideouts and Fields.hideouts[planet] or {} end
 function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id].hideout == true end
+-- Whether a map is in an open-edge system (T.openEdgeSystems): a planet
+-- listed there, or one of its moons. Hideouts keep their walls for now.
+function Fields.openEdge(id)
+	local m = Fields.moons[id]
+	if m and (m.hideout or m.cartel) then return false end
+	return T.openEdgeSystems[m and m.parent or id] == true
+end
 -- Where a moon's lane comes out: its planet, or for a hideout off a moon,
 -- that moon (a hideout still belongs to its planet's system: parent).
 function Fields.laneEnd(id)

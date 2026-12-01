@@ -18,6 +18,7 @@ Last checked against `main`: 2026-11-25.
 
 ### World
 - Planets, moons, moon gates and mass driver lanes on an orbital clock (`src/fields.lua`, `src/transit.lua`).
+- Open edges in the Jupiter system ([open-space.md](world/open-space.md)). There's no rock wall, the soft brake is 30k px out, and the moon gaps are open space instead of walled lanes. Other systems still have walls.
 - Cartel grids: Milliways, the Shoals, Cordelia and Antichthon, charted and open (`docs/world/cartel.md`). The dark-grid system (`src/dark.lua`) is kept but no grid uses it now.
 - Instanced sites with acceleration gates (`data/sites.lua`, `src/sites.lua`).
 - Wildcat sites ([wildcats.md](world/wildcats.md)): sites open on their own near planets with traffic, crewed by wildcats that raid that planet and pile what they steal on the site's hoard. Losses there get a bounty posted, paid per wildcat to whoever lands the last hit; bounty hunters clear sites offline, and you can warp in on their fight.

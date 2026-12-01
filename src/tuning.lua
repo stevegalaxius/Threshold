@@ -479,6 +479,15 @@ T.rampLead = 1500
 -- to edgeBrake per second, reaching full strength edgeSoft px out, and a
 -- drift of edgeDrift px/s^2 carries you slowly back in.
 T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
+-- Open-edge systems (docs/world/open-space.md): a planet and its moons
+-- whose maps have no rock wall. Past the map's edge is open space, and the
+-- soft brake above waits openEdgeMargin px further out. The moon gaps in
+-- these systems are open space too: gapOffroad rocks per 10k px instead of
+-- the lane's walls, and the soft side edge gapHalfWidth px off the line.
+T.openEdgeSystems = { jupiter = true }
+T.openEdgeMargin = 30000
+T.gapOffroad = 1.5
+T.gapHalfWidth = 14000
 
 
 -- Surface drills emit bounded batches; both online and offline mining share them.
