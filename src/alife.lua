@@ -335,6 +335,20 @@ function A.seed(game)
    r.job,r.jobStatus,r.onRoundTrip,r.tripDestination,r.tripRoute=nil,nil,nil,nil,nil
   end
  end
+ -- Records without a home take the area they start in (new seeds too), and
+ -- every T.alifeMoonEvery-th gets a moon itinerary from a home docking stop.
+ local legacy={}
+ for _,r in pairs(u.npcs) do
+  if not r.home then r.home=r.area; legacy[#legacy+1]=r end
+ end
+ table.sort(legacy,function(a,b) return a.id<b.id end)
+ for i,r in ipairs(legacy) do
+  local destinations=neighbours(r.home)
+  if i%T.alifeMoonEvery==0 and #destinations>0 then
+   r.tripDestination=destinations[(i/T.alifeMoonEvery-1)%#destinations+1]
+   r.tripRoute=roundTrip(r.home,r.tripDestination,u.clock)
+  end
+ end
  if not game.preview then
   Transport.seed(u)
   -- Upgrade one existing local trader per eligible planet, without moving it

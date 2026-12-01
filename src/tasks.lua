@@ -71,13 +71,13 @@ function Tasks.post(u,offer)
 end
 -- Reconcile generated world duties without replacing reservations or reposting
 -- completed work. Custom offers outside this scope are left alone.
-function Tasks.sync(u,scope,specs)
+function Tasks.sync(u,scope,specs,legacy)
  local state=Tasks.state(u);local desired,existing={},{}
  local function key(o)return o.kind..'|'..o.source..'|'..o.target..'|'..(o.item or '') end
  for _,o in ipairs(specs) do desired[key(o)]=o end
  for id,o in pairs(state.offers) do
-  if o.layoutScope==scope then
-   local k=key(o)
+  if o.layoutScope==scope or (not o.layoutScope and legacy and legacy(o)) then
+   local k=key(o);o.layoutScope=scope
    if desired[k] then existing[k]=true
    elseif o.state=='available' then state.offers[id]=nil end
   end

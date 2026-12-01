@@ -143,7 +143,7 @@ function S.refresh(u,clock)
   specs[#specs+1]={kind='salvage',source=p.target,target=p.target,system=p.root,item=p.id,piece=p.id,
    pieceArea=p.area,value=p.value,hullOnly=p.hullOnly or nil,cooldown=30}
  end
- Tasks.sync(u,'salvage',specs)
+ Tasks.sync(u,'salvage',specs,function(o)return o.kind=='salvage' end)
  -- a listing kept from the last refresh takes what its piece is worth now
  local now={} for _,spec in ipairs(specs) do now[spec.piece]=spec end
  for _,o in pairs(Tasks.state(u).offers) do
