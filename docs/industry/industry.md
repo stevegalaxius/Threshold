@@ -73,10 +73,10 @@ Each manufacturing dealer installs its own assembly facility (Red Furnace has `r
 
 Scheduled recipe carries and selected work save with the facility; ship outputs save with dealer inventory. Full lots and missing/reserved inputs discard blocked whole-batch time. Each assembly facility has two processing units/hour; a hull's time in units equals its weight in `data/industry.lua`, so a light hull takes one hour and a heavy one several, before food penalties and supply limits. Both sales-lot capacity and suitable physical parking bound output. The shared dealer parking planner applies the normal grid, doorway, berth-size and station-hull clearance checks, including at remote stations. `D.dealerParking` reserves the bottom 25% of hangar rows and the two largest berths for guests. Ships receive saved bay/berth assignments at production; the planner also accounts for docked NPCs and live docked ships. If the selected hull cannot fit, assembly can choose another supported hull that can. If none fits, frame orders and production stop. Timed restocking and opening dealer inventory obey the same commercial-space limits.
 
-[manufacturing-outputs.md](manufacturing-outputs.md) is the generated complete output and installation catalogue. Regenerate it with `love . --industrycatalogue > docs/manufacturing-outputs.md`.
+[manufacturing-outputs.md](../industry/manufacturing-outputs.md) is the generated complete output and installation catalogue. Regenerate it with `love . --industrycatalogue > docs/industry/manufacturing-outputs.md`.
 
 ## In-game production explanations
 
 F6's factory panel shows a derived status for every recipe: active batch progress, waiting behind another assembly job, missing input (including stock reserved for freight), full output storage, sales/parking capacity, no profitable customer demand, or a food-shortage slowdown. Consumer installations are labeled as consumption. Fractional material credits count as usable input, matching the executor. These explanations are derived from current limits rather than maintaining a second production state machine.
 
-F6's freight/population panel also shows arrival deferrals, including the absence of an affordable suitable ship. See [used-ships.md](used-ships.md) for shared sales inventory and population acquisition.
+F6's freight/population panel also shows arrival deferrals, including the absence of an affordable suitable ship. See [used-ships.md](../npc/used-ships.md) for shared sales inventory and population acquisition.

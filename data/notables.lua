@@ -25,7 +25,7 @@
 	            in the same shape (src/worldstate.lua WS.apply)
 
 	This file is plain data: tools/worldstate_doc.lua reads it with no game
-	loaded to write docs/world-state.md.
+	loaded to write docs/world/world-state.md.
 ]]
 local D = {}
 

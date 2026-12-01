@@ -78,10 +78,10 @@ tools/            — Ship generator, economy model viewer, soak log report
 These principles guide both the code and the simulation. Refer to them when adding new systems:
 
 1. **Records are the truth, bodies are temporary.** NPC ship records save directly; bodies are built from records and folded back. See `src/alife.lua`.
-2. **Online and offline are the same rules.** Any behaviour added for online NPCs needs a matching offline version, and vice versa. See `docs/alife-design.md`.
+2. **Online and offline are the same rules.** Any behaviour added for online NPCs needs a matching offline version, and vice versa. See `docs/npc/alife-design.md`.
 3. **Content is plain Lua tables.** All ships, weapons, modules, markets, and sites live as tables in `data/`. Errors are caught at load with file + field info. See `src/data.lua`.
 4. **Mods use the same system.** Drop a folder in `mods/` with a `data/` subfolder — it follows the same conventions as base content.
-5. **The job board is for everyone.** NPCs and the player compete for the same work (freight, mining, salvage, patrol, raid). See `src/tasks.lua`, `docs/player-contracts.md`.
+5. **The job board is for everyone.** NPCs and the player compete for the same work (freight, mining, salvage, patrol, raid). See `src/tasks.lua`, `docs/player/player-contracts.md`.
 6. **Local consequences.** Reputation, heat, and goodwill are tracked per faction and per node. Nothing travels as "rumour" across the universe. See `src/reputation.lua`.
 7. **Emergent first, director second.** Pacing is driven by nudging offline simulation state, not scripted spawns. See `src/director.lua`.
 
@@ -174,7 +174,7 @@ See `docs/status.md` for the latest status tracking.
 - **Data files are pure tables.** `data/*.lua` files only define content; no side effects. Sandboxed via `src/data.lua`.
 - **One function per line in game loop.** `main.lua`'s `love.update` is dense but not obfuscated — each line is a separate system tick.
 - **Simulation is decoupled from rendering.** Fixed 120 Hz physics step; drawing is per-frame and separate.
-- **Extension points for NPCs.** Job/action/target/operation registries — register once at load, saved state is plain data. See `docs/npc-actions.md`.
+- **Extension points for NPCs.** Job/action/target/operation registries — register once at load, saved state is plain data. See `docs/npc/npc-actions.md`.
 - **IDs everywhere.** Locations, factions, ships — all use string IDs, not indices or references.
 
 ## File size notes

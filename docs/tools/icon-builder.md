@@ -2,7 +2,7 @@
 
 Open F2 → Icons, then open Steel plates, Iron ore, Deuterium canister, Flit Engine or Ember Reactor to try the examples. Icons use parametric solids only; the legacy icon polygon tools and overlay renderer have been removed. The Icons tab has direct example buttons, and both item selectors include generated module items.
 
-![Editor with the Ember Reactor example](images/icon-editor.png)
+![Editor with the Ember Reactor example](../images/icon-editor.png)
 
 Under **Parametric shapes**, choose a shape and click **Add shape**. Select it in the list or on the canvas. Drag it to move horizontally and vertically (X/Z); adjust depth Y in the inspector. Press N to add the selected shape, Ctrl+D to duplicate, and Delete to remove the selected solid. Its inspector provides dimensions and position in cells, X/Y/Z rotation in degrees around the part's local origin, material, contrast, glow and color overrides. Ring hole and tapered-cylinder tip ratios remain editable. Duplicate a shape to build repeated parts; use the existing save-as/item selector to make related item designs. Undo applies to parameter edits.
 
@@ -18,10 +18,10 @@ Inventory items now have square, neutral dark backings, quiet borders, hover hig
 
 The existing `love . --test` content check includes a small geometry/export/render check: it renders intersecting solids in reversed list order and requires identical pixels, and round-trips editable parameters through source export. Set `ICON_MODEL_PREVIEW` to an absolute PNG path while running the suite to export a comparison sheet.
 
-![Fixed-size inventory cells](images/inventory-fixed-cells.png)
+![Fixed-size inventory cells](../images/inventory-fixed-cells.png)
 
 ## Material surfaces
 
 Material choice changes shading even when a part has an explicit color override. Metal has a strong directional reflection band and dark shadows; reflections blend toward the part’s own pigment with bounded intensity, rather than adding white until it clips; painted surfaces are matte with a smaller light/dark range; recess suppresses reflected light; crystal has bright grazing edges and sharper facet highlights. Emissive remains self-lit with a halo. These are shared presets, with no additional editor controls.
 
-![Same geometry and gray color under each material](images/icon-materials.png)
+![Same geometry and gray color under each material](../images/icon-materials.png)

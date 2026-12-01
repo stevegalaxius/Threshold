@@ -1,6 +1,6 @@
 # Notables and the world-state ledger
 
-Code: `src/notables.lua`, `src/worldstate.lua`. Data: `data/notables.lua`. Generated list of every consequence: `docs/world-state.md` (`luajit tools/worldstate_doc.lua`). Test: `tests/notables.lua` (in `tests/fast.lua`).
+Code: `src/notables.lua`, `src/worldstate.lua`. Data: `data/notables.lua`. Generated list of every consequence: `docs/world/world-state.md` (`luajit tools/worldstate_doc.lua`). Test: `tests/notables.lua` (in `tests/fast.lua`).
 
 ## The idea
 

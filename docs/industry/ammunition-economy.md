@@ -15,6 +15,6 @@ Zhongke Intelligent Manufacturing shares 24 processing units per game hour acros
 
 Each recipe stores up to eight batches. Full storage or missing ingredients does not bank unused factory time. Factories start without finished ammunition; supported customer stations start with two inventory stacks per ammo type and retain that reserve target. Usage also informs the existing demand calculation. Ordinary freight replenishes shortages.
 
-NPC rearming respects each weapon's selected ammunition and takes only what the station has. Shortages leave ships partially supplied. Player purchases consume the same finite stock; sales replenish it. These products bypass automatic shop restocking. Debug supplies remain unlimited. Missiles and torpedoes also require electronics and share this facility; see [electronics-economy.md](electronics-economy.md). Drones and flares retain their existing supply behavior.
+NPC rearming respects each weapon's selected ammunition and takes only what the station has. Shortages leave ships partially supplied. Player purchases consume the same finite stock; sales replenish it. These products bypass automatic shop restocking. Debug supplies remain unlimited. Missiles and torpedoes also require electronics and share this facility; see [electronics-economy.md](../industry/electronics-economy.md). Drones and flares retain their existing supply behavior.
 
 Run `love . --test` for the fast check suite.

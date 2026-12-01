@@ -1,4 +1,4 @@
--- Writes docs/world-state.md from data/notables.lua: every notable and
+-- Writes docs/world/world-state.md from data/notables.lua: every notable and
 -- what their death changes. Run from the repo root: luajit tools/worldstate_doc.lua
 package.path = "./?.lua;" .. package.path
 local D = require("data.notables")
@@ -33,7 +33,7 @@ for _, n in ipairs(D.cast) do
 	for _, e in ipairs(D.consequences(n)) do out[#out + 1] = "- " .. describe(e) end
 	out[#out + 1] = ""
 end
-local f = assert(io.open("docs/world-state.md", "w"))
+local f = assert(io.open("docs/world/world-state.md", "w"))
 f:write(table.concat(out, "\n"))
 f:close()
-print("wrote docs/world-state.md")
+print("wrote docs/world/world-state.md")

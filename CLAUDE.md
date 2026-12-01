@@ -6,8 +6,9 @@ A-Life NPCs do the same work whether you watch or not. About 100k lines; `src/` 
 the logic, `data/` the content. `QWEN.md` is an older overview by another agent;
 this file supersedes it where they differ.
 
-Read this first, then `docs/status.md` (what is built, what is next), then the doc
-for the system you are touching (map below).
+Read this first, then `docs/status.md` (what is built), `docs/backlog.md` (what
+isn't, with `B-###` ids) and the doc for the system you are touching (map below;
+`docs/README.md` indexes the doc folders).
 
 ## Running and testing
 
@@ -49,25 +50,26 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 |---|---|---|
 | Core loop, collisions, explosions | `main.lua`, `src/game.lua`, `src/tuning.lua` | |
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
-| Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/ammunition-economy.md` |
+| Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
 | World, areas, travel | `src/fields.lua`, `moons.lua`, `transit.lua`, `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |
-| Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/wildcats.md`, `docs/cartel.md` |
+| Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
 | Saves | `src/world.lua`, `save.lua`, `persistence.lua`, `world_migration.lua` | |
-| Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua` | `docs/economy-model.md` |
-| Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry.md`, `docs/mining-production.md` |
-| Freight, contracts, buy orders | `src/transport.lua`, `tasks.lua`, `player_contracts.lua`, `buy_orders.lua` | `docs/player-contracts.md`, `docs/freight-capacity.md` |
-| A-Life NPCs | `src/alife.lua`, `npc.lua`, `npc_*.lua`, `arbiter.lua`, `population.lua`, `director.lua` | `docs/alife-design.md`, `docs/npc-actions.md` |
-| Passengers, crews, food | `src/passengers.lua`, `crew_fatigue.lua`, `food.lua` | `docs/passengers.md` |
-| Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/notables.md`, `docs/world-state.md` |
+| Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua` | `docs/economy/economy-model.md` |
+| Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry/industry.md`, `docs/industry/mining-production.md` |
+| Freight, contracts, buy orders | `src/transport.lua`, `tasks.lua`, `player_contracts.lua`, `buy_orders.lua` | `docs/player/player-contracts.md`, `docs/economy/freight-capacity.md` |
+| A-Life NPCs | `src/alife.lua`, `npc.lua`, `npc_*.lua`, `arbiter.lua`, `population.lua`, `director.lua` | `docs/npc/alife-design.md`, `docs/npc/npc-actions.md` |
+| Passengers, crews, food | `src/passengers.lua`, `crew_fatigue.lua`, `food.lua` | `docs/npc/passengers.md` |
+| Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/world/notables.md`, `docs/world/world-state.md` |
 | Satellites | `src/satellites.lua`, `sat_jobs.lua`, `sat_quests.lua` | |
-| Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/used-ships.md` |
+| Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
 | UI screens | `src/ui/`, `src/dialogs/`, `src/inventory/`, `src/hud.lua` | |
-| In-game editor | `src/editor/` | `docs/icon-builder.md` |
+| In-game editor | `src/editor/` | `docs/tools/icon-builder.md` |
 | Mods | `mods/` | `mods/README.md` |
 
 If a system you change has no doc, or its doc is wrong, fix the doc in the same PR.
-When something ships, move its line in `docs/status.md` from To build to Built.
+When a backlog item ships, delete it from `docs/backlog.md` and add it under Built in
+`docs/status.md`. New ideas and bugs go in the backlog with the next free id.
 
 ## Design rules
 

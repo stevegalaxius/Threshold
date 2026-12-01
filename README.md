@@ -315,7 +315,7 @@ ore already taken by another ship, and a lost shipment is not refunded.
 
 Mars haulers take this work off the shared Tasks board like every other freight
 order (see below); industry, prices and player contracts are now built
-(docs/industry.md, docs/player-contracts.md).
+(docs/industry/industry.md, docs/player/player-contracts.md).
 
 Station stock, loaded cargo, and task reservations survive online/offline changes
 and save/load. Existing miner deposits are immediately available to haulers.
@@ -338,8 +338,8 @@ Death releases a reservation, and idle workers retry after ten seconds.
 `src/transport.lua` carries a station's real orders (src/economy.lua) from the
 station that has the goods to the one that wants them. Any NPC with cargo room
 can take them, picked by its preference profile, and the player can take the
-same orders as contracts (docs/player-contracts.md). Mining, salvage, patrol and
-raid duties use the same board; see docs/npc-actions.md.
+same orders as contracts (docs/player/player-contracts.md). Mining, salvage, patrol and
+raid duties use the same board; see docs/npc/npc-actions.md.
 
 ## Engine exhaust
 
@@ -1002,12 +1002,12 @@ actions. Mining and salvage share their approach and work runner, including
 online/offline resource ownership and cancellation. Operations (`drill`,
 `collect`, `recover`) change resources and inventory; they do not steer ships.
 F6 shows the current action, target, phase and pause/failure reason. See
-[Adding NPC jobs and actions](docs/npc-actions.md) for the extension contracts.
+[Adding NPC jobs and actions](docs/npc/npc-actions.md) for the extension contracts.
 
 
 ## Economy model
 
-`love . --econmodel` prints what the economy must make and haul, and where it's short, from the data files in about a second. Run it before changing recipes, facilities or stations. See docs/economy-model.md.
+`love . --econmodel` prints what the economy must make and haul, and where it's short, from the data files in about a second. Run it before changing recipes, facilities or stations. See docs/economy/economy-model.md.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 # A-Life: design intent
 
-Design intent for the NPC simulation. Last checked against `main` on 2026-11-15. For what is built and what's still to build across the whole game, see [status.md](status.md).
+Design intent for the NPC simulation. Last checked against `main` on 2026-11-15. For what is built and what's still to build across the whole game, see [status.md](../status.md).
 
 ## The idea
 
@@ -46,7 +46,7 @@ residence, affiliation, scoped authorizations and a preference profile. The
 shared controller selects eligible work, commits to it, handles upkeep and
 movement, and executes registered actions requested by the active task. Actions own
 steering, positioning, claims, timing and interruption; equipment operations
-own resource effects. See [NPC action extensions](npc-actions.md).
+own resource effects. See [NPC action extensions](../npc/npc-actions.md).
 
 | Work | Execution | Requirements |
 |---|---|---|
@@ -64,7 +64,7 @@ Population replenishment counts birth templates, independently of current work.
 
 Built. NPC hauling and mining move real station stock, and prices and shortages
 come from that stock (`src/economy.lua`, `src/stockpile.lua`). See
-[industry.md](industry.md) and [mining-production.md](mining-production.md).
+[industry.md](../industry/industry.md) and [mining-production.md](../industry/mining-production.md).
 
 ## Fights and wrecks
 
@@ -123,14 +123,14 @@ Status: fights, wrecks, the fight log and the event bus exist. The station-job g
 | Part | State | Where |
 |---|---|---|
 | Records, online/offline bands | Built. `T.alifeNear/Far = 18000/22000`, separate from debris | `src/alife.lua`, `src/tuning.lua` |
-| One shared controller for every job | Built | `src/npc.lua`, [npc-actions.md](npc-actions.md) |
+| One shared controller for every job | Built | `src/npc.lua`, [npc-actions.md](../npc/npc-actions.md) |
 | Shared Tasks board (freight, mining, salvage, patrol, raid) | Built. Police duties need authorization | `src/tasks.lua` |
 | Affiliation and scoped authorizations on records | Built | `src/npc_access.lua` |
 | Real economy | Built | `src/economy.lua` |
 | Rolled offline fights, wreck records, `fight_log` | Built | `src/encounters.lua`, `src/simulation_history.lua` |
 | Same pirate prey online and offline | Built | `src/security.lua`, `src/encounters.lua` |
 | Standing, heat, goodwill | Built | `src/reputation.lua` |
-| Player access to the board | Freight only | [player-contracts.md](player-contracts.md) |
+| Player access to the board | Freight only | [player-contracts.md](../player/player-contracts.md) |
 | Station grudges as heat (offline twin) | Not built | `src/game.lua` |
 | Cap on ships online (about 12) | Not built | |
 | Task generation layers and picker | Rescues, satellite and site jobs, ore contracts | `src/quests.lua` |
