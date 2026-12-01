@@ -35,7 +35,6 @@ local Intro = require("src.ui.intro")
 local STEP = 1 / 120
 local accumulator = 0
 local game
-local autotest
 local lastIntent = { aimX = 0, aimY = 0 }
 local camAimX, camAimY, camAimHeld  -- what the camera leads toward (see love.update)
 
@@ -72,9 +71,6 @@ function love.load(args)
 		return
 	end
 	data.load()
-	for _, a in ipairs(args or {}) do
-		if a == "--autotest" then autotest = require("src.autotest") end
-	end
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
@@ -123,17 +119,15 @@ function love.load(args)
 	end
 	love.mouse.setVisible(false)
 	require("src.worker").start()
-	if autotest then
-		autotest.start(game)
-	elseif require("src.save").newest() then
+	if require("src.save").newest() then
 		game:loadFrom()                    -- carry on from the latest save
 	end
 end
 
--- Closing the game saves it (unless you're dead or it's the autotest).
+-- Closing the game saves it (unless you're dead).
 function love.quit()
 	require("src.worker").stop("quit")
-	if not autotest and game and game.player and not game.player.dead then
+	if game and game.player and not game.player.dead then
 		Cargo.clearTrade(game)          -- goods out on the trade grid go home first
 		game:autosave()
 	end
@@ -153,14 +147,11 @@ function love.update(dt, trace)
 	end
 	if Pause.isOpen() then
 		love.mouse.setVisible(true)
-		if autotest then autotest.update(game, dt) end
 		return
 	end
 
 	local intent
-	if autotest then
-		intent = autotest.intent(game, dt)
-	else
+	do
 		intent = Input.read(game, Debug.blocksMouse() or CommsUI.blocksMouse(game) or Cargo.isOpen(game) or Orrery.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game), Debug.blocksKeyboard() or LocalMap.isOpen(game) or Traffic.isOpen(game))
 		-- With the cargo screen up the mouse is busy, so hold the aim
 		-- straight ahead instead of chasing the cursor. The camera keeps
@@ -180,7 +171,6 @@ function love.update(dt, trace)
 			camAimX, camAimY = intent.aimX, intent.aimY
 		end
 	end
-	if autotest then camAimX, camAimY = intent.aimX, intent.aimY end
 	lastIntent = intent
 	game:setPlayerIntent(intent)
 
@@ -212,8 +202,6 @@ function love.update(dt, trace)
 	game:frame(dt, camAimX, camAimY)
 	Cargo.update(game)
 	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or Cargo.isOpen(game) or Orrery.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
-
-	if autotest then autotest.update(game, dt) end
 end
 
 function love.draw()

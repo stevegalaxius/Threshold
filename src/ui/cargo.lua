@@ -867,12 +867,6 @@ local function quickFit(game, L, r, s)
 	if not fitHand(game, L, best) then finish(game, L) end
 end
 
--- A double-click: Cargo.quickFit for the autotest.
-Cargo.quickFit = function(game, x, y)
-	local L = layout(game)
-	local r, cx, cy = cellAt(L, x, y)
-	local s = r and Grid.at(r.g, cx, cy)
-	if s then quickFit(game, L, r, s) end
 end
 
 
@@ -970,22 +964,6 @@ local function menuClick(game, mx, my, button)
 	return true
 end
 
--- Pick the open menu's first item whose label starts with `prefix` (for
--- the autotest). Returns true if it ran.
-function Cargo.menuChoose(game, prefix)
-	local m = Cargo.menu
-	if not m then return false end
-	local _, rects = menuRects(m)
-	for _, b in ipairs(rects) do
-		if b.it.label:sub(1, #prefix) == prefix then
-			menuClick(game, b.x + 2, b.y + 2, 1)
-			return not b.it.why
-		end
-	end
-	Cargo.menu = nil
-	return false
-end
-
 local function drawMenu(game)
 	local m = Cargo.menu
 	if not m then return end
@@ -1010,7 +988,7 @@ local function drawMenu(game)
 	end
 end
 
--- mods: { ctrl, shift } to stand in for the keyboard (the autotest uses it).
+-- mods: { ctrl, shift } to stand in for the keyboard (tests use it).
 function Cargo.mousepressed(game, mx, my, button, mods)
 	if not Cargo.isOpen(game) then return false end
 	if Cargo.menu and menuClick(game, mx, my, button) then return true end
@@ -2432,7 +2410,7 @@ function Cargo.wheelmoved(game,y,horizontal)
 end
 Cargo.tabs=TABS
 Cargo.tabRects=tabRects
-Cargo.layout = layout       -- for the autotest
+Cargo.layout = layout
 
 -- Where toasts go while the screen is up: under the window and its help.
 function Cargo.toastY(game)
