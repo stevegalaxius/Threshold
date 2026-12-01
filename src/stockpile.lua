@@ -217,14 +217,6 @@ function S.stock(u,st,i)
    end
    if not next(r.pendingFold) then r.pendingFold=nil end
   end
-  -- fold in the old per-station logistics stock once
-  local legacy=u.mining and u.mining.stock and u.mining.stock[key]
-  if legacy and next(legacy) then
-   u.mining.stock[key]=nil
-   for id,n in pairs(legacy) do
-    if n>0 then local j=S.shopFor(key,id);local into=j==i and stock or S.stock(u,key,j);into[id]=(into[id] or 0)+n end
-   end
-  end
  end
  if u.clock then S.flow(u,key,i,m) end
  return m.stock

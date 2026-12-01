@@ -50,9 +50,6 @@ Templates.berthPurchase={role='hauler',budget=400000,requires={berths=true}}
 -- fleets (patrol, couriers) fly their own service hulls.
 Templates.JOBS={hauler=true,miner=true,raider=true,guard=true,hunter=true}
 Templates.NETWORKS={white=true,dark=true}
--- Older saves: the retired salvager group becomes a scavenging hauler.
-Templates.RETIRED={salvager={group='hauler',profile='scavenger'},
- trader={group='hauler'},ship_hauler={group='hauler',profile='ship_hauler'}}
 function Templates.purchase(name) return assert(Templates[name]).purchase end
 -- What a ship has to be able to do for this NPC's work: a ship-delivery
 -- hauler needs berths, not a hold.
@@ -89,15 +86,8 @@ function Templates.job(r)
 end
 function Templates.network(r) return r.network or (Templates[r.populationGroup] or {}).network or 'white' end
 function Templates.isDark(r) return Templates.network(r)=='dark' end
--- Fill job/network on records saved before they existed, and fold retired
--- groups into their replacement. Safe to call every load.
+-- Fill job/network from the record's template. Safe to call every load.
 function Templates.migrate(r)
- local old=Templates.RETIRED[r.populationGroup]
- if old then
-  local t=Templates[old.group]
-  r.populationGroup=old.group;r.label=t.label;r.workProfile=r.workProfile or old.profile
-  r.homePurpose=t.homePurpose;r.mobile=t.mobile;r.taskWorker=true
- end
  local t=Templates[r.populationGroup]
  if t then r.job=r.job or t.job;r.network=r.network or t.network end
  -- (the dark grids and their runners are gone: who a crew answers to is

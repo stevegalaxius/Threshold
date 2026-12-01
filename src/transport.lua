@@ -1134,6 +1134,6 @@ function Transport.seed(u)
  -- (src/economy.lua). Syncing an empty list clears the old cargo and
  -- freight runs from saves, leaving reserved trips to finish.
  local specs={}
- Tasks.sync(u,'transport',specs,function(o)return o.kind=='transport' end)
+ Tasks.sync(u,'transport',specs)
 end
 return Transport
