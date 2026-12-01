@@ -867,8 +867,6 @@ local function quickFit(game, L, r, s)
 	if not fitHand(game, L, best) then finish(game, L) end
 end
 
-end
-
 
 -- Right-click menu --------------------------------------------------------
 
@@ -1429,7 +1427,7 @@ local SIZE_NAME = { S = "Small", M = "Medium", L = "Large", any = "Any size" }
 local function kindLine(item)
 	local m = data.modules[item.id]
 	if item.kind == "ship" then return "Ship" end
-	if m then return "Module \194\183 " .. (m.computer and "Computer" or ((m.family == "computer" or m.family == "utility") and "Utility" or m.family:gsub("^%l", string.upper))) end
+	if m then return "Module \194\183 " .. (m.computer and "Computer" or (m.family:gsub("^%l", string.upper))) end
 	if item.kind == "ammo" then return "Ammo \194\183 " .. ((item.family or "?"):gsub("^%l", string.upper)) end
 	if item.kind == "container" then return "Container" end
 	return (item.kind and item.kind:gsub("^%l", string.upper)) or "Item"
@@ -1514,7 +1512,7 @@ local function card(item, n, hint, price, against, header, origin)
 	local size = item.size and (SIZE_NAME[item.size] or item.size)
 	if m then
 		-- the badge says what slot it takes: "Medium engine", "Small bay"
-		local fam = m.family == "computer" and "utility" or m.family   -- (old name)
+		local fam = m.family
 		size = (m.size == "any" or not m.size) and (fam:gsub("^%l", string.upper)) or ((SIZE_NAME[m.size] or m.size) .. " " .. fam)
 	elseif item.kind == "ammo" then
 		-- ammo says what it is and its size: "Small rounds", "Medium shells"
