@@ -205,7 +205,7 @@ plan=function(source,target,clock,exact,live)
   -- (in a system space, only sisters a buoy chain links: the rest go by
   -- way of the planet, below)
   if moon and other and moon.parent==other.parent and not moon.hideout
-   and (not Fields.systemOf(a.area) or Fields.spaceLinked(a.area,b.area)) then
+   and (not Fields.systemOf(a.area) and not Fields.systemOf(b.area) or Fields.spaceLinked(a.area,b.area)) then
    return join(sub(source,a.area..'/to_'..b.area),sub(b.area..'/to_'..a.area,target))
   end
   if moon then

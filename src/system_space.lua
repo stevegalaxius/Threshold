@@ -40,8 +40,27 @@ return function(Game)
 
 local function spaceId(planet) return "space_" .. planet end
 
--- Lay out the space: loose rock clear of every bubble, and a chain of nav
--- buoys from the planet's edge out to each moon's.
+-- The buoy chains' runs at this clock, for keeping rock off them.
+local function corridors(planet, clock)
+	local out = {}
+	for _, l in ipairs(Fields.spaceLinks(planet)) do
+		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], clock)
+		out[#out + 1] = { ax = ax, ay = ay, dx = bx - ax, dy = by - ay, l2 = len * len }
+	end
+	return out
+end
+local function onCorridor(list, x, y, pad)
+	for _, c in ipairs(list) do
+		local t = math.min(1, max(0, ((x - c.ax) * c.dx + (y - c.ay) * c.dy) / c.l2))
+		local ex, ey = c.ax + c.dx * t - x, c.ay + c.dy * t - y
+		if ex * ex + ey * ey < pad * pad then return true end
+	end
+	return false
+end
+
+-- Lay out the space: loose rock clear of every bubble and corridor (and a
+-- planet's ring, if it has one: Saturn's), and a chain of nav buoys from
+-- the planet's edge out to each moon's.
 function Game:buildSystemSpace(planet)
 	local sys = T.systemSpace[planet]
 	self.space = { system = planet, sides = {} }
@@ -61,11 +80,12 @@ function Game:buildSystemSpace(planet)
 	local R = sys.radius
 	local n = floor(math.pi * R * R / 1e8 * T.spaceDebris)
 	local mix = Fields[planet].mix
+	local lanes = corridors(planet, self.universe and self.universe.clock or 0)
 	for _ = 1, n do
 		local a, d = rng:random() * 2 * math.pi, sqrt(rng:random()) * R
 		local x, y = cos(a) * d, sin(a) * d
 		local r = 30 + rng:random() ^ 2 * 150
-		if clear(x, y, 4000) then
+		if clear(x, y, 4000) and not onCorridor(lanes, x, y, T.spaceCorridor) then
 			local kind = "rock"
 			if mix then
 				local total, k = 0, nil
@@ -80,6 +100,31 @@ function Game:buildSystemSpace(planet)
 				kind = k or "rock"
 			end
 			self:spawnAsteroid(x, y, r, kind, nil, true)
+		end
+	end
+	-- The ring: ice rubble from the planet's map out deep into the system.
+	-- The moons sweep their own gaps in it as they go round (sweep, below).
+	local ring = sys.ring
+	for _, band in ipairs(ring and Fields.ringBands(planet) or {}) do
+		local inner, outer = band[1], band[2]
+		local count = floor(math.pi * (outer * outer - inner * inner) / 1e8 * ring.density)
+		local total = 0
+		for _, w in pairs(ring.mix) do total = total + w end
+		for _ = 1, count do
+			local a = rng:random() * 2 * math.pi
+			local d = sqrt(inner * inner + rng:random() * (outer * outer - inner * inner))
+			local x, y = cos(a) * d, sin(a) * d
+			if clear(x, y, 1500) and not onCorridor(lanes, x, y, T.spaceCorridor) then
+				local pick, kind = rng:random() * total, "ice"
+				for _, k in ipairs({ "ice", "rock", "junk" }) do
+					local w = ring.mix[k]
+					if w then
+						if pick < w then kind = k break end
+						pick = pick - w
+					end
+				end
+				self:spawnAsteroid(x, y, 25 + rng:random() ^ 2.5 * 160, kind, nil, true)
+			end
 		end
 	end
 	-- Buoys: fixed beacons, not bodies (nothing can knock them off station).
@@ -108,31 +153,11 @@ function Game:buildSystemSpace(planet)
 				from = from.id, to = to.id, k = k, arms = arms }
 		end
 	end
-	local hub = rest[1]
-	for i = 2, #rest do chain(hub, rest[i]) end
-	-- and moon to moon, between neighbours round the planet, where the
-	-- straight run between them clears the planet's map and the other moons
-	local ring = {}
-	for i = 2, #rest do ring[#ring + 1] = rest[i] end
-	table.sort(ring, function(p, q) return math.atan2(p.y, p.x) < math.atan2(q.y, q.x) end)
-	local function clearOf(p, q, b, pad)
-		local dx, dy = q.x - p.x, q.y - p.y
-		local t = math.min(1, max(0, ((b.x - p.x) * dx + (b.y - p.y) * dy) / (dx * dx + dy * dy)))
-		local cx, cy = p.x + dx * t - b.x, p.y + dy * t - b.y
-		return cx * cx + cy * cy > (b.r + pad) ^ 2
-	end
-	if #ring > 1 then
-		for i = 1, #ring do
-			local p, q = ring[i], ring[i % #ring + 1]
-			if p ~= q and not (#ring == 2 and i == 2) then
-				local ok = true
-				for _, b in ipairs(rest) do
-					if b ~= p and b ~= q and not clearOf(p, q, b, T.spaceBuoySpacing) then ok = false break end
-				end
-				if ok then chain(p, q) end
-			end
-		end
-	end
+	-- along each of the system's links (Fields.spaceLinks: the planet to
+	-- each moon, and neighbours round the ring where the run is clear)
+	local byId = {}
+	for _, b in ipairs(rest) do byId[b.id] = b end
+	for _, l in ipairs(Fields.spaceLinks(planet)) do chain(byId[l[1]], byId[l[2]]) end
 	self:placeBuoys()
 end
 
@@ -147,7 +172,8 @@ function Game:placeBuoys()
 end
 
 -- The moons sweep their orbits clear: loose rock a bubble has come over is
--- gone (only sleeping rock; anything awake is near you and stays).
+-- gone, and so is rock the buoy corridors have turned onto (only sleeping
+-- rock; anything awake is near you and stays).
 local function sweep(game)
 	if not game.space or (game.sweepAt or 0) > game.time then return end
 	game.sweepAt = game.time + 1
@@ -159,12 +185,14 @@ local function sweep(game)
 			bodies[#bodies + 1] = { x = x, y = y, r2 = (Fields[id].radius + 500) ^ 2 }
 		end
 	end
+	local lanes = corridors(game.space.system, clock)
 	for _, e in ipairs(game.sleepers or {}) do
 		if not e.removed and e.sleep and e.sleep.still then
 			local x, y = e.body.x, e.body.y
 			for _, b in ipairs(bodies) do
 				if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r2 then e.removed = true break end
 			end
+			if not e.removed and onCorridor(lanes, x, y, T.spaceCorridor) then e.removed = true end
 		end
 	end
 end
@@ -218,7 +246,8 @@ function Game:updateSystemSpace(dt)
 			end
 		end
 	elseif Fields.openEdge(self.fieldId) then
-		if x * x + y * y > (self.arenaRadius + T.spaceHandoff) ^ 2 then self.pendingSpace = "out" end
+		-- (on the way out to a cartel grid's gate, the lane takes you)
+		if x * x + y * y > (self.arenaRadius + T.spaceHandoff) ^ 2 and not self:onMoonRoad(x, y) then self.pendingSpace = "out" end
 	end
 end
 

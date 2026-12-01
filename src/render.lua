@@ -1727,6 +1727,54 @@ local function drawSystemSpace(game, overlay)
 			end
 		end
 	end
+	-- a ring's fine ice: motes drawn from a fixed hash of each 2000 px
+	-- square, in its bands and off the buoy corridors (only the rocks in it
+	-- are things)
+	local sys = require("src.tuning").systemSpace[planet]
+	if sys and sys.ring and game.space then
+		local T = require("src.tuning")
+		local bands = Fields.ringBands(planet)
+		local cam = game.camera
+		local w, h = lg.getDimensions()
+		local half = sqrt(w * w + h * h) / 2 / max(cam.zoom, 0.01)
+		local cell = 2000
+		local x0, x1 = floor((cam.x - half) / cell), floor((cam.x + half) / cell)
+		local y0, y1 = floor((cam.y - half) / cell), floor((cam.y + half) / cell)
+		local lanes = {}
+		for _, l in ipairs(Fields.spaceLinks(planet)) do
+			local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], clock)
+			lanes[#lanes + 1] = { ax, ay, bx - ax, by - ay, len * len }
+		end
+		local size = max(1.2 * screenPx, 6)
+		if (x1 - x0 + 1) * (y1 - y0 + 1) <= 900 then
+			for cx = x0, x1 do for cy = y0, y1 do
+				local mx, my = (cx + 0.5) * cell, (cy + 0.5) * cell
+				local d = sqrt(mx * mx + my * my)
+				local inBand = false
+				for _, b in ipairs(bands) do if d > b[1] and d < b[2] then inBand = true break end end
+				if inBand then
+					local seed = (cx * 73856093 + cy * 19349663) % 2147483647
+					for k = 1, sys.ring.dust do
+						seed = (seed * 48271) % 2147483647
+						local px = cx * cell + (seed % 2000)
+						seed = (seed * 48271) % 2147483647
+						local py = cy * cell + (seed % 2000)
+						local clear = true
+						for _, c in ipairs(lanes) do
+							local t = min(1, max(0, ((px - c[1]) * c[3] + (py - c[2]) * c[4]) / c[5]))
+							local ex, ey = c[1] + c[3] * t - px, c[2] + c[4] * t - py
+							if ex * ex + ey * ey < T.spaceCorridor * T.spaceCorridor then clear = false break end
+						end
+						if clear then
+							local tone = 0.55 + (seed % 100) / 250
+							lg.setColor(tone, tone * 0.97, tone * 0.9, 0.35)
+							lg.circle("fill", px, py, size * (1 + seed % 3))
+						end
+					end
+				end
+			end end
+		end
+	end
 	-- the buoys: the same machine as a planet's trade buoys (its F2 prop
 	-- when the world layout gives one), each with runway lights reaching
 	-- toward its neighbours, strobes chasing out along the way to go

@@ -6,7 +6,29 @@ return function()
  local Fields=require('src.fields')
  local T=require('src.tuning')
  assert(Fields.openEdge('jupiter') and Fields.openEdge('io'),'Jupiter system has no system space')
- assert(not Fields.openEdge('mars') and not Fields.openEdge('deimos'),'system space leaked to Mars')
+ for _,id in ipairs({'earth','luna','mars','phobos','deimos','saturn','titan','enceladus','uranus','titania','neptune','triton'}) do
+  assert(Fields.openEdge(id),'no system space at '..id)
+ end
+ for _,id in ipairs({'belt','ceres_quarry','ring','quarry','cordelia','milliways','pluto','hideout_jupiter','hideout_titania'}) do
+  assert(not Fields.openEdge(id),'system space leaked to '..id)
+ end
+ -- a cartel grid off a system keeps its gate and lane
+ assert(require('src.travelgraph').transit('uranus/to_cordelia','cordelia/to_uranus',0),'Cordelia lost its lane')
+ -- Saturn's ring reaches out into the system, kept off the buoy corridors
+ do
+  local s=Game.new({field='space_saturn',preview=true})
+  local ice,inRing=0,0
+  local R=Fields.saturn.radius
+  for _,list in ipairs({s.entities,s.sleepers or {}}) do
+   for _,e in ipairs(list) do
+    if e.kind=='asteroid' then
+     local x,y=e.body:getPosition();local d=math.sqrt(x*x+y*y)
+     if d>R and d<T.systemSpace.saturn.ring.outer then inRing=inRing+1 end
+    end
+   end
+  end
+  assert(inRing>1000,'Saturn\'s ring missing from its system space: '..inRing)
+ end
  local g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true
  for _,list in ipairs({g.entities,g.sleepers or {}}) do

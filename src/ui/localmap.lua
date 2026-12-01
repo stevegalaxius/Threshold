@@ -238,6 +238,13 @@ function Map.draw(game)
   local R=T.systemSpace[planet].radius
   local px0,py0=Map.toScreen(game,sx,sy)
   lg.setColor(.3,.55,.65,.12); lg.circle('line',px0,py0,R*scale,256)
+  -- a ring (Saturn's): its bands, faint
+  for _,b in ipairs(Fields.ringBands(planet)) do
+   lg.setColor(.75,.72,.6,.09)
+   lg.setLineWidth(math.max(1,(b[2]-b[1])*scale))
+   lg.circle('line',px0,py0,(b[1]+b[2])/2*scale,256)
+   lg.setLineWidth(1)
+  end
   -- the buoy chains: a dotted run from edge to edge
   for _,l in ipairs(Fields.spaceLinks(planet)) do
    local ax,ay,bx,by,len=Fields.spaceEnds(l[1],l[2],clock)

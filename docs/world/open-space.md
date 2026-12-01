@@ -7,11 +7,30 @@ loops between planets. This replaces the mass drivers and planet lanes.
 It is being built in phases; this page says what exists now and what the
 plan is.
 
-## Built: Jupiter system space (player only)
+## Built: system space for every planet with moons
 
-`T.systemSpace` (`src/tuning.lua`) lists the systems with a system space;
-for now only Jupiter. The space itself is `Fields.space_jupiter`, about
-840k px across. `src/system_space.lua` runs it.
+`T.systemSpace` (`src/tuning.lua`) lists the systems with a system space:
+Earth (Luna), Mars (Phobos, Deimos), Jupiter (Io, Europa, Ganymede,
+Callisto), Saturn (Enceladus, Titan), Uranus (Titania) and Neptune
+(Triton). Each space is `Fields.space_<planet>`; Jupiter's is about 840k px
+across, Saturn's 1M. `src/system_space.lua` runs them. The examples below
+use Jupiter.
+
+- **Not in a system space:** the cartel grids (Cordelia Drift off Uranus,
+  Milliways off Pluto) keep their walled maps, gates and lanes, and so do
+  the wildcat hideouts and the quarries off Ceres (Belt) and Providence
+  (Ring). A planet's map keeps a gate to a cartel grid off it.
+- **Orbits.** Each moon's orbit is the planet's map radius, an open gap
+  and the moon's map radius. Mars's two moons sit on nearly opposite
+  sides, so no chain runs between them: Phobos to Deimos goes by way of
+  Mars. Saturn's Enceladus and Titan are the same.
+- **Saturn's ring.** A band of ice rubble (`ring` in its entry) runs from
+  Saturn's map edge out past Enceladus. Enceladus's orbit sweeps a gap in
+  it as wide as its map (`Fields.ringBands`). The rocks are real; fine ice
+  motes are drawn over them from a hash and cost nothing. The buoy chains
+  run through on corridors kept clear of rock (`T.spaceCorridor`): rock is
+  laid off them, and rock they turn onto while you're out there is swept
+  away when it's asleep. The ring shows on the system map.
 
 - **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
   `Fields.bodyCenter(id, clock)`: its orbit distance from
@@ -113,9 +132,17 @@ along the chain into Io.
 
 ## Plan
 
-1. **NPCs in the space.** Done for Jupiter (above).
-2. **All moon systems.** A system space for every planet with moons, then
-   delete the wall, moon-gate and moon-lane code.
+1. **NPCs in the space.** Done (above).
+2. **All moon systems.** Done (above), apart from deleting the old code.
+   Still to go: delete the outer rock wall, and the moon-gate and
+   moon-lane code once only the hideouts, cartel grids and quarries use
+   it (or they move to open space too).
+   - **The belt systems** (Ceres and Providence) get a different shape:
+     a stretch of belt, open space thick with rock, with Ceres or
+     Providence in the middle and its quarry a bubble out in the rubble.
+     The buoy chains are cleared corridors through it: quick and safe on
+     them, mining or picking a shortcut through rock off them. Planned
+     after the hideouts.
 3. **Hideouts in open space.** A hideout is an area far past the outermost
    moon, on its own bearing. Anyone flying out there can find it; it isn't
    listed or gated behind discovery. It is reached by a gap like a moon's,

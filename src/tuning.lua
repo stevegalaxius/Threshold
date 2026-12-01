@@ -484,8 +484,19 @@ T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
 -- walls. radius: the space's own soft edge, from the planet's centre;
 -- orbits: each moon's distance from the planet (px), on the bearing of
 -- the planet's gate to it at clock 0.
+-- Each moon's orbit is the planet's map radius, the open gap between the
+-- two maps' edges, and the moon's map radius. Saturn's ring: a band of ice
+-- rubble out from its map's edge to ring.outer (density per 1e8 px^2),
+-- with the buoy chains on cleared corridors through it; dust: drawn ice
+-- motes per 2000 px square on top (src/render.lua), which cost nothing.
 T.systemSpace = {
+	earth = { radius = 290000, orbits = { luna = 168000 } },
+	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
 	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },
+	saturn = { radius = 500000, orbits = { enceladus = 200000, titan = 373000 },
+		ring = { outer = 275000, density = 8, dust = 14, mix = { ice = 0.8, rock = 0.2 } } },
+	uranus = { radius = 320000, orbits = { titania = 202000 } },
+	neptune = { radius = 335000, orbits = { triton = 216000 } },
 }
 -- Seconds for a system's moons to go once round their planet. They turn
 -- together as a rigid wheel (Fields.systemTurn): you see them move, but
@@ -500,6 +511,8 @@ T.spaceHandoff = 600
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
+-- half the width of the corridor kept clear of rock along each buoy chain
+T.spaceCorridor = 3000
 
 
 -- Surface drills emit bounded batches; both online and offline mining share them.

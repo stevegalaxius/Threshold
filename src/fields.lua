@@ -208,6 +208,31 @@ function Fields.spaceLinks(planet)
 	spaceLinkCache[planet] = links
 	return links
 end
+-- A planet's ring in its system space (T.systemSpace[planet].ring), as
+-- bands {inner, outer} out from its map's edge: each moon whose orbit runs
+-- through the ring has swept a gap in it as wide as its map.
+function Fields.ringBands(planet)
+	local sys = T.systemSpace[planet]
+	local ring = sys and sys.ring
+	if not ring then return {} end
+	local bands = { { Fields[planet].radius + 2000, ring.outer } }
+	for _, id in ipairs(Fields.systemBodies(planet)) do
+		local d = sys.orbits[id]
+		if d then
+			local lo, hi = d - Fields[id].radius - 1500, d + Fields[id].radius + 1500
+			local out = {}
+			for _, b in ipairs(bands) do
+				if hi <= b[1] or lo >= b[2] then out[#out + 1] = b
+				else
+					if lo > b[1] then out[#out + 1] = { b[1], lo } end
+					if hi < b[2] then out[#out + 1] = { hi, b[2] } end
+				end
+			end
+			bands = out
+		end
+	end
+	return bands
+end
 function Fields.spaceLinked(a, b)
 	local planet = Fields.systemOf(a)
 	if not planet or Fields.systemOf(b) ~= planet then return false end
@@ -237,7 +262,11 @@ function Fields.siblingMoons(id)
 	if not m or m.hideout then return out end
 	local open = Fields.systemOf(id)
 	for _, other in ipairs(Fields.moonsOf(m.parent)) do
-		if other ~= id and (not open or Fields.spaceLinked(id, other)) then table.insert(out, other) end
+		-- (a moon outside the system space, a cartel grid, keeps its lanes
+		-- only to the others outside it)
+		if other ~= id and (open and Fields.spaceLinked(id, other) or not open and not Fields.systemOf(other)) then
+			table.insert(out, other)
+		end
 	end
 	return out
 end
@@ -981,8 +1010,10 @@ function Fields.configureLocations(area)
 			add("to_" .. to, "Departure to " .. Fields[to].name, "moon_gate",
 				{ type = "orbit", radius = F.radius, phase = m.phase + (back and pi or 0), rate = 0 }, nil, to)
 		end
-		if not Fields.systemOf(area) then
-			for _, moon in ipairs(Fields.moonsOf(area)) do gate(moon, moon, false) end
+		-- (in a system space only moons outside it, the cartel grids, keep
+		-- a gate)
+		for _, moon in ipairs(Fields.moonsOf(area)) do
+			if not Fields.systemOf(moon) then gate(moon, moon, false) end
 		end
 		-- a hideout's lane comes out here, but never goes in: the way in is
 		-- the mass driver (oneway; src/travelgraph.lua)
@@ -1005,7 +1036,9 @@ function Fields.configureLocations(area)
 		if planet then
 			local P = T.moonOrbitPeriod
 			local ways = {}
-			if moon then ways[1] = moon.parent else ways = Fields.moonsOf(area) end
+			if moon then ways[1] = moon.parent else
+				for i = 2, #Fields.systemBodies(planet) do ways[#ways + 1] = Fields.systemBodies(planet)[i] end
+			end
 			for _, sister in ipairs(moon and Fields.siblingMoons(area) or {}) do ways[#ways + 1] = sister end
 			for _, to in ipairs(ways) do
 				local ax, ay, bx, by = Fields.spaceEnds(area, to, 0)

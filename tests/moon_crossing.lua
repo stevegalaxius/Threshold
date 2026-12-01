@@ -3,7 +3,7 @@ return function()
  local A=require('src.alife')
  local Ship=require('src.ship')
  local T=require('src.tuning')
- local g=Game.new({field='mars',preview=true})
+ local g=Game.new({field='belt',preview=true})
  g.autosaveOff=true
  local function gateTo(target)
   for _,gate in ipairs(g.moonGates) do if gate.to==target then return gate end end
@@ -18,12 +18,12 @@ return function()
   g:updateMoonGates(0)
  end
  -- Draw through the normal background entry point at the same camera
- -- position as a settled Mars sky, including on the first lane frame.
- local function checkMarsSky()
+ -- position as a settled Ceres sky, including on the first lane frame.
+ local function checkSky()
   local lg=love.graphics
   local canvas=lg.newCanvas(96,96)
   lg.push('all');lg.setCanvas(canvas);lg.origin()
-  require('src.sky').draw(g.camera,'mars','mars',1)
+  require('src.sky').draw(g.camera,'belt','belt',1)
   lg.setCanvas()
   local reference=canvas:newImageData()
   lg.setCanvas(canvas)
@@ -34,7 +34,7 @@ return function()
   reference:release();actual:release();canvas:release()
   assert(matches,'moon flight changed the planetary backdrop')
  end
- local gate=gateTo('deimos')
+ local gate=gateTo('ceres_quarry')
  atGate(gate,-200,0)
  assert(g.laneStage and g:finishLaneStage(),'parked observer has no view into the lane')
  local st=g.laneStage
@@ -49,7 +49,7 @@ return function()
   end
  end
  assert(checked>0,'no moon-lane debris tested')
- checkMarsSky()
+ checkSky()
  -- Use the normal simulation step. Hit a rock that initially belongs to
  -- the other world and require a real Box2D hull contact with that rock.
  local function hitSideRock(side)
@@ -87,7 +87,7 @@ return function()
  hitSideRock(g:sideScenes()[1])
  atGate(gate,-200,0)
  local r={id='npc/crossing',ship=Ship.record(g.player),speed=400,affiliation='estates',
-  route={'deimos/to_mars','mars/to_deimos','mars/trade_buoy_a'},index=2,
+  route={'ceres_quarry/to_belt','belt/to_ceres_quarry','belt/trade_buoy_a'},index=2,
   fuelClock=g.universe.clock}
  r.ship.cargo={}
  r.ship.fuelCharge=T.reactorFuelEnergy
@@ -117,7 +117,7 @@ return function()
  -- Dispatch a second ship outward across the same gate.
  local outgoing=require('src.persistence').copy(r)
  outgoing.id='npc/outbound'
- outgoing.route={'mars/trade_buoy_a','mars/to_deimos','deimos/to_mars','deimos/to_phobos'}
+ outgoing.route={'belt/trade_buoy_a','belt/to_ceres_quarry','ceres_quarry/to_belt','station:ceres_quarry_1'}
  g.universe.npcs[outgoing.id]=outgoing
  A.start(outgoing,g.universe.clock,2)
  local ex,ey=gate.x+math.cos(gate.a)*T.alifeGateExit,gate.y+math.sin(gate.a)*T.alifeGateExit
@@ -150,7 +150,7 @@ return function()
   for _,e in ipairs(list) do if e.kind=='asteroid' then rocks[e]=true end end
  end
  atGate(gate,5,563)
- checkMarsSky()
+ checkSky()
  assert(g.world==world and g.trip.originScene.alifeOnline[r.id]==arrived)
  for _,list in ipairs({g.trip.originScene.entities,g.trip.originScene.sleepers}) do
   for _,e in ipairs(list) do rocks[e]=nil end
@@ -179,7 +179,7 @@ return function()
   if ahead.alifeOnline[outgoing.id] then break end
  end
  local localShip=assert(ahead.alifeOnline[outgoing.id])
- assert(not localShip.cruise and localShip.route[localShip.routeIndex].locationId=='deimos/to_phobos')
+ assert(not localShip.cruise and localShip.route[localShip.routeIndex].locationId=='station:ceres_quarry_1')
  local ax,ay=localShip.body:getPosition()
  for _=1,120 do g:step(1/120) end
  local bx,by=localShip.body:getPosition()
@@ -192,19 +192,19 @@ return function()
   assert(turn>0,'orbital steering reversed near opposite bearings')
  end
  assert(arc(math.pi+.4,turn)<0,'orbital steering retained a materially longer route')
- local gx,gy,heading=require('src.locations').position('deimos/to_mars',0)
+ local gx,gy,heading=require('src.locations').position('ceres_quarry/to_belt',0)
  local c,s=math.cos(heading),math.sin(heading)
  g.player.body:setPosition(cx+gx-5*c,cy+gy-5*s)
  g.player.body:setLinearVelocity(-c*563,-s*563)
  g:updateLane(1/60)
  assert(g.pendingArrive==true,'did not reach destination gate')
  g.pendingArrive=nil;g:arrive(false)
- assert(g.fieldId=='deimos' and g.trail.scene.world==world)
- checkMarsSky()
- local returnGate=gateTo('mars')
+ assert(g.fieldId=='ceres_quarry' and g.trail.scene.world==world)
+ checkSky()
+ local returnGate=gateTo('belt')
  atGate(returnGate,5,563)
- checkMarsSky()
- assert(g.trip.to=='mars' and g.world==world)
+ checkSky()
+ assert(g.trip.to=='belt' and g.world==world)
  if witness.sleep then
   local retained=false
   for _,rock in ipairs(g.sleepers) do if rock==witness then retained=true;break end end
@@ -214,8 +214,8 @@ return function()
  end
  assert(not witness.removed and rock.removed,'turnaround rebuilt the destroyed rock')
  g:updateLane(1/60)
- assert(not g.pendingArrive,'turnaround sent the player straight back to Deimos')
- -- Return to Mars, linger looking at the mouth, then leave its view.
+ assert(not g.pendingArrive,'turnaround sent the player straight back to the quarry')
+ -- Return to Ceres, linger looking at the mouth, then leave its view.
  cx,cy=g:laneEndCenter(false)
  local mx,my=gate.x,gate.y
  c,s=math.cos(gate.a),math.sin(gate.a)
@@ -224,7 +224,7 @@ return function()
  g:updateLane(1/60)
  assert(g.pendingArrive==true)
  g.pendingArrive=nil;g:arrive(false)
- assert(g.fieldId=='mars' and g.trail.scene.world==world)
+ assert(g.fieldId=='belt' and g.trail.scene.world==world)
  g.universe.clock=g.universe.clock+T.moonLaneMemory+1
  g:stepSides(1/60)
  assert(g.trail and not world:isDestroyed(),'visible lane expired')
@@ -239,11 +239,11 @@ return function()
  -- An inbound driver has no walkable gate the player can stage. Catch
  -- it during its final coast while it is still beyond the local edge.
  local Fields=require('src.fields')
- r.route={Fields.earth.driverId,Fields.mars.driverId,'mars/trade_buoy_a'}
+ r.route={Fields.earth.driverId,Fields.belt.driverId,'belt/trade_buoy_a'}
  r.state='travel';r.area='earth'
  A.start(r,g.universe.clock,2)
  r.arrive=g.universe.clock+8;r.depart=r.arrive-r.transit.length/r.transit.speed
- local ax,ay=Fields.orbitPos('mars',r.arrive)
+ local ax,ay=Fields.orbitPos('belt',r.arrive)
  local bx,by=Fields.orbitPos('earth',r.arrive)
  local angle=math.atan2(by-ay,bx-ax)
  local px,py=g.arenaRadius*math.cos(angle),g.arenaRadius*math.sin(angle)
@@ -255,10 +255,10 @@ return function()
  -- Short corridors can put the far moon's outer belt on screen from the
  -- local map. Sample an identifiable rock through the actual renderer.
  local L=require('src.locations')
- g=Game.new({field='mars',preview=true})
- local phobos=gateTo('phobos')
+ g=Game.new({field='belt',preview=true})
+ local quarry=gateTo('ceres_quarry')
  g.camera.zoom=T.minZoom
- atGate(phobos,-5,0)
+ atGate(quarry,-5,0)
  local preview=assert(g.laneStage)
  local far=assert(preview.far and preview.far.scene,'far moon missing before crossing')
  local function sideOf(scene)
@@ -284,12 +284,9 @@ return function()
   assert(green>.9 and red<.1 and blue<.1,'far belt missing from rendered frame')
  end
  drawn()
- atGate(phobos,5,6008)
+ atGate(quarry,5,6008)
  assert(g.trip.dest.scene==far,'handoff replaced visible moon')
  drawn()
 
- local gx,gy,da=L.position('deimos/to_phobos',0)
- local _,_,pa=L.position('phobos/to_deimos',0)
- assert(math.cos(da-pa)<-.999999,'sister gates point past each other')
  print('ok  grid crossing: inbound traffic, debris continuity, reverse flight and out-of-view expiry')
 end

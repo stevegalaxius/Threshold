@@ -645,6 +645,12 @@ return function(game)
        turned=turned+math.abs(d(bearing(ids[i-1]),bearing(ids[i])))
       end
       local extra=turned-math.abs(d(bearing(ids[1]),bearing(ids[#ids])))
+      -- (through a stop right in the middle, a little moon's surface
+      -- station, bearings swing however short the way is: no detour)
+      for i=2,#ids-1 do
+       local x,y=G.position(graph,ids[i],clock)
+       if x*x+y*y<(f.radius*.1)^2 then extra=0 end
+      end
       assert(extra<.6,('detour of %.2f rad at %d: %s'):format(extra,clock,table.concat(ids,' > ')))
      end
     end end
@@ -731,7 +737,10 @@ return function(game)
   local route={'station:mars_2','mars/trade_buoy_b',goal}
   local r={id='test/mars-hauler',area='mars',route=route,index=2,state='travel',speed=600,
    action={kind='dock',target={id=goal}},spread=0}
-  local x,y=23775,1422
+  -- (just out of station:mars_2, where it was saved: taken from the
+  -- station so the check holds when Mars's map is laid out again)
+  local x,y=require('src.locations').position('station:mars_2',clock)
+  x,y=x+150,y+60
   assert(A.refreshBuoy(r,2,clock,x,y) and r.route[2]==goal and #route==3,'stale transit buoy retained')
   local xx,yy=A.point(r,clock)
   assert(math.abs(x-xx)+math.abs(y-yy)<1,'shortcut moved the ship during handoff')
