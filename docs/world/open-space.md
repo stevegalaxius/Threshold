@@ -11,12 +11,12 @@ plan is.
 
 `T.systemSpace` (`src/tuning.lua`) lists the systems with a system space;
 for now only Jupiter. The space itself is `Fields.space_jupiter`, about
-960k px across. `src/system_space.lua` runs it.
+720k px across. `src/system_space.lua` runs it.
 
 - **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
   `Fields.bodyCenter(id, clock)`: its orbit distance from
-  `T.systemSpace.jupiter.orbits` (Io 150k, Europa 220k, Ganymede 300k,
-  Callisto 400k px), on the bearing of Jupiter's old gate to it.
+  `T.systemSpace.jupiter.orbits` (Io 120k, Europa 165k, Ganymede 215k,
+  Callisto 280k px), on the bearing of Jupiter's old gate to it.
   - The moons are fixed for now (`T.moonOrbitSpeed = 0`).
   - Every position goes through `bodyCenter`, so slow orbits can be
     switched on later.
