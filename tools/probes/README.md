@@ -1,0 +1,28 @@
+# Probes
+
+Probes are measuring tools for tuning, not tests: they simulate the world and
+print numbers, and nothing passes or fails. Run one before and after a change to
+see what moved.
+
+```
+love . --probe <name> [--hours N]
+```
+
+All but `leak` fast-forward a fresh world offline in 5-second steps (NPCs,
+mining, economy, arbiter, population) for N game hours, then print a summary.
+
+| Probe | Default | What it measures | Use it when |
+|---|---|---|---|
+| `ammo` | 3 h | Stock, shortages, production and use of rounds and missiles; Mars ammo stations in detail | Tuning ammunition recipes, prices or combat demand |
+| `freight` | 6 h | The freight board over time: offers open, reserved and available, how fast NPCs claim orders, how many expire or are withdrawn | Tuning freight capacity, order sizes or listing times |
+| `passengers` | 3 h | Fares posted, delivered and expired; carriers; residents per residential station | Changing passengers, residential stations or berths |
+| `quests` | 3 h | Open delivery and rescue quests every half hour, and ships stranded without fuel | Changing quest generators or the fuel economy |
+| `shortage` | 3 h | Every station shortage: how old it is, whether supply is in flight, has no supplier, or is stale; the top items short | Any economy change that might starve a station |
+| `leak` | ~4 min live | Frame and update cost, garbage, draw calls, bodies and growing tables while waves of enemies spawn and die; per-function profile | Hunting the slowdown after fights (backlog B-015) |
+
+`leak` runs in a live session with god mode on, spawning four gunners every 20 s and
+quitting after about 260 s. For economy-wide checks, the `threshold-economy-check`
+skill and `love . --econmodel` are quicker.
+
+A new probe is a file here returning `function(game)`. Use
+`require('tools.probes.hours')(default)` for its duration, and add a row above.

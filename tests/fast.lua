@@ -1,6 +1,7 @@
 -- The whole test suite: love . --test
--- Four quick checks, about half a minute in total. Add a check here only
--- if it is fast; long soaks belong in a one-off script, not this file.
+-- Quick checks of every major system, about half a minute in total. Add a
+-- check here only if it is fast; longer runs get their own tests/*.lua and
+-- love . --<flag>, and measurements for tuning belong in tools/probes/.
 return function(game)
  local Game=require('src.game')
  local Fields=require('src.fields')

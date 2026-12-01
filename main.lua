@@ -46,7 +46,7 @@ function love.load(args)
 	-- Headless test runs: print an error and quit instead of showing the
 	-- error screen, which waits for a click and never exits.
 	for _, a in ipairs(args or {}) do
-		if (a == "--test" or a:match("^%-%-%a+test$")) then
+		if (a == "--test" or a == "--probe" or a:match("^%-%-%a+test$")) then
 			love.errorhandler = function(msg)
 				print("Error: " .. tostring(msg) .. "\n" .. debug.traceback("", 2))
 				os.exit(1)
@@ -94,6 +94,24 @@ function love.load(args)
  for _,a in ipairs(args or {}) do
   if a=='--industrycatalogue' then print(require('src.industry_catalogue').markdown());love.event.quit();return end
  end
+	-- Probes (tools/probes/README.md): love . --probe <name> [--hours N].
+	-- They print measurements for tuning; they don't pass or fail.
+	local probe
+	for i, a in ipairs(args or {}) do
+		if a == "--probe" then probe = args[i + 1] end
+		if a == "--hours" then _G.PROBE_HOURS = tonumber(args[i + 1]) end
+	end
+	if probe == "leak" then
+		-- Watches a live session instead: it hooks love.update, spawns waves and quits itself.
+		_G.__game = game
+		require("tools.probes.leak")
+	elseif probe then
+		game.autosaveOff = true
+		local ok, err = xpcall(function() require("tools.probes." .. probe)(game) end, debug.traceback)
+		if not ok then print(err) end
+		love.event.quit(ok and 0 or 1)
+		return
+	end
 	for _, a in ipairs(args or {}) do
 		if suites[a] then
 			game.autosaveOff = true

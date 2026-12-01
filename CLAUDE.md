@@ -19,6 +19,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Docking probes | `love . --dockprobe`, `love . --playerdock` |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
+| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, leak (see `tools/probes/README.md`) |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
 
