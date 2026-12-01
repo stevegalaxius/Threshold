@@ -102,31 +102,8 @@ function Game:buildSystemSpace(planet)
 			self:spawnAsteroid(x, y, r, kind, nil, true)
 		end
 	end
-	-- The ring: ice rubble from the planet's map out deep into the system.
-	-- The moons sweep their own gaps in it as they go round (sweep, below).
-	local ring = sys.ring
-	for _, band in ipairs(ring and Fields.ringBands(planet) or {}) do
-		local inner, outer = band[1], band[2]
-		local count = floor(math.pi * (outer * outer - inner * inner) / 1e8 * ring.density)
-		local total = 0
-		for _, w in pairs(ring.mix) do total = total + w end
-		for _ = 1, count do
-			local a = rng:random() * 2 * math.pi
-			local d = sqrt(inner * inner + rng:random() * (outer * outer - inner * inner))
-			local x, y = cos(a) * d, sin(a) * d
-			if clear(x, y, 1500) and not onCorridor(lanes, x, y, T.spaceCorridor) then
-				local pick, kind = rng:random() * total, "ice"
-				for _, k in ipairs({ "ice", "rock", "junk" }) do
-					local w = ring.mix[k]
-					if w then
-						if pick < w then kind = k break end
-						pick = pick - w
-					end
-				end
-				self:spawnAsteroid(x, y, 25 + rng:random() ^ 2.5 * 160, kind, nil, true)
-			end
-		end
-	end
+	-- The ring (Saturn's) is streamed in cells around you: updateRing.
+	self.space.ring = sys.ring and { cells = {}, gone = {}, bands = Fields.ringBands(planet) } or nil
 	-- Buoys: fixed beacons, not bodies (nothing can knock them off station).
 	-- Satellites will hang off them later. Laid on the wheel at clock 0
 	-- (rx, ry) and turned with it (placeBuoys).
@@ -197,6 +174,102 @@ local function sweep(game)
 	end
 end
 
+-- A planet's ring, streamed. Laid all at once it would be hundreds of
+-- thousands of rocks over a space a million px across, so it's split into
+-- cells and only the cells around (fx, fy) hold their rock: real rock,
+-- laid the same every time from the cell's own seed. A cell you leave is
+-- emptied once all its rock is asleep; rock in it that was mined, broken
+-- or swept off a corridor meanwhile stays gone for the rest of the visit.
+local RING_CELL = 8000
+function Game:updateRing(fx, fy)
+	local ring = self.space and self.space.ring
+	if not ring then return end
+	local reach = self:viewReach() + RING_CELL
+	local keep = reach + RING_CELL * 2
+	local clock = self.universe and self.universe.clock or 0
+	-- let go of cells well behind you
+	for key, cell in pairs(ring.cells) do
+		if (cell.x - fx) ^ 2 + (cell.y - fy) ^ 2 > keep * keep then
+			local awake = false
+			for _, e in ipairs(cell.rocks) do
+				if not e.removed and not e.dead and not e.sleep then awake = true break end
+			end
+			if not awake then
+				local gone = ring.gone[key] or {}
+				for k, e in ipairs(cell.rocks) do
+					if e.removed or e.dead then gone[e.ringIndex or k] = true end
+					e.removed, e.ringUnloaded = true, true
+				end
+				ring.gone[key] = next(gone) and gone or nil
+				ring.cells[key] = nil
+			end
+		end
+	end
+	-- and fill the cells you're coming up on
+	local x0, x1 = floor((fx - reach) / RING_CELL), floor((fx + reach) / RING_CELL)
+	local y0, y1 = floor((fy - reach) / RING_CELL), floor((fy + reach) / RING_CELL)
+	local bands = ring.bands
+	local bodies, lanes
+	for cx = x0, x1 do for cy = y0, y1 do
+		local key = cx .. ":" .. cy
+		local mx, my = (cx + 0.5) * RING_CELL, (cy + 0.5) * RING_CELL
+		if not ring.cells[key] and (mx - fx) ^ 2 + (my - fy) ^ 2 < reach * reach then
+			local d = sqrt(mx * mx + my * my)
+			local touches = false
+			for _, b in ipairs(bands) do
+				if d + RING_CELL > b[1] and d - RING_CELL < b[2] then touches = true break end
+			end
+			local cell = { x = mx, y = my, rocks = {} }
+			ring.cells[key] = cell
+			if touches then
+				if not bodies then
+					bodies, lanes = {}, corridors(self.space.system, clock)
+					for _, id in ipairs(Fields.systemBodies(self.space.system)) do
+						local bx, by = Fields.bodyCenter(id, clock)
+						bodies[#bodies + 1] = { x = bx, y = by, r2 = (Fields[id].radius + 1500) ^ 2 }
+					end
+				end
+				local rng = love.math.newRandomGenerator((cx * 73856093 + cy * 19349663) % 2147483647 + 1)
+				local gone = ring.gone[key]
+				-- as thick, as fine and of the same ice as the map's outermost ring
+				local inner = Fields[self.space.system].rings
+				local src = inner and inner[#inner]
+				local per, big, mix = src and src[3] or 0, src and src.big or 0, src and src[4] or { ice = 1 }
+				local total = 0
+				for _, w in pairs(mix) do total = total + w end
+				local count = floor(RING_CELL * RING_CELL / 1e6 * per + rng:random())
+				for k = 1, count do
+					local x = cx * RING_CELL + rng:random() * RING_CELL
+					local y = cy * RING_CELL + rng:random() * RING_CELL
+					local r = rng:random() < big and 60 + rng:random() * 60 or 10 + rng:random() ^ 3 * 60
+					local pick, kind = rng:random() * total, "ice"
+					for _, name in ipairs({ "ice", "rock", "junk" }) do
+						local w = mix[name]
+						if w then
+							if pick < w then kind = name break end
+							pick = pick - w
+						end
+					end
+					local rr = sqrt(x * x + y * y)
+					local inBand = false
+					for _, b in ipairs(bands) do if rr > b[1] and rr < b[2] then inBand = true break end end
+					local free = inBand and not (gone and gone[k]) and not onCorridor(lanes, x, y, T.spaceCorridor)
+					if free then
+						for _, b in ipairs(bodies) do
+							if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r2 then free = false break end
+						end
+					end
+					if free then
+						local e = self:spawnAsteroid(x, y, r, kind, nil, true)
+						e.ringIndex = k
+						cell.rocks[#cell.rocks + 1] = e
+					end
+				end
+			end
+		end
+	end end
+end
+
 -- The space's side scenes, for Game:sideScenes and Game:sideOwns.
 function Game:spaceSides(list)
 	list = list or {}
@@ -264,6 +337,7 @@ function Game:updateSpaceStaging()
 	if self.space then
 		self:placeBuoys()
 		sweep(self)
+		self:updateRing(x, y)
 		for _, id in ipairs(Fields.systemBodies(self.space.system)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
 			local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2) - Fields[id].radius
@@ -295,6 +369,7 @@ function Game:updateSpaceStaging()
 		t.x, t.y = -cx, -cy
 		t.scene:placeBuoys()
 		sweep(t.scene)
+		t.scene:updateRing(x - t.x, y - t.y)
 		if d > behind then
 			t.scene:releaseScene()
 			self.spaceTrail = nil

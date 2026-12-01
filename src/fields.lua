@@ -469,7 +469,7 @@ local function planetField(o)
 	if o.gas then
 		for _, rb in ipairs(o.rings or {}) do
 			local big = rb.big or 0
-			table.insert(bands, { R + depth * rb[1], R + depth * rb[2], (rb.density or 0) * dens, { ice = 1 },
+			table.insert(bands, { R + depth * rb[1], R + depth * rb[2], (rb.density or 0) * dens, { ice = 1 }, big = big,
 				size = function() return random() < big and 60 + random() * 60 or 10 + random() ^ 3 * 60 end })
 		end
 	elseif o.belts then

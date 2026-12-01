@@ -485,16 +485,17 @@ T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
 -- orbits: each moon's distance from the planet (px), on the bearing of
 -- the planet's gate to it at clock 0.
 -- Each moon's orbit is the planet's map radius, the open gap between the
--- two maps' edges, and the moon's map radius. Saturn's ring: a band of ice
--- rubble out from its map's edge to ring.outer (density per 1e8 px^2),
--- with the buoy chains on cleared corridors through it; dust: drawn ice
--- motes per 2000 px square on top (src/render.lua), which cost nothing.
+-- two maps' edges, and the moon's map radius. Saturn's ring: its map's
+-- outermost ring carried on out from the map's edge to ring.outer, as
+-- thick with ice as it is inside the map, with the buoy chains on cleared
+-- corridors through it. It's streamed in cells around you
+-- (Game:updateRing), so only the rock near you is live.
 T.systemSpace = {
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
 	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },
 	saturn = { radius = 500000, orbits = { enceladus = 200000, titan = 373000 },
-		ring = { outer = 275000, density = 8, dust = 14, mix = { ice = 0.8, rock = 0.2 } } },
+		ring = { outer = 275000 } },
 	uranus = { radius = 320000, orbits = { titania = 202000 } },
 	neptune = { radius = 335000, orbits = { triton = 216000 } },
 }

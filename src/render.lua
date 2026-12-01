@@ -932,6 +932,81 @@ local function circleOutline(game, x, y, R)
 	end
 end
 
+-- A ring's haze: ice too fine to be a thing, drawn as soft glows with no
+-- edge on a layer behind the rock. As you fly they slide past slower than
+-- the rock does, and they stay the same size on screen at any zoom, so
+-- they read as dust far off and never as something to hit. bands: { inner,
+-- outer, glows per 2000 px square } round (x, y); lanes: { x, y, dx, dy,
+-- len^2 } segments it keeps off (the buoy corridors), clear their half width.
+local HAZE_CELL, HAZE_DEPTH = 2000, 0.7
+local hazeBatch
+local function drawRingHaze(game, x, y, bands, lanes, clear)
+	local cam = game.camera
+	local zoom = max(cam.zoom, 0.01)
+	local w, h = lg.getDimensions()
+	local hw, hh = w / 2 / zoom + 400 / zoom, h / 2 / zoom + 400 / zoom
+	-- nothing of the ring on screen
+	local lo, hi = math.huge, 0
+	for _, b in ipairs(bands) do lo, hi = min(lo, b[1]), max(hi, b[2]) end
+	local ax, ay = math.abs(cam.x - x), math.abs(cam.y - y)
+	local nx, ny = max(ax - hw, 0), max(ay - hh, 0)
+	if nx * nx + ny * ny > hi * hi or (ax + hw) ^ 2 + (ay + hh) ^ 2 < lo * lo then return end
+	-- a point L on the layer is at L + (sx, sy) in the world
+	local sx, sy = cam.x * (1 - HAZE_DEPTH), cam.y * (1 - HAZE_DEPTH)
+	local lx, ly = cam.x - sx, cam.y - sy
+	local x0, x1 = floor((lx - hw) / HAZE_CELL), floor((lx + hw) / HAZE_CELL)
+	local y0, y1 = floor((ly - hh) / HAZE_CELL), floor((ly + hh) / HAZE_CELL)
+	if (x1 - x0 + 1) * (y1 - y0 + 1) > 900 then return end
+	if not hazeBatch then
+		local id = love.image.newImageData(32, 32)
+		id:mapPixel(function(px, py)
+			local d = min(1, sqrt((px - 15.5) ^ 2 + (py - 15.5) ^ 2) / 16)
+			return 1, 1, 1, (1 - d) ^ 2
+		end)
+		hazeBatch = lg.newSpriteBatch(lg.newImage(id), 4096, "stream")
+	end
+	hazeBatch:clear()
+	local most = 0
+	for _, b in ipairs(bands) do most = max(most, b[3]) end
+	local n = 0
+	for cx = x0, x1 do for cy = y0, y1 do
+		local seed = (cx * 73856093 + cy * 19349663) % 2147483647 + 1
+		for k = 1, most do
+			seed = (seed * 48271) % 2147483647
+			local px = cx * HAZE_CELL + seed % HAZE_CELL + sx
+			seed = (seed * 48271) % 2147483647
+			local py = cy * HAZE_CELL + seed % HAZE_CELL + sy
+			local dx, dy = px - x, py - y
+			local rr = dx * dx + dy * dy
+			local keep = false
+			for _, b in ipairs(bands) do
+				if k <= b[3] and rr > b[1] * b[1] and rr < b[2] * b[2] then keep = true break end
+			end
+			if keep and lanes then
+				for _, c in ipairs(lanes) do
+					local t = min(1, max(0, ((px - c[1]) * c[3] + (py - c[2]) * c[4]) / c[5]))
+					local ex, ey = c[1] + c[3] * t - px, c[2] + c[4] * t - py
+					if ex * ex + ey * ey < clear * clear then keep = false break end
+				end
+			end
+			if keep and n < 4096 then
+				n = n + 1
+				local tone = 0.75 + (seed % 100) / 400
+				-- 30 to 110 screen px across
+				local size = (30 + (seed % 81)) / 32 / zoom
+				hazeBatch:setColor(tone * 0.9, tone * 0.95, tone, 0.05 + (seed % 7) / 150)
+				hazeBatch:add(px, py, 0, size, size, 16, 16)
+			end
+		end
+	end end
+	if n > 0 then
+		lg.setColor(1, 1, 1, 1)
+		lg.draw(hazeBatch)
+	end
+end
+-- glows of haze per 2000 px square for each rock per million px^2 a ring has
+local HAZE_PER_ROCK = 40
+
 -- The planet, with a hazy atmosphere and dashed rings that turn with the
 -- planet's field so you can see which way it drags you.
 
@@ -1003,6 +1078,9 @@ local function drawPlanet(game, e)
 			lg.setColor(0.85, 0.9, 0.95, min(0.12, 0.03 + band[3] * 0.08))
 			lg.draw(annulus(band[1], band[2]), x, y)
 		end
+		local haze = {}
+		for i, band in ipairs(e.rings or {}) do haze[i] = { band[1], band[2], floor(band[3] * HAZE_PER_ROCK + 0.5) } end
+		if #haze > 0 then drawRingHaze(game, x, y, haze) end
 		-- a gas giant: see-through bands thickening toward the middle
 		lg.setColor(c[1], c[2], c[3], 1)
 		lg.draw(gasBody(R), x, y)
@@ -1727,53 +1805,30 @@ local function drawSystemSpace(game, overlay)
 			end
 		end
 	end
-	-- a ring's fine ice: motes drawn from a fixed hash of each 2000 px
-	-- square, in its bands and off the buoy corridors (only the rocks in it
-	-- are things)
-	local sys = require("src.tuning").systemSpace[planet]
-	if sys and sys.ring and game.space then
-		local T = require("src.tuning")
-		local bands = Fields.ringBands(planet)
-		local cam = game.camera
-		local w, h = lg.getDimensions()
-		local half = sqrt(w * w + h * h) / 2 / max(cam.zoom, 0.01)
-		local cell = 2000
-		local x0, x1 = floor((cam.x - half) / cell), floor((cam.x + half) / cell)
-		local y0, y1 = floor((cam.y - half) / cell), floor((cam.y + half) / cell)
+	-- the ring out past its map's edge (Fields.ringBands): as faint a band
+	-- as the map's outermost ring, with the same haze over its rock, off
+	-- the buoy corridors
+	local sys = T.systemSpace[planet]
+	local inner = Fields[planet].rings
+	if sys and sys.ring and inner and #inner > 0 and not overlay then
+		local px, py = 0, 0
+		if not game.space then px, py = Fields.bodyCenter(game.fieldId, clock); px, py = -px, -py end
+		local src = inner[#inner]
+		local haze = {}
+		lg.setColor(0.85, 0.9, 0.95, min(0.12, 0.03 + src[3] * 0.08))
+		for i, b in ipairs(Fields.ringBands(planet)) do
+			-- (the first runs on from the map's ring itself, over the margin
+			-- at the map's edge that's kept clear of rock)
+			local b1 = i == 1 and min(b[1], src[2]) or b[1]
+			lg.draw(annulus(b1, b[2]), px, py)
+			haze[#haze + 1] = { b1, b[2], floor(src[3] * HAZE_PER_ROCK + 0.5) }
+		end
 		local lanes = {}
 		for _, l in ipairs(Fields.spaceLinks(planet)) do
 			local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], clock)
-			lanes[#lanes + 1] = { ax, ay, bx - ax, by - ay, len * len }
+			lanes[#lanes + 1] = { ax + px, ay + py, bx - ax, by - ay, len * len }
 		end
-		local size = max(1.2 * screenPx, 6)
-		if (x1 - x0 + 1) * (y1 - y0 + 1) <= 900 then
-			for cx = x0, x1 do for cy = y0, y1 do
-				local mx, my = (cx + 0.5) * cell, (cy + 0.5) * cell
-				local d = sqrt(mx * mx + my * my)
-				local inBand = false
-				for _, b in ipairs(bands) do if d > b[1] and d < b[2] then inBand = true break end end
-				if inBand then
-					local seed = (cx * 73856093 + cy * 19349663) % 2147483647
-					for k = 1, sys.ring.dust do
-						seed = (seed * 48271) % 2147483647
-						local px = cx * cell + (seed % 2000)
-						seed = (seed * 48271) % 2147483647
-						local py = cy * cell + (seed % 2000)
-						local clear = true
-						for _, c in ipairs(lanes) do
-							local t = min(1, max(0, ((px - c[1]) * c[3] + (py - c[2]) * c[4]) / c[5]))
-							local ex, ey = c[1] + c[3] * t - px, c[2] + c[4] * t - py
-							if ex * ex + ey * ey < T.spaceCorridor * T.spaceCorridor then clear = false break end
-						end
-						if clear then
-							local tone = 0.55 + (seed % 100) / 250
-							lg.setColor(tone, tone * 0.97, tone * 0.9, 0.35)
-							lg.circle("fill", px, py, size * (1 + seed % 3))
-						end
-					end
-				end
-			end end
-		end
+		drawRingHaze(game, px, py, haze, lanes, T.spaceCorridor)
 	end
 	-- the buoys: the same machine as a planet's trade buoys (its F2 prop
 	-- when the world layout gives one), each with runway lights reaching

@@ -24,13 +24,21 @@ use Jupiter.
   and the moon's map radius. Mars's two moons sit on nearly opposite
   sides, so no chain runs between them: Phobos to Deimos goes by way of
   Mars. Saturn's Enceladus and Titan are the same.
-- **Saturn's ring.** A band of ice rubble (`ring` in its entry) runs from
-  Saturn's map edge out past Enceladus. Enceladus's orbit sweeps a gap in
-  it as wide as its map (`Fields.ringBands`). The rocks are real; fine ice
-  motes are drawn over them from a hash and cost nothing. The buoy chains
-  run through on corridors kept clear of rock (`T.spaceCorridor`): rock is
-  laid off them, and rock they turn onto while you're out there is swept
-  away when it's asleep. The ring shows on the system map.
+- **Saturn's ring.** The map's outermost ring (the A ring) carries on
+  from Saturn's map edge out past Enceladus (`ring.outer` in its entry), as
+  thick and with the same ice as it is inside the map, so the two match.
+  Enceladus's orbit sweeps a gap in it as wide as its map
+  (`Fields.ringBands`). The rocks are real and streamed in 8000 px cells
+  round you (`Game:updateRing`): each cell is laid from its own seed when
+  you come near, and emptied once you're well past and all its rock is
+  asleep, so only a few hundred rocks are live. Rock broken, mined or swept
+  stays gone for the visit. Over the rock, inside the map and out, the ring
+  has a haze (`drawRingHaze` in `src/render.lua`): soft glows with no edge
+  on a parallax layer behind the rock, the same size on screen at any zoom,
+  so it reads as dust and never as something to hit. The buoy chains run
+  through on corridors kept clear of rock and haze (`T.spaceCorridor`):
+  rock is laid off them, and rock they turn onto while you're out there is
+  swept away when it's asleep. The ring shows on the system map.
 
 - **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
   `Fields.bodyCenter(id, clock)`: its orbit distance from

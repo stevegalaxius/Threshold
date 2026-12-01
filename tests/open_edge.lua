@@ -14,20 +14,47 @@ return function()
  end
  -- a cartel grid off a system keeps its gate and lane
  assert(require('src.travelgraph').transit('uranus/to_cordelia','cordelia/to_uranus',0),'Cordelia lost its lane')
- -- Saturn's ring reaches out into the system, kept off the buoy corridors
+ -- Saturn's ring reaches out into the system, streamed in cells round you:
+ -- real rock near you, none far off, and what you break stays broken
  do
   local s=Game.new({field='space_saturn',preview=true})
-  local ice,inRing=0,0
-  local R=Fields.saturn.radius
-  for _,list in ipairs({s.entities,s.sleepers or {}}) do
-   for _,e in ipairs(list) do
-    if e.kind=='asteroid' then
-     local x,y=e.body:getPosition();local d=math.sqrt(x*x+y*y)
-     if d>R and d<T.systemSpace.saturn.ring.outer then inRing=inRing+1 end
+  local function near(x,y,r)
+   local n,first=0,nil
+   for _,list in ipairs({s.entities,s.sleepers or {}}) do
+    for _,e in ipairs(list) do
+     if e.ringIndex and not e.removed then
+      local ex,ey=e.body:getPosition()
+      if (ex-x)^2+(ey-y)^2<r*r then n=n+1;first=first or e end
+     end
     end
    end
+   return n,first
   end
-  assert(inRing>1000,'Saturn\'s ring missing from its system space: '..inRing)
+  local bands=Fields.ringBands('saturn')
+  local y=-(bands[1][1]+bands[1][2])/2
+  s:updateRing(0,y)
+  local n,rock=near(0,y,8000)
+  -- as thick as the map's outermost ring
+  local A=Fields.saturn.rings[#Fields.saturn.rings]
+  local want=A[3]*math.pi*64
+  assert(n>want*0.6 and n<want*1.4,('Saturn\'s ring out here is %d rocks a cell, the map\'s %.0f'):format(n,want))
+  assert(near(0,-y,8000)==0,'ring rock laid on the far side of Saturn')
+  rock.dead=true;rock.removed=true
+  local rx,ry=rock.body:getPosition()
+  -- (you, out in the ring on the far side, not inside Saturn's bubble)
+  s.player.body:setPosition(0,-y);s.player.body:setLinearVelocity(0,0)
+  s:updateRing(0,-y);s:step(1/120)
+  assert(s.fieldId=='space_saturn','left Saturn space: '..s.fieldId)
+  assert(near(0,y,8000)==0,'ring cells behind you were kept')
+  s:updateRing(0,y)
+  for _,list in ipairs({s.entities,s.sleepers}) do for _,e in ipairs(list) do
+   if e.ringIndex and not e.removed then
+    local ex,ey=e.body:getPosition()
+    assert((ex-rx)^2+(ey-ry)^2>1,'a broken ring rock came back')
+   end
+  end end
+  local m=near(0,y,8000)
+  assert(m==n-1,('the ring did not come back the same: %d rocks, %d before'):format(m,n))
  end
  local g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true
