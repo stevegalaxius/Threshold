@@ -40,7 +40,7 @@ Last checked against `main`: 2026-11-25.
 - Real station stock, prices and shortages (`src/economy.lua`, `src/stockpile.lua`).
 - Industry chains with adaptive output ([industry.md](industry/industry.md), [manufacturing-outputs.md](industry/manufacturing-outputs.md)).
 - Mining against finite resources ([mining-production.md](industry/mining-production.md)).
-- Ammunition, electronics and fuel supply ([ammunition-economy.md](industry/ammunition-economy.md), [electronics-economy.md](industry/electronics-economy.md), [fuel-supply-balance.md](economy/fuel-supply-balance.md)).
+- Ammunition, electronics and fuel supply ([ammunition-economy.md](industry/ammunition-economy.md), [electronics-economy.md](industry/electronics-economy.md), [fuel and canisters](industry/industry.md#fuel-and-canisters)).
 - Merchant houses and fences that sell what raiders bring in (`src/merchants.lua`, `src/dark.lua`).
 - Module factories by faction, with heavy metals, coils and ceramics for engines and reactors ([manufacturing-outputs.md](industry/manufacturing-outputs.md#ship-modules)). Utility pods still restock on a timer.
 

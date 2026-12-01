@@ -17,6 +17,11 @@ pointed at it ("do B-012"). Rules:
 - **B-001** **Armor repairers.** Modules that use up nanite paste. Nanite paste exists but nothing makes or uses it yet.
 - **B-002** **Station grudges.** Make them offline too, or fold them into node heat. They're still online-only and unsaved, and they ignore damage from trader-styled ships (`src/game.lua`). That breaks the rule that online and offline behave the same.
 - **B-003** **A cap on ships online.** The design calls for about 12. There's no cap in the code.
+- **B-020** Saturn materials chain: fibers, polymers and siloxanes. Two unmerged patch drafts: `notes/0001-Add-Saturn-materials-chain-fibers-polymers-siloxanes.patch` and `notes/saturn-materials-v2.patch` in the project folder.
+- **B-021** Find out why NPC trade runs get rejected: count failures by price gap, cargo stake, distance, the hauler's choice and cargo space, then fix the biggest one. (Follow-up from the price-economy work, PR 181.)
+- **B-022** NPC haulers go broke: probably too few paying runs or courier fees that are too low. A cost-based courier fee was planned. Miners also go broke late in long runs.
+- **B-023** Damp swings in intermediate goods with hysteresis or smoothing on production scale.
+- **B-024** Smaller economy issues from PR 181: missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
 
 ## Designed
 
@@ -24,6 +29,9 @@ pointed at it ("do B-012"). Rules:
 - **B-005** **The director's attention nudge.** Steering offline events toward the player when things have been quiet.
 - **B-006** **The fifth faction.** Milliways is now a drug cartel on open grids: embargoed by the Estates and the Diwan, traded with by Jove and Zhuhai (`docs/world/cartel.md`). Cartel hulls, contraband heat and dependency are not built yet.
 - **B-007** **Rewards and completion for other board work.** The player can only take freight off the board so far.
+- **B-019** Police raids on stations with heavy drug use: the market is restricted during a raid, docked players risk inspection, and security goods sell at a markup. The part of [drug-crises.md](world/drug-crises.md) not yet built.
+- **B-025** Move food, water and medical supplies onto the price-driven economy, then delete the old planner path.
+- **B-026** Bounties on pirates who rob ships, not only on wildcats.
 
 ## Needs decision
 
@@ -38,10 +46,12 @@ pointed at it ("do B-012"). Rules:
 
 Unapproved ideas worth keeping. One line each; promote to Designed when a doc exists.
 
+- **B-027** Things to do while docked: a bar tab with the NPCs who are docked there and rumours, then dialogue, illustrated concourses, and walkable interiors. Options and costs in [docked-interactions.md](player/docked-interactions.md).
+
 ## Bugs
 
 - **B-014** A Bison gets wedged under the UAE-4 (Uranus) tunnel.
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-016** F-key bindings overlap between `main.lua` and the local map.
-- **B-017** Drones and the cargo pod have no `turnResponse`.
+- **B-017** Drones, the cargo pod and the Brute Runt have no `turnResponse`.
 - **B-018** Audio: there isn't any.

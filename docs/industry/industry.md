@@ -80,3 +80,30 @@ Scheduled recipe carries and selected work save with the facility; ship outputs 
 F6's factory panel shows a derived status for every recipe: active batch progress, waiting behind another assembly job, missing input (including stock reserved for freight), full output storage, sales/parking capacity, no profitable customer demand, or a food-shortage slowdown. Consumer installations are labeled as consumption. Fractional material credits count as usable input, matching the executor. These explanations are derived from current limits rather than maintaining a second production state machine.
 
 F6's freight/population panel also shows arrival deferrals, including the absence of an affordable suitable ship. See [used-ships.md](../npc/used-ships.md) for shared sales inventory and population acquisition.
+
+## Planning rules
+
+- Every recipe gets the same default input allocation weight (fuel used to get four times as much).
+- A factory plans half an hour of allocated work, limited by its output room, plus a starter batch for an idle but profitable recipe. Ordinary import orders can refill up to twice that target.
+- Factory usage and service usage are accounted separately. When an output bin is full, unclaimed excess freight is released; shipments already accepted stay intact.
+- Rated capacity is a budget, not guaranteed throughput: food, prices, inputs, storage and transport all limit actual output. The feedback test checks the budgets against the definitions.
+- Surface drills (such as on Ceres) use the solid body boundary for their material, not the sinking-salvage exclusion band that ordinary salvage uses.
+
+## Fuel and canisters
+
+Fuel is 2,500 energy per canister. One ore presses two empty canisters. The supply chain has headroom for fuel plus hydrogen skimming (up to 208 canisters/hour):
+
+| Facility | Nominal output/hour |
+|---|---:|
+| Heaven-Ladder (Mars) canister press | 12,000 empty canisters |
+| Ceres canister press | 1,200 empty canisters |
+| Ceres fuel cracking | 1,200 fuel canisters |
+| Each of four Jupiter/Uranus fuel refineries | 2,400 fuel canisters |
+
+Producers store 6,000 empty canisters and 4,000 fuel. Fuel service stations keep a minimum of 120 canisters and open with 240. Presses and refineries start with half an hour of their inputs. These are one-time opening stocks, not periodic grants. With less supply than this the economy fails to bootstrap: NPCs queue to refuel, shelves empty, and mining and freight stop.
+
+## Dealership assembly
+
+A manufacturing dealership declares `assembly="<name>_assembly"` (for example `redfu_assembly` at Red Furnace Shipyard (Mars)), naming an installed facility. Each hull's recipe takes hull frames and processing units by its weight in `data/industry.lua` (a Crane takes one of each, a Gila three). Assembly runs in the economy update, whether or not anyone is watching, and requests frames only for the next selected ship. Full lots, or lots with no suitable parking, request none. A built ship gets a real bay or berth, keeping the guest hangar strip and the two largest guest berths free. Non-manufacturing dealerships keep their timed replenishment.
+
+Hull frames start only at installations whose type declares `openingOutputs={hull_frame=2}`. Heaven-Ladder (Mars) rolls steel and makes the frames that the Mars yards consume.

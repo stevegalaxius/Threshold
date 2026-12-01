@@ -58,7 +58,8 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Freight, contracts, buy orders | `src/transport.lua`, `tasks.lua`, `player_contracts.lua`, `buy_orders.lua` | `docs/player/player-contracts.md`, `docs/economy/freight-capacity.md` |
 | A-Life NPCs | `src/alife.lua`, `npc.lua`, `npc_*.lua`, `arbiter.lua`, `population.lua`, `director.lua` | `docs/npc/alife-design.md`, `docs/npc/npc-actions.md` |
 | Passengers, crews, food | `src/passengers.lua`, `crew_fatigue.lua`, `food.lua` | `docs/npc/passengers.md` |
-| Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/world/notables.md`, `docs/world/world-state.md` |
+| Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/world/lore.md`, `docs/world/notables.md`, `docs/world/world-state.md` |
+| Drug crises, contraband | `src/crisis.lua`, `crisis_quests.lua`, `contraband.lua` | `docs/world/drug-crises.md` |
 | Satellites | `src/satellites.lua`, `sat_jobs.lua`, `sat_quests.lua` | |
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
