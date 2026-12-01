@@ -368,6 +368,10 @@ function Game:crossSpace(to)
 		space.space = { system = space.space.system, sides = {} }
 		self.spaceTrail = { scene = space, x = -cx, y = -cy }
 	end
+	-- name the space you're now in (src/hud.lua fades it in and out)
+	local F = Fields[self.fieldId]
+	local name = F and F.space and (Fields[F.space].name .. " system") or (F and F.name)
+	if name then self.placeTitle = { text = name, at = love.timer.getTime() } end
 	self:updateALife(true)
 end
 

@@ -452,6 +452,27 @@ local function drawToasts(game, y)
 	end
 end
 
+-- The name of the space you've just crossed into (Game:crossSpace): a
+-- quiet title that fades in, holds and fades out.
+local function drawPlaceTitle(game)
+	local pt = game.placeTitle
+	if not pt then return end
+	local t = love.timer.getTime() - pt.at
+	local fadeIn, hold, fadeOut = 0.6, 1.8, 1.2
+	if t > fadeIn + hold + fadeOut then game.placeTitle = nil return end
+	local a = t < fadeIn and t / fadeIn or t < fadeIn + hold and 1 or 1 - (t - fadeIn - hold) / fadeOut
+	local w, h = lg.getDimensions()
+	local y = h * 0.22
+	lg.setFont(font(40))
+	lg.setColor(0, 0, 0, 0.5 * a)
+	lg.printf(pt.text:upper(), 2, y + 2, w, "center")
+	lg.setColor(INK[1], INK[2], INK[3], 0.9 * a)
+	lg.printf(pt.text:upper(), 0, y, w, "center")
+	local lw = min(w * 0.3, font(40):getWidth(pt.text:upper()) + 60) * min(1, t / fadeIn)
+	lg.setColor(AQUA[1], AQUA[2], AQUA[3], 0.5 * a)
+	lg.rectangle("fill", (w - lw) / 2, y + 52, lw, 1)
+end
+
 -- Arrows at the screen edge pointing at enemies you can't see.
 local function drawOffscreen(game)
 	local cam = game.camera
@@ -777,6 +798,7 @@ function HUD.draw(game, aimX, aimY, uiOpen)
 	require("src.notify").draw(game, (HUD.statusTop or lg.getHeight() - 16) - 10)
 	drawCast(game)
 	drawHelp()
+	drawPlaceTitle(game)
 	drawToasts(game)
 	drawReticle(game, aimX, aimY)
 	drawPickupTip(game)

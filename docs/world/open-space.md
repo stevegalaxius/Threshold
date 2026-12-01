@@ -46,6 +46,9 @@ for now only Jupiter. The space itself is `Fields.space_jupiter`, about
   (`updateSpaceStaging`, the lane's `laneStageBudget` and
   `laneStageAhead`). They're let go once you're `laneDropBehind` clear.
   In a bubble, the space around it is built as you near the edge.
+- **Place title.** Each crossing fades in the name of the space you're
+  now in ("Io", "Jupiter system") near the top of the screen
+  (`game.placeTitle`, drawn by `src/hud.lua`).
 - **Seeing where things are.**
   - Each moon and the planet is on the compass strip, with its distance,
     from anywhere in the system.
