@@ -62,7 +62,8 @@ stop. Being built in stages (B-032); this page says what exists now.
 - **Hull maps.** Every hull is a small map of its own,
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
-  middle. They're made from the loop data when the game starts
+  middle. Its design is the loop's `layout`, by default
+  `shipyard_cruciform`, for its sixteen berths. They're made from the loop data when the game starts
   (`Cyclers.installMaps`) and aren't in `Fields.list`. During a pass the
   map is a moving bubble in the planet's system space
   (`Fields.systemBubbles`): `Fields.systemOf`, `bodyCenter` and
@@ -118,8 +119,17 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    stop to stop (`G.plan`), and `G.transit` makes that leg a `cycler`
    transit from `Cyclers.trip`, so it gets in when the schedule says, waits
    included, with no fuel burnt. Freight and passenger AU count these legs.
-   Still to do: bookings per departure with berths and cargo, physical
-   boarding online, and replanning on a missed pass.
+   Online (built): a ship booked on a departure waits in the space at
+   the point where its hull's slow stretch starts (`A.cyclerPass`). From
+   `T.cyclerBurnLead` seconds before, it runs along the pass itself,
+   holding back while the hull is far behind (hull speed less 0.08 × the
+   gap) so it's close to the hull's speed when the hull comes up. It goes
+   aboard once it's inside the bubble and within `T.cyclerBoardSpeed`
+   (`A.cyclerSteer`, `A.cyclerCheck`, steered from `src/ai.lua`); the ship
+   goes and the record rides on. A ship still outside when the hull leaves
+   books the soonest trip from then. `tests/space_traffic.lua` watches one
+   catch its hull in Jupiter space, and checks a missed pass rebooks.
+   Still to do: bookings per departure with berths and cargo.
 5. **Freight and passengers** on cycler legs.
 6. **Removal** of planet mass drivers, orrery firing, fares and planet
    lanes; quest sites fired from a driver move to system space like

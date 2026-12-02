@@ -214,6 +214,9 @@ T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 800
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60
+-- An NPC catching a cycler starts burning along its pass this many seconds
+-- before the hull reaches the start of its slow stretch (src/alife.lua).
+T.cyclerBurnLead = 15
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

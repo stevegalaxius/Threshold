@@ -7,6 +7,7 @@ local Ship = require('src.ship')
 local Stats = require('src.stats')
 local data = require('src.data')
 local T = require('src.tuning')
+local Cyclers = require('src.cyclers')
 local Hold = require('src.inventory.hold')
 local copy = require('src.persistence').copy
 local Tasks=require('src.tasks')
@@ -712,11 +713,119 @@ function A.spaceArrived(e,r,clock)
  local cx,cy=Fields.bodyCenter(t.to,clock)
  return (x-cx)^2+(y-cy)^2<(Fields[t.to].radius-T.spaceHandoff)^2
 end
--- Where a crossing ship goes next: the lane it's on, or the system space.
+-- Where a crossing ship goes next: the lane it's on, or the system space
+-- (where a ship off to catch a cycler goes too).
 function A.crossingTarget(game,r)
  local t=r and r.transit
  if t and t.space then return game:trafficNeighbour('space_'..t.space,r) end
+ if t and t.kind=='cycler' then return game:trafficNeighbour('space_'..t.from,r) end
  return game:trafficNeighbour('lane',r)
+end
+
+-- Catching a cycler (src/cyclers.lua, docs/world/cyclers.md). A ship on a
+-- cycler trip waits in its planet's system space at the spot where its
+-- departure's hull starts its slow stretch. As the hull comes up it burns
+-- along the pass ahead of it, so it's near the hull's speed when the hull
+-- reaches it, and crosses in once it's inside the bubble and within
+-- T.cyclerBoardSpeed of it. A ship still outside when the hull leaves has
+-- missed it, and books the soonest trip from then. Offline the record just
+-- rides on the schedule (the trip's timer); only ships near you do this.
+local function cyclerLeg(r)
+ local t=r and r.state=='transit' and r.transit
+ if not t or t.kind~='cycler' or t.boarded or not t.trip then return end
+ return t.trip.legs[1],t
+end
+-- The leg a ship out in this game's space is off to catch, if any.
+function A.cyclerChase(game,r)
+ local leg,t=cyclerLeg(r)
+ if leg and game.space and game.space.system==t.from and game.universe.clock<leg.depart then return leg end
+end
+-- That leg's hull: its pass, field id, where its slow stretch starts and
+-- when the burn should begin.
+function A.cyclerPass(leg)
+ local L=Cyclers.loop(leg.loop)
+ local st=Cyclers.state(L,leg.hull,leg.depart-.5)
+ local p={L=L,st=st,id=L.fieldIds[leg.hull]}
+ local slow=math.min(T.cyclerSlowTime,(st.depart-st.arrive)*.6)
+ p.meet=(st.arrive+st.depart)/2-slow/2
+ p.wx,p.wy=Cyclers.passPoint(L,leg.hull,p.meet,st)
+ p.burn=p.meet-T.cyclerBurnLead
+ return p
+end
+-- Where a record waiting for its cycler is, out in the space (nil once the
+-- burn is on: offline it counts as aboard by then).
+function A.cyclerSample(game,r,clock)
+ local leg=A.cyclerChase(game,r)
+ if not leg then return end
+ local p=A.cyclerPass(leg)
+ if clock>=p.burn then return end
+ local s=r.spread or 0
+ return {x=p.wx+s*.4,y=p.wy-s*.4,vx=0,vy=0,heading=0}
+end
+-- Which way and how fast a chasing ship wants to go.
+function A.cyclerSteer(game,e)
+ local r=e.alifeRecord
+ local leg=A.cyclerChase(game,r)
+ if not leg then return end
+ local clock=game.universe.clock
+ local p=A.cyclerPass(leg)
+ local x,y=e.body:getPosition()
+ if clock<p.burn then
+  -- to the waiting spot, easing in
+  local dx,dy=p.wx-x,p.wy-y
+  local d=math.sqrt(dx*dx+dy*dy)
+  local v=math.min(e.npcCruise or 600,d*.5)
+  return d>1 and dx/d*v or 0,d>1 and dy/d*v or 0
+ end
+ -- burning: run along the pass itself (the hull's own path, not a line
+ -- beside it), at the hull's speed less a little while it's still behind
+ -- (so it catches up gently, inside T.cyclerBoardSpeed) and more once the
+ -- ship has fallen behind it. tau is the pass time of the path point beside the ship.
+ local function at(tau) local px,py=Cyclers.passPoint(p.L,leg.hull,tau,p.st);return px,py end
+ local function far(tau) local px,py=at(tau);return (px-x)^2+(py-y)^2 end
+ local tau=math.max(e.cyclerTau or p.meet,p.st.arrive)
+ for _=1,40 do
+  if tau+.25>p.st.depart or far(tau+.25)>=far(tau) then break end
+  tau=tau+.25
+ end
+ e.cyclerTau=tau
+ local px,py,pvx,pvy=Cyclers.passPoint(p.L,leg.hull,tau,p.st)
+ local pv=math.max(1,math.sqrt(pvx*pvx+pvy*pvy))
+ local tx,ty=pvx/pv,pvy/pv
+ local hx,hy,hvx,hvy=Cyclers.passPoint(p.L,leg.hull,math.max(clock,p.st.arrive),p.st)
+ local hv=math.sqrt(hvx*hvx+hvy*hvy)
+ local gap=math.sqrt((hx-x)^2+(hy-y)^2)
+ -- (holding back while it's far behind, so it's going nearly as fast as
+ -- the hull, not ahead of it, when the hull comes up: gap*.08 is about
+ -- half the board speed at the bubble's edge)
+ local along=clock<tau and math.max(0,hv-gap*.08) or hv+math.min(T.cyclerBoardSpeed*.6,gap*.5)
+ -- and back onto the path when it has drifted off it
+ local lx,ly=px-x,py-y
+ local off=math.sqrt(lx*lx+ly*ly)
+ local pull=math.min(T.cyclerBoardSpeed*.6,off)
+ return tx*along+(off>1 and lx/off*pull or 0),ty*along+(off>1 and ly/off*pull or 0)
+end
+-- Each check of a chasing ship: 'chasing', 'boarded' (it's aboard: the
+-- ship goes, the record rides on) or 'gone' (nothing more to chase here).
+function A.cyclerCheck(game,e,r,clock)
+ local leg,t=cyclerLeg(r)
+ if not leg or not game.space or game.space.system~=t.from then return 'gone' end
+ if clock>=leg.depart then
+  -- missed it: the soonest trip from now
+  local trip=Cyclers.trip(t.from,t.to,clock)
+  if not trip then return 'gone' end
+  t.trip,t.arrive,r.arrive=trip,trip.arrive,trip.arrive
+  e.cyclerTau=nil
+  return 'chasing'
+ end
+ local p=A.cyclerPass(leg)
+ local x,y=e.body:getPosition()
+ local hx,hy=Fields.bodyCenter(p.id,clock)
+ if (x-hx)^2+(y-hy)^2<(Fields[p.id].radius-T.spaceHandoff)^2 and Cyclers.boardable(p.id,clock,e.body:getLinearVelocity()) then
+  t.boarded=true
+  return 'boarded'
+ end
+ return 'chasing'
 end
 
 local function shipRecord(e)
@@ -781,6 +890,11 @@ function A.capture(game,e,remote)
   -- Rebase the remaining approach; becoming remote cannot complete it.
   action.rebase={x=x,y=y};action.origin,action.goal,action.arriveAt=nil,nil,nil
   action.started,action.lastClock,action.lastWork=clock,clock,clock
+  return
+ end
+ if e.alifeCycler then
+  -- waiting for (or chasing) a cycler: the record keeps the schedule
+  r.pose,r.offset,r.docking,r.savedOnline=nil,nil,nil,nil
   return
  end
  if e.alifeSpace and r.state=='transit' and r.transit and r.transit.space then
@@ -1029,8 +1143,9 @@ function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
- local space=A.spaceSample(game,r,game.universe.clock)
- local egress=not space and A.egressSample(game,r,game.universe.clock)
+ local space=A.spaceSample(game,r,game.universe.clock) or A.cyclerSample(game,r,game.universe.clock)
+ local chase=A.cyclerChase(game,r)
+ local egress=not space and not chase and A.egressSample(game,r,game.universe.clock)
  local battle=not egress and not lane and not space and Encounters.battlePose(game,r)
  local p=egress or lane or space or battle or A.sample(r,game.universe.clock)
  local exact=r.pose and math.abs(r.pose.clock-game.universe.clock)<.001 and r.pose
@@ -1048,7 +1163,11 @@ function A.wake(game,r,crossing)
  Fuel.observe(game.universe,r,game.universe.clock,e)
  e.alifeRecord=r;e.alifeGame=game
  e.fleeing=r.fleeing
- if space then
+ if chase then
+  -- off to catch a cycler (A.cyclerSteer, src/ai.lua)
+  e.alifeCycler=true;e.alifeEgress=true;e.intent=Ship.emptyIntent()
+  r.transit.departure=nil
+ elseif space then
   -- flying the buoy chain (steered by A.spaceHeading, src/ai.lua)
   e.alifeSpace=true;e.alifeEgress=true;e.intent=Ship.emptyIntent()
   e.egressHeading=space.heading;e.egressSpeed=space.speed
@@ -1394,7 +1513,7 @@ function A.install(Game)
     if localArea or A.laneDirection(self,r) or A.spaceDirection(self,r) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
-    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock)
+    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or A.cyclerSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
     localArea=r.area==self.fieldId and not self.lane
     if px and (egress or lane or localArea and r.state~='dead' and r.state~='escaped' and r.state~='transit') then
@@ -1489,10 +1608,16 @@ function A.install(Game)
    if not e.removed and e.body and not e.body:isDestroyed() then x,y=e.body:getPosition()
    else e.removed=true end
    local target,dx,dy
-   if x and not e.dead and e.alifeEgress and not e.alifeSpace and not (e.driverProtected and A.shotBlocked(self,e)) then
+   if x and not e.dead and e.alifeEgress and not e.alifeSpace and not e.alifeCycler and not (e.driverProtected and A.shotBlocked(self,e)) then
     target,dx,dy=A.crossingTarget(self,records[id])
    end
-   if e.dead then
+   local caught=x and not e.dead and e.alifeCycler and A.cyclerCheck(self,e,records[id],clock)
+   if caught and caught~='chasing' then
+    -- aboard its cycler (or nothing left to catch here): the ship goes,
+    -- the record rides on
+    A.capture(self,e,true)
+    self:remove(e,true);self.alifeOnline[id]=nil
+   elseif e.dead then
     -- Normal reap must still produce the wreck and death effects.
     A.capture(self,e,false)
     self.alifeOnline[id]=nil

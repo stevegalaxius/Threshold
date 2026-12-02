@@ -12,6 +12,7 @@
 	  cadence  seconds between departures from any one stop; every stop
 	           sees a departure this often, so it also sets how many hulls
 	           the loop needs
+	  layout   the hull's station design (default shipyard_cruciform)
 	  berths   ships one departure can carry (default 12)
 	  cargo    freight volume one departure can carry (default 600)
 	}

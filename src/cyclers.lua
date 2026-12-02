@@ -479,10 +479,10 @@ local function hullField(L, h)
 			f.navigation = {}
 			f.stations, f.stationIds, f.buoyIds, f.drillIds = { f.name }, { sid }, {}, {}
 			f.driverIds, f.driverId, f.ladderId, f.ladderIds, f.holdingId = nil, nil, nil, nil, nil
-			local wheel = def.wheel or { 1400, 160 }
+			local wheel = def.wheel
 			f.locations = { {
 				id = sid, area = id, name = f.name, kind = "station", motion = { type = "fixed", x = 0, y = 0 },
-				spin = 0.03, wheel = wheel, layout = def.layout or require("src.stations").ringId(wheel[1], wheel[2]),
+				spin = 0.03, wheel = wheel, layout = def.layout or "shipyard_cruciform",
 				marketId = W.defaults.marketId, services = {}, food = { use = 0 }, uses = {}, cycler = true,
 			} }
 			W.connect(f)
