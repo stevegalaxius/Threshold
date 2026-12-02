@@ -261,6 +261,42 @@ function Fields.spaceEnds(a, b, clock)
 	return ax + ux * ra, ay + uy * ra, bx - ux * rb, by - uy * rb, math.max(1000, d - ra - rb)
 end
 
+-- In a belt system (Ceres, Providence), the lanes kept clear of rock in
+-- body `id`'s own map, as segments in its frame: a straight run out to its
+-- edge toward each body it's linked to, where its buoy chain (or a flight
+-- out to a hideout) leaves, so the cleared corridor out in the belt carries
+-- on in to the stations. from: how far out it starts (a fraction of the
+-- radius: a map with a current keeps its inner rock turning, so starts
+-- past it). nil outside a belt.
+function Fields.beltLanes(id, clock, from)
+	local planet = Fields.systemOf(id)
+	local sys = planet and T.systemSpace[planet]
+	local band = sys and sys.ring and sys.ring[1]
+	if not (band and band.across) then return nil end
+	local out = {}
+	local R = Fields[id].radius
+	local cx, cy = Fields.bodyCenter(id, clock)
+	for _, other in ipairs(Fields.systemBodies(planet, true)) do
+		if other ~= id and Fields.spaceLinked(id, other) then
+			local ox, oy = Fields.bodyCenter(other, clock)
+			local dx, dy = ox - cx, oy - cy
+			local d = math.sqrt(dx * dx + dy * dy)
+			local ux, uy = dx / d, dy / d
+			local a = R * (from or 0)
+			out[#out + 1] = { ax = ux * a, ay = uy * a, dx = ux * (R - a), dy = uy * (R - a), l2 = (R - a) ^ 2 }
+		end
+	end
+	return out
+end
+function Fields.onLane(lanes, x, y, pad)
+	for _, c in ipairs(lanes or {}) do
+		local t = math.min(1, math.max(0, ((x - c.ax) * c.dx + (y - c.ay) * c.dy) / c.l2))
+		local ex, ey = c.ax + c.dx * t - x, c.ay + c.dy * t - y
+		if ex * ex + ey * ey < pad * pad then return true end
+	end
+	return false
+end
+
 -- The moons that share a planet with this one (its sisters), in a fixed
 -- order. In a system space, only those a buoy chain links it to.
 function Fields.siblingMoons(id)
@@ -537,7 +573,8 @@ local function planetField(o)
 					local x, y = cos(a) * d, sin(a) * d
 					-- ring ice is packed too densely to check every placement
 					-- against every other piece; they're tiny, so let them be
-					if (band.size or game:isClear(x, y, radius + 40)) and game:areaObjectClear(x, y, radius + 40) then
+					if (band.size or game:isClear(x, y, radius + 40)) and game:areaObjectClear(x, y, radius + 40)
+						and game:rockLaneFree(x, y, radius) then
 						local e = game:spawnDebris(kind, x, y, radius)
 						local v = game:currentSpeed(d)
 						e.body:setLinearVelocity(-sin(a) * v, cos(a) * v)
@@ -569,6 +606,10 @@ Fields.ring = {
 		local S = T.mapScale
 		local area = pi * ((26000 * S) ^ 2 - (9000 * S) ^ 2) / 1e6
 		game:spawnAsteroids(floor(area * 0.18 * T.mapDensity), 9000 * S)
+		-- and toward the edge, thickening to meet the belt outside
+		-- (T.systemSpace.ring), with lanes cut through (Game:rockLaneFree)
+		local outer = 26000 * 0.7 * S
+		game:spawnAsteroids(floor(pi * ((26000 * S) ^ 2 - outer ^ 2) / 1e6 * T.beltEdgeDensity * T.mapDensity), outer)
 		game:spawnContainers(T.fieldContainers, 6000)
 	end,
 }
@@ -607,11 +648,18 @@ local function quarryField(id, name, dark, clear)
 		enemies = { { "swarmer", 3 }, { "interceptor", 2 }, { "gunner", 2 } },
 		build = function(game)
 			for _,sid in ipairs(f.stationIds) do require("src.locations").spawnStation(game,sid) end
-			for _,s in ipairs(f.miningAsteroids) do game:spawnGiantAsteroid(s.x,s.y,s.radius) end
-			-- thick rock from the depot's clear zone out to the edge
+			-- (room round the drill rocks for the crews working them)
+			game.rockKeepOut = {}
+			for _,s in ipairs(f.miningAsteroids) do
+				game:spawnGiantAsteroid(s.x,s.y,s.radius)
+				game.rockKeepOut[#game.rockKeepOut + 1] = { s.x, s.y, s.radius + T.quarryDrillRoom }
+			end
+			-- thick rock from the depot's clear zone out to the edge, as
+			-- thick as the belt round it in a belt system (with its lanes cut)
 			local S, c = T.mapScale, clear or 4500
 			local area = pi * ((22000 * S) ^ 2 - (c * S) ^ 2) / 1e6
-			game:spawnAsteroids(floor(area * 0.18 * T.mapDensity), c * S)
+			local thick = Fields.systemOf(game.fieldId) and T.quarryBeltDensity or 0.18
+			game:spawnAsteroids(floor(area * thick * T.mapDensity), c * S)
 			game:spawnContainers(T.fieldContainers, c)
 		end,
 	}
@@ -765,7 +813,8 @@ Fields.mars = planetField({ name = "Mars", R = 7500, depth = 17000, hue = { 0.85
 -- proper, all rock, thickening toward the edge of the map.
 Fields.belt = planetField({ name = "Ceres", R = 2500, depth = 20000, rocky = true, landable = true, lumpy = 0.15,
 	density = 0.12, mix = { rock = 1 },
-	belts = { { 0.06, 0.4, 0.9, { ice = 1, rock = 1 } }, { 0.7, 0.97, 0.5, { rock = 1 }, boulders = T.systemSpace.belt.ring[1].big } },
+	-- (the outer one thickening toward the belt it meets past the edge, T.systemSpace.belt)
+	belts = { { 0.06, 0.4, 0.9, { ice = 1, rock = 1 } }, { 0.7, 1, T.beltEdgeDensity, { rock = 1 }, boulders = T.systemSpace.belt.ring[1].big } },
 	enemies = { { "swarmer", 3 }, { "interceptor", 2 }, { "brawler", 1 } } })
 -- Ceres's surface drill brings up ice; its rock is mined in the Ceres Quarry.
 Fields.belt.drillOre = "ice"

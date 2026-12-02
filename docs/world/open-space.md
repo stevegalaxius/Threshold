@@ -33,10 +33,16 @@ Jupiter.
   - The rock is mostly small, with a share of big boulders (`big`) so
     it reads as a belt and not a ring; Ceres's own outer belt has the
     same boulders.
-  - Round each map out in the belt the rock thins away over
-    `T.beltHalo` past its edge, so you fly out of a map into thin rock
-    that meets the map's own, not a wall of it. The maps keep their own
-    densities.
+  - Round each map out in the belt the rock thins a little over
+    `T.beltHalo` past its edge, easing into the map's own.
+  - Inside the maps the rock thickens toward the edge to meet the belt
+    (`T.beltEdgeDensity` for Ceres's outer belt and Providence's edge,
+    `T.quarryBeltDensity` through the quarries), with lanes cut through
+    it so the cleared corridors connect: `Fields.beltLanes` gives a
+    straight run from each map's middle (past the turning inner rock, in
+    Ceres's) out to its edge toward each body it's linked to, and
+    `Game:rockLaneFree` keeps rock off them as the map is built. The
+    quarries' drill rocks keep `T.quarryDrillRoom` clear round them.
 - **Wildcat hideouts** are not fixed areas. Each one is a site's own map,
   made when the site opens and removed when it closes
   (`Fields.setHideouts`, driven by `Sites.syncHideouts`). Its id is the

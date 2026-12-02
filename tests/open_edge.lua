@@ -87,6 +87,21 @@ return function()
   local mx,my=(ax+bx)/2,(ay+by)/2
   s:updateRing(mx,my)
   assert(count(mx,my,T.spaceCorridor*0.4)==0,'belt rock left on the chain to the quarry')
+  -- and it carries on into the quarry's own map, out of the rock to the
+  -- depot, with room round its drill rocks
+  local q=Game.new({field='ceres_quarry',preview=true});q.autosaveOff=true
+  local lanes=assert(q.beltLanes and #q.beltLanes>0 and q.beltLanes,'no lane cut through the Ceres quarry')
+  for _,list in ipairs({q.entities,q.sleepers or {}}) do
+   for _,e in ipairs(list) do
+    if e.kind=='asteroid' and not e.giant then
+     local x,y=e.body:getPosition()
+     assert(not Fields.onLane(lanes,x,y,T.spaceCorridor),'rock on the lane through the Ceres quarry')
+     for _,s2 in ipairs(Fields.ceres_quarry.miningAsteroids) do
+      assert((x-s2.x)^2+(y-s2.y)^2>(s2.radius+T.quarryDrillRoom)^2,'rock crowding a drill rock')
+     end
+    end
+   end
+  end
  end
  -- a cartel grid off a system keeps its gate and lane
  assert(require('src.travelgraph').transit('uranus/to_cordelia','cordelia/to_uranus',0),'Cordelia lost its lane')

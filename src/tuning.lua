@@ -506,10 +506,10 @@ T.systemSpace = {
 	-- largest rock (px); big: the chance a rock is a boulder instead, and
 	-- the smallest and largest boulder (px); dust: the haze's colour.
 	belt = { radius = 160000, orbits = { ceres_quarry = 108000 },
-		ring = { { 0, 600000, rock = 0.45, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.4,
+		ring = { { 0, 600000, rock = 0.9, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.35,
 			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
 	ring = { radius = 160000, orbits = { quarry = 112000 },
-		ring = { { 0, 600000, rock = 0.4, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.4,
+		ring = { { 0, 600000, rock = 0.85, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.35,
 			mix = { rock = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
 	pluto = { radius = 140000, orbits = {} },
 	earth = { radius = 290000, orbits = { luna = 168000 } },
@@ -531,9 +531,19 @@ T.systemSpace = {
 -- outermost moon and the nearest a hideout can be, and how much further out
 -- one can be (px). The space reaches T.hideoutGap past the furthest.
 -- Round each map out in a belt (Ceres, Providence, their quarries and
--- hideouts) the rock thins away to the map's own over this far past its
--- edge (px), so you fly out of a map into thin rock, not a wall of it.
-T.beltHalo = 25000
+-- hideouts) the belt's rock thins a little over this far past the map's
+-- edge (px), easing from the map's own rock into the belt's.
+T.beltHalo = 12000
+-- Rock per million px^2 (before T.mapDensity) at the edge of Ceres's and
+-- Providence's maps, thickening to meet the belt outside, and all through
+-- the belt's quarries. Lanes are cut through it toward each linked body
+-- (Fields.beltLanes), starting this far out (a fraction of the radius) in
+-- a map with a current; and the quarries' drill rocks keep this much room
+-- round them (px).
+T.beltEdgeDensity = 1.8
+T.quarryBeltDensity = 1.4
+T.beltLaneFrom = 0.45
+T.quarryDrillRoom = 2500
 T.hideoutGap = 30000
 T.hideoutSpread = 90000
 T.moonOrbitPeriod = 3 * 3600

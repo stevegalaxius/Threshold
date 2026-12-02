@@ -276,7 +276,7 @@ function Game:updateRing(fx, fy)
 									-- one into thin rock)
 									if band.across and d2 < (b.r + T.beltHalo) ^ 2 then
 										local t = (sqrt(d2) - b.r) / T.beltHalo
-										if keep >= Fields.ringShape(band, rr) * (0.15 + 0.85 * t * t) then free = false break end
+										if keep >= Fields.ringShape(band, rr) * (0.5 + 0.5 * t) then free = false break end
 									end
 								end
 							end

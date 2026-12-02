@@ -254,6 +254,7 @@ function Game:loadField(id, opts)
 	self.arenaRadius = self.field.radius or 10000
 	self.well, self.lane, self.driverMenu, self.ladder = nil, nil, nil, nil
 	self.space, self.spaceBuoys = nil, nil
+	self.beltLanes, self.rockKeepOut = nil, nil
 	if not self.field.transit then self.trip = nil end
 	self.stationCount = 0
 	if opts.prepared then
@@ -2160,6 +2161,21 @@ function Game:addStructure(verts, opts)
 	return e
 end
 
+-- Whether a rock of radius r may be laid at (x, y) as the map is built: off
+-- a belt map's cleared lanes (Fields.beltLanes) and out of any room kept
+-- round its drill rocks (rockKeepOut: { x, y, r }).
+function Game:rockLaneFree(x, y, r)
+	if self.beltLanes == nil then
+		local lanes = Fields.beltLanes(self.fieldId, self.universe and self.universe.clock or 0, self.well and T.beltLaneFrom or 0)
+		self.beltLanes = lanes or false
+	end
+	if self.beltLanes and Fields.onLane(self.beltLanes, x, y, T.spaceCorridor + r) then return false end
+	for _, k in ipairs(self.rockKeepOut or {}) do
+		if (x - k[1]) ^ 2 + (y - k[2]) ^ 2 < (k[3] + r) ^ 2 then return false end
+	end
+	return true
+end
+
 -- Scatter n breakable asteroids, no closer than minD to the centre.
 function Game:spawnAsteroids(n, minD)
 	minD = minD or 450
@@ -2171,7 +2187,7 @@ function Game:spawnAsteroids(n, minD)
 		local a = random() * pi * 2
 		local d = minD + random() * (self.arenaRadius - minD - 150)
 		local x, y = cos(a) * d, sin(a) * d
-		if self:isClear(x, y, radius + 60) then self:spawnAsteroid(x, y, radius, kind); placed = placed + 1 end
+		if self:isClear(x, y, radius + 60) and self:rockLaneFree(x, y, radius) then self:spawnAsteroid(x, y, radius, kind); placed = placed + 1 end
 	end
 end
 
