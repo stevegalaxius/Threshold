@@ -98,10 +98,11 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
 
 2. **Passes and boarding** (built, above): each hull its own map, a moving
    bubble in the space during a pass, docked like any station.
-3. **The ride.** Docked aboard at departure, you stay in the cycler's map as
-   it leaves; at the next stop it becomes a bubble in that space again (this
-   much works already). Still to do: saves made aboard, and something to
-   see on the way.
+3. **The ride** (built). Docked aboard at departure, you stay in the
+   cycler's map as it leaves; at the next stop it becomes a bubble in that
+   space again. Saves made aboard load back aboard. The HUD's place line
+   says where the hull is ("riding to Mars, in at 1:18"). Life aboard
+   (markets, bars, other ships) is phase 4.
 4. **NPCs.** A time-dependent `cycler` edge in the travel graph (wait plus
    ride), bookings per departure with berths and cargo, physical boarding
    online. A missed pass makes the NPC replan in the scheduler.

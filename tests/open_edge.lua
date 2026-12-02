@@ -214,6 +214,16 @@ return function()
   assert(cg.fieldId==id and not Fields.systemOf(id),'the cycler did not leave Earth space')
   assert(not cg.spaceTrail and cg:edgeRadius()==cg.arenaRadius,'Earth space still round the cycler on its ride')
   assert(cg.state=='docked','came undocked when the cycler left')
+  -- a save made aboard on the ride loads back aboard, still docked, and
+  -- the cycler comes into its next stop's space as before
+  local saved=cg:saveState()
+  local lg2=Game.new({preview=true});lg2.autosaveOff=true
+  lg2:loadState(saved)
+  assert(lg2.fieldId==id and lg2.state=='docked','a save aboard a cycler did not load back aboard: '..tostring(lg2.fieldId)..' '..tostring(lg2.state))
+  local arrive=Cyclers.arrival(L,1,st.slot,2)
+  lg2.universe.clock=arrive+1
+  lg2:step(1/120);lg2:updateSpaceStaging()
+  assert(Fields.systemOf(id)=='mars','the cycler did not come into Mars space')
  end
  local g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true
