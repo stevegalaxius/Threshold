@@ -118,7 +118,7 @@ function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id
 -- own walled maps.
 function Fields.systemOf(id)
 	local m = Fields.moons[id]
-	if m and (m.hideout or m.cartel) then return nil end
+	if m and m.cartel then return nil end
 	local planet = m and m.parent or id
 	local sys = T.systemSpace[planet]
 	-- (a quarry off a planet with no moons in its space keeps its gate)
@@ -126,11 +126,18 @@ function Fields.systemOf(id)
 	return planet
 end
 function Fields.openEdge(id) return Fields.systemOf(id) ~= nil end
--- The bodies of a system space: the planet, then its moons in order.
-function Fields.systemBodies(planet)
+-- The bodies of a system space: the planet, then its moons in order, and
+-- with all, its wildcat hideouts after them (out past the moons, on no
+-- chart and with no buoys: Fields.hideouts).
+function Fields.systemBodies(planet, all)
 	local out = { planet }
 	for _, m in ipairs(Fields.moonsOf(planet)) do
 		if T.systemSpace[planet].orbits[m] then out[#out + 1] = m end
+	end
+	if all then
+		for _, h in ipairs(Fields.hideoutsOf(planet)) do
+			if T.systemSpace[planet].orbits[h] then out[#out + 1] = h end
+		end
 	end
 	return out
 end
@@ -171,6 +178,8 @@ end
 -- that moon (a hideout still belongs to its planet's system: parent).
 function Fields.laneEnd(id)
 	local m = Fields.moons[id]
+	-- (a hideout out in its system space is flown to from the planet)
+	if m and m.hideout and Fields.systemOf(id) then return m.parent end
 	return m and (m.near or m.parent)
 end
 
@@ -230,6 +239,11 @@ end
 function Fields.spaceLinked(a, b)
 	local planet = Fields.systemOf(a)
 	if not planet or Fields.systemOf(b) ~= planet then return false end
+	-- a hideout: straight out from its planet, with no buoys
+	local ma, mb = Fields.moons[a], Fields.moons[b]
+	if (ma and ma.hideout) or (mb and mb.hideout) then
+		return (ma and ma.hideout and b == planet) or (mb and mb.hideout and a == planet) or false
+	end
 	for _, l in ipairs(Fields.spaceLinks(planet)) do
 		if (l[1] == a and l[2] == b) or (l[1] == b and l[2] == a) then return true end
 	end
@@ -1012,6 +1026,7 @@ function Fields.configureLocations(area)
 		-- a hideout's lane comes out here, but never goes in: the way in is
 		-- the mass driver (oneway; src/travelgraph.lua)
 		for _, h in ipairs(Fields.hideoutExits and Fields.hideoutExits[area] or {}) do
+			if not Fields.systemOf(h) then
 			gate(h, h, false)
 			local g = F.locations[#F.locations]
 			g.oneway = true
@@ -1019,6 +1034,7 @@ function Fields.configureLocations(area)
 			-- so ships leaving it head the same way the planet traffic does
 			if Fields.moons[area] then
 				g.motion.phase = Fields.moons[area].phase + pi + T.departArc / F.radius * 2.5
+			end
 			end
 		end
 		-- In a system space there are no gates to fly through: a departure
@@ -1031,7 +1047,8 @@ function Fields.configureLocations(area)
 			local P = T.moonOrbitPeriod
 			local ways = {}
 			if moon then ways[1] = moon.parent else
-				for i = 2, #Fields.systemBodies(planet) do ways[#ways + 1] = Fields.systemBodies(planet)[i] end
+				local bodies = Fields.systemBodies(planet, true)
+				for i = 2, #bodies do ways[#ways + 1] = bodies[i] end
 			end
 			for _, sister in ipairs(moon and Fields.siblingMoons(area) or {}) do ways[#ways + 1] = sister end
 			for _, to in ipairs(ways) do
@@ -1073,7 +1090,8 @@ function Fields.configureLocations(area)
 	end
  -- a hideout's end of the mass driver lane in (src/travelgraph.lua: in
  -- only, never out)
- if Fields.isHideout(area) then
+ -- (one out in its planet's system space is flown to instead)
+ if Fields.isHideout(area) and not Fields.systemOf(area) then
   F.driverId=add('driver_lane','Driver lane','driver',{type='fixed',x=F.spawn[1],y=F.spawn[2]})
   F.locations[#F.locations].inbound=true
   F.driverIds={F.driverId}
@@ -1140,12 +1158,54 @@ do
 				if site then require("src.sites").build(game, site, 1) end
 			end,
 		}
+		f.parent = parent
 		Fields[id] = f
 		Fields.hideouts[parent] = Fields.hideouts[parent] or {}
 		table.insert(Fields.hideouts[parent], id)
 		Fields.hideoutExits[near] = Fields.hideoutExits[near] or {}
 		table.insert(Fields.hideoutExits[near], id)
 		Fields.list[#Fields.list + 1] = id
+	end
+	-- Out in a system space, a planet's hideouts sit on one ring past its
+	-- outermost moon, spread round it, each on a bearing whose straight run
+	-- in from the planet's edge clears every moon's map. The space grows to
+	-- hold them. Nothing marks them: you find one by flying out there.
+	for planet, sys in pairs(T.systemSpace) do
+		local list = Fields.hideoutsOf(planet)
+		if #list > 0 then
+			local reach = Fields[planet].radius
+			local moons = {}
+			for _, m in ipairs(Fields.moonsOf(planet)) do
+				local d = sys.orbits[m]
+				if d then
+					reach = math.max(reach, d + Fields[m].radius)
+					moons[#moons + 1] = { a = Fields.moons[m].phase, d = d, r = Fields[m].radius }
+				end
+			end
+			local hr = Fields[list[1]].radius
+			local d = reach + T.hideoutGap + hr
+			sys.radius = math.max(sys.radius, d + hr + T.hideoutGap)
+			local function clear(a)
+				local ux, uy = cos(a), sin(a)
+				for _, m in ipairs(moons) do
+					local mx, my = cos(m.a) * m.d, sin(m.a) * m.d
+					local t = math.max(0, mx * ux + my * uy)
+					if (mx - ux * t) ^ 2 + (my - uy * t) ^ 2 < (m.r + hr + T.spaceBuoySpacing) ^ 2 then return false end
+				end
+				return true
+			end
+			local base = Fields.moons[list[1]].phase
+			for i, id in ipairs(list) do
+				local a = base + (i - 1) * 2 * pi / #list
+				-- (nudged round until it's clear, never as far as the next one)
+				for k = 0, 40 do
+					local try = a + (k % 2 == 0 and 1 or -1) * math.ceil(k / 2) * pi / #list / 21
+					if clear(try) then a = try break end
+				end
+				Fields.moons[id].phase = a
+				sys.orbits[id] = d
+			end
+		end
 	end
 end
 

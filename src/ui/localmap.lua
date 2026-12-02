@@ -291,6 +291,19 @@ function Map.draw(game)
     end
    end
   end
+  -- the wildcat hideouts you know of (found, or under a bounty), and the
+  -- one you're in: a diamond and its name; the rest are on no chart
+  local Sites=require('src.sites')
+  for _,inst in pairs(Sites.list(game.universe)) do
+   local id=Sites.bound[inst.id]
+   if id and Sites.flown(inst) and Fields.systemOf(id)==planet and not inst.done and (inst.discovered or id==game.fieldId) then
+    local bx,by=Fields.bodyCenter(id,clock)
+    local x,y=Map.toScreen(game,bx+sx,by+sy)
+    lg.setColor(.95,.55,.3,.8)
+    lg.polygon('line',x,y-6,x+6,y,x,y+6,x-6,y)
+    lg.printf(Sites.name(inst) or Fields[id].name,x-100,y-22,200,'center')
+   end
+  end
  elseif not game.lane then
   if f.radius then
    lg.setColor(.3,.55,.65,.25); lg.circle('line',cx,cy,f.radius*scale,128)

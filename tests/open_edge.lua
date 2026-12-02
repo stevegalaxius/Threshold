@@ -9,8 +9,33 @@ return function()
  for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto'}) do
   assert(Fields.openEdge(id),'no system space at '..id)
  end
- for _,id in ipairs({'ceres_quarry','quarry','cordelia','milliways','hideout_jupiter','hideout_titania'}) do
+ for _,id in ipairs({'ceres_quarry','quarry','cordelia','milliways'}) do
   assert(not Fields.openEdge(id),'system space leaked to '..id)
+ end
+ -- Wildcat hideouts sit out past the outermost moon in their planet's
+ -- space, flown to straight from the planet: no gate, no driver, no buoys
+ do
+  local G=require('src.travelgraph')
+  local L=require('src.locations')
+  for _,planet in ipairs({'mercury','earth','jupiter','saturn','pluto'}) do
+   local sys=T.systemSpace[planet]
+   for _,h in ipairs(Fields.hideoutsOf(planet)) do
+    assert(Fields.systemOf(h)==planet and sys.orbits[h],'hideout not out in its space: '..h)
+    assert(Fields.spaceLinked(planet,h) and not Fields.spaceLinked(h,Fields.moonsOf(planet)[1] or planet..'x'),'hideout linked to more than its planet: '..h)
+    for _,m in ipairs(Fields.moonsOf(planet)) do
+     if sys.orbits[m] then
+      assert(sys.orbits[h]>sys.orbits[m]+Fields[m].radius,'hideout inside a moon\'s orbit: '..h)
+      local hx,hy=Fields.bodyCenter(h,0);local mx,my=Fields.bodyCenter(m,0)
+      assert((hx-mx)^2+(hy-my)^2>(Fields[h].radius+Fields[m].radius)^2,h..' overlaps '..m)
+     end
+    end
+    for _,l in ipairs(Fields.spaceLinks(planet)) do assert(l[1]~=h and l[2]~=h,'buoys out to '..h) end
+    assert(G.transit(planet..'/to_'..h,h..'/to_'..planet,0),'no way from '..planet..' out to '..h)
+    assert(not L.byId[h..'/driver_lane'],h..' still has a driver lane')
+   end
+  end
+  local route=table.concat(assert(G.plan(L.station('jupiter','trade'),'hideout_io/to_jupiter',0),'no route out to Io\'s hideout'),' ')
+  assert(route:find('jupiter/to_hideout_io',1,true),'Io\'s hideout not reached from Jupiter: '..route)
  end
  -- a cartel grid off a system keeps its gate and lane
  assert(require('src.travelgraph').transit('uranus/to_cordelia','cordelia/to_uranus',0),'Cordelia lost its lane')

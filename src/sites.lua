@@ -274,11 +274,17 @@ end
 
 -- The driver's Destinations pane: open sites split into instances (on
 -- the public list) and discoveries (hidden templates the player found).
+-- A site in a hideout out in its planet's system space: flown to, not
+-- fired to by the mass driver.
+function Sites.flown(inst)
+	local area = Sites.bound[inst.id]
+	return area ~= nil and Fields.isHideout(area) and Fields.systemOf(area) ~= nil
+end
 function Sites.destinations(u)
 	local instances, found = {}, {}
 	for _, inst in ipairs(Sites.visible(u)) do
 		local def = Sites.template(inst)
-		table.insert(def.hidden and found or instances, inst)
+		if not Sites.flown(inst) then table.insert(def.hidden and found or instances, inst) end
 	end
 	return instances, found
 end

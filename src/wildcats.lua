@@ -70,6 +70,19 @@ local function maxArmor(r)
  return hull and Stats.compute(hull,r.ship.loadout).armor or 1
 end
 local function driverOf(area) return Fields[area] and Fields[area].driverId end
+-- The way in and out of a site: for a hideout out in its planet's system
+-- space, the holding position in the hideout's own map, flown to and from
+-- across the space like any moon; otherwise the planet's mass driver.
+-- Returns the node and its area.
+local function doorOf(u,home,siteId)
+ local inst=siteId and sites(u)[siteId]
+ local area=inst and fieldId(inst.id,1)
+ if area and Fields.isHideout(area) and Fields.systemOf(area) and Fields[area].holdingId then
+  return Fields[area].holdingId,area
+ end
+ return driverOf(home),home
+end
+W.door=doorOf
 -- The planet an area belongs to (a moon's or a dark grid's parent).
 local function systemOf(area)
  local m=area and Fields.moons and Fields.moons[area]
@@ -361,11 +374,11 @@ local function fenceFor(u,home,from,clock)
  return out[1] and out[math.floor(random()*#out)+1]
 end
 
--- Off the post and out of the site through its planet's mass driver.
+-- Off the post and out of the site, at its door (doorOf).
 local function leave(game,r,clock)
- local driver=driverOf(r.home)
+ local driver,area=doorOf(game.universe,r.home,r.wildcat.site)
  if not driver then return false end
- r.garrison=nil;r.area=r.home;r.node=driver;r.route={driver,driver};r.index=1
+ r.garrison=nil;r.area=area;r.node=driver;r.route={driver,driver};r.index=1
  r.state='idle';r.untilTime=clock;r.nextDecisionAt=nil
  r.pose,r.offset,r.savedOnline=nil,nil,nil
  r.taskWorker=true;r.wildcat.out=clock;r.wildcat.homing=nil
@@ -390,7 +403,7 @@ end
 -- Out to sell the hoard at a fence.
 function W.fenceRun(game,r,inst)
  local u=game.universe;local clock=u.clock or 0
- local driver=driverOf(r.home);if not driver then return false end
+ local driver=doorOf(u,r.home,r.wildcat.site);if not driver then return false end
  local base=fenceFor(u,r.home,driver,clock);if not base then return false end
  if loadHoard(u,r,inst)<=0 then return false end
  leave(game,r,clock)
@@ -402,12 +415,12 @@ function W.fenceRun(game,r,inst)
  return require('src.npc').travel(game,r,base,clock)
 end
 
--- Back to the site: fly to the planet's driver; W.advance posts it there.
+-- Back to the site: fly to its door; W.advance posts it there.
 function W.goHome(game,r,reason)
  local u=game.universe;local clock=u.clock or 0
  if r.garrison or r.assault then return true end
  if r.encounter then require('src.encounters').finish(u,r,u.npcs[r.encounter.target],clock,r) end
- local driver=driverOf(r.home)
+ local driver=doorOf(u,r.home,r.wildcat.site)
  if not driver then r.state='escaped';return false end
  Tasks.release(u,r,reason or 'heading home',clock)
  r.piracy=nil;r.service=nil;r.serviced=nil
@@ -433,7 +446,7 @@ Tasks.register('wildcat_home',{
  end,
 })
 
--- Arrived back at the driver: through the lane and onto its post.
+-- Arrived back at the door: onto its post.
 function W.arrive(u,r)
  local clock=u.clock or 0
  local inst=sites(u)[r.wildcat.site]
@@ -462,7 +475,7 @@ end
 function W.fenced(c)
  local r=c.r
  r.wildcat.fencing=nil
- local driver=driverOf(r.home)
+ local driver=doorOf(c.u,r.home,r.wildcat.site)
  r.piracy=nil;Tasks.release(c.u,r,'fenced',c.clock)
  r.wildcat.homing=c.clock
  r.task={id='wildcat_home/'..r.id..'/'..c.clock,kind='wildcat_home',source=c.node,target=driver}
@@ -651,7 +664,7 @@ function W.postBounty(u,inst)
  local clock=u.clock or 0
  inst.bounty={station=station,postedAt=clock}
  require('src.sites').discover(u,inst)
- local driver=driverOf(inst.home)
+ local driver=doorOf(u,inst.home,inst.id)
  -- a big crew draws more hunters: a slot per two wildcats, at least bountySlots
  local crew=W.posted(u,inst.id)
  for slot=1,math.max(T.bountySlots,math.ceil(crew/2)) do
@@ -659,7 +672,8 @@ function W.postBounty(u,inst)
  end
  news(u,inst,('Bounty posted on the wildcats of %s off %s'):format(siteName(inst),areaName(inst.home)),'posted')
  require('src.notify').post(u,{kind='news',title='Bounty posted',
-  text=('%s pays for every wildcat of %s, off %s. It is on the mass driver now.'):format(L.byId[station] and L.byId[station].name or station,siteName(inst),areaName(inst.home)),
+  text=('%s pays for every wildcat of %s, off %s. %s'):format(L.byId[station] and L.byId[station].name or station,siteName(inst),areaName(inst.home),
+   L.get(driver).area==inst.home and 'It is on the mass driver now.' or 'Its hideout is out in the open, past the moons.'),
   key='bounty:'..inst.id})
  require('src.simulation_history').note(u,'site_bounty',clock,inst.home,{},{site=inst.id,station=station},station)
 end
@@ -727,7 +741,7 @@ local function enterPocket(u,r,inst,n)
  r.pose,r.offset,r.savedOnline,r.docking,r.action=nil,nil,nil,nil,nil
  r.taskStatus='clearing '..siteName(inst)
 end
--- At the driver with a site bounty: in through the lane.
+-- At the site's door with a site bounty: in.
 function W.beginAssault(u,r)
  local clock=u.clock or 0
  local inst=sites(u)[r.task.site]
@@ -737,12 +751,12 @@ function W.beginAssault(u,r)
  trace(r,clock,'went into '..inst.id..' pocket '..n)
  return true
 end
--- Out of the site and back at its planet's driver, task done or dropped.
+-- Out of the site and back at its door, task done or dropped.
 function W.endAssault(game,u,r,reason)
  local clock=u.clock or 0
  local inst=sites(u)[r.assault.site]
  local home=inst and inst.home or r.home
- local driver=driverOf(home)
+ local driver,area=doorOf(u,home,inst and inst.id)
  local online=game and game.alifeOnline and game.alifeOnline[r.id]
  if online then
   require('src.alife').capture(game,online,false)
@@ -750,7 +764,7 @@ function W.endAssault(game,u,r,reason)
   game.alifeOnline[r.id]=nil
  end
  r.assault=nil
- r.area=home;r.node=driver;r.route={driver,driver};r.index=1
+ r.area=area;r.node=driver;r.route={driver,driver};r.index=1
  r.state='idle';r.untilTime=clock;r.nextDecisionAt=nil
  r.pose,r.offset,r.savedOnline=nil,nil,nil
  Tasks.release(u,r,reason,clock)

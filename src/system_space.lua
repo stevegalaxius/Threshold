@@ -66,7 +66,7 @@ function Game:buildSystemSpace(planet)
 	self.space = { system = planet, sides = {} }
 	self.arenaRadius = sys.radius
 	local bodies = {}
-	for _, id in ipairs(Fields.systemBodies(planet)) do
+	for _, id in ipairs(Fields.systemBodies(planet, true)) do
 		local x, y = Fields.bodyCenter(id, self.universe and self.universe.clock or 0)
 		bodies[#bodies + 1] = { id = id, x = x, y = y, r = Fields[id].radius }
 	end
@@ -156,7 +156,7 @@ local function sweep(game)
 	game.sweepAt = game.time + 1
 	local clock = game.universe and game.universe.clock or 0
 	local bodies = {}
-	for i, id in ipairs(Fields.systemBodies(game.space.system)) do
+	for i, id in ipairs(Fields.systemBodies(game.space.system, true)) do
 		if i > 1 then
 			local x, y = Fields.bodyCenter(id, clock)
 			bodies[#bodies + 1] = { x = x, y = y, r2 = (Fields[id].radius + 500) ^ 2 }
@@ -224,7 +224,7 @@ function Game:updateRing(fx, fy)
 			if touches then
 				if not bodies then
 					bodies, lanes = {}, corridors(self.space.system, clock)
-					for _, id in ipairs(Fields.systemBodies(self.space.system)) do
+					for _, id in ipairs(Fields.systemBodies(self.space.system, true)) do
 						local bx, by = Fields.bodyCenter(id, clock)
 						bodies[#bodies + 1] = { x = bx, y = by, r2 = (Fields[id].radius + 1500) ^ 2 }
 					end
@@ -305,7 +305,7 @@ function Game:updateSystemSpace(dt)
 	local x, y = p.body:getPosition()
 	if self.space then
 		local clock = self.universe.clock
-		for _, id in ipairs(Fields.systemBodies(self.space.system)) do
+		for _, id in ipairs(Fields.systemBodies(self.space.system, true)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
 			if (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2 then
 				self.pendingSpace = id
@@ -332,7 +332,7 @@ function Game:updateSpaceStaging()
 		self:placeBuoys()
 		sweep(self)
 		self:updateRing(x, y)
-		for _, id in ipairs(Fields.systemBodies(self.space.system)) do
+		for _, id in ipairs(Fields.systemBodies(self.space.system, true)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
 			local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2) - Fields[id].radius
 			local side = self.space.sides[id]
@@ -482,7 +482,7 @@ function Game:spaceSaveFrame()
 	local x, y = 0, 0
 	if p and p.body and not p.body:isDestroyed() then x, y = p.body:getPosition() end
 	local best, bx, by, bd
-	for _, id in ipairs(Fields.systemBodies(self.space.system)) do
+	for _, id in ipairs(Fields.systemBodies(self.space.system, true)) do
 		local cx, cy = Fields.bodyCenter(id, self.universe.clock)
 		local d = (x - cx) ^ 2 + (y - cy) ^ 2 - Fields[id].radius ^ 2
 		if not bd or d < bd then best, bx, by, bd = id, cx, cy, d end

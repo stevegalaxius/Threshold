@@ -7,19 +7,34 @@ loops between planets. This replaces the mass drivers and planet lanes.
 It is being built in phases; this page says what exists now and what the
 plan is.
 
-## Built: system space for every planet with moons
+## Built: system space for every planet
 
 `T.systemSpace` (`src/tuning.lua`) lists the systems with a system space:
-Earth (Luna), Mars (Phobos, Deimos), Jupiter (Io, Europa, Ganymede,
-Callisto), Saturn (Enceladus, Titan), Uranus (Titania) and Neptune
-(Triton). Each space is `Fields.space_<planet>`; Jupiter's is about 840k px
-across, Saturn's 1M. `src/system_space.lua` runs them. The examples below
-use Jupiter.
+Mercury, Venus, Earth (Luna), Mars (Phobos, Deimos), Ceres (Belt),
+Providence (Ring), Jupiter (Io, Europa, Ganymede, Callisto), Saturn
+(Enceladus, Titan), Uranus (Titania), Neptune (Triton) and Pluto. Each
+space is `Fields.space_<planet>`; Jupiter's is about 1.1M px across with
+its hideouts. `src/system_space.lua` runs them. The examples below use
+Jupiter.
 
 - **Not in a system space:** the cartel grids (Cordelia Drift off Uranus,
   Milliways off Pluto) keep their walled maps, gates and lanes, and so do
-  the wildcat hideouts and the quarries off Ceres (Belt) and Providence
-  (Ring). A planet's map keeps a gate to a cartel grid off it.
+  the quarries off Ceres (Belt) and Providence (Ring). A planet's map keeps
+  a gate to each. Ceres's and Providence's spaces are plain open space for
+  now; their belt shape comes later.
+- **Wildcat hideouts** (`Fields.hideouts`, one off each planet and moon)
+  sit on a ring out past the system's outermost moon, `T.hideoutGap` (60k
+  px) beyond it, spread round the planet. Each is on a bearing whose
+  straight run in from the planet's edge clears every moon, and the space
+  grows to hold them. They turn with the wheel like the moons.
+  - There's no buoy chain, gate or mass driver to one. It's on no chart
+    until you know of it (found, or under a bounty: then the system map
+    shows it as an orange diamond). Anyone flying out there can find it.
+  - The travel graph links each to its planet only
+    (`Fields.spaceLinked`). Wildcats and hunters fly there across the
+    space like moon traffic, online and offline. Their door is the
+    hideout's holding position (`W.door` in `src/wildcats.lua`).
+  - The mass driver no longer fires to them (`Sites.flown`).
 - **Orbits.** Each moon's orbit is the planet's map radius, an open gap
   and the moon's map radius. Mars's two moons sit on nearly opposite
   sides, so no chain runs between them: Phobos to Deimos goes by way of
@@ -59,7 +74,7 @@ use Jupiter.
     (`Fields.bodyVelocity`), so nothing jumps; saves out in space store
     velocity relative to the nearest body.
   - Set the period to 0 to hold the moons still.
-  - Hideouts and cartel grids aren't part of the space
+  - Cartel grids and quarries aren't part of the space
     (`Fields.systemOf`).
 - **Roomier maps.** The planet's and moons' own maps stretch their open
   space by a further `T.spaceMapStretch` (1.6), so stations, belts and
@@ -147,19 +162,15 @@ along the chain into Io.
 1. **NPCs in the space.** Done (above).
 2. **All moon systems.** Done (above), apart from deleting the old code.
    Still to go: delete the outer rock wall, and the moon-gate and
-   moon-lane code once only the hideouts, cartel grids and quarries use
-   it (or they move to open space too).
+   moon-lane code once only the cartel grids and quarries use it (or they
+   move to open space too).
    - **The belt systems** (Ceres and Providence) get a different shape:
      a stretch of belt, open space thick with rock, with Ceres or
      Providence in the middle and its quarry a bubble out in the rubble.
      The buoy chains are cleared corridors through it: quick and safe on
      them, mining or picking a shortcut through rock off them. Planned
      after the hideouts.
-3. **Hideouts in open space.** A hideout is an area far past the outermost
-   moon, on its own bearing. Anyone flying out there can find it; it isn't
-   listed or gated behind discovery. It is reached by a gap like a moon's,
-   not by the planet's mass driver. Leaving one never puts a planet in
-   view.
+3. **Hideouts in open space.** Done (above).
 4. **Cyclers.** These are moving travel nodes on a schedule. Each cycler
    passes through the open space beside a planet's map, and you match
    course and dock. The ride is 2 minutes for now while testing; the real

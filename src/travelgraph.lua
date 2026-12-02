@@ -198,7 +198,8 @@ plan=function(source,target,clock,exact,live)
   local moon=Fields.moons[a.area]
   local other=Fields.moons[b.area]
   -- into a wildcat hideout: its planet's mass driver, then the lane in
-  if other and other.hideout then
+  -- (one out in its system space is flown to from the planet, below)
+  if other and other.hideout and not Fields.systemOf(b.area) then
    return join(sub(source,Fields[other.parent].driverId),sub(Fields[b.area].driverId,target))
   end
   -- (out of one: its lane back to the planet, below)

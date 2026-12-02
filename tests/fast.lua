@@ -1128,7 +1128,7 @@ return function(game)
    end
   end
   local inst=assert(Sites.spawn(gu,'wildcat_hideout',{home=assert(freeHome(),'no hideout free')}),'hideout site not spawned')
-  local homeDriver=Fields[inst.home].driverId
+  local homeDriver=W.door(gu,inst.home,inst.id)
   assert(Fields.isHideout(Sites.fieldId(inst.id,1)),'the site is not in a hideout map')
   local crew=W.crew(gu,inst.id)
   assert(#crew>=3 and #crew<=5,'nest crew '..#crew)
@@ -1140,7 +1140,7 @@ return function(game)
   -- out raiding round Mars and home again with loot for the hoard
   local r=crew[1]
   assert(W.sortie(g,r),'sortie failed')
-  assert(not r.garrison and r.area==inst.home and r.wildcat.out,'not out round its planet')
+  assert(not r.garrison and (r.area==inst.home or r.area==Sites.fieldId(inst.id,1)) and r.wildcat.out,'not out of its hideout')
   r.ship.cargo=r.ship.cargo or {};r.ship.cargo.steel_plate=(r.ship.cargo.steel_plate or 0)+6
   if r.ship.hold then local Hold=require('src.inventory.hold');local h=Hold.deserialize(r.ship.hold);Hold.add(h,'steel_plate',6);r.ship.hold=Hold.serialize(h) end
   r.stolenCargo={steel_plate=6}
@@ -1259,7 +1259,10 @@ return function(game)
   -- go at each other
   do
    local site=assert(Sites.spawn(gu,'wildcat_hideout',{home=assert(freeHome(),'no second hideout free'),discovered=true}),'second hideout site not spawned')
-   local siteDriver=Fields[site.home].driverId
+   -- (its door: the holding position in the hideout, out in the planet's space)
+   local siteDriver=W.door(gu,site.home,site.id)
+   local hideout=Sites.fieldId(site.id,1)
+   assert(require('src.locations').get(siteDriver).area==hideout,'a hideout\'s door is not in the hideout')
    for _=1,3 do W.harm(gu,W.crew(gu,site.id)[1]) end
    local hs={}
    for _,o in pairs(gu.npcs) do
@@ -1270,22 +1273,22 @@ return function(game)
     require('src.supplies').provision(h);W.beginAssault(gu,h)
    end
    local armor=0;for _,c in ipairs(W.crew(gu,site.id)) do armor=armor+c.ship.armor end
-   -- in by the mass driver (as the driver would fire you), out by the lane
    g:enterSite(site.id);run(g,2)
-   assert(g.fieldId==Sites.fieldId(site.id,1),'not in the hideout')
-   local lane=false
-   for _,m in ipairs(g.moonGates or {}) do if m.to==Fields.laneEnd(Sites.fieldId(site.id,1)) then lane=true end end
-   assert(lane,'no lane out of the hideout back to its planet')
-   -- and no lane in from the planet: the way in is the driver
+   assert(g.fieldId==hideout,'not in the hideout')
+   -- in and out across the open space from the planet: no driver either way
    local G=require('src.travelgraph')
-   local into=G.plan(siteDriver,Sites.fieldId(site.id,1)..'/holding',gu.clock)
-   assert(into and into[#into-1]==Fields[Sites.fieldId(site.id,1)].driverId,'routes into a hideout do not come in by the driver')
-   local out=G.plan(Sites.fieldId(site.id,1)..'/holding',siteDriver,gu.clock)
-   -- (a moon's hideout comes out at the moon: two transits home)
-   local moonOut=Fields.moons[Sites.fieldId(site.id,1)].near
-   if moonOut then local via=false;for _,id in ipairs(out or {}) do if require('src.locations').byId[id].area==moonOut then via=true end end;assert(via,'a moon hideout lane does not come out at its moon') end
+   local station=require('src.locations').stations(site.home)[1]
+   local into=G.plan(station,hideout..'/holding',gu.clock)
+   assert(into,'no route into the hideout')
+   local out=G.plan(hideout..'/holding',station,gu.clock)
    assert(out,'no route out of the hideout')
-   for _,id in ipairs(out) do assert(id~=Fields[Sites.fieldId(site.id,1)].driverId,'a route out of a hideout used its driver') end
+   local via=false
+   for _,id in ipairs(into) do
+    assert(require('src.locations').get(id).kind~='driver','a route into a hideout used a driver')
+    if id==site.home..'/to_'..hideout then via=true end
+   end
+   assert(via,'a route into a hideout did not fly out from its planet')
+   for _,id in ipairs(out) do assert(require('src.locations').get(id).kind~='driver','a route out of a hideout used a driver') end
    local live={hunter=0,enemy=0}
    for _,e in ipairs(g.entities) do
     if e.kind=='ship' and e.siteHunter then live.hunter=live.hunter+1 end
