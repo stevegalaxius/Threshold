@@ -193,6 +193,18 @@ T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
 T.cyclerMinStay = 150
+-- A pass through a planet's system space: a wide parabola that comes in
+-- from the stop it left and out toward the next, its nearest point
+-- cyclerPassGap px outside the planet's map. In the middle of the stay it
+-- slows to cyclerSlowSpeed px/s (under NPC cruise, so ships can catch it)
+-- for cyclerSlowTime s; either side it runs in and out fast. It starts
+-- and ends cyclerApproach px outside the space's edge. If the stops it
+-- comes from and goes to lie within cyclerMinSpread (radians) of each
+-- other, its ends are spread that far apart so it doesn't double back on
+-- itself. In a belt (the space's band runs across) it flies straight past
+-- at cyclerBeltSpeed instead.
+T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
+T.cyclerSlowSpeed, T.cyclerSlowTime, T.cyclerBeltSpeed = 450, 90, 450
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

@@ -180,4 +180,148 @@ function Cyclers.departuresFrom(planet, t)
 	return out
 end
 
+-- Passes ---------------------------------------------------------------------
+-- Where a passing hull is in its planet's system space (planet at 0, 0),
+-- also arithmetic on the clock. The path is a quadratic curve from E (out
+-- past the space's edge toward the stop it came from) through its nearest
+-- point V beside the planet's map to X (toward the next stop). How far
+-- along it the hull is follows a speed profile: fast in, cyclerSlowSpeed
+-- for cyclerSlowTime round V, fast out. In a belt it's a straight line
+-- past the planet at cyclerBeltSpeed the whole way.
+
+local atan2, sqrt, cos, sin, abs, pi = math.atan2, math.sqrt, math.cos, math.sin, math.abs, math.pi
+
+local function bearing(from, to, t)
+	local ax, ay = Fields.orbitPos(from, t)
+	local bx, by = Fields.orbitPos(to, t)
+	return atan2(by - ay, bx - ax)
+end
+local function wrap(a) return (a + pi) % (2 * pi) - pi end
+
+local SAMPLES = 64
+local function curvePoint(p, u)
+	local a, b, c = (1 - u) * (1 - u), 2 * u * (1 - u), u * u
+	return a * p.ex + b * p.cx + c * p.xx, a * p.ey + b * p.cy + c * p.xy
+end
+
+local function shape(planet, aIn, aOut, stay)
+	local sys = T.systemSpace[planet]
+	local R = (sys and sys.radius or 150000) + T.cyclerApproach
+	local near = Fields[planet].radius + T.cyclerPassGap
+	local p = { stay = stay }
+	local band = sys and sys.ring and sys.ring[1]
+	if band and band.across then
+		-- straight past: in from the side it came from, square to the line
+		-- to the planet, at the set speed, nearest point in the middle
+		local ux, uy = -sin(aIn), cos(aIn)
+		if (cos(aOut) * ux + sin(aOut) * uy) < 0 then ux, uy = -ux, -uy end
+		local len = T.cyclerBeltSpeed * stay
+		local nx, ny = cos(aIn) * near, sin(aIn) * near
+		p.line = true
+		p.ex, p.ey = nx - ux * len / 2, ny - uy * len / 2
+		p.xx, p.xy = nx + ux * len / 2, ny + uy * len / 2
+		p.length = len
+		return p
+	end
+	-- ends no closer together than cyclerMinSpread, about their middle
+	local d = wrap(aOut - aIn)
+	if abs(d) < T.cyclerMinSpread then
+		local mid = aIn + d / 2
+		local half = T.cyclerMinSpread / 2 * (d < 0 and -1 or 1)
+		aIn, aOut = mid - half, mid + half
+	end
+	local mx, my = cos(aIn) + cos(aOut), sin(aIn) + sin(aOut)
+	local m = sqrt(mx * mx + my * my)
+	if m < 0.2 then
+		-- straight through (from and to on opposite sides): pass beside it
+		mx, my, m = -sin(aIn), cos(aIn), 1
+	end
+	mx, my = mx / m, my / m
+	p.ex, p.ey = cos(aIn) * R, sin(aIn) * R
+	p.xx, p.xy = cos(aOut) * R, sin(aOut) * R
+	local vx, vy = mx * near, my * near
+	-- the control point that puts the curve's middle on V
+	p.cx, p.cy = 2 * vx - (p.ex + p.xx) / 2, 2 * vy - (p.ey + p.xy) / 2
+	-- arc length table, for speed along the curve
+	p.s = { 0 }
+	local lx, ly = p.ex, p.ey
+	for k = 1, SAMPLES do
+		local x, y = curvePoint(p, k / SAMPLES)
+		p.s[k + 1] = p.s[k] + sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
+		lx, ly = x, y
+	end
+	p.length = p.s[SAMPLES + 1]
+	-- the speed profile: a slow window round the middle, and either side a
+	-- run that starts fast and eases down to the slow speed where it meets
+	-- it (speed v + a r, r seconds from the window)
+	local v = T.cyclerSlowSpeed
+	p.w = math.min(T.cyclerSlowTime, stay * 0.6)
+	local slow = math.min(v * p.w, p.length * 0.5)
+	p.v = slow / p.w
+	p.side = (stay - p.w) / 2
+	p.lead = (p.length - slow) / 2
+	local dd = p.side
+	p.a = dd > 0 and math.max(0, 2 * (p.lead - p.v * dd) / (dd * dd)) or 0
+	return p
+end
+
+-- the distance covered r seconds out from the slow window
+local function run(p, r) return p.v * r + p.a * r * r / 2 end
+
+-- how far along the path (px) at tau seconds into the stay
+local function along(p, tau)
+	if p.line then return p.length * math.max(0, math.min(1, tau / p.stay)) end
+	local d = p.side
+	if tau <= d then return math.max(0, p.lead - run(p, d - tau)) end
+	if tau <= d + p.w then return p.lead + p.v * (tau - d) end
+	return math.min(p.length, p.lead + p.v * p.w + run(p, math.min(d, tau - d - p.w)))
+end
+
+local function pointAt(p, s)
+	if p.line then
+		local k = s / p.length
+		return p.ex + (p.xx - p.ex) * k, p.ey + (p.xy - p.ey) * k
+	end
+	-- u from the arc length table
+	local S = p.s
+	s = math.max(0, math.min(p.length, s))
+	local lo, hi = 1, SAMPLES + 1
+	while hi - lo > 1 do
+		local mid = floor((lo + hi) / 2)
+		if S[mid] <= s then lo = mid else hi = mid end
+	end
+	local seg = S[hi] - S[lo]
+	local u = (lo - 1 + (seg > 0 and (s - S[lo]) / seg or 0)) / SAMPLES
+	return curvePoint(p, u)
+end
+
+local cache, cacheN = {}, 0
+local function passShape(L, st)
+	local key = L.id .. ":" .. st.hull .. ":" .. st.slot
+	local p = cache[key]
+	if p then return p end
+	local j = st.stop
+	local prev = L.stops[(j - 2) % L.n + 1]
+	local nxt = L.stops[j % L.n + 1]
+	p = shape(st.planet, bearing(st.planet, prev, st.arrive), bearing(st.planet, nxt, st.depart), st.depart - st.arrive)
+	if cacheN > 256 then cache, cacheN = {}, 0 end
+	cache[key], cacheN = p, cacheN + 1
+	return p
+end
+
+-- Where a passing hull is: x, y in its planet's system space and its
+-- velocity (px/s), then its state. Nil while it's riding between stops.
+function Cyclers.passPoint(l, h, t, st)
+	local L = loopOf(l)
+	st = st or Cyclers.state(L, h, t)
+	if st.phase ~= "pass" then return nil end
+	local p = passShape(L, st)
+	local tau = t - st.arrive
+	local x, y = pointAt(p, along(p, tau))
+	local t0, t1 = math.max(0, tau - 0.05), math.min(p.stay, tau + 0.05)
+	local x0, y0 = pointAt(p, along(p, t0))
+	local x1, y1 = pointAt(p, along(p, t1))
+	return x, y, (x1 - x0) / (t1 - t0), (y1 - y0) / (t1 - t0), st
+end
+
 return Cyclers

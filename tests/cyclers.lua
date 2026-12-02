@@ -7,6 +7,7 @@ return function()
  local C=require('src.cyclers')
  C.reset()
  local eps=1e-6
+ local function finite(n) return type(n)=='number' and n==n and n~=math.huge and n~=-math.huge end
 
  -- Data: every stop is a planet, every owner a faction, every planet served.
  local served={}
@@ -78,6 +79,38 @@ return function()
  local list=C.departuresFrom('ring',5000)
  assert(#list>=4)
  for k=2,#list do assert(list[k].depart>=list[k-1].depart) end
- print(('ok  cyclers: %d loops, %d hulls, %d passes and %d rides checked'):format(#C.loops(),
-  (function() local n=0 for _,L in ipairs(C.loops()) do n=n+L.hulls end return n end)(),passes,rides))
+ -- Passes: every hull's path through its planet's space keeps clear of
+ -- the planet's map, moves smoothly, and slows to boarding speed in the
+ -- middle of its stay (or flies straight past a belt stop).
+ local checked,fastest=0,0
+ for _,L in ipairs(C.loops()) do
+  for h=1,L.hulls do
+   for k=0,79 do
+    local t=k*year/40+h*13.7
+    local st=C.state(L,h,t)
+    if st.phase=='pass' then
+     local stay=st.depart-st.arrive
+     local near=math.huge
+     local lx,ly
+     for q=0,40 do
+      local tt=st.arrive+stay*q/40
+      local x,y,vx,vy=C.passPoint(L,h,tt,st)
+      assert(finite(x) and finite(y) and finite(vx) and finite(vy),'pass point not a number')
+      near=math.min(near,math.sqrt(x*x+y*y))
+      fastest=math.max(fastest,math.sqrt(vx*vx+vy*vy))
+      if lx then assert(math.sqrt((x-lx)^2+(y-ly)^2)<stay/40*40000,'cycler jumped along its pass') end
+      lx,ly=x,y
+     end
+     assert(near>Fields[st.planet].radius+T.cyclerPassGap*0.5,('%s hull %d passes through %s\'s map (%.0f px)'):format(L.id,h,st.planet,near))
+     local _,_,vx,vy=C.passPoint(L,h,(st.arrive+st.depart)/2,st)
+     local mid=math.sqrt(vx*vx+vy*vy)
+     assert(mid<=T.npcCruise*(1-T.npcCruiseSpread),('%s hull %d too fast to catch at %s: %.0f px/s'):format(L.id,h,st.planet,mid))
+     checked=checked+1
+    end
+   end
+  end
+ end
+ assert(checked>100)
+ print(('ok  cyclers: %d loops, %d hulls, %d passes and %d rides checked, %d pass paths (fastest %.0f px/s)'):format(#C.loops(),
+  (function() local n=0 for _,L in ipairs(C.loops()) do n=n+L.hulls end return n end)(),passes,rides,checked,fastest))
 end
