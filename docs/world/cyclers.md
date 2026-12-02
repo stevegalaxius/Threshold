@@ -50,8 +50,9 @@ stop. Being built in stages (B-032); this page says what exists now.
   velocity in the planet's system space). A pass comes in from the bearing
   of the stop it left and goes out toward the next one, both ends
   `T.cyclerApproach` past the space's edge. Around a planet it is a wide
-  parabola (a quadratic curve) whose nose stays `T.cyclerPassGap` clear of
-  the planet's map. In a belt system (Ceres, Providence, the Shoals) it is
+  parabola (a quadratic curve) that swings round the far side of the
+  planet, like a gravity assist, and stays `T.cyclerPassGap` clear of the
+  planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
   a straight line across the whole belt past the planet. Either way the
   speed profile is the same: fast in, `T.cyclerSlowSpeed` for up to
   `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to

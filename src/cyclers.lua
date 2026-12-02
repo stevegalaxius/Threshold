@@ -243,8 +243,8 @@ end
 -- Passes ---------------------------------------------------------------------
 -- Where a passing hull is in its planet's system space (planet at 0, 0),
 -- also arithmetic on the clock. The path is a quadratic curve from E (out
--- past the space's edge toward the stop it came from) through its nearest
--- point V beside the planet's map to X (toward the next stop). How far
+-- past the space's edge toward the stop it came from) round the far side
+-- of the planet through V (a gravity assist) to X (toward the next stop). How far
 -- along it the hull is follows a speed profile: fast in, cyclerSlowSpeed
 -- for cyclerSlowTime round V, fast out. In a belt (where there's nothing
 -- to swing round) the path is a straight line past the planet.
@@ -290,16 +290,33 @@ local function shape(planet, aIn, aOut, stay)
 		end
 		local mx, my = cos(aIn) + cos(aOut), sin(aIn) + sin(aOut)
 		local m = sqrt(mx * mx + my * my)
+		-- The nose of the curve goes round the far side of the planet from
+		-- the two stops, like a gravity assist swinging it round.
 		if m < 0.2 then
 			-- straight through (from and to on opposite sides): pass beside it
 			mx, my, m = -sin(aIn), cos(aIn), 1
+		else
+			mx, my = -mx, -my
 		end
 		mx, my = mx / m, my / m
 		p.ex, p.ey = cos(aIn) * R, sin(aIn) * R
 		p.xx, p.xy = cos(aOut) * R, sin(aOut) * R
-		local vx, vy = mx * near, my * near
-		-- the control point that puts the curve's middle on V
-		p.cx, p.cy = 2 * vx - (p.ex + p.xx) / 2, 2 * vy - (p.ey + p.xy) / 2
+		-- the control point that puts the curve's middle on V. With the two
+		-- ends close together the arms cut in nearer the planet than V
+		-- does: push V out until the whole curve clears it.
+		local reach = near
+		for _ = 1, 12 do
+			local vx, vy = mx * reach, my * reach
+			p.cx, p.cy = 2 * vx - (p.ex + p.xx) / 2, 2 * vy - (p.ey + p.xy) / 2
+			local closest = math.huge
+			for k = 0, SAMPLES do
+				local x, y = curvePoint(p, k / SAMPLES)
+				closest = math.min(closest, x * x + y * y)
+			end
+			closest = sqrt(closest)
+			if closest >= near * 0.99 then break end
+			reach = reach + (near - closest) * 1.2
+		end
 	end
 	-- arc length table, for speed along the curve
 	p.s = { 0 }

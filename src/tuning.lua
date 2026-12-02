@@ -194,7 +194,8 @@ T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
 T.cyclerMinStay = 150
 -- A pass through a planet's system space: a wide parabola that comes in
--- from the stop it left and out toward the next, its nearest point
+-- from the stop it left, swings round the far side of the planet like a
+-- gravity assist, and goes out toward the next, never nearer than
 -- cyclerPassGap px outside the planet's map. In the middle of the stay it
 -- slows to cyclerSlowSpeed px/s (under NPC cruise, so ships can catch it)
 -- for cyclerSlowTime s; either side it runs in and out fast. It starts
