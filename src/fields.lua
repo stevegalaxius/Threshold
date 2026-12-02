@@ -208,30 +208,21 @@ function Fields.spaceLinks(planet)
 	spaceLinkCache[planet] = links
 	return links
 end
--- A planet's ring in its system space (T.systemSpace[planet].ring), as
--- bands {inner, outer} out from its map's edge: each moon whose orbit runs
--- through the ring has swept a gap in it as wide as its map.
+-- A planet's rings out in its system space (T.systemSpace[planet].ring):
+-- bands { inner, outer, rock =, ice =, peak =, spread = } round the planet.
+-- A moon in one isn't given a gap: its bubble is kept clear of rock, and
+-- that's all.
 function Fields.ringBands(planet)
 	local sys = T.systemSpace[planet]
-	local ring = sys and sys.ring
-	if not ring then return {} end
-	local bands = { { Fields[planet].radius + 2000, ring.outer } }
-	for _, id in ipairs(Fields.systemBodies(planet)) do
-		local d = sys.orbits[id]
-		if d then
-			local lo, hi = d - Fields[id].radius - 1500, d + Fields[id].radius + 1500
-			local out = {}
-			for _, b in ipairs(bands) do
-				if hi <= b[1] or lo >= b[2] then out[#out + 1] = b
-				else
-					if lo > b[1] then out[#out + 1] = { b[1], lo } end
-					if hi < b[2] then out[#out + 1] = { hi, b[2] } end
-				end
-			end
-			bands = out
-		end
-	end
-	return bands
+	return sys and sys.ring or {}
+end
+-- How thick a band is at r, as a share of its rock and ice: all of it right
+-- across, or for one with a peak (Saturn's E ring on Enceladus's orbit),
+-- most there and thinning away from it.
+function Fields.ringShape(band, r)
+	if not band.peak then return 1 end
+	local k = (r - band.peak) / band.spread
+	return math.max(band.floor or 0.15, math.exp(-k * k))
 end
 function Fields.spaceLinked(a, b)
 	local planet = Fields.systemOf(a)
@@ -467,14 +458,10 @@ local function planetField(o)
 	-- with big: the chance of an occasional large chunk.
 	local bands = {}
 	if o.gas then
-		for k, rb in ipairs(o.rings or {}) do
+		for _, rb in ipairs(o.rings or {}) do
 			local big = rb.big or 0
 			table.insert(bands, { R + depth * rb[1], R + depth * rb[2], (rb.density or 0) * dens, { ice = 1 }, big = big,
 				size = function() return random() < big and 60 + random() * 60 or 10 + random() ^ 3 * 60 end })
-			-- (the outermost carries on past the map's edge into the system
-			-- space, T.systemSpace[planet].ring)
-			local sys = T.systemSpace[name:lower()]
-			if k == #o.rings and sys and sys.ring then bands[#bands].open = true end
 		end
 	elseif o.belts then
 		-- several belts, each { inner, outer (fractions of depth), density
@@ -777,7 +764,7 @@ Fields.saturn = planetField({ name = "Saturn", R = 45000, depth = 34000, gas = t
 	-- C ring (faint), B ring (dense, the odd big chunk), the Cassini
 	-- division, then the A ring (medium)
 	-- (stretched x1.617 from the surface so the A ring meets the edge)
-	rings = { { 0.243, 0.404, density = 0.5 }, { 0.404, 0.679, density = 3, big = 0.03 }, { 0.744, 0.97, density = 3 } },
+	rings = { { 0.243, 0.404, density = 0.5 }, { 0.404, 0.679, density = 3, big = 0.03 }, { 0.744, 0.97, density = 2 } },
 	enemies = { { "gunner", 3 }, { "sniper", 2 }, { "swarmer", 3 } } })
 Fields.uranus = planetField({ name = "Uranus", R = 30000, depth = 20000, gas = true,
 	hue = { 0.55, 0.85, 0.9 },

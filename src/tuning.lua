@@ -485,17 +485,24 @@ T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
 -- orbits: each moon's distance from the planet (px), on the bearing of
 -- the planet's gate to it at clock 0.
 -- Each moon's orbit is the planet's map radius, the open gap between the
--- two maps' edges, and the moon's map radius. Saturn's ring: its map's
--- outermost ring carried on out from the map's edge to ring.outer, as
--- thick with ice as it is inside the map, with the buoy chains on cleared
--- corridors through it. It's streamed in cells around you
--- (Game:updateRing), so only the rock near you is live.
+-- two maps' edges, and the moon's map radius. Saturn's rings out past its
+-- map (whose own C, B and A rings end at the edge, about 2.8 Saturn radii
+-- as on the real one): the narrow F ring, the faint G ring, then the wide
+-- E ring, fed by Enceladus's plumes and thickest along its orbit. rock: per
+-- million px^2 (streamed in cells round you, Game:updateRing); ice: how
+-- strongly the band's ice is drawn (src/render.lua); peak, spread: where a
+-- band is thickest and how fast it thins (Fields.ringShape). The buoy
+-- chains run through on corridors cleared of rock.
 T.systemSpace = {
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
 	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },
 	saturn = { radius = 500000, orbits = { enceladus = 200000, titan = 373000 },
-		ring = { outer = 275000 } },
+		ring = {
+			{ 128600, 134000, rock = 0.6, ice = 0.16 },                                    -- F
+			{ 150000, 165000, rock = 0.02, ice = 0.045 },                                  -- G
+			{ 170000, 285000, rock = 0.12, ice = 0.11, peak = 200000, spread = 32000 },    -- E
+		} },
 	uranus = { radius = 320000, orbits = { titania = 202000 } },
 	neptune = { radius = 335000, orbits = { triton = 216000 } },
 }

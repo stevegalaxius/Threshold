@@ -922,13 +922,15 @@ end
 -- the world like the rock in it, fading in and out at each band's edges
 -- and thinned along the buoy corridors. It has no edges and no specks, so
 -- it reads as the ring's body and never as something to hit.
--- bands: { inner, outer, alpha, fade in, fade out } round (x, y);
+-- bands: { inner, outer, alpha, fade in, fade out, peak, spread, floor }
+-- round (x, y), peak and spread as in Fields.ringShape;
 -- lanes: { ax, ay, bx, by } segments, clear their half width.
 local ringShader
 local RING_GLSL = [[
 uniform vec2 center;
 uniform vec4 bands[8];
 uniform vec2 fades[8];
+uniform vec3 shapes[8];
 uniform int nBands;
 uniform vec4 lanes[8];
 uniform int nLanes;
@@ -963,6 +965,8 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 		vec2 f = fades[i];
 		float m = (f.x > 0.0 ? smoothstep(b.x, b.x + f.x, d) : step(b.x, d))
 		        * (f.y > 0.0 ? 1.0 - smoothstep(b.y - f.y, b.y, d) : step(d, b.y));
+		vec3 sh = shapes[i];
+		if (sh.y > 0.0) { float k = (d - sh.x) / sh.y; m *= max(sh.z, exp(-k * k)); }
 		a = max(a, m * b.z);
 	}
 	if (a <= 0.0) discard;
@@ -1003,15 +1007,17 @@ local function drawRingNoise(game, x, y, bands, lanes, clear)
 	end
 	if not ringShader then return end
 	local sh = ringShader
-	local bs, fs = {}, {}
+	local bs, fs, ss = {}, {}, {}
 	for i = 1, min(#bands, 8) do
 		local b = bands[i]
 		bs[i] = { b[1], b[2], b[3], 0 }
 		fs[i] = { b[4] or 0, b[5] or 0 }
+		ss[i] = { b[6] or 0, b[7] or 0, b[8] or 0 }
 	end
 	sh:send("center", { x, y })
 	sh:send("bands", unpack(bs))
 	sh:send("fades", unpack(fs))
+	if sh:hasUniform("shapes") then sh:send("shapes", unpack(ss)) end
 	sh:send("nBands", #bs)
 	sh:send("zoom", zoom)
 	local wx0, wy0 = lg.inverseTransformPoint(0, 0)
@@ -1098,12 +1104,11 @@ local function drawPlanet(game, e)
 		return
 	end
 	if e.gas then
-		-- its rings: the ice's noise, brighter where it's denser (the one
-		-- that carries on out into the system space has no outer edge)
+		-- its rings: the ice's noise, brighter where it's denser
 		local bands = {}
 		for i, band in ipairs(e.rings or {}) do
 			local f = ringFade(band[1], band[2])
-			bands[i] = { band[1], band[2], ringAlpha(band[3]), f, band.open and 0 or f }
+			bands[i] = { band[1], band[2], ringAlpha(band[3]), f, f }
 		end
 		drawRingNoise(game, x, y, bands)
 		-- a gas giant: see-through bands thickening toward the middle
@@ -1830,22 +1835,16 @@ local function drawSystemSpace(game, overlay)
 			end
 		end
 	end
-	-- the ring out past its map's edge (Fields.ringBands): the same ice as
-	-- the map's outermost ring, carrying straight on from it, thinned along
+	-- the rings out past its map's edge (Fields.ringBands), thinner along
 	-- the buoy corridors
-	local sys = T.systemSpace[planet]
-	local inner = Fields[planet].rings
-	if sys and sys.ring and inner and #inner > 0 and not overlay then
+	local ring = Fields.ringBands(planet)
+	if #ring > 0 and not overlay then
 		local px, py = 0, 0
 		if not game.space then px, py = Fields.bodyCenter(game.fieldId, clock); px, py = -px, -py end
-		local src = inner[#inner]
 		local bands = {}
-		for i, b in ipairs(Fields.ringBands(planet)) do
-			-- (the first runs on from the map's ring itself, over the margin
-			-- at the map's edge that's kept clear of rock)
-			local b1 = i == 1 and src[2] or b[1]
-			local f = ringFade(b1, b[2])
-			bands[#bands + 1] = { b1, b[2], ringAlpha(src[3]), i == 1 and 0 or f, f }
+		for i, b in ipairs(ring) do
+			local f = ringFade(b[1], b[2])
+			bands[i] = { b[1], b[2], b.ice, f, f, b.peak, b.spread, b.floor or (b.peak and 0.15) }
 		end
 		local lanes = {}
 		for _, l in ipairs(Fields.spaceLinks(planet)) do

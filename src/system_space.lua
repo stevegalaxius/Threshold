@@ -231,38 +231,32 @@ function Game:updateRing(fx, fy)
 				end
 				local rng = love.math.newRandomGenerator((cx * 73856093 + cy * 19349663) % 2147483647 + 1)
 				local gone = ring.gone[key]
-				-- as thick, as fine and of the same ice as the map's outermost ring
-				local inner = Fields[self.space.system].rings
-				local src = inner and inner[#inner]
-				local per, big, mix = src and src[3] or 0, src and src.big or 0, src and src[4] or { ice = 1 }
-				local total = 0
-				for _, w in pairs(mix) do total = total + w end
-				local count = floor(RING_CELL * RING_CELL / 1e6 * per + rng:random())
-				for k = 1, count do
-					local x = cx * RING_CELL + rng:random() * RING_CELL
-					local y = cy * RING_CELL + rng:random() * RING_CELL
-					local r = rng:random() < big and 60 + rng:random() * 60 or 10 + rng:random() ^ 3 * 60
-					local pick, kind = rng:random() * total, "ice"
-					for _, name in ipairs({ "ice", "rock", "junk" }) do
-						local w = mix[name]
-						if w then
-							if pick < w then kind = name break end
-							pick = pick - w
+				-- each band's own rock, fine ice, thinned by its shape (the
+				-- draws are made whether a rock is laid or not, so a cell is
+				-- the same every time)
+				for bi, band in ipairs(bands) do
+					if d + RING_CELL > band[1] and d - RING_CELL < band[2] then
+						local count = floor(RING_CELL * RING_CELL / 1e6 * band.rock + rng:random())
+						for j = 1, count do
+							local k = bi * 100000 + j
+							local x = cx * RING_CELL + rng:random() * RING_CELL
+							local y = cy * RING_CELL + rng:random() * RING_CELL
+							local r = 10 + rng:random() ^ 3 * 60
+							local keep = rng:random()
+							local rr = sqrt(x * x + y * y)
+							local free = rr > band[1] and rr < band[2] and keep < Fields.ringShape(band, rr)
+								and not (gone and gone[k]) and not onCorridor(lanes, x, y, T.spaceCorridor)
+							if free then
+								for _, b in ipairs(bodies) do
+									if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r2 then free = false break end
+								end
+							end
+							if free then
+								local e = self:spawnAsteroid(x, y, r, "ice", nil, true)
+								e.ringIndex = k
+								cell.rocks[#cell.rocks + 1] = e
+							end
 						end
-					end
-					local rr = sqrt(x * x + y * y)
-					local inBand = false
-					for _, b in ipairs(bands) do if rr > b[1] and rr < b[2] then inBand = true break end end
-					local free = inBand and not (gone and gone[k]) and not onCorridor(lanes, x, y, T.spaceCorridor)
-					if free then
-						for _, b in ipairs(bodies) do
-							if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r2 then free = false break end
-						end
-					end
-					if free then
-						local e = self:spawnAsteroid(x, y, r, kind, nil, true)
-						e.ringIndex = k
-						cell.rocks[#cell.rocks + 1] = e
 					end
 				end
 			end

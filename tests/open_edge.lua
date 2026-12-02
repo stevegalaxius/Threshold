@@ -30,22 +30,22 @@ return function()
    end
    return n,first
   end
-  local bands=Fields.ringBands('saturn')
-  local y=-(bands[1][1]+bands[1][2])/2
+  -- the F ring, just past the map's edge: as thick as it's set
+  local F=Fields.ringBands('saturn')[1]
+  local y=-(F[1]+F[2])/2
   s:updateRing(0,y)
-  local n,rock=near(0,y,8000)
-  -- as thick as the map's outermost ring
-  local A=Fields.saturn.rings[#Fields.saturn.rings]
-  local want=A[3]*math.pi*64
-  assert(n>want*0.6 and n<want*1.4,('Saturn\'s ring out here is %d rocks a cell, the map\'s %.0f'):format(n,want))
-  assert(near(0,-y,8000)==0,'ring rock laid on the far side of Saturn')
+  local n,rock=near(0,y,2600)
+  local want=F.rock*math.pi*2.6^2
+  assert(n>want*0.4 and n<want*2,('the F ring has %d rocks where it should have about %.0f'):format(n,want))
+  assert(Fields.ringShape(Fields.ringBands('saturn')[3],200000)>0.9,'the E ring is not thickest on Enceladus\'s orbit')
+  assert(near(0,-y,2600)==0,'ring rock laid on the far side of Saturn')
   rock.dead=true;rock.removed=true
   local rx,ry=rock.body:getPosition()
   -- (you, out in the ring on the far side, not inside Saturn's bubble)
   s.player.body:setPosition(0,-y);s.player.body:setLinearVelocity(0,0)
   s:updateRing(0,-y);s:step(1/120)
   assert(s.fieldId=='space_saturn','left Saturn space: '..s.fieldId)
-  assert(near(0,y,8000)==0,'ring cells behind you were kept')
+  assert(near(0,y,2600)==0,'ring cells behind you were kept')
   s:updateRing(0,y)
   for _,list in ipairs({s.entities,s.sleepers}) do for _,e in ipairs(list) do
    if e.ringIndex and not e.removed then
@@ -53,7 +53,7 @@ return function()
     assert((ex-rx)^2+(ey-ry)^2>1,'a broken ring rock came back')
    end
   end end
-  local m=near(0,y,8000)
+  local m=near(0,y,2600)
   assert(m==n-1,('the ring did not come back the same: %d rocks, %d before'):format(m,n))
  end
  local g=Game.new({field='jupiter',preview=true})

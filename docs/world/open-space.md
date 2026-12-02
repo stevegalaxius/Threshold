@@ -24,22 +24,24 @@ use Jupiter.
   and the moon's map radius. Mars's two moons sit on nearly opposite
   sides, so no chain runs between them: Phobos to Deimos goes by way of
   Mars. Saturn's Enceladus and Titan are the same.
-- **Saturn's ring.** The map's outermost ring (the A ring, as thick as
-  the B ring) carries on from Saturn's map edge out past Enceladus
-  (`ring.outer` in its entry), as thick and with the same ice as it is
-  inside the map, so the two match. Enceladus's orbit sweeps a gap in it
-  as wide as its map (`Fields.ringBands`). The rocks are real and streamed
-  in 8000 px cells round you (`Game:updateRing`): each cell is laid from its
+- **Saturn's rings.** Saturn's map edge sits at about 2.8 Saturn radii,
+  as on the real one: inside it are the C ring (faint), the B ring
+  (densest), the Cassini division (the station track) and the A ring. Out
+  in the system space (`ring` in its entry, `Fields.ringBands`) come the
+  narrow, dense F ring just past the edge, the faint G ring, then the wide
+  E ring, fed by Enceladus's plumes: thickest along Enceladus's orbit and
+  thinning away from it (`peak`, `spread`, `Fields.ringShape`). Moons get
+  no gap, only their bubble kept clear. The rocks are real and streamed in
+  8000 px cells round you (`Game:updateRing`): each cell is laid from its
   own seed when you come near, and emptied once you're well past and all
   its rock is asleep, so only a few hundred rocks are live. Rock broken,
   mined or swept stays gone for the visit. Every ring, inside the map and
   out, is drawn as one noise pattern (`drawRingNoise` in `src/render.lua`,
   a shader): fine streaks running round the planet over slower blotches,
-  fixed to the world, fading in and out at each band's edge, with no seam
-  where the A ring carries on past the map's edge. The buoy chains run
+  fixed to the world, soft at each band's edges. The buoy chains run
   through on corridors kept clear of rock (`T.spaceCorridor`), which show
   as thinner ice: rock is laid off them, and rock they turn onto while
-  you're out there is swept away when it's asleep. The ring shows on the
+  you're out there is swept away when it's asleep. The rings show on the
   system map.
 
 - **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
