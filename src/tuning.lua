@@ -494,6 +494,13 @@ T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
 -- band is thickest and how fast it thins (Fields.ringShape). The buoy
 -- chains run through on corridors cleared of rock.
 T.systemSpace = {
+	-- no moons: open space round the map all the same, for the cyclers to
+	-- pass through (the belt's own shape comes later)
+	mercury = { radius = 130000, orbits = {} },
+	venus = { radius = 150000, orbits = {} },
+	belt = { radius = 160000, orbits = {} },
+	ring = { radius = 160000, orbits = {} },
+	pluto = { radius = 140000, orbits = {} },
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
 	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },

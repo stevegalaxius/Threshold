@@ -120,7 +120,10 @@ function Fields.systemOf(id)
 	local m = Fields.moons[id]
 	if m and (m.hideout or m.cartel) then return nil end
 	local planet = m and m.parent or id
-	return T.systemSpace[planet] and planet or nil
+	local sys = T.systemSpace[planet]
+	-- (a quarry off a planet with no moons in its space keeps its gate)
+	if not sys or (m and not sys.orbits[id]) then return nil end
+	return planet
 end
 function Fields.openEdge(id) return Fields.systemOf(id) ~= nil end
 -- The bodies of a system space: the planet, then its moons in order.

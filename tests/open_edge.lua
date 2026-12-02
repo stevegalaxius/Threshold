@@ -6,10 +6,10 @@ return function()
  local Fields=require('src.fields')
  local T=require('src.tuning')
  assert(Fields.openEdge('jupiter') and Fields.openEdge('io'),'Jupiter system has no system space')
- for _,id in ipairs({'earth','luna','mars','phobos','deimos','saturn','titan','enceladus','uranus','titania','neptune','triton'}) do
+ for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto'}) do
   assert(Fields.openEdge(id),'no system space at '..id)
  end
- for _,id in ipairs({'belt','ceres_quarry','ring','quarry','cordelia','milliways','pluto','hideout_jupiter','hideout_titania'}) do
+ for _,id in ipairs({'ceres_quarry','quarry','cordelia','milliways','hideout_jupiter','hideout_titania'}) do
   assert(not Fields.openEdge(id),'system space leaked to '..id)
  end
  -- a cartel grid off a system keeps its gate and lane
