@@ -54,7 +54,8 @@ stop. Being built in stages (B-032); this page says what exists now.
   planet, like a gravity assist, and stays `T.cyclerPassGap` clear of the
   planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
   a straight line across the whole belt past the planet. Either way the
-  speed profile is the same: fast in, `T.cyclerSlowSpeed` for up to
+  speed profile is the same: fast in (braking on a quadratic curve, hard far out and gently near the
+  middle), `T.cyclerSlowSpeed` for up to
   `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to
   catch, never stopped), fast out. The fast ends reach about 30k px/s,
   because the whole crossing has to fit in the stay.
@@ -66,8 +67,9 @@ stop. Being built in stages (B-032); this page says what exists now.
   map is a moving bubble in the planet's system space
   (`Fields.systemBubbles`): `Fields.systemOf`, `bodyCenter` and
   `bodyVelocity` follow the pass path, so crossing in and out works like a
-  moon's. You can only cross in while the hull is under
-  `T.cyclerBoardSpeed`; going by fast, it sweeps past. When the pass ends,
+  moon's. You only cross in once you've caught up: your
+  speed within `T.cyclerBoardSpeed` of the hull's. Then you're swept
+  along with it; otherwise it goes by. When the pass ends,
   the map belongs to no space: anyone in it rides along, with its edge a
   soft brake, and the next stop's space comes up when the next pass
   begins. `Fields.systemOf` has no clock, so hull maps go by

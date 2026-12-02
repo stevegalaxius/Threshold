@@ -174,14 +174,17 @@ return function()
   local st=Cyclers.state(L,h,depart-1)
   assert(st.phase=='pass' and st.planet=='earth')
   local id=Cyclers.fieldId(L,h)
-  assert(not Cyclers.boardable(id,st.arrive+1),'a cycler coming in fast can be boarded')
+  assert(not Cyclers.boardable(id,st.arrive+1,0,0),'a ship sitting still was swept up by a cycler coming in fast')
+  do local _,_,fvx,fvy=Cyclers.at(id,st.arrive+1)
+   assert(Cyclers.boardable(id,st.arrive+1,fvx*0.99,fvy*0.99),'a ship that caught a fast cycler could not board') end
   local mid=(st.arrive+st.depart)/2
   local cg=Game.new({field='space_earth',preview=true});cg.autosaveOff=true
   cg.universe.clock=mid
   local seen=false
   for _,b in ipairs(Fields.systemBubbles('earth',mid)) do seen=seen or b==id end
   assert(seen,'a passing cycler is not a bubble in Earth space')
-  assert(Cyclers.boardable(id,mid),'a cycler in its slow stretch cannot be boarded')
+  do local _,_,mvx,mvy=Cyclers.at(id,mid);local m=math.sqrt(mvx*mvx+mvy*mvy)
+   assert(not Cyclers.boardable(id,mid,-mvx/m*T.cyclerBoardSpeed,-mvy/m*T.cyclerBoardSpeed),'a ship flying the other way was swept up by a cycler') end
   local x,y,vx,vy=Cyclers.at(id,mid)
   local R=Fields[id].radius
   -- just outside its edge, keeping pace and closing at 900 px/s

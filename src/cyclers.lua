@@ -329,7 +329,8 @@ local function shape(planet, aIn, aOut, stay)
 	p.length = p.s[SAMPLES + 1]
 	-- the speed profile: a slow window round the middle, and either side a
 	-- run that starts fast and eases down to the slow speed where it meets
-	-- it (speed v + a r, r seconds from the window)
+	-- it: speed v + a r^2, r seconds from the window, so it brakes hard
+	-- far out and gently as it nears the window (and the same way out)
 	local v = T.cyclerSlowSpeed
 	p.w = math.min(T.cyclerSlowTime, stay * 0.6)
 	local slow = math.min(v * p.w, p.length * 0.5)
@@ -337,12 +338,12 @@ local function shape(planet, aIn, aOut, stay)
 	p.side = (stay - p.w) / 2
 	p.lead = (p.length - slow) / 2
 	local dd = p.side
-	p.a = dd > 0 and math.max(0, 2 * (p.lead - p.v * dd) / (dd * dd)) or 0
+	p.a = dd > 0 and math.max(0, 3 * (p.lead - p.v * dd) / (dd * dd * dd)) or 0
 	return p
 end
 
 -- the distance covered r seconds out from the slow window
-local function run(p, r) return p.v * r + p.a * r * r / 2 end
+local function run(p, r) return p.v * r + p.a * r * r * r / 3 end
 
 -- how far along the path (px) at tau seconds into the stay
 local function along(p, tau)
@@ -426,11 +427,15 @@ function Cyclers.at(id, t)
 	return x, y, vx, vy, st.planet
 end
 
--- Whether a ship can cross into a passing hull's bubble: only while it's
--- slow. Going by at full speed it sweeps straight past you.
-function Cyclers.boardable(id, t)
+-- Whether a ship moving at (svx, svy) in the space can cross into a
+-- passing hull's bubble: only if it has caught up, its speed within
+-- T.cyclerBoardSpeed of the hull's. Then it's swept along with it; one
+-- that hasn't matched speed is just passed (or passes it).
+function Cyclers.boardable(id, t, svx, svy)
 	local x, _, vx, vy = Cyclers.at(id, t)
-	return x ~= nil and vx * vx + vy * vy < T.cyclerBoardSpeed ^ 2
+	if not x then return false end
+	local dx, dy = vx - (svx or 0), vy - (svy or 0)
+	return dx * dx + dy * dy < T.cyclerBoardSpeed ^ 2
 end
 
 -- The hull maps passing through a planet's system space at clock t.

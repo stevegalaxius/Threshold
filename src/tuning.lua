@@ -205,11 +205,12 @@ T.cyclerMinStay = 150
 -- itself. In a belt (the space's band runs across) the path is a straight
 -- line past the planet instead, with the same speeds.
 T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
-T.cyclerSlowSpeed, T.cyclerSlowTime = 900, 40
+T.cyclerSlowSpeed, T.cyclerSlowTime = 1800, 20
 -- A hull's own map (the cycler in open space, a moving bubble during a
--- pass): its radius in px, and how slow the hull has to be going for a
--- ship to cross into it (faster, it sweeps past).
-T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 1500
+-- pass): its radius in px, and how close to the hull's speed a ship has
+-- to be to cross into it (catch up and you're swept along; otherwise it
+-- goes by).
+T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 2000
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60

@@ -344,9 +344,9 @@ function Game:updateSystemSpace(dt)
 		local clock = self.universe.clock
 		for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
-			-- (a cycler going by fast sweeps past you: Cyclers.boardable)
+			-- (a cycler you haven't matched speed with goes by: Cyclers.boardable)
 			if (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2
-				and (not Fields[id].cycler or Cyclers.boardable(id, clock)) then
+				and (not Fields[id].cycler or Cyclers.boardable(id, clock, p.body:getLinearVelocity())) then
 				self.pendingSpace = id
 				return
 			end
