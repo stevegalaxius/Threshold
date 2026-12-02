@@ -161,7 +161,8 @@ local function start(r,clock,index,entryX,entryY)
   end
   r.state='transit'; r.area=nil; r.transit=lane
   lane.speed=lane.kind=='driver' and T.laneFlow or r.speed
-  r.arrive=clock+lane.length/lane.speed
+  -- (a cycler trip gets in when the schedule says, waits and all)
+  r.arrive=lane.kind=='cycler' and lane.arrive or clock+lane.length/lane.speed
  else
   -- just off a mass driver's lane: wakes come in along its rail (below)
   r.driverArrival=(inbound and from.kind=='driver') and clock or nil
@@ -437,7 +438,10 @@ local function pathTime(path,clock,speed)
  for i=2,#(path or {}) do
   local a,b=L.get(path[i-1]),L.get(path[i])
   if a.area==b.area then t=t+Graph.length(graph(a.area),{from=path[i-1],to=path[i]},clock)/speed
-  else local lane=Graph.transit(path[i-1],path[i],clock);t=t+(lane and lane.length or 0)/speed end
+  else
+   local lane=Graph.transit(path[i-1],path[i],clock)
+   t=t+(lane and (lane.duration or (lane.length or 0)/speed) or 0)
+  end
  end
  return t
 end
@@ -794,8 +798,11 @@ function A.capture(game,e,remote)
   local previous=r.transit.departure
   local distance=previous and (previous.distance or 0)+math.sqrt((x-previous.x)^2+(y-previous.y)^2) or 0
   r.transit.speed=r.transit.moon and r.speed or math.max(50,math.sqrt(vx*vx+vy*vy))
-  r.depart=clock-distance/r.transit.speed
-  r.arrive=r.depart+r.transit.length/r.transit.speed
+  -- (off to catch a cycler: it still gets in when the schedule says)
+  if r.transit.kind~='cycler' then
+   r.depart=clock-distance/r.transit.speed
+   r.arrive=r.depart+r.transit.length/r.transit.speed
+  end
   r.transit.departure={x=x,y=y,vx=vx,vy=vy,clock=clock,area=game.fieldId,distance=distance,
    flightHeading=e.egressHeading,cruiseSpeed=e.egressSpeed}
   r.pose,r.offset,r.docking,r.savedOnline=nil,nil,nil,nil

@@ -1088,6 +1088,14 @@ function Fields.configureLocations(area)
 				 speedScale=T.driverOrbitScale,phase=-pi/2+.6+(i-1)*pi*2/count})
 		end
 		F.driverId = F.driverIds[1]
+		-- Where ships leave the map to catch a cycler, and come in off one
+		-- (src/cyclers.lua): a point on the map's edge, across the planet
+		-- from the driver. A gate with no fixed destination: the trip is
+		-- worked out from the schedule (src/travelgraph.lua G.transit).
+		F.cyclerStopId = add("cycler_stop", "Cycler stop", "moon_gate",
+			{ type = "orbit", radius = F.radius, phase = pi / 2 + 0.6, rate = 0 })
+		local place = F.locations[#F.locations]
+		place.cycler, place.space = true, Fields.systemOf(area)
 	end
 	do -- moon gates (also the Quarry's, off Providence, which has no planet)
 		local function gate(to, moon, back)

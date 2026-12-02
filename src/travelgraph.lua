@@ -88,6 +88,16 @@ end
 -- Existing region connections: the two authored ends of a moon highway.
 function G.transit(from,to,clock)
  local a,b=L.get(from),L.get(to)
+ -- between two planets' cycler stops: the soonest trip on the cyclers
+ -- from now (src/cyclers.lua), the wait for each departure included
+ if a.cycler and b.cycler then
+  if a.area==b.area then return nil end
+  clock=clock or 0
+  local trip=require('src.cyclers').trip(a.area,b.area,clock)
+  if not trip then return nil end
+  return {kind='cycler',from=a.area,to=b.area,trip=trip,arrive=trip.arrive,duration=trip.arrive-clock,
+   au=Fields.distance(a.area,b.area,clock)}
+ end
  if a.kind=='driver' and b.kind=='driver' and a.area~=b.area then
   return {kind='driver',from=a.area,to=b.area,length=Fields.laneLength(Fields.distance(a.area,b.area,clock or 0))}
  end
@@ -202,6 +212,12 @@ plan=function(source,target,clock,exact,live)
   moon=Fields.moons[b.area]
   if moon then
    return join(sub(source,moon.parent..'/to_'..b.area),sub(b.area..'/to_'..moon.parent,target))
+  end
+  -- Between planets: the cyclers, from one cycler stop to the other
+  -- (G.transit plans the trip itself when the ship gets there).
+  local fa,fb=Fields[a.area].cyclerStopId,Fields[b.area].cyclerStopId
+  if fa and fb and require('src.cyclers').trip(a.area,b.area,clock or 0) then
+   return join(sub(source,fa),sub(fb,target))
   end
   -- Extra drivers share the interplanetary connection, but retain separate
   -- approaches and queues. Choose each end by its local travel cost.

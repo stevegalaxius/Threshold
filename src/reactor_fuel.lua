@@ -46,7 +46,7 @@ function F.activity(r)
 end
 function F.needsPropulsion(r)
  return r.state~='docked' and not r.driverState
-  and not (r.state=='transit' and r.transit and r.transit.kind=='driver')
+  and not (r.state=='transit' and r.transit and (r.transit.kind=='driver' or r.transit.kind=='cycler'))
 end
 function F.observe(u,r,clock,e,stats)
  if not r or r.state=='dead' or r.state=='escaped' or e and e.dead then return end
@@ -132,7 +132,8 @@ function F.advance(r,clock,u)
  if not r.ship.fuelInitialized then F.withRecord(r,function() end);r.fuelClock=clock end
  local previous=r.fuelClock or clock;r.fuelClock=clock
  local seconds=math.max(0,clock-previous)
- local moving=r.state=='travel' or r.state=='transit' and r.transit and r.transit.kind~='driver'
+ -- (a cycler or driver carries the ship: no fuel burnt)
+ local moving=r.state=='travel' or r.state=='transit' and r.transit and r.transit.kind~='driver' and r.transit.kind~='cycler'
  local action=r.action
  local positioning=action and require('src.npc_actions').definitions[action.kind].positioning
  if positioning and not action.pausedAt then moving=action.phase~='working' end

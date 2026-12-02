@@ -111,9 +111,13 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    space again. Saves made aboard load back aboard. The HUD's place line
    says where the hull is ("riding to Mars, in at 1:18"). Life aboard
    (markets, bars, other ships) is phase 4.
-4. **NPCs.** A time-dependent `cycler` edge in the travel graph (wait plus
-   ride), bookings per departure with berths and cargo, physical boarding
-   online. A missed pass makes the NPC replan in the scheduler.
+4. **NPCs.** Built offline: every planet map has a `cycler_stop` (a gate
+   on the map's edge with no fixed destination). Routes between planets go
+   stop to stop (`G.plan`), and `G.transit` makes that leg a `cycler`
+   transit from `Cyclers.trip`, so it gets in when the schedule says, waits
+   included, with no fuel burnt. Freight and passenger AU count these legs.
+   Still to do: bookings per departure with berths and cargo, physical
+   boarding online, and replanning on a missed pass.
 5. **Freight and passengers** on cycler legs.
 6. **Removal** of planet mass drivers, orrery firing, fares and planet
    lanes; quest sites fired from a driver move to system space like

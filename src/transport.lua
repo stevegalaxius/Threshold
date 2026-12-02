@@ -103,7 +103,7 @@ function Transport.quote(t,clock,u)
   local au=0
   for i=2,#route do
    local a,b=L.byId[route[i-1]],L.byId[route[i]]
-   if a.kind=='driver' and b.kind=='driver' and a.area~=b.area then
+   if (a.kind=='driver' and b.kind=='driver' or a.cycler and b.cycler) and a.area~=b.area then
     au=au+Fields.distance(a.area,b.area,clock)
    end
   end

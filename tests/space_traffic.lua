@@ -15,7 +15,7 @@ return function()
  assert(lane.space=='jupiter' and math.abs(lane.length-len)<1,'Jupiter to Io is not the buoy chain')
  for _,area in ipairs(Fields.systemBodies('jupiter')) do
   for _,place in ipairs(L.list(area)) do
-   if place.kind=='moon_gate' and not place.oneway then
+   if place.kind=='moon_gate' and not place.oneway and not place.cycler then
     assert(place.space=='jupiter' and Fields.spaceLinked(area,place.destination),
      'departure with no buoy chain: '..place.id)
    end
@@ -87,4 +87,26 @@ return function()
  local side=g.space.sides.io
  assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[r.id],'hauler did not cross into Io\'s map')
  print(('ok  system space traffic: chains only, Io to Callisto via Jupiter, hauler flew the chain into Io in %.1f s'):format(took))
+
+ -- Between planets NPCs ride the cyclers (src/cyclers.lua): a route leaves
+ -- by one planet's cycler stop and comes in by the other's, and the leg
+ -- between them gets in when the schedule says, waits included, with no
+ -- fuel burnt on the way. Io (a moon) goes out by way of Jupiter.
+ do
+  local Cyclers=require('src.cyclers')
+  local from,to=L.station('io','trade'),L.station('mars','trade')
+  local route=assert(G.plan(from,to,1000),'no route Io to Mars')
+  local at
+  for i,id in ipairs(route) do if id=='mars/cycler_stop' then at=i end end
+  assert(at and route[at-1]=='jupiter/cycler_stop','Io to Mars does not ride the cyclers from Jupiter: '..table.concat(route,' '))
+  local clock=1000
+  local r={id='npc/cycler',ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=at,fuelClock=clock}
+  r.ship.cargo={}
+  A.start(r,clock,at)
+  local trip=Cyclers.trip('jupiter','mars',clock)
+  assert(r.state=='transit' and r.transit.kind=='cycler','the leg between cycler stops is not a cycler trip')
+  assert(math.abs(r.arrive-trip.arrive)<1e-6 and r.arrive>clock+60,'a cycler trip does not keep the schedule')
+  assert(not require('src.reactor_fuel').needsPropulsion(r),'a ship riding a cycler burns fuel')
+  print(('ok  cycler traffic: Io to Mars rides from Jupiter, in after %.0f min on %d loop(s)'):format((r.arrive-clock)/60,#trip.legs))
+ end
 end
