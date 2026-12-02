@@ -195,6 +195,20 @@ local function destinations(game)
 	for _, g in ipairs(game.moonGates or {}) do
 		out[#out + 1] = { label = g.label, x = g.x, y = g.y, radius = 0, col = { 0.6, 0.85, 1 } }
 	end
+	-- the other bodies of a system space (src/system_space.lua), each at
+	-- its map's centre, so you can steer for a moon from anywhere
+	local planet = game.space and game.space.system or Fields.systemOf(game.fieldId or "")
+	if planet then
+		local clock = game.universe and game.universe.clock or 0
+		local ox, oy = 0, 0
+		if not game.space then ox, oy = Fields.bodyCenter(game.fieldId, clock) end
+		for _, id in ipairs(Fields.systemBodies(planet)) do
+			if id ~= game.fieldId then
+				local cx, cy = Fields.bodyCenter(id, clock)
+				out[#out + 1] = { label = Fields[id].name, x = cx - ox, y = cy - oy, radius = Fields[id].radius, col = { 0.75, 0.9, 1 } }
+			end
+		end
+	end
 	-- active site jobs on this map (src/quest_sites.lua)
 	if game.universe then
 		for _, m in ipairs(require("src.quests").markers(game)) do
@@ -211,6 +225,12 @@ local function planetsOf(game)
 			local x, y = Pose.position(e)
 			out[#out + 1] = { x = x, y = y, r = e.radius }
 		end
+	end
+	-- out in a system space the planet is only drawn, not a body
+	if game.space then
+		local F = Fields[game.space.system]
+		-- (Providence has no planet)
+		if F.planetR then out[#out + 1] = { x = 0, y = 0, r = F.planetR } end
 	end
 	return out
 end
@@ -431,6 +451,27 @@ local function drawToasts(game, y)
 			y = y + 20
 		end
 	end
+end
+
+-- The name of the space you've just crossed into (Game:crossSpace): a
+-- quiet title that fades in, holds and fades out.
+local function drawPlaceTitle(game)
+	local pt = game.placeTitle
+	if not pt then return end
+	local t = love.timer.getTime() - pt.at
+	local fadeIn, hold, fadeOut = 0.6, 1.8, 1.2
+	if t > fadeIn + hold + fadeOut then game.placeTitle = nil return end
+	local a = t < fadeIn and t / fadeIn or t < fadeIn + hold and 1 or 1 - (t - fadeIn - hold) / fadeOut
+	local w, h = lg.getDimensions()
+	local y = h * 0.22
+	lg.setFont(font(40))
+	lg.setColor(0, 0, 0, 0.5 * a)
+	lg.printf(pt.text:upper(), 2, y + 2, w, "center")
+	lg.setColor(INK[1], INK[2], INK[3], 0.9 * a)
+	lg.printf(pt.text:upper(), 0, y, w, "center")
+	local lw = min(w * 0.3, font(40):getWidth(pt.text:upper()) + 60) * min(1, t / fadeIn)
+	lg.setColor(AQUA[1], AQUA[2], AQUA[3], 0.5 * a)
+	lg.rectangle("fill", (w - lw) / 2, y + 52, lw, 1)
 end
 
 -- Arrows at the screen edge pointing at enemies you can't see.
@@ -758,6 +799,7 @@ function HUD.draw(game, aimX, aimY, uiOpen)
 	require("src.notify").draw(game, (HUD.statusTop or lg.getHeight() - 16) - 10)
 	drawCast(game)
 	drawHelp()
+	drawPlaceTitle(game)
 	drawToasts(game)
 	drawReticle(game, aimX, aimY)
 	drawPickupTip(game)

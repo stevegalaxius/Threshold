@@ -479,6 +479,85 @@ T.rampLead = 1500
 -- to edgeBrake per second, reaching full strength edgeSoft px out, and a
 -- drift of edgeDrift px/s^2 carries you slowly back in.
 T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
+-- System space (src/system_space.lua, docs/world/open-space.md): a planet
+-- whose moons sit as bubbles in one big open space around it, with no
+-- walls. radius: the space's own soft edge, from the planet's centre;
+-- orbits: each moon's distance from the planet (px), on the bearing of
+-- the planet's gate to it at clock 0.
+-- Each moon's orbit is the planet's map radius, the open gap between the
+-- two maps' edges, and the moon's map radius. Saturn's rings out past its
+-- map (whose own C, B and A rings end at the edge, about 2.8 Saturn radii
+-- as on the real one): the narrow F ring, the faint G ring, then the wide
+-- E ring, fed by Enceladus's plumes and thickest along its orbit. rock: per
+-- million px^2 (streamed in cells round you, Game:updateRing); ice: how
+-- strongly the band's ice is drawn (src/render.lua); peak, spread: where a
+-- band is thickest and how fast it thins (Fields.ringShape). The buoy
+-- chains run through on corridors cleared of rock.
+T.systemSpace = {
+	-- no moons: open space round the map all the same, for the cyclers to
+	-- pass through
+	mercury = { radius = 130000, orbits = {} },
+	venus = { radius = 150000, orbits = {} },
+	-- the belt (Ceres and Providence): a stretch of it, rock everywhere,
+	-- running straight across the space (across: the band is measured off
+	-- its centre line, not round the middle) and thickest along that line.
+	-- The quarry is a bubble out in the rubble; the buoy chain to it is a
+	-- corridor cleared through. mix: what the rock is; size: smallest and
+	-- largest rock (px); big: the chance a rock is a boulder instead, and
+	-- the smallest and largest boulder (px); dust: the haze's colour.
+	belt = { radius = 160000, orbits = { ceres_quarry = 108000 },
+		ring = { { 0, 600000, rock = 0.9, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.35,
+			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
+	ring = { radius = 160000, orbits = { quarry = 112000 },
+		ring = { { 0, 600000, rock = 0.85, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.35,
+			mix = { rock = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
+	pluto = { radius = 140000, orbits = {} },
+	earth = { radius = 290000, orbits = { luna = 168000 } },
+	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
+	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },
+	saturn = { radius = 500000, orbits = { enceladus = 200000, titan = 373000 },
+		ring = {
+			{ 128600, 134000, rock = 0.6, ice = 0.16 },                                    -- F
+			{ 150000, 165000, rock = 0.02, ice = 0.045 },                                  -- G
+			{ 170000, 285000, rock = 0.12, ice = 0.11, peak = 200000, spread = 32000 },    -- E
+		} },
+	uranus = { radius = 320000, orbits = { titania = 202000 } },
+	neptune = { radius = 335000, orbits = { triton = 216000 } },
+}
+-- Seconds for a system's moons to go once round their planet. They turn
+-- together as a rigid wheel (Fields.systemTurn): you see them move, but
+-- the distances between them never change. 0 holds them still.
+-- Wildcat hideouts (Fields.hideoutSpot): open space between a system's
+-- outermost moon and the nearest a hideout can be, and how much further out
+-- one can be (px). The space reaches T.hideoutGap past the furthest.
+-- Round each map out in a belt (Ceres, Providence, their quarries and
+-- hideouts) the belt's rock thins a little over this far past the map's
+-- edge (px), easing from the map's own rock into the belt's.
+T.beltHalo = 12000
+-- Rock per million px^2 (before T.mapDensity) at the edge of Ceres's and
+-- Providence's maps, thickening to meet the belt outside, and all through
+-- the belt's quarries. Lanes are cut through it toward each linked body
+-- (Fields.beltLanes), starting this far out (a fraction of the radius) in
+-- a map with a current; and the quarries' drill rocks keep this much room
+-- round them (px).
+T.beltEdgeDensity = 1.8
+T.quarryBeltDensity = 1.4
+T.beltLaneFrom = 0.45
+T.quarryDrillRoom = 2500
+T.hideoutGap = 30000
+T.hideoutSpread = 90000
+T.moonOrbitPeriod = 3 * 3600
+-- how much further a system space's maps stretch their open space (on top
+-- of T.mapScale), debris thinned to keep the same counts
+T.spaceMapStretch = 1.6
+-- how far past a map's edge you cross into space, or inside it you cross
+-- back (px; either way, so you never flicker at the line)
+T.spaceHandoff = 600
+-- loose rock in system space (per 100M px^2), and the nav buoys laid
+-- from the planet's edge to each moon's (px apart)
+T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
+-- half the width of the corridor kept clear of rock along each buoy chain
+T.spaceCorridor = 3000
 
 
 -- Surface drills emit bounded batches; both online and offline mining share them.

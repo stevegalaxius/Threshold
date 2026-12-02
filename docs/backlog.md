@@ -17,6 +17,8 @@ pointed at it ("do B-012"). Rules:
 - **B-001** **Armor repairers.** Modules that use up nanite paste. Nanite paste exists but nothing makes or uses it yet.
 - **B-002** **Station grudges.** Make them offline too, or fold them into node heat. They're still online-only and unsaved, and they ignore damage from trader-styled ships (`src/game.lua`). That breaks the rule that online and offline behave the same.
 - **B-003** **A cap on ships online.** The design calls for about 12. There's no cap in the code.
+- **B-030** Delete the outer rock wall, moon gates and moon lanes once only cartel grids and quarries use them, and give Ceres (Belt) and Providence (Ring) belt-shaped open spaces with cleared corridors ([open-space.md](world/open-space.md), phase 2).
+- **B-032** Cyclers replace planet mass drivers and planet lanes: scheduled moving nodes, boarding, the ride, berths for NPCs offline and online ([open-space.md](world/open-space.md), phase 4).
 - **B-020** Saturn materials chain: fibers, polymers and siloxanes. Two unmerged patch drafts: `notes/0001-Add-Saturn-materials-chain-fibers-polymers-siloxanes.patch` and `notes/saturn-materials-v2.patch` in the project folder.
 - **B-021** Find out why NPC trade runs get rejected: count failures by price gap, cargo stake, distance, the hauler's choice and cargo space, then fix the biggest one. (Follow-up from the price-economy work, PR 181.)
 - **B-022** NPC haulers go broke: probably too few paying runs or courier fees that are too low. A cost-based courier fee was planned. Miners also go broke late in long runs.

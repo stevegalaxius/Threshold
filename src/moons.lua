@@ -34,8 +34,12 @@ return function(Game)
 function Game:spawnMoonGates()
 	self.moonGates = {}
 	local id, F = self.fieldId, self.field
+	-- in a system space the moons are flown to, not gated
+	-- (src/system_space.lua): only a cartel grid off it keeps its gate
+	local open = Fields.openEdge(id)
 	local Dark = require("src.dark")
 	local function add(to, length)
+		if open and Fields.systemOf(to) then return end
 		-- an unfound dark grid has no way out to it on the player's map
 		if not Dark.charted(self.universe, to) then return end
 		table.insert(self.moonGates, { to = to, label = Fields[to].name, locationId = id .. "/to_" .. to, length = length })

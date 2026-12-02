@@ -490,6 +490,10 @@ function Game:saveState()
 	-- saved mid-lane: you load back into the same lane (state.trip), where
 	-- you were on it
 	local field = self.fieldId
+	-- out in a system space: written as the nearest moon's (or planet's)
+	-- map, with you outside its edge (src/system_space.lua)
+	local spaceField, spaceX, spaceY, spaceVX, spaceVY = self:spaceSaveFrame()
+	if spaceField then field = spaceField end
 	local trip = self.trip
 	local state_trip = nil
 	if trip and self.lane then
@@ -523,7 +527,7 @@ function Game:saveState()
 		else
 			local x, y = p.body:getPosition()
 			local vx, vy = p.body:getLinearVelocity()
-			where = { x = x, y = y, angle = p.body:getAngle(), vx = vx, vy = vy }
+			where = { x = x - (spaceX or 0), y = y - (spaceY or 0), angle = p.body:getAngle(), vx = vx - (spaceVX or 0), vy = vy - (spaceVY or 0) }
 			-- in a lane, x/y are the lane's own coordinates (rebuilt from state.trip)
 			if self.trip and not self.lane then where = { driver = self.trip.from, exit = self:laneExit() } end
 			if self.lane then where.laneEntered = p.laneEntered end

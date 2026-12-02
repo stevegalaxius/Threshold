@@ -25,7 +25,7 @@ The world should make interesting situations on its own. Every event the player 
 
 ## The world graph
 
-- **System level:** planets and moons, linked by mass driver lanes and moon gates. Lane cost changes with the orbital clock (`Fields.distance`).
+- **System level:** planets and moons, linked by mass driver lanes and moon gates. Lane cost changes with the orbital clock (`Fields.distance`). In a system space (Jupiter) there are no gates: ships fly the buoy chains between the maps ([open-space.md](../world/open-space.md)).
 - **Local level:** a navigation graph built for each area (`src/travelgraph.lua`): stations, drivers, gates and waypoints, with node positions as a function of the clock.
 - Records in transit between areas have a timer and no position.
 

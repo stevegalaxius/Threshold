@@ -355,7 +355,8 @@ end
 local function leaderPlan(u,r,q,node,clock)
  local g=S.group(u,q.group)
  if q.goal=='respond' and q.respond then
-  if clock<q.respond.untilT then
+  -- (the call came from a place that's since gone: a closed hideout's door)
+  if clock<q.respond.untilT and L.byId[q.respond.node] then
    give(u,r,'squad_respond',q.respond.node,clock,false,math.min(T.squadRespondHold,q.respond.untilT-clock),'answering a call to '..L.get(q.respond.node).area)
    return planFor(u,r,node,clock)
   end

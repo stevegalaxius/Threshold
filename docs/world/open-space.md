@@ -1,0 +1,212 @@
+# Open space, moons and cyclers
+
+The rock wall at each map's edge is going away. A planet and its moons
+become one continuous stretch of space you fly through at normal scale,
+and travel between planets moves to cyclers: big stations on permanent
+loops between planets. This replaces the mass drivers and planet lanes.
+It is being built in phases; this page says what exists now and what the
+plan is.
+
+## Built: system space for every planet
+
+`T.systemSpace` (`src/tuning.lua`) lists the systems with a system space:
+Mercury, Venus, Earth (Luna), Mars (Phobos, Deimos), Ceres (Belt),
+Providence (Ring), Jupiter (Io, Europa, Ganymede, Callisto), Saturn
+(Enceladus, Titan), Uranus (Titania), Neptune (Triton) and Pluto. Each
+space is `Fields.space_<planet>`; Jupiter's is about 1.1M px across with
+its hideouts. `src/system_space.lua` runs them. The examples below use
+Jupiter.
+
+- **Not in a system space:** the cartel grids (Cordelia Drift off Uranus,
+  Milliways off Pluto) keep their walled maps, gates and lanes (`tests/moon_crossing.lua` covers that lane code, through
+  Cordelia). A planet's map keeps a gate to each.
+- **The belt systems** (Ceres and Providence) are a stretch of belt: rock
+  right across the space, thickest along a centre line through the middle
+  and thinning off it (`T.systemSpace.belt` and `.ring`: one band with
+  `across = true`, measured off that line instead of round the middle).
+  - The rock is streamed in cells round you like Saturn's outer rings
+    (`Game:updateRing`), from the band's `mix` and `size`, and its haze is
+    drawn in the band's `dust` colour with each map cut out of it.
+  - Each system's quarry (Ceres Quarry, Ring Quarry) is a bubble out in
+    the rubble on an orbit like a moon's, reached along a buoy chain whose
+    corridor is cleared of rock. Off the chain you fly through rock.
+  - The rock is mostly small, with a share of big boulders (`big`) so
+    it reads as a belt and not a ring; Ceres's own outer belt has the
+    same boulders.
+  - Round each map out in the belt the rock thins a little over
+    `T.beltHalo` past its edge, easing into the map's own.
+  - Inside the maps the rock thickens toward the edge to meet the belt
+    (`T.beltEdgeDensity` for Ceres's outer belt and Providence's edge,
+    `T.quarryBeltDensity` through the quarries), with lanes cut through
+    it so the cleared corridors connect: `Fields.beltLanes` gives a
+    straight run from each map's middle (past the turning inner rock, in
+    Ceres's) out to its edge toward each body it's linked to, and
+    `Game:rockLaneFree` keeps rock off them as the map is built. The
+    quarries' drill rocks keep `T.quarryDrillRoom` clear round them.
+- **Wildcat hideouts** are not fixed areas. Each one is a site's own map,
+  made when the site opens and removed when it closes
+  (`Fields.setHideouts`, driven by `Sites.syncHideouts`). Its id is the
+  site's pocket id, `site/<inst>/1`.
+  - Where it sits is picked at random when the site opens
+    (`Fields.hideoutSpot`) and saved on the site (`inst.spot`, a bearing
+    and a distance). It lies on a ring out past the system's outermost
+    moon: at least `T.hideoutGap` (30k px) beyond it, and up to
+    `T.hideoutSpread` (90k px) further. The bearing is one whose straight
+    run in from the planet's edge clears every moon, and two hideouts in
+    one system never overlap. The space is made big enough to hold the
+    whole ring. Hideouts turn with the wheel like the moons.
+  - There's no buoy chain, gate or mass driver to one. It's on no chart
+    until you know of it (found, or under a bounty: then the system map
+    shows it as an orange diamond). Anyone flying out there can find it.
+  - The travel graph links each to its planet only
+    (`Fields.spaceLinked`). Wildcats and hunters fly there across the
+    space like moon traffic, online and offline. Their door is the
+    hideout's holding position (`W.door` in `src/wildcats.lua`).
+  - Adding or removing a hideout rebuilds its planet's locations and
+    sets the planet's `navigationVersion` to a string built from the
+    hideouts' spots, and the same list is sent to the route worker
+    thread (`J.hideouts`), so both sides agree on the graph.
+  - Saves from before this change, with a site in a fixed hideout area,
+    are moved to a new random spot on load (`Sites.restore`).
+- **Orbits.** Each moon's orbit is the planet's map radius, an open gap
+  and the moon's map radius. Mars's two moons sit on nearly opposite
+  sides, so no chain runs between them: Phobos to Deimos goes by way of
+  Mars. Saturn's Enceladus and Titan are the same.
+- **Saturn's rings.** Saturn's map edge sits at about 2.8 Saturn radii,
+  as on the real one: inside it are the C ring (faint), the B ring
+  (densest), the Cassini division (the station track) and the A ring. Out
+  in the system space (`ring` in its entry, `Fields.ringBands`) come the
+  narrow, dense F ring just past the edge, the faint G ring, then the wide
+  E ring, fed by Enceladus's plumes: thickest along Enceladus's orbit and
+  thinning away from it (`peak`, `spread`, `Fields.ringShape`). Moons get
+  no gap, only their bubble kept clear. The rocks are real and streamed in
+  8000 px cells round you (`Game:updateRing`): each cell is laid from its
+  own seed when you come near, and emptied once you're well past and all
+  its rock is asleep, so only a few hundred rocks are live. Rock broken,
+  mined or swept stays gone for the visit. Every ring, inside the map and
+  out, is drawn as one noise pattern (`drawRingNoise` in `src/render.lua`,
+  a shader): fine streaks running round the planet over slower blotches,
+  fixed to the world, soft at each band's edges. The buoy chains run
+  through on corridors kept clear of rock (`T.spaceCorridor`), which show
+  as thinner ice: rock is laid off them, and rock they turn onto while
+  you're out there is swept away when it's asleep. The rings show on the
+  system map.
+
+- **Bubbles.** Jupiter's map sits at the centre. Each moon's map sits at
+  `Fields.bodyCenter(id, clock)`: its orbit distance from
+  `T.systemSpace.jupiter.orbits` (Io 160k, Europa 215k, Ganymede 270k,
+  Callisto 340k px), starting on the bearing of Jupiter's old gate to it.
+  - The moons turn round Jupiter together as one rigid wheel, once every
+    `T.moonOrbitPeriod` (3 hours; `Fields.systemTurn`). Callisto moves at
+    about 200 px/s, Io about 90.
+  - It isn't how real moons orbit, but the distances between the bodies
+    never change. The buoy chains hold their shape, and offline travel
+    times stay fixed.
+  - Each side scene's offset follows its body every frame. Crossing into
+    or out of a moon's map turns your velocity into the new frame
+    (`Fields.bodyVelocity`), so nothing jumps; saves out in space store
+    velocity relative to the nearest body.
+  - Set the period to 0 to hold the moons still.
+  - Cartel grids aren't part of the space
+    (`Fields.systemOf`).
+- **Roomier maps.** The planet's and moons' own maps stretch their open
+  space by a further `T.spaceMapStretch` (1.6), so stations, belts and
+  rings sit further out. Debris is thinned to keep the same rock counts.
+  Jupiter's map is about 98k px in radius, and the moons' about 38–45k.
+- **No walls.** There's no rock wall, no moon gates and no edge brake on
+  these maps.
+  - Fly `T.spaceHandoff` px past a map's edge and you cross into the space.
+  - Fly that far inside a bubble's edge and you cross into its map.
+  - Either way it's the same seamless handoff as the lanes: your ship,
+    speed, controls and camera carry over, and the map you left stays
+    alive beside you as a side scene.
+  - The space has a soft brake only at its own outer edge.
+- **Staging.** Bubbles you come up on are built a slice per frame
+  (`updateSpaceStaging`, the lane's `laneStageBudget` and
+  `laneStageAhead`). They're let go once you're `laneDropBehind` clear.
+  In a bubble, the space around it is built as you near the edge.
+- **Place title.** Each crossing fades in the name of the space you're
+  now in ("Io", "Jupiter system") near the top of the screen
+  (`game.placeTitle`, drawn by `src/hud.lua`).
+- **System map.** In a system space the map (M, `src/ui/localmap.lua`)
+  shows the whole system: the planet and every moon at its place, each
+  map's edge, the buoy chains, and the other bodies' stations as small
+  marks. It opens fitted to the system and zooms in to a map's own
+  stations. It still works in the frame of the map you're in.
+  - Every NPC in the system is on it (`src/ui/alife_overlay.lua`): in each
+    moon's map at its record's place, and out on the chains at its leg's
+    place (`A.spacePoint`). A selected ship's route carries on through
+    the other maps and along the chains.
+- **Seeing where things are.**
+  - Each moon and the planet is on the compass strip, with its distance,
+    from anywhere in the system.
+  - Bodies not alive beside you are drawn as their planet or moon at their
+    place.
+- **Nav buoys.** A chain of beacons runs from Jupiter's edge to each
+  moon's (`T.spaceBuoySpacing`, 15k px), and from each moon to its
+  neighbours round the planet, where the straight run clears Jupiter's
+  map and the other moons (at Jupiter: a ring Io, Ganymede, Callisto,
+  Europa). They're laid on the wheel and turn with it (`placeBuoys`).
+  - They're permanent infrastructure: drawn, not bodies, so they can't be
+    destroyed.
+  - They're drawn as the same machine as a planet's trade buoys: the
+    Jupiter region's `buoyProp` in the world layout, else
+    `defaults.buoyProp`, else the plain beacon.
+  - A short, dim row of runway lights reaches toward each neighbour, just
+    enough to show there's a chain.
+  - Satellites are meant to hang off them later.
+- **Rock.** There's sparse loose rock across the space
+  (`T.spaceDebris`), laid from a fixed seed, clear of the bubbles. The
+  moons sweep their orbits: sleeping rock a bubble comes over is
+  removed. The space is never saved.
+- **Saves.** A save made out in space is written as the nearest bubble's
+  map, with you outside its edge, which puts you straight back out in
+  the space on load.
+- **No gates.** The system's links (`Fields.spaceLinks`) are the planet to
+  each moon and the buoy-chain neighbours round the ring. A moon's
+  sisters (`Fields.siblingMoons`) are only the ones a chain links it to.
+  - Each link's departure is a point on the map's open edge facing the
+    body it's for (still `moon_gate` locations inside, marked `space`).
+    It turns with the wheel and isn't drawn or listed on the local map.
+  - Routes between moons with no chain go by way of the planet (Io to
+    Callisto runs through Jupiter's map).
+- **NPC traffic.** A link's leg (`G.transit`, `space = planet`) is as long
+  as the chain, edge to edge (`Fields.spaceEnds`). The wheel is rigid, so
+  that never changes, and offline the leg is a plain timer at the ship's
+  speed.
+  - Online, out in the space, a ship on a leg is placed along its chain
+    from the leg's clock (`A.spaceSample`), on its own side so the two
+    ways pass. It's woken when near, steers along the chain
+    (`A.spaceHeading`), and when it reaches the far map crosses into it if
+    that map is alive beside you (`updateTrafficBodies`).
+  - A ship leaving a map flies off the edge at its departure and crosses
+    into the space if it's alive beside you (`A.crossingTarget`).
+  - Crossings change the ship's velocity into the new frame, as yours do.
+  - A ship's place on the chain sets its leg's clock when it's put back
+    to sleep.
+
+`tests/open_edge.lua` checks that crossing out of Jupiter and into Io
+keeps your speed and position, and that saving out in space works.
+`tests/space_traffic.lua` checks the links and routes, and flies a hauler
+along the chain into Io.
+
+## Plan
+
+1. **NPCs in the space.** Done (above).
+2. **All moon systems.** Done (above), apart from deleting the old code.
+   Still to go: delete the outer rock wall, and the moon-gate and
+   moon-lane code once only the cartel grids use it (or they move to open
+   space too).
+   - **The belt systems.** Done (above).
+3. **Hideouts in open space.** Done (above): random per-site maps.
+4. **Cyclers.** These are moving travel nodes on a schedule. Each cycler
+   passes through the open space beside a planet's map, and you match
+   course and dock. The ride is 2 minutes for now while testing; the real
+   curve comes later. NPCs book berths and ride the same timers offline.
+   Capacity and missed passes are where the friction comes from. Planet
+   drivers and planet lanes are removed.
+5. **Life aboard.** Markets, bars and jobs on cyclers, plus raids, outages
+   and news.
+
+The full design and the decisions behind it are in the "Cyclers: replacing
+map edges" design doc in the project.

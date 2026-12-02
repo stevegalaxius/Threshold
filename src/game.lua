@@ -224,6 +224,7 @@ function Game:loadField(id, opts)
 	-- ahead) go with the lane, unless one is the map being adopted.
 	if not opts.retain and self.trail then self:dropTrail(opts.skipCapture) end
 	if self.laneStage and not opts.retain then self:dropLaneStage(opts.skipCapture) end
+	if not opts.retain then self:dropSystemSpace(opts.skipCapture) end
 	if not opts.retain and self.trip then
 		local function drop(scene) if scene and scene ~= opts.prepared then scene:releaseScene(opts.skipCapture) end end
 		drop(self.trip.originScene)
@@ -252,12 +253,15 @@ function Game:loadField(id, opts)
 	if self.field.dark and self.universe and not self.preview then require("src.dark").discover(self.universe, id) end
 	self.arenaRadius = self.field.radius or 10000
 	self.well, self.lane, self.driverMenu, self.ladder = nil, nil, nil, nil
+	self.space, self.spaceBuoys = nil, nil
+	self.beltLanes, self.rockKeepOut = nil, nil
 	if not self.field.transit then self.trip = nil end
 	self.stationCount = 0
 	if opts.prepared then
 		local scene = opts.prepared
 		for _, key in ipairs({ "entities", "sleepers", "sleepTick", "projectiles", "pickups", "effects",
-			"contacts", "well", "moonGates", "stationCount", "idCounter", "ladder", "miningLive", "pickupBodies", "lane", "arenaRadius" }) do
+			"contacts", "well", "moonGates", "stationCount", "idCounter", "ladder", "miningLive", "pickupBodies", "lane", "arenaRadius",
+			"space", "spaceBuoys" }) do
 			self[key] = scene[key]
 		end
 		-- A-Life ships the scene already had flying (woken ahead of you)
@@ -598,6 +602,8 @@ function Game:spawnOuterBelt()
 	local f = self.field
 	-- (a map with no planet, a site's pocket, rings its centre all the same)
 	if not f or f.transit or T.mapOuter <= 0 then return end
+	-- (an open-edge system has no wall: past its edge is open space)
+	if Fields.openEdge(self.fieldId) then return end
 	local cx, cy = self.well and self.well.x or 0, self.well and self.well.y or 0
 	local R, W = self.arenaRadius, T.mapOuter
 	local rng = love.math.newRandomGenerator(random(1, 2147483646))
@@ -2155,6 +2161,21 @@ function Game:addStructure(verts, opts)
 	return e
 end
 
+-- Whether a rock of radius r may be laid at (x, y) as the map is built: off
+-- a belt map's cleared lanes (Fields.beltLanes) and out of any room kept
+-- round its drill rocks (rockKeepOut: { x, y, r }).
+function Game:rockLaneFree(x, y, r)
+	if self.beltLanes == nil then
+		local lanes = Fields.beltLanes(self.fieldId, self.universe and self.universe.clock or 0, self.well and T.beltLaneFrom or 0)
+		self.beltLanes = lanes or false
+	end
+	if self.beltLanes and Fields.onLane(self.beltLanes, x, y, T.spaceCorridor + r) then return false end
+	for _, k in ipairs(self.rockKeepOut or {}) do
+		if (x - k[1]) ^ 2 + (y - k[2]) ^ 2 < (k[3] + r) ^ 2 then return false end
+	end
+	return true
+end
+
 -- Scatter n breakable asteroids, no closer than minD to the centre.
 function Game:spawnAsteroids(n, minD)
 	minD = minD or 450
@@ -2166,7 +2187,7 @@ function Game:spawnAsteroids(n, minD)
 		local a = random() * pi * 2
 		local d = minD + random() * (self.arenaRadius - minD - 150)
 		local x, y = cos(a) * d, sin(a) * d
-		if self:isClear(x, y, radius + 60) then self:spawnAsteroid(x, y, radius, kind); placed = placed + 1 end
+		if self:isClear(x, y, radius + 60) and self:rockLaneFree(x, y, radius) then self:spawnAsteroid(x, y, radius, kind); placed = placed + 1 end
 	end
 end
 
@@ -2495,6 +2516,7 @@ function Game:step(dt, sample)
 	self:updateSites(dt)
 	self:updateCoast(dt)
 	self:updateMoonGates(dt)
+	self:updateSystemSpace(dt)
 	self:updateOrbits(dt)
 	self:updateCities(dt)
 	self:updateTow(dt)
@@ -2543,6 +2565,11 @@ function Game:step(dt, sample)
 		self.pendingArrive = nil
 		self:arrive(back)
 		self.resetClock = true
+	elseif self.pendingSpace then
+		local to = self.pendingSpace
+		self.pendingSpace = nil
+		self:crossSpace(to)
+		self.resetClock = true
 	end
 end
 
@@ -2572,8 +2599,16 @@ function Game:updateCover(dt)
 end
 
 -- Soft arena edge: brake outward motion, then drift gently inward.
+-- Where the soft brake starts: the map's edge. A map in a system space
+-- (src/system_space.lua) has none: past its edge you're out in the space,
+-- which has its own edge.
+function Game:edgeRadius()
+	if self.field and not self.field.transit and Fields.openEdge(self.fieldId) then return math.huge end
+	return self.arenaRadius
+end
+
 function Game:applyBoundary()
-	local R = self.arenaRadius
+	local R = self:edgeRadius()
 	for _, e in ipairs(self.entities) do
 		local b = e.kind ~= "asteroid" and e.body   -- (rock drifts on out)
 		if b then
@@ -3619,6 +3654,7 @@ function Game:frame(dt, aimX, aimY)
 	self:ageEffects(dt)
 	self:updateStaging()
 	self:updateLaneStage()
+	self:updateSpaceStaging()
 	for j = #self.toasts, 1, -1 do
 		local t = self.toasts[j]
 		t.t = t.t + dt
@@ -3694,6 +3730,7 @@ require("src.world")(Game)
 require("src.station_parking")(Game)
 require("src.transit")(Game)
 require("src.moons")(Game)
+require("src.system_space")(Game)
 require("src.sites").install(Game)
 require("src.computers")(Game)
 require("src.market")(Game)

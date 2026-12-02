@@ -71,7 +71,8 @@ local function layout(game)
 	for _, it in ipairs(L.items) do dots[it.id] = it end
 	for _, inst in ipairs(Sites.visible(game.universe)) do
 		local home = dots[inst.home]
-		if home then
+		-- (a hideout out in open space is flown to, not fired to)
+		if home and not Sites.flown(inst) then
 			local off = 20
 			L.sites[#L.sites + 1] = { inst = inst, dx = home.dx + cos(inst.bearing) * off, dy = home.dy + sin(inst.bearing) * off,
 				fare = Sites.fare(inst) }

@@ -110,9 +110,71 @@ function Fields.moonsOf(planet)
 	table.sort(out)
 	return out
 end
--- The wildcat hideouts off a planet (Fields.hideouts), in a fixed order.
+-- The wildcat hideouts in a planet's system space just now (Fields.hideouts),
+-- in a fixed order.
 function Fields.hideoutsOf(planet) return Fields.hideouts and Fields.hideouts[planet] or {} end
 function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id].hideout == true end
+-- The planet whose system space (T.systemSpace) a map sits in: the
+-- planet itself or one of its moons. Hideouts and cartel grids keep their
+-- own walled maps.
+function Fields.systemOf(id)
+	local m = Fields.moons[id]
+	if m and m.cartel then return nil end
+	local planet = m and m.parent or id
+	local sys = T.systemSpace[planet]
+	-- (a quarry off a planet with no moons in its space keeps its gate)
+	if not sys or (m and not sys.orbits[id]) then return nil end
+	return planet
+end
+function Fields.openEdge(id) return Fields.systemOf(id) ~= nil end
+-- The bodies of a system space: the planet, then its moons in order, and
+-- with all, its wildcat hideouts after them (out past the moons, on no
+-- chart and with no buoys: Fields.hideouts).
+function Fields.systemBodies(planet, all)
+	local out = { planet }
+	for _, m in ipairs(Fields.moonsOf(planet)) do
+		if T.systemSpace[planet].orbits[m] then out[#out + 1] = m end
+	end
+	if all then
+		for _, h in ipairs(Fields.hideoutsOf(planet)) do
+			if T.systemSpace[planet].orbits[h] then out[#out + 1] = h end
+		end
+	end
+	return out
+end
+-- How far a system space has turned at this clock. Its moons go round the
+-- planet together, as one rigid wheel (T.moonOrbitPeriod). Real moons
+-- don't, but this way the distances between them never change, so the
+-- buoy chains hold and offline travel times stay the same.
+function Fields.systemTurn(clock)
+	local P = T.moonOrbitPeriod
+	if not P or P <= 0 then return 0 end
+	return (clock or 0) / P * 2 * math.pi
+end
+-- A point fixed to the turning wheel (laid out at clock 0), at this clock,
+-- and how far the wheel has turned.
+function Fields.systemPoint(x, y, clock)
+	local a = Fields.systemTurn(clock)
+	local c, s = cos(a), sin(a)
+	return x * c - y * s, x * s + y * c, a
+end
+-- Where a body's map sits in its system space (the planet at the centre),
+-- at this clock. Moons start on the bearing of the planet's gate to them.
+function Fields.bodyCenter(id, clock)
+	local m = Fields.moons[id]
+	if not m then return 0, 0 end
+	local d = T.systemSpace[m.parent].orbits[id] or m.gap
+	local a = m.phase + Fields.systemTurn(clock)
+	return cos(a) * d, sin(a) * d
+end
+-- How fast a body's map is moving through its system space (px/s).
+function Fields.bodyVelocity(id, clock)
+	local P = T.moonOrbitPeriod
+	if not Fields.moons[id] or not P or P <= 0 then return 0, 0 end
+	local x, y = Fields.bodyCenter(id, clock)
+	local w = 2 * math.pi / P
+	return -y * w, x * w
+end
 -- Where a moon's lane comes out: its planet, or for a hideout off a moon,
 -- that moon (a hideout still belongs to its planet's system: parent).
 function Fields.laneEnd(id)
@@ -120,13 +182,134 @@ function Fields.laneEnd(id)
 	return m and (m.near or m.parent)
 end
 
--- The moons that share a planet with this one (its sisters), in a fixed order.
+-- The links of a system space, as pairs of body ids: the planet to each
+-- moon, and each moon to its neighbours round the planet where the straight
+-- run between them clears the planet's map and the other moons. The buoy
+-- chains run along them (src/system_space.lua), and so do the NPCs. The
+-- wheel turns rigidly, so they're worked out once, at clock 0.
+local spaceLinkCache = {}
+function Fields.spaceLinks(planet)
+	local cached = spaceLinkCache[planet]
+	if cached then return cached end
+	local rest = {}
+	for _, id in ipairs(Fields.systemBodies(planet)) do
+		local x, y = Fields.bodyCenter(id, 0)
+		rest[#rest + 1] = { id = id, x = x, y = y, r = assert(Fields[id] and Fields[id].radius, "system space body without a map: " .. id) }
+	end
+	local links = {}
+	for i = 2, #rest do links[#links + 1] = { rest[1].id, rest[i].id } end
+	local ring = {}
+	for i = 2, #rest do ring[#ring + 1] = rest[i] end
+	table.sort(ring, function(p, q) return math.atan2(p.y, p.x) < math.atan2(q.y, q.x) end)
+	local function clearOf(p, q, b, pad)
+		local dx, dy = q.x - p.x, q.y - p.y
+		local t = math.min(1, math.max(0, ((b.x - p.x) * dx + (b.y - p.y) * dy) / (dx * dx + dy * dy)))
+		local cx, cy = p.x + dx * t - b.x, p.y + dy * t - b.y
+		return cx * cx + cy * cy > (b.r + pad) ^ 2
+	end
+	-- (two moons are one pair, not a ring of two)
+	for i = 1, (#ring > 2 and #ring or #ring - 1) do
+		local p, q = ring[i], ring[i % #ring + 1]
+		local ok = true
+		for _, b in ipairs(rest) do
+			if b ~= p and b ~= q and not clearOf(p, q, b, T.spaceBuoySpacing) then ok = false break end
+		end
+		if ok then links[#links + 1] = { p.id, q.id } end
+	end
+	spaceLinkCache[planet] = links
+	return links
+end
+-- A planet's rings out in its system space (T.systemSpace[planet].ring):
+-- bands { inner, outer, rock =, ice =, peak =, spread = } round the planet.
+-- A moon in one isn't given a gap: its bubble is kept clear of rock, and
+-- that's all.
+function Fields.ringBands(planet)
+	local sys = T.systemSpace[planet]
+	return sys and sys.ring or {}
+end
+-- How thick a band is at r, as a share of its rock and ice: all of it right
+-- across, or for one with a peak (Saturn's E ring on Enceladus's orbit),
+-- most there and thinning away from it.
+function Fields.ringShape(band, r)
+	if not band.peak then return 1 end
+	local k = (r - band.peak) / band.spread
+	return math.max(band.floor or 0.15, math.exp(-k * k))
+end
+function Fields.spaceLinked(a, b)
+	local planet = Fields.systemOf(a)
+	if not planet or Fields.systemOf(b) ~= planet then return false end
+	-- a hideout: straight out from its planet, with no buoys
+	local ma, mb = Fields.moons[a], Fields.moons[b]
+	if (ma and ma.hideout) or (mb and mb.hideout) then
+		return (ma and ma.hideout and b == planet) or (mb and mb.hideout and a == planet) or false
+	end
+	for _, l in ipairs(Fields.spaceLinks(planet)) do
+		if (l[1] == a and l[2] == b) or (l[1] == b and l[2] == a) then return true end
+	end
+	return false
+end
+-- The run from body a's map edge to body b's, in their system space at
+-- this clock: where it leaves a, where it reaches b, and its length (the
+-- same at every clock: the wheel is rigid).
+function Fields.spaceEnds(a, b, clock)
+	local ax, ay = Fields.bodyCenter(a, clock)
+	local bx, by = Fields.bodyCenter(b, clock)
+	local dx, dy = bx - ax, by - ay
+	local d = math.sqrt(dx * dx + dy * dy)
+	local ux, uy = dx / d, dy / d
+	local ra, rb = Fields[a].radius, Fields[b].radius
+	return ax + ux * ra, ay + uy * ra, bx - ux * rb, by - uy * rb, math.max(1000, d - ra - rb)
+end
+
+-- In a belt system (Ceres, Providence), the lanes kept clear of rock in
+-- body `id`'s own map, as segments in its frame: a straight run out to its
+-- edge toward each body it's linked to, where its buoy chain (or a flight
+-- out to a hideout) leaves, so the cleared corridor out in the belt carries
+-- on in to the stations. from: how far out it starts (a fraction of the
+-- radius: a map with a current keeps its inner rock turning, so starts
+-- past it). nil outside a belt.
+function Fields.beltLanes(id, clock, from)
+	local planet = Fields.systemOf(id)
+	local sys = planet and T.systemSpace[planet]
+	local band = sys and sys.ring and sys.ring[1]
+	if not (band and band.across) then return nil end
+	local out = {}
+	local R = Fields[id].radius
+	local cx, cy = Fields.bodyCenter(id, clock)
+	for _, other in ipairs(Fields.systemBodies(planet, true)) do
+		if other ~= id and Fields.spaceLinked(id, other) then
+			local ox, oy = Fields.bodyCenter(other, clock)
+			local dx, dy = ox - cx, oy - cy
+			local d = math.sqrt(dx * dx + dy * dy)
+			local ux, uy = dx / d, dy / d
+			local a = R * (from or 0)
+			out[#out + 1] = { ax = ux * a, ay = uy * a, dx = ux * (R - a), dy = uy * (R - a), l2 = (R - a) ^ 2 }
+		end
+	end
+	return out
+end
+function Fields.onLane(lanes, x, y, pad)
+	for _, c in ipairs(lanes or {}) do
+		local t = math.min(1, math.max(0, ((x - c.ax) * c.dx + (y - c.ay) * c.dy) / c.l2))
+		local ex, ey = c.ax + c.dx * t - x, c.ay + c.dy * t - y
+		if ex * ex + ey * ey < pad * pad then return true end
+	end
+	return false
+end
+
+-- The moons that share a planet with this one (its sisters), in a fixed
+-- order. In a system space, only those a buoy chain links it to.
 function Fields.siblingMoons(id)
 	local m = Fields.moons[id]
 	local out = {}
 	if not m or m.hideout then return out end
+	local open = Fields.systemOf(id)
 	for _, other in ipairs(Fields.moonsOf(m.parent)) do
-		if other ~= id then table.insert(out, other) end
+		-- (a moon outside the system space, a cartel grid, keeps its lanes
+		-- only to the others outside it)
+		if other ~= id and (open and Fields.spaceLinked(id, other) or not open and not Fields.systemOf(other)) then
+			table.insert(out, other)
+		end
 	end
 	return out
 end
@@ -307,8 +490,12 @@ local function planetField(o)
 	local name, R = o.name, o.R
 	-- T.mapScale stretches every planet map's open space; T.mapDensity
 	-- thins its debris so a bigger map doesn't carry (scale^2) more rocks.
-	local depth = (o.depth or 35000) * T.mapScale
-	local dens = T.mapDensity
+	-- A map in a system space (T.systemSpace) is stretched further by
+	-- T.spaceMapStretch, with its debris thinned to keep the same counts:
+	-- there's room out there, and a roomier map eases you into it.
+	local stretch = (T.systemSpace[o.parent or name:lower()] and T.spaceMapStretch) or 1
+	local depth = (o.depth or 35000) * T.mapScale * stretch
+	local dens = T.mapDensity / (stretch * stretch)
 	local edge = R + depth
 	-- Everything is laid out as fractions of the open space (depth), so a
 	-- roomier map spreads its belt and stations out instead of leaving
@@ -325,14 +512,14 @@ local function planetField(o)
 	if o.gas then
 		for _, rb in ipairs(o.rings or {}) do
 			local big = rb.big or 0
-			table.insert(bands, { R + depth * rb[1], R + depth * rb[2], (rb.density or 0) * dens, { ice = 1 },
+			table.insert(bands, { R + depth * rb[1], R + depth * rb[2], (rb.density or 0) * dens, { ice = 1 }, big = big,
 				size = function() return random() < big and 60 + random() * 60 or 10 + random() ^ 3 * 60 end })
 		end
 	elseif o.belts then
 		-- several belts, each { inner, outer (fractions of depth), density
 		-- per million px^2, mix }
 		for _, b in ipairs(o.belts) do
-			table.insert(bands, { R + depth * b[1], R + depth * b[2], b[3] * dens, b[4] or { rock = 1 } })
+			table.insert(bands, { R + depth * b[1], R + depth * b[2], b[3] * dens, b[4] or { rock = 1 }, boulders = b.boulders })
 		end
 	else
 		bands[1] = { beltIn, beltOut, (o.belt or 0) * dens, o.beltMix or { rock = 1 } }
@@ -378,12 +565,16 @@ local function planetField(o)
 					if placed >= n then break end
 					local kind = game:pickDebris(band[4])
 					local radius = band.size and band.size() or game:debrisSize(kind)
+					-- (a belt's boulders: { chance, smallest, largest })
+					local bo = band.boulders
+					if bo and random() < bo[1] then radius = bo[2] + random() * (bo[3] - bo[2]) end
 					local a = random() * pi * 2
 					local d = b1 + random() * (b2 - b1)
 					local x, y = cos(a) * d, sin(a) * d
 					-- ring ice is packed too densely to check every placement
 					-- against every other piece; they're tiny, so let them be
-					if (band.size or game:isClear(x, y, radius + 40)) and game:areaObjectClear(x, y, radius + 40) then
+					if (band.size or game:isClear(x, y, radius + 40)) and game:areaObjectClear(x, y, radius + 40)
+						and game:rockLaneFree(x, y, radius) then
 						local e = game:spawnDebris(kind, x, y, radius)
 						local v = game:currentSpeed(d)
 						e.body:setLinearVelocity(-sin(a) * v, cos(a) * v)
@@ -415,6 +606,10 @@ Fields.ring = {
 		local S = T.mapScale
 		local area = pi * ((26000 * S) ^ 2 - (9000 * S) ^ 2) / 1e6
 		game:spawnAsteroids(floor(area * 0.18 * T.mapDensity), 9000 * S)
+		-- and toward the edge, thickening to meet the belt outside
+		-- (T.systemSpace.ring), with lanes cut through (Game:rockLaneFree)
+		local outer = 26000 * 0.7 * S
+		game:spawnAsteroids(floor(pi * ((26000 * S) ^ 2 - outer ^ 2) / 1e6 * T.beltEdgeDensity * T.mapDensity), outer)
 		game:spawnContainers(T.fieldContainers, 6000)
 	end,
 }
@@ -453,11 +648,18 @@ local function quarryField(id, name, dark, clear)
 		enemies = { { "swarmer", 3 }, { "interceptor", 2 }, { "gunner", 2 } },
 		build = function(game)
 			for _,sid in ipairs(f.stationIds) do require("src.locations").spawnStation(game,sid) end
-			for _,s in ipairs(f.miningAsteroids) do game:spawnGiantAsteroid(s.x,s.y,s.radius) end
-			-- thick rock from the depot's clear zone out to the edge
+			-- (room round the drill rocks for the crews working them)
+			game.rockKeepOut = {}
+			for _,s in ipairs(f.miningAsteroids) do
+				game:spawnGiantAsteroid(s.x,s.y,s.radius)
+				game.rockKeepOut[#game.rockKeepOut + 1] = { s.x, s.y, s.radius + T.quarryDrillRoom }
+			end
+			-- thick rock from the depot's clear zone out to the edge, as
+			-- thick as the belt round it in a belt system (with its lanes cut)
 			local S, c = T.mapScale, clear or 4500
 			local area = pi * ((22000 * S) ^ 2 - (c * S) ^ 2) / 1e6
-			game:spawnAsteroids(floor(area * 0.18 * T.mapDensity), c * S)
+			local thick = Fields.systemOf(game.fieldId) and T.quarryBeltDensity or 0.18
+			game:spawnAsteroids(floor(area * thick * T.mapDensity), c * S)
 			game:spawnContainers(T.fieldContainers, c)
 		end,
 	}
@@ -611,7 +813,8 @@ Fields.mars = planetField({ name = "Mars", R = 7500, depth = 17000, hue = { 0.85
 -- proper, all rock, thickening toward the edge of the map.
 Fields.belt = planetField({ name = "Ceres", R = 2500, depth = 20000, rocky = true, landable = true, lumpy = 0.15,
 	density = 0.12, mix = { rock = 1 },
-	belts = { { 0.06, 0.4, 0.9, { ice = 1, rock = 1 } }, { 0.7, 0.97, 0.5, { rock = 1 } } },
+	-- (the outer one thickening toward the belt it meets past the edge, T.systemSpace.belt)
+	belts = { { 0.06, 0.4, 0.9, { ice = 1, rock = 1 } }, { 0.7, 1, T.beltEdgeDensity, { rock = 1 }, boulders = T.systemSpace.belt.ring[1].big } },
 	enemies = { { "swarmer", 3 }, { "interceptor", 2 }, { "brawler", 1 } } })
 -- Ceres's surface drill brings up ice; its rock is mined in the Ceres Quarry.
 Fields.belt.drillOre = "ice"
@@ -629,7 +832,7 @@ Fields.saturn = planetField({ name = "Saturn", R = 45000, depth = 34000, gas = t
 	-- C ring (faint), B ring (dense, the odd big chunk), the Cassini
 	-- division, then the A ring (medium)
 	-- (stretched x1.617 from the surface so the A ring meets the edge)
-	rings = { { 0.243, 0.404, density = 0.5 }, { 0.404, 0.679, density = 3, big = 0.03 }, { 0.744, 0.97, density = 1.5 } },
+	rings = { { 0.243, 0.404, density = 0.5 }, { 0.404, 0.679, density = 3, big = 0.03 }, { 0.744, 0.97, density = 2 } },
 	enemies = { { "gunner", 3 }, { "sniper", 2 }, { "swarmer", 3 } } })
 Fields.uranus = planetField({ name = "Uranus", R = 30000, depth = 20000, gas = true,
 	hue = { 0.55, 0.85, 0.9 },
@@ -688,6 +891,14 @@ Fields.triton = planetField({ name = "Triton", R = 3200, depth = 15000, parent =
 	enemies = { { "interceptor", 3 }, { "sniper", 1 } } })
 
 -- The transit lane: built from game.trip (see Game:launchTrip).
+-- Each planet's system space (src/system_space.lua): the open space its
+-- moons' maps sit in, never saved (its rock and buoys are laid the same
+-- every visit).
+for planet, sys in pairs(T.systemSpace) do
+	Fields["space_" .. planet] = { name = Fields[planet].name .. " space", spawn = { 0, 0 }, radius = sys.radius,
+		transit = true, space = planet, build = function(game) game:buildSystemSpace(planet) end }
+end
+
 Fields.lane = {
 	name = "In transit",
 	spawn = { 0, 0 },
@@ -858,23 +1069,35 @@ function Fields.configureLocations(area)
 			add("to_" .. to, "Departure to " .. Fields[to].name, "moon_gate",
 				{ type = "orbit", radius = F.radius, phase = m.phase + (back and pi or 0), rate = 0 }, nil, to)
 		end
-		for _, moon in ipairs(Fields.moonsOf(area)) do gate(moon, moon, false) end
-		-- a hideout's lane comes out here, but never goes in: the way in is
-		-- the mass driver (oneway; src/travelgraph.lua)
-		for _, h in ipairs(Fields.hideoutExits and Fields.hideoutExits[area] or {}) do
-			gate(h, h, false)
-			local g = F.locations[#F.locations]
-			g.oneway = true
-			-- in a moon the lane comes out beside the way back to the planet,
-			-- so ships leaving it head the same way the planet traffic does
-			if Fields.moons[area] then
-				g.motion.phase = Fields.moons[area].phase + pi + T.departArc / F.radius * 2.5
-			end
+		-- (in a system space only moons outside it, the cartel grids, keep
+		-- a gate)
+		for _, moon in ipairs(Fields.moonsOf(area)) do
+			if not Fields.systemOf(moon) then gate(moon, moon, false) end
 		end
-		if Fields.moons[area] then gate(Fields.laneEnd(area), area, true) end
+		-- In a system space there are no gates to fly through: a departure
+		-- is the point on the map's edge facing the body it's for, turning
+		-- with the wheel. Ships fly off the edge there and on along the
+		-- buoys (src/system_space.lua). Not shown on the map.
+		local planet = Fields.systemOf(area)
+		local moon = Fields.moons[area]
+		if planet then
+			local P = T.moonOrbitPeriod
+			local ways = {}
+			if moon then ways[1] = moon.parent else
+				local bodies = Fields.systemBodies(planet, true)
+				for i = 2, #bodies do ways[#ways + 1] = bodies[i] end
+			end
+			for _, sister in ipairs(moon and Fields.siblingMoons(area) or {}) do ways[#ways + 1] = sister end
+			for _, to in ipairs(ways) do
+				local ax, ay, bx, by = Fields.spaceEnds(area, to, 0)
+				add("to_" .. to, "Departure to " .. Fields[to].name, "moon_gate",
+					{ type = "orbit", radius = F.radius, phase = math.atan2(by - ay, bx - ax), rate = P and P > 0 and 2 * pi / P or 0 }, nil, to)
+				F.locations[#F.locations].space = planet
+			end
+			moon = nil
+		elseif moon then gate(Fields.laneEnd(area), area, true) end
 		-- Sister corridors sit on their true bearing, nudged along the edge
 		-- so no two exits' arcs overlap (the planet's stays where it is).
-		local moon = Fields.moons[area]
 		if moon then
 			local sep = T.departArc / F.radius * 2.5
 			local function d(a, b) return (b - a + pi) % (2 * pi) - pi end
@@ -902,13 +1125,6 @@ function Fields.configureLocations(area)
 			end
 		end
 	end
- -- a hideout's end of the mass driver lane in (src/travelgraph.lua: in
- -- only, never out)
- if Fields.isHideout(area) then
-  F.driverId=add('driver_lane','Driver lane','driver',{type='fixed',x=F.spawn[1],y=F.spawn[2]})
-  F.locations[#F.locations].inbound=true
-  F.driverIds={F.driverId}
- end
  F.drillIds={}
  for i,source in ipairs(Fields.miningSources(area)) do
   F.drillIds[i]=add('drill/'..i,'Drill site '..i,'mining_site',
@@ -924,59 +1140,123 @@ function Fields.configureLocations(area)
 
 end
 
--- Wildcat hideouts (src/wildcats.lua): a small map off each planet and moon, reached
--- like a moon but only by mass driver (its lane back out is a moon's). An
--- empty one is on no chart; a crew moves in when its site opens.
+-- Wildcat hideouts (src/wildcats.lua, src/sites.lua): not places of their
+-- own but a wildcat site's map, put into its planet's system space for as
+-- long as the site lasts, at a spot picked when it opens (Sites.spawn). They
+-- sit out past the outermost moon: from T.hideoutGap beyond its map to
+-- T.hideoutSpread further, on a bearing whose run in from the planet's edge
+-- clears every moon. Each space is made big enough to hold them.
 Fields.hideouts = {}
-Fields.hideoutExits = {}   -- by the map each hideout's lane comes out in
-do
-	local planets = {}
-	for _, area in ipairs(Fields.list) do
-		local o = Fields.orbits[area]
-		if o and not o.dark and Fields[area] then planets[#planets + 1] = area end
+local HIDEOUT_R = 16000 * T.mapScale
+Fields.hideoutRadius = HIDEOUT_R
+-- How far out a planet's hideouts can be: nearest and furthest centre.
+function Fields.hideoutRing(planet)
+	local sys = T.systemSpace[planet]
+	local reach = Fields[planet].radius
+	for _, m in ipairs(Fields.moonsOf(planet)) do
+		local d = sys.orbits[m]
+		if d then reach = math.max(reach, d + Fields[m].radius) end
 	end
-	-- one off each planet, and one off each of its moons (a moon's is
-	-- still its planet's: in by the planet's driver; its lane comes out at
-	-- the moon, Fields.laneEnd)
-	local spots = {}
-	for _, parent in ipairs(planets) do
-		spots[#spots + 1] = { parent, parent }
-		for _, moon in ipairs(Fields.moonsOf(parent)) do
-			local m = Fields.moons[moon]
-			if Fields[moon] and Fields[moon].planetR and not m.cartel and not (Fields.orbits[moon] and Fields.orbits[moon].dark) then
-				spots[#spots + 1] = { parent, moon }
+	local near = reach + T.hideoutGap + HIDEOUT_R
+	return near, near + T.hideoutSpread
+end
+for planet, sys in pairs(T.systemSpace) do
+	local _, far = Fields.hideoutRing(planet)
+	sys.radius = math.max(sys.radius, far + HIDEOUT_R + T.hideoutGap)
+end
+-- A spot for a new hideout off planet: a bearing on the wheel (at clock 0)
+-- and a distance, clear of the moons, the straight run in from the planet
+-- and the hideouts already there (taken: { {a, d}, ... }). rand() gives
+-- 0..1. Nil when none of the tries fits.
+function Fields.hideoutSpot(planet, rand, taken)
+	local sys = T.systemSpace[planet]
+	if not sys then return nil end
+	local near, far = Fields.hideoutRing(planet)
+	local moons = {}
+	for _, m in ipairs(Fields.moonsOf(planet)) do
+		local d = sys.orbits[m]
+		if d then moons[#moons + 1] = { x = cos(Fields.moons[m].phase) * d, y = sin(Fields.moons[m].phase) * d, r = Fields[m].radius } end
+	end
+	for _ = 1, 40 do
+		local a, d = rand() * 2 * pi, near + rand() * (far - near)
+		local ux, uy = cos(a), sin(a)
+		local ok = true
+		for _, m in ipairs(moons) do
+			local t = math.max(0, m.x * ux + m.y * uy)
+			if (m.x - ux * t) ^ 2 + (m.y - uy * t) ^ 2 < (m.r + HIDEOUT_R + T.spaceBuoySpacing) ^ 2 then ok = false break end
+		end
+		for _, h in ipairs(taken or {}) do
+			if ok and (cos(h[1]) * h[2] - ux * d) ^ 2 + (sin(h[1]) * h[2] - uy * d) ^ 2 < (HIDEOUT_R * 2 + T.hideoutGap) ^ 2 then ok = false end
+		end
+		if ok then return a, d end
+	end
+end
+-- A hideout's map: the site's own pocket (src/sites.lua builds what's in it).
+function Fields.hideoutField(id, planet, siteId, name)
+	local f
+	f = {
+		hideout = true, site = siteId, pocket = 1, parent = planet,
+		name = name or (Fields[planet].name .. " hideout"),
+		spawn = { 0, 6000 * T.mapScale },
+		radius = HIDEOUT_R,
+		mix = MIX.belt,
+		build = function(game)
+			local S = T.mapScale
+			local area = pi * ((16000 * S) ^ 2 - (3500 * S) ^ 2) / 1e6
+			game:spawnAsteroids(floor(area * 0.05 * T.mapDensity), 3500 * S)
+			local Sites = require("src.sites")
+			local site = game.universe and Sites.list(game.universe)[siteId]
+			if site then Sites.build(game, site, 1) end
+		end,
+	}
+	return f
+end
+-- Put exactly these hideouts in their spaces: list is { {id, planet, a, d,
+-- siteId, name}, ... }. The ones not in it go. Each area touched gets its
+-- places rebuilt and a navigation version named after the hideouts in it,
+-- so the route thread (src/worker_jobs.lua), given the same list, agrees.
+function Fields.setHideouts(list)
+	local L = require("src.locations")
+	local want, touched = {}, {}
+	for _, h in ipairs(list) do want[h[1]] = h end
+	for planet, ids in pairs(Fields.hideouts) do
+		for i = #ids, 1, -1 do
+			local id = ids[i]
+			local h = want[id]
+			if not h or h[2] ~= planet or Fields.moons[id].phase ~= h[3] or T.systemSpace[planet].orbits[id] ~= h[4] then
+				table.remove(ids, i)
+				Fields.moons[id], Fields[id] = nil, nil
+				T.systemSpace[planet].orbits[id] = nil
+				for pid, place in pairs(L.byId) do if place.area == id then L.byId[pid] = nil end end
+				L.byArea[id] = nil
+				touched[planet] = true
 			end
 		end
 	end
-	for _, spot in ipairs(spots) do
-		local parent, near = spot[1], spot[2]
-		local id = "hideout_" .. near
-		local seed = 0
-		for i = 1, #near do seed = (seed * 31 + near:byte(i)) % 997 end
-		Fields.moons[id] = { parent = parent, period = 1, phase = seed / 997 * pi * 2, gap = 12000, hideout = true,
-			near = near ~= parent and near or nil, color = { 0.85, 0.5, 0.3 } }
-		local f
-		f = {
-			hideout = true,
-			name = Fields[near].name .. " hideout",
-			spawn = { 0, 6000 * T.mapScale },
-			radius = 16000 * T.mapScale,
-			mix = MIX.belt,
-			build = function(game)
-				local S = T.mapScale
-				local area = pi * ((16000 * S) ^ 2 - (3500 * S) ^ 2) / 1e6
-				game:spawnAsteroids(floor(area * 0.05 * T.mapDensity), 3500 * S)
-				-- the crew's site, when one is living here (src/sites.lua)
-				local site = f.site and game.universe and require("src.sites").list(game.universe)[f.site]
-				if site then require("src.sites").build(game, site, 1) end
-			end,
-		}
-		Fields[id] = f
-		Fields.hideouts[parent] = Fields.hideouts[parent] or {}
-		table.insert(Fields.hideouts[parent], id)
-		Fields.hideoutExits[near] = Fields.hideoutExits[near] or {}
-		table.insert(Fields.hideoutExits[near], id)
-		Fields.list[#Fields.list + 1] = id
+	for _, h in ipairs(list) do
+		local id, planet, a, d = h[1], h[2], h[3], h[4]
+		if not Fields[id] and T.systemSpace[planet] then
+			Fields[id] = Fields.hideoutField(id, planet, h[5], h[6])
+			Fields.moons[id] = { parent = planet, period = 1, phase = a, gap = d, hideout = true, color = { 0.85, 0.5, 0.3 } }
+			T.systemSpace[planet].orbits[id] = d
+			Fields.hideouts[planet] = Fields.hideouts[planet] or {}
+			table.insert(Fields.hideouts[planet], id)
+			table.sort(Fields.hideouts[planet])
+			touched[planet] = true
+			L.rebuild(id)
+			-- (named after where it is: a cached graph of a hideout of the
+			-- same id somewhere else, in another universe, is never reused)
+			Fields[id].navigationVersion = ("hideout@%.6f@%.1f"):format(a, d)
+		end
+	end
+	for planet in pairs(touched) do
+		local f = Fields[planet]
+		f.navBase = f.navBase or f.navigationVersion
+		f.navigationVersion = f.navBase
+		L.rebuild(planet)
+		local sig = {}
+		for _, id in ipairs(Fields.hideoutsOf(planet)) do sig[#sig + 1] = Fields[id].navigationVersion .. id end
+		f.navigationVersion = f.navBase .. "|" .. table.concat(sig, ",")
 	end
 end
 

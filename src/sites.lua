@@ -24,32 +24,50 @@ local Sites = {}
 local cos, sin, pi, sqrt, random = math.cos, math.sin, math.pi, math.sqrt, love.math.random
 
 
--- A hideout site lives in its planet's hideout map (Sites.bound), not in
--- pockets of its own.
-Sites.bound = {}
-function Sites.fieldId(instId, n) return Sites.bound[instId] or ("site/%s/%d"):format(instId, n) end
--- The hideout maps are shared by every universe this run opens (a new
--- game, a load, the tests' fresh worlds): bind them to u's sites, once per
--- universe, before anything reads who lives where.
-function Sites.bindHideouts(u)
-	if Sites.boundFor == u then return end
-	Sites.boundFor = u
-	for instId, area in pairs(Sites.bound) do
-		local f = Fields[area]
-		if f and f.site == instId then f.site, f.pocket = nil, nil end
-	end
-	Sites.bound = {}
+function Sites.fieldId(instId, n) return ("site/%s/%d"):format(instId, n) end
+-- A hideout site's one pocket is also a body of its planet's system space,
+-- at the spot it picked when it opened (inst.spot: bearing at clock 0 and
+-- distance; Fields.hideoutSpot). Fields is shared by every universe this
+-- run opens (a new game, a load, the tests' fresh worlds), so the hideouts
+-- in it are put right for u's sites whenever u changes or a site opens or
+-- closes, and the route thread is told the same.
+local function hideoutList(u)
+	local list = {}
 	for _, inst in pairs(Sites.list(u)) do
 		local def = Sites.template(inst)
-		if def and def.hideout then Sites.register(inst) end
+		if def and def.hideout and inst.spot and T.systemSpace[inst.home] then
+			list[#list + 1] = { Sites.fieldId(inst.id, 1), inst.home, inst.spot[1], inst.spot[2], inst.id, Sites.name(inst) }
+		end
 	end
+	table.sort(list, function(a, b) return a[1] < b[1] end)
+	return list
 end
--- A free hideout map off planet home in universe u, or nil.
-function Sites.freeHideout(u, home)
-	Sites.bindHideouts(u)
-	for _, id in ipairs(Fields.hideoutsOf(home)) do
-		if Fields[id] and not Fields[id].site then return id end
+function Sites.syncHideouts(u)
+	Sites.boundFor = u
+	local list = hideoutList(u)
+	Fields.setHideouts(list)
+	require("src.worker").ask("hideouts", { list }, function() end)
+end
+function Sites.bindHideouts(u)
+	if Sites.boundFor ~= u then Sites.syncHideouts(u) end
+end
+-- The hideout spots taken off planet home in u.
+local function taken(u, home)
+	local out = {}
+	for _, inst in pairs(Sites.list(u)) do
+		if inst.home == home and inst.spot then out[#out + 1] = inst.spot end
 	end
+	return out
+end
+-- Is there room for another hideout off planet home in u?
+function Sites.freeHideout(u, home)
+	return Fields.hideoutSpot(home, random, taken(u, home)) ~= nil
+end
+-- A site in a hideout out in its planet's system space: flown to, not
+-- fired to by the mass driver.
+function Sites.flown(inst)
+	local def = Sites.template(inst)
+	return def ~= nil and def.hideout == true
 end
 
 -- The site and pocket a field id belongs to.
@@ -70,10 +88,7 @@ function Sites.register(inst)
 	local def = Sites.template(inst)
 	if not def then return false end
 	if def.hideout then
-		local f = inst.area and Fields[inst.area]
-		if not f then return false end
-		f.site, f.pocket = inst.id, 1
-		Sites.bound[inst.id] = inst.area
+		-- (its map comes and goes with the space: Sites.syncHideouts)
 		return true
 	end
 	for n, pk in ipairs(def.pockets) do
@@ -92,12 +107,7 @@ end
 
 function Sites.unregister(inst)
 	local def = Sites.template(inst)
-	if Sites.bound[inst.id] then
-		local f = Fields[Sites.bound[inst.id]]
-		if f and f.site == inst.id then f.site, f.pocket = nil, nil end
-		Sites.bound[inst.id] = nil
-		return
-	end
+	if def and def.hideout then return end
 	for n = 1, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
 end
 
@@ -106,8 +116,38 @@ end
 -- Bumped when wild templates change shape (2: an approach pocket first).
 Sites.LAYOUT = 3   -- 3: wildcats live in hideouts
 function Sites.restore(u)
-	Sites.boundFor = nil
-	Sites.bindHideouts(u)
+	-- (a hideout from before they were picked spots: one of the fixed
+	-- hideout maps, inst.area. It gets a spot, and its crew and pocket move
+	-- with it.)
+	for _, inst in pairs(Sites.list(u)) do
+		local def = Sites.template(inst)
+		if def and def.hideout and not inst.spot then
+			local a, d = Fields.hideoutSpot(inst.home, random, taken(u, inst.home))
+			if a then
+				inst.spot = { a, d }
+				local old, new = inst.area, Sites.fieldId(inst.id, 1)
+				if old then
+					local function moved(id)
+						if type(id) ~= "string" then return id end
+						if id == old then return new end
+						if id:sub(1, #old + 1) == old .. "/" then return new .. id:sub(#old + 1) end
+						return id
+					end
+					if u.areas and u.areas[old] then u.areas[new], u.areas[old] = u.areas[old], nil end
+					for _, r in pairs(u.npcs or {}) do
+						if r.garrison then r.garrison.field = moved(r.garrison.field) end
+						r.area, r.node = moved(r.area), moved(r.node)
+						for i, id in ipairs(r.route or {}) do r.route[i] = moved(id) end
+					end
+					for _, w in pairs(u.alifeWrecks or {}) do w.area = moved(w.area) end
+				end
+				inst.area = nil
+			else
+				inst.done = true
+			end
+		end
+	end
+	Sites.syncHideouts(u)
 	for _, inst in pairs(Sites.list(u)) do Sites.register(inst) end
 	for _, inst in pairs(Sites.list(u)) do
 		local def = Sites.template(inst)
@@ -137,43 +177,96 @@ function Sites.spawn(u, templateId, opts)
 	local home = opts.home or def.home
 	if type(home) == "table" then home = home[random(1, #home)] end
 	home = Fields.orbits[home] and home or "earth"
-	-- (a hideout site needs a free hideout map off its planet)
-	local area = def.hideout and Sites.freeHideout(u, home)
-	if def.hideout and not area then return nil end
+	-- (a hideout site needs a spot out in its planet's system space)
+	local spot
+	if def.hideout then
+		local a, d = Fields.hideoutSpot(home, random, taken(u, home))
+		if not a then return nil end
+		spot = { a, d }
+	end
 	u.nextSiteId = (u.nextSiteId or 0) + 1
 	local id = ("%s_%d"):format(templateId, u.nextSiteId)
 	local life = opts.lifetime or def.lifetime
 	local inst = { id = id, template = templateId, home = home, bearing = random() * pi * 2,
 		spawned = u.clock or 0, expires = life and (u.clock or 0) + life or nil,
-		discovered = opts.discovered or not def.hidden, pockets = {}, hoard = {}, layout = Sites.LAYOUT, area = area or nil }
+		discovered = opts.discovered or not def.hidden, pockets = {}, hoard = {}, layout = Sites.LAYOUT, spot = spot }
 	Sites.list(u)[id] = inst
 	Sites.register(inst)
+	if spot then Sites.syncHideouts(u) end
 	-- its wildcat crew, rolled once (src/wildcats.lua)
 	require("src.wildcats").roll(u, inst)
 	return inst
 end
 
 -- Close a site: its fields and saved pockets go.
+-- Ships whose place or route runs through a hideout about to close. Its
+-- locations go with it, so each one drops its work while they still exist
+-- (stranded), then starts over from its planet the way a changed world
+-- layout is reconciled (rehome, src/world_reconcile.lua).
+local function stranded(u, h)
+	local inside, door = h .. "/", "/to_" .. h
+	local function gone(id)
+		return type(id) == "string" and (id == h or id:sub(1, #inside) == inside or id:sub(-#door) == door)
+	end
+	local out, clock = {}, u.clock or 0
+	for _, r in pairs(u.npcs or {}) do
+		local hit = r.area == h or gone(r.node)
+		for _, id in ipairs(r.route or {}) do hit = hit or gone(id) end
+		-- (a ship off for fuel or repairs comes back to the route it saved)
+		local saved = r.service and r.service.saved
+		if saved then
+			local stale = gone(saved.node)
+			for _, id in ipairs(saved.route or {}) do stale = stale or gone(id) end
+			if stale then r.service, hit = nil, true end
+		end
+		if hit then
+			out[#out + 1] = r
+			if r.state ~= "dead" and r.state ~= "escaped" then
+				require("src.tasks").release(u, r, "site closed", clock)
+				require("src.npc_actions").cancel({ u = u, r = r, clock = clock }, "site closed")
+			end
+		end
+	end
+	return out
+end
+local function rehome(u, list, h, planet)
+	for _, r in ipairs(list) do
+		if r.area == h then r.area = planet end
+		if r.state ~= "dead" and r.state ~= "escaped" then
+			r.pose, r.offset = nil, nil
+			require("src.world_reconcile").begin(u, r, u.clock or 0, require("src.alife").start)
+		end
+	end
+end
+
 function Sites.close(u, inst, game)
 	require("src.wildcats").disband(u, inst.id, game)
 	require("src.wildcats").closeSalvage(u, inst)
 	for n = 1, #(Sites.template(inst) or { pockets = {} }).pockets do
 		if u.areas then u.areas[Sites.fieldId(inst.id, n)] = nil end
 	end
+	local h = inst.spot and Sites.fieldId(inst.id, 1)
+	local strays = h and stranded(u, h)
 	Sites.unregister(inst)
 	Sites.list(u)[inst.id] = nil
+	if h then
+		Sites.syncHideouts(u)
+		rehome(u, strays, h, inst.home)
+	end
 end
 
 -- Close expired and finished sites, except the one you're in (it closes
 -- once you leave).
 function Sites.prune(u, here, game)
 	local inside = Sites.of(here)
+	-- (nor one whose hideout is loaded beside you out in its system space)
+	local sides = game and game.space and game.space.sides or {}
 	for id, inst in pairs(Sites.list(u)) do
 		-- (a cleared site stays open while it's a salvage area: src/wildcats.lua)
 		local W = require("src.wildcats")
 		local gone = not Sites.template(inst) or (inst.expires and (u.clock or 0) >= inst.expires)
 			or inst.done and not W.salvageOpen(u, inst)
-		if gone and id ~= inside then Sites.close(u, inst, game) end
+		if gone and id ~= inside and not sides[Sites.fieldId(id, 1)] then Sites.close(u, inst, game) end
 	end
 end
 
@@ -278,7 +371,7 @@ function Sites.destinations(u)
 	local instances, found = {}, {}
 	for _, inst in ipairs(Sites.visible(u)) do
 		local def = Sites.template(inst)
-		table.insert(def.hidden and found or instances, inst)
+		if not Sites.flown(inst) then table.insert(def.hidden and found or instances, inst) end
 	end
 	return instances, found
 end

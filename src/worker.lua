@@ -25,7 +25,8 @@ local routes = { pending = {}, nextId = 0 }
 local workers = { navigation, routes }
 
 local function workerFor(name)
- return name == "route" and routes or navigation
+ -- (the hideouts go to the route thread, ahead of the routes that need them)
+ return (name == "route" or name == "hideouts") and routes or navigation
 end
 
 local function jobs() return require("src.worker_jobs") end
