@@ -12,15 +12,16 @@ plan is.
 `T.systemSpace` (`src/tuning.lua`) lists the systems with a system space:
 Mercury, Venus, Earth (Luna), Mars (Phobos, Deimos), Ceres (Belt),
 Providence (Ring), Jupiter (Io, Europa, Ganymede, Callisto), Saturn
-(Enceladus, Titan), Uranus (Titania), Neptune (Triton) and Pluto. Each
+(Enceladus, Titan), Uranus (Titania), Neptune (Triton), Pluto, and the
+cartel's two planets, the Shoals and Antichthon. Each
 space is `Fields.space_<planet>`; Jupiter's is about 1.1M px across with
 its hideouts. `src/system_space.lua` runs them. The examples below use
 Jupiter.
 
-- **Not in a system space:** the cartel grids (Cordelia Drift off Uranus,
+- **Not in a system space:** the cartel's moon grids (Cordelia Drift off Uranus,
   Milliways off Pluto) keep their walled maps, gates and lanes (`tests/moon_crossing.lua` covers that lane code, through
   Cordelia). A planet's map keeps a gate to each.
-- **The belt systems** (Ceres and Providence) are a stretch of belt: rock
+- **The belt systems** (Ceres, Providence and the Shoals) are a stretch of belt: rock
   right across the space, thickest along a centre line through the middle
   and thinning off it (`T.systemSpace.belt` and `.ring`: one band with
   `across = true`, measured off that line instead of round the middle).

@@ -6,10 +6,10 @@ return function()
  local Fields=require('src.fields')
  local T=require('src.tuning')
  assert(Fields.openEdge('jupiter') and Fields.openEdge('io'),'Jupiter system has no system space')
- for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto','ceres_quarry','quarry'}) do
+ for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto','shoals','antichthon','ceres_quarry','quarry'}) do
   assert(Fields.openEdge(id),'no system space at '..id)
  end
- for _,id in ipairs({'cordelia','milliways','shoals'}) do
+ for _,id in ipairs({'cordelia','milliways'}) do
   assert(not Fields.openEdge(id),'system space leaked to '..id)
  end
  -- Wildcat hideouts: a site's own map, put out past the outermost moon in
@@ -146,6 +146,22 @@ return function()
   end end
   local m=near(0,y,2600)
   assert(m==n-1,('the ring did not come back the same: %d rocks, %d before'):format(m,n))
+ end
+ -- The cartel planets on the belt's and Earth's orbits (the Shoals,
+ -- Antichthon): no wall, and flying out of the map puts you in the space.
+ for _,id in ipairs({'shoals','antichthon'}) do
+  local cg=Game.new({field=id,preview=true});cg.autosaveOff=true
+  for _,e in ipairs(cg.entities) do assert(not e.outer,id..' laid a rock wall') end
+  local cb=cg.player.body
+  local R=cg.arenaRadius
+  cg.player.intent.thrust=0
+  cb:setPosition(R-200,0);cb:setLinearVelocity(1500,0)
+  for _=1,240 do
+   cg:step(1/120);cg:updateSpaceStaging()
+   if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
+   cb=cg.player.body
+  end
+  assert(cg.fieldId=='space_'..id,'did not cross out of '..id..': '..cg.fieldId)
  end
  local g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true
