@@ -186,8 +186,8 @@ end
 -- past the space's edge toward the stop it came from) through its nearest
 -- point V beside the planet's map to X (toward the next stop). How far
 -- along it the hull is follows a speed profile: fast in, cyclerSlowSpeed
--- for cyclerSlowTime round V, fast out. In a belt it's a straight line
--- past the planet at cyclerBeltSpeed the whole way.
+-- for cyclerSlowTime round V, fast out. In a belt (where there's nothing
+-- to swing round) the path is a straight line past the planet.
 
 local atan2, sqrt, cos, sin, abs, pi = math.atan2, math.sqrt, math.cos, math.sin, math.abs, math.pi
 
@@ -211,37 +211,36 @@ local function shape(planet, aIn, aOut, stay)
 	local p = { stay = stay }
 	local band = sys and sys.ring and sys.ring[1]
 	if band and band.across then
-		-- straight past: in from the side it came from, square to the line
-		-- to the planet, at the set speed, nearest point in the middle
+		-- a belt: straight across the space past the planet, in from the
+		-- side it came from, square to the line to the planet
 		local ux, uy = -sin(aIn), cos(aIn)
 		if (cos(aOut) * ux + sin(aOut) * uy) < 0 then ux, uy = -ux, -uy end
-		local len = T.cyclerBeltSpeed * stay
 		local nx, ny = cos(aIn) * near, sin(aIn) * near
-		p.line = true
-		p.ex, p.ey = nx - ux * len / 2, ny - uy * len / 2
-		p.xx, p.xy = nx + ux * len / 2, ny + uy * len / 2
-		p.length = len
-		return p
+		local half = sqrt(max(0, R * R - near * near))
+		p.ex, p.ey = nx - ux * half, ny - uy * half
+		p.xx, p.xy = nx + ux * half, ny + uy * half
+		p.cx, p.cy = nx, ny
+	else
+		-- ends no closer together than cyclerMinSpread, about their middle
+		local d = wrap(aOut - aIn)
+		if abs(d) < T.cyclerMinSpread then
+			local mid = aIn + d / 2
+			local half = T.cyclerMinSpread / 2 * (d < 0 and -1 or 1)
+			aIn, aOut = mid - half, mid + half
+		end
+		local mx, my = cos(aIn) + cos(aOut), sin(aIn) + sin(aOut)
+		local m = sqrt(mx * mx + my * my)
+		if m < 0.2 then
+			-- straight through (from and to on opposite sides): pass beside it
+			mx, my, m = -sin(aIn), cos(aIn), 1
+		end
+		mx, my = mx / m, my / m
+		p.ex, p.ey = cos(aIn) * R, sin(aIn) * R
+		p.xx, p.xy = cos(aOut) * R, sin(aOut) * R
+		local vx, vy = mx * near, my * near
+		-- the control point that puts the curve's middle on V
+		p.cx, p.cy = 2 * vx - (p.ex + p.xx) / 2, 2 * vy - (p.ey + p.xy) / 2
 	end
-	-- ends no closer together than cyclerMinSpread, about their middle
-	local d = wrap(aOut - aIn)
-	if abs(d) < T.cyclerMinSpread then
-		local mid = aIn + d / 2
-		local half = T.cyclerMinSpread / 2 * (d < 0 and -1 or 1)
-		aIn, aOut = mid - half, mid + half
-	end
-	local mx, my = cos(aIn) + cos(aOut), sin(aIn) + sin(aOut)
-	local m = sqrt(mx * mx + my * my)
-	if m < 0.2 then
-		-- straight through (from and to on opposite sides): pass beside it
-		mx, my, m = -sin(aIn), cos(aIn), 1
-	end
-	mx, my = mx / m, my / m
-	p.ex, p.ey = cos(aIn) * R, sin(aIn) * R
-	p.xx, p.xy = cos(aOut) * R, sin(aOut) * R
-	local vx, vy = mx * near, my * near
-	-- the control point that puts the curve's middle on V
-	p.cx, p.cy = 2 * vx - (p.ex + p.xx) / 2, 2 * vy - (p.ey + p.xy) / 2
 	-- arc length table, for speed along the curve
 	p.s = { 0 }
 	local lx, ly = p.ex, p.ey
@@ -270,7 +269,6 @@ local function run(p, r) return p.v * r + p.a * r * r / 2 end
 
 -- how far along the path (px) at tau seconds into the stay
 local function along(p, tau)
-	if p.line then return p.length * math.max(0, math.min(1, tau / p.stay)) end
 	local d = p.side
 	if tau <= d then return math.max(0, p.lead - run(p, d - tau)) end
 	if tau <= d + p.w then return p.lead + p.v * (tau - d) end
@@ -278,10 +276,6 @@ local function along(p, tau)
 end
 
 local function pointAt(p, s)
-	if p.line then
-		local k = s / p.length
-		return p.ex + (p.xx - p.ex) * k, p.ey + (p.xy - p.ey) * k
-	end
 	-- u from the arc length table
 	local S = p.s
 	s = math.max(0, math.min(p.length, s))

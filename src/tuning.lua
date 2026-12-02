@@ -201,10 +201,10 @@ T.cyclerMinStay = 150
 -- and ends cyclerApproach px outside the space's edge. If the stops it
 -- comes from and goes to lie within cyclerMinSpread (radians) of each
 -- other, its ends are spread that far apart so it doesn't double back on
--- itself. In a belt (the space's band runs across) it flies straight past
--- at cyclerBeltSpeed instead.
+-- itself. In a belt (the space's band runs across) the path is a straight
+-- line past the planet instead, with the same speeds.
 T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
-T.cyclerSlowSpeed, T.cyclerSlowTime, T.cyclerBeltSpeed = 450, 90, 450
+T.cyclerSlowSpeed, T.cyclerSlowTime = 450, 90
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

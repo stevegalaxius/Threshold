@@ -46,21 +46,32 @@ stop. Being built in stages (B-032); this page says what exists now.
     hulls never bunch or pass each other, and with a full set every stop
     sees a departure every cadence. The Pluto run runs one hull, so Pluto
     sees it once a lap (30 minutes).
+- **Pass paths** (`Cyclers.passPoint(loop, hull, t)`: position and
+  velocity in the planet's system space). A pass comes in from the bearing
+  of the stop it left and goes out toward the next one, both ends
+  `T.cyclerApproach` past the space's edge. Around a planet it is a wide
+  parabola (a quadratic curve) whose nose stays `T.cyclerPassGap` clear of
+  the planet's map. In a belt system (Ceres, Providence, the Shoals) it is
+  a straight line across the whole belt past the planet. Either way the
+  speed profile is the same: fast in, `T.cyclerSlowSpeed` for up to
+  `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to
+  catch, never stopped), fast out. The fast ends reach about 30k px/s,
+  because the whole crossing has to fit in the stay.
 - **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
   stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
   t)`, `Cyclers.arrival` (when a departure gets in further round the loop).
 
 `tests/cyclers.lua` (fast suite) checks the data against the planets and
 factions, the ride curve, and every hull through two years: stays never
-under the minimum, departures on their slots, rides and arrivals agreeing.
+under the minimum, departures on their slots, rides and arrivals agreeing,
+and every pass path finite, smooth, clear of the planet's map and slow
+enough to catch in the middle.
 
 ## Plan
 
 The rest is in the design plan ("Cyclers: build plan" in the project):
 
-2. **Passes and boarding.** A pass is a wide parabola through the system
-   space: in fast from the stop it left, slowing (never stopping) as it
-   swings past the planet's map, then out fast toward the next stop. The
+2. **Passes and boarding** (paths built, above). The
    cycler carries its own small map, a moving bubble in the space that
    ships cross into like a moon's. Each hull is a location with a `cycler`
    motion type.
