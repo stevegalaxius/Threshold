@@ -209,6 +209,9 @@ T.cyclerSlowSpeed, T.cyclerSlowTime = 450, 90
 -- pass): its radius in px, and how slow the hull has to be going for a
 -- ship to cross into it (faster, it sweeps past).
 T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 1500
+-- Changing cyclers at a stop: the next one has to leave at least this long
+-- after the first gets in.
+T.cyclerTransfer = 60
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

@@ -79,6 +79,40 @@ return function()
  local list=C.departuresFrom('ring',5000)
  assert(#list>=4)
  for k=2,#list do assert(list[k].depart>=list[k-1].depart) end
+ -- Trips: every planet reaches every other, legs chain up (each leaves
+ -- after the last gets in, with time to change), and none is beaten by
+ -- simply riding a single loop that joins the two.
+ local planets={};for id in pairs(Fields.orbits) do planets[#planets+1]=id end
+ table.sort(planets)
+ local worst,worstPair,trips=0,nil,0
+ for _,t0 in ipairs({1000,2500,5100}) do
+  for _,a in ipairs(planets) do
+   for _,b in ipairs(planets) do
+    if a~=b then
+     local trip=assert(C.trip(a,b,t0),'no cycler trip from '..a..' to '..b)
+     trips=trips+1
+     local at,where=t0,a
+     for n,leg in ipairs(trip.legs) do
+      local L=C.loop(leg.loop)
+      assert(L.stops[leg.from]==where,'trip leg starts somewhere else')
+      assert(leg.depart>=at+(n>1 and T.cyclerTransfer or 0)-eps,'trip leg leaves before the last gets in')
+      assert(math.abs(C.arrival(L,leg.from,leg.slot,leg.to)-leg.arrive)<eps)
+      at,where=leg.arrive,L.stops[leg.to]
+     end
+     assert(where==b and math.abs(at-trip.arrive)<eps,'trip ends somewhere else')
+     for _,stop in ipairs(C.stopsAt(a)) do
+      local L=stop.loop
+      if L.index[b] then
+       local d,h,s=C.nextDeparture(L,stop.index,t0)
+       assert(trip.arrive<=C.arrival(L,stop.index,s,L.index[b])+eps,'a trip from '..a..' to '..b..' slower than riding the '..L.id..' loop')
+      end
+     end
+     if trip.arrive-t0>worst then worst,worstPair=trip.arrive-t0,a..' to '..b end
+    end
+   end
+  end
+ end
+ print(('ok  cyclers: %d trips planned, longest %s (%.0f min)'):format(trips,worstPair,worst/60))
  -- Passes: every hull's path through its planet's space keeps clear of
  -- the planet's map, moves smoothly, and slows to boarding speed in the
  -- middle of its stay (or flies straight past a belt stop).

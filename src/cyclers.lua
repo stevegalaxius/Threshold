@@ -188,6 +188,58 @@ function Cyclers.departuresFrom(planet, t)
 	return out
 end
 
+-- Trips ----------------------------------------------------------------------
+-- The soonest way from one planet to another, leaving no earlier than t:
+-- board a loop at its next departure, ride it round to any later stop, and
+-- change there to another loop (T.cyclerTransfer after getting in) or get
+-- off. Earliest arrival at each planet first, so the answer is the soonest.
+-- Returns { arrive = time, legs = { { loop, from = i, to = k, hull, slot,
+-- depart, arrive }, ... } }, or nil if no loops join them.
+local tripCache = {}
+function Cyclers.trip(from, to, t)
+	if from == to then return { arrive = t, legs = {} } end
+	local key = from .. ">" .. to
+	local c = tripCache[key]
+	if c and c.t == t and c.from == built then return c.trip end
+	local best, via, done = { [from] = t }, {}, {}
+	while true do
+		local planet, at
+		for p, a in pairs(best) do
+			if not done[p] and (not at or a < at or a == at and p < planet) then planet, at = p, a end
+		end
+		if not planet or planet == to then break end
+		done[planet] = true
+		local ready = planet == from and t or at + T.cyclerTransfer
+		for _, stop in ipairs(Cyclers.stopsAt(planet)) do
+			local L, i = stop.loop, stop.index
+			local depart, h, s = Cyclers.nextDeparture(L, i, ready)
+			if depart then
+				for step = 1, L.n - 1 do
+					local k = (i + step - 1) % L.n + 1
+					local arrive = Cyclers.arrival(L, i, s, k)
+					local q = L.stops[k]
+					if not best[q] or arrive < best[q] then
+						best[q] = arrive
+						via[q] = { loop = L.id, from = i, to = k, hull = h, slot = s, depart = depart, arrive = arrive, prev = planet }
+					end
+				end
+			end
+		end
+	end
+	local trip
+	if best[to] then
+		local legs, p = {}, to
+		while p ~= from do
+			local leg = via[p]
+			table.insert(legs, 1, leg)
+			p = leg.prev
+		end
+		trip = { arrive = best[to], legs = legs }
+	end
+	tripCache[key] = { t = t, trip = trip, from = built }
+	return trip
+end
+
 -- Passes ---------------------------------------------------------------------
 -- Where a passing hull is in its planet's system space (planet at 0, 0),
 -- also arithmetic on the clock. The path is a quadratic curve from E (out
