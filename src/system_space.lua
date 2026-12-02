@@ -181,6 +181,20 @@ end
 -- emptied once all its rock is asleep; rock in it that was mined, broken
 -- or swept off a corridor meanwhile stays gone for the rest of the visit.
 local RING_CELL = 8000
+-- a band's mix as a flat list to draw from: { rock = 9, ice = 1 } is nine
+-- rocks and an ice
+local mixes = setmetatable({}, { __mode = "k" })
+local function mixList(mix)
+	local list = mixes[mix]
+	if list then return list end
+	list = {}
+	local names = {}
+	for kind in pairs(mix) do names[#names + 1] = kind end
+	table.sort(names)
+	for _, kind in ipairs(names) do for _ = 1, mix[kind] do list[#list + 1] = kind end end
+	mixes[mix] = list
+	return list
+end
 function Game:updateRing(fx, fy)
 	local ring = self.space and self.space.ring
 	if not ring then return end
@@ -217,7 +231,8 @@ function Game:updateRing(fx, fy)
 			local d = sqrt(mx * mx + my * my)
 			local touches = false
 			for _, b in ipairs(bands) do
-				if d + RING_CELL > b[1] and d - RING_CELL < b[2] then touches = true break end
+				local bd = b.across and math.abs(my) or d
+				if bd + RING_CELL > b[1] and bd - RING_CELL < b[2] then touches = true break end
 			end
 			local cell = { x = mx, y = my, rocks = {} }
 			ring.cells[key] = cell
@@ -235,16 +250,20 @@ function Game:updateRing(fx, fy)
 				-- draws are made whether a rock is laid or not, so a cell is
 				-- the same every time)
 				for bi, band in ipairs(bands) do
-					if d + RING_CELL > band[1] and d - RING_CELL < band[2] then
+					local bd = band.across and math.abs(my) or d
+					if bd + RING_CELL > band[1] and bd - RING_CELL < band[2] then
 						local count = floor(RING_CELL * RING_CELL / 1e6 * band.rock + rng:random())
+						local size, kinds = band.size, band.mix and mixList(band.mix)
 						for j = 1, count do
 							local k = bi * 100000 + j
 							local x = cx * RING_CELL + rng:random() * RING_CELL
 							local y = cy * RING_CELL + rng:random() * RING_CELL
-							local r = 10 + rng:random() ^ 3 * 60
+							local sz = rng:random()
+							local r = size and size[1] + sz ^ 2 * (size[2] - size[1]) or 10 + sz ^ 3 * 60
 							local keep = rng:random()
-							local rr = sqrt(x * x + y * y)
-							local free = rr > band[1] and rr < band[2] and keep < Fields.ringShape(band, rr)
+							local kind = kinds and kinds[1 + floor(rng:random() * #kinds)] or "ice"
+							local rr = band.across and math.abs(y) or sqrt(x * x + y * y)
+							local free = rr >= band[1] and rr < band[2] and keep < Fields.ringShape(band, rr)
 								and not (gone and gone[k]) and not onCorridor(lanes, x, y, T.spaceCorridor)
 							if free then
 								for _, b in ipairs(bodies) do
@@ -252,7 +271,7 @@ function Game:updateRing(fx, fy)
 								end
 							end
 							if free then
-								local e = self:spawnAsteroid(x, y, r, "ice", nil, true)
+								local e = self:spawnAsteroid(x, y, r, kind, nil, true)
 								e.ringIndex = k
 								cell.rocks[#cell.rocks + 1] = e
 							end

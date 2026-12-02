@@ -3,7 +3,9 @@ return function()
  local A=require('src.alife')
  local Ship=require('src.ship')
  local T=require('src.tuning')
- local g=Game.new({field='belt',preview=true})
+ -- (the moon lanes are left only to the cartel grids: Cordelia Drift off
+ -- Uranus here)
+ local g=Game.new({field='uranus',preview=true})
  g.autosaveOff=true
  local function gateTo(target)
   for _,gate in ipairs(g.moonGates) do if gate.to==target then return gate end end
@@ -23,7 +25,7 @@ return function()
   local lg=love.graphics
   local canvas=lg.newCanvas(96,96)
   lg.push('all');lg.setCanvas(canvas);lg.origin()
-  require('src.sky').draw(g.camera,'belt','belt',1)
+  require('src.sky').draw(g.camera,'uranus','uranus',1)
   lg.setCanvas()
   local reference=canvas:newImageData()
   lg.setCanvas(canvas)
@@ -34,7 +36,7 @@ return function()
   reference:release();actual:release();canvas:release()
   assert(matches,'moon flight changed the planetary backdrop')
  end
- local gate=gateTo('ceres_quarry')
+ local gate=gateTo('cordelia')
  atGate(gate,-200,0)
  assert(g.laneStage and g:finishLaneStage(),'parked observer has no view into the lane')
  local st=g.laneStage
@@ -87,7 +89,7 @@ return function()
  hitSideRock(g:sideScenes()[1])
  atGate(gate,-200,0)
  local r={id='npc/crossing',ship=Ship.record(g.player),speed=400,affiliation='estates',
-  route={'ceres_quarry/to_belt','belt/to_ceres_quarry','belt/trade_buoy_a'},index=2,
+  route={'cordelia/to_uranus','uranus/to_cordelia','uranus/trade_buoy_a'},index=2,
   fuelClock=g.universe.clock}
  r.ship.cargo={}
  r.ship.fuelCharge=T.reactorFuelEnergy
@@ -117,7 +119,7 @@ return function()
  -- Dispatch a second ship outward across the same gate.
  local outgoing=require('src.persistence').copy(r)
  outgoing.id='npc/outbound'
- outgoing.route={'belt/trade_buoy_a','belt/to_ceres_quarry','ceres_quarry/to_belt','station:ceres_quarry_1'}
+ outgoing.route={'uranus/trade_buoy_a','uranus/to_cordelia','cordelia/to_uranus','station:cordelia_1'}
  g.universe.npcs[outgoing.id]=outgoing
  A.start(outgoing,g.universe.clock,2)
  local ex,ey=gate.x+math.cos(gate.a)*T.alifeGateExit,gate.y+math.sin(gate.a)*T.alifeGateExit
@@ -179,7 +181,7 @@ return function()
   if ahead.alifeOnline[outgoing.id] then break end
  end
  local localShip=assert(ahead.alifeOnline[outgoing.id])
- assert(not localShip.cruise and localShip.route[localShip.routeIndex].locationId=='station:ceres_quarry_1')
+ assert(not localShip.cruise and localShip.route[localShip.routeIndex].locationId=='station:cordelia_1')
  local ax,ay=localShip.body:getPosition()
  for _=1,120 do g:step(1/120) end
  local bx,by=localShip.body:getPosition()
@@ -192,19 +194,19 @@ return function()
   assert(turn>0,'orbital steering reversed near opposite bearings')
  end
  assert(arc(math.pi+.4,turn)<0,'orbital steering retained a materially longer route')
- local gx,gy,heading=require('src.locations').position('ceres_quarry/to_belt',0)
+ local gx,gy,heading=require('src.locations').position('cordelia/to_uranus',0)
  local c,s=math.cos(heading),math.sin(heading)
  g.player.body:setPosition(cx+gx-5*c,cy+gy-5*s)
  g.player.body:setLinearVelocity(-c*563,-s*563)
  g:updateLane(1/60)
  assert(g.pendingArrive==true,'did not reach destination gate')
  g.pendingArrive=nil;g:arrive(false)
- assert(g.fieldId=='ceres_quarry' and g.trail.scene.world==world)
+ assert(g.fieldId=='cordelia' and g.trail.scene.world==world)
  checkSky()
- local returnGate=gateTo('belt')
+ local returnGate=gateTo('uranus')
  atGate(returnGate,5,563)
  checkSky()
- assert(g.trip.to=='belt' and g.world==world)
+ assert(g.trip.to=='uranus' and g.world==world)
  if witness.sleep then
   local retained=false
   for _,rock in ipairs(g.sleepers) do if rock==witness then retained=true;break end end
@@ -224,7 +226,7 @@ return function()
  g:updateLane(1/60)
  assert(g.pendingArrive==true)
  g.pendingArrive=nil;g:arrive(false)
- assert(g.fieldId=='belt' and g.trail.scene.world==world)
+ assert(g.fieldId=='uranus' and g.trail.scene.world==world)
  g.universe.clock=g.universe.clock+T.moonLaneMemory+1
  g:stepSides(1/60)
  assert(g.trail and not world:isDestroyed(),'visible lane expired')
@@ -239,11 +241,11 @@ return function()
  -- An inbound driver has no walkable gate the player can stage. Catch
  -- it during its final coast while it is still beyond the local edge.
  local Fields=require('src.fields')
- r.route={Fields.earth.driverId,Fields.belt.driverId,'belt/trade_buoy_a'}
+ r.route={Fields.earth.driverId,Fields.uranus.driverId,'uranus/trade_buoy_a'}
  r.state='travel';r.area='earth'
  A.start(r,g.universe.clock,2)
  r.arrive=g.universe.clock+8;r.depart=r.arrive-r.transit.length/r.transit.speed
- local ax,ay=Fields.orbitPos('belt',r.arrive)
+ local ax,ay=Fields.orbitPos('uranus',r.arrive)
  local bx,by=Fields.orbitPos('earth',r.arrive)
  local angle=math.atan2(by-ay,bx-ax)
  local px,py=g.arenaRadius*math.cos(angle),g.arenaRadius*math.sin(angle)
@@ -254,9 +256,13 @@ return function()
  assert(ix*ix+iy*iy>g.arenaRadius^2 and ix*vx+iy*vy<0,'driver arrival did not fly in from outside')
  -- Short corridors can put the far moon's outer belt on screen from the
  -- local map. Sample an identifiable rock through the actual renderer.
+ -- (Cordelia's corridor is longer than the Ceres quarry's was: its outer
+ -- belt reaches a little further here, so it's in sight from the gate)
  local L=require('src.locations')
- g=Game.new({field='belt',preview=true})
- local quarry=gateTo('ceres_quarry')
+ local mapOuter=T.mapOuter
+ T.mapOuter=mapOuter+8000
+ g=Game.new({field='uranus',preview=true})
+ local quarry=gateTo('cordelia')
  g.camera.zoom=T.minZoom
  atGate(quarry,-5,0)
  local preview=assert(g.laneStage)
@@ -288,5 +294,6 @@ return function()
  assert(g.trip.dest.scene==far,'handoff replaced visible moon')
  drawn()
 
+ T.mapOuter=mapOuter
  print('ok  grid crossing: inbound traffic, debris continuity, reverse flight and out-of-view expiry')
 end

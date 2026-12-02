@@ -241,6 +241,26 @@ function Map.draw(game)
   -- a ring (Saturn's): its bands, faint
   -- (in slices, so the E ring shows thickest on Enceladus's orbit)
   for _,b in ipairs(Fields.ringBands(planet)) do
+   if b.across then
+    -- a stretch of belt: strips along its centre line, clipped to the space
+    local n=16
+    local w=(b[2]-b[1])/n
+    local dc=b.dust or {.75,.72,.6}
+    for k=0,n-1 do
+     local d=b[1]+(k+.5)*w
+     lg.setColor(dc[1],dc[2],dc[3],math.min(.2,b.ice*.9+.04)*Fields.ringShape(b,d))
+     for _,side in ipairs(d>0 and {-1,1} or {1}) do
+      local y=d*side
+      if math.abs(y)<R then
+       local half=math.sqrt(R*R-y*y)
+       local x1,y1=Map.toScreen(game,sx-half,sy+y-w/2)
+       local x2,y2=Map.toScreen(game,sx+half,sy+y+w/2)
+       lg.rectangle('fill',x1,y1,x2-x1,y2-y1)
+      end
+     end
+    end
+    goto continue
+   end
    local n=b.peak and 12 or 1
    local w=(b[2]-b[1])/n
    for k=0,n-1 do
@@ -250,6 +270,7 @@ function Map.draw(game)
     lg.circle('line',px0,py0,r*scale,256)
    end
    lg.setLineWidth(1)
+   ::continue::
   end
   -- the buoy chains: a dotted run from edge to edge
   for _,l in ipairs(Fields.spaceLinks(planet)) do

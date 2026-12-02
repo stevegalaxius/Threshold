@@ -495,11 +495,21 @@ T.edgeBrake, T.edgeSoft, T.edgeDrift = 1.5, 3000, 40
 -- chains run through on corridors cleared of rock.
 T.systemSpace = {
 	-- no moons: open space round the map all the same, for the cyclers to
-	-- pass through (the belt's own shape comes later)
+	-- pass through
 	mercury = { radius = 130000, orbits = {} },
 	venus = { radius = 150000, orbits = {} },
-	belt = { radius = 160000, orbits = {} },
-	ring = { radius = 160000, orbits = {} },
+	-- the belt (Ceres and Providence): a stretch of it, rock everywhere,
+	-- running straight across the space (across: the band is measured off
+	-- its centre line, not round the middle) and thickest along that line.
+	-- The quarry is a bubble out in the rubble; the buoy chain to it is a
+	-- corridor cleared through. mix: what the rock is; size: smallest and
+	-- largest rock (px); dust: the haze's colour.
+	belt = { radius = 160000, orbits = { ceres_quarry = 108000 },
+		ring = { { 0, 600000, rock = 1.2, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.25,
+			mix = { rock = 9, ice = 1 }, size = { 28, 128 }, dust = { 0.78, 0.68, 0.56 } } } },
+	ring = { radius = 160000, orbits = { quarry = 112000 },
+		ring = { { 0, 600000, rock = 1, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.25,
+			mix = { rock = 1 }, size = { 28, 128 }, dust = { 0.78, 0.68, 0.56 } } } },
 	pluto = { radius = 140000, orbits = {} },
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
@@ -519,6 +529,10 @@ T.systemSpace = {
 -- Wildcat hideouts (Fields.hideoutSpot): open space between a system's
 -- outermost moon and the nearest a hideout can be, and how much further out
 -- one can be (px). The space reaches T.hideoutGap past the furthest.
+-- Rock per million px^2 (before T.mapDensity) at the edge of the belt's
+-- maps (Ceres, Providence and their quarries), to meet the belt outside
+-- them (T.systemSpace.belt and .ring) at about the same thickness.
+T.beltEdgeDensity = 3.3
 T.hideoutGap = 30000
 T.hideoutSpread = 90000
 T.moonOrbitPeriod = 3 * 3600

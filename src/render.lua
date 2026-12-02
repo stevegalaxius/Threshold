@@ -935,6 +935,8 @@ uniform int nBands;
 uniform vec4 lanes[8];
 uniform int nLanes;
 uniform float laneClear;
+uniform vec3 holes[8];
+uniform int nHoles;
 uniform float zoom;
 uniform vec3 view;
 #ifdef PIXEL
@@ -959,22 +961,31 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 	vec2 p = wpos - center;
 	float d = length(p);
 	float a = 0.0;
+	// (a band across, b.w: a straight stretch of belt, measured off its
+	// centre line instead of round the middle)
+	float dn = d;
 	for (int i = 0; i < 8; i++) {
 		if (i >= nBands) break;
 		vec4 b = bands[i];
 		vec2 f = fades[i];
-		float m = (f.x > 0.0 ? smoothstep(b.x, b.x + f.x, d) : step(b.x, d))
-		        * (f.y > 0.0 ? 1.0 - smoothstep(b.y - f.y, b.y, d) : step(d, b.y));
+		float bd = b.w > 0.5 ? abs(p.y) : d;
+		float m = (f.x > 0.0 ? smoothstep(b.x, b.x + f.x, bd) : step(b.x, bd))
+		        * (f.y > 0.0 ? 1.0 - smoothstep(b.y - f.y, b.y, bd) : step(bd, b.y));
 		vec3 sh = shapes[i];
-		if (sh.y > 0.0) { float k = (d - sh.x) / sh.y; m *= max(sh.z, exp(-k * k)); }
-		a = max(a, m * b.z);
+		if (sh.y > 0.0) { float k = (bd - sh.x) / sh.y; m *= max(sh.z, exp(-k * k)); }
+		if (m * b.z > a) { a = m * b.z; dn = bd; }
+	}
+	// (none of it inside a map: the bubbles out in a belt)
+	for (int i = 0; i < 8; i++) {
+		if (i >= nHoles) break;
+		a *= smoothstep(holes[i].z, holes[i].z + 1500.0, length(wpos - holes[i].xy));
 	}
 	if (a <= 0.0) discard;
-	// streaks: tight across the ring, long round it
-	float n = noise(vec3(d / 1400.0, p / 14000.0)) * 0.55
-	        + noise(vec3(d / 520.0 + 11.0, p / 7000.0)) * 0.3;
+	// streaks: tight across the ring, long round it (or along the belt)
+	float n = noise(vec3(dn / 1400.0, p / 14000.0)) * 0.55
+	        + noise(vec3(dn / 520.0 + 11.0, p / 7000.0)) * 0.3;
 	// the finest only once it's more than a few pixels on screen
-	n += noise(vec3(d / 160.0 + 23.0, p / 2600.0)) * 0.15 * smoothstep(0.03, 0.12, zoom);
+	n += noise(vec3(dn / 160.0 + 23.0, p / 2600.0)) * 0.15 * smoothstep(0.03, 0.12, zoom);
 	float blot = noise(vec3(p / 5000.0, 3.0));
 	float v = a * (0.25 + 1.3 * n * n + 0.35 * blot);
 	for (int i = 0; i < 8; i++) {
@@ -988,7 +999,7 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 }
 #endif
 ]]
-local function drawRingNoise(game, x, y, bands, lanes, clear)
+local function drawRingNoise(game, x, y, bands, lanes, clear, color, holes)
 	if #bands == 0 then return end
 	local cam = game.camera
 	local zoom = max(cam.zoom, 0.001)
@@ -1010,7 +1021,7 @@ local function drawRingNoise(game, x, y, bands, lanes, clear)
 	local bs, fs, ss = {}, {}, {}
 	for i = 1, min(#bands, 8) do
 		local b = bands[i]
-		bs[i] = { b[1], b[2], b[3], 0 }
+		bs[i] = { b[1], b[2], b[3], b.across and 1 or 0 }
 		fs[i] = { b[4] or 0, b[5] or 0 }
 		ss[i] = { b[6] or 0, b[7] or 0, b[8] or 0 }
 	end
@@ -1028,8 +1039,12 @@ local function drawRingNoise(game, x, y, bands, lanes, clear)
 	if sh:hasUniform("lanes") and #ls > 0 then sh:send("lanes", unpack(ls)) end
 	if sh:hasUniform("nLanes") then sh:send("nLanes", #ls) end
 	if sh:hasUniform("laneClear") then sh:send("laneClear", clear or 1) end
+	local hs = {}
+	for i = 1, min(#(holes or {}), 8) do hs[i] = holes[i] end
+	if sh:hasUniform("holes") and #hs > 0 then sh:send("holes", unpack(hs)) end
+	if sh:hasUniform("nHoles") then sh:send("nHoles", #hs) end
 	lg.setShader(sh)
-	lg.setColor(0.86, 0.9, 0.96, 1)
+	if color then lg.setColor(color[1], color[2], color[3], 1) else lg.setColor(0.86, 0.9, 0.96, 1) end
 	lg.rectangle("fill", cam.x - hw, cam.y - hh, hw * 2, hh * 2)
 	lg.setShader()
 end
@@ -1844,14 +1859,23 @@ local function drawSystemSpace(game, overlay)
 		local bands = {}
 		for i, b in ipairs(ring) do
 			local f = ringFade(b[1], b[2])
-			bands[i] = { b[1], b[2], b.ice, f, f, b.peak, b.spread, b.floor or (b.peak and 0.15) }
+			-- (a band from the middle has no inner edge to fade)
+			bands[i] = { b[1], b[2], b.ice, b[1] > 0 and f or 0, f, b.peak, b.spread, b.floor or (b.peak and 0.15), across = b.across }
 		end
 		local lanes = {}
 		for _, l in ipairs(Fields.spaceLinks(planet)) do
 			local ax, ay, bx, by = Fields.spaceEnds(l[1], l[2], clock)
 			lanes[#lanes + 1] = { ax + px, ay + py, bx + px, by + py }
 		end
-		drawRingNoise(game, px, py, bands, lanes, T.spaceCorridor)
+		-- (a belt runs right through the middle: its maps are holes in it)
+		local holes = {}
+		if ring[1].across then
+			for _, id in ipairs(Fields.systemBodies(planet, true)) do
+				local cx, cy = Fields.bodyCenter(id, clock)
+				holes[#holes + 1] = { cx + px, cy + py, Fields[id].radius }
+			end
+		end
+		drawRingNoise(game, px, py, bands, lanes, T.spaceCorridor, ring[1].dust, holes)
 	end
 	-- the buoys: the same machine as a planet's trade buoys (its F2 prop
 	-- when the world layout gives one), each with runway lights reaching

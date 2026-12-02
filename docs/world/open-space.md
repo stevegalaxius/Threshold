@@ -18,10 +18,21 @@ its hideouts. `src/system_space.lua` runs them. The examples below use
 Jupiter.
 
 - **Not in a system space:** the cartel grids (Cordelia Drift off Uranus,
-  Milliways off Pluto) keep their walled maps, gates and lanes, and so do
-  the quarries off Ceres (Belt) and Providence (Ring). A planet's map keeps
-  a gate to each. Ceres's and Providence's spaces are plain open space for
-  now; their belt shape comes later.
+  Milliways off Pluto) keep their walled maps, gates and lanes (`tests/moon_crossing.lua` covers that lane code, through
+  Cordelia). A planet's map keeps a gate to each.
+- **The belt systems** (Ceres and Providence) are a stretch of belt: rock
+  right across the space, thickest along a centre line through the middle
+  and thinning off it (`T.systemSpace.belt` and `.ring`: one band with
+  `across = true`, measured off that line instead of round the middle).
+  - The rock is streamed in cells round you like Saturn's outer rings
+    (`Game:updateRing`), from the band's `mix` and `size`, and its haze is
+    drawn in the band's `dust` colour with each map cut out of it.
+  - Each system's quarry (Ceres Quarry, Ring Quarry) is a bubble out in
+    the rubble on an orbit like a moon's, reached along a buoy chain whose
+    corridor is cleared of rock. Off the chain you fly through rock.
+  - Inside the maps, the rock thickens toward the edge to meet the belt
+    outside at about the same density (`T.beltEdgeDensity`): Ceres's
+    outer belt, Providence's outer ring, and both quarries throughout.
 - **Wildcat hideouts** are not fixed areas. Each one is a site's own map,
   made when the site opens and removed when it closes
   (`Fields.setHideouts`, driven by `Sites.syncHideouts`). Its id is the
@@ -86,7 +97,7 @@ Jupiter.
     (`Fields.bodyVelocity`), so nothing jumps; saves out in space store
     velocity relative to the nearest body.
   - Set the period to 0 to hold the moons still.
-  - Cartel grids and quarries aren't part of the space
+  - Cartel grids aren't part of the space
     (`Fields.systemOf`).
 - **Roomier maps.** The planet's and moons' own maps stretch their open
   space by a further `T.spaceMapStretch` (1.6), so stations, belts and
@@ -174,14 +185,9 @@ along the chain into Io.
 1. **NPCs in the space.** Done (above).
 2. **All moon systems.** Done (above), apart from deleting the old code.
    Still to go: delete the outer rock wall, and the moon-gate and
-   moon-lane code once only the cartel grids and quarries use it (or they
-   move to open space too).
-   - **The belt systems** (Ceres and Providence) get a different shape:
-     a stretch of belt, open space thick with rock, with Ceres or
-     Providence in the middle and its quarry a bubble out in the rubble.
-     The buoy chains are cleared corridors through it: quick and safe on
-     them, mining or picking a shortcut through rock off them. Planned
-     after the hideouts.
+   moon-lane code once only the cartel grids use it (or they move to open
+   space too).
+   - **The belt systems.** Done (above).
 3. **Hideouts in open space.** Done (above): random per-site maps.
 4. **Cyclers.** These are moving travel nodes on a schedule. Each cycler
    passes through the open space beside a planet's map, and you match

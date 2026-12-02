@@ -6,10 +6,10 @@ return function()
  local Fields=require('src.fields')
  local T=require('src.tuning')
  assert(Fields.openEdge('jupiter') and Fields.openEdge('io'),'Jupiter system has no system space')
- for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto'}) do
+ for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto','ceres_quarry','quarry'}) do
   assert(Fields.openEdge(id),'no system space at '..id)
  end
- for _,id in ipairs({'ceres_quarry','quarry','cordelia','milliways'}) do
+ for _,id in ipairs({'cordelia','milliways','shoals'}) do
   assert(not Fields.openEdge(id),'system space leaked to '..id)
  end
  -- Wildcat hideouts: a site's own map, put out past the outermost moon in
@@ -51,6 +51,41 @@ return function()
   Sites.close(hu,made[2],hg)
   assert(not Fields[a] and not L.byId[a..'/holding'] and not L.byId['jupiter/to_'..a],'a closed hideout stayed in the space')
   for _,inst in ipairs(made) do if Sites.list(hu)[inst.id] then Sites.close(hu,inst,hg) end end
+ end
+ -- The belt (Ceres): rock right across the space, thickest along its
+ -- centre line, none inside a map, and the quarry a bubble with a buoy
+ -- chain cleared through the rock to it
+ do
+  assert(Fields.spaceLinked('belt','ceres_quarry'),'no chain out to the Ceres quarry')
+  local s=Game.new({field='space_belt',preview=true})
+  local function count(x,y,r)
+   local n=0
+   for _,list in ipairs({s.entities,s.sleepers or {}}) do
+    for _,e in ipairs(list) do
+     if e.ringIndex and not e.removed then
+      local ex,ey=e.body:getPosition()
+      if (ex-x)^2+(ey-y)^2<r*r then n=n+1 end
+     end
+    end
+   end
+   return n
+  end
+  local band=Fields.ringBands('belt')[1]
+  local qx,qy=Fields.bodyCenter('ceres_quarry',s.universe.clock)
+  local QR=Fields.ceres_quarry.radius
+  -- (off to the side of the quarry, clear of its chain: open belt)
+  local ox,oy=qx/2-qy/3,qy/2+qx/3
+  s:updateRing(ox,oy)
+  local n=count(ox,oy,4000)
+  local want=band.rock*Fields.ringShape(band,math.abs(oy))*math.pi*4^2
+  assert(n>want*0.4 and n<want*2.2,('the belt has %d rocks where it should have about %.0f'):format(n,want))
+  s:updateRing(qx,qy)
+  assert(count(qx,qy,QR)==0,'belt rock laid inside the Ceres quarry')
+  -- along the chain out to it: cleared
+  local ax,ay,bx,by=Fields.spaceEnds('belt','ceres_quarry',s.universe.clock)
+  local mx,my=(ax+bx)/2,(ay+by)/2
+  s:updateRing(mx,my)
+  assert(count(mx,my,T.spaceCorridor*0.4)==0,'belt rock left on the chain to the quarry')
  end
  -- a cartel grid off a system keeps its gate and lane
  assert(require('src.travelgraph').transit('uranus/to_cordelia','cordelia/to_uranus',0),'Cordelia lost its lane')
