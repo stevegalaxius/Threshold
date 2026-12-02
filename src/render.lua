@@ -978,7 +978,7 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 	// (none of it inside a map: the bubbles out in a belt)
 	for (int i = 0; i < 8; i++) {
 		if (i >= nHoles) break;
-		a *= smoothstep(holes[i].z, holes[i].z + 1500.0, length(wpos - holes[i].xy));
+		a *= smoothstep(holes[i].z, holes[i].z + 8000.0, length(wpos - holes[i].xy));
 	}
 	if (a <= 0.0) discard;
 	// streaks: tight across the ring, long round it (or along the belt)

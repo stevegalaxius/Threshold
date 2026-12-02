@@ -241,7 +241,7 @@ function Game:updateRing(fx, fy)
 					bodies, lanes = {}, corridors(self.space.system, clock)
 					for _, id in ipairs(Fields.systemBodies(self.space.system, true)) do
 						local bx, by = Fields.bodyCenter(id, clock)
-						bodies[#bodies + 1] = { x = bx, y = by, r2 = (Fields[id].radius + 1500) ^ 2 }
+						bodies[#bodies + 1] = { x = bx, y = by, r = Fields[id].radius, r2 = (Fields[id].radius + 1500) ^ 2 }
 					end
 				end
 				local rng = love.math.newRandomGenerator((cx * 73856093 + cy * 19349663) % 2147483647 + 1)
@@ -258,8 +258,11 @@ function Game:updateRing(fx, fy)
 							local k = bi * 100000 + j
 							local x = cx * RING_CELL + rng:random() * RING_CELL
 							local y = cy * RING_CELL + rng:random() * RING_CELL
-							local sz = rng:random()
+							local sz, roll = rng:random(), rng:random()
 							local r = size and size[1] + sz ^ 2 * (size[2] - size[1]) or 10 + sz ^ 3 * 60
+							-- (now and then a big one: a belt reads as a belt by its boulders)
+							local big = band.big
+							if big and roll < big[1] then r = big[2] + (roll / big[1]) * (big[3] - big[2]) end
 							local keep = rng:random()
 							local kind = kinds and kinds[1 + floor(rng:random() * #kinds)] or "ice"
 							local rr = band.across and math.abs(y) or sqrt(x * x + y * y)
@@ -267,7 +270,21 @@ function Game:updateRing(fx, fy)
 								and not (gone and gone[k]) and not onCorridor(lanes, x, y, T.spaceCorridor)
 							if free then
 								for _, b in ipairs(bodies) do
-									if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r2 then free = false break end
+									local d2 = (x - b.x) ^ 2 + (y - b.y) ^ 2
+									if d2 < b.r2 then free = false break end
+									-- (a belt thins away round each map: you come out of
+									-- one into thin rock)
+									if band.across and d2 < (b.r + T.beltHalo) ^ 2 then
+										local t = (sqrt(d2) - b.r) / T.beltHalo
+										if keep >= Fields.ringShape(band, rr) * (0.15 + 0.85 * t * t) then free = false break end
+									end
+								end
+							end
+							-- (nor on top of a rock already in this cell)
+							if free then
+								for _, o in ipairs(cell.rocks) do
+									local ox, oy = o.body:getPosition()
+									if (x - ox) ^ 2 + (y - oy) ^ 2 < (r + o.radius + 40) ^ 2 then free = false break end
 								end
 							end
 							if free then

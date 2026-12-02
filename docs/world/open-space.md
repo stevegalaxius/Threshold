@@ -30,9 +30,13 @@ Jupiter.
   - Each system's quarry (Ceres Quarry, Ring Quarry) is a bubble out in
     the rubble on an orbit like a moon's, reached along a buoy chain whose
     corridor is cleared of rock. Off the chain you fly through rock.
-  - Inside the maps, the rock thickens toward the edge to meet the belt
-    outside at about the same density (`T.beltEdgeDensity`): Ceres's
-    outer belt, Providence's outer ring, and both quarries throughout.
+  - The rock is mostly small, with a share of big boulders (`big`) so
+    it reads as a belt and not a ring; Ceres's own outer belt has the
+    same boulders.
+  - Round each map out in the belt the rock thins away over
+    `T.beltHalo` past its edge, so you fly out of a map into thin rock
+    that meets the map's own, not a wall of it. The maps keep their own
+    densities.
 - **Wildcat hideouts** are not fixed areas. Each one is a site's own map,
   made when the site opens and removed when it closes
   (`Fields.setHideouts`, driven by `Sites.syncHideouts`). Its id is the

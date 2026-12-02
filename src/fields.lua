@@ -483,7 +483,7 @@ local function planetField(o)
 		-- several belts, each { inner, outer (fractions of depth), density
 		-- per million px^2, mix }
 		for _, b in ipairs(o.belts) do
-			table.insert(bands, { R + depth * b[1], R + depth * b[2], b[3] * dens, b[4] or { rock = 1 } })
+			table.insert(bands, { R + depth * b[1], R + depth * b[2], b[3] * dens, b[4] or { rock = 1 }, boulders = b.boulders })
 		end
 	else
 		bands[1] = { beltIn, beltOut, (o.belt or 0) * dens, o.beltMix or { rock = 1 } }
@@ -529,6 +529,9 @@ local function planetField(o)
 					if placed >= n then break end
 					local kind = game:pickDebris(band[4])
 					local radius = band.size and band.size() or game:debrisSize(kind)
+					-- (a belt's boulders: { chance, smallest, largest })
+					local bo = band.boulders
+					if bo and random() < bo[1] then radius = bo[2] + random() * (bo[3] - bo[2]) end
 					local a = random() * pi * 2
 					local d = b1 + random() * (b2 - b1)
 					local x, y = cos(a) * d, sin(a) * d
@@ -566,10 +569,6 @@ Fields.ring = {
 		local S = T.mapScale
 		local area = pi * ((26000 * S) ^ 2 - (9000 * S) ^ 2) / 1e6
 		game:spawnAsteroids(floor(area * 0.18 * T.mapDensity), 9000 * S)
-		-- and toward the edge, thickening to meet the belt outside
-		-- (T.systemSpace.ring)
-		local outer = 26000 * 0.7 * S
-		game:spawnAsteroids(floor(pi * ((26000 * S) ^ 2 - outer ^ 2) / 1e6 * T.beltEdgeDensity * T.mapDensity), outer)
 		game:spawnContainers(T.fieldContainers, 6000)
 	end,
 }
@@ -611,9 +610,8 @@ local function quarryField(id, name, dark, clear)
 			for _,s in ipairs(f.miningAsteroids) do game:spawnGiantAsteroid(s.x,s.y,s.radius) end
 			-- thick rock from the depot's clear zone out to the edge
 			local S, c = T.mapScale, clear or 4500
-			-- (as thick as the belt round it, T.systemSpace)
 			local area = pi * ((22000 * S) ^ 2 - (c * S) ^ 2) / 1e6
-			game:spawnAsteroids(floor(area * T.beltEdgeDensity * T.mapDensity), c * S)
+			game:spawnAsteroids(floor(area * 0.18 * T.mapDensity), c * S)
 			game:spawnContainers(T.fieldContainers, c)
 		end,
 	}
@@ -767,8 +765,7 @@ Fields.mars = planetField({ name = "Mars", R = 7500, depth = 17000, hue = { 0.85
 -- proper, all rock, thickening toward the edge of the map.
 Fields.belt = planetField({ name = "Ceres", R = 2500, depth = 20000, rocky = true, landable = true, lumpy = 0.15,
 	density = 0.12, mix = { rock = 1 },
-	-- (the outer one as thick as the belt it meets past the edge, T.systemSpace.belt)
-	belts = { { 0.06, 0.4, 0.9, { ice = 1, rock = 1 } }, { 0.7, 1, T.beltEdgeDensity, { rock = 1 } } },
+	belts = { { 0.06, 0.4, 0.9, { ice = 1, rock = 1 } }, { 0.7, 0.97, 0.5, { rock = 1 }, boulders = T.systemSpace.belt.ring[1].big } },
 	enemies = { { "swarmer", 3 }, { "interceptor", 2 }, { "brawler", 1 } } })
 -- Ceres's surface drill brings up ice; its rock is mined in the Ceres Quarry.
 Fields.belt.drillOre = "ice"

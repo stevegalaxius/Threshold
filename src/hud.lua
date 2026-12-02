@@ -229,7 +229,8 @@ local function planetsOf(game)
 	-- out in a system space the planet is only drawn, not a body
 	if game.space then
 		local F = Fields[game.space.system]
-		out[#out + 1] = { x = 0, y = 0, r = F.planetR }
+		-- (Providence has no planet)
+		if F.planetR then out[#out + 1] = { x = 0, y = 0, r = F.planetR } end
 	end
 	return out
 end

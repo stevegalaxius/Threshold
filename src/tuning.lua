@@ -503,13 +503,14 @@ T.systemSpace = {
 	-- its centre line, not round the middle) and thickest along that line.
 	-- The quarry is a bubble out in the rubble; the buoy chain to it is a
 	-- corridor cleared through. mix: what the rock is; size: smallest and
-	-- largest rock (px); dust: the haze's colour.
+	-- largest rock (px); big: the chance a rock is a boulder instead, and
+	-- the smallest and largest boulder (px); dust: the haze's colour.
 	belt = { radius = 160000, orbits = { ceres_quarry = 108000 },
-		ring = { { 0, 600000, rock = 1.2, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.25,
-			mix = { rock = 9, ice = 1 }, size = { 28, 128 }, dust = { 0.78, 0.68, 0.56 } } } },
+		ring = { { 0, 600000, rock = 0.45, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.4,
+			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
 	ring = { radius = 160000, orbits = { quarry = 112000 },
-		ring = { { 0, 600000, rock = 1, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.25,
-			mix = { rock = 1 }, size = { 28, 128 }, dust = { 0.78, 0.68, 0.56 } } } },
+		ring = { { 0, 600000, rock = 0.4, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.4,
+			mix = { rock = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
 	pluto = { radius = 140000, orbits = {} },
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
@@ -529,10 +530,10 @@ T.systemSpace = {
 -- Wildcat hideouts (Fields.hideoutSpot): open space between a system's
 -- outermost moon and the nearest a hideout can be, and how much further out
 -- one can be (px). The space reaches T.hideoutGap past the furthest.
--- Rock per million px^2 (before T.mapDensity) at the edge of the belt's
--- maps (Ceres, Providence and their quarries), to meet the belt outside
--- them (T.systemSpace.belt and .ring) at about the same thickness.
-T.beltEdgeDensity = 3.3
+-- Round each map out in a belt (Ceres, Providence, their quarries and
+-- hideouts) the rock thins away to the map's own over this far past its
+-- edge (px), so you fly out of a map into thin rock, not a wall of it.
+T.beltHalo = 25000
 T.hideoutGap = 30000
 T.hideoutSpread = 90000
 T.moonOrbitPeriod = 3 * 3600

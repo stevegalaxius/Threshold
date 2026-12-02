@@ -73,11 +73,12 @@ return function()
   local band=Fields.ringBands('belt')[1]
   local qx,qy=Fields.bodyCenter('ceres_quarry',s.universe.clock)
   local QR=Fields.ceres_quarry.radius
-  -- (off to the side of the quarry, clear of its chain: open belt)
-  local ox,oy=qx/2-qy/3,qy/2+qx/3
+  -- (across Ceres from the quarry, well out of both: open belt)
+  local qd=math.sqrt(qx*qx+qy*qy)
+  local ox,oy=-qx/qd*(Fields.belt.radius+T.beltHalo+12000),-qy/qd*(Fields.belt.radius+T.beltHalo+12000)
   s:updateRing(ox,oy)
-  local n=count(ox,oy,4000)
-  local want=band.rock*Fields.ringShape(band,math.abs(oy))*math.pi*4^2
+  local n=count(ox,oy,6000)
+  local want=band.rock*Fields.ringShape(band,math.abs(oy))*math.pi*6^2
   assert(n>want*0.4 and n<want*2.2,('the belt has %d rocks where it should have about %.0f'):format(n,want))
   s:updateRing(qx,qy)
   assert(count(qx,qy,QR)==0,'belt rock laid inside the Ceres quarry')
