@@ -516,9 +516,11 @@ T.systemSpace = {
 -- Seconds for a system's moons to go once round their planet. They turn
 -- together as a rigid wheel (Fields.systemTurn): you see them move, but
 -- the distances between them never change. 0 holds them still.
--- Open space between a system's outermost moon and its ring of wildcat
--- hideouts, and again from them to the edge of the space (px).
-T.hideoutGap = 60000
+-- Wildcat hideouts (Fields.hideoutSpot): open space between a system's
+-- outermost moon and the nearest a hideout can be, and how much further out
+-- one can be (px). The space reaches T.hideoutGap past the furthest.
+T.hideoutGap = 30000
+T.hideoutSpread = 90000
 T.moonOrbitPeriod = 3 * 3600
 -- how much further a system space's maps stretch their open space (on top
 -- of T.mapScale), debris thinned to keep the same counts

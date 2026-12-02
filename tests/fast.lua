@@ -1205,7 +1205,7 @@ return function(game)
    local wrecks=W.wrecksIn(gu,inst)
    assert(#wrecks>0,'the hideout left no wreck')
    local posted=0
-   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='salvage' and o.pieceArea==inst.area then posted=posted+1 end end
+   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='salvage' and o.pieceArea==Sites.fieldId(inst.id,1) then posted=posted+1 end end
    assert(posted>0,'no salvage work posted for the cleared site')
    print(('ok  wildcats: cleared hideout left %d wrecks, %d salvage jobs by way of it'):format(#wrecks,posted))
   end

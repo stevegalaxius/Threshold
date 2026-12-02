@@ -295,8 +295,8 @@ function Map.draw(game)
   -- one you're in: a diamond and its name; the rest are on no chart
   local Sites=require('src.sites')
   for _,inst in pairs(Sites.list(game.universe)) do
-   local id=Sites.bound[inst.id]
-   if id and Sites.flown(inst) and Fields.systemOf(id)==planet and not inst.done and (inst.discovered or id==game.fieldId) then
+   local id=Sites.fieldId(inst.id,1)
+   if Sites.flown(inst) and Fields[id] and Fields.systemOf(id)==planet and not inst.done and (inst.discovered or id==game.fieldId) then
     local bx,by=Fields.bodyCenter(id,clock)
     local x,y=Map.toScreen(game,bx+sx,by+sy)
     lg.setColor(.95,.55,.3,.8)

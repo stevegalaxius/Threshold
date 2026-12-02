@@ -12,30 +12,45 @@ return function()
  for _,id in ipairs({'ceres_quarry','quarry','cordelia','milliways'}) do
   assert(not Fields.openEdge(id),'system space leaked to '..id)
  end
- -- Wildcat hideouts sit out past the outermost moon in their planet's
- -- space, flown to straight from the planet: no gate, no driver, no buoys
+ -- Wildcat hideouts: a site's own map, put out past the outermost moon in
+ -- its planet's space at a spot picked when it opens, flown to straight
+ -- from the planet (no gate, driver or buoys), and gone when it closes
  do
   local G=require('src.travelgraph')
   local L=require('src.locations')
-  for _,planet in ipairs({'mercury','earth','jupiter','saturn','pluto'}) do
-   local sys=T.systemSpace[planet]
-   for _,h in ipairs(Fields.hideoutsOf(planet)) do
-    assert(Fields.systemOf(h)==planet and sys.orbits[h],'hideout not out in its space: '..h)
-    assert(Fields.spaceLinked(planet,h) and not Fields.spaceLinked(h,Fields.moonsOf(planet)[1] or planet..'x'),'hideout linked to more than its planet: '..h)
-    for _,m in ipairs(Fields.moonsOf(planet)) do
-     if sys.orbits[m] then
-      assert(sys.orbits[h]>sys.orbits[m]+Fields[m].radius,'hideout inside a moon\'s orbit: '..h)
-      local hx,hy=Fields.bodyCenter(h,0);local mx,my=Fields.bodyCenter(m,0)
-      assert((hx-mx)^2+(hy-my)^2>(Fields[h].radius+Fields[m].radius)^2,h..' overlaps '..m)
-     end
-    end
-    for _,l in ipairs(Fields.spaceLinks(planet)) do assert(l[1]~=h and l[2]~=h,'buoys out to '..h) end
-    assert(G.transit(planet..'/to_'..h,h..'/to_'..planet,0),'no way from '..planet..' out to '..h)
-    assert(not L.byId[h..'/driver_lane'],h..' still has a driver lane')
-   end
+  local Sites=require('src.sites')
+  local hg=Game.new({field='jupiter',preview=true});hg.autosaveOff=true
+  local hu=hg.universe
+  for _,i in pairs(Sites.list(hu)) do Sites.close(hu,i,hg) end
+  local made={}
+  for _,planet in ipairs({'mercury','jupiter','jupiter','saturn','pluto'}) do
+   made[#made+1]=assert(Sites.spawn(hu,'wildcat_hideout',{home=planet}),'no hideout spot off '..planet)
   end
-  local route=table.concat(assert(G.plan(L.station('jupiter','trade'),'hideout_io/to_jupiter',0),'no route out to Io\'s hideout'),' ')
-  assert(route:find('jupiter/to_hideout_io',1,true),'Io\'s hideout not reached from Jupiter: '..route)
+  for _,inst in ipairs(made) do
+   local planet,h=inst.home,Sites.fieldId(inst.id,1)
+   local sys=T.systemSpace[planet]
+   assert(Fields.isHideout(h) and Fields.systemOf(h)==planet and sys.orbits[h],'hideout not out in its space: '..h)
+   assert(Fields.spaceLinked(planet,h),'no way from '..planet..' out to '..h)
+   for _,m in ipairs(Fields.moonsOf(planet)) do
+    if sys.orbits[m] then
+     assert(sys.orbits[h]>sys.orbits[m]+Fields[m].radius,'hideout inside a moon\'s orbit: '..h)
+     assert(not Fields.spaceLinked(h,m),'hideout linked to a moon: '..h)
+    end
+   end
+   local hx,hy=Fields.bodyCenter(h,0)
+   assert(math.sqrt(hx*hx+hy*hy)+Fields[h].radius<sys.radius,'hideout past the edge of the space: '..h)
+   for _,l in ipairs(Fields.spaceLinks(planet)) do assert(l[1]~=h and l[2]~=h,'buoys out to '..h) end
+   assert(G.transit(planet..'/to_'..h,h..'/to_'..planet,0),'no departure between '..planet..' and '..h)
+  end
+  local a,b=Sites.fieldId(made[2].id,1),Sites.fieldId(made[3].id,1)
+  local ax,ay=Fields.bodyCenter(a,0);local bx,by=Fields.bodyCenter(b,0)
+  assert((ax-bx)^2+(ay-by)^2>(2*Fields[a].radius)^2,'two hideouts on top of each other')
+  local st=L.station('jupiter','trade')
+  local route=table.concat(assert(G.plan(st,a..'/holding',0),'no route out to a Jupiter hideout'),' ')
+  assert(route:find('jupiter/to_'..a,1,true),'a Jupiter hideout not reached from Jupiter: '..route)
+  Sites.close(hu,made[2],hg)
+  assert(not Fields[a] and not L.byId[a..'/holding'] and not L.byId['jupiter/to_'..a],'a closed hideout stayed in the space')
+  for _,inst in ipairs(made) do if Sites.list(hu)[inst.id] then Sites.close(hu,inst,hg) end end
  end
  -- a cartel grid off a system keeps its gate and lane
  assert(require('src.travelgraph').transit('uranus/to_cordelia','cordelia/to_uranus',0),'Cordelia lost its lane')

@@ -20,16 +20,16 @@ load and close once you're out of them.
    none) `Sites.tick` opens enough at once; after that it opens one every `T.siteSpawnEvery`
    (2 min, give or take 30%) while crews are short. A site is a `wild` template near a planet that
    has a mass driver, police and a paying station (`Sites.homes`). The caps are
-   `T.sitesPerPlanet` per planet and `T.sitesMax` in all. A site lives in one of its planet's
-   hideout maps, out past the outermost moon in the planet's system space
-   ([open-space.md](open-space.md)): it's on no chart until found or bountied.
+   `T.sitesPerPlanet` per planet and `T.sitesMax` in all. A site gets its own hideout map at a
+   random spot out past the outermost moon in the planet's system space, made when it opens and
+   gone when it closes ([open-space.md](open-space.md)): it's on no chart until found or bountied.
 2. **Its crew is rolled once.** Each `enemies` piece gives `crew = { min, max }` wildcats. Each one
    is an A-Life record flying a hull rolled the way a pirate's is (`npc_ship_supply.seed`), with
    the raider combat profile. A crew never recruits from the NPC pool and never grows. Damage, ammo
    and cargo persist on each record.
 3. **Wildcats raid.** A posted wildcat goes out every `T.wildcatSortieEvery` (15 min, give or
-   take 40%). It flies out of the hideout across the open space and runs the ordinary raider brain: raid legs
-   round the planet, robbery demands and fights. It never leaves its site empty, never goes out
+   take 40%). Each sortie picks its target at random from the planet and its
+   moons, flies out of the hideout across the open space and runs the ordinary raider brain there: raid legs, robbery demands and fights. It never leaves its site empty, never goes out
    hurt, and stays in while the site is under attack or you're in it.
 4. **They come home.** A wildcat heads back to its site when it has loot, when it's hurt, or after
    `T.wildcatSortieTime`. What it stole goes on the site's hoard (`inst.hoard`). At its post it

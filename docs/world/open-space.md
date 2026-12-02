@@ -22,11 +22,18 @@ Jupiter.
   the quarries off Ceres (Belt) and Providence (Ring). A planet's map keeps
   a gate to each. Ceres's and Providence's spaces are plain open space for
   now; their belt shape comes later.
-- **Wildcat hideouts** (`Fields.hideouts`, one off each planet and moon)
-  sit on a ring out past the system's outermost moon, `T.hideoutGap` (60k
-  px) beyond it, spread round the planet. Each is on a bearing whose
-  straight run in from the planet's edge clears every moon, and the space
-  grows to hold them. They turn with the wheel like the moons.
+- **Wildcat hideouts** are not fixed areas. Each one is a site's own map,
+  made when the site opens and removed when it closes
+  (`Fields.setHideouts`, driven by `Sites.syncHideouts`). Its id is the
+  site's pocket id, `site/<inst>/1`.
+  - Where it sits is picked at random when the site opens
+    (`Fields.hideoutSpot`) and saved on the site (`inst.spot`, a bearing
+    and a distance). It lies on a ring out past the system's outermost
+    moon: at least `T.hideoutGap` (30k px) beyond it, and up to
+    `T.hideoutSpread` (90k px) further. The bearing is one whose straight
+    run in from the planet's edge clears every moon, and two hideouts in
+    one system never overlap. The space is made big enough to hold the
+    whole ring. Hideouts turn with the wheel like the moons.
   - There's no buoy chain, gate or mass driver to one. It's on no chart
     until you know of it (found, or under a bounty: then the system map
     shows it as an orange diamond). Anyone flying out there can find it.
@@ -34,7 +41,12 @@ Jupiter.
     (`Fields.spaceLinked`). Wildcats and hunters fly there across the
     space like moon traffic, online and offline. Their door is the
     hideout's holding position (`W.door` in `src/wildcats.lua`).
-  - The mass driver no longer fires to them (`Sites.flown`).
+  - Adding or removing a hideout rebuilds its planet's locations and
+    sets the planet's `navigationVersion` to a string built from the
+    hideouts' spots, and the same list is sent to the route worker
+    thread (`J.hideouts`), so both sides agree on the graph.
+  - Saves from before this change, with a site in a fixed hideout area,
+    are moved to a new random spot on load (`Sites.restore`).
 - **Orbits.** Each moon's orbit is the planet's map radius, an open gap
   and the moon's map radius. Mars's two moons sit on nearly opposite
   sides, so no chain runs between them: Phobos to Deimos goes by way of
@@ -170,7 +182,7 @@ along the chain into Io.
      The buoy chains are cleared corridors through it: quick and safe on
      them, mining or picking a shortcut through rock off them. Planned
      after the hideouts.
-3. **Hideouts in open space.** Done (above).
+3. **Hideouts in open space.** Done (above): random per-site maps.
 4. **Cyclers.** These are moving travel nodes on a schedule. Each cycler
    passes through the open space beside a planet's map, and you match
    course and dock. The ride is 2 minutes for now while testing; the real

@@ -17,6 +17,13 @@ function J.route(source, target, clock, exact, version)
 	return G.plan(source, target, clock, exact or nil) or false
 end
 
+-- The wildcat hideouts in the system spaces just now (Fields.setHideouts):
+-- sent to the route thread whenever they change, so its map has them too.
+function J.hideouts(list)
+	require("src.fields").setHideouts(list)
+	return true
+end
+
 -- A way round scenery for one ship (src/local_navigation.lua): the search
 -- over a grid of points between it and where it's going. `flat` is the
 -- obstacles as numbers (src/pathsearch.lua packs and unpacks them).

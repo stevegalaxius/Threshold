@@ -391,9 +391,20 @@ function W.sortie(game,r)
  local u=game.universe;local clock=u.clock or 0
  local driver=leave(game,r,clock)
  if not driver then return false end
- require('src.security').ensureRaids(u,r.home)
- trace(r,clock,'out raiding round '..r.home)
- if not require('src.piracy').deploy(game,r,driver,r.home) then
+ -- the planet or any of its moons out in the same space, at random (the
+ -- planet if a moon has nowhere to rally)
+ local areas={r.home}
+ for _,m in ipairs(Fields.moonsOf(r.home)) do if Fields.systemOf(m)==r.home then areas[#areas+1]=m end end
+ local area=areas[math.floor(random()*#areas)+1]
+ local P=require('src.piracy')
+ require('src.security').ensureRaids(u,area)
+ trace(r,clock,'out raiding round '..area)
+ local deployed=P.deploy(game,r,driver,area)
+ if not deployed and area~=r.home then
+  require('src.security').ensureRaids(u,r.home)
+  deployed=P.deploy(game,r,driver,r.home)
+ end
+ if not deployed then
   -- no rally point: hunt from the driver itself
   r.taskStatus='raiding'
  end
