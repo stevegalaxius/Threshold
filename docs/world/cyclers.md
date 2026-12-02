@@ -45,7 +45,7 @@ stop. Being built in stages (B-032); this page says what exists now.
   - A hull is a slot residue round the loop's period (the sum of K), so
     hulls never bunch or pass each other, and with a full set every stop
     sees a departure every cadence. The Pluto run runs one hull, so Pluto
-    sees it once a lap (30 minutes).
+    sees it once a lap (about an hour).
 - **Pass paths** (`Cyclers.passPoint(loop, hull, t)`: position and
   velocity in the planet's system space). A pass comes in from the bearing
   of the stop it left and goes out toward the next one, both ends
@@ -88,7 +88,7 @@ stop. Being built in stages (B-032); this page says what exists now.
   one leaving at least `T.cyclerTransfer` after you get in). It's a
   search on earliest arrival, so the answer is the soonest. The fast
   suite checks every pair is reachable; the longest is Ceres to Pluto,
-  about an hour (the Pluto run's single hull).
+  about an hour and three quarters (the Pluto run's single hull).
 - **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
   stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
   t)`, `Cyclers.arrival` (when a departure gets in further round the loop).

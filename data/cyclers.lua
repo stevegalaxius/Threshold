@@ -22,36 +22,36 @@
 
 -- The Estates' home loop, out to the cartel's farm on the far side of the Sun.
 cyclerLoop { id = "estates", name = "Estates loop", owner = "estates",
-	stops = { "earth", "venus", "mercury", "antichthon" }, cadence = 180 }
+	stops = { "earth", "venus", "mercury", "antichthon" }, cadence = 480 }
 
 -- The two powers that built Ring Station, and their port.
 cyclerLoop { id = "ring", name = "Ring loop", owner = "providence",
-	stops = { "earth", "mars", "ring" }, cadence = 150, berths = 16, cargo = 900 }
+	stops = { "earth", "mars", "ring" }, cadence = 360, berths = 16, cargo = 900 }
 
 -- Bowman's charter route to its customers.
 cyclerLoop { id = "corporate", name = "Bowman charter", owner = "bowman",
-	stops = { "earth", "ring", "uranus" }, cadence = 240 }
+	stops = { "earth", "ring", "uranus" }, cadence = 600 }
 
 -- Belt nitrates and Jovian goods into Mars's industry.
 cyclerLoop { id = "works", name = "Zhuhai works loop", owner = "zhuhai",
-	stops = { "mars", "belt", "shoals", "jupiter" }, cadence = 180, cargo = 900 }
+	stops = { "mars", "belt", "shoals", "jupiter" }, cadence = 480, cargo = 900 }
 
 -- The clearing house to the factories and the port.
 cyclerLoop { id = "jovian", name = "Jovian loop", owner = "jove",
-	stops = { "jupiter", "mars", "ring" }, cadence = 180 }
+	stops = { "jupiter", "mars", "ring" }, cadence = 480 }
 
 -- Estates technology out, Saturn's chemistry back in.
 cyclerLoop { id = "venus_saturn", name = "Garden run", owner = "diwan",
-	stops = { "venus", "saturn", "ring" }, cadence = 240 }
+	stops = { "venus", "saturn", "ring" }, cadence = 600 }
 
 -- Triton's bonded cargo to and from the inner port.
 cyclerLoop { id = "saturn_neptune", name = "Trust run", owner = "diwan",
-	stops = { "saturn", "neptune", "ring" }, cadence = 240 }
+	stops = { "saturn", "neptune", "ring" }, cadence = 600 }
 
 -- The clearing house to the outer system.
 cyclerLoop { id = "jupiter_uranus", name = "Accord outer run", owner = "jove",
-	stops = { "jupiter", "neptune", "uranus" }, cadence = 240 }
+	stops = { "jupiter", "neptune", "uranus" }, cadence = 600 }
 
 -- Pluto's only service: one tired old hull the cartel keeps running.
 cyclerLoop { id = "outer", name = "Pluto run", owner = "milliways",
-	stops = { "uranus", "pluto", "neptune" }, cadence = 600, hulls = 1, berths = 6, cargo = 300 }
+	stops = { "uranus", "pluto", "neptune" }, cadence = 1200, hulls = 1, berths = 6, cargo = 300 }

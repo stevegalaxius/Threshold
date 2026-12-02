@@ -197,7 +197,7 @@ T.cyclerMinStay = 150
 -- from the stop it left, swings round the far side of the planet like a
 -- gravity assist, and goes out toward the next, never nearer than
 -- cyclerPassGap px outside the planet's map. In the middle of the stay it
--- slows to cyclerSlowSpeed px/s (under NPC cruise, so ships can catch it)
+-- slows to cyclerSlowSpeed px/s (still moving: you have to chase it down)
 -- for cyclerSlowTime s; either side it runs in and out fast. It starts
 -- and ends cyclerApproach px outside the space's edge. If the stops it
 -- comes from and goes to lie within cyclerMinSpread (radians) of each
@@ -205,7 +205,7 @@ T.cyclerMinStay = 150
 -- itself. In a belt (the space's band runs across) the path is a straight
 -- line past the planet instead, with the same speeds.
 T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
-T.cyclerSlowSpeed, T.cyclerSlowTime = 450, 90
+T.cyclerSlowSpeed, T.cyclerSlowTime = 900, 40
 -- A hull's own map (the cycler in open space, a moving bubble during a
 -- pass): its radius in px, and how slow the hull has to be going for a
 -- ship to cross into it (faster, it sweeps past).

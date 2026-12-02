@@ -138,7 +138,7 @@ return function()
      assert(near>Fields[st.planet].radius+T.cyclerPassGap*0.5,('%s hull %d passes through %s\'s map (%.0f px)'):format(L.id,h,st.planet,near))
      local _,_,vx,vy=C.passPoint(L,h,(st.arrive+st.depart)/2,st)
      local mid=math.sqrt(vx*vx+vy*vy)
-     assert(mid<=T.npcCruise*(1-T.npcCruiseSpread),('%s hull %d too fast to catch at %s: %.0f px/s'):format(L.id,h,st.planet,mid))
+     assert(mid<=T.cyclerSlowSpeed*1.05 and mid<T.cyclerBoardSpeed,('%s hull %d too fast to catch at %s: %.0f px/s'):format(L.id,h,st.planet,mid))
      checked=checked+1
     end
    end
