@@ -210,7 +210,7 @@ T.cyclerSlowSpeed, T.cyclerSlowTime = 1800, 20
 -- pass): its radius in px, and how close to the hull's speed a ship has
 -- to be to cross into it (catch up and you're swept along; otherwise it
 -- goes by).
-T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 2000
+T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 800
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60

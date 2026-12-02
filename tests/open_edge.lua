@@ -187,10 +187,10 @@ return function()
    assert(not Cyclers.boardable(id,mid,-mvx/m*T.cyclerBoardSpeed,-mvy/m*T.cyclerBoardSpeed),'a ship flying the other way was swept up by a cycler') end
   local x,y,vx,vy=Cyclers.at(id,mid)
   local R=Fields[id].radius
-  -- just outside its edge, keeping pace and closing at 900 px/s
+  -- just outside its edge, keeping pace and closing at 600 px/s
   local cb=cg.player.body
   cg.player.intent.thrust=0
-  cb:setPosition(x+R+800,y);cb:setLinearVelocity(vx-900,vy)
+  cb:setPosition(x+R+800,y);cb:setLinearVelocity(vx-600,vy)
   for _=1,360 do
    cg:step(1/120);cg:updateSpaceStaging()
    if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
