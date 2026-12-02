@@ -33,6 +33,7 @@
 local T = require("src.tuning")
 local Fields = require("src.fields")
 local Ship = require("src.ship")
+local Cyclers = require("src.cyclers")
 
 local sqrt, cos, sin, floor, max = math.sqrt, math.cos, math.sin, math.floor, math.max
 
@@ -148,15 +149,15 @@ function Game:placeBuoys()
 	end
 end
 
--- The moons sweep their orbits clear: loose rock a bubble has come over is
--- gone, and so is rock the buoy corridors have turned onto (only sleeping
--- rock; anything awake is near you and stays).
+-- The moons (and passing cyclers) sweep their paths clear: loose rock a
+-- bubble has come over is gone, and so is rock the buoy corridors have
+-- turned onto (only sleeping rock; anything awake is near you and stays).
 local function sweep(game)
 	if not game.space or (game.sweepAt or 0) > game.time then return end
 	game.sweepAt = game.time + 1
 	local clock = game.universe and game.universe.clock or 0
 	local bodies = {}
-	for i, id in ipairs(Fields.systemBodies(game.space.system, true)) do
+	for i, id in ipairs(Fields.systemBubbles(game.space.system, clock)) do
 		if i > 1 then
 			local x, y = Fields.bodyCenter(id, clock)
 			bodies[#bodies + 1] = { x = x, y = y, r2 = (Fields[id].radius + 500) ^ 2 }
@@ -341,9 +342,11 @@ function Game:updateSystemSpace(dt)
 	local x, y = p.body:getPosition()
 	if self.space then
 		local clock = self.universe.clock
-		for _, id in ipairs(Fields.systemBodies(self.space.system, true)) do
+		for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
-			if (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2 then
+			-- (a cycler going by fast sweeps past you: Cyclers.boardable)
+			if (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2
+				and (not Fields[id].cycler or Cyclers.boardable(id, clock)) then
 				self.pendingSpace = id
 				return
 			end
@@ -368,7 +371,9 @@ function Game:updateSpaceStaging()
 		self:placeBuoys()
 		sweep(self)
 		self:updateRing(x, y)
-		for _, id in ipairs(Fields.systemBodies(self.space.system, true)) do
+		local here = {}
+		for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
+			here[id] = true
 			local cx, cy = Fields.bodyCenter(id, clock)
 			local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2) - Fields[id].radius
 			local side = self.space.sides[id]
@@ -387,9 +392,24 @@ function Game:updateSpaceStaging()
 				self.space.sides[id] = nil
 			end
 		end
+		-- a cycler that has left the space goes with it
+		for id, side in pairs(self.space.sides) do
+			if not here[id] then
+				if side.scene then side.scene:releaseScene() end
+				self.space.sides[id] = nil
+			end
+		end
 		return
 	end
 	local planet = Fields.systemOf(self.fieldId)
+	-- Aboard a cycler's map the space it was in goes when the pass ends,
+	-- and the next stop's comes up when the next pass begins.
+	local t0 = self.spaceTrail
+	if t0 and t0.scene.space and t0.scene.space.system ~= planet then
+		t0.scene:releaseScene()
+		self.spaceTrail = nil
+	end
+	if self.spaceStage and self.spaceStage.planet ~= planet then self.spaceStage = nil end
 	if not planet then return end
 	local d = self.arenaRadius - sqrt(x * x + y * y)
 	local cx, cy = Fields.bodyCenter(self.fieldId, clock)
@@ -409,7 +429,7 @@ function Game:updateSpaceStaging()
 	if d < ahead then
 		local st = self.spaceStage
 		if not st then
-			st = { stage = self:stageField(spaceId(planet)) }
+			st = { stage = self:stageField(spaceId(planet)), planet = planet }
 			self.spaceStage = st
 		end
 		st.x, st.y = -cx, -cy

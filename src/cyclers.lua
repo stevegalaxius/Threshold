@@ -71,23 +71,31 @@ local function build(def)
 		L.residue[h], L.hullOf[r] = r, h
 	end
 	L.offset = offsetOf(def.id, L.c)
+	L.fieldIds = {}
+	for h = 1, L.hulls do L.fieldIds[h] = ("cyc_%s_%d"):format(def.id, h) end
 	return L
 end
 
-local built, builtFrom
+local built, builtFrom, builtN
+local installMaps
 local function loops()
-	if builtFrom ~= data.cyclerLoops then built, builtFrom = nil, data.cyclerLoops end
+	-- (rebuilt if the data changed, or came in after a first look)
+	if builtFrom ~= data.cyclerLoops or builtN ~= #data.list.cyclerLoops then
+		built, builtFrom, builtN = nil, data.cyclerLoops, #data.list.cyclerLoops
+	end
 	if built then return built end
-	built = { list = {}, byId = {}, atPlanet = {} }
+	built = { list = {}, byId = {}, atPlanet = {}, maps = {} }
 	for _, id in ipairs(data.list.cyclerLoops) do
 		local L = build(data.cyclerLoops[id])
 		built.list[#built.list + 1] = L
 		built.byId[id] = L
+		for h, fid in ipairs(L.fieldIds) do built.maps[fid] = { loop = L, hull = h } end
 		for i, stop in ipairs(L.stops) do
 			built.atPlanet[stop] = built.atPlanet[stop] or {}
 			table.insert(built.atPlanet[stop], { loop = L, index = i })
 		end
 	end
+	installMaps(built.list)
 	return built
 end
 
@@ -317,5 +325,110 @@ function Cyclers.passPoint(l, h, t, st)
 	local x1, y1 = pointAt(p, along(p, t1))
 	return x, y, (x1 - x0) / (t1 - t0), (y1 - y0) / (t1 - t0), st
 end
+
+-- Hull maps ------------------------------------------------------------------
+-- Each hull is a small map of its own (Fields["cyc_<loop>_<hull>"]): the
+-- cycler station still in the middle of open space. During a pass that
+-- map is a moving bubble in the planet's system space, crossed into and
+-- out of like a moon's (src/system_space.lua); between stops it belongs to
+-- no space, and its edge is the ordinary soft brake.
+--
+-- Fields.systemOf has no clock, so the hull maps go by Cyclers.clock,
+-- which the game sets every step (Game:step).
+
+Cyclers.clock = 0
+function Cyclers.setClock(t) Cyclers.clock = t or 0 end
+
+function Cyclers.fieldId(l, h) return loopOf(l).fieldIds[h] end
+-- The loop and hull of a hull map's field id, or nil.
+function Cyclers.hullOf(id)
+	local m = loops().maps[id]
+	if m then return m.loop, m.hull end
+end
+function Cyclers.isHull(id) return loops().maps[id] ~= nil end
+
+-- Where a hull map is at clock t: x, y, vx, vy in the system space of the
+-- planet it's passing, and that planet; nil while it's riding.
+function Cyclers.at(id, t)
+	local L, h = Cyclers.hullOf(id)
+	if not L then return nil end
+	local x, y, vx, vy, st = Cyclers.passPoint(L, h, t or Cyclers.clock)
+	if not x then return nil end
+	return x, y, vx, vy, st.planet
+end
+
+-- Whether a ship can cross into a passing hull's bubble: only while it's
+-- slow. Going by at full speed it sweeps straight past you.
+function Cyclers.boardable(id, t)
+	local x, _, vx, vy = Cyclers.at(id, t)
+	return x ~= nil and vx * vx + vy * vy < T.cyclerBoardSpeed ^ 2
+end
+
+-- The hull maps passing through a planet's system space at clock t.
+local passCache = {}
+function Cyclers.passing(planet, t)
+	local c = passCache[planet]
+	if c and c.t == t and c.from == built then return c.ids end
+	local ids = {}
+	for _, at in ipairs(Cyclers.stopsAt(planet)) do
+		local L = at.loop
+		for h = 1, L.hulls do
+			local st = Cyclers.state(L, h, t)
+			if st.phase == "pass" and st.stop == at.index then ids[#ids + 1] = L.fieldIds[h] end
+		end
+	end
+	passCache[planet] = { t = t, ids = ids, from = built }
+	return ids
+end
+
+-- A hull's map. The station is the hull's own location
+-- ("station:cyc_<loop>_<hull>"), with no market or services yet: life
+-- aboard comes later (docs/world/cyclers.md).
+local function hullField(L, h)
+	local id = L.fieldIds[h]
+	local def = L.def
+	local f
+	f = {
+		name = ("%s %d"):format(def.name, h),
+		cycler = { loop = L.id, hull = h },
+		spawn = { 0, T.cyclerMapRadius * 0.5 },
+		radius = T.cyclerMapRadius,
+		mix = { rock = 1 },
+		build = function(game)
+			local Locations = require("src.locations")
+			for _, sid in ipairs(f.stationIds) do Locations.spawnStation(game, sid) end
+		end,
+		-- (Fields.configureLocations hands a hull map to this)
+		configure = function()
+			local W = require("src.world_layout")
+			local sid = "station:" .. id
+			f.navigation = {}
+			f.stations, f.stationIds, f.buoyIds, f.drillIds = { f.name }, { sid }, {}, {}
+			f.driverIds, f.driverId, f.ladderId, f.ladderIds, f.holdingId = nil, nil, nil, nil, nil
+			local wheel = def.wheel or { 1400, 160 }
+			f.locations = { {
+				id = sid, area = id, name = f.name, kind = "station", motion = { type = "fixed", x = 0, y = 0 },
+				spin = 0.03, wheel = wheel, layout = def.layout or require("src.stations").ringId(wheel[1], wheel[2]),
+				marketId = W.defaults.marketId, services = {}, food = { use = 0 }, uses = {}, cycler = true,
+			} }
+			W.connect(f)
+		end,
+	}
+	return f
+end
+
+-- Make every hull's map and its station's location (once; data changes
+-- leave the old ones in place). Done whenever the loops are built, since
+-- the data can come in after Locations first loads.
+function installMaps(list, Locations)
+	Locations = Locations or package.loaded["src.locations"]
+	for _, L in ipairs(list) do
+		for h, id in ipairs(L.fieldIds) do
+			if not Fields[id] then Fields[id] = hullField(L, h) end
+			if type(Locations) == "table" and not Locations.byArea[id] then Locations.rebuild(id) end
+		end
+	end
+end
+function Cyclers.installMaps(Locations) installMaps(Cyclers.loops(), Locations) end
 
 return Cyclers

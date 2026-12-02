@@ -1849,6 +1849,25 @@ local function drawSystemSpace(game, overlay)
 				drawFieldWorld(game, Fields[id], cx - ox, cy - oy)
 			end
 		end
+		-- cyclers passing through (src/cyclers.lua): a wheel at the hull,
+		-- never smaller than a few pixels, so you can see one coming
+		local Cyclers = require("src.cyclers")
+		for _, id in ipairs(Cyclers.passing(planet, clock)) do
+			if id ~= game.fieldId and not live[id] then
+				local cx, cy = Fields.bodyCenter(id, clock)
+				cx, cy = cx - ox, cy - oy
+				local r = max(1400, 7 * screenPx)
+				local a = clock * 0.03
+				lg.setColor(0.75, 0.8, 0.9, 0.85)
+				lg.setLineWidth(max(30, 1.5 * screenPx))
+				lg.circle("line", cx, cy, r)
+				for k = 0, 3 do
+					local b = a + k * pi / 2
+					lg.line(cx, cy, cx + cos(b) * r, cy + sin(b) * r)
+				end
+				lg.setLineWidth(1)
+			end
+		end
 	end
 	-- the rings out past its map's edge (Fields.ringBands), thinner along
 	-- the buoy corridors

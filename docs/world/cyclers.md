@@ -57,6 +57,23 @@ stop. Being built in stages (B-032); this page says what exists now.
   `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to
   catch, never stopped), fast out. The fast ends reach about 30k px/s,
   because the whole crossing has to fit in the stay.
+- **Hull maps.** Every hull is a small map of its own,
+  `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
+  (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
+  middle. They're made from the loop data when the game starts
+  (`Cyclers.installMaps`) and aren't in `Fields.list`. During a pass the
+  map is a moving bubble in the planet's system space
+  (`Fields.systemBubbles`): `Fields.systemOf`, `bodyCenter` and
+  `bodyVelocity` follow the pass path, so crossing in and out works like a
+  moon's. You can only cross in while the hull is under
+  `T.cyclerBoardSpeed`; going by fast, it sweeps past. When the pass ends,
+  the map belongs to no space: anyone in it rides along, with its edge a
+  soft brake, and the next stop's space comes up when the next pass
+  begins. `Fields.systemOf` has no clock, so hull maps go by
+  `Cyclers.clock`, which `Game:step` sets.
+- **Seeing them:** passing hulls are drawn as wheels out in the space,
+  listed on the compass strip, and on the system map with their whole
+  pass dotted and the time until they leave.
 - **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
   stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
   t)`, `Cyclers.arrival` (when a departure gets in further round the loop).
@@ -65,13 +82,15 @@ stop. Being built in stages (B-032); this page says what exists now.
 factions, the ride curve, and every hull through two years: stays never
 under the minimum, departures on their slots, rides and arrivals agreeing,
 and every pass path finite, smooth, clear of the planet's map and slow
-enough to catch in the middle.
+enough to catch in the middle. `tests/open_edge.lua` catches a Ring loop
+hull in Earth space, crosses into it, and rides it out of the space.
 
 ## Plan
 
 The rest is in the design plan ("Cyclers: build plan" in the project):
 
-2. **Passes and boarding** (paths built, above). The
+2. **Passes and boarding** (paths and bubbles built, above; docking and
+   a departures board to come). The
    cycler carries its own small map, a moving bubble in the space that
    ships cross into like a moon's. Each hull is a location with a `cycler`
    motion type.

@@ -27,6 +27,7 @@ local events = require("src.events")
 local History = require("src.simulation_history")
 local Fields = require("src.fields")
 local Locations = require("src.locations")
+local Cyclers = require("src.cyclers")
 local Hold = require("src.inventory.hold")
 local Grid = require("src.inventory.grid")
 local Shapes = require("src.inventory.shapes")
@@ -43,6 +44,8 @@ local sqrt, cos, sin, max, min, floor, pi, random, exp = math.sqrt, math.cos, ma
 
 function Game.new(opts)
 	opts = opts or {}
+	-- every cycler hull's map, now the data is in (src/cyclers.lua)
+	Cyclers.installMaps()
  if not opts.universe and not opts.preview and love.filesystem.getInfo('world_layout.lua') then
   local ok,err=require('src.world_authoring').loadDefinition()
   if not ok then print('World layout could not be loaded: '..tostring(err)) end
@@ -214,6 +217,7 @@ function Game:loadField(id, opts)
 	self:returnNearbyDebris()
 	self.borrowedDebris = nil
 	opts = opts or {}
+	if self.universe then Cyclers.setClock(self.universe.clock) end
 	require("src.comms").reset(true)   -- conversations hold this map's ships
 	Mining.unload(self)
 	self.miningNext = nil
@@ -2450,7 +2454,11 @@ function Game:step(dt, sample)
 	self.navStamp = (self.navStamp or 0) + 1
 
 	self.time = self.time + dt
-	if self.universe and not self.sideScene then self.universe.clock = self.universe.clock + dt end
+	if self.universe and not self.sideScene then
+		self.universe.clock = self.universe.clock + dt
+		-- (cycler hull maps go by it: Fields.systemOf)
+		Cyclers.setClock(self.universe.clock)
+	end
 
 	for _, e in ipairs(self.entities) do
 		if e.kind == "ship" and not e.dead then

@@ -325,6 +325,26 @@ function Map.draw(game)
     lg.printf(Sites.name(inst) or Fields[id].name,x-100,y-22,200,'center')
    end
   end
+  -- cyclers passing through (src/cyclers.lua): the whole of the pass
+  -- dotted, the hull on it, and how long until it leaves
+  local Cyclers=require('src.cyclers')
+  for _,id in ipairs(Cyclers.passing(planet,clock)) do
+   local cl,h=Cyclers.hullOf(id)
+   local st=Cyclers.state(cl,h,clock)
+   lg.setColor(1,.8,.45,.25)
+   for k=0,48 do
+    local px,py=Cyclers.passPoint(cl,h,st.arrive+(st.depart-st.arrive)*k/48,st)
+    local qx,qy=Map.toScreen(game,px+sx,py+sy)
+    lg.circle('fill',qx,qy,1.2)
+   end
+   local bx,by=Fields.bodyCenter(id,clock)
+   local x,y=Map.toScreen(game,bx+sx,by+sy)
+   local here=id==game.fieldId
+   lg.setColor(1,.8,.45,here and .9 or .7)
+   lg.circle('line',x,y,math.max(5,Fields[id].radius*scale))
+   local left=math.max(0,st.depart-clock)
+   lg.printf(('%s  %d:%02d'):format(Fields[id].name,math.floor(left/60),math.floor(left%60)),x-120,y-24,240,'center')
+  end
  elseif not game.lane then
   if f.radius then
    lg.setColor(.3,.55,.65,.25); lg.circle('line',cx,cy,f.radius*scale,128)

@@ -205,6 +205,10 @@ T.cyclerMinStay = 150
 -- line past the planet instead, with the same speeds.
 T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
 T.cyclerSlowSpeed, T.cyclerSlowTime = 450, 90
+-- A hull's own map (the cycler in open space, a moving bubble during a
+-- pass): its radius in px, and how slow the hull has to be going for a
+-- ship to cross into it (faster, it sweeps past).
+T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 1500
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

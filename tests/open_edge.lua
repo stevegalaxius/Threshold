@@ -163,6 +163,47 @@ return function()
   end
   assert(cg.fieldId=='space_'..id,'did not cross out of '..id..': '..cg.fieldId)
  end
+ -- Cyclers (src/cyclers.lua): a hull passing a planet is a moving bubble
+ -- in its space. Catch it in its slow stretch and you cross into its map,
+ -- where it sits still; when the pass ends it carries you off, out of the
+ -- space, with its edge a soft brake.
+ do
+  local Cyclers=require('src.cyclers')
+  local L=Cyclers.loop('ring')
+  local depart,h=Cyclers.nextDeparture(L,1,20000)
+  local st=Cyclers.state(L,h,depart-1)
+  assert(st.phase=='pass' and st.planet=='earth')
+  local id=Cyclers.fieldId(L,h)
+  assert(not Cyclers.boardable(id,st.arrive+1),'a cycler coming in fast can be boarded')
+  local mid=(st.arrive+st.depart)/2
+  local cg=Game.new({field='space_earth',preview=true});cg.autosaveOff=true
+  cg.universe.clock=mid
+  local seen=false
+  for _,b in ipairs(Fields.systemBubbles('earth',mid)) do seen=seen or b==id end
+  assert(seen,'a passing cycler is not a bubble in Earth space')
+  assert(Cyclers.boardable(id,mid),'a cycler in its slow stretch cannot be boarded')
+  local x,y,vx,vy=Cyclers.at(id,mid)
+  local R=Fields[id].radius
+  -- just outside its edge, keeping pace and closing at 900 px/s
+  local cb=cg.player.body
+  cg.player.intent.thrust=0
+  cb:setPosition(x+R+800,y);cb:setLinearVelocity(vx-900,vy)
+  for _=1,360 do
+   cg:step(1/120);cg:updateSpaceStaging()
+   if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
+   if cg.fieldId==id then break end
+  end
+  assert(cg.fieldId==id,'did not cross into the cycler: '..cg.fieldId)
+  assert(Fields.systemOf(id)=='earth' and cg:edgeRadius()==math.huge,'aboard a passing cycler but not in Earth space')
+  assert(cg:locationEntity('station:'..id),'no cycler station in its map')
+  for _=1,240 do cg:step(1/120);cg:updateSpaceStaging() end
+  assert(cg.spaceTrail,'no Earth space round a passing cycler')
+  -- the pass ends: off on the ride, out of any space
+  cg.universe.clock=st.depart+5
+  cg:step(1/120);cg:updateSpaceStaging()
+  assert(cg.fieldId==id and not Fields.systemOf(id),'the cycler did not leave Earth space')
+  assert(not cg.spaceTrail and cg:edgeRadius()==cg.arenaRadius,'Earth space still round the cycler on its ride')
+ end
  local g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true
  for _,list in ipairs({g.entities,g.sleepers or {}}) do

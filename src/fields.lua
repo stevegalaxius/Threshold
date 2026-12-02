@@ -118,6 +118,12 @@ function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id
 -- planet itself or one of its moons. Hideouts and cartel grids keep their
 -- own walled maps.
 function Fields.systemOf(id)
+	-- a cycler's hull map: the planet it's passing, if any (src/cyclers.lua)
+	local F = Fields[id]
+	if F and F.cycler then
+		local _, _, _, _, planet = require("src.cyclers").at(id)
+		return planet
+	end
 	local m = Fields.moons[id]
 	if m and m.cartel then return nil end
 	local planet = m and m.parent or id
@@ -142,6 +148,13 @@ function Fields.systemBodies(planet, all)
 	end
 	return out
 end
+-- Every bubble in a system space at this clock: its bodies (with
+-- hideouts), then the cyclers passing through it (src/cyclers.lua).
+function Fields.systemBubbles(planet, clock)
+	local out = Fields.systemBodies(planet, true)
+	for _, id in ipairs(require("src.cyclers").passing(planet, clock or 0)) do out[#out + 1] = id end
+	return out
+end
 -- How far a system space has turned at this clock. Its moons go round the
 -- planet together, as one rigid wheel (T.moonOrbitPeriod). Real moons
 -- don't, but this way the distances between them never change, so the
@@ -161,6 +174,11 @@ end
 -- Where a body's map sits in its system space (the planet at the centre),
 -- at this clock. Moons start on the bearing of the planet's gate to them.
 function Fields.bodyCenter(id, clock)
+	local F = Fields[id]
+	if F and F.cycler then
+		local x, y = require("src.cyclers").at(id, clock)
+		return x or 0, y or 0
+	end
 	local m = Fields.moons[id]
 	if not m then return 0, 0 end
 	local d = T.systemSpace[m.parent].orbits[id] or m.gap
@@ -169,6 +187,12 @@ function Fields.bodyCenter(id, clock)
 end
 -- How fast a body's map is moving through its system space (px/s).
 function Fields.bodyVelocity(id, clock)
+	local F = Fields[id]
+	if F and F.cycler then
+		local x, _, vx, vy = require("src.cyclers").at(id, clock)
+		if x then return vx, vy end
+		return 0, 0
+	end
 	local P = T.moonOrbitPeriod
 	if not Fields.moons[id] or not P or P <= 0 then return 0, 0 end
 	local x, y = Fields.bodyCenter(id, clock)
@@ -912,6 +936,8 @@ Fields.lane = {
 local WorldLayout=require('src.world_layout')
 function Fields.configureLocations(area)
 	local F = Fields[area]
+	-- (a cycler's hull map lays out its own: src/cyclers.lua)
+	if F.configure then return F.configure() end
 	F.locations, F.stationIds, F.buoyIds = {}, {}, {}
  F.ladderId,F.ladderIds=nil,nil
 	local function add(id, name, kind, motion, spin, destination)

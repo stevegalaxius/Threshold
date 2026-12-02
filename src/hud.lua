@@ -208,6 +208,13 @@ local function destinations(game)
 				out[#out + 1] = { label = Fields[id].name, x = cx - ox, y = cy - oy, radius = Fields[id].radius, col = { 0.75, 0.9, 1 } }
 			end
 		end
+		-- and the cyclers passing through it (src/cyclers.lua)
+		for _, id in ipairs(require("src.cyclers").passing(planet, clock)) do
+			if id ~= game.fieldId then
+				local cx, cy = Fields.bodyCenter(id, clock)
+				out[#out + 1] = { label = Fields[id].name, x = cx - ox, y = cy - oy, radius = Fields[id].radius, col = { 1, 0.8, 0.45 } }
+			end
+		end
 	end
 	-- active site jobs on this map (src/quest_sites.lua)
 	if game.universe then
