@@ -195,14 +195,25 @@ return function()
   end
   assert(cg.fieldId==id,'did not cross into the cycler: '..cg.fieldId)
   assert(Fields.systemOf(id)=='earth' and cg:edgeRadius()==math.huge,'aboard a passing cycler but not in Earth space')
-  assert(cg:locationEntity('station:'..id),'no cycler station in its map')
+  local hull=assert(cg:locationEntity('station:'..id),'no cycler station in its map')
   for _=1,240 do cg:step(1/120);cg:updateSpaceStaging() end
   assert(cg.spaceTrail,'no Earth space round a passing cycler')
+  -- dock aboard, the ordinary way: it sits still in its own map
+  local home=cg.universe.home
+  local dock=hull.dock
+  local dx,dy=cg.dockWorld(hull,1,dock.x2+dock.runway*1.2,0,dock)
+  cb=cg.player.body
+  cb:setPosition(dx,dy);cb:setLinearVelocity(hull.body:getLinearVelocity());cb:setAngle(cg.dockAngle(hull,1,dock)+math.pi)
+  for _=1,120*30 do cg.player.intent.thrust=0;cg:step(1/120);if cg.state=='docked' then break end end
+  assert(cg.state=='docked','could not dock aboard a cycler')
+  assert(cg.universe.home==home,'a cycler became home')
+  assert(require('src.ui.cyclers').offered(cg),'no departures board aboard a cycler')
   -- the pass ends: off on the ride, out of any space
   cg.universe.clock=st.depart+5
   cg:step(1/120);cg:updateSpaceStaging()
   assert(cg.fieldId==id and not Fields.systemOf(id),'the cycler did not leave Earth space')
   assert(not cg.spaceTrail and cg:edgeRadius()==cg.arenaRadius,'Earth space still round the cycler on its ride')
+  assert(cg.state=='docked','came undocked when the cycler left')
  end
  local g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true

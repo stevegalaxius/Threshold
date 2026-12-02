@@ -74,6 +74,13 @@ stop. Being built in stages (B-032); this page says what exists now.
 - **Seeing them:** passing hulls are drawn as wheels out in the space,
   listed on the compass strip, and on the system map with their whole
   pass dotted and the time until they leave.
+- **Docking aboard** is the ordinary kind: the station sits still in its
+  map. You stay docked when it leaves on its ride. A cycler never becomes
+  your home (where you respawn).
+- **The departures board** (the Cyclers tab, `src/ui/cyclers.lua`): at any
+  station in a system cyclers call at, the next three departures on each
+  loop, where each goes next and when it gets in, and which are in the
+  space now. Aboard, the stops ahead and when it reaches them.
 - **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
   stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
   t)`, `Cyclers.arrival` (when a departure gets in further round the loop).
@@ -89,13 +96,12 @@ hull in Earth space, crosses into it, and rides it out of the space.
 
 The rest is in the design plan ("Cyclers: build plan" in the project):
 
-2. **Passes and boarding** (paths and bubbles built, above; docking and
-   a departures board to come). The
-   cycler carries its own small map, a moving bubble in the space that
-   ships cross into like a moon's. Each hull is a location with a `cycler`
-   motion type.
+2. **Passes and boarding** (built, above): each hull its own map, a moving
+   bubble in the space during a pass, docked like any station.
 3. **The ride.** Docked aboard at departure, you stay in the cycler's map as
-   it leaves; at the next stop it becomes a bubble in that space again.
+   it leaves; at the next stop it becomes a bubble in that space again (this
+   much works already). Still to do: saves made aboard, and something to
+   see on the way.
 4. **NPCs.** A time-dependent `cycler` edge in the travel graph (wait plus
    ride), bookings per departure with berths and cargo, physical boarding
    online. A missed pass makes the NPC replan in the scheduler.
