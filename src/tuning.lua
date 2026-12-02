@@ -182,6 +182,18 @@ T.pickupInstant = 50 -- px from the hull: within this, E takes an item aboard at
 T.pickupDrag = 1.5 -- shared by live pickups and unloaded orbital catch-up
 T.yearLength = 7200
 
+-- Cyclers (src/cyclers.lua, data/cyclers.lua). A ride between two stops
+-- takes cyclerRideBase s x AU^cyclerRidePower, never under cyclerRideFloor;
+-- past cyclerRideTailAU it grows on a flat tail to cyclerRideCap at
+-- cyclerRideCapAU, so the outer planets are a longer ride but not much.
+-- cyclerTestRide, when set, makes every ride that many seconds instead.
+-- cyclerMinStay: the shortest a cycler stays at a stop (its pass), which
+-- the slack between departure slots never cuts into.
+T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
+T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
+T.cyclerTestRide = nil
+T.cyclerMinStay = 150
+
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the
 -- median a lane runs and how soft the median is. The rest (buff, how

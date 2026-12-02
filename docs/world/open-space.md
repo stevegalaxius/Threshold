@@ -199,12 +199,9 @@ along the chain into Io.
    space too).
    - **The belt systems.** Done (above).
 3. **Hideouts in open space.** Done (above): random per-site maps.
-4. **Cyclers.** These are moving travel nodes on a schedule. Each cycler
-   passes through the open space beside a planet's map, and you match
-   course and dock. The ride is 2 minutes for now while testing; the real
-   curve comes later. NPCs book berths and ride the same timers offline.
-   Capacity and missed passes are where the friction comes from. Planet
-   drivers and planet lanes are removed.
+4. **Cyclers.** Being built: see [cyclers.md](cyclers.md). The loops and
+   their schedule exist; passes, boarding, the ride, NPC bookings and
+   freight come next, then the planet drivers and planet lanes go.
 5. **Life aboard.** Markets, bars and jobs on cyclers, plus raids, outages
    and news.
 

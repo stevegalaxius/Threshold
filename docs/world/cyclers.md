@@ -1,0 +1,75 @@
+# Cyclers
+
+Cyclers replace the mass drivers and planet lanes as the way between
+planets: huge stations on permanent loops, each going round its loop one
+way forever. At each stop a cycler makes a pass through the planet's
+system space ([open-space.md](open-space.md)); then it rides to the next
+stop. Being built in stages (B-032); this page says what exists now.
+
+## Built: loops and the schedule
+
+- **Loops** are data, in `data/cyclers.lua` (`cyclerLoop { ... }`,
+  registered by `src/data.lua`): the planets a loop calls at in order, its
+  owner faction, its `cadence` (seconds between departures from any one
+  stop), berths and cargo per departure, and optionally how many `hulls`
+  run it. The nine loops there are a working draft:
+
+  | Loop | Stops | Owner |
+  |---|---|---|
+  | Estates loop | Earth, Venus, Mercury, Antichthon | Estates |
+  | Ring loop | Earth, Mars, Providence | Providence |
+  | Bowman charter | Earth, Providence, Uranus | Bowman |
+  | Zhuhai works loop | Mars, Ceres, the Shoals, Jupiter | Zhuhai |
+  | Jovian loop | Jupiter, Mars, Providence | Jove |
+  | Garden run | Venus, Saturn, Providence | Diwan |
+  | Trust run | Saturn, Neptune, Providence | Diwan |
+  | Accord outer run | Jupiter, Neptune, Uranus | Jove |
+  | Pluto run | Uranus, Pluto, Neptune (one hull) | Milliways |
+
+  Providence is Ring Station's planet id `ring`, Ceres's is `belt`. The
+  cartel planets (Antichthon, the Shoals) are ordinary stops.
+- **Ride length** (`Cyclers.ride`, `T.cyclerRide*`): 42 s × AU^0.87, never
+  under 45 s, with a flat tail past Saturn's distance up to a 6-minute cap
+  at Pluto's. The distance is the planets' real one at departure
+  (`Fields.distance`), so a ride is short when the two are close.
+  `T.cyclerTestRide` makes every ride a fixed length for testing.
+- **The schedule** (`src/cyclers.lua`) is arithmetic on the clock, so it
+  costs nothing offline and saves nothing:
+  - Departures from every stop of a loop fall on one grid of slots,
+    `cadence` apart.
+  - The hull that leaves stop *i* in slot *s* always leaves the next stop in
+    slot *s + K[i]*. K is the fewest slots that hold the leg's longest
+    possible ride (the two orbits' radii added) plus `T.cyclerMinStay`.
+    Whatever the ride doesn't use is the stay at the next stop, so a short
+    ride means a long pass.
+  - A hull is a slot residue round the loop's period (the sum of K), so
+    hulls never bunch or pass each other, and with a full set every stop
+    sees a departure every cadence. The Pluto run runs one hull, so Pluto
+    sees it once a lap (30 minutes).
+- **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
+  stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
+  t)`, `Cyclers.arrival` (when a departure gets in further round the loop).
+
+`tests/cyclers.lua` (fast suite) checks the data against the planets and
+factions, the ride curve, and every hull through two years: stays never
+under the minimum, departures on their slots, rides and arrivals agreeing.
+
+## Plan
+
+The rest is in the design plan ("Cyclers: build plan" in the project):
+
+2. **Passes and boarding.** A pass is a wide parabola through the system
+   space: in fast from the stop it left, slowing (never stopping) as it
+   swings past the planet's map, then out fast toward the next stop. The
+   cycler carries its own small map, a moving bubble in the space that
+   ships cross into like a moon's. Each hull is a location with a `cycler`
+   motion type.
+3. **The ride.** Docked aboard at departure, you stay in the cycler's map as
+   it leaves; at the next stop it becomes a bubble in that space again.
+4. **NPCs.** A time-dependent `cycler` edge in the travel graph (wait plus
+   ride), bookings per departure with berths and cargo, physical boarding
+   online. A missed pass makes the NPC replan in the scheduler.
+5. **Freight and passengers** on cycler legs.
+6. **Removal** of planet mass drivers, orrery firing, fares and planet
+   lanes; quest sites fired from a driver move to system space like
+   wildcat sites.
