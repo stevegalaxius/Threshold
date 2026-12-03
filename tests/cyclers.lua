@@ -132,7 +132,7 @@ return function()
       assert(finite(x) and finite(y) and finite(vx) and finite(vy),'pass point not a number')
       near=math.min(near,math.sqrt(x*x+y*y))
       fastest=math.max(fastest,math.sqrt(vx*vx+vy*vy))
-      if lx then assert(math.sqrt((x-lx)^2+(y-ly)^2)<stay/40*40000,'cycler jumped along its pass') end
+      if lx then assert(math.sqrt((x-lx)^2+(y-ly)^2)<stay/40*60000,'cycler jumped along its pass') end
       lx,ly=x,y
      end
      assert(near>Fields[st.planet].radius+T.cyclerPassGap*0.5,('%s hull %d passes through %s\'s map (%.0f px)'):format(L.id,h,st.planet,near))

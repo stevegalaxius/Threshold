@@ -41,8 +41,11 @@ B-032).
   - The hull that leaves stop *i* in slot *s* always leaves the next stop in
     slot *s + K[i]*. K is the fewest slots that hold the leg's longest
     possible ride (the two orbits' radii added) plus `T.cyclerMinStay`.
-    Whatever the ride doesn't use is the stay at the next stop, so a short
-    ride means a long pass.
+    Whatever the ride doesn't use is the stay at the next stop, but a pass
+    lasts at most `T.cyclerPassMax` (150 s): any more is spent on the ride
+    in, so every pass comes in fast and brakes hard, like a gravity assist
+    (a short ride used to mean a long pass that came in barely faster than
+    its slow stretch).
   - A hull is a slot residue round the loop's period (the sum of K), so
     hulls never bunch or pass each other, and with a full set every stop
     sees a departure every cadence. The Pluto run runs one hull, so Pluto
@@ -72,8 +75,8 @@ B-032).
   speed profile is the same: fast in (braking on a quadratic curve, hard far out and gently near the
   middle), `T.cyclerSlowSpeed` for up to
   `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to
-  catch, never stopped), fast out. The fast ends reach about 30k px/s,
-  because the whole crossing has to fit in the stay.
+  catch, never stopped), fast out. The fast ends come in at about 7k to
+  43k px/s (median about 18k), because the whole crossing fits in the pass.
 - **Hull maps.** Every hull is a small map of its own,
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
