@@ -183,16 +183,12 @@ T.yearLength = 7200
 -- past cyclerRideTailAU it grows on a flat tail to cyclerRideCap at
 -- cyclerRideCapAU, so the outer planets are a longer ride but not much.
 -- cyclerTestRide, when set, makes every ride that many seconds instead.
--- cyclerMinStay: the shortest a cycler stays at a stop (its pass), which
--- the slack between departure slots never cuts into.
+-- cyclerPassTime: how long a pass through a stop's space lasts (s); a
+-- leg is its ride plus that.
 T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
-T.cyclerMinStay = 150
--- The longest a pass through a space lasts (s): any more stay than this is
--- spent on the ride in, so a pass always comes in fast and brakes hard
--- (src/cyclers.lua getsIn). At least cyclerMinStay.
-T.cyclerPassMax = 150
+T.cyclerPassTime = 150
 -- A pass through a planet's system space: a wide parabola that comes in
 -- from the stop it left, swings round the far side of the planet like a
 -- gravity assist, and goes out toward the next, never nearer than

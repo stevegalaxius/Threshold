@@ -34,22 +34,19 @@ B-032).
   at Pluto's. The distance is the planets' real one at departure
   (`Fields.distance`), so a ride is short when the two are close.
   `T.cyclerTestRide` makes every ride a fixed length for testing.
-- **The schedule** (`src/cyclers.lua`) is arithmetic on the clock, so it
-  costs nothing offline and saves nothing:
-  - Departures from every stop of a loop fall on one grid of slots,
-    `cadence` apart.
-  - The hull that leaves stop *i* in slot *s* always leaves the next stop in
-    slot *s + K[i]*. K is the fewest slots that hold the leg's longest
-    possible ride (the two orbits' radii added) plus `T.cyclerMinStay`.
-    Whatever the ride doesn't use is the stay at the next stop, but a pass
-    lasts at most `T.cyclerPassMax` (150 s): any more is spent on the ride
-    in, so every pass comes in fast and brakes hard, like a gravity assist
-    (a short ride used to mean a long pass that came in barely faster than
-    its slow stretch).
-  - A hull is a slot residue round the loop's period (the sum of K), so
-    hulls never bunch or pass each other, and with a full set every stop
-    sees a departure every cadence. The Pluto run runs one hull, so Pluto
-    sees it once a lap (about an hour).
+- **The schedule** (`src/cyclers.lua`) is worked out from the clock
+  alone, so it costs nothing offline and saves nothing:
+  - Each leg is its real ride (the formula above, at the distance when the
+    hull leaves) plus a pass through the next stop's space,
+    `T.cyclerPassTime` (150 s) long. So Mars to Ceres is about 3 to 5
+    minutes and the outer legs are long hauls; nothing is padded out to a
+    leg's worst case any more.
+  - The hulls start spread evenly round a typical lap, `lap / cadence` of
+    them (or the loop's `hulls`), so a stop sees one about every cadence.
+    They ride the same legs, so they keep their order. The Pluto run runs
+    one hull, so Pluto sees it once a lap.
+  - A hull's legs are worked out forward from before the clock's 0 and
+    kept as they're found (`Cyclers.state`); a slot is a hull's leg number.
 - **Pass paths** (`Cyclers.passPoint(loop, hull, t)`: position and
   velocity in the planet's system space). A pass comes in from the bearing
   of the stop it left and goes out toward the next one, both ends

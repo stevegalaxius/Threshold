@@ -5,20 +5,20 @@
 	A cycler goes round its loop one way forever. At each stop it makes a
 	pass through the planet's system space; then it rides to the next stop.
 
-	The schedule is arithmetic on the clock, with nothing stepped or saved:
+	The schedule is worked out from the clock alone, with nothing stepped
+	or saved:
 
-	- Departures from every stop fall on one grid of slots, `cadence`
-	  seconds apart (slot s leaves at offset + s * cadence).
-	- A ride takes ride(distance at departure), so it is short when the two
-	  planets are close and long when they're far apart.
-	- The hull that leaves stop i in slot s always leaves the next stop in
-	  slot s + K[i]. K[i] is the fewest slots that hold the longest ride the
-	  leg can ever have plus T.cyclerMinStay, so the stay at the next stop
-	  (the rest of those slots) is never shorter than that. A short ride
-	  just means a longer stay.
-	- So a hull is a slot residue round the loop's period P = sum of K, and
-	  hulls never bunch or pass each other. With P hulls every slot at every
-	  stop has a departure; a loop that runs fewer (data: hulls) has gaps.
+	- Each hull goes round its loop leg by leg: a ride, which takes
+	  ride(distance at departure), so it is short when the two planets are
+	  close and long when they're far apart, then a pass through the next
+	  stop's space, T.cyclerPassTime long. So a leg lasts what its ride
+	  really takes: Mars to Ceres is a short hop, Jupiter to Neptune a long
+	  haul.
+	- The hulls start spread evenly round a typical lap, enough of them
+	  (lap / cadence, or the loop's own count) that a stop sees one about
+	  every cadence. They all ride the same legs, so they keep their order.
+	- A hull's legs are worked out forward from before the clock's 0 and
+	  kept as they're found (Cyclers.state), the same every run.
 
 	Online and offline code use the same functions here (design rule 2).
 ]]
@@ -40,37 +40,39 @@ function Cyclers.ride(au)
 	return max(at, at + (T.cyclerRideCap - at) * k)
 end
 
--- A small fixed spread so loops with the same cadence don't all leave on
--- the same second.
-local function offsetOf(id, cadence)
+-- A small fixed spread so loops don't all start on the same second.
+local function offsetOf(id, span)
 	local h = 0
 	for i = 1, #id do h = (h * 31 + id:byte(i)) % 100003 end
-	return (h % 997) / 997 * cadence
+	return (h % 997) / 997 * span
+end
+
+-- How long the ride from stop i to the next takes when it leaves at t.
+function Cyclers.legRide(l, i, t)
+	local L = type(l) == "table" and l or Cyclers.loop(l)
+	return Cyclers.ride(Fields.distance(L.stops[i], L.stops[i % L.n + 1], t))
 end
 
 local function build(def)
-	local L = { id = def.id, def = def, stops = def.stops, n = #def.stops, c = def.cadence,
-		K = {}, cum = {}, index = {} }
-	local P = 0
+	local L = { id = def.id, def = def, stops = def.stops, n = #def.stops, c = def.cadence, index = {} }
+	-- a typical lap: each leg's ride halfway between its nearest and its
+	-- furthest, plus a pass at every stop
+	local lap = 0
 	for i, stop in ipairs(L.stops) do
 		local a = assert(Fields.orbits[stop], "cycler loop " .. def.id .. ": unknown stop " .. tostring(stop))
 		local b = assert(Fields.orbits[L.stops[i % L.n + 1]], "cycler loop " .. def.id .. ": unknown stop")
-		-- planets on circles are never further apart than the two radii
-		local longest = Cyclers.ride(a.au + b.au)
-		L.K[i] = max(1, ceil((longest + T.cyclerMinStay) / L.c))
-		L.cum[i] = P
-		P = P + L.K[i]
+		lap = lap + (Cyclers.ride(math.abs(a.au - b.au)) + Cyclers.ride(a.au + b.au)) / 2 + T.cyclerPassTime
 		L.index[stop] = L.index[stop] or i
 	end
-	L.P = P
-	L.hulls = max(1, min(P, def.hulls or P))
-	-- hull h sits on residue byResidue^-1: spread evenly round the period
-	L.residue, L.hullOf = {}, {}
-	for h = 1, L.hulls do
-		local r = floor((h - 1) * P / L.hulls)
-		L.residue[h], L.hullOf[r] = r, h
-	end
-	L.offset = offsetOf(def.id, L.c)
+	L.lap = lap
+	-- enough hulls that a stop sees one about every cadence
+	L.hulls = max(1, def.hulls or floor(lap / L.c + 0.5))
+	-- Each hull's timeline (Cyclers.state): it left stop 1 at d[1], spread
+	-- evenly round the lap, and from there every leg is its ride plus a pass.
+	-- Started well before the clock's 0 so every clock has a leg.
+	L.tl = {}
+	local start = -2 * lap - offsetOf(def.id, lap)
+	for h = 1, L.hulls do L.tl[h] = { d = { start + (h - 1) * lap / L.hulls }, at = { 1 } } end
 	L.fieldIds = {}
 	for h = 1, L.hulls do L.fieldIds[h] = ("cyc_%s_%d"):format(def.id, h) end
 	return L
@@ -108,80 +110,74 @@ function Cyclers.stopsAt(planet) return loops().atPlanet[planet] or {} end
 
 local function loopOf(l) return type(l) == "table" and l or assert(loops().byId[l], "unknown cycler loop " .. tostring(l)) end
 
-function Cyclers.slotTime(l, s)
-	local L = loopOf(l)
-	return L.offset + s * L.c
+-- A hull's timeline, worked out as far as t: leg k leaves stop at[k] at
+-- d[k] and the next one at d[k + 1] (its ride, then its pass).
+local function timeline(L, h, t)
+	local tl = assert(L.tl[h], "no such hull")
+	local d, at = tl.d, tl.at
+	while d[#d] <= t do
+		local k = #d
+		d[k + 1] = d[k] + Cyclers.legRide(L, at[k], d[k]) + T.cyclerPassTime
+		at[k + 1] = at[k] % L.n + 1
+	end
+	return d, at
 end
-
--- Which hull (1..hulls) leaves stop i in slot s, or nil for a gap.
-function Cyclers.hullLeaving(l, i, s)
-	local L = loopOf(l)
-	return L.hullOf[(s - L.cum[i]) % L.P]
-end
-
--- How long the ride from stop i to the next takes when it leaves at t.
-function Cyclers.legRide(l, i, t)
-	local L = loopOf(l)
-	return Cyclers.ride(Fields.distance(L.stops[i], L.stops[i % L.n + 1], t))
-end
--- When a hull that left stop i at `depart` gets into the next stop's space,
--- leaving it at `out`: after its ride, but never more than T.cyclerPassMax
--- before it leaves. A short ride used to mean a long, slow pass, coming in
--- barely faster than its slow stretch; now the slack is spent on the ride
--- instead, so every pass comes in fast and brakes hard.
-local function getsIn(L, i, depart, out)
-	local arrive = depart + Cyclers.legRide(L, i, depart)
-	return math.max(arrive, out - T.cyclerPassMax)
+-- The leg a hull is on at t: the last k with d[k] <= t.
+local function legAt(L, h, t)
+	local d, at = timeline(L, h, t)
+	local lo, hi = 1, #d
+	if t < d[1] then return 1, d, at end
+	while lo < hi do
+		local mid = floor((lo + hi + 1) / 2)
+		if d[mid] <= t then lo = mid else hi = mid - 1 end
+	end
+	return lo, d, at
 end
 
 -- Where hull h of a loop is at clock t:
---   { phase = "ride", from = i, to = j, depart, arrive, slot }  (slot: the one it left i in)
---   { phase = "pass", stop = j, planet, arrive, depart, slot }  (slot: the one it leaves j in)
+--   { phase = "ride", from = i, to = j, depart, arrive, slot }  (slot: the leg it's on)
+--   { phase = "pass", stop = j, planet, arrive, depart, slot }  (slot: the leg it leaves j on)
+-- Slots count a hull's legs; with the hull they name one departure.
 function Cyclers.state(l, h, t)
 	local L = loopOf(l)
-	local r = assert(L.residue[h], "no such hull")
-	local now = floor((t - L.offset) / L.c)
-	-- the latest slot at or before now in which the hull left each stop;
-	-- the latest of those is the leg it's on
-	local best, bi
-	for i = 1, L.n do
-		local s = now - (now - r - L.cum[i]) % L.P
-		if not best or s > best then best, bi = s, i end
-	end
-	local depart = Cyclers.slotTime(L, best)
-	local j = bi % L.n + 1
-	local out = best + L.K[bi]
-	local leave = Cyclers.slotTime(L, out)
-	local arrive = getsIn(L, bi, depart, leave)
+	local k, d, at = legAt(L, h, t)
+	timeline(L, h, d[k] + 1)
+	local i, j = at[k], at[k] % L.n + 1
+	local arrive = d[k + 1] - T.cyclerPassTime
 	if t < arrive then
-		return { phase = "ride", loop = L.id, hull = h, from = bi, to = j, depart = depart, arrive = arrive, slot = best }
+		return { phase = "ride", loop = L.id, hull = h, from = i, to = j, depart = d[k], arrive = arrive, slot = k }
 	end
 	return { phase = "pass", loop = L.id, hull = h, stop = j, planet = L.stops[j], arrive = arrive,
-		depart = leave, slot = out }
+		depart = d[k + 1], slot = k + 1 }
 end
 
--- When a hull that left stop i in slot s gets in at stop k (riding along
--- through the stops between), and the slot it leaves k in.
-function Cyclers.arrival(l, i, s, k)
+-- When hull h, leaving on leg s, gets in at stop k (riding along through
+-- the stops between), and the leg it leaves k on.
+function Cyclers.arrival(l, h, s, k)
 	local L = loopOf(l)
-	assert(k ~= i, "a cycler trip goes somewhere")
-	while true do
-		local t = Cyclers.slotTime(L, s)
-		local arrive = getsIn(L, i, t, Cyclers.slotTime(L, s + L.K[i]))
-		s = s + L.K[i]
-		i = i % L.n + 1
-		if i == k then return arrive, s end
+	local tl = L.tl[h]
+	assert(k ~= tl.at[s], "a cycler trip goes somewhere")
+	for m = s, s + L.n do
+		local d, at = timeline(L, h, tl.d[m] + 1)
+		if at[m + 1] == k then return d[m + 1] - T.cyclerPassTime, m + 1 end
 	end
 end
 
 -- The next departure from stop i of a loop at or after t: time, hull, slot.
 function Cyclers.nextDeparture(l, i, t)
 	local L = loopOf(l)
-	local s = ceil((t - L.offset) / L.c)
-	for k = 0, L.P - 1 do
-		local h = Cyclers.hullLeaving(L, i, s + k)
-		if h then return Cyclers.slotTime(L, s + k), h, s + k end
+	local best, bh, bs
+	for h = 1, L.hulls do
+		local k = legAt(L, h, t)
+		for m = k, k + L.n + 1 do
+			local d, at = timeline(L, h, L.tl[h].d[m] + 1)
+			if d[m] >= t and at[m] == i then
+				if not best or d[m] < best then best, bh, bs = d[m], h, m end
+				break
+			end
+		end
 	end
+	return best, bh, bs
 end
 
 -- The next departure from a planet on every loop that calls there, soonest
@@ -226,7 +222,7 @@ function Cyclers.trip(from, to, t)
 			if depart then
 				for step = 1, L.n - 1 do
 					local k = (i + step - 1) % L.n + 1
-					local arrive = Cyclers.arrival(L, i, s, k)
+					local arrive = Cyclers.arrival(L, h, s, k)
 					local q = L.stops[k]
 					if not best[q] or arrive < best[q] then
 						best[q] = arrive

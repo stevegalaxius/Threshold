@@ -29,8 +29,7 @@ return function()
  local year=T.yearLength
  local passes,rides=0,0
  for _,L in ipairs(C.loops()) do
-  assert(L.hulls>=1 and L.hulls<=L.P)
-  for i=1,L.n do assert(L.K[i]>=1) end
+  assert(L.hulls>=1)
   for h=1,L.hulls do
    for k=0,199 do
     local t=k*year/100+h*7.31
@@ -38,18 +37,16 @@ return function()
     if s.phase=='pass' then
      passes=passes+1
      assert(s.arrive<=t+eps and t<s.depart,'hull outside its pass window')
-     assert(s.depart-s.arrive>=T.cyclerMinStay-1e-3,('%s hull %d stays %.1f s at %s'):format(L.id,h,s.depart-s.arrive,s.planet))
-     assert(math.abs(C.slotTime(L,s.slot)-s.depart)<eps)
+     assert(math.abs(s.depart-s.arrive-T.cyclerPassTime)<1e-3,('%s hull %d stays %.1f s at %s'):format(L.id,h,s.depart-s.arrive,s.planet))
      -- just after it leaves, it is riding on from that stop
      local after=C.state(L,h,s.depart+0.01)
      assert(after.phase=='ride' and after.from==s.stop and after.slot==s.slot,'hull did not leave on its slot')
-     assert(C.hullLeaving(L,s.stop,s.slot)==h,'slot owned by another hull')
     else
      rides=rides+1
      assert(s.depart<=t+eps and t<s.arrive)
      assert(s.arrive-s.depart>=T.cyclerRideFloor-eps)
      -- riding along to the next stop gets in when the state says
-     local arrive,out=C.arrival(L,s.from,s.slot,s.to)
+     local arrive,out=C.arrival(L,h,s.slot,s.to)
      assert(math.abs(arrive-s.arrive)<eps)
      local there=C.state(L,h,arrive+0.01)
      assert(there.phase=='pass' and there.stop==s.to and there.slot==out)
@@ -59,22 +56,28 @@ return function()
  end
  assert(passes>0 and rides>0)
 
- -- Every stop of a full loop has a departure every cadence, by successive hulls.
- local ring=C.loop('ring')
- assert(ring.hulls==ring.P)
+ -- Successive departures from a stop come from different hulls, about a
+ -- cadence apart; a leg lasts its own ride plus the pass, so Mars to
+ -- Ceres is a short hop and the Pluto run's one hull calls once a lap.
+ local works=C.loop('works')
  local t,lastHull=1234
- local first=C.nextDeparture(ring,2,t)
- for k=0,5 do
-  local d,h=C.nextDeparture(ring,2,first+k*ring.c)
-  assert(math.abs(d-(first+k*ring.c))<eps,'ring loop missed a departure from Mars')
-  assert(h~=lastHull);lastHull=h
+ for k=1,6 do
+  local d,h=C.nextDeparture(works,1,t)
+  assert(d and d>=t and h~=lastHull,'works loop missed a departure from Mars')
+  lastHull,t=h,d+1
  end
- -- The Pluto run is one hull, so a stop sees it once a lap.
+ local st=C.state(works,1,5000)
+ local legMax=0
+ for _,L in ipairs({works}) do for h=1,L.hulls do for k=0,40 do
+  local s=C.state(L,h,k*137.1)
+  if s.phase=='ride' and L.stops[s.from]=='mars' then legMax=math.max(legMax,s.arrive-s.depart+T.cyclerPassTime) end
+ end end end
+ assert(legMax>0 and legMax<C.ride(1.52+2.77)+T.cyclerPassTime+1,'Mars to Ceres leg longer than its ride and pass')
  local pluto=C.loop('outer')
  assert(pluto.hulls==1)
  local d1=C.nextDeparture(pluto,2,0)
  local d2=C.nextDeparture(pluto,2,d1+1)
- assert(math.abs(d2-d1-pluto.P*pluto.c)<eps)
+ assert(d2-d1>pluto.n*T.cyclerPassTime)
  -- Departures from Providence (Ring Station) on every loop that calls there.
  local list=C.departuresFrom('ring',5000)
  assert(#list>=4)
@@ -96,7 +99,7 @@ return function()
       local L=C.loop(leg.loop)
       assert(L.stops[leg.from]==where,'trip leg starts somewhere else')
       assert(leg.depart>=at+(n>1 and T.cyclerTransfer or 0)-eps,'trip leg leaves before the last gets in')
-      assert(math.abs(C.arrival(L,leg.from,leg.slot,leg.to)-leg.arrive)<eps)
+      assert(math.abs(C.arrival(L,leg.hull,leg.slot,leg.to)-leg.arrive)<eps)
       at,where=leg.arrive,L.stops[leg.to]
      end
      assert(where==b and math.abs(at-trip.arrive)<eps,'trip ends somewhere else')
@@ -104,7 +107,7 @@ return function()
       local L=stop.loop
       if L.index[b] then
        local d,h,s=C.nextDeparture(L,stop.index,t0)
-       assert(trip.arrive<=C.arrival(L,stop.index,s,L.index[b])+eps,'a trip from '..a..' to '..b..' slower than riding the '..L.id..' loop')
+       assert(trip.arrive<=C.arrival(L,h,s,L.index[b])+eps,'a trip from '..a..' to '..b..' slower than riding the '..L.id..' loop')
       end
      end
      if trip.arrive-t0>worst then worst,worstPair=trip.arrive-t0,a..' to '..b end

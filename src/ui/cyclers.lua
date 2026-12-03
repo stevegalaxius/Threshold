@@ -61,7 +61,7 @@ function View.draw(game)
   for k=1,cl.n do
    local to=(i+k-1)%cl.n+1
    if to==i then break end
-   local arrive=Cyclers.arrival(cl,i,s,to)
+   local arrive=Cyclers.arrival(cl,hull,s,to)
    if arrive>now then
     lg.setColor(HUD.DIM);lg.print(name(cl.stops[to]),x+16,row)
     lg.setColor(HUD.INK);lg.print('in '..clock(arrive-now),x+220,row)
@@ -95,7 +95,7 @@ function View.draw(game)
   if row>y+h-24 then break end
   local c=d.loop
   local nextI=d.index%c.n+1
-  local arrive=Cyclers.arrival(c,d.index,d.slot,nextI)
+  local arrive=Cyclers.arrival(c,d.hull,d.slot,nextI)
   local after={}
   for k=2,c.n-1 do after[#after+1]=name(c.stops[(d.index+k-1)%c.n+1]) end
   -- (a hull already in the space can be caught now)
