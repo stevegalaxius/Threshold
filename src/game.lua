@@ -607,6 +607,10 @@ function Game:spawnOuterBelt()
 	if not f or f.transit or T.mapOuter <= 0 then return end
 	-- (an open-edge system has no wall: past its edge is open space)
 	if Fields.openEdge(self.fieldId) then return end
+	-- (nor a cycler's: between passes it's in no space, but it comes into
+	-- one at the next stop, and a ring of rock left round it then rides
+	-- through the space with it, drawn but out of reach)
+	if f.cycler then return end
 	local cx, cy = self.well and self.well.x or 0, self.well and self.well.y or 0
 	local R, W = self.arenaRadius, T.mapOuter
 	local rng = love.math.newRandomGenerator(random(1, 2147483646))
