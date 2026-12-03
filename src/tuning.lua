@@ -232,6 +232,14 @@ T.cyclerHoldMin, T.cyclerHoldMargin = 30, 15
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).
 T.cyclerStopClear = 3000
+-- ... and this far clear of every moon's (or quarry's, or hideout's)
+-- map, where that body is when the ship gets there.
+T.cyclerMoonClear = 2500
+-- How fast a ship crosses open space to and from a pass (px/s, at least:
+-- one that cruises faster keeps its own speed). Ships boost out there, so
+-- a merge point round the far side of a big planet isn't minutes away.
+-- Not tied to the cyclers' own speeds.
+T.cyclerFlySpeed = 2400
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

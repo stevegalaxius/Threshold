@@ -813,7 +813,7 @@ function A.cyclerSteer(game,e)
  if not s then return end
  local clock=game.universe.clock
  local x,y=e.body:getPosition()
- local speed=math.max(r.speed or 0,e.npcCruise or 600)
+ local speed=math.max(CT.flySpeed(r),e.npcCruise or 600)
  if s.kind=='fly' and s.home then return followWay(e,s,x,y,speed,true) end
  local ride,k=cyclerTarget(plan,i)
  local m=ride and plan[k-1] and plan[k-1].m

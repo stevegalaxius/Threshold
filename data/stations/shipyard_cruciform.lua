@@ -68,10 +68,12 @@ station {
 			{ color = { 0.4, 0.85, 1.0 }, kind = "strobe", rate = 2.0, size = 10, x = 40, y = 0 },
 		} },
 
-		-- Internal Delivery Dock (integrated at the base of the South Pier)
-		{ name = "delivery dock", shape = { -120, 350, 120, 350, 120, 600, -120, 600 }, shade = 0.7, lights = {
-			{ color = { 1, 0.35, 0.3 }, kind = "strobe", rate = 0.7, size = 6, x = -110, y = 590 },
-			{ color = { 1, 0.35, 0.3 }, kind = "strobe", rate = 0.7, size = 6, x = 110, y = 590 },
-		}, dock = true, dockHeading = 90 },
+		-- Delivery Dock, on the atrium's south-east face between the south
+		-- and east piers, so the way in is clear of both (it used to sit at
+		-- the foot of the south pier, which ran straight across its mouth)
+		{ name = "delivery dock", shape = { 295, 125, 125, 295, 238, 408, 408, 238 }, shade = 0.7, lights = {
+			{ color = { 1, 0.35, 0.3 }, kind = "strobe", rate = 0.7, size = 6, x = 240, y = 396 },
+			{ color = { 1, 0.35, 0.3 }, kind = "strobe", rate = 0.7, size = 6, x = 396, y = 240 },
+		}, dock = true, dockHeading = 45 },
 	},
 }
