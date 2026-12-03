@@ -275,6 +275,7 @@ function A.seed(game)
  local u=game.universe
  require('src.supplies').universe=u
  require('src.queue').universe=u
+ CT.universe=u
  u.npcs=u.npcs or {}; u.npcAreas=u.npcAreas or {}; u.nextNpcId=u.nextNpcId or 0
  Reconcile.prepare(game,start)
  -- All populations exist before visiting their regions. Do not refill departed
@@ -721,7 +722,15 @@ end
 function A.crossingTarget(game,r)
  local t=r and r.transit
  if t and t.space then return game:trafficNeighbour('space_'..t.space,r) end
- if t and t.kind=='cycler' then return game:trafficNeighbour('space_'..t.from,r) end
+ if t and t.kind=='cycler' then
+  -- off a hull's station, out into the space it's passing through
+  if Cyclers.isHull(game.fieldId) then
+   local planet=Fields.systemOf(game.fieldId)
+   if not planet then return end
+   return game:trafficNeighbour('space_'..planet)
+  end
+  return game:trafficNeighbour('space_'..t.from,r)
+ end
  return game:trafficNeighbour('lane',r)
 end
 
@@ -752,6 +761,22 @@ end
 function A.cyclerSample(game,r,clock)
  local p=r and r.state=='transit' and r.transit and r.transit.kind=='cycler' and CT.point(r,clock)
  if p and not p.aboard and game.space and p.planet==game.space.system then return p end
+end
+-- The ride a record is on aboard this game's hull map (its station is
+-- where it is), if any.
+function A.cyclerAboard(game,r,clock)
+ local plan=CT.of(r)
+ if not plan or not Cyclers.isHull(game.fieldId) then return end
+ clock=clock or game.universe.clock
+ local s=CT.segment(plan,clock)
+ if s.kind=='ride' and clock>=s.t0 and Cyclers.fieldId(s.loop,s.hull)==game.fieldId then return s end
+end
+function A.cyclerAboardSample(game,r,clock)
+ if not (r and r.state=='transit' and r.transit and r.transit.kind=='cycler') then return end
+ local s=A.cyclerAboard(game,r,clock)
+ if not s then return end
+ local x,y=L.position('station:'..game.fieldId,clock)
+ return {x=x,y=y,vx=0,vy=0,heading=0,ride=s}
 end
 -- Along a way (src/npc_cycler.lua): at the next point, and at the last on
 -- through it (into a map), or timed to get there at `due`, easing in.
@@ -912,8 +937,8 @@ function A.capture(game,e,remote)
   action.started,action.lastClock,action.lastWork=clock,clock,clock
   return
  end
- if e.alifeCycler then
-  -- waiting for (or chasing) a cycler: the record keeps the schedule
+ if e.alifeCycler or e.alifeAboard then
+  -- on a cycler leg (out in the space or aboard): the record keeps its plan
   r.pose,r.offset,r.docking,r.savedOnline=nil,nil,nil,nil
   return
  end
@@ -1163,8 +1188,9 @@ function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
- local space=A.spaceSample(game,r,game.universe.clock) or A.cyclerSample(game,r,game.universe.clock)
- local chase=A.cyclerHere(game,r)
+ local aboard=A.cyclerAboardSample(game,r,game.universe.clock)
+ local space=A.spaceSample(game,r,game.universe.clock) or A.cyclerSample(game,r,game.universe.clock) or aboard
+ local chase=not aboard and A.cyclerHere(game,r)
  local egress=not space and not chase and A.egressSample(game,r,game.universe.clock)
  local battle=not egress and not lane and not space and Encounters.battlePose(game,r)
  local p=egress or lane or space or battle or A.sample(r,game.universe.clock)
@@ -1183,7 +1209,21 @@ function A.wake(game,r,crossing)
  Fuel.observe(game.universe,r,game.universe.clock,e)
  e.alifeRecord=r;e.alifeGame=game
  e.fleeing=r.fleeing
- if chase then
+ if aboard then
+  -- aboard its cycler: docked at the hull's station, or (just crossed in)
+  -- on its way to dock there (A.cyclerDocked)
+  e.alifeAboard=aboard.ride;e.intent=Ship.emptyIntent()
+  r.transit.departure=nil
+  local st=game:locationEntity('station:'..game.fieldId)
+  if st then
+   e.route={st};e.routeIndex=1
+   if not exact then
+    -- (on a pier's berth, where the ships riding along are)
+    game:dockInstantly(e,st,{berth=true})
+    if e.dockState then e.dockState.stay=math.max(0,aboard.ride.t1-game.universe.clock);e.dockState.departAt=aboard.ride.t1 end
+   end
+  end
+ elseif chase then
   -- on a cycler leg out here (A.cyclerSteer, src/ai.lua)
   e.alifeCycler=true;e.alifeEgress=true;e.intent=Ship.emptyIntent()
   r.transit.departure=nil
@@ -1424,6 +1464,8 @@ end
 
 function A.install(Game)
  function Game:traderCanDepart(e,station)
+  -- docked aboard a cycler: off when it's at the stop it gets off at
+  if e.alifeAboard then return self.universe.clock>=e.alifeAboard.t1 end
   local serviced=self.universe.npcs[e.alifeId]
   if serviced and serviced.service and Upkeep.isStation(serviced,station.locationId) then
    if not Upkeep.canDepart(self,e,serviced) then
@@ -1445,6 +1487,14 @@ function A.install(Game)
   return NPC.departOnline(self,e,station)
  end
  function Game:traderUndocked(e,station)
+  if e.alifeAboard then
+   -- off the cycler: out of the hull's map toward the planet, into the
+   -- space, where its plan takes it on (A.cyclerSteer)
+   e.alifeAboard=nil;e.route=nil;e.alifeEgress=true;e.intent=Ship.emptyIntent()
+   local hx,hy=Fields.bodyCenter(self.fieldId,self.universe.clock)
+   e.egressHeading=math.atan2(-hy,-hx);e.egressSpeed=e.npcCruise
+   return
+  end
   if e.serviceDeparture then
    e.serviceDeparture,e.serviceDockedAt=nil,nil
    local r=self.universe.npcs[e.alifeId];A.capture(self,e,false)
@@ -1533,7 +1583,7 @@ function A.install(Game)
     if localArea or A.laneDirection(self,r) or A.spaceDirection(self,r) or A.cyclerSample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
-    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or A.cyclerSample(self,r,clock)
+    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or A.cyclerSample(self,r,clock) or A.cyclerAboardSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
     localArea=r.area==self.fieldId and not self.lane
     if px and (egress or lane or localArea and r.state~='dead' and r.state~='escaped' and r.state~='transit') then
@@ -1632,7 +1682,16 @@ function A.install(Game)
     target,dx,dy=A.crossingTarget(self,records[id])
    end
    local caught=x and not e.dead and e.alifeCycler and A.cyclerCheck(self,e,records[id],clock)
-   if caught=='boarded' or caught=='gone' then
+   local hullScene,hdx,hdy
+   if caught=='boarded' then
+    local s=CT.segment(records[id].transit.plan,clock)
+    hullScene,hdx,hdy=self:trafficNeighbour(Cyclers.fieldId(s.loop,s.hull))
+   end
+   if hullScene then
+    -- into the hull's map beside us, on to dock at its station
+    A.capture(self,e,true)
+    cross(self,hullScene,e,records[id],hdx,hdy)
+   elseif caught=='boarded' or caught=='gone' then
     -- aboard its cycler (or nothing left for it here): the ship goes,
     -- the record rides on
     A.capture(self,e,true)
@@ -1738,6 +1797,7 @@ function A.install(Game)
    Tasks.clean(self.universe,clock)
    require('src.supplies').universe=self.universe
    require('src.queue').universe=self.universe
+   CT.universe=self.universe
    require('src.arbiter').update(self.universe,clock)
    require('src.passengers').update(self.universe,clock)
    require('src.notables').update(self.universe,clock)

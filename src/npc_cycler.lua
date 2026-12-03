@@ -133,6 +133,40 @@ function CT.mergePoint(m,t)
  return x,y,tx*a*u,ty*a*u,tx,ty
 end
 
+-- Berths per departure (data/cyclers.lua: berths, default 12). A ship's
+-- plan books a berth on each hull it rides (CT.start) and gives it back
+-- if it misses (CT.replan); a full departure is passed over for the next.
+-- The bookings live in the universe (CT.universe, set with the A-Life's).
+CT.universe=nil
+local function bookingKey(loop,hull,depart) return ('%s:%d:%.0f'):format(loop,hull,depart) end
+function CT.berths(loop) return Cyclers.loop(loop).def.berths or 12 end
+function CT.booked(loop,hull,depart)
+ local b=CT.universe and CT.universe.cyclerBookings
+ return b and b[bookingKey(loop,hull,depart)] or 0
+end
+local function book(plan,n,clock)
+ local u=CT.universe
+ if not u or not plan then return end
+ local b=u.cyclerBookings or {};u.cyclerBookings=b
+ for _,s in ipairs(plan) do
+  if s.kind=='ride' and not s.booked==(n>0) then
+   local k=bookingKey(s.loop,s.hull,s.depart)
+   b[k]=math.max(0,(b[k] or 0)+n)
+   if b[k]==0 then b[k]=nil end
+   s.booked=n>0 or nil
+  end
+ end
+ -- (departures long gone are forgotten)
+ if clock and (u.cyclerBookingsPruned or 0)<clock-600 then
+  u.cyclerBookingsPruned=clock
+  for k in pairs(b) do
+   local depart=tonumber(k:match(':([%d%.%-]+)$'))
+   if depart and depart<clock-600 then b[k]=nil end
+  end
+ end
+end
+CT.book=book
+
 -- Plan a trip for record r from planet `from` to planet `to`, leaving
 -- (x, y) in from's space (its cycler stop if not given) at clock. Returns
 -- the segments, or nil when the cyclers don't join them.
@@ -151,8 +185,8 @@ function CT.plan(r,from,to,clock,x,y)
    if not leg then return nil end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    way=around(x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear)
-   -- there before the hull's slow stretch begins
-   if t+length(way)/speed<=m.ta then break end
+   -- there before the hull's slow stretch begins, with a berth free
+   if t+length(way)/speed<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
   end
   if not leg then return nil end
@@ -194,6 +228,7 @@ end
 -- Start a record's cycler leg: plan it and set when it gets in.
 function CT.start(r,lane,clock)
  lane.plan=CT.plan(r,lane.from,lane.to,clock)
+ book(lane.plan,1,clock)
  r.arrive=lane.plan and lane.plan[#lane.plan].t1 or lane.arrive
  if lane.plan then
   local ride=CT.firstRide(lane.plan)
@@ -261,8 +296,10 @@ function CT.replan(r,clock,x,y)
  local s,i=CT.segment(plan,clock)
  local more=CT.plan(r,s.planet,t.to,clock,x,y)
  if not more then return false end
- local out={}
+ local out,dropped={},{}
  for k=1,i-1 do out[#out+1]=plan[k] end
+ for k=i,#plan do dropped[#dropped+1]=plan[k] end
+ book(dropped,-1,clock);book(more,1,clock)
  for _,seg in ipairs(more) do out[#out+1]=seg end
  t.plan=out;r.arrive=out[#out].t1;t.arrive=r.arrive
  return true

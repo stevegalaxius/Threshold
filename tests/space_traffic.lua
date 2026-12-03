@@ -193,6 +193,34 @@ return function()
   assert(require('src.alife_trace').controller(g,c):find('^cycler: aboard'),'controller: '..require('src.alife_trace').controller(g,c))
   print(('ok  cycler catch: flew out from the stop, merged onto the pass and boarded %.1f s into the merge'):format(g.universe.clock-plan[3].m.ta))
 
+  -- Aboard: it crosses into the hull's map beside us and docks at the
+  -- hull's station, its record still on its cycler leg.
+  local hid=Cyclers.fieldId(ride.loop,ride.hull)
+  local hside=g.space.sides[hid]
+  local he=hside and hside.scene and hside.scene.alifeOnline and hside.scene.alifeOnline[c.id]
+  assert(he,'boarded ship did not cross into the hull\'s map')
+  assert(he.alifeAboard,'ship in the hull\'s map is not aboard')
+  steps=0
+  while not (he.dockState and he.dockState.done) and not he.removed and steps<120*90 do
+   steps=steps+1
+   g:step(1/120)
+   g.pendingSpace=nil
+   g:updateSpaceStaging()
+   b=g.player.body
+   -- (keep by the hull, outside its bubble)
+   local hx,hy=Fields.bodyCenter(hid,g.universe.clock)
+   local hvx,hvy=Fields.bodyVelocity(hid,g.universe.clock)
+   b:setPosition(hx+15000,hy);b:setLinearVelocity(hvx,hvy)
+   if steps%240==0 and he.body and not he.body:isDestroyed() then
+    local x,y=he.body:getPosition();local vx,vy=he.body:getLinearVelocity()
+    local st=he.route and he.route[1]
+    local sx,sy=0,0;if st and st.body then sx,sy=st.body:getPosition() end
+   end
+  end
+  assert(he.dockState and he.dockState.done,'ship aboard never docked at the hull\'s station')
+  assert(c.state=='transit' and c.transit.kind=='cycler','docking aboard ended the cycler leg')
+  print(('ok  cycler aboard: crossed into %s and docked in %.0f s'):format(Fields[hid].name,steps/120))
+
   -- Missing the pass books the soonest trip from where it is.
   local m=fresh('npc/miss',at)
   A.start(m,g.universe.clock,at)
@@ -217,36 +245,48 @@ return function()
   local hp=h.transit.plan
   local home=hp[#hp]
   assert(home.home and home.planet=='jupiter','the way in is not to Jupiter')
-  g.universe.clock=home.t0+.5
+  -- docked aboard its hull, beside us out in Jupiter space, just before
+  -- the hull's at the stretch where it gets off
+  local hr=hp[#hp-1]
+  local rid=Cyclers.fieldId(hr.loop,hr.hull)
   g.universe.npcs={[h.id]=h};g.alifeOnline={}
-  g:step(1/120);g.pendingSpace=nil
+  g.universe.clock=home.t0-5
+  local function byHull()
+   local hx,hy=Fields.bodyCenter(rid,g.universe.clock)
+   local hvx,hvy=Fields.bodyVelocity(rid,g.universe.clock)
+   b=g.player.body
+   b:setPosition(hx+15000,hy);b:setLinearVelocity(hvx,hvy)
+  end
+  for _=1,4 do g:step(1/120);g.pendingSpace=nil;g:updateSpaceStaging();byHull() end
   assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
-  local hs=assert(A.cyclerSample(g,h,g.universe.clock),'a ship off its cycler has no place in the space')
-  b=g.player.body
-  local hd=math.sqrt(hs.x*hs.x+hs.y*hs.y)
-  local hx0,hy0=hs.x+hs.x/hd*12000,hs.y+hs.y/hd*12000
-  b:setPosition(hx0,hy0)
-  g:alifeVisit(h.id,h,g.universe.clock,hx0,hy0,0,true)
-  local he=assert(g.alifeOnline[h.id],'ship off its cycler not woken near you')
-  assert(he.alifeCycler,'ship off its cycler is not on its cycler leg')
+  local rside=assert(g.space.sides[rid],'the hull\'s map is not beside us')
+  local rs=rside.scene
+  local sx0,sy0=L.position('station:'..rid,g.universe.clock)
+  rs:alifeVisit(h.id,h,g.universe.clock,sx0,sy0,0,true)
+  local docked=assert(rs.alifeOnline[h.id],'ship riding the hull not woken aboard')
+  assert(docked.alifeAboard and docked.dockState and docked.dockState.done and docked.dockState.berth,'ship riding the hull is not docked on a berth')
+  assert(A.cyclerSample(g,h,g.universe.clock)==nil,'ship docked aboard is also out in the space')
   steps=0
-  while g.alifeOnline[h.id] and steps<120*150 do
+  local left,he=false,nil
+  while h.state=='transit' and steps<120*150 do
    steps=steps+1
    g:step(1/120)
    g.pendingSpace=nil
    g:updateSpaceStaging()
-   b=g.player.body
-   if not he.removed and he.body and not he.body:isDestroyed() then watch(he) end
+   he=g.alifeOnline[h.id]
+   if he and not he.removed and he.body and not he.body:isDestroyed() then
+    left=true;watch(he)
+   else byHull() end
    if steps%6==0 then
-    local px,py=b:getPosition()
+    local px,py=g.player.body:getPosition()
     g:updateTrafficBodies(g.universe.clock,px,py)
    end
   end
-  assert(not g.alifeOnline[h.id],'ship off its cycler never reached Jupiter\'s map')
+  assert(left,'ship never came out of the hull\'s map into the space')
   assert(h.state=='travel' and h.area=='jupiter','ship off its cycler did not carry on in Jupiter: '..tostring(h.state)..' '..tostring(h.area))
   local side=g.space.sides.jupiter
   assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[h.id],'ship off its cycler did not cross into Jupiter\'s map')
-  print(('ok  cycler arrival: off the hull, round to the stop and into Jupiter\'s map in %.0f s'):format(steps/120))
+  print(('ok  cycler arrival: undocked aboard, out of the hull, round to the stop and into Jupiter\'s map in %.0f s'):format(steps/120))
 
   -- Docked with a cycler to catch, a ship stays docked until it's time to
   -- go and meet the hull, and gets out to the pass with little to spare.
@@ -274,5 +314,15 @@ return function()
   local dw=d.transit.plan[2]
   assert(dw.t1-dw.t0<T.cyclerHoldMin,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
   print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare on the pass'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
+
+  -- A departure with every berth booked passes ships on to the next.
+  local keep=CT.universe;CT.universe=g.universe
+  local p1=assert(CT.plan({id='npc/full',speed=1200},'jupiter','mars',g.universe.clock))
+  local r1=CT.firstRide(p1)
+  g.universe.cyclerBookings={[('%s:%d:%.0f'):format(r1.loop,r1.hull,r1.depart)]=CT.berths(r1.loop)}
+  local r2=CT.firstRide(assert(CT.plan({id='npc/full',speed=1200},'jupiter','mars',g.universe.clock)))
+  assert(not (r2.loop==r1.loop and r2.hull==r1.hull and r2.depart==r1.depart),'a full departure was booked')
+  g.universe.cyclerBookings=nil;CT.universe=keep
+  print(('ok  cycler berths: %d to a departure, a full one passed over'):format(CT.berths(r1.loop)))
  end
 end

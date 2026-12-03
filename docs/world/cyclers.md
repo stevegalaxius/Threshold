@@ -153,7 +153,18 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    follows one from Jupiter's stop through its merge to boarding, checks
    a missed pass rebooks, follows one off its hull into Jupiter's map,
    and holds one docked at Olympus (Jupiter) until its hull is due.
-   Still to do: bookings per departure with berths and cargo.
+   Aboard, online: a ship that boards beside you crosses into the hull's
+   map and docks on one of its piers' berths (cycler stations put ships
+   on berths, not in the hangar: `parking` in `src/dock_approach.lua`).
+   A record riding a hull whose map is loaded (you're aboard, or it's
+   passing beside you) wakes docked there (`A.cyclerAboard`). It stays
+   docked, its record still on the cycler leg, until the hull is at the
+   slow stretch where it gets off (`traderCanDepart`), then undocks, flies
+   out of the bubble toward the planet and crosses into the space, on
+   with its plan. Each departure takes `berths` ships (data, default 12):
+   a plan books a berth on each hull it rides (`u.cyclerBookings`) and a
+   full departure is passed over for the next.
+   Still to do: cargo per departure.
 5. **Freight and passengers** on cycler legs.
 6. **Removal** of planet mass drivers, orrery firing, fares and planet
    lanes; quest sites fired from a driver move to system space like

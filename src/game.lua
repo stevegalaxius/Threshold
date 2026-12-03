@@ -1642,6 +1642,14 @@ function Game:finishDocking(e, ds, st)
 		self:playerDocked(st)
 	else
 		ds.stay = 30 + random() * 60
+  if e.alifeAboard then
+   -- aboard a cycler: docked until it's at the stop it gets off at; the
+   -- record stays on its cycler leg (src/npc_cycler.lua)
+   ds.departAt=e.alifeAboard.t1
+   ds.stay=math.max(0,ds.departAt-self.universe.clock)
+   events.emit("dock", e, st)
+   return
+  end
   if e.alifeRecord then
    e.alifeRecord.ship.armor=e.armor
    if not require('src.npc').beginDocked(e.alifeRecord,st.locationId,self.universe.clock,self.universe) then
