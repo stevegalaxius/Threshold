@@ -134,7 +134,9 @@ local function loopOf(l) return type(l) == "table" and l or assert(loops().byId[
 -- A hull's timeline, worked out as far as t: leg k leaves stop at[k] at
 -- d[k] and the next one at d[k + 1] (its ride, then its pass).
 local function timeline(L, h, t)
-	local tl = assert(L.tl[h], "no such hull")
+	-- (a save from an older schedule can name a hull this loop no longer
+	-- has: fold it onto one that exists rather than crash)
+	local tl = L.tl[h] or L.tl[((math.floor(tonumber(h) or 1) - 1) % L.hulls) + 1]
 	local d, at = tl.d, tl.at
 	while d[#d] <= t do
 		local k = #d

@@ -284,10 +284,28 @@ function CT.plan(r,from,to,clock,x,y)
 end
 
 -- The plan of a record's cycler leg (made now for one from before plans).
+-- Does a saved plan still fit the schedule? A save from before a schedule
+-- change can name hulls that no longer run, or departures they no longer
+-- make. Checked once per plan a run.
+local checked=setmetatable({},{__mode='k'})
+local function current(plan)
+ if checked[plan] then return true end
+ for _,s in ipairs(plan) do
+  if s.kind=='ride' or s.kind=='merge' then
+   local loop,hull,depart=s.loop or s.m and s.m.loop,s.hull or s.m and s.m.hull,s.depart or s.m and s.m.depart
+   local L=loop and Cyclers.loop(loop)
+   if not L or not hull or hull<1 or hull>L.hulls or not depart then return false end
+   local st=Cyclers.state(L,hull,depart-.01)
+   if st.phase~='pass' or abs(st.depart-depart)>.5 then return false end
+  end
+ end
+ checked[plan]=true
+ return true
+end
 function CT.of(r)
  local t=r and r.state=='transit' and r.transit
  if not t or t.kind~='cycler' then return end
- if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' or t.plan[1].kind~='wait' then
+ if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' or t.plan[1].kind~='wait' or not current(t.plan) then
   t.plan=CT.plan(r,t.from,t.to,r.depart or 0)
   if t.plan then r.arrive=t.plan[#t.plan].t1 end
  end
