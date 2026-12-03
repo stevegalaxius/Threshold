@@ -35,7 +35,7 @@ function L.nearest(area,x,y,clock)
    if not best or d<distance or d==distance and place.id<best then best,distance=place.id,d end
   end
  end
- return best or Fields[area].driverId
+ return best or Fields[area].cyclerStopId
 end
 
 
@@ -156,7 +156,7 @@ function L.rally(area,from,clock)
   local px,py=L.position(id,clock or 0);local d=(px-x)^2+(py-y)^2
   if not best or d<distance or d==distance and id<best then best,distance=id,d end
  end
- return best or field.driverId
+ return best or field.cyclerStopId
 end
 -- Resolve/generate the definition without building a physics scene. The live
 -- builder uses this exact definition too, including generated wheels/cities.

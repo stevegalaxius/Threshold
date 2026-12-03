@@ -108,7 +108,7 @@ function Game:retainField(opts)
 	for _, ship in pairs(scene.alifeOnline) do ship.alifeGame = scene end
 	scene.autosaveOff, scene.sideScene, scene.live = true, true, true
 	scene.toasts, scene.flash, scene.cover, scene.trail = {}, nil, nil, nil
-	scene.pendingGate, scene.pendingSite, scene.pendingFlight, scene.pendingArrive = nil, nil, nil, nil
+	scene.pendingGate, scene.pendingFlight, scene.pendingArrive = nil, nil, nil
 	scene.world:setCallbacks(function(...) scene:beginContact(...) end)
 	-- the player's ship leaves with the player; this map keeps the rest
 	local p = self.player
@@ -278,7 +278,6 @@ function Game:loadField(id, opts)
 	else
 		self.restoringArea = self.universe.areas and self.universe.areas[id]
 		self.field.build(self)
-		self:spawnDrivers()
 		self:spawnMoonGates()
 		if Game.staging then Game.staging.noYield = true end
 		self:restoreArea(self.restoringArea)
@@ -2563,15 +2562,11 @@ function Game:step(dt, sample)
 	end
 	if self.cover then
 		-- already on the way out: the cover's action does the load
-		self.pendingGate, self.pendingSite, self.pendingFlight, self.pendingArrive = nil, nil, nil, nil
+		self.pendingGate, self.pendingFlight, self.pendingArrive = nil, nil, nil
 	elseif self.pendingGate then
 		local gate = self.pendingGate
 		self.pendingGate = nil
 		go(function() self:throughGate(gate) end)
-	elseif self.pendingSite then
-		local s = self.pendingSite
-		self.pendingSite = nil
-		go(function() self:enterSite(s.id, s.bearing) end)
 	elseif self.pendingFlight then
 		local to = self.pendingFlight
 		self.pendingFlight = nil
@@ -2607,9 +2602,9 @@ function Game:updateCover(dt)
 	self.cover = nil
 	-- the launch kept running under the cover and kept asking to go: that's
 	-- this action, so those asks are spent
-	self.pendingGate, self.pendingSite, self.pendingFlight, self.pendingArrive = nil, nil, nil, nil
+	self.pendingGate, self.pendingFlight, self.pendingArrive = nil, nil, nil
 	c.action()
-	self.pendingGate, self.pendingSite, self.pendingFlight, self.pendingArrive = nil, nil, nil, nil
+	self.pendingGate, self.pendingFlight, self.pendingArrive = nil, nil, nil
 	self.flash = { t = 0, life = T.laneCoverOut or 0.55, peak = 1 }
 	self.resetClock = true
 end

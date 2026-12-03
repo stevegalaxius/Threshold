@@ -360,7 +360,7 @@ function A.seed(game)
   -- Upgrade one existing local trader per eligible planet, without moving it
   -- or changing its flight profile. Work starts at its next docking stop.
   for _,area in ipairs(Fields.list) do
-   if area~='mars' and Fields[area].driverId and L.station(area,'trade') then
+   if area~='mars' and Fields[area].cyclerStopId and L.station(area,'trade') then
     local worker
     for _,r in pairs(u.npcs) do
      if r.mobile and r.home==area and not r.onRoundTrip and not r.tripDestination

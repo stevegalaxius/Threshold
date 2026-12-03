@@ -1,13 +1,18 @@
 --[[
 	Getting between planets, and the planets that need more than a disc.
 
-	  drivers   a small mass driver at the edge of each planet map. Fly
-	            into its capture ring and it holds you at the breech and
-	            opens its targeting window (src/ui/orrery.lua): the planets
-	            where they are now, with the distance and fare to each.
-	            Pick one and pay, and it lines you up on its rail and fires
-	            you off; back out and it lets you go.
-	  lane      once fired, you ride the highway to the other planet.
+	  gates     a site's acceleration gates (src/sites.lua): small guns
+	            with one fixed target. Fly into the capture ring and it
+	            holds you at the breech, lines you up and fires you down a
+	            short lane to the next pocket. (Planet maps used to have a
+	            mass driver of the same kind, with an orrery to pick a
+	            planet and a fare to pay; cyclers replaced them,
+	            src/cyclers.lua.)
+	  lane      the highway between two planets. NOT IN USE: nothing
+	            launches you onto a planet lane now that the mass drivers
+	            are gone. The code is kept as the skeleton of a later way
+	            between planets that isn't a cycler (rocket boosters,
+	            perhaps): Game:launchTrip(to) still builds and runs one.
 	            One long corridor with a current running both ways, outbound below
 	            the median and oncoming above it, like a highway. Nothing
 	            stops you drifting into the oncoming side. Haulers cruise
@@ -39,48 +44,7 @@ local laneXYFor   -- (defined with laneXY below)
 
 return function(Game)
 
--- Mass drivers ----------------------------------------------------------------
-
--- Passage to another planet: a base fare plus a little per AU.
--- A fare goes to the area's trade station, which runs the driver.
-function Game:payDriverFare(fare)
-	local key = require("src.locations").station(self.fieldId, "trade")
-	if key then require("src.accounts").receive(self.universe, key, fare, "sold", "driver fare") end
-end
-
-function Game:driverFare(to)
-	local au = Fields.distance(self.fieldId, to, self.universe.clock)
-	return math.floor((T.driverFare + T.driverFarePerAU * au) / 10 + 0.5) * 10
-end
-
--- Drivers at the edge of the map, riding a slow track
--- round the planet like the stations do (where it is on the track follows
--- the universe clock, so it's the same after a save). Its barrel points
--- outward until you buy a passage; then it swings round to the bearing of
--- the planet you're going to (Fields.orbitPos), so the lane leaves the
--- way the trip really goes. A marker only: nothing collides with it.
-function Game:spawnDrivers()
-	if not Fields.orbits[self.fieldId] then return end
-	local d = self.arenaRadius - T.driverBarrel - 100
-	local speed = self:currentSpeed(d) * T.driverOrbitScale
-	for _,id in ipairs(self.field.driverIds) do
-		local x, y, a = Locations.position(id, self.universe.clock)
-		for k = #self.entities, 1, -1 do
-			local o = self.entities[k]
-			if o.kind == "asteroid" then
-				local ox, oy = o.body:getPosition()
-				if (ox - x) ^ 2 + (oy - y) ^ 2 < (o.radius + T.driverRadius + 1200) ^ 2 then self:remove(o) end
-			end
-		end
-		local body = love.physics.newBody(self.world, x, y, "kinematic")
-		local g = { kind = "driver", invulnerable = true, id = self:nextId(), body = body,
-			radius = T.driverRadius, name = Locations.get(id).name, angle = a }
-		body:setUserData(g)
-		table.insert(self.entities, g)
-		self:bindLocation(g, id)
-		self:setOrbit(g, 0, 0, speed)
-	end
-end
+-- Gates ------------------------------------------------------------------------
 
 -- The breech: where you're held. The body sits at the gun's middle, the
 -- axis it turns on, half a barrel up from the breech.
@@ -107,52 +71,8 @@ function Game:findDriver()
 	end
 end
 
--- A driver's approach zone: a planet's driver, or a site's smaller
--- acceleration gate (src/sites.lua), which has its own.
+-- A gate's approach zone (a gate can set its own).
 local function zone(g) return g.zone or T.driverZone, g.zoneWidth or T.driverZoneWidth end
-
--- Pay the fare to planet `to` and start the launch (from the driver's
--- targeting window, src/ui/orrery.lua).
-function Game:fireDriver(to)
-	local menu, p = self.driverMenu, self.player
-	if not menu or not p or p.dead then return false end
-	if menu.driver.driverShip and menu.driver.driverShip~=p then return false end
-	if not require("src.dark").charted(self.universe, to) then return false end
-	local fare = self:driverFare(to)
-	if self.universe.credits < fare then
-		self:toast(("PASSAGE TO %s IS %d CR"):format(Fields[to].name:upper(), fare), 2)
-		return false
-	end
-	self.universe.credits = self.universe.credits - fare
-	self:payDriverFare(fare)
-	self.driverMenu = nil
-	p.launch = { driver = menu.driver, to = to, t = 0 }
-	p.driverProtected=true;menu.driver.driverShip=p
-	self:toast(("FIRING FOR %s  -%d CR"):format(Fields[to].name:upper(), fare), 1.6)
-	return true
-end
-
--- Pay the fare to a site (src/sites.lua) and start the launch: the same
--- run down the barrel, then straight into the site's first pocket.
-function Game:fireDriverToSite(instId)
-	local Sites = require("src.sites")
-	local menu, p = self.driverMenu, self.player
-	local inst = Sites.list(self.universe)[instId]
-	if not menu or not p or p.dead or not inst then return false end
-	if menu.driver.driverShip and menu.driver.driverShip~=p then return false end
-	local fare = Sites.fare(inst)
-	if self.universe.credits < fare then
-		self:toast(("PASSAGE TO %s IS %d CR"):format(Sites.name(inst):upper(), fare), 2)
-		return false
-	end
-	self.universe.credits = self.universe.credits - fare
-	self:payDriverFare(fare)
-	self.driverMenu = nil
-	p.launch = { driver = menu.driver, to = instId, site = true, t = 0 }
-	p.driverProtected=true;menu.driver.driverShip=p
-	self:toast(("FIRING FOR %s  -%d CR"):format(Sites.name(inst):upper(), fare), 1.6)
-	return true
-end
 
 -- Go through a warning gate after all (src/ui/gate_warning.lua).
 function Game:engageGate()
@@ -203,31 +123,12 @@ end
 -- is on, otherwise straight out from the planet.
 local function barrelTarget(game, g, p)
 	local L = p and p.launch
-	if g.gate then
-		-- an acceleration gate turns to where it sends you: the exit gate
-		-- toward the map you came from
-		local Sites = require("src.sites")
-		local inst = Sites.list(game.universe)[g.gate.site]
-		if inst and g.gate.to == "exit" then
-			local clock = game.universe.clock or 0
-			local ax, ay = Sites.position(inst, clock)
-			local bx, by = Sites.mapPosition(game.universe, inst.from or Fields.start, clock)
-			if bx and (bx ~= ax or by ~= ay) then return math.atan2(by - ay, bx - ax) end
-		end
-		return g.angle
-	end
+	-- (an acceleration gate is pre-aimed)
+	if g.gate then return g.angle end
 	if L and L.driver == g then
 		local clock = game.universe and game.universe.clock or 0
 		local ax, ay = Fields.orbitPos(game.fieldId, clock)
-		local bx, by
-		if L.site then
-			local Sites = require("src.sites")
-			local inst = Sites.list(game.universe)[L.to]
-			if not inst then return g.angle end
-			bx, by = Sites.position(inst, clock)
-		else
-			bx, by = Fields.orbitPos(L.to, clock)
-		end
+		local bx, by = Fields.orbitPos(L.to, clock)
 		return math.atan2(by - ay, bx - ax)
 	end
 	if g.orbit then return g.orbit.angle end
@@ -327,7 +228,7 @@ function Game:updateDriverLaunch(p,dt)
 					 self.driverCut = true
 					 -- a full white-out off the driver hides the cut
 					 self.flash = { t = 0, life = 0.7, peak = 1 }
-					 if L.gate then self.pendingGate = L.driver.gate elseif L.site then self.pendingSite = { id = L.to, bearing = L.driver.angle } else self.pendingFlight = L.to end
+					 if L.gate then self.pendingGate = L.driver.gate else self.pendingFlight = L.to end
 					else
 					 p.launch=nil;p.alifeDepart=true
 					 if g.driverShip==p then g.driverShip=nil end
@@ -417,9 +318,7 @@ function Game:updateDriverTractor(p, dt)
 		 -- an acceleration gate has one target: no window, it just fires
 		 p.launch={driver=g,to=g.gate.to,gate=true,t=0};p.driverProtected=true
 		 self:toast("GATE LOCK", 1.2)
-		elseif p==self.player then
-		 self.driverMenu = { driver = g };self:toast("DRIVER LOCK", 1.2)
-		else p.launch={driver=g,to=tr.to,t=0} end
+		elseif p~=self.player then p.launch={driver=g,to=tr.to,t=0} end
 		return
 	end
 	local near = 1 - max(0, min(1, -lx / zl))

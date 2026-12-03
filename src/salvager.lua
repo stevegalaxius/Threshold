@@ -89,10 +89,10 @@ function S.returnRecord(game,r,maintenance)
  return true
 end
 function S.advance(game,r,clock) return NPC.advance(r,clock,game.universe,game) end
--- Planet systems with a driver and a trade station post salvage work.
+-- Planet systems (a cycler stop) with a trade station post salvage work.
 function S.hasWork(area)
  local f=Fields[area]
- return f and not f.instance and not Fields.moons[area] and f.driverId and L.station(area,'trade') and true or false
+ return f and not f.instance and not Fields.moons[area] and f.cyclerStopId and L.station(area,'trade') and true or false
 end
 -- Salvage is posted per piece: one listing for each wreck, saved husk or
 -- container, or loose cargo lying in a planet system, worth what it holds,
@@ -196,8 +196,8 @@ Tasks.register('salvage',{
  prepare=function(u,r,t,node,clock)
   -- straight to the wreck's area: the crew collects there (src/offline_loot.lua)
   t.route=node==t.target and {node,node} or G.live(node,t.target,clock)
-  -- a cleared wildcat hideout is off the station's map: in by the driver,
-  -- out by its lane, then on to sell (src/wildcats.lua)
+  -- a cleared wildcat hideout is off the station's map: flown in across
+  -- the system space like a moon, then on to sell (src/wildcats.lua)
   local hide=t.pieceArea and Fields.isHideout(t.pieceArea) and Fields[t.pieceArea].holdingId
   if hide then t.route=node==hide and pathVia(node,node,t.target,clock) or pathVia(node,hide,t.target,clock) end
   if not t.route then return false end

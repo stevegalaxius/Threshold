@@ -1,22 +1,20 @@
 --[[
-	Sites (src/sites.lua): instanced places off the map that a mass driver
-	can fire you to. Each one is a chain of pockets (small instanced maps)
-	joined by acceleration gates: drivers with one fixed target.
+	Sites (src/sites.lua): places out in a planet's system space. Each one
+	is a chain of pockets (small maps): the first sits in the space like a
+	moon, flown to and crossed into; the rest are joined to it by
+	acceleration gates (small guns with one fixed target).
 
 	site {
 	  id, name,
 	  kind     = "raid" | "dungeon" | "meetup" | "station" | anything (a label)
-	  color    = { r, g, b }      its diamond on the driver's orrery
+	  color    = { r, g, b }      its colour on the maps
 	  home     = planet id or { ... } (picked at random when spawned)
 	  lifetime = game-clock seconds before it closes (nil: never)
-	  hidden   = true             off the orrery until discovered
+	  hidden   = true             off the maps until discovered
 	  wild     = true             a wildcat site: spawns on its own near a
 	                              planet with traffic and closes once its
 	                              crew is gone (src/wildcats.lua)
-	  hideout  = true             lives in one of a planet's hideout maps
-	                              (Fields.hideouts) instead of pockets of
-	                              its own: one pocket, no gates
-	  fare     = cr to be fired there (else T.siteFare)
+	  hideout  = true             a wildcat crew's hideout (one pocket)
 	  warning  = text on the popup at a gate with warning = true
 	  pockets  = {
 	    { name, radius = map radius, spawn = { x, y } where you arrive,
@@ -38,8 +36,8 @@
 	  },
 	}
 
-	Every pocket 1 also gets a way home: if none of its gates goes to
-	"exit", a return gate is added beside the spawn point.
+	Pocket 1 is flown out of, so a gate to "exit" there isn't built; in a
+	deeper pocket it sends you back to pocket 1.
 ]]
 
 -- The key the raid's vault gate wants: carried by the warden.
@@ -103,13 +101,13 @@ local function approach(name)
 		} }
 end
 
--- Wildcat sites open on an approach: a quiet pocket with a gate back to
--- the planet and the gate in. The gate in warns you first (its text is
+-- Dungeon sites open on an approach: a quiet pocket out in the system
+-- space, and the gate in. The gate in warns you first (its text is
 -- the template's `warning`): past it there's no way out until the whole
 -- crew is beaten, when the deepest pocket's return gate opens.
 
 -- A wildcat hideout: the crew's own small map off a planet (src/fields.lua
--- Fields.hideouts), in by mass driver, out by the lane back to the planet.
+-- Fields.hideouts), flown to and from across its planet's system space.
 -- The crew's forward base holds its hoard (src/wildcats.lua).
 site {
 	id = "wildcat_hideout", name = "Wildcat hideout", kind = "hideout", wild = true, hideout = true,
@@ -168,7 +166,7 @@ site {
 -- A picket, a yard, the warden with the vault key, the vault.
 site {
 	id = "iron_vault", name = "Iron vault", kind = "raid",
-	color = { 1, 0.3, 0.3 }, home = { "saturn", "jupiter", "uranus" }, fare = 600,
+	color = { 1, 0.3, 0.3 }, home = { "saturn", "jupiter", "uranus" },
 	warning = "An armoured gate chain, four links deep, and a picket already turning to meet you. Whatever the warden keeps in the vault, the only gate home is inside it.",
 	pockets = {
 		approach("Vault approach"),
