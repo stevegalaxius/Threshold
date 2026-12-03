@@ -174,7 +174,13 @@ return function()
  local fx,fy=g:fromLane(g.lane.half-900,cruising.cruiseOffset)
  g.player.body:setPosition(fx,fy)
  g.player.body:setLinearVelocity(0,0)
- local ahead=g.trip.dest.scene
+ -- (the far moon's map is staged a little at a time: give it the steps
+ -- it needs rather than reading it the moment the player is placed)
+ for _=1,240 do
+  if g.trip and g.trip.dest and g.trip.dest.scene then break end
+  g:step(1/120)
+ end
+ local ahead=assert(g.trip and g.trip.dest and g.trip.dest.scene,'far moon never staged ahead of the lane')
  for _=1,120 do
   g:step(1/120)
   g:updateTrafficBodies(g.universe.clock,g.player.body:getPosition())

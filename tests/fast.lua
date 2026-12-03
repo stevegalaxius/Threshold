@@ -960,17 +960,27 @@ return function(game)
   local base=Assets.base(u,r)
   assert(base and base.field==t.area,'base not where the errand went')
   -- a spare out to it, on a hauler
-  local D=require('src.dealers');local lot,at
-  for id,place in pairs(require('src.locations').byId) do if place.kind=='station' then
+  -- (stations in id order, and the first lot that can go: a lot whose
+  -- hull no carrier can take, or a yard with no way there, is skipped.
+  -- Picking the first lot in hash order made this pass or fail by chance.)
+  local D=require('src.dealers');local SD=require('src.ship_delivery')
+  local ids={}
+  for id,place in pairs(require('src.locations').byId) do if place.kind=='station' then ids[#ids+1]=id end end
+  table.sort(ids)
+  local lot,o,tried
+  for _,id in ipairs(ids) do
    for _,l in ipairs(D.lots(u,id)) do
-    if not l.playerDelivery and Sat.freeMooring(base,Assets.tenants(u,'sat:'..base.id),l.hull) then lot,at=l,id;break end
-   end
+    if not l.playerDelivery and Sat.freeMooring(base,Assets.tenants(u,'sat:'..base.id),l.hull) then
+     tried=true
+     o=SD.orderNpc(u,r,id,l,base.id)
+     if o then lot=l;break end
+    end
    end
    if lot then break end
   end
+  assert(lot or not tried,'NPC spare not ordered out to its base from any yard')
   if lot then
-   local o=require('src.ship_delivery').orderNpc(u,r,at,lot,base.id)
-   assert(o and o.npcOwner==r.id and o.fob==base.id,'NPC spare not ordered out to its base')
+   assert(o.npcOwner==r.id and o.fob==base.id,'NPC spare not ordered out to its base')
    assert(Assets.pendingDeliveries(u,r)==1,'ordered spare not counted')
    require('src.tasks').state(u).offers[o.id]=nil;lot.playerDelivery=nil
   end
