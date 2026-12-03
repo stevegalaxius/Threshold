@@ -119,16 +119,31 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    stop to stop (`G.plan`), and `G.transit` makes that leg a `cycler`
    transit from `Cyclers.trip`, so it gets in when the schedule says, waits
    included, with no fuel burnt. Freight and passenger AU count these legs.
-   Online (built): a ship booked on a departure waits in the space at
-   the point where its hull's slow stretch starts (`A.cyclerPass`). From
-   `T.cyclerBurnLead` seconds before, it runs along the pass itself,
-   holding back while the hull is far behind (hull speed less 0.08 × the
-   gap) so it's close to the hull's speed when the hull comes up. It goes
-   aboard once it's inside the bubble and within `T.cyclerBoardSpeed`
-   (`A.cyclerSteer`, `A.cyclerCheck`, steered from `src/ai.lua`); the ship
-   goes and the record rides on. A ship still outside when the hull leaves
-   books the soonest trip from then. `tests/space_traffic.lua` watches one
-   catch its hull in Jupiter space, and checks a missed pass rebooks.
+   The leg is a plan (`src/npc_cycler.lua`, kept on the record as
+   `transit.plan`), worked out when it starts: **fly** from the stop round
+   the planet's map (never back across it, `T.cyclerStopClear` outside)
+   to where the hull's slow stretch starts, **wait** there, **ride** the
+   hull from that slow stretch to the slow stretch where it gets off,
+   then **fly** round to that planet's stop (changing loops repeats fly,
+   wait, ride). A departure is only booked if the ship can get there
+   `T.cyclerBurnLead` s before the hull. The record is wherever its plan
+   puts it (`CT.point`), and the leg gets in when the plan ends.
+   Online, out in that planet's system space, the ship flies the same
+   plan (`A.cyclerSteer`, `A.cyclerCheck`, steered from `src/ai.lua`):
+   out along the way, then from `T.cyclerBurnLead` s before the hull it
+   runs along the pass itself, holding back while the hull is far behind
+   (hull speed less 0.08 × the gap) so it's close to the hull's speed when
+   the hull comes up. It goes aboard once it's inside the bubble and within
+   `T.cyclerBoardSpeed`; the ship goes and the record rides on. A ship
+   still outside when the hull leaves books again from where it is. At
+   the far end it flies round to the stop and crosses into the planet's
+   map, on with its next leg. The A-Life inspector's "Driven by" line
+   says where it is ("cycler: waiting in Jupiter space for Jovian loop 2",
+   "cycler: aboard …, off at Mars in 4:10"), with `cycler` trace lines for
+   booking, boarding and missing; the debug overlay on a system map draws
+   it flying, waiting, or on its passing hull. `tests/space_traffic.lua`
+   follows one from Jupiter's stop to boarding, checks a missed pass
+   rebooks, and follows one off its hull into Jupiter's map.
    Still to do: bookings per departure with berths and cargo.
 5. **Freight and passengers** on cycler legs.
 6. **Removal** of planet mass drivers, orrery firing, fares and planet

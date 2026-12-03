@@ -217,6 +217,10 @@ T.cyclerTransfer = 60
 -- An NPC catching a cycler starts burning along its pass this many seconds
 -- before the hull reaches the start of its slow stretch (src/alife.lua).
 T.cyclerBurnLead = 15
+-- Flying between a planet's cycler stop (on its map's edge) and a hull's
+-- pass, a ship keeps at least this far outside the map, going round it
+-- rather than back across it (src/npc_cycler.lua).
+T.cyclerStopClear = 3000
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

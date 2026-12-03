@@ -74,6 +74,11 @@ function O.npcs(game)
    elseif r.area==game.fieldId and r.state~='transit' then x,y=A.point(r,clock)
    elseif planet and r.state=='transit' then
     local p=r.transit and r.transit.space==planet and A.spacePoint(r,clock)
+    -- (or on a cycler leg here: flying, waiting, or aboard a passing hull)
+    if not p and r.transit and r.transit.kind=='cycler' then
+     p=require('src.npc_cycler').point(r,clock)
+     if p and p.planet~=planet then p=nil end
+    end
     if p then x,y=p.x+sx,p.y+sy end
    elseif planet and r.area then
     local ox,oy=areaOffset(game,r.area,clock)
