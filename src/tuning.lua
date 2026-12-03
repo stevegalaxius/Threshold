@@ -188,7 +188,7 @@ T.yearLength = 7200
 T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
-T.cyclerPassTime = 150
+T.cyclerPassTime = 90
 -- A pass through a planet's system space: a wide parabola that comes in
 -- from the stop it left, swings round the far side of the planet like a
 -- gravity assist, and goes out toward the next, never nearer than

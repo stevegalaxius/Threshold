@@ -38,7 +38,7 @@ B-032).
   alone, so it costs nothing offline and saves nothing:
   - Each leg is its real ride (the formula above, at the distance when the
     hull leaves) plus a pass through the next stop's space,
-    `T.cyclerPassTime` (150 s) long. So Mars to Ceres is about 3 to 5
+    `T.cyclerPassTime` (90 s) long. So Mars to Ceres is about 2 to 4
     minutes and the outer legs are long hauls; nothing is padded out to a
     leg's worst case any more.
   - The hulls start spread evenly round a typical lap, `lap / cadence` of

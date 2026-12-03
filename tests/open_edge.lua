@@ -238,7 +238,7 @@ return function()
   local lg2=Game.new({preview=true});lg2.autosaveOff=true
   lg2:loadState(saved)
   assert(lg2.fieldId==id and lg2.state=='docked','a save aboard a cycler did not load back aboard: '..tostring(lg2.fieldId)..' '..tostring(lg2.state))
-  local arrive=Cyclers.arrival(L,1,st.slot,2)
+  local arrive=Cyclers.arrival(L,h,st.slot,2)
   lg2.universe.clock=arrive+1
   lg2:step(1/120);lg2:updateSpaceStaging()
   assert(Fields.systemOf(id)=='mars','the cycler did not come into Mars space')
