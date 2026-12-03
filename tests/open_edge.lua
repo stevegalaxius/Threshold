@@ -191,7 +191,8 @@ return function()
   local id=Cyclers.fieldId(L,h)
   assert(not Cyclers.boardable(id,st.arrive+1,0,0),'a ship sitting still was swept up by a cycler coming in fast')
   do local _,_,fvx,fvy=Cyclers.at(id,st.arrive+1)
-   assert(Cyclers.boardable(id,st.arrive+1,fvx*0.99,fvy*0.99),'a ship that caught a fast cycler could not board') end
+   local f=1-400/math.sqrt(fvx*fvx+fvy*fvy)
+   assert(Cyclers.boardable(id,st.arrive+1,fvx*f,fvy*f),'a ship that caught a fast cycler could not board') end
   local mid=(st.arrive+st.depart)/2
   local cg=Game.new({field='space_earth',preview=true});cg.autosaveOff=true
   cg.universe.clock=mid

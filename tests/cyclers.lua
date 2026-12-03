@@ -37,7 +37,7 @@ return function()
     if s.phase=='pass' then
      passes=passes+1
      assert(s.arrive<=t+eps and t<s.depart,'hull outside its pass window')
-     assert(math.abs(s.depart-s.arrive-T.cyclerPassTime)<1e-3,('%s hull %d stays %.1f s at %s'):format(L.id,h,s.depart-s.arrive,s.planet))
+     assert(math.abs(s.depart-s.arrive-C.passTime(s.planet))<1e-3,('%s hull %d stays %.1f s at %s'):format(L.id,h,s.depart-s.arrive,s.planet))
      -- just after it leaves, it is riding on from that stop
      local after=C.state(L,h,s.depart+0.01)
      assert(after.phase=='ride' and after.from==s.stop and after.slot==s.slot,'hull did not leave on its slot')
@@ -70,9 +70,9 @@ return function()
  local legMax=0
  for _,L in ipairs({works}) do for h=1,L.hulls do for k=0,40 do
   local s=C.state(L,h,k*137.1)
-  if s.phase=='ride' and L.stops[s.from]=='mars' then legMax=math.max(legMax,s.arrive-s.depart+T.cyclerPassTime) end
+  if s.phase=='ride' and L.stops[s.from]=='mars' then legMax=math.max(legMax,s.arrive-s.depart+C.passTime('belt')) end
  end end end
- assert(legMax>0 and legMax<C.ride(1.52+2.77)+T.cyclerPassTime+1,'Mars to Ceres leg longer than its ride and pass')
+ assert(legMax>0 and legMax<C.ride(1.52+2.77)+C.passTime('belt')+1,'Mars to Ceres leg longer than its ride and pass')
  local pluto=C.loop('outer')
  assert(pluto.hulls==1)
  local d1=C.nextDeparture(pluto,2,0)
@@ -135,7 +135,7 @@ return function()
       assert(finite(x) and finite(y) and finite(vx) and finite(vy),'pass point not a number')
       near=math.min(near,math.sqrt(x*x+y*y))
       fastest=math.max(fastest,math.sqrt(vx*vx+vy*vy))
-      if lx then assert(math.sqrt((x-lx)^2+(y-ly)^2)<stay/40*100000,'cycler jumped along its pass') end
+      if lx then assert(math.sqrt((x-lx)^2+(y-ly)^2)<stay/40*200000,'cycler jumped along its pass') end
       lx,ly=x,y
      end
      assert(near>Fields[st.planet].radius+T.cyclerPassGap*0.5,('%s hull %d passes through %s\'s map (%.0f px)'):format(L.id,h,st.planet,near))

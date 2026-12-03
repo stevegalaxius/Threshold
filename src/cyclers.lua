@@ -11,7 +11,7 @@
 	- Each hull goes round its loop leg by leg: a ride, which takes
 	  ride(distance at departure), so it is short when the two planets are
 	  close and long when they're far apart, then a pass through the next
-	  stop's space, T.cyclerPassTime long. So a leg lasts what its ride
+	  stop's space, 30 to 60 s by the size of that space (Cyclers.passTime). So a leg lasts what its ride
 	  really takes: Mars to Ceres is a short hop, Jupiter to Neptune a long
 	  haul.
 	- The hulls start spread evenly round a typical lap, enough of them
@@ -47,6 +47,27 @@ local function offsetOf(id, span)
 	return (h % 997) / 997 * span
 end
 
+-- How long a pass through a planet's system space lasts: T.cyclerPassTime
+-- s for the smallest space, up to T.cyclerPassTimeMax for the biggest
+-- (Saturn's), in proportion to its radius between them.
+local passTimes
+function Cyclers.passTime(planet)
+	if not passTimes then
+		passTimes = {}
+		local lo, hi
+		for _, sys in pairs(T.systemSpace) do
+			lo, hi = min(lo or sys.radius, sys.radius), max(hi or sys.radius, sys.radius)
+		end
+		for id, sys in pairs(T.systemSpace) do
+			local f = hi > lo and (sys.radius - lo) / (hi - lo) or 0
+			passTimes[id] = T.cyclerPassTime + (T.cyclerPassTimeMax - T.cyclerPassTime) * f
+		end
+	end
+	return passTimes[planet] or T.cyclerPassTime
+end
+-- the pass at the stop after stop i
+local function passAfter(L, i) return Cyclers.passTime(L.stops[i % L.n + 1]) end
+
 -- How long the ride from stop i to the next takes when it leaves at t.
 function Cyclers.legRide(l, i, t)
 	local L = type(l) == "table" and l or Cyclers.loop(l)
@@ -61,7 +82,7 @@ local function build(def)
 	for i, stop in ipairs(L.stops) do
 		local a = assert(Fields.orbits[stop], "cycler loop " .. def.id .. ": unknown stop " .. tostring(stop))
 		local b = assert(Fields.orbits[L.stops[i % L.n + 1]], "cycler loop " .. def.id .. ": unknown stop")
-		lap = lap + (Cyclers.ride(math.abs(a.au - b.au)) + Cyclers.ride(a.au + b.au)) / 2 + T.cyclerPassTime
+		lap = lap + (Cyclers.ride(math.abs(a.au - b.au)) + Cyclers.ride(a.au + b.au)) / 2 + passAfter(L, i)
 		L.index[stop] = L.index[stop] or i
 	end
 	L.lap = lap
@@ -117,7 +138,7 @@ local function timeline(L, h, t)
 	local d, at = tl.d, tl.at
 	while d[#d] <= t do
 		local k = #d
-		d[k + 1] = d[k] + Cyclers.legRide(L, at[k], d[k]) + T.cyclerPassTime
+		d[k + 1] = d[k] + Cyclers.legRide(L, at[k], d[k]) + passAfter(L, at[k])
 		at[k + 1] = at[k] % L.n + 1
 	end
 	return d, at
@@ -143,7 +164,7 @@ function Cyclers.state(l, h, t)
 	local k, d, at = legAt(L, h, t)
 	timeline(L, h, d[k] + 1)
 	local i, j = at[k], at[k] % L.n + 1
-	local arrive = d[k + 1] - T.cyclerPassTime
+	local arrive = d[k + 1] - passAfter(L, i)
 	if t < arrive then
 		return { phase = "ride", loop = L.id, hull = h, from = i, to = j, depart = d[k], arrive = arrive, slot = k }
 	end
@@ -159,7 +180,7 @@ function Cyclers.arrival(l, h, s, k)
 	assert(k ~= tl.at[s], "a cycler trip goes somewhere")
 	for m = s, s + L.n do
 		local d, at = timeline(L, h, tl.d[m] + 1)
-		if at[m + 1] == k then return d[m + 1] - T.cyclerPassTime, m + 1 end
+		if at[m + 1] == k then return d[m + 1] - passAfter(L, at[m]), m + 1 end
 	end
 end
 

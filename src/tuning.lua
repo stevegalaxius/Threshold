@@ -183,12 +183,13 @@ T.yearLength = 7200
 -- past cyclerRideTailAU it grows on a flat tail to cyclerRideCap at
 -- cyclerRideCapAU, so the outer planets are a longer ride but not much.
 -- cyclerTestRide, when set, makes every ride that many seconds instead.
--- cyclerPassTime: how long a pass through a stop's space lasts (s); a
+-- A pass through a stop's space lasts cyclerPassTime s in the smallest
+-- space (Mercury's) up to cyclerPassTimeMax in the biggest (Saturn's); a
 -- leg is its ride plus that.
 T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
-T.cyclerPassTime = 90
+T.cyclerPassTime, T.cyclerPassTimeMax = 30, 60
 -- A pass through a planet's system space: a wide parabola that comes in
 -- from the stop it left, swings round the far side of the planet like a
 -- gravity assist, and goes out toward the next, never nearer than

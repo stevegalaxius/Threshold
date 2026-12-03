@@ -37,10 +37,13 @@ B-032).
 - **The schedule** (`src/cyclers.lua`) is worked out from the clock
   alone, so it costs nothing offline and saves nothing:
   - Each leg is its real ride (the formula above, at the distance when the
-    hull leaves) plus a pass through the next stop's space,
-    `T.cyclerPassTime` (90 s) long. So Mars to Ceres is about 2 to 4
-    minutes and the outer legs are long hauls; nothing is padded out to a
-    leg's worst case any more.
+    hull leaves) plus a pass through the next stop's space: 30 s in the
+    smallest space (Mercury's) up to 60 s in the biggest (Saturn's), by
+    its radius (`Cyclers.passTime`, `T.cyclerPassTime`,
+    `T.cyclerPassTimeMax`). So a short hop is a minute and a half or so
+    and the outer legs are long hauls; nothing is padded out to a leg's
+    worst case any more. Hulls come in at up to about 95k to 145k px/s
+    and brake hard to the slow stretch.
   - The hulls start spread evenly round a typical lap, `lap / cadence` of
     them (or the loop's `hulls`), so a stop sees one about every cadence.
     They ride the same legs, so they keep their order. The Pluto run runs
