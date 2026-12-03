@@ -285,7 +285,6 @@ function Game:loadField(id, opts)
 		self.restoringArea = nil
 		require("src.satellites").populate(self)
 		self:spawnFieldEnemies()
-		self:spawnOuterBelt()
 	end
 	if opts.prepared then self:syncLocations() end
 	self:placePlayer(opts.player, opts.at)
@@ -596,38 +595,6 @@ local function convexHull(v)
 end
 
 -- A random kind from a mix of weights ({ rock = 5, ice = 2, ... }).
--- The map doesn't stop at its edge: a ring of loose rock carries on past
--- it (T.mapOuter wide, thinning out), lying still where the current has
--- died away (Game:currentSpeed), so flying
--- out to the edge, or out of a driver, there's still something around you,
--- and a lane leaving the map picks up where it ends (src/transit.lua).
-function Game:spawnOuterBelt()
-	local f = self.field
-	-- (a map with no planet, a site's pocket, rings its centre all the same)
-	if not f or f.transit or T.mapOuter <= 0 then return end
-	-- (an open-edge system has no wall: past its edge is open space)
-	if Fields.openEdge(self.fieldId) then return end
-	-- (nor a cycler's: between passes it's in no space, but it comes into
-	-- one at the next stop, and a ring of rock left round it then rides
-	-- through the space with it, drawn but out of reach)
-	if f.cycler then return end
-	local cx, cy = self.well and self.well.x or 0, self.well and self.well.y or 0
-	local R, W = self.arenaRadius, T.mapOuter
-	local rng = love.math.newRandomGenerator(random(1, 2147483646))
-	local n = floor(2 * pi * (R + W / 2) * W / 1e8 * T.mapOuterDensity)
-	for _ = 1, n do
-		local a = rng:random() * 2 * pi
-		local u = rng:random() ^ 1.6        -- thicker near the edge
-		local d = R - 500 + u * (W + 500)
-		local r = 30 + rng:random() ^ 2 * 160
-		local x, y = cx + cos(a) * d, cy + sin(a) * d
-		-- The fixed moon mouths receive their outer debris from the lane.
-		if not self:onMoonRoad(x,y) and self:isClear(x, y, r + 40) then
-			local e = self:spawnAsteroid(x, y, r, self:pickDebris(f.mix), nil, true)
-			e.outer = true
-		end
-	end
-end
 
 function Game:pickDebris(mix)
 	mix = mix or (self.field and self.field.mix) or { rock = 1 }
@@ -897,8 +864,7 @@ function Game:currentSpeed(r)
 	local w = self.well
 	if not w then return 0 end
 	-- easing off to a standstill over the outer part of the map, so past
-	-- its edge (the rock carrying on there, src/game.lua spawnOuterBelt,
-	-- and the lanes beyond) nothing moving still looks right
+	-- its edge nothing moving still looks right
 	local R = self.arenaRadius or r
 	local band = R * T.edgeCurrentFade
 	local k = band > 0 and max(0, min(1, (R - r) / band)) or 1

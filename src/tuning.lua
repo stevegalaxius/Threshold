@@ -147,9 +147,9 @@ T.laneStageAhead = 60000
 T.laneDropBehind = 8000
 -- fastest you come out of a lane into a site's pocket (at its spawn point)
 T.siteArriveSpeed = 600
--- loose rock carrying on past a map's edge (Game:spawnOuterBelt): how far
--- out (px; past what's in view at the widest zoom, so a lane leaving the
--- map takes over out of sight) and how thick (rocks per 100M px^2)
+-- how far past a map's edge the lanes (unused now) keep its scene in view
+-- (px). Maps used to carry a ring of loose rock this far out past their
+-- edge; every map is in a system space now, so that's gone.
 T.mapOuter = 16000
 -- share of a map's radius, in from its edge, over which the current eases
 -- off to nothing (so it's still at the edge and beyond)
@@ -157,7 +157,6 @@ T.edgeCurrentFade = 0.3
 -- how fast the Heaven-Ladder's ring and elevators turn about Mars, in radians a second. They run
 -- against the planet's current (which turns clockwise on screen).
 T.elevatorSpin = 0.006
-T.mapOuterDensity = 14
 -- seconds over which lane drag comes back after you enter, so the kick
 -- carries you a good way down the road
 T.laneCarryTime = 20
