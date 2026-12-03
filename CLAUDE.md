@@ -30,6 +30,26 @@ For any economy change (recipes, facilities, station layout, freight tuning) use
 `tests/fast.lua` is the suite. Add a check there only if it is fast; longer
 checks go in their own `tests/*.lua` with a `love . --<flag>`.
 
+## Checking the live game (MCP bridge)
+
+Headless tests and probes miss bugs that only show in a real session (rocks
+left behind after a map load, NPCs parked in empty space). For those, use the
+MCP debug bridge ([`docs/tools/mcp-bridge.md`](docs/tools/mcp-bridge.md)):
+
+- The game runs on the user's Windows PC, not in cloud containers. From a cloud
+  thread, start a Remote Control session in `C:\Users\alek\Documents\GitHub\Threshold`
+  and do the checks there; the bridge is only reachable on that machine.
+- The user starts the game with `love . --bridge` (ask them to if `game_status`
+  can't connect). Claude Code in the repo folder gets the `threshold` MCP server
+  from `.mcp.json`; without it, pipe JSON-RPC lines into
+  `node tools/mcp_bridge/server.js`, or send raw JSON lines to `127.0.0.1:7777`.
+- Tools: `game_status`, `game_eval` (Lua with `game` in scope), `game_entities`,
+  `game_npcs`, `game_pause`/`game_resume`/`game_step` (exact 120 Hz steps),
+  `game_screenshot`, `game_key`. Look before you change: `game_eval` can alter
+  the user's live world, and their save. Don't quicksave or edit records unless asked.
+- A new bridge command goes in `Bridge.commands` (`src/debug_bridge.lua`) and
+  in `TOOLS` in `tools/mcp_bridge/server.js`.
+
 ## Stations: always give the location
 
 There are 69 stations. **Whenever you name a station, in chat, docs, PRs or
