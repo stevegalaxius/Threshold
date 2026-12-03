@@ -124,13 +124,14 @@ return function()
   end
   -- (a start that leaves just enough time to get there)
   local function pick(at,id)
-   -- (a departure whose merge isn't far round the planet from the stop)
+   -- (a departure whose merge isn't far round the planet from the stop;
+   -- boarding is out on the drift in from the edge, so it's a few minutes)
    local probe
    for _=1,30 do
     probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
     local fly=probe[2].t1-probe[2].t0
     local t0=probe[3].m.ta-fly-3
-    if t0>=at and fly<90 then return t0,probe end
+    if t0>=at and fly<300 then return t0,probe end
     at=probe[4].depart+1
    end
    error('no departure from Jupiter with a short way out to its merge')
@@ -166,7 +167,7 @@ return function()
   local steps,lx,ly,jump,waited=0,nil,nil,0,false
   local R=Fields.jupiter.radius
   local inside=0
-  while g.alifeOnline[c.id] and steps<120*120 do
+  while g.alifeOnline[c.id] and steps<120*600 do
    steps=steps+1
    g:step(1/120)
    g.pendingSpace=nil
@@ -271,7 +272,7 @@ return function()
   assert(A.cyclerSample(g,h,g.universe.clock)==nil,'ship docked aboard is also out in the space')
   steps=0
   local left,he=false,nil
-  while h.state=='transit' and steps<120*150 do
+  while h.state=='transit' and steps<120*400 do
    steps=steps+1
    g:step(1/120)
    g.pendingSpace=nil

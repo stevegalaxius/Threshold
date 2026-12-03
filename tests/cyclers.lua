@@ -44,7 +44,7 @@ return function()
     else
      rides=rides+1
      assert(s.depart<=t+eps and t<s.arrive)
-     assert(s.arrive-s.depart>=T.cyclerRideFloor-eps)
+     assert(s.arrive-s.depart>=T.cyclerDeepMin-eps)
      -- riding along to the next stop gets in when the state says
      local arrive,out=C.arrival(L,h,s.slot,s.to)
      assert(math.abs(arrive-s.arrive)<eps)
@@ -57,7 +57,7 @@ return function()
  assert(passes>0 and rides>0)
 
  -- Successive departures from a stop come from different hulls, about a
- -- cadence apart; a leg lasts its own ride plus the pass, so Mars to
+ -- cadence apart; a leg lasts its own ride, pass included, so Mars to
  -- Ceres is a short hop and the Pluto run's one hull calls once a lap.
  local works=C.loop('works')
  local t,lastHull=1234
@@ -72,12 +72,13 @@ return function()
   local s=C.state(L,h,k*137.1)
   if s.phase=='ride' and L.stops[s.from]=='mars' then legMax=math.max(legMax,s.arrive-s.depart+C.passTime('belt')) end
  end end end
- assert(legMax>0 and legMax<C.ride(1.52+2.77)+C.passTime('belt')+1,'Mars to Ceres leg longer than its ride and pass')
+ -- (the pass is part of the ride, unless the ride's shorter than a pass)
+ assert(legMax>0 and legMax<math.max(C.ride(1.52+2.77),C.passTime('belt')+T.cyclerDeepMin)+1,'Mars to Ceres leg longer than its ride')
  local pluto=C.loop('outer')
  assert(pluto.hulls==1)
  local d1=C.nextDeparture(pluto,2,0)
  local d2=C.nextDeparture(pluto,2,d1+1)
- assert(d2-d1>pluto.n*T.cyclerPassTime)
+ assert(d2-d1>pluto.n*C.passTime('pluto'))
  -- Departures from Providence (Ring Station) on every loop that calls there.
  local list=C.departuresFrom('ring',5000)
  assert(#list>=4)
@@ -139,7 +140,8 @@ return function()
       lx,ly=x,y
      end
      assert(near>Fields[st.planet].radius+T.cyclerPassGap*0.5,('%s hull %d passes through %s\'s map (%.0f px)'):format(L.id,h,st.planet,near))
-     local _,_,vx,vy=C.passPoint(L,h,(st.arrive+st.depart)/2,st)
+     local w0,w1=C.window(st)
+     local _,_,vx,vy=C.passPoint(L,h,(w0+w1)/2,st)
      local mid=math.sqrt(vx*vx+vy*vy)
      assert(mid<=T.cyclerSlowSpeed*1.05,('%s hull %d too fast to catch at %s: %.0f px/s'):format(L.id,h,st.planet,mid))
      -- and keeps its bubble clear of every other bubble in the space

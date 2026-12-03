@@ -47,23 +47,32 @@ local function offsetOf(id, span)
 	return (h % 997) / 997 * span
 end
 
--- How long a pass through a planet's system space lasts: T.cyclerPassTime
--- s for the smallest space, up to T.cyclerPassTimeMax for the biggest
--- (Saturn's), in proportion to its radius between them.
-local passTimes
-function Cyclers.passTime(planet)
-	if not passTimes then
-		passTimes = {}
+-- How long a pass through a planet's system space lasts: it drifts in
+-- from the edge, slow enough to board, for T.cyclerBoardTime s in the
+-- smallest space up to T.cyclerBoardTimeMax in the biggest (Saturn's), in
+-- proportion to its radius; then falls toward the planet, speeding up, in
+-- T.cyclerFallTime s, and is flung round it and out in T.cyclerFlingTime s.
+local boardTimes
+function Cyclers.boardTime(planet)
+	if not boardTimes then
+		boardTimes = {}
 		local lo, hi
 		for _, sys in pairs(T.systemSpace) do
 			lo, hi = min(lo or sys.radius, sys.radius), max(hi or sys.radius, sys.radius)
 		end
 		for id, sys in pairs(T.systemSpace) do
 			local f = hi > lo and (sys.radius - lo) / (hi - lo) or 0
-			passTimes[id] = T.cyclerPassTime + (T.cyclerPassTimeMax - T.cyclerPassTime) * f
+			boardTimes[id] = T.cyclerBoardTime + (T.cyclerBoardTimeMax - T.cyclerBoardTime) * f
 		end
 	end
-	return passTimes[planet] or T.cyclerPassTime
+	return boardTimes[planet] or T.cyclerBoardTime
+end
+function Cyclers.passTime(planet)
+	return Cyclers.boardTime(planet) + T.cyclerFallTime + T.cyclerFlingTime
+end
+-- A pass's boarding window (clock): the slow drift in from the edge.
+function Cyclers.window(st)
+	return st.arrive, math.max(st.arrive + 1, st.depart - T.cyclerFallTime - T.cyclerFlingTime)
 end
 -- the pass at the stop after stop i
 local function passAfter(L, i) return Cyclers.passTime(L.stops[i % L.n + 1]) end
@@ -71,7 +80,10 @@ local function passAfter(L, i) return Cyclers.passTime(L.stops[i % L.n + 1]) end
 -- How long the ride from stop i to the next takes when it leaves at t.
 function Cyclers.legRide(l, i, t)
 	local L = type(l) == "table" and l or Cyclers.loop(l)
-	return Cyclers.ride(Fields.distance(L.stops[i], L.stops[i % L.n + 1], t))
+	-- (the pass at the far end is part of the trip: the deep-space part
+	-- is what's left of the ride, never under cyclerDeepMin)
+	local j = L.stops[i % L.n + 1]
+	return max(T.cyclerDeepMin, Cyclers.ride(Fields.distance(L.stops[i], j, t)) - Cyclers.passTime(j))
 end
 
 local function build(def)
@@ -82,7 +94,7 @@ local function build(def)
 	for i, stop in ipairs(L.stops) do
 		local a = assert(Fields.orbits[stop], "cycler loop " .. def.id .. ": unknown stop " .. tostring(stop))
 		local b = assert(Fields.orbits[L.stops[i % L.n + 1]], "cycler loop " .. def.id .. ": unknown stop")
-		lap = lap + (Cyclers.ride(math.abs(a.au - b.au)) + Cyclers.ride(a.au + b.au)) / 2 + passAfter(L, i)
+		lap = lap + max(T.cyclerDeepMin, (Cyclers.ride(math.abs(a.au - b.au)) + Cyclers.ride(a.au + b.au)) / 2 - passAfter(L, i)) + passAfter(L, i)
 		L.index[stop] = L.index[stop] or i
 	end
 	L.lap = lap
@@ -274,8 +286,9 @@ end
 -- also arithmetic on the clock. The path is a quadratic curve from E (out
 -- past the space's edge toward the stop it came from) round the far side
 -- of the planet through V (a gravity assist) to X (toward the next stop). How far
--- along it the hull is follows a speed profile: fast in, cyclerSlowSpeed
--- for cyclerSlowTime round V, fast out. In a belt (where there's nothing
+-- along it the hull is follows a speed profile: it drifts in from the
+-- edge at cyclerSlowSpeed (the boarding window), then falls toward the
+-- planet ever faster and is flung round V and out, like a gravity assist. In a belt (where there's nothing
 -- to swing round) the path is a straight line past the planet.
 
 local atan2, sqrt, cos, sin, abs, pi = math.atan2, math.sqrt, math.cos, math.sin, math.abs, math.pi
@@ -338,18 +351,22 @@ local function profile(p, stay)
 		lx, ly = x, y
 	end
 	p.length = p.s[SAMPLES + 1]
-	-- the speed profile: a slow window round the middle, and either side a
-	-- run that starts fast and eases down to the slow speed where it meets
-	-- it: speed v + a r^2, r seconds from the window, so it brakes hard
-	-- far out and gently as it nears the window (and the same way out)
+	-- the speed profile: a slow drift in from the edge (the boarding
+	-- window), then a fall toward the planet that keeps speeding up
+	-- (v + a r^2, r seconds into it) to V, the nose of the curve, and on
+	-- round and out faster still: it only ever speeds up, like a body
+	-- falling in and being flung (no braking, no engines)
 	local v = T.cyclerSlowSpeed
-	p.w = math.min(T.cyclerSlowTime, stay * 0.6)
-	local slow = math.min(v * p.w, p.length * 0.5)
-	p.v = slow / p.w
-	p.side = (stay - p.w) / 2
-	p.lead = (p.length - slow) / 2
-	local dd = p.side
-	p.a = dd > 0 and math.max(0, 3 * (p.lead - p.v * dd) / (dd * dd * dd)) or 0
+	p.bIn, p.bOut = T.cyclerFallTime, T.cyclerFlingTime
+	p.w = math.max(1, stay - p.bIn - p.bOut)
+	p.slow = math.min(v * p.w, p.length * 0.35)
+	p.v = p.slow / p.w
+	local fall = p.length / 2 - p.slow
+	p.aIn = math.max(0, 3 * (fall - p.v * p.bIn) / p.bIn ^ 3)
+	p.vV = p.v + p.aIn * p.bIn * p.bIn
+	p.tail = p.length / 2
+	p.vOut = math.max(0, math.min(p.vV, p.tail / p.bOut))
+	p.aOut = math.max(0, 3 * (p.tail - p.vOut * p.bOut) / p.bOut ^ 3)
 	return p
 end
 
@@ -411,15 +428,13 @@ local function shape(planet, aIn, aOut, stay, turn, reach0, lane)
 	return profile(p, stay)
 end
 
--- the distance covered r seconds out from the slow window
-local function run(p, r) return p.v * r + p.a * r * r * r / 3 end
-
 -- how far along the path (px) at tau seconds into the stay
 local function along(p, tau)
-	local d = p.side
-	if tau <= d then return math.max(0, p.lead - run(p, d - tau)) end
-	if tau <= d + p.w then return p.lead + p.v * (tau - d) end
-	return math.min(p.length, p.lead + p.v * p.w + run(p, math.min(d, tau - d - p.w)))
+	if tau <= p.w then return p.v * tau end
+	local r = tau - p.w
+	if r <= p.bIn then return p.slow + p.v * r + p.aIn * r * r * r / 3 end
+	r = math.min(p.bOut, r - p.bIn)
+	return math.min(p.length, p.length / 2 + p.vOut * r + p.aOut * r * r * r / 3)
 end
 
 local function pointAt(p, s)

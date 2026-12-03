@@ -193,7 +193,7 @@ return function()
   do local _,_,fvx,fvy=Cyclers.at(id,st.arrive+1)
    local f=1-400/math.sqrt(fvx*fvx+fvy*fvy)
    assert(Cyclers.boardable(id,st.arrive+1,fvx*f,fvy*f),'a ship that caught a fast cycler could not board') end
-  local mid=(st.arrive+st.depart)/2
+  local w0,w1=Cyclers.window(st);local mid=(w0+w1)/2
   local cg=Game.new({field='space_earth',preview=true});cg.autosaveOff=true
   cg.universe.clock=mid
   local seen=false

@@ -183,19 +183,23 @@ T.yearLength = 7200
 -- past cyclerRideTailAU it grows on a flat tail to cyclerRideCap at
 -- cyclerRideCapAU, so the outer planets are a longer ride but not much.
 -- cyclerTestRide, when set, makes every ride that many seconds instead.
--- A pass through a stop's space lasts cyclerPassTime s in the smallest
--- space (Mercury's) up to cyclerPassTimeMax in the biggest (Saturn's); a
--- leg is its ride plus that.
+-- A pass through a stop's space: a slow drift in from the edge (the
+-- boarding window) of cyclerBoardTime s in the smallest space (Mercury's)
+-- up to cyclerBoardTimeMax in the biggest (Saturn's), a fall toward the
+-- planet of cyclerFallTime s, speeding up, and a fling round it and out of
+-- cyclerFlingTime s. The pass is part of the leg's ride: the deep-space
+-- part is the ride less the pass, never under cyclerDeepMin s.
 T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
-T.cyclerPassTime, T.cyclerPassTimeMax = 30, 60
+T.cyclerFallTime, T.cyclerFlingTime, T.cyclerDeepMin = 15, 12, 20
+T.cyclerBoardTime, T.cyclerBoardTimeMax = 60, 90
 -- A pass through a planet's system space: a wide parabola that comes in
 -- from the stop it left, swings round the far side of the planet like a
 -- gravity assist, and goes out toward the next, never nearer than
--- cyclerPassGap px outside the planet's map. In the middle of the stay it
--- slows to cyclerSlowSpeed px/s (still moving: you have to chase it down)
--- for cyclerSlowTime s; either side it runs in and out fast. It starts
+-- cyclerPassGap px outside the planet's map. Through its boarding window
+-- it drifts in at cyclerSlowSpeed px/s (still moving: you have to chase it
+-- down); after that it falls in and is flung out fast. It starts
 -- and ends cyclerApproach px outside the space's edge. If the stops it
 -- comes from and goes to lie within cyclerMinSpread (radians) of each
 -- other, its ends are spread that far apart so it doesn't double back on
@@ -208,7 +212,10 @@ T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
 -- down fixed lanes across it, cleared of rock cyclerLaneClear px either
 -- side.
 T.cyclerBodyGap, T.cyclerLaneClear = 3000, 8000
-T.cyclerSlowSpeed, T.cyclerSlowTime = 1800, 20
+T.cyclerSlowSpeed = 1800
+-- Slack for a ship flying out to its merge point: arriving this many s
+-- early (and its run allowed 15% over), so it's settled before the hull.
+T.cyclerFlySettle = 10
 -- A hull's own map (the cycler in open space, a moving bubble during a
 -- pass): its radius in px, and how close to the hull's speed a ship has
 -- to be to cross into it (catch up and you're swept along; otherwise it

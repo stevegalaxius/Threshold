@@ -144,6 +144,12 @@ function CT.offsets(r)
  return side*T.cyclerMergeSide,run*T.cyclerMergeSpread
 end
 
+-- How long to allow for flying a way out to a merge: at its speed, with
+-- room for turning, speeding up and slowing to a stop at the far end
+-- (a long way out to the edge of a big space falls well behind the
+-- straight sum otherwise).
+local function flyTime(way,speed) return length(way)/speed*1.15+T.cyclerFlySettle end
+
 -- A hull's pass at the stop a leg boards at, and one ship's merge onto
 -- it: the hull's slow stretch begins at s0; the ship is at A (its run
 -- ahead of the hull) at ta, speeds up evenly along the pass, and meets
@@ -151,14 +157,15 @@ end
 function CT.merge(loop,hull,depart,side,extra)
  local Lp=Cyclers.loop(loop)
  local st=Cyclers.state(Lp,hull,depart-.5)
- local slow=min(T.cyclerSlowTime,(st.depart-st.arrive)*.6)
- local s0=(st.arrive+st.depart)/2-slow/2
+ local s0,s1=Cyclers.window(st)
+ local slow=s1-s0
  local _,_,vx,vy=Cyclers.passPoint(Lp,hull,s0+slow/2,st)
  local v=max(1,sqrt(vx*vx+vy*vy))
  -- (the run has to fit in the slow stretch)
  local D=min(T.cyclerMergeRun+(extra or 0),v*max(1,slow-1)/2)
  local Tm=2*D/v
- local ta=s0+.5
+ -- (as late in the window as it can: that's nearest the planet)
+ local ta=max(s0+.5,s1-Tm-12)
  local m={loop=loop,hull=hull,depart=st.depart,planet=st.planet,ta=ta,tm=ta+Tm,v=v,D=D,side=side or 0}
  m.tA=m.tm-D/v
  m.x,m.y=CT.mergePoint(m,ta)
@@ -233,7 +240,7 @@ function CT.plan(r,from,to,clock,x,y)
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    way=clearOfBodies(around(x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear),planet,t,speed)
    -- there before the hull's slow stretch begins, with a berth free
-   if t+length(way)/speed<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
+   if t+flyTime(way,speed)<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
   end
   if not leg then return nil end
@@ -242,7 +249,7 @@ function CT.plan(r,from,to,clock,x,y)
   -- the hull's slow stretch begins: nobody sits on an empty pass waiting
   -- for a hull that isn't in sight. (A ship docked at a station waits
   -- there instead: CT.hold.)
-  local go=m.ta-length(way)/speed
+  local go=m.ta-flyTime(way,speed)
   -- (changing loops with a long wait for the next hull: off where it got
   -- off is just empty space, so it waits at the planet's cycler stop
   -- instead, where traffic gathers)
@@ -253,7 +260,7 @@ function CT.plan(r,from,to,clock,x,y)
    local inWay=clearOfBodies(around(x,y,sx,sy,Fields[planet].radius+T.cyclerStopClear),planet,t,speed)
    local tIn=t+length(inWay)/speed
    local outWay=clearOfBodies(around(sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear),planet,tIn,speed)
-   local go2=m.ta-length(outWay)/speed
+   local go2=m.ta-flyTime(outWay,speed)
    if go2>=tIn then
     viaStop=true
     segs[#segs+1]={kind='fly',planet=planet,t0=t,t1=tIn,pts=inWay,toStop=true}
@@ -269,8 +276,7 @@ function CT.plan(r,from,to,clock,x,y)
   -- off at the slow stretch where it's getting off
   local Lp=Cyclers.loop(leg.loop)
   local st=Cyclers.state(Lp,leg.hull,leg.arrive+.5)
-  local slow=min(T.cyclerSlowTime,(st.depart-st.arrive)*.6)
-  local off=(st.arrive+st.depart)/2-slow/2
+   local _,off=Cyclers.window(st);off=off-1
   segs[#segs+1]={kind='ride',planet=planet,to=st.planet,loop=leg.loop,hull=leg.hull,depart=leg.depart,t0=m.tm,t1=off}
   planet,t=st.planet,off
   x,y=Cyclers.passPoint(Lp,leg.hull,off,st)
