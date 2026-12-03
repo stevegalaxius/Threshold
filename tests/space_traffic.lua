@@ -315,7 +315,7 @@ return function()
   end
   assert(d.state=='transit' and d.transit.kind=='cycler','a ship leaving for its cycler never reached the stop')
   local dw=d.transit.plan[1]
-  assert(dw.t1-dw.t0<T.cyclerHoldMargin*2+5,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
+  assert(dw.t1-dw.t0<T.cyclerHoldMargin*3+10,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
   print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare at the stop'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
 
   -- A departure with every berth booked passes ships on to the next.

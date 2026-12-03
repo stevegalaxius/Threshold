@@ -230,7 +230,11 @@ T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.
-T.cyclerHoldMargin = 15
+T.cyclerHoldMargin = 20
+-- Changing loops, a ship with longer than this (s) to wait for its next
+-- hull flies to the planet's cycler stop and waits there, not out where it
+-- got off (src/npc_cycler.lua).
+T.cyclerTransferWait = 45
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).

@@ -243,8 +243,28 @@ function CT.plan(r,from,to,clock,x,y)
   -- for a hull that isn't in sight. (A ship docked at a station waits
   -- there instead: CT.hold.)
   local go=m.ta-length(way)/speed
-  segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y}
-  segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
+  -- (changing loops with a long wait for the next hull: off where it got
+  -- off is just empty space, so it waits at the planet's cycler stop
+  -- instead, where traffic gathers)
+  local sx,sy=CT.stop(planet,t)
+  local atStop=(x-sx)^2+(y-sy)^2<1000^2
+  local viaStop
+  if not atStop and go-t>T.cyclerTransferWait then
+   local inWay=clearOfBodies(around(x,y,sx,sy,Fields[planet].radius+T.cyclerStopClear),planet,t,speed)
+   local tIn=t+length(inWay)/speed
+   local outWay=clearOfBodies(around(sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear),planet,tIn,speed)
+   local go2=m.ta-length(outWay)/speed
+   if go2>=tIn then
+    viaStop=true
+    segs[#segs+1]={kind='fly',planet=planet,t0=t,t1=tIn,pts=inWay,toStop=true}
+    segs[#segs+1]={kind='wait',planet=planet,t0=tIn,t1=go2,x=sx,y=sy}
+    segs[#segs+1]={kind='fly',planet=planet,t0=go2,t1=m.ta,pts=outWay}
+   end
+  end
+  if not viaStop then
+   segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y}
+   segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
+  end
   segs[#segs+1]={kind='merge',planet=planet,t0=m.ta,t1=m.tm,m=m}
   -- off at the slow stretch where it's getting off
   local Lp=Cyclers.loop(leg.loop)
@@ -313,7 +333,7 @@ function CT.hold(r,route,at)
  -- (leaving early by the margin, and more on a longer way to the stop:
  -- the stations move, so the estimate drifts. Any wait longer than that
  -- is spent docked, not out at the stop.)
- local early=T.cyclerHoldMargin+travel*.15
+ local early=T.cyclerHoldMargin+travel*.25
  if spare<early+5 then return end
  return at+spare-early,CT.firstRide(plan)
 end
@@ -403,6 +423,8 @@ function CT.describe(r,clock)
   return ('waiting to fly out to %s in %s space (%s)'):format(CT.hullName(nextRide.loop,nextRide.hull),CT.name(s.planet),clockText(s.t1-clock))
  elseif s.home then
   return ('off the cycler, flying in to %s (%s)'):format(CT.name(s.planet),clockText(s.t1-clock))
+ elseif s.toStop then
+  return ('flying to %s\'s cycler stop to wait for %s'):format(CT.name(s.planet),CT.hullName(nextRide.loop,nextRide.hull))
  end
  return ('flying out to meet %s in %s space'):format(CT.hullName(nextRide.loop,nextRide.hull),CT.name(s.planet))
 end
