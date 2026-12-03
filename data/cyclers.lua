@@ -14,7 +14,6 @@
 	           the loop needs
 	  layout   the hull's station design (default shipyard_cruciform)
 	  berths   ships one departure can carry (default 12)
-	  cargo    freight volume one departure can carry (default 600)
 	}
 
 	The loops are a working draft (see the cycler map in the design plan),
@@ -27,7 +26,7 @@ cyclerLoop { id = "estates", name = "Estates loop", owner = "estates",
 
 -- The two powers that built Ring Station, and their port.
 cyclerLoop { id = "ring", name = "Ring loop", owner = "providence",
-	stops = { "earth", "mars", "ring" }, cadence = 360, berths = 16, cargo = 900 }
+	stops = { "earth", "mars", "ring" }, cadence = 360, berths = 16 }
 
 -- Bowman's charter route to its customers.
 cyclerLoop { id = "corporate", name = "Bowman charter", owner = "bowman",
@@ -35,7 +34,7 @@ cyclerLoop { id = "corporate", name = "Bowman charter", owner = "bowman",
 
 -- Belt nitrates and Jovian goods into Mars's industry.
 cyclerLoop { id = "works", name = "Zhuhai works loop", owner = "zhuhai",
-	stops = { "mars", "belt", "shoals", "jupiter" }, cadence = 480, cargo = 900 }
+	stops = { "mars", "belt", "shoals", "jupiter" }, cadence = 480 }
 
 -- The clearing house to the factories and the port.
 cyclerLoop { id = "jovian", name = "Jovian loop", owner = "jove",
@@ -55,4 +54,4 @@ cyclerLoop { id = "jupiter_uranus", name = "Accord outer run", owner = "jove",
 
 -- Pluto's only service: one tired old hull the cartel keeps running.
 cyclerLoop { id = "outer", name = "Pluto run", owner = "milliways",
-	stops = { "uranus", "pluto", "neptune" }, cadence = 1200, hulls = 1, berths = 6, cargo = 300 }
+	stops = { "uranus", "pluto", "neptune" }, cadence = 1200, hulls = 1, berths = 6 }

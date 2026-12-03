@@ -11,7 +11,7 @@ stop. Being built in stages (B-032); this page says what exists now.
 - **Loops** are data, in `data/cyclers.lua` (`cyclerLoop { ... }`,
   registered by `src/data.lua`): the planets a loop calls at in order, its
   owner faction, its `cadence` (seconds between departures from any one
-  stop), berths and cargo per departure, and optionally how many `hulls`
+  stop), berths (ships) per departure, and optionally how many `hulls`
   run it. The nine loops there are a working draft:
 
   | Loop | Stops | Owner |
@@ -164,8 +164,8 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    with its plan. Each departure takes `berths` ships (data, default 12):
    a plan books a berth on each hull it rides (`u.cyclerBookings`) and a
    full departure is passed over for the next.
-   Still to do: cargo per departure.
-5. **Freight and passengers** on cycler legs.
+5. **Freight and passengers** on cycler legs: carried by the ships riding
+   them, in their own holds (the cycler carries ships, not cargo).
 6. **Removal** of planet mass drivers, orrery firing, fares and planet
    lanes; quest sites fired from a driver move to system space like
    wildcat sites.
