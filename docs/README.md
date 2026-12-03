@@ -12,6 +12,6 @@ registry. Each folder holds the docs for one system; the system map in
 | [npc/](npc/) | A-Life design, NPC jobs and actions, passengers, used ships |
 | [world/](world/) | Setting and lore, factions, the cartel, drug crises, wildcat sites, notables, world state, and open space and cyclers |
 | [player/](player/) | Player-facing systems: contracts, docked interactions (design) |
-| [tools/](tools/) | In-game tools such as the icon builder |
+| [tools/](tools/) | In-game tools such as the icon builder, and the MCP debug bridge |
 
 A new doc goes in the folder of its system. If none fits, add a folder and a row here.
