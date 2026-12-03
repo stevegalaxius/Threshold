@@ -139,20 +139,22 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    stop to stop (`G.plan`), and `G.transit` makes that leg a `cycler`
    transit from `Cyclers.trip`, so it gets in when the schedule says, waits
    included, with no fuel burnt. Freight and passenger AU count these legs.
-   A ship docked at a station with a cycler to catch stays docked until
-   it's time to go and meet the hull (`CT.hold`, from `go` in
-   `src/npc.lua`; at least `T.cyclerHoldMin` s away, leaving
-   `T.cyclerHoldMargin` s early). The A-Life inspector says "cycler:
+   A ship docked at a station (on the planet or one of its moons) with a
+   cycler to catch stays docked until it's time to go and meet the hull
+   (`CT.hold`, from `go` in `src/npc.lua`; leaving `T.cyclerHoldMargin` s
+   early, so any longer wait is spent docked). The A-Life inspector says "cycler:
    docked until Jovian loop 2 is due". The leg is then a plan
    (`src/npc_cycler.lua`, kept on the record as `transit.plan`), worked
    out when it starts:
+   - **wait** where it is (at the stop, or where it got off its last
+     hull) until it's time to fly out: never out on a pass with no hull
+     in sight;
    - **fly** from the stop round the planet's map (never back across it,
      `T.cyclerStopClear` outside) and round every moon, quarry and hideout
      on the way (`T.cyclerMoonClear` outside its map, where it will be
      when the ship gets there), at `T.cyclerFlySpeed` (it boosts; a ship
      that cruises faster keeps its own speed), to a point on the hull's pass ahead of
-     the hull, there as its slow stretch begins (**wait** holds any time
-     left over, a few seconds after a docked hold);
+     the hull, there just as its slow stretch begins;
    - **merge**: along the pass, speeding up evenly from there
      (`T.cyclerMergeRun`), so the hull comes up behind it just as their
      speeds match, and it's aboard (`CT.mergePoint`). Each ship merges to

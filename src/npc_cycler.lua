@@ -237,9 +237,14 @@ function CT.plan(r,from,to,clock,x,y)
    after=leg.depart+1;leg=nil
   end
   if not leg then return nil end
-  local reach=t+length(way)/speed
-  segs[#segs+1]={kind='fly',planet=planet,t0=t,t1=reach,pts=way}
-  segs[#segs+1]={kind='wait',planet=planet,t0=reach,t1=m.ta,x=m.x,y=m.y}
+  -- Any time to spare is waited out where the ship is (at the stop, or
+  -- where it got off its last hull), then it flies out to arrive just as
+  -- the hull's slow stretch begins: nobody sits on an empty pass waiting
+  -- for a hull that isn't in sight. (A ship docked at a station waits
+  -- there instead: CT.hold.)
+  local go=m.ta-length(way)/speed
+  segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y}
+  segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
   segs[#segs+1]={kind='merge',planet=planet,t0=m.ta,t1=m.tm,m=m}
   -- off at the slow stretch where it's getting off
   local Lp=Cyclers.loop(leg.loop)
@@ -262,7 +267,7 @@ end
 function CT.of(r)
  local t=r and r.state=='transit' and r.transit
  if not t or t.kind~='cycler' then return end
- if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' then
+ if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' or t.plan[1].kind~='wait' then
   t.plan=CT.plan(r,t.from,t.to,r.depart or 0)
   if t.plan then r.arrive=t.plan[#t.plan].t1 end
  end
@@ -294,20 +299,22 @@ function CT.hold(r,route,at)
  local k
  for i=1,#route-1 do
   local a,b=L.byId[route[i]],L.byId[route[i+1]]
-  if not a or a.area~=first.area then return end
+  -- (from a moon too: its way to the planet's stop is part of the estimate)
+  if not a then return end
   if a.cycler and b and b.cycler then k=i;break end
  end
  if not k then return end
  local prefix={}
  for i=1,k do prefix[i]=route[i] end
  local travel=require('src.alife').pathTime(prefix,at,max(100,r.speed or 1000))
- local plan=CT.plan(r,first.area,L.byId[route[k+1]].area,at+travel)
+ local plan=CT.plan(r,L.byId[route[k]].area,L.byId[route[k+1]].area,at+travel)
  if not plan then return end
- local spare=plan[2].t1-plan[2].t0
+ local spare=plan[1].t1-plan[1].t0
  -- (leaving early by the margin, and more on a longer way to the stop:
- -- the stations move, so the estimate drifts)
+ -- the stations move, so the estimate drifts. Any wait longer than that
+ -- is spent docked, not out at the stop.)
  local early=T.cyclerHoldMargin+travel*.15
- if spare<T.cyclerHoldMin+early then return end
+ if spare<early+5 then return end
  return at+spare-early,CT.firstRide(plan)
 end
 
@@ -393,7 +400,7 @@ function CT.describe(r,clock)
  elseif s.kind=='merge' then
   return ('matching speed with %s in %s space'):format(CT.hullName(nextRide.loop,nextRide.hull),CT.name(s.planet))
  elseif s.kind=='wait' then
-  return ('holding on %s\'s pass in %s space (%s)'):format(CT.hullName(nextRide.loop,nextRide.hull),CT.name(s.planet),clockText(s.t1-clock))
+  return ('waiting to fly out to %s in %s space (%s)'):format(CT.hullName(nextRide.loop,nextRide.hull),CT.name(s.planet),clockText(s.t1-clock))
  elseif s.home then
   return ('off the cycler, flying in to %s (%s)'):format(CT.name(s.planet),clockText(s.t1-clock))
  end

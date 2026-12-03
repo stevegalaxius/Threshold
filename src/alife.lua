@@ -819,6 +819,15 @@ function A.cyclerSteer(game,e)
  local m=ride and plan[k-1] and plan[k-1].m
  if not m then return end
  if s.kind=='fly' then return followWay(e,s,x,y,speed,false,m.ta,clock) end
+ if s.kind=='wait' then
+  -- holding where it is until it's time to fly out (drifting back to
+  -- the spot if pushed)
+  local dx,dy=s.x-x,s.y-y
+  local d=math.sqrt(dx*dx+dy*dy)
+  if d<200 then return 0,0 end
+  local v=math.min(speed,d*.5)
+  return dx/d*v,dy/d*v
+ end
  local tx,ty,tvx,tvy,cap
  if clock<m.ta then
   tx,ty,tvx,tvy=m.x,m.y,0,0
