@@ -93,6 +93,8 @@ local function encode(v)
 	if t == "boolean" then return tostring(v) end
 	if t == "number" then return ("%.14g"):format(v) end
 	if t == "string" then return encodeString(v) end
+	-- anything a command forgot to pass through plain() still encodes
+	if t ~= "table" then return encodeString("<" .. t .. ">") end
 	local mt = getmetatable(v)
 	if (mt and mt.__array) or isArray(v) then
 		local parts = {}
@@ -228,14 +230,14 @@ function C.status(game)
 		local k = e.kind or e.type or "?"
 		kinds[k] = (kinds[k] or 0) + 1
 	end
-	return {
+	return plain({
 		time = game.time, field = game.fieldId, state = game.state, paused = Bridge.paused,
 		timeScale = require("src.tuning").timeScale,
 		player = p and { x = px, y = py, hull = p.hullId or game.playerHull, dead = p.dead, hp = p.hp, credits = game.credits or (game.universe and game.universe.credits) } or nil,
 		docked = game.dockedAt and (game.dockedAt.key or game.dockedAt.id) or nil,
 		entityKinds = kinds, entities = #(game.entities or {}),
 		fps = love.timer.getFPS(),
-	}
+	}, 0, 3, {}, 200)
 end
 
 -- eval: run Lua with `game` in scope. `return x` sends x back (dumped to
