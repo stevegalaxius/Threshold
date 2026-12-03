@@ -74,8 +74,23 @@ return function()
   local qx,qy=Fields.bodyCenter('ceres_quarry',s.universe.clock)
   local QR=Fields.ceres_quarry.radius
   -- (across Ceres from the quarry, well out of both: open belt)
+  -- (and off the cyclers' lanes across the belt, which are cleared too)
   local qd=math.sqrt(qx*qx+qy*qy)
-  local ox,oy=-qx/qd*(Fields.belt.radius+T.beltHalo+12000),-qy/qd*(Fields.belt.radius+T.beltHalo+12000)
+  local function offLanes(x,y)
+   for _,l in ipairs(require('src.cyclers').lanes('belt')) do
+    local dx,dy=l.bx-l.ax,l.by-l.ay
+    local t=math.max(0,math.min(1,((x-l.ax)*dx+(y-l.ay)*dy)/(dx*dx+dy*dy)))
+    if (l.ax+dx*t-x)^2+(l.ay+dy*t-y)^2<(T.cyclerLaneClear+7000)^2 then return false end
+   end
+   return true
+  end
+  local ox,oy
+  for k=0,40 do
+   local a=math.atan2(-qy,-qx)+(k%2==0 and 1 or -1)*math.floor((k+1)/2)*0.15
+   local d=Fields.belt.radius+T.beltHalo+12000
+   ox,oy=math.cos(a)*d,math.sin(a)*d
+   if offLanes(ox,oy) and (ox-qx)^2+(oy-qy)^2>(QR+20000)^2 then break end
+  end
   s:updateRing(ox,oy)
   local n=count(ox,oy,6000)
   local want=band.rock*Fields.ringShape(band,math.abs(oy))*math.pi*6^2

@@ -41,12 +41,18 @@ return function(Game)
 
 local function spaceId(planet) return "space_" .. planet end
 
--- The buoy chains' runs at this clock, for keeping rock off them.
+-- The buoy chains' runs at this clock, for keeping rock off them, and in
+-- a belt the cyclers' lanes across it (src/cyclers.lua, wider: a hull's
+-- whole bubble goes down them).
 local function corridors(planet, clock)
 	local out = {}
 	for _, l in ipairs(Fields.spaceLinks(planet)) do
 		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], clock)
 		out[#out + 1] = { ax = ax, ay = ay, dx = bx - ax, dy = by - ay, l2 = len * len }
+	end
+	for _, l in ipairs(require("src.cyclers").lanes(planet)) do
+		local dx, dy = l.bx - l.ax, l.by - l.ay
+		out[#out + 1] = { ax = l.ax, ay = l.ay, dx = dx, dy = dy, l2 = dx * dx + dy * dy, pad = T.cyclerLaneClear }
 	end
 	return out
 end
@@ -54,7 +60,8 @@ local function onCorridor(list, x, y, pad)
 	for _, c in ipairs(list) do
 		local t = math.min(1, max(0, ((x - c.ax) * c.dx + (y - c.ay) * c.dy) / c.l2))
 		local ex, ey = c.ax + c.dx * t - x, c.ay + c.dy * t - y
-		if ex * ex + ey * ey < pad * pad then return true end
+		local w = c.pad or pad
+		if ex * ex + ey * ey < w * w then return true end
 	end
 	return false
 end

@@ -205,6 +205,12 @@ T.cyclerMinStay = 150
 -- itself. In a belt (the space's band runs across) the path is a straight
 -- line past the planet instead, with the same speeds.
 T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
+-- A pass keeps its hull's bubble at least cyclerBodyGap px clear of every
+-- other bubble in the space (moons, quarries, hideouts), swinging its
+-- curve round or out to do it (src/cyclers.lua). In a belt the passes run
+-- down fixed lanes across it, cleared of rock cyclerLaneClear px either
+-- side.
+T.cyclerBodyGap, T.cyclerLaneClear = 3000, 8000
 T.cyclerSlowSpeed, T.cyclerSlowTime = 1800, 20
 -- A hull's own map (the cycler in open space, a moving bubble during a
 -- pass): its radius in px, and how close to the hull's speed a ship has

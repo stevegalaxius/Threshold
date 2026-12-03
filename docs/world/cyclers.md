@@ -53,7 +53,19 @@ stop. Being built in stages (B-032); this page says what exists now.
   parabola (a quadratic curve) that swings round the far side of the
   planet, like a gravity assist, and stays `T.cyclerPassGap` clear of the
   planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
-  a straight line across the whole belt past the planet. Either way the
+  a straight line across the whole belt past the planet, down one of four
+  fixed lanes (`Cyclers.lanes`: two square to the belt, one each side of
+  the planet, and two slanted) that are kept clear of rock
+  `T.cyclerLaneClear` px either side, like the buoy chains' corridors.
+  **Keeping clear:** a pass keeps the hull's bubble `T.cyclerBodyGap` px
+  clear of every other bubble in the space (moons, quarries, hideouts),
+  checked evenly along the path against where each body is when the hull
+  gets there (they turn on the wheel). Around a planet it tries the plain
+  curve, then the nose pushed further out, then the whole curve swung
+  round a little at a time either way, and takes the first that clears;
+  in a belt, the first lane the quarry isn't on (`Cyclers.passMargin`).
+  Over two years of passes about a quarter are moved, swung by up to
+  about 1.2 rad, and none overlap (`tests/cyclers.lua`). Either way the
   speed profile is the same: fast in (braking on a quadratic curve, hard far out and gently near the
   middle), `T.cyclerSlowSpeed` for up to
   `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to

@@ -253,12 +253,15 @@ function CT.hold(r,route,at)
  if not k then return end
  local prefix={}
  for i=1,k do prefix[i]=route[i] end
- local reach=at+require('src.alife').pathTime(prefix,at,max(100,r.speed or 1000))
- local plan=CT.plan(r,first.area,L.byId[route[k+1]].area,reach)
+ local travel=require('src.alife').pathTime(prefix,at,max(100,r.speed or 1000))
+ local plan=CT.plan(r,first.area,L.byId[route[k+1]].area,at+travel)
  if not plan then return end
  local spare=plan[2].t1-plan[2].t0
- if spare<T.cyclerHoldMin then return end
- return at+spare-T.cyclerHoldMargin,CT.firstRide(plan)
+ -- (leaving early by the margin, and more on a longer way to the stop:
+ -- the stations move, so the estimate drifts)
+ local early=T.cyclerHoldMargin+travel*.15
+ if spare<T.cyclerHoldMin+early then return end
+ return at+spare-early,CT.firstRide(plan)
 end
 
 -- The segment a plan is in at clock, and its index.

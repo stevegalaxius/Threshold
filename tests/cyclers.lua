@@ -116,7 +116,7 @@ return function()
  -- Passes: every hull's path through its planet's space keeps clear of
  -- the planet's map, moves smoothly, and slows to boarding speed in the
  -- middle of its stay (or flies straight past a belt stop).
- local checked,fastest=0,0
+ local checked,fastest,blocked,worstGap,worstAt,moved,bigTurn=0,0,0,math.huge,nil,0,0
  for _,L in ipairs(C.loops()) do
   for h=1,L.hulls do
    for k=0,79 do
@@ -139,12 +139,20 @@ return function()
      local _,_,vx,vy=C.passPoint(L,h,(st.arrive+st.depart)/2,st)
      local mid=math.sqrt(vx*vx+vy*vy)
      assert(mid<=T.cyclerSlowSpeed*1.05,('%s hull %d too fast to catch at %s: %.0f px/s'):format(L.id,h,st.planet,mid))
+     -- and keeps its bubble clear of every other bubble in the space
+     local m,turn,reach=C.passMargin(L,h,nil,st)
+     if m<0 then blocked=blocked+1 end
+     if turn~=0 or reach~=1 then moved=moved+1 end
+     bigTurn=math.max(bigTurn,math.abs(turn))
+     if m<worstGap then worstGap,worstAt=m,L.id..' at '..st.planet end
      checked=checked+1
     end
    end
   end
  end
  assert(checked>100)
+ assert(blocked==0,('%d cycler passes run into another bubble (worst %.0f px, %s)'):format(blocked,worstGap,tostring(worstAt)))
+ print(('    cycler passes clear of moons and quarries: %d of %d moved to clear them, swung round up to %.1f rad'):format(moved,checked,bigTurn))
  print(('ok  cyclers: %d loops, %d hulls, %d passes and %d rides checked, %d pass paths (fastest %.0f px/s)'):format(#C.loops(),
   (function() local n=0 for _,L in ipairs(C.loops()) do n=n+L.hulls end return n end)(),passes,rides,checked,fastest))
 end

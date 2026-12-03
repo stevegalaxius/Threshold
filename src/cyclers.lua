@@ -264,23 +264,80 @@ local function curvePoint(p, u)
 	return a * p.ex + b * p.cx + c * p.xx, a * p.ey + b * p.cy + c * p.xy
 end
 
-local function shape(planet, aIn, aOut, stay)
+-- A belt's cycler lanes: fixed lines straight across the belt, each
+-- passing the planet at the pass's usual distance (two square to the
+-- belt, one each side of the planet, and two more slanted, for when the
+-- belt's quarry is in the way of the first two). They're cleared of rock
+-- for good (src/system_space.lua, like the buoy chains' corridors), and
+-- every pass in a belt runs down one, so the hulls never plough through
+-- rock.
+local LANES = { { pi / 2, 1 }, { pi / 2, -1 }, { pi / 2 + 0.8, 1 }, { pi / 2 - 0.8, -1 } }
+local function beltLane(planet, k)
+	local sys = T.systemSpace[planet]
+	local R = (sys and sys.radius or 150000) + T.cyclerApproach
+	local near = Fields[planet].radius + T.cyclerPassGap
+	local a, side = LANES[k][1], LANES[k][2]
+	-- the line along a, side * near off the planet
+	local ux, uy = cos(a), sin(a)
+	local nx, ny = -uy * side * near, ux * side * near
+	local half = sqrt(max(0, R * R - near * near))
+	return nx - ux * half, ny - uy * half, nx + ux * half, ny + uy * half
+end
+function Cyclers.lanes(planet)
+	local sys = T.systemSpace[planet]
+	local band = sys and sys.ring and sys.ring[1]
+	if not (band and band.across) or #Cyclers.stopsAt(planet) == 0 then return {} end
+	local out = {}
+	for k = 1, #LANES do
+		local ax, ay, bx, by = beltLane(planet, k)
+		out[#out + 1] = { ax = ax, ay = ay, bx = bx, by = by }
+	end
+	return out
+end
+
+-- The arc length table and the speed profile of a pass's curve.
+local function profile(p, stay)
+	p.s = { 0 }
+	local lx, ly = p.ex, p.ey
+	for k = 1, SAMPLES do
+		local x, y = curvePoint(p, k / SAMPLES)
+		p.s[k + 1] = p.s[k] + sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
+		lx, ly = x, y
+	end
+	p.length = p.s[SAMPLES + 1]
+	-- the speed profile: a slow window round the middle, and either side a
+	-- run that starts fast and eases down to the slow speed where it meets
+	-- it: speed v + a r^2, r seconds from the window, so it brakes hard
+	-- far out and gently as it nears the window (and the same way out)
+	local v = T.cyclerSlowSpeed
+	p.w = math.min(T.cyclerSlowTime, stay * 0.6)
+	local slow = math.min(v * p.w, p.length * 0.5)
+	p.v = slow / p.w
+	p.side = (stay - p.w) / 2
+	p.lead = (p.length - slow) / 2
+	local dd = p.side
+	p.a = dd > 0 and math.max(0, 3 * (p.lead - p.v * dd) / (dd * dd * dd)) or 0
+	return p
+end
+
+-- One candidate path. A planet: a curve round its far side from the two
+-- stops (turn: swings both ends round by that much; reach: how far out
+-- past the near limit the nose starts). A belt: one of its lanes.
+local function shape(planet, aIn, aOut, stay, turn, reach0, lane)
 	local sys = T.systemSpace[planet]
 	local R = (sys and sys.radius or 150000) + T.cyclerApproach
 	local near = Fields[planet].radius + T.cyclerPassGap
 	local p = { stay = stay }
 	local band = sys and sys.ring and sys.ring[1]
 	if band and band.across then
-		-- a belt: straight across the space past the planet, in from the
-		-- side it came from, square to the line to the planet
-		local ux, uy = -sin(aIn), cos(aIn)
-		if (cos(aOut) * ux + sin(aOut) * uy) < 0 then ux, uy = -ux, -uy end
-		local nx, ny = cos(aIn) * near, sin(aIn) * near
-		local half = sqrt(max(0, R * R - near * near))
-		p.ex, p.ey = nx - ux * half, ny - uy * half
-		p.xx, p.xy = nx + ux * half, ny + uy * half
-		p.cx, p.cy = nx, ny
+		-- down a lane, in from the end nearer the side it came from
+		local ax, ay, bx, by = beltLane(planet, lane or 1)
+		if (ax - bx) * cos(aIn) + (ay - by) * sin(aIn) < 0 then ax, ay, bx, by = bx, by, ax, ay end
+		p.ex, p.ey = ax, ay
+		p.xx, p.xy = bx, by
+		p.cx, p.cy = (ax + bx) / 2, (ay + by) / 2
 	else
+		aIn, aOut = aIn + (turn or 0), aOut + (turn or 0)
 		-- ends no closer together than cyclerMinSpread, about their middle
 		local d = wrap(aOut - aIn)
 		if abs(d) < T.cyclerMinSpread then
@@ -304,7 +361,7 @@ local function shape(planet, aIn, aOut, stay)
 		-- the control point that puts the curve's middle on V. With the two
 		-- ends close together the arms cut in nearer the planet than V
 		-- does: push V out until the whole curve clears it.
-		local reach = near
+		local reach = near * (reach0 or 1)
 		for _ = 1, 12 do
 			local vx, vy = mx * reach, my * reach
 			p.cx, p.cy = 2 * vx - (p.ex + p.xx) / 2, 2 * vy - (p.ey + p.xy) / 2
@@ -318,28 +375,7 @@ local function shape(planet, aIn, aOut, stay)
 			reach = reach + (near - closest) * 1.2
 		end
 	end
-	-- arc length table, for speed along the curve
-	p.s = { 0 }
-	local lx, ly = p.ex, p.ey
-	for k = 1, SAMPLES do
-		local x, y = curvePoint(p, k / SAMPLES)
-		p.s[k + 1] = p.s[k] + sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
-		lx, ly = x, y
-	end
-	p.length = p.s[SAMPLES + 1]
-	-- the speed profile: a slow window round the middle, and either side a
-	-- run that starts fast and eases down to the slow speed where it meets
-	-- it: speed v + a r^2, r seconds from the window, so it brakes hard
-	-- far out and gently as it nears the window (and the same way out)
-	local v = T.cyclerSlowSpeed
-	p.w = math.min(T.cyclerSlowTime, stay * 0.6)
-	local slow = math.min(v * p.w, p.length * 0.5)
-	p.v = slow / p.w
-	p.side = (stay - p.w) / 2
-	p.lead = (p.length - slow) / 2
-	local dd = p.side
-	p.a = dd > 0 and math.max(0, 3 * (p.lead - p.v * dd) / (dd * dd * dd)) or 0
-	return p
+	return profile(p, stay)
 end
 
 -- the distance covered r seconds out from the slow window
@@ -368,6 +404,46 @@ local function pointAt(p, s)
 end
 
 local cache, cacheN = {}, 0
+-- The other bubbles in a planet's space (moons, the belt's quarry,
+-- wildcat hideouts) and how near a hull's bubble may come to each.
+local function obstacles(planet)
+	local out = {}
+	for i, id in ipairs(Fields.systemBodies(planet, true)) do
+		if i > 1 then out[#out + 1] = { id = id, clear = Fields[id].radius + T.cyclerMapRadius + T.cyclerBodyGap } end
+	end
+	return out
+end
+-- How close a pass comes to running into one of them: the least room to
+-- spare (px; below 0 the bubbles overlap), checked where the hull is at
+-- each moment against where the bodies are then (they turn on the wheel).
+local function margin(p, list, t0)
+	if #list == 0 then return math.huge end
+	local worst = math.huge
+	-- (evenly along the path, not in time: the fast ends cover a lot of
+	-- space between moments)
+	for k = 0, 96 do
+		local s = p.length * k / 96
+		local lo, hi = 0, p.stay
+		for _ = 1, 24 do
+			local mid = (lo + hi) / 2
+			if along(p, mid) < s then lo = mid else hi = mid end
+		end
+		local tau = (lo + hi) / 2
+		local x, y = pointAt(p, s)
+		for _, o in ipairs(list) do
+			local bx, by = Fields.bodyCenter(o.id, t0 + tau)
+			local d = sqrt((x - bx) ^ 2 + (y - by) ^ 2) - o.clear
+			if d < worst then worst = d end
+		end
+	end
+	return worst
+end
+-- Ways to vary a pass, gentlest first: a planet's nose further out, then
+-- the whole curve swung round a little either way; a belt's other lane.
+local TURNS = { 0 }
+for k = 1, 15 do TURNS[#TURNS + 1] = k * 0.2;TURNS[#TURNS + 1] = -k * 0.2 end
+local REACHES = { 1, 1.4, 2, 2.8 }
+
 local function passShape(L, st)
 	local key = L.id .. ":" .. st.hull .. ":" .. st.slot
 	local p = cache[key]
@@ -375,10 +451,48 @@ local function passShape(L, st)
 	local j = st.stop
 	local prev = L.stops[(j - 2) % L.n + 1]
 	local nxt = L.stops[j % L.n + 1]
-	p = shape(st.planet, bearing(st.planet, prev, st.arrive), bearing(st.planet, nxt, st.depart), st.depart - st.arrive)
+	local aIn, aOut, stay = bearing(st.planet, prev, st.arrive), bearing(st.planet, nxt, st.depart), st.depart - st.arrive
+	-- the first that clears every other bubble in the space, or the one
+	-- that comes nearest to it
+	local list = obstacles(st.planet)
+	local sys = T.systemSpace[st.planet]
+	local belt = sys and sys.ring and sys.ring[1] and sys.ring[1].across
+	local best, bestM
+	local function try(turn, reach, lane)
+		local c = shape(st.planet, aIn, aOut, stay, turn, reach, lane)
+		c.turn, c.reach, c.lane = turn, reach, lane
+		local m = margin(c, list, st.arrive)
+		if not bestM or m > bestM then best, bestM = c, m end
+		return m >= 0
+	end
+	if belt then
+		for k = 1, #LANES do if try(0, 1, k) then break end end
+	else
+		local done = false
+		for _, turn in ipairs(TURNS) do
+			for _, reach in ipairs(REACHES) do
+				if try(turn, reach) then done = true break end
+			end
+			if done then break end
+		end
+	end
+	p = best
+	p.margin = bestM
 	if cacheN > 256 then cache, cacheN = {}, 0 end
 	cache[key], cacheN = p, cacheN + 1
 	return p
+end
+
+-- How much room a pass leaves the other bubbles in its space (px; below
+-- 0 it runs into one).
+-- Also how far the curve was swung round to do it (radians), and how far
+-- out its nose was pushed (times the usual).
+function Cyclers.passMargin(l, h, t, st)
+	local L = loopOf(l)
+	st = st or Cyclers.state(L, h, t)
+	if st.phase ~= "pass" then return nil end
+	local p = passShape(L, st)
+	return p.margin, p.turn, p.reach
 end
 
 -- Where a passing hull is: x, y in its planet's system space and its

@@ -124,13 +124,16 @@ return function()
   end
   -- (a start that leaves just enough time to get there)
   local function pick(at,id)
-   local probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
-   local m=probe[3].m
-   local t0=m.ta-(probe[1].t1-probe[1].t0)-3
-   if t0>=at then return t0,probe end
-   probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',probe[4].depart+1))
-   m=probe[3].m
-   return m.ta-(probe[1].t1-probe[1].t0)-3,probe
+   -- (a departure whose merge isn't far round the planet from the stop)
+   local probe
+   for _=1,30 do
+    probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
+    local fly=probe[1].t1-probe[1].t0
+    local t0=probe[3].m.ta-fly-3
+    if t0>=at and fly<90 then return t0,probe end
+    at=probe[4].depart+1
+   end
+   error('no departure from Jupiter with a short way out to its merge')
   end
   local t0,probe=pick(g.universe.clock+5,'npc/catch')
   g.universe.clock=t0
