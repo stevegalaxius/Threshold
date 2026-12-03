@@ -42,8 +42,22 @@ It has two pieces:
 4. In Claude Code, `/mcp` should list `threshold` as connected. Ask for
    `game_status` to check that it reaches the game.
 
-From a cloud thread, the bridge is used through a Remote Control session on
-the PC that runs the game, since the socket is only open on that machine.
+## Using it from a cloud thread
+
+The socket is only open on the PC that runs the game, so a cloud thread works
+through a Remote Control session in the repo folder on that PC. A quick check
+that everything is up, without the Claude Code MCP setup:
+
+```
+node tools/mcp_bridge/server.js
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"game_status","arguments":{}}}
+```
+
+(type or pipe the two JSON lines in). "Game not reachable" means the game
+isn't running with `--bridge`. `game_eval` and `game_key` change the user's
+live world, and through autosave their save, so look first and change only
+what the task needs.
 
 ## Tools
 
