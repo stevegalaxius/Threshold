@@ -271,7 +271,11 @@ end
 -- for good (src/system_space.lua, like the buoy chains' corridors), and
 -- every pass in a belt runs down one, so the hulls never plough through
 -- rock.
-local LANES = { { pi / 2, 1 }, { pi / 2, -1 }, { pi / 2 + 0.8, 1 }, { pi / 2 - 0.8, -1 } }
+-- Four more, between and past those, are spares: a belt's hideouts turn
+-- on the wheel with its quarry, and with a few of them about all of the
+-- first four can be blocked at once (seeds 3, 5 and 6 of the fast suite).
+local LANES = { { pi / 2, 1 }, { pi / 2, -1 }, { pi / 2 + 0.8, 1 }, { pi / 2 - 0.8, -1 },
+	{ pi / 2 + 0.4, 1 }, { pi / 2 - 0.4, -1 }, { pi / 2 + 1.2, 1 }, { pi / 2 - 1.2, -1 } }
 local function beltLane(planet, k)
 	local sys = T.systemSpace[planet]
 	local R = (sys and sys.radius or 150000) + T.cyclerApproach
