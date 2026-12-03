@@ -38,9 +38,19 @@ local lastIntent = { aimX = 0, aimY = 0 }
 local camAimX, camAimY, camAimHeld  -- what the camera leads toward (see love.update)
 
 local PerfSnap = require("src.perfsnap")
+local Bridge = require("src.debug_bridge")
 local Pose = require("src.render_pose")
 
 function love.load(args)
+	-- --bridge [--port N]: open the localhost debug bridge for tools/mcp_bridge
+	-- (docs/tools/mcp-bridge.md). Off unless asked for, since it runs any Lua sent to it.
+	for i, a in ipairs(args or {}) do
+		if a == "--bridge" then
+			local port
+			for j, b in ipairs(args) do if b == "--port" then port = tonumber(args[j + 1]) end end
+			Bridge.start(port)
+		end
+	end
 	-- Headless test runs: print an error and quit instead of showing the
 	-- error screen, which waits for a click and never exits.
 	for _, a in ipairs(args or {}) do
@@ -149,6 +159,7 @@ function love.update(dt, trace)
 	dt = math.min(dt, 1 / 15)
 	require("src.worker").update()   -- answers from the background thread
 	Debug.update(dt, game)
+	Bridge.update(game)
 	LocalMap.update(game)
 	if Editor.isOpen() then
 		-- the Shipyard pauses the game while it's up
@@ -185,7 +196,8 @@ function love.update(dt, trace)
 	lastIntent = intent
 	game:setPlayerIntent(intent)
 
-	accumulator = accumulator + dt * T.timeScale
+	-- the bridge can freeze the sim and step it by hand (Bridge.runSteps)
+	if not Bridge.paused then accumulator = accumulator + dt * T.timeScale end
 	if trace then trace.accumulator = accumulator * 1000 end
 	while accumulator >= STEP do
 		Pose.remember(game)
@@ -213,6 +225,17 @@ function love.update(dt, trace)
 	game:frame(dt, camAimX, camAimY)
 	Cargo.update(game)
 	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or Cargo.isOpen(game) or Orrery.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
+end
+
+-- Bridge "step": advance the paused sim n fixed steps with the last input.
+function Bridge.runSteps(g, n)
+	for _ = 1, n do
+		Pose.remember(g)
+		g:step(STEP)
+		g.resetClock = nil
+	end
+	Pose.interpolate(g, 1)
+	g:frame(0, camAimX, camAimY)
 end
 
 function love.draw()

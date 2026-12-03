@@ -56,6 +56,7 @@ Last checked against `main`: 2026-11-25.
 - Debug panel (F1), A-Life inspector, item spawner, F8 performance dump.
 - In-game editor, including the icon editor (`src/editor/`).
 - Fast test suite, run with `--test` (`tests/fast.lua`), and tuning probes (`tools/probes/`).
+- MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
 ## To build
 
