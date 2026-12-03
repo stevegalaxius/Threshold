@@ -70,6 +70,7 @@ local Shipyard = require("src.ui.shipyard")
 local Dealers = require("src.dealers")
 local Jobs = require("src.ui.jobs")
 local NewsView = require("src.ui.news")
+local CyclersView = require("src.ui.cyclers")
 local StallView = require("src.ui.stall")
 local Repair = require("src.ui.repair")
 local FobView = require("src.ui.fob")
@@ -100,6 +101,17 @@ local function stationLine(game,st)
  local id=L.canonical(st.key or st.locationId);local place=L.byId[id]
  if not place then return '' end
  local parts={}
+ -- aboard a cycler: whose it is, its loop, and where it is now
+ if place.cycler then
+  local Cyclers=require('src.cyclers');local Fields=require('src.fields')
+  local cl,h=Cyclers.hullOf(place.area)
+  local owner=Rep.FACTIONS[cl.def.owner]
+  if owner then parts[#parts+1]=owner.name end
+  parts[#parts+1]='Cycler on the '..cl.def.name
+  local s=Cyclers.state(cl,h,game.universe.clock)
+  parts[#parts+1]=s.phase=='pass' and ('Passing '..Fields[s.planet].name) or ('Riding to '..Fields[cl.stops[s.to]].name)
+  return table.concat(parts,'  \194\183  ')
+ end
  local f=Rep.ofNode(id);if f and Rep.FACTIONS[f] then parts[#parts+1]=Rep.FACTIONS[f].name end
  parts[#parts+1]=stationRole(st,id,place)
  local sys=require('src.quests').system(id);local F=sys and require('src.fields')[sys]
@@ -639,7 +651,7 @@ end
 -- over it. The window is the panels of whichever tab is showing.
 -- In order: trade and work first, then your ships and goods, then the
 -- station's own services to ships, then the station itself.
-local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='news',label='News'}}
+local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='cyclers',label='Cyclers'},{id='news',label='News'}}
 -- The tabs this station offers: Storage, Jobs, Manage and News everywhere
 -- (a satellite has no jobs or management), the rest by its services
 -- (Game.stationServices).
@@ -651,6 +663,8 @@ local function offered(game)
  for _,t in ipairs(TABS) do
   local always=t.id=='cargo' or t.id=='news' or (t.id=='jobs' or t.id=='stall') and not (st and st.sat)
   if t.id=='moorings' then if FobView.has(st) then out[#out+1]=t end
+  -- the departures board, wherever cyclers call (src/ui/cyclers.lua)
+  elseif t.id=='cyclers' then if CyclersView.offered(game) then out[#out+1]=t end
   elseif always or t.id=='shipyard' and manufacturing or t.id~='shipyard' and have[t.id] then out[#out+1]=t end
  end
  return out
@@ -2027,6 +2041,11 @@ function Cargo.draw(game)
 		if Cargo.tab == "jobs" then
    Jobs.draw(game)
    Station.footer('Work posted anywhere in this system, and freight picking up here. NPCs take the same jobs, but not one you hold.', 'Hold up to '..T.questMaxActive..' requests and one freight or passenger contract \194\183 Collect wreck bounties at any station in the system \194\183 Mouse wheel scrolls')
+   return
+  end
+		if Cargo.tab == "cyclers" then
+   CyclersView.draw(game)
+   Station.footer('Cyclers calling here: catch one in its slow stretch through the system and dock.', 'Each loop runs one way round its stops, forever \194\183 A short ride means a long pass')
    return
   end
 		if Cargo.tab == "news" then

@@ -871,7 +871,8 @@ function Game:trafficNeighbour(area, record)
 	end
 	local function matches(scene)
 		return scene ~= self and scene.fieldId == area and
-			(not record or require("src.alife").laneDirection(scene,record) or require("src.alife").spaceDirection(scene,record))
+			(not record or require("src.alife").laneDirection(scene,record) or require("src.alife").spaceDirection(scene,record)
+			 or require("src.alife").cyclerHere(scene,record))
 	end
 	if matches(root) then return root,x,y end
 	for _,side in ipairs(sides) do

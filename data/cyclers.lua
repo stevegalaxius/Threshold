@@ -1,0 +1,57 @@
+--[[
+	Cycler loops (src/cyclers.lua, docs/world/cyclers.md).
+
+	A cycler is a huge station on a permanent loop between planets. It goes
+	round its loop one way forever, calling at every stop in turn: a pass
+	through the planet's system space, then a ride to the next stop.
+
+	cyclerLoop {
+	  id, name
+	  owner    the faction that runs it (Rep.FACTIONS)
+	  stops    planet ids (Fields.orbits) in the order the loop calls at them
+	  cadence  seconds between departures from any one stop; every stop
+	           sees a departure this often, so it also sets how many hulls
+	           the loop needs
+	  layout   the hull's station design (default shipyard_cruciform)
+	  berths   ships one departure can carry (default 12)
+	}
+
+	The loops are a working draft (see the cycler map in the design plan),
+	to be tuned once cyclers run.
+]]
+
+-- The Estates' home loop, out to the cartel's farm on the far side of the Sun.
+cyclerLoop { id = "estates", name = "Estates loop", owner = "estates",
+	stops = { "earth", "venus", "mercury", "antichthon" }, cadence = 480 }
+
+-- The two powers that built Ring Station, and their port.
+cyclerLoop { id = "ring", name = "Ring loop", owner = "providence",
+	stops = { "earth", "mars", "ring" }, cadence = 360, berths = 16 }
+
+-- Bowman's charter route to its customers.
+cyclerLoop { id = "corporate", name = "Bowman charter", owner = "bowman",
+	stops = { "earth", "ring", "uranus" }, cadence = 600 }
+
+-- Belt nitrates and Jovian goods into Mars's industry.
+cyclerLoop { id = "works", name = "Zhuhai works loop", owner = "zhuhai",
+	stops = { "mars", "belt", "shoals", "jupiter" }, cadence = 480 }
+
+-- The clearing house to the factories and the port.
+cyclerLoop { id = "jovian", name = "Jovian loop", owner = "jove",
+	stops = { "jupiter", "mars", "ring" }, cadence = 480 }
+
+-- Estates technology out, Saturn's chemistry back in.
+cyclerLoop { id = "venus_saturn", name = "Garden run", owner = "diwan",
+	stops = { "venus", "saturn", "ring" }, cadence = 600 }
+
+-- Triton's bonded cargo to and from the inner port.
+cyclerLoop { id = "saturn_neptune", name = "Trust run", owner = "diwan",
+	stops = { "saturn", "neptune", "ring" }, cadence = 600 }
+
+-- The clearing house to the outer system.
+cyclerLoop { id = "jupiter_uranus", name = "Accord outer run", owner = "jove",
+	stops = { "jupiter", "neptune", "uranus" }, cadence = 600 }
+
+-- Pluto's only service: one tired old hull the cartel keeps running.
+cyclerLoop { id = "outer", name = "Pluto run", owner = "milliways",
+	stops = { "uranus", "pluto", "neptune" }, cadence = 1200, hulls = 1, berths = 6 }

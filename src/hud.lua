@@ -175,7 +175,20 @@ local function drawTopBar(game)
 	if game.field then
 		lg.setFont(font(12))
 		lg.setColor(DIM)
-		lg.print(game.field.name, 28, 50)
+		local where = game.field.name
+		-- aboard a cycler: where it is on its loop (src/cyclers.lua)
+		if game.field.cycler and game.universe then
+			local Cyclers = require("src.cyclers")
+			local cl, h = Cyclers.hullOf(game.fieldId)
+			local st = Cyclers.state(cl, h, game.universe.clock)
+			local function mmss(t) t = math.max(0, t) return ("%d:%02d"):format(floor(t / 60), floor(t % 60)) end
+			if st.phase == "pass" then
+				where = ("%s  \194\183  passing %s, leaves in %s"):format(where, Fields[st.planet].name, mmss(st.depart - game.universe.clock))
+			else
+				where = ("%s  \194\183  riding to %s, in at %s"):format(where, Fields[cl.stops[st.to]].name, mmss(st.arrive - game.universe.clock))
+			end
+		end
+		lg.print(where, 28, 50)
 	end
 end
 
@@ -206,6 +219,13 @@ local function destinations(game)
 			if id ~= game.fieldId then
 				local cx, cy = Fields.bodyCenter(id, clock)
 				out[#out + 1] = { label = Fields[id].name, x = cx - ox, y = cy - oy, radius = Fields[id].radius, col = { 0.75, 0.9, 1 } }
+			end
+		end
+		-- and the cyclers passing through it (src/cyclers.lua)
+		for _, id in ipairs(require("src.cyclers").passing(planet, clock)) do
+			if id ~= game.fieldId then
+				local cx, cy = Fields.bodyCenter(id, clock)
+				out[#out + 1] = { label = Fields[id].name, x = cx - ox, y = cy - oy, radius = Fields[id].radius, col = { 1, 0.8, 0.45 } }
 			end
 		end
 	end

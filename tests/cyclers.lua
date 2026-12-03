@@ -1,0 +1,158 @@
+-- Cycler schedule checks (src/cyclers.lua, data/cyclers.lua). Pure
+-- arithmetic on the clock, so it runs in a blink; part of the fast suite.
+return function()
+ local T=require('src.tuning')
+ local Fields=require('src.fields')
+ local Rep=require('src.reputation')
+ local C=require('src.cyclers')
+ C.reset()
+ local eps=1e-6
+ local function finite(n) return type(n)=='number' and n==n and n~=math.huge and n~=-math.huge end
+
+ -- Data: every stop is a planet, every owner a faction, every planet served.
+ local served={}
+ for _,L in ipairs(C.loops()) do
+  assert(Rep.FACTIONS[L.def.owner],'cycler loop '..L.id..' has unknown owner '..tostring(L.def.owner))
+  for _,stop in ipairs(L.stops) do assert(Fields.orbits[stop],'cycler loop '..L.id..': unknown stop '..stop);served[stop]=true end
+ end
+ for id in pairs(Fields.orbits) do assert(served[id],'no cycler calls at '..id) end
+
+ -- The ride curve: the floor close in, Earth to Mars about a minute or
+ -- two, nothing past the cap.
+ assert(math.abs(C.ride(0.5)-T.cyclerRideFloor)<eps)
+ local em=C.ride(1.52-1)
+ local emFar=C.ride(1.52+1)
+ assert(em<=emFar and emFar<120,'Earth to Mars ride out of range: '..emFar)
+ assert(C.ride(80)<=T.cyclerRideCap+eps and C.ride(40)>C.ride(20))
+
+ -- The schedule, sampled through two Earth years for every hull.
+ local year=T.yearLength
+ local passes,rides=0,0
+ for _,L in ipairs(C.loops()) do
+  assert(L.hulls>=1 and L.hulls<=L.P)
+  for i=1,L.n do assert(L.K[i]>=1) end
+  for h=1,L.hulls do
+   for k=0,199 do
+    local t=k*year/100+h*7.31
+    local s=C.state(L,h,t)
+    if s.phase=='pass' then
+     passes=passes+1
+     assert(s.arrive<=t+eps and t<s.depart,'hull outside its pass window')
+     assert(s.depart-s.arrive>=T.cyclerMinStay-1e-3,('%s hull %d stays %.1f s at %s'):format(L.id,h,s.depart-s.arrive,s.planet))
+     assert(math.abs(C.slotTime(L,s.slot)-s.depart)<eps)
+     -- just after it leaves, it is riding on from that stop
+     local after=C.state(L,h,s.depart+0.01)
+     assert(after.phase=='ride' and after.from==s.stop and after.slot==s.slot,'hull did not leave on its slot')
+     assert(C.hullLeaving(L,s.stop,s.slot)==h,'slot owned by another hull')
+    else
+     rides=rides+1
+     assert(s.depart<=t+eps and t<s.arrive)
+     assert(s.arrive-s.depart>=T.cyclerRideFloor-eps)
+     -- riding along to the next stop gets in when the state says
+     local arrive,out=C.arrival(L,s.from,s.slot,s.to)
+     assert(math.abs(arrive-s.arrive)<eps)
+     local there=C.state(L,h,arrive+0.01)
+     assert(there.phase=='pass' and there.stop==s.to and there.slot==out)
+    end
+   end
+  end
+ end
+ assert(passes>0 and rides>0)
+
+ -- Every stop of a full loop has a departure every cadence, by successive hulls.
+ local ring=C.loop('ring')
+ assert(ring.hulls==ring.P)
+ local t,lastHull=1234
+ local first=C.nextDeparture(ring,2,t)
+ for k=0,5 do
+  local d,h=C.nextDeparture(ring,2,first+k*ring.c)
+  assert(math.abs(d-(first+k*ring.c))<eps,'ring loop missed a departure from Mars')
+  assert(h~=lastHull);lastHull=h
+ end
+ -- The Pluto run is one hull, so a stop sees it once a lap.
+ local pluto=C.loop('outer')
+ assert(pluto.hulls==1)
+ local d1=C.nextDeparture(pluto,2,0)
+ local d2=C.nextDeparture(pluto,2,d1+1)
+ assert(math.abs(d2-d1-pluto.P*pluto.c)<eps)
+ -- Departures from Providence (Ring Station) on every loop that calls there.
+ local list=C.departuresFrom('ring',5000)
+ assert(#list>=4)
+ for k=2,#list do assert(list[k].depart>=list[k-1].depart) end
+ -- Trips: every planet reaches every other, legs chain up (each leaves
+ -- after the last gets in, with time to change), and none is beaten by
+ -- simply riding a single loop that joins the two.
+ local planets={};for id in pairs(Fields.orbits) do planets[#planets+1]=id end
+ table.sort(planets)
+ local worst,worstPair,trips=0,nil,0
+ for _,t0 in ipairs({1000,2500,5100}) do
+  for _,a in ipairs(planets) do
+   for _,b in ipairs(planets) do
+    if a~=b then
+     local trip=assert(C.trip(a,b,t0),'no cycler trip from '..a..' to '..b)
+     trips=trips+1
+     local at,where=t0,a
+     for n,leg in ipairs(trip.legs) do
+      local L=C.loop(leg.loop)
+      assert(L.stops[leg.from]==where,'trip leg starts somewhere else')
+      assert(leg.depart>=at+(n>1 and T.cyclerTransfer or 0)-eps,'trip leg leaves before the last gets in')
+      assert(math.abs(C.arrival(L,leg.from,leg.slot,leg.to)-leg.arrive)<eps)
+      at,where=leg.arrive,L.stops[leg.to]
+     end
+     assert(where==b and math.abs(at-trip.arrive)<eps,'trip ends somewhere else')
+     for _,stop in ipairs(C.stopsAt(a)) do
+      local L=stop.loop
+      if L.index[b] then
+       local d,h,s=C.nextDeparture(L,stop.index,t0)
+       assert(trip.arrive<=C.arrival(L,stop.index,s,L.index[b])+eps,'a trip from '..a..' to '..b..' slower than riding the '..L.id..' loop')
+      end
+     end
+     if trip.arrive-t0>worst then worst,worstPair=trip.arrive-t0,a..' to '..b end
+    end
+   end
+  end
+ end
+ print(('ok  cyclers: %d trips planned, longest %s (%.0f min)'):format(trips,worstPair,worst/60))
+ -- Passes: every hull's path through its planet's space keeps clear of
+ -- the planet's map, moves smoothly, and slows to boarding speed in the
+ -- middle of its stay (or flies straight past a belt stop).
+ local checked,fastest,blocked,worstGap,worstAt,moved,bigTurn=0,0,0,math.huge,nil,0,0
+ for _,L in ipairs(C.loops()) do
+  for h=1,L.hulls do
+   for k=0,79 do
+    local t=k*year/40+h*13.7
+    local st=C.state(L,h,t)
+    if st.phase=='pass' then
+     local stay=st.depart-st.arrive
+     local near=math.huge
+     local lx,ly
+     for q=0,40 do
+      local tt=st.arrive+stay*q/40
+      local x,y,vx,vy=C.passPoint(L,h,tt,st)
+      assert(finite(x) and finite(y) and finite(vx) and finite(vy),'pass point not a number')
+      near=math.min(near,math.sqrt(x*x+y*y))
+      fastest=math.max(fastest,math.sqrt(vx*vx+vy*vy))
+      if lx then assert(math.sqrt((x-lx)^2+(y-ly)^2)<stay/40*40000,'cycler jumped along its pass') end
+      lx,ly=x,y
+     end
+     assert(near>Fields[st.planet].radius+T.cyclerPassGap*0.5,('%s hull %d passes through %s\'s map (%.0f px)'):format(L.id,h,st.planet,near))
+     local _,_,vx,vy=C.passPoint(L,h,(st.arrive+st.depart)/2,st)
+     local mid=math.sqrt(vx*vx+vy*vy)
+     assert(mid<=T.cyclerSlowSpeed*1.05,('%s hull %d too fast to catch at %s: %.0f px/s'):format(L.id,h,st.planet,mid))
+     -- and keeps its bubble clear of every other bubble in the space
+     local m,turn,reach=C.passMargin(L,h,nil,st)
+     if m<0 then blocked=blocked+1 end
+     if turn~=0 or reach~=1 then moved=moved+1 end
+     bigTurn=math.max(bigTurn,math.abs(turn))
+     if m<worstGap then worstGap,worstAt=m,L.id..' at '..st.planet end
+     checked=checked+1
+    end
+   end
+  end
+ end
+ assert(checked>100)
+ assert(blocked==0,('%d cycler passes run into another bubble (worst %.0f px, %s)'):format(blocked,worstGap,tostring(worstAt)))
+ print(('    cycler passes clear of moons and quarries: %d of %d moved to clear them, swung round up to %.1f rad'):format(moved,checked,bigTurn))
+ print(('ok  cyclers: %d loops, %d hulls, %d passes and %d rides checked, %d pass paths (fastest %.0f px/s)'):format(#C.loops(),
+  (function() local n=0 for _,L in ipairs(C.loops()) do n=n+L.hulls end return n end)(),passes,rides,checked,fastest))
+end

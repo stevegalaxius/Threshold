@@ -182,6 +182,60 @@ T.pickupInstant = 50 -- px from the hull: within this, E takes an item aboard at
 T.pickupDrag = 1.5 -- shared by live pickups and unloaded orbital catch-up
 T.yearLength = 7200
 
+-- Cyclers (src/cyclers.lua, data/cyclers.lua). A ride between two stops
+-- takes cyclerRideBase s x AU^cyclerRidePower, never under cyclerRideFloor;
+-- past cyclerRideTailAU it grows on a flat tail to cyclerRideCap at
+-- cyclerRideCapAU, so the outer planets are a longer ride but not much.
+-- cyclerTestRide, when set, makes every ride that many seconds instead.
+-- cyclerMinStay: the shortest a cycler stays at a stop (its pass), which
+-- the slack between departure slots never cuts into.
+T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
+T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
+T.cyclerTestRide = nil
+T.cyclerMinStay = 150
+-- A pass through a planet's system space: a wide parabola that comes in
+-- from the stop it left, swings round the far side of the planet like a
+-- gravity assist, and goes out toward the next, never nearer than
+-- cyclerPassGap px outside the planet's map. In the middle of the stay it
+-- slows to cyclerSlowSpeed px/s (still moving: you have to chase it down)
+-- for cyclerSlowTime s; either side it runs in and out fast. It starts
+-- and ends cyclerApproach px outside the space's edge. If the stops it
+-- comes from and goes to lie within cyclerMinSpread (radians) of each
+-- other, its ends are spread that far apart so it doesn't double back on
+-- itself. In a belt (the space's band runs across) the path is a straight
+-- line past the planet instead, with the same speeds.
+T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
+-- A pass keeps its hull's bubble at least cyclerBodyGap px clear of every
+-- other bubble in the space (moons, quarries, hideouts), swinging its
+-- curve round or out to do it (src/cyclers.lua). In a belt the passes run
+-- down fixed lanes across it, cleared of rock cyclerLaneClear px either
+-- side.
+T.cyclerBodyGap, T.cyclerLaneClear = 3000, 8000
+T.cyclerSlowSpeed, T.cyclerSlowTime = 1800, 20
+-- A hull's own map (the cycler in open space, a moving bubble during a
+-- pass): its radius in px, and how close to the hull's speed a ship has
+-- to be to cross into it (catch up and you're swept along; otherwise it
+-- goes by).
+T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 800
+-- Changing cyclers at a stop: the next one has to leave at least this long
+-- after the first gets in.
+T.cyclerTransfer = 60
+-- An NPC catching a cycler (src/npc_cycler.lua) gets onto the hull's pass
+-- this far ahead of the hull as its slow stretch begins, then speeds up
+-- evenly along it so the hull comes up behind it just as their speeds
+-- match. Each ship's run is up to cyclerMergeSpread longer and up to
+-- cyclerMergeSide to one side of the pass (inside the bubble), so ships
+-- catching one hull don't all meet it in one spot.
+T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
+-- Docked at a station with a cycler to catch, an NPC stays docked until
+-- it's time to go and meet the hull, if that's at least cyclerHoldMin s
+-- away; it leaves cyclerHoldMargin s early.
+T.cyclerHoldMin, T.cyclerHoldMargin = 30, 15
+-- Flying between a planet's cycler stop (on its map's edge) and a hull's
+-- pass, a ship keeps at least this far outside the map, going round it
+-- rather than back across it (src/npc_cycler.lua).
+T.cyclerStopClear = 3000
+
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the
 -- median a lane runs and how soft the median is. The rest (buff, how
@@ -511,6 +565,13 @@ T.systemSpace = {
 	ring = { radius = 160000, orbits = { quarry = 112000 },
 		ring = { { 0, 600000, rock = 0.85, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.35,
 			mix = { rock = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
+	-- the Shoals: the cartel's freeport on the belt's orbit, in the same
+	-- belt as Ceres and Providence (no quarry of its own)
+	shoals = { radius = 160000, orbits = {},
+		ring = { { 0, 600000, rock = 0.9, ice = 0.04, across = true, peak = 0, spread = 80000, floor = 0.35,
+			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.72, 0.6, 0.52 } } } },
+	-- Antichthon: Earth's orbit across the Sun, open and empty
+	antichthon = { radius = 130000, orbits = {} },
 	pluto = { radius = 140000, orbits = {} },
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },

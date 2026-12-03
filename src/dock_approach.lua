@@ -208,6 +208,12 @@ end
 -- free exterior berth that fits it (nil: the door anyway, and the station
 -- turns it away at the door as it always has).
 local function parking(game, e, st, d)
+	-- a cycler's station: ships ride out on its piers' berths
+	local place = st.locationId and require("src.locations").byId[st.locationId]
+	if place and place.cycler then
+		local berth = game:freeBerth(st, e)
+		if berth then return berth end
+	end
 	if game:fitsDock(e, d) and game:hangarFit(st, e.hull.id, e) then return nil end
 	return game:freeBerth(st, e)
 end

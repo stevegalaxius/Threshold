@@ -28,6 +28,15 @@ function Tr.controller(game,r,e)
  if r.service then return 'upkeep: '..r.service.need..' at '..r.service.station end
  if r.worldRecovery then return 'world recovery' end
  if r.piracy then return 'piracy: '..r.piracy.phase end
+ -- riding the cyclers between planets (src/npc_cycler.lua)
+ if r.state=='transit' and r.transit and r.transit.kind=='cycler' then
+  return 'cycler: '..require('src.npc_cycler').describe(r,game.universe.clock)
+ end
+ local hold=r.state=='docked' and r.cyclerHold
+ if hold then
+  local CT=require('src.npc_cycler')
+  return ('cycler: docked until %s is due (leaves in %s)'):format(CT.hullName(hold.loop,hold.hull),CT.clockText(hold.leave-game.universe.clock))
+ end
  if r.action then return 'action: '..r.action.kind..(r.action.operation and ':'..r.action.operation or '')..(r.action.pausedAt and ' (paused)' or '') end
  return r.task and ('job: '..r.task.kind) or 'looking for work: '..(r.workProfile or r.label or '?')
 end

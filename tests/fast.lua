@@ -58,6 +58,7 @@ return function(game)
   assert(xx==x and yy==y,'clear wake position moved')
  end
  require("tests.station_markets")()
+ require("tests.cyclers")()
  require("tests.freight_recovery")()
  require("tests.faction_travel")()
  require("tests.faction_combat")()

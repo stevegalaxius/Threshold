@@ -1,0 +1,183 @@
+# Cyclers
+
+Cyclers replace the mass drivers and planet lanes as the way between
+planets: huge stations on permanent loops, each going round its loop one
+way forever. At each stop a cycler makes a pass through the planet's
+system space ([open-space.md](open-space.md)); then it rides to the next
+stop. Being built in stages (B-032); this page says what exists now.
+
+## Built: loops and the schedule
+
+- **Loops** are data, in `data/cyclers.lua` (`cyclerLoop { ... }`,
+  registered by `src/data.lua`): the planets a loop calls at in order, its
+  owner faction, its `cadence` (seconds between departures from any one
+  stop), berths (ships) per departure, and optionally how many `hulls`
+  run it. The nine loops there are a working draft:
+
+  | Loop | Stops | Owner |
+  |---|---|---|
+  | Estates loop | Earth, Venus, Mercury, Antichthon | Estates |
+  | Ring loop | Earth, Mars, Providence | Providence |
+  | Bowman charter | Earth, Providence, Uranus | Bowman |
+  | Zhuhai works loop | Mars, Ceres, the Shoals, Jupiter | Zhuhai |
+  | Jovian loop | Jupiter, Mars, Providence | Jove |
+  | Garden run | Venus, Saturn, Providence | Diwan |
+  | Trust run | Saturn, Neptune, Providence | Diwan |
+  | Accord outer run | Jupiter, Neptune, Uranus | Jove |
+  | Pluto run | Uranus, Pluto, Neptune (one hull) | Milliways |
+
+  Providence is Ring Station's planet id `ring`, Ceres's is `belt`. The
+  cartel planets (Antichthon, the Shoals) are ordinary stops.
+- **Ride length** (`Cyclers.ride`, `T.cyclerRide*`): 42 s × AU^0.87, never
+  under 45 s, with a flat tail past Saturn's distance up to a 6-minute cap
+  at Pluto's. The distance is the planets' real one at departure
+  (`Fields.distance`), so a ride is short when the two are close.
+  `T.cyclerTestRide` makes every ride a fixed length for testing.
+- **The schedule** (`src/cyclers.lua`) is arithmetic on the clock, so it
+  costs nothing offline and saves nothing:
+  - Departures from every stop of a loop fall on one grid of slots,
+    `cadence` apart.
+  - The hull that leaves stop *i* in slot *s* always leaves the next stop in
+    slot *s + K[i]*. K is the fewest slots that hold the leg's longest
+    possible ride (the two orbits' radii added) plus `T.cyclerMinStay`.
+    Whatever the ride doesn't use is the stay at the next stop, so a short
+    ride means a long pass.
+  - A hull is a slot residue round the loop's period (the sum of K), so
+    hulls never bunch or pass each other, and with a full set every stop
+    sees a departure every cadence. The Pluto run runs one hull, so Pluto
+    sees it once a lap (about an hour).
+- **Pass paths** (`Cyclers.passPoint(loop, hull, t)`: position and
+  velocity in the planet's system space). A pass comes in from the bearing
+  of the stop it left and goes out toward the next one, both ends
+  `T.cyclerApproach` past the space's edge. Around a planet it is a wide
+  parabola (a quadratic curve) that swings round the far side of the
+  planet, like a gravity assist, and stays `T.cyclerPassGap` clear of the
+  planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
+  a straight line across the whole belt past the planet, down one of four
+  fixed lanes (`Cyclers.lanes`: two square to the belt, one each side of
+  the planet, and two slanted) that are kept clear of rock
+  `T.cyclerLaneClear` px either side, like the buoy chains' corridors.
+  **Keeping clear:** a pass keeps the hull's bubble `T.cyclerBodyGap` px
+  clear of every other bubble in the space (moons, quarries, hideouts),
+  checked evenly along the path against where each body is when the hull
+  gets there (they turn on the wheel). Around a planet it tries the plain
+  curve, then the nose pushed further out, then the whole curve swung
+  round a little at a time either way, and takes the first that clears;
+  in a belt, the first lane the quarry isn't on (`Cyclers.passMargin`).
+  Over two years of passes about a quarter are moved, swung by up to
+  about 1.2 rad, and none overlap (`tests/cyclers.lua`). Either way the
+  speed profile is the same: fast in (braking on a quadratic curve, hard far out and gently near the
+  middle), `T.cyclerSlowSpeed` for up to
+  `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to
+  catch, never stopped), fast out. The fast ends reach about 30k px/s,
+  because the whole crossing has to fit in the stay.
+- **Hull maps.** Every hull is a small map of its own,
+  `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
+  (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
+  middle. Its design is the loop's `layout`, by default
+  `shipyard_cruciform`, for its sixteen berths. They're made from the loop data when the game starts
+  (`Cyclers.installMaps`) and aren't in `Fields.list`. During a pass the
+  map is a moving bubble in the planet's system space
+  (`Fields.systemBubbles`): `Fields.systemOf`, `bodyCenter` and
+  `bodyVelocity` follow the pass path, so crossing in and out works like a
+  moon's. You only cross in once you've caught up: your
+  speed within `T.cyclerBoardSpeed` of the hull's. Then you're swept
+  along with it; otherwise it goes by. When the pass ends,
+  the map belongs to no space: anyone in it rides along, with its edge a
+  soft brake, and the next stop's space comes up when the next pass
+  begins. `Fields.systemOf` has no clock, so hull maps go by
+  `Cyclers.clock`, which `Game:step` sets.
+- **Seeing them:** passing hulls are drawn as wheels out in the space,
+  listed on the compass strip, and on the system map with their whole
+  pass dotted and the time until they leave.
+- **Docking aboard** is the ordinary kind: the station sits still in its
+  map. You stay docked when it leaves on its ride. A cycler never becomes
+  your home (where you respawn).
+- **The departures board** (the Cyclers tab, `src/ui/cyclers.lua`): at any
+  station in a system cyclers call at, the next three departures on each
+  loop, where each goes next and when it gets in, and which are in the
+  space now. Aboard, the stops ahead and when it reaches them.
+- **Trips** (`Cyclers.trip(from, to, t)`): the soonest way between two
+  planets leaving no earlier than t. Board a loop at its next departure,
+  ride it to any later stop, and change there to another loop (the next
+  one leaving at least `T.cyclerTransfer` after you get in). It's a
+  search on earliest arrival, so the answer is the soonest. The fast
+  suite checks every pair is reachable; the longest is Ceres to Pluto,
+  about an hour and three quarters (the Pluto run's single hull).
+- **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
+  stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
+  t)`, `Cyclers.arrival` (when a departure gets in further round the loop).
+
+`tests/cyclers.lua` (fast suite) checks the data against the planets and
+factions, the ride curve, and every hull through two years: stays never
+under the minimum, departures on their slots, rides and arrivals agreeing,
+and every pass path finite, smooth, clear of the planet's map and slow
+enough to catch in the middle. `tests/open_edge.lua` catches a Ring loop
+hull in Earth space, crosses into it, and rides it out of the space.
+
+## Plan
+
+The rest is in the design plan ("Cyclers: build plan" in the project):
+
+2. **Passes and boarding** (built, above): each hull its own map, a moving
+   bubble in the space during a pass, docked like any station.
+3. **The ride** (built). Docked aboard at departure, you stay in the
+   cycler's map as it leaves; at the next stop it becomes a bubble in that
+   space again. Saves made aboard load back aboard. The HUD's place line
+   says where the hull is ("riding to Mars, in at 1:18"). Life aboard
+   (markets, bars, other ships) is phase 4.
+4. **NPCs.** Built offline: every planet map has a `cycler_stop` (a gate
+   on the map's edge with no fixed destination). Routes between planets go
+   stop to stop (`G.plan`), and `G.transit` makes that leg a `cycler`
+   transit from `Cyclers.trip`, so it gets in when the schedule says, waits
+   included, with no fuel burnt. Freight and passenger AU count these legs.
+   A ship docked at a station with a cycler to catch stays docked until
+   it's time to go and meet the hull (`CT.hold`, from `go` in
+   `src/npc.lua`; at least `T.cyclerHoldMin` s away, leaving
+   `T.cyclerHoldMargin` s early). The A-Life inspector says "cycler:
+   docked until Jovian loop 2 is due". The leg is then a plan
+   (`src/npc_cycler.lua`, kept on the record as `transit.plan`), worked
+   out when it starts:
+   - **fly** from the stop round the planet's map (never back across it,
+     `T.cyclerStopClear` outside) to a point on the hull's pass ahead of
+     the hull, there as its slow stretch begins (**wait** holds any time
+     left over, a few seconds after a docked hold);
+   - **merge**: along the pass, speeding up evenly from there
+     (`T.cyclerMergeRun`), so the hull comes up behind it just as their
+     speeds match, and it's aboard (`CT.mergePoint`). Each ship merges to
+     one side (up to `T.cyclerMergeSide`) and from its own distance (up to
+     `T.cyclerMergeSpread` more), by id, so ships for one hull don't stack;
+   - **ride** the hull to the slow stretch where it gets off;
+   - **fly** round to that planet's stop (changing loops repeats fly,
+     merge, ride).
+   The record is wherever its plan puts it (`CT.point`), and the leg gets
+   in when the plan ends. Online, out in that planet's system space, the
+   ship flies the same plan (`A.cyclerSteer`, `A.cyclerCheck`, steered
+   from `src/ai.lua`): timed along its way out, then the planned merge
+   point and speed, pulled back to it when off. It goes aboard once it's
+   inside the bubble and within `T.cyclerBoardSpeed`; the ship goes and
+   the record rides on. A ship still outside when the hull leaves books
+   again from where it is. At the far end it flies round to the stop and
+   crosses into the planet's map, on with its next leg. The inspector's
+   "Driven by" line says where it is ("cycler: matching speed with …",
+   "cycler: aboard …, off at Mars in 4:10"), with `cycler` trace lines;
+   the debug overlay on a system map draws it. `tests/space_traffic.lua`
+   follows one from Jupiter's stop through its merge to boarding, checks
+   a missed pass rebooks, follows one off its hull into Jupiter's map,
+   and holds one docked at Olympus (Jupiter) until its hull is due.
+   Aboard, online: a ship that boards beside you crosses into the hull's
+   map and docks on one of its piers' berths (cycler stations put ships
+   on berths, not in the hangar: `parking` in `src/dock_approach.lua`).
+   A record riding a hull whose map is loaded (you're aboard, or it's
+   passing beside you) wakes docked there (`A.cyclerAboard`). It stays
+   docked, its record still on the cycler leg, until the hull is at the
+   slow stretch where it gets off (`traderCanDepart`), then undocks, flies
+   out of the bubble toward the planet and crosses into the space, on
+   with its plan. Each departure takes `berths` ships (data, default 12):
+   a plan books a berth on each hull it rides (`u.cyclerBookings`) and a
+   full departure is passed over for the next.
+5. **Freight and passengers** on cycler legs: carried by the ships riding
+   them, in their own holds (the cycler carries ships, not cargo).
+6. **Removal** of planet mass drivers, orrery firing, fares and planet
+   lanes; quest sites fired from a driver move to system space like
+   wildcat sites.

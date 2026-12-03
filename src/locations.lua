@@ -19,9 +19,13 @@ function L.rebuild(area)
  register(area)
 end
 for _,area in ipairs(Fields.list) do register(area) end
+-- The cyclers' hull maps (src/cyclers.lua), each with its station.
+local function hullMaps() require('src.cyclers').installMaps(L) end
+hullMaps()
 function L.rebuildAll()
  L.byId,L.byArea={},{}
  for _,area in ipairs(Fields.list) do Fields.configureLocations(area);register(area) end
+ hullMaps()
 end
 function L.nearest(area,x,y,clock)
  local best,distance

@@ -26,7 +26,7 @@ function M.snapshot(game,includeMoons)
   local from,to,kind
   if r.state=='transit' and r.transit then
    from,to=r.transit.from,r.transit.to
-   kind=r.transit.kind=='driver' and 'driver' or 'moon'
+   kind=(r.transit.kind=='driver' or r.transit.kind=='cycler') and 'driver' or 'moon'
   elseif r.task and area(r.task.source) and area(r.task.target) then
    from,to=area(r.task.source),area(r.task.target);kind='driver'
   elseif r.onRoundTrip and r.tripDestination then

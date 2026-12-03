@@ -103,7 +103,10 @@ end
 -- autosaves.
 function Game:playerDocked(st)
 	self:givePlayerBay(st)
-	self.universe.home = { field = self.fieldId, key = st.key, name = st.name }
+	-- (a cycler moves on: home stays the last station that stays put)
+	if not (self.field and self.field.cycler) then
+		self.universe.home = { field = self.fieldId, key = st.key, name = st.name }
+	end
 	local _, message = require("src.player_contracts").finishRecovery(self)
 	if message then self:toast(message, 2.5) end
 	local taken = require("src.player_contracts").collectLapsed(self)

@@ -1,0 +1,622 @@
+--[[
+	Cyclers: huge stations on permanent loops between planets, the way
+	between planets (docs/world/cyclers.md, loops in data/cyclers.lua).
+
+	A cycler goes round its loop one way forever. At each stop it makes a
+	pass through the planet's system space; then it rides to the next stop.
+
+	The schedule is arithmetic on the clock, with nothing stepped or saved:
+
+	- Departures from every stop fall on one grid of slots, `cadence`
+	  seconds apart (slot s leaves at offset + s * cadence).
+	- A ride takes ride(distance at departure), so it is short when the two
+	  planets are close and long when they're far apart.
+	- The hull that leaves stop i in slot s always leaves the next stop in
+	  slot s + K[i]. K[i] is the fewest slots that hold the longest ride the
+	  leg can ever have plus T.cyclerMinStay, so the stay at the next stop
+	  (the rest of those slots) is never shorter than that. A short ride
+	  just means a longer stay.
+	- So a hull is a slot residue round the loop's period P = sum of K, and
+	  hulls never bunch or pass each other. With P hulls every slot at every
+	  stop has a departure; a loop that runs fewer (data: hulls) has gaps.
+
+	Online and offline code use the same functions here (design rule 2).
+]]
+
+local T = require("src.tuning")
+local Fields = require("src.fields")
+local data = require("src.data")
+
+local Cyclers = {}
+local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
+
+-- How long a ride of au takes, in seconds (T.cyclerRide*).
+function Cyclers.ride(au)
+	if T.cyclerTestRide then return T.cyclerTestRide end
+	local function curve(a) return max(T.cyclerRideFloor, T.cyclerRideBase * a ^ T.cyclerRidePower) end
+	if au <= T.cyclerRideTailAU then return curve(au) end
+	local at = curve(T.cyclerRideTailAU)
+	local k = min(1, (au - T.cyclerRideTailAU) / (T.cyclerRideCapAU - T.cyclerRideTailAU))
+	return max(at, at + (T.cyclerRideCap - at) * k)
+end
+
+-- A small fixed spread so loops with the same cadence don't all leave on
+-- the same second.
+local function offsetOf(id, cadence)
+	local h = 0
+	for i = 1, #id do h = (h * 31 + id:byte(i)) % 100003 end
+	return (h % 997) / 997 * cadence
+end
+
+local function build(def)
+	local L = { id = def.id, def = def, stops = def.stops, n = #def.stops, c = def.cadence,
+		K = {}, cum = {}, index = {} }
+	local P = 0
+	for i, stop in ipairs(L.stops) do
+		local a = assert(Fields.orbits[stop], "cycler loop " .. def.id .. ": unknown stop " .. tostring(stop))
+		local b = assert(Fields.orbits[L.stops[i % L.n + 1]], "cycler loop " .. def.id .. ": unknown stop")
+		-- planets on circles are never further apart than the two radii
+		local longest = Cyclers.ride(a.au + b.au)
+		L.K[i] = max(1, ceil((longest + T.cyclerMinStay) / L.c))
+		L.cum[i] = P
+		P = P + L.K[i]
+		L.index[stop] = L.index[stop] or i
+	end
+	L.P = P
+	L.hulls = max(1, min(P, def.hulls or P))
+	-- hull h sits on residue byResidue^-1: spread evenly round the period
+	L.residue, L.hullOf = {}, {}
+	for h = 1, L.hulls do
+		local r = floor((h - 1) * P / L.hulls)
+		L.residue[h], L.hullOf[r] = r, h
+	end
+	L.offset = offsetOf(def.id, L.c)
+	L.fieldIds = {}
+	for h = 1, L.hulls do L.fieldIds[h] = ("cyc_%s_%d"):format(def.id, h) end
+	return L
+end
+
+local built, builtFrom, builtN
+local installMaps
+local function loops()
+	-- (rebuilt if the data changed, or came in after a first look)
+	if builtFrom ~= data.cyclerLoops or builtN ~= #data.list.cyclerLoops then
+		built, builtFrom, builtN = nil, data.cyclerLoops, #data.list.cyclerLoops
+	end
+	if built then return built end
+	built = { list = {}, byId = {}, atPlanet = {}, maps = {} }
+	for _, id in ipairs(data.list.cyclerLoops) do
+		local L = build(data.cyclerLoops[id])
+		built.list[#built.list + 1] = L
+		built.byId[id] = L
+		for h, fid in ipairs(L.fieldIds) do built.maps[fid] = { loop = L, hull = h } end
+		for i, stop in ipairs(L.stops) do
+			built.atPlanet[stop] = built.atPlanet[stop] or {}
+			table.insert(built.atPlanet[stop], { loop = L, index = i })
+		end
+	end
+	installMaps(built.list)
+	return built
+end
+
+-- Drop the built schedule (after data or tuning changes, in tests).
+function Cyclers.reset() built = nil end
+function Cyclers.loops() return loops().list end
+function Cyclers.loop(id) return loops().byId[id] end
+-- Every (loop, stop index) that calls at a planet.
+function Cyclers.stopsAt(planet) return loops().atPlanet[planet] or {} end
+
+local function loopOf(l) return type(l) == "table" and l or assert(loops().byId[l], "unknown cycler loop " .. tostring(l)) end
+
+function Cyclers.slotTime(l, s)
+	local L = loopOf(l)
+	return L.offset + s * L.c
+end
+
+-- Which hull (1..hulls) leaves stop i in slot s, or nil for a gap.
+function Cyclers.hullLeaving(l, i, s)
+	local L = loopOf(l)
+	return L.hullOf[(s - L.cum[i]) % L.P]
+end
+
+-- How long the ride from stop i to the next takes when it leaves at t.
+function Cyclers.legRide(l, i, t)
+	local L = loopOf(l)
+	return Cyclers.ride(Fields.distance(L.stops[i], L.stops[i % L.n + 1], t))
+end
+
+-- Where hull h of a loop is at clock t:
+--   { phase = "ride", from = i, to = j, depart, arrive, slot }  (slot: the one it left i in)
+--   { phase = "pass", stop = j, planet, arrive, depart, slot }  (slot: the one it leaves j in)
+function Cyclers.state(l, h, t)
+	local L = loopOf(l)
+	local r = assert(L.residue[h], "no such hull")
+	local now = floor((t - L.offset) / L.c)
+	-- the latest slot at or before now in which the hull left each stop;
+	-- the latest of those is the leg it's on
+	local best, bi
+	for i = 1, L.n do
+		local s = now - (now - r - L.cum[i]) % L.P
+		if not best or s > best then best, bi = s, i end
+	end
+	local depart = Cyclers.slotTime(L, best)
+	local j = bi % L.n + 1
+	local arrive = depart + Cyclers.legRide(L, bi, depart)
+	if t < arrive then
+		return { phase = "ride", loop = L.id, hull = h, from = bi, to = j, depart = depart, arrive = arrive, slot = best }
+	end
+	local out = best + L.K[bi]
+	return { phase = "pass", loop = L.id, hull = h, stop = j, planet = L.stops[j], arrive = arrive,
+		depart = Cyclers.slotTime(L, out), slot = out }
+end
+
+-- When a hull that left stop i in slot s gets in at stop k (riding along
+-- through the stops between), and the slot it leaves k in.
+function Cyclers.arrival(l, i, s, k)
+	local L = loopOf(l)
+	assert(k ~= i, "a cycler trip goes somewhere")
+	while true do
+		local t = Cyclers.slotTime(L, s)
+		local arrive = t + Cyclers.legRide(L, i, t)
+		s = s + L.K[i]
+		i = i % L.n + 1
+		if i == k then return arrive, s end
+	end
+end
+
+-- The next departure from stop i of a loop at or after t: time, hull, slot.
+function Cyclers.nextDeparture(l, i, t)
+	local L = loopOf(l)
+	local s = ceil((t - L.offset) / L.c)
+	for k = 0, L.P - 1 do
+		local h = Cyclers.hullLeaving(L, i, s + k)
+		if h then return Cyclers.slotTime(L, s + k), h, s + k end
+	end
+end
+
+-- The next departure from a planet on every loop that calls there, soonest
+-- first: { loop, index, hull, slot, depart, next (the next stop's planet) }.
+function Cyclers.departuresFrom(planet, t)
+	local out = {}
+	for _, at in ipairs(Cyclers.stopsAt(planet)) do
+		local L = at.loop
+		local depart, h, s = Cyclers.nextDeparture(L, at.index, t)
+		out[#out + 1] = { loop = L.id, index = at.index, hull = h, slot = s, depart = depart,
+			next = L.stops[at.index % L.n + 1] }
+	end
+	table.sort(out, function(a, b) return a.depart < b.depart end)
+	return out
+end
+
+-- Trips ----------------------------------------------------------------------
+-- The soonest way from one planet to another, leaving no earlier than t:
+-- board a loop at its next departure, ride it round to any later stop, and
+-- change there to another loop (T.cyclerTransfer after getting in) or get
+-- off. Earliest arrival at each planet first, so the answer is the soonest.
+-- Returns { arrive = time, legs = { { loop, from = i, to = k, hull, slot,
+-- depart, arrive }, ... } }, or nil if no loops join them.
+local tripCache = {}
+function Cyclers.trip(from, to, t)
+	if from == to then return { arrive = t, legs = {} } end
+	local key = from .. ">" .. to
+	local c = tripCache[key]
+	if c and c.t == t and c.from == built then return c.trip end
+	local best, via, done = { [from] = t }, {}, {}
+	while true do
+		local planet, at
+		for p, a in pairs(best) do
+			if not done[p] and (not at or a < at or a == at and p < planet) then planet, at = p, a end
+		end
+		if not planet or planet == to then break end
+		done[planet] = true
+		local ready = planet == from and t or at + T.cyclerTransfer
+		for _, stop in ipairs(Cyclers.stopsAt(planet)) do
+			local L, i = stop.loop, stop.index
+			local depart, h, s = Cyclers.nextDeparture(L, i, ready)
+			if depart then
+				for step = 1, L.n - 1 do
+					local k = (i + step - 1) % L.n + 1
+					local arrive = Cyclers.arrival(L, i, s, k)
+					local q = L.stops[k]
+					if not best[q] or arrive < best[q] then
+						best[q] = arrive
+						via[q] = { loop = L.id, from = i, to = k, hull = h, slot = s, depart = depart, arrive = arrive, prev = planet }
+					end
+				end
+			end
+		end
+	end
+	local trip
+	if best[to] then
+		local legs, p = {}, to
+		while p ~= from do
+			local leg = via[p]
+			table.insert(legs, 1, leg)
+			p = leg.prev
+		end
+		trip = { arrive = best[to], legs = legs }
+	end
+	tripCache[key] = { t = t, trip = trip, from = built }
+	return trip
+end
+
+-- Passes ---------------------------------------------------------------------
+-- Where a passing hull is in its planet's system space (planet at 0, 0),
+-- also arithmetic on the clock. The path is a quadratic curve from E (out
+-- past the space's edge toward the stop it came from) round the far side
+-- of the planet through V (a gravity assist) to X (toward the next stop). How far
+-- along it the hull is follows a speed profile: fast in, cyclerSlowSpeed
+-- for cyclerSlowTime round V, fast out. In a belt (where there's nothing
+-- to swing round) the path is a straight line past the planet.
+
+local atan2, sqrt, cos, sin, abs, pi = math.atan2, math.sqrt, math.cos, math.sin, math.abs, math.pi
+
+local function bearing(from, to, t)
+	local ax, ay = Fields.orbitPos(from, t)
+	local bx, by = Fields.orbitPos(to, t)
+	return atan2(by - ay, bx - ax)
+end
+local function wrap(a) return (a + pi) % (2 * pi) - pi end
+
+local SAMPLES = 64
+local function curvePoint(p, u)
+	local a, b, c = (1 - u) * (1 - u), 2 * u * (1 - u), u * u
+	return a * p.ex + b * p.cx + c * p.xx, a * p.ey + b * p.cy + c * p.xy
+end
+
+-- A belt's cycler lanes: fixed lines straight across the belt, each
+-- passing the planet at the pass's usual distance (two square to the
+-- belt, one each side of the planet, and two more slanted, for when the
+-- belt's quarry is in the way of the first two). They're cleared of rock
+-- for good (src/system_space.lua, like the buoy chains' corridors), and
+-- every pass in a belt runs down one, so the hulls never plough through
+-- rock.
+local LANES = { { pi / 2, 1 }, { pi / 2, -1 }, { pi / 2 + 0.8, 1 }, { pi / 2 - 0.8, -1 } }
+local function beltLane(planet, k)
+	local sys = T.systemSpace[planet]
+	local R = (sys and sys.radius or 150000) + T.cyclerApproach
+	local near = Fields[planet].radius + T.cyclerPassGap
+	local a, side = LANES[k][1], LANES[k][2]
+	-- the line along a, side * near off the planet
+	local ux, uy = cos(a), sin(a)
+	local nx, ny = -uy * side * near, ux * side * near
+	local half = sqrt(max(0, R * R - near * near))
+	return nx - ux * half, ny - uy * half, nx + ux * half, ny + uy * half
+end
+function Cyclers.lanes(planet)
+	local sys = T.systemSpace[planet]
+	local band = sys and sys.ring and sys.ring[1]
+	if not (band and band.across) or #Cyclers.stopsAt(planet) == 0 then return {} end
+	local out = {}
+	for k = 1, #LANES do
+		local ax, ay, bx, by = beltLane(planet, k)
+		out[#out + 1] = { ax = ax, ay = ay, bx = bx, by = by }
+	end
+	return out
+end
+
+-- The arc length table and the speed profile of a pass's curve.
+local function profile(p, stay)
+	p.s = { 0 }
+	local lx, ly = p.ex, p.ey
+	for k = 1, SAMPLES do
+		local x, y = curvePoint(p, k / SAMPLES)
+		p.s[k + 1] = p.s[k] + sqrt((x - lx) ^ 2 + (y - ly) ^ 2)
+		lx, ly = x, y
+	end
+	p.length = p.s[SAMPLES + 1]
+	-- the speed profile: a slow window round the middle, and either side a
+	-- run that starts fast and eases down to the slow speed where it meets
+	-- it: speed v + a r^2, r seconds from the window, so it brakes hard
+	-- far out and gently as it nears the window (and the same way out)
+	local v = T.cyclerSlowSpeed
+	p.w = math.min(T.cyclerSlowTime, stay * 0.6)
+	local slow = math.min(v * p.w, p.length * 0.5)
+	p.v = slow / p.w
+	p.side = (stay - p.w) / 2
+	p.lead = (p.length - slow) / 2
+	local dd = p.side
+	p.a = dd > 0 and math.max(0, 3 * (p.lead - p.v * dd) / (dd * dd * dd)) or 0
+	return p
+end
+
+-- One candidate path. A planet: a curve round its far side from the two
+-- stops (turn: swings both ends round by that much; reach: how far out
+-- past the near limit the nose starts). A belt: one of its lanes.
+local function shape(planet, aIn, aOut, stay, turn, reach0, lane)
+	local sys = T.systemSpace[planet]
+	local R = (sys and sys.radius or 150000) + T.cyclerApproach
+	local near = Fields[planet].radius + T.cyclerPassGap
+	local p = { stay = stay }
+	local band = sys and sys.ring and sys.ring[1]
+	if band and band.across then
+		-- down a lane, in from the end nearer the side it came from
+		local ax, ay, bx, by = beltLane(planet, lane or 1)
+		if (ax - bx) * cos(aIn) + (ay - by) * sin(aIn) < 0 then ax, ay, bx, by = bx, by, ax, ay end
+		p.ex, p.ey = ax, ay
+		p.xx, p.xy = bx, by
+		p.cx, p.cy = (ax + bx) / 2, (ay + by) / 2
+	else
+		aIn, aOut = aIn + (turn or 0), aOut + (turn or 0)
+		-- ends no closer together than cyclerMinSpread, about their middle
+		local d = wrap(aOut - aIn)
+		if abs(d) < T.cyclerMinSpread then
+			local mid = aIn + d / 2
+			local half = T.cyclerMinSpread / 2 * (d < 0 and -1 or 1)
+			aIn, aOut = mid - half, mid + half
+		end
+		local mx, my = cos(aIn) + cos(aOut), sin(aIn) + sin(aOut)
+		local m = sqrt(mx * mx + my * my)
+		-- The nose of the curve goes round the far side of the planet from
+		-- the two stops, like a gravity assist swinging it round.
+		if m < 0.2 then
+			-- straight through (from and to on opposite sides): pass beside it
+			mx, my, m = -sin(aIn), cos(aIn), 1
+		else
+			mx, my = -mx, -my
+		end
+		mx, my = mx / m, my / m
+		p.ex, p.ey = cos(aIn) * R, sin(aIn) * R
+		p.xx, p.xy = cos(aOut) * R, sin(aOut) * R
+		-- the control point that puts the curve's middle on V. With the two
+		-- ends close together the arms cut in nearer the planet than V
+		-- does: push V out until the whole curve clears it.
+		local reach = near * (reach0 or 1)
+		for _ = 1, 12 do
+			local vx, vy = mx * reach, my * reach
+			p.cx, p.cy = 2 * vx - (p.ex + p.xx) / 2, 2 * vy - (p.ey + p.xy) / 2
+			local closest = math.huge
+			for k = 0, SAMPLES do
+				local x, y = curvePoint(p, k / SAMPLES)
+				closest = math.min(closest, x * x + y * y)
+			end
+			closest = sqrt(closest)
+			if closest >= near * 0.99 then break end
+			reach = reach + (near - closest) * 1.2
+		end
+	end
+	return profile(p, stay)
+end
+
+-- the distance covered r seconds out from the slow window
+local function run(p, r) return p.v * r + p.a * r * r * r / 3 end
+
+-- how far along the path (px) at tau seconds into the stay
+local function along(p, tau)
+	local d = p.side
+	if tau <= d then return math.max(0, p.lead - run(p, d - tau)) end
+	if tau <= d + p.w then return p.lead + p.v * (tau - d) end
+	return math.min(p.length, p.lead + p.v * p.w + run(p, math.min(d, tau - d - p.w)))
+end
+
+local function pointAt(p, s)
+	-- u from the arc length table
+	local S = p.s
+	s = math.max(0, math.min(p.length, s))
+	local lo, hi = 1, SAMPLES + 1
+	while hi - lo > 1 do
+		local mid = floor((lo + hi) / 2)
+		if S[mid] <= s then lo = mid else hi = mid end
+	end
+	local seg = S[hi] - S[lo]
+	local u = (lo - 1 + (seg > 0 and (s - S[lo]) / seg or 0)) / SAMPLES
+	return curvePoint(p, u)
+end
+
+local cache, cacheN = {}, 0
+-- The other bubbles in a planet's space (moons, the belt's quarry,
+-- wildcat hideouts) and how near a hull's bubble may come to each.
+local function obstacles(planet)
+	local out = {}
+	for i, id in ipairs(Fields.systemBodies(planet, true)) do
+		if i > 1 then out[#out + 1] = { id = id, clear = Fields[id].radius + T.cyclerMapRadius + T.cyclerBodyGap } end
+	end
+	return out
+end
+-- How close a pass comes to running into one of them: the least room to
+-- spare (px; below 0 the bubbles overlap), checked where the hull is at
+-- each moment against where the bodies are then (they turn on the wheel).
+local function margin(p, list, t0)
+	if #list == 0 then return math.huge end
+	local worst = math.huge
+	-- (evenly along the path, not in time: the fast ends cover a lot of
+	-- space between moments)
+	for k = 0, 96 do
+		local s = p.length * k / 96
+		local lo, hi = 0, p.stay
+		for _ = 1, 24 do
+			local mid = (lo + hi) / 2
+			if along(p, mid) < s then lo = mid else hi = mid end
+		end
+		local tau = (lo + hi) / 2
+		local x, y = pointAt(p, s)
+		for _, o in ipairs(list) do
+			local bx, by = Fields.bodyCenter(o.id, t0 + tau)
+			local d = sqrt((x - bx) ^ 2 + (y - by) ^ 2) - o.clear
+			if d < worst then worst = d end
+		end
+	end
+	return worst
+end
+-- Ways to vary a pass, gentlest first: a planet's nose further out, then
+-- the whole curve swung round a little either way; a belt's other lane.
+local TURNS = { 0 }
+for k = 1, 15 do TURNS[#TURNS + 1] = k * 0.2;TURNS[#TURNS + 1] = -k * 0.2 end
+local REACHES = { 1, 1.4, 2, 2.8 }
+
+local function passShape(L, st)
+	local key = L.id .. ":" .. st.hull .. ":" .. st.slot
+	local p = cache[key]
+	if p then return p end
+	local j = st.stop
+	local prev = L.stops[(j - 2) % L.n + 1]
+	local nxt = L.stops[j % L.n + 1]
+	local aIn, aOut, stay = bearing(st.planet, prev, st.arrive), bearing(st.planet, nxt, st.depart), st.depart - st.arrive
+	-- the first that clears every other bubble in the space, or the one
+	-- that comes nearest to it
+	local list = obstacles(st.planet)
+	local sys = T.systemSpace[st.planet]
+	local belt = sys and sys.ring and sys.ring[1] and sys.ring[1].across
+	local best, bestM
+	local function try(turn, reach, lane)
+		local c = shape(st.planet, aIn, aOut, stay, turn, reach, lane)
+		c.turn, c.reach, c.lane = turn, reach, lane
+		local m = margin(c, list, st.arrive)
+		if not bestM or m > bestM then best, bestM = c, m end
+		return m >= 0
+	end
+	if belt then
+		for k = 1, #LANES do if try(0, 1, k) then break end end
+	else
+		local done = false
+		for _, turn in ipairs(TURNS) do
+			for _, reach in ipairs(REACHES) do
+				if try(turn, reach) then done = true break end
+			end
+			if done then break end
+		end
+	end
+	p = best
+	p.margin = bestM
+	if cacheN > 256 then cache, cacheN = {}, 0 end
+	cache[key], cacheN = p, cacheN + 1
+	return p
+end
+
+-- How much room a pass leaves the other bubbles in its space (px; below
+-- 0 it runs into one).
+-- Also how far the curve was swung round to do it (radians), and how far
+-- out its nose was pushed (times the usual).
+function Cyclers.passMargin(l, h, t, st)
+	local L = loopOf(l)
+	st = st or Cyclers.state(L, h, t)
+	if st.phase ~= "pass" then return nil end
+	local p = passShape(L, st)
+	return p.margin, p.turn, p.reach
+end
+
+-- Where a passing hull is: x, y in its planet's system space and its
+-- velocity (px/s), then its state. Nil while it's riding between stops.
+function Cyclers.passPoint(l, h, t, st)
+	local L = loopOf(l)
+	st = st or Cyclers.state(L, h, t)
+	if st.phase ~= "pass" then return nil end
+	local p = passShape(L, st)
+	local tau = t - st.arrive
+	local x, y = pointAt(p, along(p, tau))
+	local t0, t1 = math.max(0, tau - 0.05), math.min(p.stay, tau + 0.05)
+	local x0, y0 = pointAt(p, along(p, t0))
+	local x1, y1 = pointAt(p, along(p, t1))
+	return x, y, (x1 - x0) / (t1 - t0), (y1 - y0) / (t1 - t0), st
+end
+
+-- Hull maps ------------------------------------------------------------------
+-- Each hull is a small map of its own (Fields["cyc_<loop>_<hull>"]): the
+-- cycler station still in the middle of open space. During a pass that
+-- map is a moving bubble in the planet's system space, crossed into and
+-- out of like a moon's (src/system_space.lua); between stops it belongs to
+-- no space, and its edge is the ordinary soft brake.
+--
+-- Fields.systemOf has no clock, so the hull maps go by Cyclers.clock,
+-- which the game sets every step (Game:step).
+
+Cyclers.clock = 0
+function Cyclers.setClock(t) Cyclers.clock = t or 0 end
+
+function Cyclers.fieldId(l, h) return loopOf(l).fieldIds[h] end
+-- The loop and hull of a hull map's field id, or nil.
+function Cyclers.hullOf(id)
+	local m = loops().maps[id]
+	if m then return m.loop, m.hull end
+end
+function Cyclers.isHull(id) return loops().maps[id] ~= nil end
+
+-- Where a hull map is at clock t: x, y, vx, vy in the system space of the
+-- planet it's passing, and that planet; nil while it's riding.
+function Cyclers.at(id, t)
+	local L, h = Cyclers.hullOf(id)
+	if not L then return nil end
+	local x, y, vx, vy, st = Cyclers.passPoint(L, h, t or Cyclers.clock)
+	if not x then return nil end
+	return x, y, vx, vy, st.planet
+end
+
+-- Whether a ship moving at (svx, svy) in the space can cross into a
+-- passing hull's bubble: only if it has caught up, its speed within
+-- T.cyclerBoardSpeed of the hull's. Then it's swept along with it; one
+-- that hasn't matched speed is just passed (or passes it).
+function Cyclers.boardable(id, t, svx, svy)
+	local x, _, vx, vy = Cyclers.at(id, t)
+	if not x then return false end
+	local dx, dy = vx - (svx or 0), vy - (svy or 0)
+	return dx * dx + dy * dy < T.cyclerBoardSpeed ^ 2
+end
+
+-- The hull maps passing through a planet's system space at clock t.
+local passCache = {}
+function Cyclers.passing(planet, t)
+	local c = passCache[planet]
+	if c and c.t == t and c.from == built then return c.ids end
+	local ids = {}
+	for _, at in ipairs(Cyclers.stopsAt(planet)) do
+		local L = at.loop
+		for h = 1, L.hulls do
+			local st = Cyclers.state(L, h, t)
+			if st.phase == "pass" and st.stop == at.index then ids[#ids + 1] = L.fieldIds[h] end
+		end
+	end
+	passCache[planet] = { t = t, ids = ids, from = built }
+	return ids
+end
+
+-- A hull's map. The station is the hull's own location
+-- ("station:cyc_<loop>_<hull>"), with no market or services yet: life
+-- aboard comes later (docs/world/cyclers.md).
+local function hullField(L, h)
+	local id = L.fieldIds[h]
+	local def = L.def
+	local f
+	f = {
+		name = ("%s %d"):format(def.name, h),
+		cycler = { loop = L.id, hull = h },
+		spawn = { 0, T.cyclerMapRadius * 0.5 },
+		radius = T.cyclerMapRadius,
+		mix = { rock = 1 },
+		build = function(game)
+			local Locations = require("src.locations")
+			for _, sid in ipairs(f.stationIds) do Locations.spawnStation(game, sid) end
+		end,
+		-- (Fields.configureLocations hands a hull map to this)
+		configure = function()
+			local W = require("src.world_layout")
+			local sid = "station:" .. id
+			f.navigation = {}
+			f.stations, f.stationIds, f.buoyIds, f.drillIds = { f.name }, { sid }, {}, {}
+			f.driverIds, f.driverId, f.ladderId, f.ladderIds, f.holdingId = nil, nil, nil, nil, nil
+			local wheel = def.wheel
+			f.locations = { {
+				id = sid, area = id, name = f.name, kind = "station", motion = { type = "fixed", x = 0, y = 0 },
+				spin = 0.03, wheel = wheel, layout = def.layout or "shipyard_cruciform",
+				marketId = W.defaults.marketId, services = {}, food = { use = 0 }, uses = {}, cycler = true,
+			} }
+			W.connect(f)
+		end,
+	}
+	return f
+end
+
+-- Make every hull's map and its station's location (once; data changes
+-- leave the old ones in place). Done whenever the loops are built, since
+-- the data can come in after Locations first loads.
+function installMaps(list, Locations)
+	Locations = Locations or package.loaded["src.locations"]
+	for _, L in ipairs(list) do
+		for h, id in ipairs(L.fieldIds) do
+			if not Fields[id] then Fields[id] = hullField(L, h) end
+			if type(Locations) == "table" and not Locations.byArea[id] then Locations.rebuild(id) end
+		end
+	end
+end
+function Cyclers.installMaps(Locations) installMaps(Cyclers.loops(), Locations) end
+
+return Cyclers

@@ -381,7 +381,16 @@ local function trade(game, e, dt)
 	local vx, vy = e.body:getLinearVelocity()
 	local route = e.route
 	it.thrust, it.strafe, it.firePrimary = 0, 0, false
-	if e.alifeEgress then
+	local cvx, cvy = nil, nil
+	if e.alifeCycler then cvx, cvy = require("src.alife").cyclerSteer(game, e) end
+	if cvx then
+		-- off to catch a cycler: hold at the waiting spot, then burn along
+		-- its pass to keep pace with the hull (src/alife.lua A.cyclerSteer)
+		local speed = math.sqrt(cvx * cvx + cvy * cvy)
+		local dx, dy = speed > 1 and cvx / speed or 0, speed > 1 and cvy / speed or 0
+		AI.driveVelocity(e, cvx, cvy, dx, dy, ai.throttle)
+		if speed > (e.npcCruise or 600) then Nav.boost(e, dx, dy, speed, math.huge, true, 0, true) end
+	elseif e.alifeEgress then
 		local a = e.alifeSpace and require("src.alife").spaceHeading(game, e) or e.egressHeading or e.body:getAngle()
 		local dx, dy = cos(a), sin(a)
 		local speed = e.egressSpeed or e.npcCruise or ai.cruise or T.traderCruise

@@ -6,10 +6,10 @@ return function()
  local Fields=require('src.fields')
  local T=require('src.tuning')
  assert(Fields.openEdge('jupiter') and Fields.openEdge('io'),'Jupiter system has no system space')
- for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto','ceres_quarry','quarry'}) do
+ for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto','shoals','antichthon','ceres_quarry','quarry'}) do
   assert(Fields.openEdge(id),'no system space at '..id)
  end
- for _,id in ipairs({'cordelia','milliways','shoals'}) do
+ for _,id in ipairs({'cordelia','milliways'}) do
   assert(not Fields.openEdge(id),'system space leaked to '..id)
  end
  -- Wildcat hideouts: a site's own map, put out past the outermost moon in
@@ -74,8 +74,23 @@ return function()
   local qx,qy=Fields.bodyCenter('ceres_quarry',s.universe.clock)
   local QR=Fields.ceres_quarry.radius
   -- (across Ceres from the quarry, well out of both: open belt)
+  -- (and off the cyclers' lanes across the belt, which are cleared too)
   local qd=math.sqrt(qx*qx+qy*qy)
-  local ox,oy=-qx/qd*(Fields.belt.radius+T.beltHalo+12000),-qy/qd*(Fields.belt.radius+T.beltHalo+12000)
+  local function offLanes(x,y)
+   for _,l in ipairs(require('src.cyclers').lanes('belt')) do
+    local dx,dy=l.bx-l.ax,l.by-l.ay
+    local t=math.max(0,math.min(1,((x-l.ax)*dx+(y-l.ay)*dy)/(dx*dx+dy*dy)))
+    if (l.ax+dx*t-x)^2+(l.ay+dy*t-y)^2<(T.cyclerLaneClear+7000)^2 then return false end
+   end
+   return true
+  end
+  local ox,oy
+  for k=0,40 do
+   local a=math.atan2(-qy,-qx)+(k%2==0 and 1 or -1)*math.floor((k+1)/2)*0.15
+   local d=Fields.belt.radius+T.beltHalo+12000
+   ox,oy=math.cos(a)*d,math.sin(a)*d
+   if offLanes(ox,oy) and (ox-qx)^2+(oy-qy)^2>(QR+20000)^2 then break end
+  end
   s:updateRing(ox,oy)
   local n=count(ox,oy,6000)
   local want=band.rock*Fields.ringShape(band,math.abs(oy))*math.pi*6^2
@@ -146,6 +161,87 @@ return function()
   end end
   local m=near(0,y,2600)
   assert(m==n-1,('the ring did not come back the same: %d rocks, %d before'):format(m,n))
+ end
+ -- The cartel planets on the belt's and Earth's orbits (the Shoals,
+ -- Antichthon): no wall, and flying out of the map puts you in the space.
+ for _,id in ipairs({'shoals','antichthon'}) do
+  local cg=Game.new({field=id,preview=true});cg.autosaveOff=true
+  for _,e in ipairs(cg.entities) do assert(not e.outer,id..' laid a rock wall') end
+  local cb=cg.player.body
+  local R=cg.arenaRadius
+  cg.player.intent.thrust=0
+  cb:setPosition(R-200,0);cb:setLinearVelocity(1500,0)
+  for _=1,240 do
+   cg:step(1/120);cg:updateSpaceStaging()
+   if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
+   cb=cg.player.body
+  end
+  assert(cg.fieldId=='space_'..id,'did not cross out of '..id..': '..cg.fieldId)
+ end
+ -- Cyclers (src/cyclers.lua): a hull passing a planet is a moving bubble
+ -- in its space. Catch it in its slow stretch and you cross into its map,
+ -- where it sits still; when the pass ends it carries you off, out of the
+ -- space, with its edge a soft brake.
+ do
+  local Cyclers=require('src.cyclers')
+  local L=Cyclers.loop('ring')
+  local depart,h=Cyclers.nextDeparture(L,1,20000)
+  local st=Cyclers.state(L,h,depart-1)
+  assert(st.phase=='pass' and st.planet=='earth')
+  local id=Cyclers.fieldId(L,h)
+  assert(not Cyclers.boardable(id,st.arrive+1,0,0),'a ship sitting still was swept up by a cycler coming in fast')
+  do local _,_,fvx,fvy=Cyclers.at(id,st.arrive+1)
+   assert(Cyclers.boardable(id,st.arrive+1,fvx*0.99,fvy*0.99),'a ship that caught a fast cycler could not board') end
+  local mid=(st.arrive+st.depart)/2
+  local cg=Game.new({field='space_earth',preview=true});cg.autosaveOff=true
+  cg.universe.clock=mid
+  local seen=false
+  for _,b in ipairs(Fields.systemBubbles('earth',mid)) do seen=seen or b==id end
+  assert(seen,'a passing cycler is not a bubble in Earth space')
+  do local _,_,mvx,mvy=Cyclers.at(id,mid);local m=math.sqrt(mvx*mvx+mvy*mvy)
+   assert(not Cyclers.boardable(id,mid,-mvx/m*T.cyclerBoardSpeed,-mvy/m*T.cyclerBoardSpeed),'a ship flying the other way was swept up by a cycler') end
+  local x,y,vx,vy=Cyclers.at(id,mid)
+  local R=Fields[id].radius
+  -- just outside its edge, keeping pace and closing at 600 px/s
+  local cb=cg.player.body
+  cg.player.intent.thrust=0
+  cb:setPosition(x+R+800,y);cb:setLinearVelocity(vx-600,vy)
+  for _=1,360 do
+   cg:step(1/120);cg:updateSpaceStaging()
+   if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
+   if cg.fieldId==id then break end
+  end
+  assert(cg.fieldId==id,'did not cross into the cycler: '..cg.fieldId)
+  assert(Fields.systemOf(id)=='earth' and cg:edgeRadius()==math.huge,'aboard a passing cycler but not in Earth space')
+  local hull=assert(cg:locationEntity('station:'..id),'no cycler station in its map')
+  for _=1,240 do cg:step(1/120);cg:updateSpaceStaging() end
+  assert(cg.spaceTrail,'no Earth space round a passing cycler')
+  -- dock aboard, the ordinary way: it sits still in its own map
+  local home=cg.universe.home
+  local dock=hull.dock
+  local dx,dy=cg.dockWorld(hull,1,dock.x2+dock.runway*1.2,0,dock)
+  cb=cg.player.body
+  cb:setPosition(dx,dy);cb:setLinearVelocity(hull.body:getLinearVelocity());cb:setAngle(cg.dockAngle(hull,1,dock)+math.pi)
+  for _=1,120*30 do cg.player.intent.thrust=0;cg:step(1/120);if cg.state=='docked' then break end end
+  assert(cg.state=='docked','could not dock aboard a cycler')
+  assert(cg.universe.home==home,'a cycler became home')
+  assert(require('src.ui.cyclers').offered(cg),'no departures board aboard a cycler')
+  -- the pass ends: off on the ride, out of any space
+  cg.universe.clock=st.depart+5
+  cg:step(1/120);cg:updateSpaceStaging()
+  assert(cg.fieldId==id and not Fields.systemOf(id),'the cycler did not leave Earth space')
+  assert(not cg.spaceTrail and cg:edgeRadius()==cg.arenaRadius,'Earth space still round the cycler on its ride')
+  assert(cg.state=='docked','came undocked when the cycler left')
+  -- a save made aboard on the ride loads back aboard, still docked, and
+  -- the cycler comes into its next stop's space as before
+  local saved=cg:saveState()
+  local lg2=Game.new({preview=true});lg2.autosaveOff=true
+  lg2:loadState(saved)
+  assert(lg2.fieldId==id and lg2.state=='docked','a save aboard a cycler did not load back aboard: '..tostring(lg2.fieldId)..' '..tostring(lg2.state))
+  local arrive=Cyclers.arrival(L,1,st.slot,2)
+  lg2.universe.clock=arrive+1
+  lg2:step(1/120);lg2:updateSpaceStaging()
+  assert(Fields.systemOf(id)=='mars','the cycler did not come into Mars space')
  end
  local g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true

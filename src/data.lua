@@ -13,9 +13,9 @@
 ]]
 
 local data = {
-	hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, markets = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {}, satellites = {},
+	hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, markets = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {}, satellites = {}, cyclerLoops = {},
 	-- definition order, so menus list things the way the data files do
-	list = { hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {} },
+	list = { hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {}, cyclerLoops = {} },
 }
 
 -- Slot families. A hardpoint takes a gun, artillery piece or laser; a bay
@@ -334,6 +334,17 @@ function api.satellites(def)
 	if type(def) ~= "table" or type(def.field) ~= "string" then fail("satellites expects { field = id, ... }") end
 	def.source = currentFile
 	data.satellites[def.field] = def
+end
+
+-- A cycler loop (data/cyclers.lua, src/cyclers.lua): the planets its
+-- cyclers call at, in order, and how often each stop sees a departure.
+function api.cyclerLoop(def)
+	register("cyclerLoops", "cyclerLoop", def)
+	if type(def.stops) ~= "table" or #def.stops < 2 then fail(("cycler loop '%s' needs at least two stops"):format(def.id)) end
+	if type(def.cadence) ~= "number" or def.cadence <= 0 then fail(("cycler loop '%s' needs a cadence in seconds"):format(def.id)) end
+	def.berths = def.berths or 12
+	def.cargo = def.cargo or 600
+	return def
 end
 
 -- A wreck or prop made at runtime (the Shipyard's test spawn).
