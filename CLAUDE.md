@@ -36,11 +36,14 @@ Headless tests and probes miss bugs that only show in a real session (rocks
 left behind after a map load, NPCs parked in empty space). For those, use the
 MCP debug bridge ([`docs/tools/mcp-bridge.md`](docs/tools/mcp-bridge.md)):
 
-- The game runs on the user's Windows PC, not in cloud containers. From a cloud
-  thread, start a Remote Control session in `C:\Users\alek\Documents\GitHub\Threshold`
-  and do the checks there; the bridge is only reachable on that machine.
-- The user starts the game with `love . --bridge` (ask them to if `game_status`
-  can't connect). Claude Code in the repo folder gets the `threshold` MCP server
+- For checks on a fresh world, try running the game yourself first: install
+  LÖVE in the container (for example `love` plus `xvfb` for a virtual display),
+  run `xvfb-run love . --bridge --seed 1` in the background and use the bridge
+  there. Use the user's PC through Remote Control (repo at
+  `C:\Users\alek\Documents\GitHub\Threshold`) only when the issue depends on
+  their save, settings or hardware.
+- On the user's PC, they start the game with `love . --bridge` (ask them to if
+  `game_status` can't connect). Claude Code in the repo folder gets the `threshold` MCP server
   from `.mcp.json`; without it, pipe JSON-RPC lines into
   `node tools/mcp_bridge/server.js`, or send raw JSON lines to `127.0.0.1:7777`.
 - Tools: `game_status`, `game_eval` (Lua with `game` in scope), `game_entities`,
