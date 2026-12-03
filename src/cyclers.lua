@@ -124,6 +124,15 @@ function Cyclers.legRide(l, i, t)
 	local L = loopOf(l)
 	return Cyclers.ride(Fields.distance(L.stops[i], L.stops[i % L.n + 1], t))
 end
+-- When a hull that left stop i at `depart` gets into the next stop's space,
+-- leaving it at `out`: after its ride, but never more than T.cyclerPassMax
+-- before it leaves. A short ride used to mean a long, slow pass, coming in
+-- barely faster than its slow stretch; now the slack is spent on the ride
+-- instead, so every pass comes in fast and brakes hard.
+local function getsIn(L, i, depart, out)
+	local arrive = depart + Cyclers.legRide(L, i, depart)
+	return math.max(arrive, out - T.cyclerPassMax)
+end
 
 -- Where hull h of a loop is at clock t:
 --   { phase = "ride", from = i, to = j, depart, arrive, slot }  (slot: the one it left i in)
@@ -141,13 +150,14 @@ function Cyclers.state(l, h, t)
 	end
 	local depart = Cyclers.slotTime(L, best)
 	local j = bi % L.n + 1
-	local arrive = depart + Cyclers.legRide(L, bi, depart)
+	local out = best + L.K[bi]
+	local leave = Cyclers.slotTime(L, out)
+	local arrive = getsIn(L, bi, depart, leave)
 	if t < arrive then
 		return { phase = "ride", loop = L.id, hull = h, from = bi, to = j, depart = depart, arrive = arrive, slot = best }
 	end
-	local out = best + L.K[bi]
 	return { phase = "pass", loop = L.id, hull = h, stop = j, planet = L.stops[j], arrive = arrive,
-		depart = Cyclers.slotTime(L, out), slot = out }
+		depart = leave, slot = out }
 end
 
 -- When a hull that left stop i in slot s gets in at stop k (riding along
@@ -157,7 +167,7 @@ function Cyclers.arrival(l, i, s, k)
 	assert(k ~= i, "a cycler trip goes somewhere")
 	while true do
 		local t = Cyclers.slotTime(L, s)
-		local arrive = t + Cyclers.legRide(L, i, t)
+		local arrive = getsIn(L, i, t, Cyclers.slotTime(L, s + L.K[i]))
 		s = s + L.K[i]
 		i = i % L.n + 1
 		if i == k then return arrive, s end
@@ -271,7 +281,11 @@ end
 -- for good (src/system_space.lua, like the buoy chains' corridors), and
 -- every pass in a belt runs down one, so the hulls never plough through
 -- rock.
-local LANES = { { pi / 2, 1 }, { pi / 2, -1 }, { pi / 2 + 0.8, 1 }, { pi / 2 - 0.8, -1 } }
+-- Four more, between and past those, are spares: a belt's hideouts turn
+-- on the wheel with its quarry, and with a few of them about all of the
+-- first four can be blocked at once (seeds 3, 5 and 6 of the fast suite).
+local LANES = { { pi / 2, 1 }, { pi / 2, -1 }, { pi / 2 + 0.8, 1 }, { pi / 2 - 0.8, -1 },
+	{ pi / 2 + 0.4, 1 }, { pi / 2 - 0.4, -1 }, { pi / 2 + 1.2, 1 }, { pi / 2 - 1.2, -1 } }
 local function beltLane(planet, k)
 	local sys = T.systemSpace[planet]
 	local R = (sys and sys.radius or 150000) + T.cyclerApproach

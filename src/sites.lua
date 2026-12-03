@@ -4,10 +4,10 @@
 	A site is spawned from a template into universe.sites under its own
 	instance id, near a home planet. Each of its pockets becomes a field
 	(Fields["site/<inst>/<n>"], instance = true) built from the template's
-	pieces. A mass driver can fire you to pocket 1 (the orrery shows the
-	site as a diamond in the site's colour, src/ui/orrery.lua); inside,
-	acceleration gates fire you from pocket to pocket, and an exit gate
-	sends you back out of the driver you came from.
+	pieces. Pocket 1 sits out in its home planet's system space, at a spot
+	picked when the site opens (like a moon: you fly to it and cross in;
+	Fields.hideouts). Inside, acceleration gates fire you from pocket to
+	pocket, and a deeper pocket's exit gate sends you back to pocket 1.
 
 	Saved per site: which pockets are cleared, where you came in from, and
 	when it closes. Containers and wrecks in each pocket persist like any
@@ -25,7 +25,7 @@ local cos, sin, pi, sqrt, random = math.cos, math.sin, math.pi, math.sqrt, love.
 
 
 function Sites.fieldId(instId, n) return ("site/%s/%d"):format(instId, n) end
--- A hideout site's one pocket is also a body of its planet's system space,
+-- A site's first pocket is also a body of its planet's system space,
 -- at the spot it picked when it opened (inst.spot: bearing at clock 0 and
 -- distance; Fields.hideoutSpot). Fields is shared by every universe this
 -- run opens (a new game, a load, the tests' fresh worlds), so the hideouts
@@ -35,7 +35,7 @@ local function hideoutList(u)
 	local list = {}
 	for _, inst in pairs(Sites.list(u)) do
 		local def = Sites.template(inst)
-		if def and def.hideout and inst.spot and T.systemSpace[inst.home] then
+		if def and inst.spot and T.systemSpace[inst.home] then
 			list[#list + 1] = { Sites.fieldId(inst.id, 1), inst.home, inst.spot[1], inst.spot[2], inst.id, Sites.name(inst) }
 		end
 	end
@@ -63,11 +63,10 @@ end
 function Sites.freeHideout(u, home)
 	return Fields.hideoutSpot(home, random, taken(u, home)) ~= nil
 end
--- A site in a hideout out in its planet's system space: flown to, not
--- fired to by the mass driver.
+-- Every site is flown to: its first pocket is out in its planet's system
+-- space (there are no mass drivers to fire you there any more).
 function Sites.flown(inst)
-	local def = Sites.template(inst)
-	return def ~= nil and def.hideout == true
+	return Sites.template(inst) ~= nil
 end
 
 -- The site and pocket a field id belongs to.
@@ -87,11 +86,9 @@ function Sites.template(inst) return data.sites[inst.template] end
 function Sites.register(inst)
 	local def = Sites.template(inst)
 	if not def then return false end
-	if def.hideout then
-		-- (its map comes and goes with the space: Sites.syncHideouts)
-		return true
-	end
+	-- (pocket 1's map comes and goes with the space: Sites.syncHideouts)
 	for n, pk in ipairs(def.pockets) do
+		if n > 1 then
 		local id = Sites.fieldId(inst.id, n)
 		local field = {
 			instance = true, site = inst.id, pocket = n,
@@ -101,14 +98,14 @@ function Sites.register(inst)
 		}
 		field.build = function(game) Sites.build(game, inst, n) end
 		Fields[id] = field
+		end
 	end
 	return true
 end
 
 function Sites.unregister(inst)
 	local def = Sites.template(inst)
-	if def and def.hideout then return end
-	for n = 1, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
+	for n = 2, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
 end
 
 -- Put every saved site's fields back (after loading a save). Sites from
@@ -121,7 +118,7 @@ function Sites.restore(u)
 	-- with it.)
 	for _, inst in pairs(Sites.list(u)) do
 		local def = Sites.template(inst)
-		if def and def.hideout and not inst.spot then
+		if def and not inst.spot then
 			local a, d = Fields.hideoutSpot(inst.home, random, taken(u, inst.home))
 			if a then
 				inst.spot = { a, d }
@@ -178,12 +175,9 @@ function Sites.spawn(u, templateId, opts)
 	if type(home) == "table" then home = home[random(1, #home)] end
 	home = Fields.orbits[home] and home or "earth"
 	-- (a hideout site needs a spot out in its planet's system space)
-	local spot
-	if def.hideout then
-		local a, d = Fields.hideoutSpot(home, random, taken(u, home))
-		if not a then return nil end
-		spot = { a, d }
-	end
+	local a, d = Fields.hideoutSpot(home, random, taken(u, home))
+	if not a then return nil end
+	local spot = { a, d }
 	u.nextSiteId = (u.nextSiteId or 0) + 1
 	local id = ("%s_%d"):format(templateId, u.nextSiteId)
 	local life = opts.lifetime or def.lifetime
@@ -192,7 +186,7 @@ function Sites.spawn(u, templateId, opts)
 		discovered = opts.discovered or not def.hidden, pockets = {}, hoard = {}, layout = Sites.LAYOUT, spot = spot }
 	Sites.list(u)[id] = inst
 	Sites.register(inst)
-	if spot then Sites.syncHideouts(u) end
+	Sites.syncHideouts(u)
 	-- its wildcat crew, rolled once (src/wildcats.lua)
 	require("src.wildcats").roll(u, inst)
 	return inst
@@ -245,14 +239,12 @@ function Sites.close(u, inst, game)
 	for n = 1, #(Sites.template(inst) or { pockets = {} }).pockets do
 		if u.areas then u.areas[Sites.fieldId(inst.id, n)] = nil end
 	end
-	local h = inst.spot and Sites.fieldId(inst.id, 1)
-	local strays = h and stranded(u, h)
+	local h = Sites.fieldId(inst.id, 1)
+	local strays = stranded(u, h)
 	Sites.unregister(inst)
 	Sites.list(u)[inst.id] = nil
-	if h then
-		Sites.syncHideouts(u)
-		rehome(u, strays, h, inst.home)
-	end
+	Sites.syncHideouts(u)
+	rehome(u, strays, h, inst.home)
 end
 
 -- Close expired and finished sites, except the one you're in (it closes
@@ -273,7 +265,7 @@ end
 -- Wildcat sites come and go on their own (src/wildcats.lua): every
 -- T.siteSpawnEvery one may open near a planet with traffic and a station
 -- to pay for it, up to T.sitesPerPlanet each and T.sitesMax in all. They
--- open on the driver from the start.
+-- are on the charts from the start.
 function Sites.wildTemplates()
 	local out = {}
 	for _, id in ipairs(data.list.sites) do if data.sites[id].wild then out[#out + 1] = id end end
@@ -284,7 +276,7 @@ function Sites.homes()
 	local Dark = require("src.dark")
 	for _, area in ipairs(Fields.list) do
 		local f = Fields[area]
-		if Fields.orbits[area] and not Dark.isDarkArea(area) and f.driverId and f.alifeSecurity
+		if Fields.orbits[area] and not Dark.isDarkArea(area) and f.cyclerStopId and f.alifeSecurity
 			and require("src.wreck_bounty").payer(area) then out[#out + 1] = area end
 	end
 	return out
@@ -346,7 +338,7 @@ function Sites.timeLeft(u, inst)
 	return math.max(0, inst.expires - (u.clock or 0))
 end
 
--- What the orrery shows: open, discovered sites, sorted by name.
+-- Open, discovered sites, sorted by id.
 function Sites.visible(u)
 	local out = {}
 	for _, inst in pairs(Sites.list(u)) do
@@ -358,56 +350,11 @@ function Sites.visible(u)
 end
 
 -- Mark a hidden site found (a mission, a scan, a tip-off): it joins the
--- driver's Destinations pane and the orrery. Returns true if it was new.
+-- system map. Returns true if it was new.
 function Sites.discover(u, inst)
 	if inst.discovered then return false end
 	inst.discovered, inst.discoveredAt = true, u.clock or 0
 	return true
-end
-
--- The driver's Destinations pane: open sites split into instances (on
--- the public list) and discoveries (hidden templates the player found).
-function Sites.destinations(u)
-	local instances, found = {}, {}
-	for _, inst in ipairs(Sites.visible(u)) do
-		local def = Sites.template(inst)
-		if not Sites.flown(inst) then table.insert(def.hidden and found or instances, inst) end
-	end
-	return instances, found
-end
-
--- Where a site is, in AU from the Sun: a little way off its home planet,
--- riding round with it.
-function Sites.position(inst, clock)
-	local x, y = Fields.orbitPos(inst.home, clock)
-	return x + cos(inst.bearing) * 0.25, y + sin(inst.bearing) * 0.25
-end
-
--- Where any map is, in AU from the Sun: a planet on its orbit, a moon on
--- its planet, a site's pocket wherever its site is.
-function Sites.mapPosition(u, id, clock)
-	if Fields.orbits[id] then return Fields.orbitPos(id, clock) end
-	local moon = Fields.moons and Fields.moons[id]
-	if moon then return Fields.orbitPos(moon.parent, clock) end
-	local inst = Sites.of(id) and Sites.list(u)[Sites.of(id)]
-	if inst then return Sites.position(inst, clock) end
-end
-
--- How long the lane is between a site and map `from`: the same length a
--- planet-to-planet lane of that distance gets (Fields.laneLength), so a
--- site across the system is a longer trip than one next door. Also the
--- distance, in AU, for the lane's progress bar.
-function Sites.laneLength(u, inst, from, clock)
-	local ax, ay = Sites.mapPosition(u, from, clock)
-	if not ax then return T.siteLaneLength, 0 end
-	local bx, by = Sites.position(inst, clock)
-	local au = math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
-	return Fields.laneLength(au), au
-end
-
-function Sites.fare(inst)
-	local def = Sites.template(inst)
-	return def and def.fare or T.siteFare or 200
 end
 
 function Sites.name(inst)
@@ -497,27 +444,18 @@ function Sites.build(game, inst, n)
 	local pk = def.pockets[n]
 	inst.pockets[n] = inst.pockets[n] or {}
 	local ctx = { inst = inst, n = n, state = inst.pockets[n], restored = game.restoringArea ~= nil }
-	local exit = false
 	for _, pc in ipairs(pk.pieces or {}) do
 		local b = builders[pc.type]
-		local made = b and b(game, pc, ctx)
-		if pc.type == "gate" and pc.to == "exit" then
-			exit = true
-			-- (pocket 1's way home goes beside you as you arrive: Game:updateSites)
-			if n == 1 and type(made) == "table" then made.autoExit = true end
-		end
-	end
-	if n == 1 and not exit and not def.hideout then
-		local sx, sy = game.field.spawn[1], game.field.spawn[2]
-		local g = game:spawnSiteGate(inst, n, { to = "exit", x = sx + 900, y = sy + 300 })
-		g.autoExit = true
+		-- (pocket 1 is out in the system space: you fly out of it, so its
+		-- exit gate isn't built)
+		if b and not (n == 1 and pc.type == "gate" and pc.to == "exit") then b(game, pc, ctx) end
 	end
 end
 
 -- Debug panel: spawn a site from any template, warp into an open one.
 function Sites.panel(game, Slab)
 	local u = game.universe
-	Slab.Text("Spawn a site (shows on the driver's orrery)")
+	Slab.Text("Spawn a site (out in its planet's system space)")
 	for _, id in ipairs(data.list.sites) do
 		local def = data.sites[id]
 		if Slab.Button(("Spawn %s (%s)"):format(def.name, def.kind or "site"), { W = 290 }) then
@@ -601,13 +539,13 @@ function Game:throughGate(gate)
 	local g = self:findGate(gate)
 	local bearing = g and g.angle or 0
 	if gate.to == "exit" or not inst then
-		local back = inst and inst.from or Fields.start
 		-- (a wildcat site closes only once its crew is beaten: W.cleared)
 		local def = inst and Sites.template(inst)
 		if def and not def.wild and gate.pocket == #def.pockets then inst.done = true end
-		local length, au = T.siteLaneLength, 0
-		if inst then length, au = Sites.laneLength(u, inst, back, u.clock) end
-		self:launchTrip(back, nil, { bearing = bearing, length = length, au = au, gate = true })
+		-- back out to the first pocket, out in the planet's system space
+		-- (gone with its site: the planet itself)
+		if inst and Fields[Sites.fieldId(inst.id, 1)] then self:enterSite(inst.id) return end
+		self:loadField(inst and inst.home or Fields.start, { player = require("src.ship").record(self.player) })
 		return
 	end
 	self:launchTrip(Sites.fieldId(inst.id, gate.to), nil, { bearing = bearing, length = T.gateLaneLength, gate = true })
@@ -619,18 +557,14 @@ function Game:findGate(gate)
 	end
 end
 
--- Into a site's first pocket, fired off a mass driver on `bearing` (else
--- straight there: the debug warp).
-function Game:enterSite(instId, bearing)
+-- Straight into a site's first pocket: back out of a deeper pocket's exit
+-- gate, or the debug warp. (The usual way in is flying to it across its
+-- planet's system space.)
+function Game:enterSite(instId)
 	local inst = Sites.list(self.universe)[instId]
 	if not inst then return false end
-	if not Sites.of(self.fieldId) then inst.from = self.fieldId end
 	local id = Sites.fieldId(inst.id, 1)
-	if bearing then
-		local length, au = Sites.laneLength(self.universe, inst, self.fieldId, self.universe.clock)
-		self:launchTrip(id, nil, { bearing = bearing, length = length, au = au })
-		return true
-	end
+	if not Fields[id] then return false end
 	local rec = require("src.ship").record(self.player)
 	local f = Fields[id]
 	self.flash = { t = 0, life = 0.6 }
@@ -660,23 +594,6 @@ function Game:updateSites(dt)
 		self.siteSettled = self.fieldId
 		-- nobody comes up inside a rock (rocks may be laid after they woke)
 		require("src.wildcats").unstick(self)
-		-- the way home is where you came in: off the driver you arrive on
-		-- the far side from the planet's bearing, not at the map's spawn
-		local px, py = self.player.body:getPosition()
-		for _, g in ipairs(self.entities) do
-			if g.autoExit then
-				local gx, gy = g.body:getPosition()
-				if (gx - px) ^ 2 + (gy - py) ^ 2 > 3000 ^ 2 then
-					local d = math.sqrt(px * px + py * py)
-					local ux, uy = d > 0 and px / d or 0, d > 0 and py / d or 1
-					-- beside you, a little further in, pointing back out
-					local bx, by = px - ux * 700 - uy * 900, py - uy * 700 + ux * 900
-					local a = math.atan2(by, bx)
-					g.angle = a
-					g.body:setPosition(bx + math.cos(a) * g.barrel / 2, by + math.sin(a) * g.barrel / 2)
-				end
-			end
-		end
 	end
 	if not state.cleared and (Sites.template(inst).pockets[n] or {}).approach then state.cleared = true end
 	if not state.cleared then

@@ -1,10 +1,11 @@
 # Cyclers
 
-Cyclers replace the mass drivers and planet lanes as the way between
+Cyclers replaced the mass drivers and planet lanes as the way between
 planets: huge stations on permanent loops, each going round its loop one
 way forever. At each stop a cycler makes a pass through the planet's
 system space ([open-space.md](open-space.md)); then it rides to the next
-stop. Being built in stages (B-032); this page says what exists now.
+stop. Built in stages; this page says what exists now (what's left is
+B-032).
 
 ## Built: loops and the schedule
 
@@ -40,8 +41,11 @@ stop. Being built in stages (B-032); this page says what exists now.
   - The hull that leaves stop *i* in slot *s* always leaves the next stop in
     slot *s + K[i]*. K is the fewest slots that hold the leg's longest
     possible ride (the two orbits' radii added) plus `T.cyclerMinStay`.
-    Whatever the ride doesn't use is the stay at the next stop, so a short
-    ride means a long pass.
+    Whatever the ride doesn't use is the stay at the next stop, but a pass
+    lasts at most `T.cyclerPassMax` (150 s): any more is spent on the ride
+    in, so every pass comes in fast and brakes hard, like a gravity assist
+    (a short ride used to mean a long pass that came in barely faster than
+    its slow stretch).
   - A hull is a slot residue round the loop's period (the sum of K), so
     hulls never bunch or pass each other, and with a full set every stop
     sees a departure every cadence. The Pluto run runs one hull, so Pluto
@@ -55,7 +59,9 @@ stop. Being built in stages (B-032); this page says what exists now.
   planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
   a straight line across the whole belt past the planet, down one of four
   fixed lanes (`Cyclers.lanes`: two square to the belt, one each side of
-  the planet, and two slanted) that are kept clear of rock
+  the planet, two slanted, and four spares between and past those, since
+  a belt's hideouts turn on the wheel and a few of them can block the
+  first four at once) that are kept clear of rock
   `T.cyclerLaneClear` px either side, like the buoy chains' corridors.
   **Keeping clear:** a pass keeps the hull's bubble `T.cyclerBodyGap` px
   clear of every other bubble in the space (moons, quarries, hideouts),
@@ -69,13 +75,15 @@ stop. Being built in stages (B-032); this page says what exists now.
   speed profile is the same: fast in (braking on a quadratic curve, hard far out and gently near the
   middle), `T.cyclerSlowSpeed` for up to
   `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to
-  catch, never stopped), fast out. The fast ends reach about 30k px/s,
-  because the whole crossing has to fit in the stay.
+  catch, never stopped), fast out. The fast ends come in at about 7k to
+  43k px/s (median about 18k), because the whole crossing fits in the pass.
 - **Hull maps.** Every hull is a small map of its own,
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
   middle. Its design is the loop's `layout`, by default
-  `shipyard_cruciform`, for its sixteen berths. They're made from the loop data when the game starts
+  `shipyard_cruciform`, for its sixteen berths. Its hangar door is on the
+  atrium's south-east face, between the south and east piers, so you can
+  fly straight in; NPCs ride on the pier berths, so you see them aboard. They're made from the loop data when the game starts
   (`Cyclers.installMaps`) and aren't in `Fields.list`. During a pass the
   map is a moving bubble in the planet's system space
   (`Fields.systemBubbles`): `Fields.systemOf`, `bodyCenter` and
@@ -131,17 +139,22 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    stop to stop (`G.plan`), and `G.transit` makes that leg a `cycler`
    transit from `Cyclers.trip`, so it gets in when the schedule says, waits
    included, with no fuel burnt. Freight and passenger AU count these legs.
-   A ship docked at a station with a cycler to catch stays docked until
-   it's time to go and meet the hull (`CT.hold`, from `go` in
-   `src/npc.lua`; at least `T.cyclerHoldMin` s away, leaving
-   `T.cyclerHoldMargin` s early). The A-Life inspector says "cycler:
+   A ship docked at a station (on the planet or one of its moons) with a
+   cycler to catch stays docked until it's time to go and meet the hull
+   (`CT.hold`, from `go` in `src/npc.lua`; leaving `T.cyclerHoldMargin` s
+   early, so any longer wait is spent docked). The A-Life inspector says "cycler:
    docked until Jovian loop 2 is due". The leg is then a plan
    (`src/npc_cycler.lua`, kept on the record as `transit.plan`), worked
    out when it starts:
+   - **wait** where it is (at the stop, or where it got off its last
+     hull) until it's time to fly out: never out on a pass with no hull
+     in sight;
    - **fly** from the stop round the planet's map (never back across it,
-     `T.cyclerStopClear` outside) to a point on the hull's pass ahead of
-     the hull, there as its slow stretch begins (**wait** holds any time
-     left over, a few seconds after a docked hold);
+     `T.cyclerStopClear` outside) and round every moon, quarry and hideout
+     on the way (`T.cyclerMoonClear` outside its map, where it will be
+     when the ship gets there), at `T.cyclerFlySpeed` (it boosts; a ship
+     that cruises faster keeps its own speed), to a point on the hull's pass ahead of
+     the hull, there just as its slow stretch begins;
    - **merge**: along the pass, speeding up evenly from there
      (`T.cyclerMergeRun`), so the hull comes up behind it just as their
      speeds match, and it's aboard (`CT.mergePoint`). Each ship merges to
@@ -178,6 +191,13 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    full departure is passed over for the next.
 5. **Freight and passengers** on cycler legs: carried by the ships riding
    them, in their own holds (the cycler carries ships, not cargo).
-6. **Removal** of planet mass drivers, orrery firing, fares and planet
-   lanes; quest sites fired from a driver move to system space like
-   wildcat sites.
+6. **Removal** (built). Planet maps have no mass drivers, so the orrery
+   (the driver's targeting window) and driver fares are gone. Ships leave
+   and arrive by the cycler stop. The planet lane code is kept but nothing
+   launches onto one: it's the skeleton of a later non-cycler way between
+   planets (rocket boosters or the like, B-033). Every quest site
+   (`data/sites.lua`) now sits out in its planet's system space like a
+   wildcat hideout: pocket 1 is a body of the space, flown to and crossed
+   into, with no exit gate; deeper pockets are maps of their own, reached
+   by the site's acceleration gates, and a deep exit gate brings you back
+   to pocket 1. The fast suite checks a three-pocket site this way.

@@ -5,10 +5,10 @@
 	  enemies   { { enemy id, count }, ... } placed around the level; they
 	            leave you alone until you come close (T.aggroRange)
 	Station identities, names and placements are authored in src/world_layout.lua.
-	Every planet map has a mass driver. Fly into it, pick a planet on its
-	orrery, and it fires you into a transit lane (the "lane" field) toward
-	that planet; you
-	come out the far end at the other planet's driver, still moving fast.
+	Between planets you ride the cyclers (src/cyclers.lua), from each planet
+	map's cycler stop. Planet maps used to have a mass driver that fired you
+	into a transit lane (the "lane" field) to another planet; the lane code
+	is kept, unused, for a later non-cycler way between planets.
 	F1 debug travel and the map teleport controls select named destinations
 	for testing.
 
@@ -724,10 +724,10 @@ Fields.shoals = {
 		local f = Fields.shoals
 		for _, sid in ipairs(f.stationIds) do require("src.locations").spawnStation(game, sid) end
 		for _, src in ipairs(f.miningAsteroids) do game:spawnGiantAsteroid(src.x, src.y, src.radius) end
-		-- the driver's lane: a straight cut from the channel out to the gun
+		-- a straight cut from the channel out to the cycler stop
 		local dx, dy
-		if f.driverId then
-			local x, y = require("src.locations").position(f.driverId, game.universe and game.universe.clock or 0)
+		if f.cyclerStopId then
+			local x, y = require("src.locations").position(f.cyclerStopId, game.universe and game.universe.clock or 0)
 			local len = math.sqrt(x * x + y * y)
 			dx, dy = x / len, y / len
 		end
@@ -1078,19 +1078,10 @@ function Fields.configureLocations(area)
 		end
 	end
 	if Fields.orbits[area] then
-		local d = F.radius - T.driverBarrel - 100
-		F.driverIds = {}
-		local count=F.navigation.drivers or 1
-		for i=1,count do
-			F.driverIds[i] = add(i==1 and 'mass_driver' or ('mass_driver_'..i),
-				count==1 and 'Mass driver' or (F.name..' mass driver '..i),'driver',
-				{type='orbit',radius=d+T.driverBarrel/2,surface=F.planetR,flowRadius=d,
-				 speedScale=T.driverOrbitScale,phase=-pi/2+.6+(i-1)*pi*2/count})
-		end
-		F.driverId = F.driverIds[1]
+		-- (planet maps had mass drivers here, firing ships into planet
+		-- lanes; cyclers replaced them)
 		-- Where ships leave the map to catch a cycler, and come in off one
-		-- (src/cyclers.lua): a point on the map's edge, across the planet
-		-- from the driver. A gate with no fixed destination: the trip is
+		-- (src/cyclers.lua): a point on the map's edge. A gate with no fixed destination: the trip is
 		-- worked out from the schedule (src/travelgraph.lua G.transit).
 		F.cyclerStopId = add("cycler_stop", "Cycler stop", "moon_gate",
 			{ type = "orbit", radius = F.radius, phase = pi / 2 + 0.6, rate = 0 })

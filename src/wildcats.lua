@@ -15,11 +15,11 @@
 	The loop:
 	  posted   it holds its post in its pocket. Offline it slowly patches
 	           its hull. Every T.wildcatSortieEvery it goes out.
-	  sortie   it comes off its planet's mass driver and runs the raider
+	  sortie   it flies out of its hideout and runs the raider
 	           brain: raid legs round the planet, robbery demands, fights
 	           (src/security.lua, src/robbery.lua, src/encounters.lua).
 	  home     with loot, hurt, or after T.wildcatSortieTime, it flies back
-	           to the driver and returns to its post. Stolen cargo goes on
+	           to the hideout and returns to its post. Stolen cargo goes on
 	           the hoard, in the locker of the crew's hideout base
 	           (W.makeBase), overflowing into containers.
 	  fence    when the hoard passes T.hoardFenceAt, one wildcat carries it
@@ -33,13 +33,13 @@
 
 	Bounties: every wildcat site is under bounty from the moment it opens,
 	paid by its system's paying station (src/wreck_bounty.lua payer): the
-	site shows on the mass driver for everyone, and each wildcat of that
+	site shows on its system map for everyone, and each wildcat of that
 	site is worth W.perHead to whoever lands the last hit on it, paid
 	straight into their credits (the player gets a periodic notice:
 	src/wreck_bounty.lua B.notice).
 
 	Hunters: a small population of armed NPCs (template 'hunter') take
-	the bounty off the board ('site_bounty'), fly to the driver and go in.
+	the bounty off the board ('site_bounty'), fly out to the hideout and go in.
 	  r.assault   { site, pocket, x, y }   while it is inside a site
 	Offline, W.tick rolls the fight pocket by pocket with the offline
 	combat rule (src/encounters.lua E.damage). A broken hunter pulls out.
@@ -69,10 +69,11 @@ local function maxArmor(r)
  local hull=r.ship and data.hulls[r.ship.hull]
  return hull and Stats.compute(hull,r.ship.loadout).armor or 1
 end
-local function driverOf(area) return Fields[area] and Fields[area].driverId end
+local function stopOf(area) return Fields[area] and Fields[area].cyclerStopId end
 -- The way in and out of a site: for a hideout out in its planet's system
 -- space, the holding position in the hideout's own map, flown to and from
--- across the space like any moon; otherwise the planet's mass driver.
+-- across the space like any moon; otherwise (its map isn't up yet) the
+-- planet's cycler stop.
 -- Returns the node and its area.
 local function doorOf(u,home,siteId)
  local inst=siteId and sites(u)[siteId]
@@ -80,7 +81,7 @@ local function doorOf(u,home,siteId)
  if area and Fields.isHideout(area) and Fields.systemOf(area) and Fields[area].holdingId then
   return Fields[area].holdingId,area
  end
- return driverOf(home),home
+ return stopOf(home),home
 end
 W.door=doorOf
 -- The planet an area belongs to (a moon's or a dark grid's parent).

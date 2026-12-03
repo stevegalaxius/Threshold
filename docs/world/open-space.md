@@ -201,8 +201,8 @@ along the chain into Io.
    - **The belt systems.** Done (above).
 3. **Hideouts in open space.** Done (above): random per-site maps.
 4. **Cyclers.** Being built: see [cyclers.md](cyclers.md). The loops and
-   their schedule exist; passes, boarding, the ride, NPC bookings and
-   freight come next, then the planet drivers and planet lanes go.
+   their schedule, passes, boarding, the ride and NPC bookings exist, and
+   the planet mass drivers are gone (the lane code is kept, unused).
 5. **Life aboard.** Markets, bars and jobs on cyclers, plus raids, outages
    and news.
 

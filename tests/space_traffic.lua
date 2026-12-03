@@ -106,7 +106,7 @@ return function()
   local trip=Cyclers.trip('jupiter','mars',clock)
   assert(r.state=='transit' and r.transit.kind=='cycler','the leg between cycler stops is not a cycler trip')
   local plan=assert(r.transit.plan,'a cycler leg has no plan')
-  assert(plan[1].kind=='fly' and plan[2].kind=='wait' and plan[3].kind=='merge' and plan[4].kind=='ride' and plan[#plan].kind=='fly' and plan[#plan].home,'a cycler plan is not fly, merge, ride, fly in')
+  assert(plan[1].kind=='wait' and plan[2].kind=='fly' and plan[3].kind=='merge' and plan[4].kind=='ride' and plan[#plan].kind=='fly' and plan[#plan].home,'a cycler plan is not wait, fly, merge, ride, fly in')
   for i=2,#plan do assert(plan[i].t0>=plan[i-1].t1-1e-6 and plan[i].t1>=plan[i].t0,'cycler plan segments out of order') end
   assert(math.abs(r.arrive-plan[#plan].t1)<1e-6 and r.arrive>=trip.arrive,'a cycler trip does not keep its plan')
   assert(not require('src.reactor_fuel').needsPropulsion(r),'a ship riding a cycler burns fuel')
@@ -128,7 +128,7 @@ return function()
    local probe
    for _=1,30 do
     probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
-    local fly=probe[1].t1-probe[1].t0
+    local fly=probe[2].t1-probe[2].t0
     local t0=probe[3].m.ta-fly-3
     if t0>=at and fly<90 then return t0,probe end
     at=probe[4].depart+1
@@ -145,11 +145,11 @@ return function()
   local plan=c.transit.plan
   local ride=plan[4]
   assert(plan[3].kind=='merge' and ride.kind=='ride' and ride.depart==probe[4].depart,'not booked on the hull it was meant to catch')
-  assert(plan[2].t1-plan[2].t0<4,'a ship leaving just in time waits out in space')
+  assert(plan[1].t1-plan[1].t0<4,'a ship leaving just in time waits out at the stop')
   local w=assert(A.cyclerSample(g,c,g.universe.clock),'a ship leaving for its cycler has no place in the space')
   local sx,sy=CT.stop('jupiter',g.universe.clock)
   assert((w.x-sx)^2+(w.y-sy)^2<100^2,'a ship leaving for its cycler does not start at the stop')
-  assert(CT.describe(c,g.universe.clock):find('flying out'),'monitor line: '..CT.describe(c,g.universe.clock))
+  assert(CT.describe(c,g.universe.clock):find('out to'),'monitor line: '..CT.describe(c,g.universe.clock))
   b=g.player.body
   local function watch(e)
    -- keep pace beside it, too far off to be swept aboard yourself
@@ -314,9 +314,9 @@ return function()
    N.advance(d,d.arrive,g.universe,g)
   end
   assert(d.state=='transit' and d.transit.kind=='cycler','a ship leaving for its cycler never reached the stop')
-  local dw=d.transit.plan[2]
-  assert(dw.t1-dw.t0<T.cyclerHoldMin,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
-  print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare on the pass'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
+  local dw=d.transit.plan[1]
+  assert(dw.t1-dw.t0<T.cyclerHoldMargin*2+5,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
+  print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare at the stop'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
 
   -- A departure with every berth booked passes ships on to the next.
   local keep=CT.universe;CT.universe=g.universe

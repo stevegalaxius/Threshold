@@ -360,7 +360,7 @@ function A.seed(game)
   -- Upgrade one existing local trader per eligible planet, without moving it
   -- or changing its flight profile. Work starts at its next docking stop.
   for _,area in ipairs(Fields.list) do
-   if area~='mars' and Fields[area].driverId and L.station(area,'trade') then
+   if area~='mars' and Fields[area].cyclerStopId and L.station(area,'trade') then
     local worker
     for _,r in pairs(u.npcs) do
      if r.mobile and r.home==area and not r.onRoundTrip and not r.tripDestination
@@ -813,12 +813,21 @@ function A.cyclerSteer(game,e)
  if not s then return end
  local clock=game.universe.clock
  local x,y=e.body:getPosition()
- local speed=math.max(r.speed or 0,e.npcCruise or 600)
+ local speed=math.max(CT.flySpeed(r),e.npcCruise or 600)
  if s.kind=='fly' and s.home then return followWay(e,s,x,y,speed,true) end
  local ride,k=cyclerTarget(plan,i)
  local m=ride and plan[k-1] and plan[k-1].m
  if not m then return end
  if s.kind=='fly' then return followWay(e,s,x,y,speed,false,m.ta,clock) end
+ if s.kind=='wait' then
+  -- holding where it is until it's time to fly out (drifting back to
+  -- the spot if pushed)
+  local dx,dy=s.x-x,s.y-y
+  local d=math.sqrt(dx*dx+dy*dy)
+  if d<200 then return 0,0 end
+  local v=math.min(speed,d*.5)
+  return dx/d*v,dy/d*v
+ end
  local tx,ty,tvx,tvy,cap
  if clock<m.ta then
   tx,ty,tvx,tvy=m.x,m.y,0,0

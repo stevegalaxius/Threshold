@@ -18,7 +18,8 @@ pointed at it ("do B-012"). Rules:
 - **B-002** **Station grudges.** Make them offline too, or fold them into node heat. They're still online-only and unsaved, and they ignore damage from trader-styled ships (`src/game.lua`). That breaks the rule that online and offline behave the same.
 - **B-003** **A cap on ships online.** The design calls for about 12. There's no cap in the code.
 - **B-030** Delete the outer rock wall, moon gates and moon lanes once only cartel grids and quarries use them, and give Ceres (Belt) and Providence (Ring) belt-shaped open spaces with cleared corridors ([open-space.md](world/open-space.md), phase 2).
-- **B-032** Cyclers replace planet mass drivers and planet lanes: scheduled moving nodes, boarding, the ride, berths for NPCs offline and online ([cyclers.md](world/cyclers.md); loops and schedule built, the rest in stages).
+- **B-032** Cyclers: what's left is life aboard (markets, bars, jobs), collisions between hulls and anything else, and tuning the cycler speeds ([cyclers.md](world/cyclers.md)).
+- **B-033** A non-cycler way between planets on the old planet lanes, with rocket boosters or similar instead of mass drivers. The lane code is kept, unused (`Game:launchTrip`, `src/transit.lua`; the driver branches in `src/travelgraph.lua`, `src/alife.lua`, `src/ai.lua`); nothing launches onto a planet lane now.
 - **B-020** Saturn materials chain: fibers, polymers and siloxanes. Two unmerged patch drafts: `notes/0001-Add-Saturn-materials-chain-fibers-polymers-siloxanes.patch` and `notes/saturn-materials-v2.patch` in the project folder.
 - **B-021** Find out why NPC trade runs get rejected: count failures by price gap, cargo stake, distance, the hauler's choice and cargo space, then fix the biggest one. (Follow-up from the price-economy work, PR 181.)
 - **B-022** NPC haulers go broke: probably too few paying runs or courier fees that are too low. A cost-based courier fee was planned. Miners also go broke late in long runs.
@@ -59,4 +60,4 @@ Unapproved ideas worth keeping. One line each; promote to Designed when a doc ex
 - **B-016** F-key bindings overlap between `main.lua` and the local map.
 - **B-017** Drones, the cargo pod and the Brute Runt have no `turnResponse`.
 - **B-018** Audio: there isn't any.
-- **B-029** Find and fix seed-dependent checks in the fast suite: run `love . --test --seed N` for a handful of seeds. Known so far: the inbound mass-driver arrival check in `tests/moon_crossing.lua` (around line 254) failed once out of two runs before tests had a fixed seed.
+- **B-029** Find and fix seed-dependent checks in the fast suite: run `love . --test --seed N` for a handful of seeds. Seeds 1 to 15 pass. One known failure didn't come back in 19 runs: the player satellite check in `tests/fast.lua` (around line 474) on seed 2.

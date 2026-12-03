@@ -120,7 +120,7 @@ function G.transit(from,to,clock)
 end
 
 -- Shared inter-region itinerary. Local legs always use declared connections;
--- moons use paired gates, planets use their existing mass drivers.
+-- moons use paired gates, planets the cyclers.
 -- Planning a route walks every node's line of sight, and the economy asks
 -- for every station pair each tick: that burst was a multi-second stall.
 -- Answers are reused for a minute of game time (corridors rotate slowly),
@@ -219,8 +219,10 @@ plan=function(source,target,clock,exact,live)
   if fa and fb and require('src.cyclers').trip(a.area,b.area,clock or 0) then
    return join(sub(source,fa),sub(fb,target))
   end
-  -- Extra drivers share the interplanetary connection, but retain separate
-  -- approaches and queues. Choose each end by its local travel cost.
+  -- (Planet maps have no mass drivers now, so this finds none; it is the
+  -- skeleton of the planet lanes, kept for a later non-cycler way between
+  -- planets. Extra drivers share the interplanetary connection, but keep
+  -- separate approaches and queues: each end by its local travel cost.)
   local function driver(area,node,outbound)
    local best,cost
    for _,id in ipairs(Fields[area].driverIds or {}) do

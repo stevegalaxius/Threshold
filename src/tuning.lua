@@ -147,9 +147,9 @@ T.laneStageAhead = 60000
 T.laneDropBehind = 8000
 -- fastest you come out of a lane into a site's pocket (at its spawn point)
 T.siteArriveSpeed = 600
--- loose rock carrying on past a map's edge (Game:spawnOuterBelt): how far
--- out (px; past what's in view at the widest zoom, so a lane leaving the
--- map takes over out of sight) and how thick (rocks per 100M px^2)
+-- how far past a map's edge the lanes (unused now) keep its scene in view
+-- (px). Maps used to carry a ring of loose rock this far out past their
+-- edge; every map is in a system space now, so that's gone.
 T.mapOuter = 16000
 -- share of a map's radius, in from its edge, over which the current eases
 -- off to nothing (so it's still at the edge and beyond)
@@ -157,7 +157,6 @@ T.edgeCurrentFade = 0.3
 -- how fast the Heaven-Ladder's ring and elevators turn about Mars, in radians a second. They run
 -- against the planet's current (which turns clockwise on screen).
 T.elevatorSpin = 0.006
-T.mapOuterDensity = 14
 -- seconds over which lane drag comes back after you enter, so the kick
 -- carries you a good way down the road
 T.laneCarryTime = 20
@@ -165,8 +164,6 @@ T.laneCarryTime = 20
 -- speed (laneFlow: the lane carries you, and its traffic, src/transit.lua)
 T.laneKickTime = 6
 T.driverCooldown = 6
-T.driverFare, T.driverFarePerAU = 100, 60
-T.siteLaneLength = 40000   -- off a driver out to a site (and home again)
 T.gateLaneLength = 20000   -- between a site's pockets
 -- acceleration gates (src/sites.lua): small single-target mass drivers
 T.gateBarrel, T.gateHalfWidth, T.gateRadius = 520, 46, 300
@@ -174,7 +171,6 @@ T.gateBarrel, T.gateHalfWidth, T.gateRadius = 520, 46, 300
 -- to gateCoastSpeed (a driver's are driverExitSpeed and driverCoastSpeed)
 T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
 T.gateZone, T.gateZoneWidth = 900, 170
-T.siteFare = 200   -- a site that names no fare of its own (data/sites.lua)
 
 -- Orbits: seconds of game clock for Earth's year (the other planets keep
 -- their real years relative to it).
@@ -193,6 +189,10 @@ T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
 T.cyclerMinStay = 150
+-- The longest a pass through a space lasts (s): any more stay than this is
+-- spent on the ride in, so a pass always comes in fast and brakes hard
+-- (src/cyclers.lua getsIn). At least cyclerMinStay.
+T.cyclerPassMax = 150
 -- A pass through a planet's system space: a wide parabola that comes in
 -- from the stop it left, swings round the far side of the planet like a
 -- gravity assist, and goes out toward the next, never nearer than
@@ -228,13 +228,21 @@ T.cyclerTransfer = 60
 -- catching one hull don't all meet it in one spot.
 T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- Docked at a station with a cycler to catch, an NPC stays docked until
--- it's time to go and meet the hull, if that's at least cyclerHoldMin s
+-- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.
-T.cyclerHoldMin, T.cyclerHoldMargin = 30, 15
+T.cyclerHoldMargin = 15
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).
 T.cyclerStopClear = 3000
+-- ... and this far clear of every moon's (or quarry's, or hideout's)
+-- map, where that body is when the ship gets there.
+T.cyclerMoonClear = 2500
+-- How fast a ship crosses open space to and from a pass (px/s, at least:
+-- one that cruises faster keeps its own speed). Ships boost out there, so
+-- a merge point round the far side of a big planet isn't minutes away.
+-- Not tied to the cyclers' own speeds.
+T.cyclerFlySpeed = 2400
 
 -- The transit lane: length (base + per AU of distance), the radius of its
 -- arc (at least; long lanes bend more gently), how far each side of the

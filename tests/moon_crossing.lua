@@ -174,7 +174,13 @@ return function()
  local fx,fy=g:fromLane(g.lane.half-900,cruising.cruiseOffset)
  g.player.body:setPosition(fx,fy)
  g.player.body:setLinearVelocity(0,0)
- local ahead=g.trip.dest.scene
+ -- (the far moon's map is staged a little at a time: give it the steps
+ -- it needs rather than reading it the moment the player is placed)
+ for _=1,240 do
+  if g.trip and g.trip.dest and g.trip.dest.scene then break end
+  g:step(1/120)
+ end
+ local ahead=assert(g.trip and g.trip.dest and g.trip.dest.scene,'far moon never staged ahead of the lane')
  for _=1,120 do
   g:step(1/120)
   g:updateTrafficBodies(g.universe.clock,g.player.body:getPosition())
@@ -238,22 +244,6 @@ return function()
  g:stepSides(1/60)
  assert(not g.trail and world:isDestroyed(),'offscreen lane never expired')
 
- -- An inbound driver has no walkable gate the player can stage. Catch
- -- it during its final coast while it is still beyond the local edge.
- local Fields=require('src.fields')
- r.route={Fields.earth.driverId,Fields.uranus.driverId,'uranus/trade_buoy_a'}
- r.state='travel';r.area='earth'
- A.start(r,g.universe.clock,2)
- r.arrive=g.universe.clock+8;r.depart=r.arrive-r.transit.length/r.transit.speed
- local ax,ay=Fields.orbitPos('uranus',r.arrive)
- local bx,by=Fields.orbitPos('earth',r.arrive)
- local angle=math.atan2(by-ay,bx-ax)
- local px,py=g.arenaRadius*math.cos(angle),g.arenaRadius*math.sin(angle)
- g:alifeVisit(r.id,r,g.universe.clock,px,py,0,true)
- local inbound=assert(g.alifeOnline[r.id],'driver arrival missing during final coast')
- local ix,iy=inbound.body:getPosition()
- local vx,vy=inbound.body:getLinearVelocity()
- assert(ix*ix+iy*iy>g.arenaRadius^2 and ix*vx+iy*vy<0,'driver arrival did not fly in from outside')
  -- Short corridors can put the far moon's outer belt on screen from the
  -- local map. Sample an identifiable rock through the actual renderer.
  -- (Cordelia's corridor is longer than the Ceres quarry's was: its outer
