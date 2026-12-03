@@ -1,10 +1,11 @@
 # Cyclers
 
-Cyclers replace the mass drivers and planet lanes as the way between
+Cyclers replaced the mass drivers and planet lanes as the way between
 planets: huge stations on permanent loops, each going round its loop one
 way forever. At each stop a cycler makes a pass through the planet's
 system space ([open-space.md](open-space.md)); then it rides to the next
-stop. Being built in stages (B-032); this page says what exists now.
+stop. Built in stages; this page says what exists now (what's left is
+B-032).
 
 ## Built: loops and the schedule
 
@@ -55,7 +56,9 @@ stop. Being built in stages (B-032); this page says what exists now.
   planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
   a straight line across the whole belt past the planet, down one of four
   fixed lanes (`Cyclers.lanes`: two square to the belt, one each side of
-  the planet, and two slanted) that are kept clear of rock
+  the planet, two slanted, and four spares between and past those, since
+  a belt's hideouts turn on the wheel and a few of them can block the
+  first four at once) that are kept clear of rock
   `T.cyclerLaneClear` px either side, like the buoy chains' corridors.
   **Keeping clear:** a pass keeps the hull's bubble `T.cyclerBodyGap` px
   clear of every other bubble in the space (moons, quarries, hideouts),
@@ -75,7 +78,9 @@ stop. Being built in stages (B-032); this page says what exists now.
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
   middle. Its design is the loop's `layout`, by default
-  `shipyard_cruciform`, for its sixteen berths. They're made from the loop data when the game starts
+  `shipyard_cruciform`, for its sixteen berths. Its hangar door is on the
+  atrium's south-east face, between the south and east piers, so you can
+  fly straight in; NPCs ride on the pier berths, so you see them aboard. They're made from the loop data when the game starts
   (`Cyclers.installMaps`) and aren't in `Fields.list`. During a pass the
   map is a moving bubble in the planet's system space
   (`Fields.systemBubbles`): `Fields.systemOf`, `bodyCenter` and
@@ -139,7 +144,10 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    (`src/npc_cycler.lua`, kept on the record as `transit.plan`), worked
    out when it starts:
    - **fly** from the stop round the planet's map (never back across it,
-     `T.cyclerStopClear` outside) to a point on the hull's pass ahead of
+     `T.cyclerStopClear` outside) and round every moon, quarry and hideout
+     on the way (`T.cyclerMoonClear` outside its map, where it will be
+     when the ship gets there), at `T.cyclerFlySpeed` (it boosts; a ship
+     that cruises faster keeps its own speed), to a point on the hull's pass ahead of
      the hull, there as its slow stretch begins (**wait** holds any time
      left over, a few seconds after a docked hold);
    - **merge**: along the pass, speeding up evenly from there
@@ -178,6 +186,13 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    full departure is passed over for the next.
 5. **Freight and passengers** on cycler legs: carried by the ships riding
    them, in their own holds (the cycler carries ships, not cargo).
-6. **Removal** of planet mass drivers, orrery firing, fares and planet
-   lanes; quest sites fired from a driver move to system space like
-   wildcat sites.
+6. **Removal** (built). Planet maps have no mass drivers, so the orrery
+   (the driver's targeting window) and driver fares are gone. Ships leave
+   and arrive by the cycler stop. The planet lane code is kept but nothing
+   launches onto one: it's the skeleton of a later non-cycler way between
+   planets (rocket boosters or the like, B-033). Every quest site
+   (`data/sites.lua`) now sits out in its planet's system space like a
+   wildcat hideout: pocket 1 is a body of the space, flown to and crossed
+   into, with no exit gate; deeper pockets are maps of their own, reached
+   by the site's acceleration gates, and a deep exit gate brings you back
+   to pocket 1. The fast suite checks a three-pocket site this way.

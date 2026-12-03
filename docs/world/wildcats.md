@@ -19,7 +19,7 @@ load and close once you're out of them.
    about `T.siteShare` (15%) of the living NPCs. On the first look (a new world, or a save with
    none) `Sites.tick` opens enough at once; after that it opens one every `T.siteSpawnEvery`
    (2 min, give or take 30%) while crews are short. A site is a `wild` template near a planet that
-   has a mass driver, police and a paying station (`Sites.homes`). The caps are
+   has a cycler stop, police and a paying station (`Sites.homes`). The caps are
    `T.sitesPerPlanet` per planet and `T.sitesMax` in all. A site gets its own hideout map at a
    random spot out past the outermost moon in the planet's system space, made when it opens and
    gone when it closes ([open-space.md](open-space.md)): it's on no chart until found or bountied.
