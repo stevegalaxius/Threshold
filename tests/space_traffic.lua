@@ -106,7 +106,7 @@ return function()
   local trip=Cyclers.trip('jupiter','mars',clock)
   assert(r.state=='transit' and r.transit.kind=='cycler','the leg between cycler stops is not a cycler trip')
   local plan=assert(r.transit.plan,'a cycler leg has no plan')
-  assert(plan[1].kind=='fly' and plan[2].kind=='wait' and plan[3].kind=='ride' and plan[#plan].kind=='fly' and plan[#plan].home,'a cycler plan is not fly, wait, ride, fly in')
+  assert(plan[1].kind=='fly' and plan[2].kind=='wait' and plan[3].kind=='merge' and plan[4].kind=='ride' and plan[#plan].kind=='fly' and plan[#plan].home,'a cycler plan is not fly, merge, ride, fly in')
   for i=2,#plan do assert(plan[i].t0>=plan[i-1].t1-1e-6 and plan[i].t1>=plan[i].t0,'cycler plan segments out of order') end
   assert(math.abs(r.arrive-plan[#plan].t1)<1e-6 and r.arrive>=trip.arrive,'a cycler trip does not keep its plan')
   assert(not require('src.reactor_fuel').needsPropulsion(r),'a ship riding a cycler burns fuel')
@@ -123,13 +123,16 @@ return function()
    return c
   end
   -- (a start that leaves just enough time to get there)
-  local probe=assert(CT.plan('jupiter','mars',g.universe.clock+5,1200))
-  local lead=probe[1].t1-probe[1].t0
-  local t0=probe[3].meet-T.cyclerBurnLead-lead-3
-  if t0<g.universe.clock then
-   probe=assert(CT.plan('jupiter','mars',probe[3].depart+1,1200))
-   t0=probe[3].meet-T.cyclerBurnLead-(probe[1].t1-probe[1].t0)-3
+  local function pick(at,id)
+   local probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
+   local m=probe[3].m
+   local t0=m.ta-(probe[1].t1-probe[1].t0)-3
+   if t0>=at then return t0,probe end
+   probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',probe[4].depart+1))
+   m=probe[3].m
+   return m.ta-(probe[1].t1-probe[1].t0)-3,probe
   end
+  local t0,probe=pick(g.universe.clock+5,'npc/catch')
   g.universe.clock=t0
   g:step(1/120);g.pendingSpace=nil
   assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
@@ -137,8 +140,9 @@ return function()
   g.universe.npcs={[c.id]=c};g.alifeOnline={}
   A.start(c,g.universe.clock,at)
   local plan=c.transit.plan
-  local ride=plan[3]
-  assert(ride.depart==probe[3].depart,'not booked on the hull it was meant to catch')
+  local ride=plan[4]
+  assert(plan[3].kind=='merge' and ride.kind=='ride' and ride.depart==probe[4].depart,'not booked on the hull it was meant to catch')
+  assert(plan[2].t1-plan[2].t0<4,'a ship leaving just in time waits out in space')
   local w=assert(A.cyclerSample(g,c,g.universe.clock),'a ship leaving for its cycler has no place in the space')
   local sx,sy=CT.stop('jupiter',g.universe.clock)
   assert((w.x-sx)^2+(w.y-sy)^2<100^2,'a ship leaving for its cycler does not start at the stop')
@@ -170,7 +174,7 @@ return function()
     if lx then jump=math.max(jump,math.sqrt((x-lx)^2+(y-ly)^2)) end
     lx,ly=x,y
     if x*x+y*y<(R-T.spaceHandoff)^2 then inside=inside+1 end
-    if CT.segment(plan,g.universe.clock).kind=='wait' then waited=true end
+    if CT.segment(plan,g.universe.clock).kind=='merge' then waited=true end
     watch(e)
    end
    if steps%6==0 then
@@ -183,18 +187,19 @@ return function()
   assert(g.universe.clock<ride.depart,'ship boarded after its hull left')
   assert(jump<100,('ship jumped %.0f px in a step'):format(jump))
   assert(inside==0,'ship flew back across Jupiter\'s map on the way out')
-  assert(waited,'ship never waited for its hull')
+  assert(waited,'ship never merged onto its hull\'s pass')
   assert(c.state=='transit' and CT.point(c,g.universe.clock).aboard,'boarded ship is not aboard offline')
   assert(CT.describe(c,g.universe.clock):find('aboard'),'monitor line: '..CT.describe(c,g.universe.clock))
   assert(require('src.alife_trace').controller(g,c):find('^cycler: aboard'),'controller: '..require('src.alife_trace').controller(g,c))
-  print(('ok  cycler catch: flew out from the stop, waited, burned and boarded %.0f s before the hull left Jupiter'):format(ride.depart-g.universe.clock))
+  print(('ok  cycler catch: flew out from the stop, merged onto the pass and boarded %.1f s into the merge'):format(g.universe.clock-plan[3].m.ta))
 
   -- Missing the pass books the soonest trip from where it is.
   local m=fresh('npc/miss',at)
   A.start(m,g.universe.clock,at)
-  local mr=m.transit.plan[3]
+  local mr=m.transit.plan[4]
   -- (a stand-in ship, still where it waited)
-  local stub={body={getPosition=function() return mr.wx,mr.wy end,getLinearVelocity=function() return 0,0 end}}
+  local mm=m.transit.plan[3].m
+  local stub={body={getPosition=function() return mm.x,mm.y end,getLinearVelocity=function() return 0,0 end}}
   assert(A.cyclerCheck(g,stub,m,mr.depart+1)=='flying','a missed cycler is given up')
   local again
   for _,seg in ipairs(m.transit.plan) do if seg.kind=='ride' then again=seg end end
@@ -242,5 +247,32 @@ return function()
   local side=g.space.sides.jupiter
   assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[h.id],'ship off its cycler did not cross into Jupiter\'s map')
   print(('ok  cycler arrival: off the hull, round to the stop and into Jupiter\'s map in %.0f s'):format(steps/120))
+
+  -- Docked with a cycler to catch, a ship stays docked until it's time to
+  -- go and meet the hull, and gets out to the pass with little to spare.
+  local N=require('src.npc')
+  local jroute=assert(G.plan(L.station('jupiter','trade'),L.station('mars','trade'),g.universe.clock),'no route Jupiter to Mars')
+  -- (straight out: a jobless record would stop at every station on the way)
+  for i=#jroute-1,2,-1 do if L.byId[jroute[i]].kind=='station' then table.remove(jroute,i) end end
+  local d=fresh('npc/dock',1)
+  d.route={jroute[1],jroute[1]};d.state='docked';d.node=jroute[1]
+  local at=g.universe.clock
+  local leave=CT.hold(d,jroute,at)
+  for _=1,40 do if leave then break end;at=at+30;leave=CT.hold(d,jroute,at) end
+  assert(leave,'never long enough to wait docked for a cycler')
+  assert(N.go(d,jroute,at,{u=g.universe,r=d,clock=at,wasDocked=true}),'docked ship with a cycler to catch refused')
+  assert(d.state=='docked' and d.untilTime==leave and leave>at,'a ship with a cycler to catch did not stay docked')
+  local line=require('src.alife_trace').controller(g,d)
+  assert(line:find('^cycler: docked until'),'controller: '..line)
+  local went=N.go(d,jroute,leave,{u=g.universe,r=d,clock=leave,wasDocked=true})
+  assert(went and d.state=='travel','a ship did not leave when its cycler was due: '..tostring(went)..' '..tostring(d.state)..' '..tostring(d.untilTime-leave)..' '..table.concat(jroute,' '))
+  for _=1,40 do
+   if d.state=='transit' then break end
+   N.advance(d,d.arrive,g.universe,g)
+  end
+  assert(d.state=='transit' and d.transit.kind=='cycler','a ship leaving for its cycler never reached the stop')
+  local dw=d.transit.plan[2]
+  assert(dw.t1-dw.t0<T.cyclerHoldMin,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
+  print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare on the pass'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
  end
 end

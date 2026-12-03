@@ -214,9 +214,17 @@ T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 800
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60
--- An NPC catching a cycler starts burning along its pass this many seconds
--- before the hull reaches the start of its slow stretch (src/alife.lua).
-T.cyclerBurnLead = 15
+-- An NPC catching a cycler (src/npc_cycler.lua) gets onto the hull's pass
+-- this far ahead of the hull as its slow stretch begins, then speeds up
+-- evenly along it so the hull comes up behind it just as their speeds
+-- match. Each ship's run is up to cyclerMergeSpread longer and up to
+-- cyclerMergeSide to one side of the pass (inside the bubble), so ships
+-- catching one hull don't all meet it in one spot.
+T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
+-- Docked at a station with a cycler to catch, an NPC stays docked until
+-- it's time to go and meet the hull, if that's at least cyclerHoldMin s
+-- away; it leaves cyclerHoldMargin s early.
+T.cyclerHoldMin, T.cyclerHoldMargin = 30, 15
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).

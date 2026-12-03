@@ -443,6 +443,22 @@ end
 local function go(r,route,at,ctx)
  if not route or #route==0 then return false end
  ctx=ctx or {u={},r=r,clock=at}
+ -- a cycler to catch: wait docked here until it's time to go and meet
+ -- the hull, rather than out in space (src/npc_cycler.lua)
+ -- (once: a hold that's run out goes, even if the estimate has moved)
+ if r.cyclerHold and at>=r.cyclerHold.leave then r.cyclerHold=nil
+ elseif (ctx.wasDocked or r.state=='docked') and ctx.u and ctx.u.npcs and route[1]==(r.node or route[1])
+  and Access.canStop(r,route[1],ctx.u) then
+  local CT=require('src.npc_cycler')
+  local leave,ride=CT.hold(r,route,at)
+  if leave then
+   r.state='docked';r.node=route[1];r.untilTime=leave;r.nextDecisionAt=nil
+   r.taskStatus='docked until its cycler is due'
+   r.cyclerHold={loop=ride.loop,hull=ride.hull,leave=leave}
+   require('src.alife_trace').note(r,at,'cycler','docked until '..CT.hullName(ride.loop,ride.hull)..' is due')
+   return true
+  end
+ end
  local x,y=Actions.actorPosition(ctx)
  if not ctx.startingAction then Actions.cancel(ctx,'new route') end
  r.nextDecisionAt=nil

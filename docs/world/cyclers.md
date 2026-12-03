@@ -119,31 +119,40 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    stop to stop (`G.plan`), and `G.transit` makes that leg a `cycler`
    transit from `Cyclers.trip`, so it gets in when the schedule says, waits
    included, with no fuel burnt. Freight and passenger AU count these legs.
-   The leg is a plan (`src/npc_cycler.lua`, kept on the record as
-   `transit.plan`), worked out when it starts: **fly** from the stop round
-   the planet's map (never back across it, `T.cyclerStopClear` outside)
-   to where the hull's slow stretch starts, **wait** there, **ride** the
-   hull from that slow stretch to the slow stretch where it gets off,
-   then **fly** round to that planet's stop (changing loops repeats fly,
-   wait, ride). A departure is only booked if the ship can get there
-   `T.cyclerBurnLead` s before the hull. The record is wherever its plan
-   puts it (`CT.point`), and the leg gets in when the plan ends.
-   Online, out in that planet's system space, the ship flies the same
-   plan (`A.cyclerSteer`, `A.cyclerCheck`, steered from `src/ai.lua`):
-   out along the way, then from `T.cyclerBurnLead` s before the hull it
-   runs along the pass itself, holding back while the hull is far behind
-   (hull speed less 0.08 × the gap) so it's close to the hull's speed when
-   the hull comes up. It goes aboard once it's inside the bubble and within
-   `T.cyclerBoardSpeed`; the ship goes and the record rides on. A ship
-   still outside when the hull leaves books again from where it is. At
-   the far end it flies round to the stop and crosses into the planet's
-   map, on with its next leg. The A-Life inspector's "Driven by" line
-   says where it is ("cycler: waiting in Jupiter space for Jovian loop 2",
-   "cycler: aboard …, off at Mars in 4:10"), with `cycler` trace lines for
-   booking, boarding and missing; the debug overlay on a system map draws
-   it flying, waiting, or on its passing hull. `tests/space_traffic.lua`
-   follows one from Jupiter's stop to boarding, checks a missed pass
-   rebooks, and follows one off its hull into Jupiter's map.
+   A ship docked at a station with a cycler to catch stays docked until
+   it's time to go and meet the hull (`CT.hold`, from `go` in
+   `src/npc.lua`; at least `T.cyclerHoldMin` s away, leaving
+   `T.cyclerHoldMargin` s early). The A-Life inspector says "cycler:
+   docked until Jovian loop 2 is due". The leg is then a plan
+   (`src/npc_cycler.lua`, kept on the record as `transit.plan`), worked
+   out when it starts:
+   - **fly** from the stop round the planet's map (never back across it,
+     `T.cyclerStopClear` outside) to a point on the hull's pass ahead of
+     the hull, there as its slow stretch begins (**wait** holds any time
+     left over, a few seconds after a docked hold);
+   - **merge**: along the pass, speeding up evenly from there
+     (`T.cyclerMergeRun`), so the hull comes up behind it just as their
+     speeds match, and it's aboard (`CT.mergePoint`). Each ship merges to
+     one side (up to `T.cyclerMergeSide`) and from its own distance (up to
+     `T.cyclerMergeSpread` more), by id, so ships for one hull don't stack;
+   - **ride** the hull to the slow stretch where it gets off;
+   - **fly** round to that planet's stop (changing loops repeats fly,
+     merge, ride).
+   The record is wherever its plan puts it (`CT.point`), and the leg gets
+   in when the plan ends. Online, out in that planet's system space, the
+   ship flies the same plan (`A.cyclerSteer`, `A.cyclerCheck`, steered
+   from `src/ai.lua`): timed along its way out, then the planned merge
+   point and speed, pulled back to it when off. It goes aboard once it's
+   inside the bubble and within `T.cyclerBoardSpeed`; the ship goes and
+   the record rides on. A ship still outside when the hull leaves books
+   again from where it is. At the far end it flies round to the stop and
+   crosses into the planet's map, on with its next leg. The inspector's
+   "Driven by" line says where it is ("cycler: matching speed with …",
+   "cycler: aboard …, off at Mars in 4:10"), with `cycler` trace lines;
+   the debug overlay on a system map draws it. `tests/space_traffic.lua`
+   follows one from Jupiter's stop through its merge to boarding, checks
+   a missed pass rebooks, follows one off its hull into Jupiter's map,
+   and holds one docked at Olympus (Jupiter) until its hull is due.
    Still to do: bookings per departure with berths and cargo.
 5. **Freight and passengers** on cycler legs.
 6. **Removal** of planet mass drivers, orrery firing, fares and planet

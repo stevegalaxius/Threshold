@@ -142,7 +142,7 @@ end
 
 local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
- r.arrivalLeg,r.driverArrival=nil,nil
+ r.arrivalLeg,r.driverArrival,r.cyclerHold=nil,nil,nil
  r.dockSupplies=nil
  r.nextDecisionAt=nil
  if r.state~='transit' then bypassBuoy(r,index,clock) end
@@ -725,12 +725,11 @@ function A.crossingTarget(game,r)
  return game:trafficNeighbour('lane',r)
 end
 
--- Cycler legs online (src/npc_cycler.lua has the plan: fly out, wait,
+-- Cycler legs online (src/npc_cycler.lua has the plan: fly out, merge,
 -- ride, fly in). Out in the system space of the planet its plan has it
--- at, a ship flies the plan for real: round the planet's map to where
--- its hull's slow stretch starts, waits, burns along the pass as the hull
--- comes up (holding back so it's near the hull's speed when it gets
--- there) and crosses in once it's inside the bubble and within
+-- at, a ship flies the plan for real: round the planet's map onto the
+-- hull's pass ahead of it, then along the pass speeding up as the hull
+-- comes up behind, and crosses in once it's inside the bubble and within
 -- T.cyclerBoardSpeed. Then the ship goes and the record rides on. Off at
 -- the far end it flies round to the cycler stop and into the planet's
 -- map. A ship still outside when its hull leaves books again from where
@@ -754,25 +753,35 @@ function A.cyclerSample(game,r,clock)
  local p=r and r.state=='transit' and r.transit and r.transit.kind=='cycler' and CT.point(r,clock)
  if p and not p.aboard and game.space and p.planet==game.space.system then return p end
 end
--- Along a way (src/npc_cycler.lua): at the next point, easing in at the
--- last unless it goes on through it.
-local function followWay(e,s,x,y,speed,through)
+-- Along a way (src/npc_cycler.lua): at the next point, and at the last on
+-- through it (into a map), or timed to get there at `due`, easing in.
+local function followWay(e,s,x,y,speed,through,due,clock)
  local pts=s.pts
  if e.cyclerWaySeg~=s then e.cyclerWaySeg,e.cyclerWay=s,3 end
  local k=e.cyclerWay
  while k<#pts-1 and (pts[k]-x)^2+(pts[k+1]-y)^2<1500^2 do k=k+2 end
  e.cyclerWay=k
+ local last=k>=#pts-1
  local tx,ty=pts[k],pts[k+1]
- if through and k>=#pts-1 then
+ if through and last then
   -- the stop on the map's edge: on through it, into the map
   local d=math.sqrt(tx*tx+ty*ty);tx,ty=tx/d*(d-3000),ty/d*(d-3000)
  end
  local dx,dy=tx-x,ty-y
  local d=math.sqrt(dx*dx+dy*dy)
- local v=(k<#pts-1 or through) and speed or math.min(speed,d*.5)
+ local v=speed
+ if due then
+  -- no sooner than it has to: the rest of the way in the time left
+  local rest=d+CT.length(pts,k+2)
+  v=math.min(speed,math.max(300,rest/math.max(1,due-clock)*1.1))
+ end
+ if last and not through then v=math.min(v,d*.5) end
  return d>1 and dx/d*v or 0,d>1 and dy/d*v or 0
 end
--- Which way and how fast a ship on a cycler leg wants to go.
+-- Which way and how fast a ship on a cycler leg wants to go: along its
+-- way out, then the merge (CT.mergePoint: where the plan has it and how
+-- fast, pulled back to that when it's off), then with the hull until it's
+-- aboard; or along its way in to the stop at the far end.
 function A.cyclerSteer(game,e)
  local r=e.alifeRecord
  local s,i,plan=A.cyclerHere(game,r)
@@ -781,45 +790,27 @@ function A.cyclerSteer(game,e)
  local x,y=e.body:getPosition()
  local speed=math.max(r.speed or 0,e.npcCruise or 600)
  if s.kind=='fly' and s.home then return followWay(e,s,x,y,speed,true) end
- local ride=cyclerTarget(plan,i)
- if not ride then return end
- if clock<ride.meet-T.cyclerBurnLead then
-  if s.kind=='fly' then return followWay(e,s,x,y,speed,false) end
-  local dx,dy=ride.wx-x,ride.wy-y
-  local d=math.sqrt(dx*dx+dy*dy)
-  local v=math.min(speed,d*.5)
-  return d>1 and dx/d*v or 0,d>1 and dy/d*v or 0
+ local ride,k=cyclerTarget(plan,i)
+ local m=ride and plan[k-1] and plan[k-1].m
+ if not m then return end
+ if s.kind=='fly' then return followWay(e,s,x,y,speed,false,m.ta,clock) end
+ local tx,ty,tvx,tvy,cap
+ if clock<m.ta then
+  tx,ty,tvx,tvy=m.x,m.y,0,0
+  cap=math.min(speed,math.sqrt((m.x-x)^2+(m.y-y)^2)*.5)
+ elseif clock<m.tm then
+  tx,ty,tvx,tvy=CT.mergePoint(m,clock)
+  cap=T.cyclerBoardSpeed*.5
+ else
+  -- past the meet and not aboard yet: with the hull, closing in
+  tx,ty,tvx,tvy=Cyclers.at(Cyclers.fieldId(m.loop,m.hull),clock)
+  if not tx then return end
+  cap=T.cyclerBoardSpeed*.5
  end
- -- burning: run along the pass itself (the hull's own path, not a line
- -- beside it), at the hull's speed less a little while it's still behind
- -- (so it catches up gently, inside T.cyclerBoardSpeed) and more once the
- -- ship has fallen behind it. tau is the pass time of the path point
- -- beside the ship.
- local Lp=Cyclers.loop(ride.loop)
- local st=Cyclers.state(Lp,ride.hull,ride.depart-.5)
- local function far(tau) local px,py=Cyclers.passPoint(Lp,ride.hull,tau,st);return (px-x)^2+(py-y)^2 end
- if e.cyclerTauRide~=ride then e.cyclerTauRide,e.cyclerTau=ride,nil end
- local tau=math.max(e.cyclerTau or ride.meet,st.arrive)
- for _=1,40 do
-  if tau+.25>st.depart or far(tau+.25)>=far(tau) then break end
-  tau=tau+.25
- end
- e.cyclerTau=tau
- local px,py,pvx,pvy=Cyclers.passPoint(Lp,ride.hull,tau,st)
- local pv=math.max(1,math.sqrt(pvx*pvx+pvy*pvy))
- local tx,ty=pvx/pv,pvy/pv
- local hx,hy,hvx,hvy=Cyclers.passPoint(Lp,ride.hull,math.max(clock,st.arrive),st)
- local hv=math.sqrt(hvx*hvx+hvy*hvy)
- local gap=math.sqrt((hx-x)^2+(hy-y)^2)
- -- (holding back while it's far behind, so it's going nearly as fast as
- -- the hull, not ahead of it, when the hull comes up: gap*.08 is about
- -- half the board speed at the bubble's edge)
- local along=clock<tau and math.max(0,hv-gap*.08) or hv+math.min(T.cyclerBoardSpeed*.6,gap*.5)
- -- and back onto the path when it has drifted off it
- local lx,ly=px-x,py-y
- local off=math.sqrt(lx*lx+ly*ly)
- local pull=math.min(T.cyclerBoardSpeed*.6,off)
- return tx*along+(off>1 and lx/off*pull or 0),ty*along+(off>1 and ly/off*pull or 0)
+ local dx,dy=tx-x,ty-y
+ local d=math.sqrt(dx*dx+dy*dy)
+ local pull=math.min(cap,d*.8)
+ return tvx+(d>1 and dx/d*pull or 0),tvy+(d>1 and dy/d*pull or 0)
 end
 -- Each check of a ship on a cycler leg: 'flying' (on its way),
 -- 'boarded' (aboard its hull: the ship goes, the record rides on),
