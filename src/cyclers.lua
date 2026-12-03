@@ -65,8 +65,8 @@ local function build(def)
 		L.index[stop] = L.index[stop] or i
 	end
 	L.lap = lap
-	-- enough hulls that a stop sees one about every cadence
-	L.hulls = max(1, def.hulls or floor(lap / L.c + 0.5))
+	-- enough hulls that a stop sees one at least every cadence or so
+	L.hulls = max(1, def.hulls or ceil(lap / L.c))
 	-- Each hull's timeline (Cyclers.state): it left stop 1 at d[1], spread
 	-- evenly round the lap, and from there every leg is its ride plus a pass.
 	-- Started well before the clock's 0 so every clock has a leg.
