@@ -1522,7 +1522,15 @@ function Game:tryHangarTractor(e, st, assignedDock)
 	local x, y = e.body:getPosition()
 	local inZone, lx, _, side, dock = self:inTractorZone(st, x, y, assignedDock)
 	if not inZone or relativeDockSpeed2(e, st) > 550^2 then return false end
-	if require("src.queue").dockBusy(self, st, dock, e) then return false end
+	if require("src.queue").dockBusy(self, st, dock, e) then
+		-- (the player used to get no word at all and sat on the runway
+		-- wondering why the beam wouldn't take it)
+		if e == self.player and (self.dockBusyHintAt or -99) < self.time - 4 then
+			self.dockBusyHintAt = self.time
+			self:toast("DOCK BUSY: WAIT FOR THE RUNWAY", 2)
+		end
+		return false
+	end
 	local door = dock.x2 + e.halfLength + 40
 	if not self:tractorPathClear(e, st, side, dock, lx, door) then return false end
 	local bay = self:fitsDock(e, dock) and self:hangarFit(st, e.hull.id, e)
