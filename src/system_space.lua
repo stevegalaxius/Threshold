@@ -50,9 +50,15 @@ local function corridors(planet, clock)
 		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], clock)
 		out[#out + 1] = { ax = ax, ay = ay, dx = bx - ax, dy = by - ay, l2 = len * len }
 	end
+	-- and a way out from the planet's map to them, straight up and down
+	-- through the rock, so ships can fly out to board and back in
+	local reach = 0
 	for _, l in ipairs(require("src.cyclers").lanes(planet)) do
-		local dx, dy = l.bx - l.ax, l.by - l.ay
-		out[#out + 1] = { ax = l.ax, ay = l.ay, dx = dx, dy = dy, l2 = dx * dx + dy * dy, pad = T.cyclerLaneClear }
+		reach = max(reach, math.abs(l.ay))
+	end
+	for _, side in ipairs(reach > 0 and { 1, -1 } or {}) do
+		local dy = side * reach
+		out[#out + 1] = { ax = 0, ay = 0, dx = 0, dy = dy, l2 = dy * dy, pad = T.cyclerLaneClear }
 	end
 	return out
 end

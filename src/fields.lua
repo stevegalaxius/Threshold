@@ -92,9 +92,9 @@ Fields.moons = {
 	triton = { parent = "neptune", period = 0.1, phase = 5.5, gap = 32000, color = { 0.8, 0.85, 0.9 } },
 	-- not a moon: Providence's mining field, a short hop out from the hub
 	-- (the phase fixes which side of the hub's map the way out is on)
-	quarry = { parent = "ring", period = 1, phase = 0.9, gap = 16000, color = { 0.7, 0.62, 0.5 } },
+	quarry = { parent = "ring", period = 1, phase = 0, gap = 16000, color = { 0.7, 0.62, 0.5 } },
 	-- and Ceres's: Ceres itself is drilled for ice, rock comes from here
-	ceres_quarry = { parent = "belt", period = 1, phase = 2.4, gap = 14000, color = { 0.66, 0.6, 0.52 } },
+	ceres_quarry = { parent = "belt", period = 1, phase = math.pi, gap = 14000, color = { 0.66, 0.6, 0.52 } },
 	-- Dark grids (src/dark.lua): unlisted places reached like a moon. Their
 	-- way out from the parent's map only opens once the player has found
 	-- them (Game:spawnMoonGates); NPCs know the way regardless.

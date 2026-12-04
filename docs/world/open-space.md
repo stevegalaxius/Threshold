@@ -27,8 +27,10 @@ Jupiter.
   space above and below where the cyclers pass (`T.systemSpace.belt` and
   `.ring`: one band with `across = true`, measured off that line instead
   of round the middle). A belt's space holds still (`still = true`): its
-  quarry and hideouts stay where they were put instead of turning on the
-  wheel.
+  quarry (on the band's centre line, where the rock is thickest) and
+  hideouts stay where they were put instead of turning on the wheel.
+  A corridor is cleared straight up and down from the planet's map
+  through the band to the cycler lanes, so ships can fly out to board.
   - The rock is streamed in cells round you like Saturn's outer rings
     (`Game:updateRing`), from the band's `mix` and `size`, and its haze is
     drawn in the band's `dust` colour with each map cut out of it.
