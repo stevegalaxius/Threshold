@@ -312,28 +312,24 @@ local function curvePoint(p, u)
 	return a * p.ex + b * p.cx + c * p.xx, a * p.ey + b * p.cy + c * p.xy
 end
 
--- A belt's cycler lanes: fixed lines straight across the belt, each
--- passing the planet at the pass's usual distance (two square to the
--- belt, one each side of the planet, and two more slanted, for when the
--- belt's quarry is in the way of the first two). They're cleared of rock
--- for good (src/system_space.lua, like the buoy chains' corridors), and
--- every pass in a belt runs down one, so the hulls never plough through
--- rock.
--- Four more, between and past those, are spares: a belt's hideouts turn
--- on the wheel with its quarry, and with a few of them about all of the
--- first four can be blocked at once (seeds 3, 5 and 6 of the fast suite).
-local LANES = { { pi / 2, 1 }, { pi / 2, -1 }, { pi / 2 + 0.8, 1 }, { pi / 2 - 0.8, -1 },
-	{ pi / 2 + 0.4, 1 }, { pi / 2 - 0.4, -1 }, { pi / 2 + 1.2, 1 }, { pi / 2 - 1.2, -1 } }
+-- A belt's cycler lanes: straight lines along the belt, out in the open
+-- space above and below its band of rock (T.systemSpace: the band ends
+-- cyclerBeltBand of the space's radius off its centre line), so a pass
+-- never meets rock and doesn't cross the whole space. Each is a fraction
+-- of the radius off the centre line, either side. A pass takes the lane
+-- its hull's turn picks (so hulls don't all share one), or the next that
+-- clears the quarry and any hideouts out there.
+local LANES = {}
+for i, f in ipairs({ 0.79, 0.72, 0.86, 0.65, 0.93 }) do
+	LANES[#LANES + 1] = { f, 1 };LANES[#LANES + 1] = { f, -1 }
+end
 local function beltLane(planet, k)
 	local sys = T.systemSpace[planet]
-	local R = (sys and sys.radius or 150000) + T.cyclerApproach
-	local near = Fields[planet].radius + T.cyclerPassGap
-	local a, side = LANES[k][1], LANES[k][2]
-	-- the line along a, side * near off the planet
-	local ux, uy = cos(a), sin(a)
-	local nx, ny = -uy * side * near, ux * side * near
-	local half = sqrt(max(0, R * R - near * near))
-	return nx - ux * half, ny - uy * half, nx + ux * half, ny + uy * half
+	local r = sys and sys.radius or 150000
+	local R = r + T.cyclerApproach
+	local y = LANES[k][1] * r * LANES[k][2]
+	local half = sqrt(max(0, R * R - y * y))
+	return -half, y, half, y
 end
 function Cyclers.lanes(planet)
 	local sys = T.systemSpace[planet]
@@ -364,14 +360,22 @@ local function profile(p, stay, planet)
 	-- falling in and being flung (no braking, no engines)
 	local v = T.cyclerSlowSpeed
 	p.bIn, p.bOut = Cyclers.fallTime(planet), T.cyclerFlingTime
+	if p.belt then
+		-- (a belt: nothing to fall toward. It drifts down its lane, slow
+		-- enough to board, then speeds up steadily and out)
+		p.bIn, p.bOut = 0, p.bIn + p.bOut
+	end
 	p.w = math.max(1, stay - p.bIn - p.bOut)
-	-- (in a small space the drift is slower, leaving room for the fall)
-	p.slow = math.min(v * p.w, p.length * 0.2)
+	-- (in a small space the drift is slower, leaving room for the fall;
+	-- down a belt's lane it drifts up to half way)
+	p.slow = math.min(v * p.w, p.length * (p.belt and 0.5 or 0.2))
 	p.v = p.slow / p.w
-	local fall = p.length / 2 - p.slow
-	p.aIn = math.max(0, 3 * (fall - p.v * p.bIn) / p.bIn ^ 3)
+	-- where the fling starts: V, or straight on from the drift in a belt
+	p.mid = p.belt and p.slow or p.length / 2
+	local fall = p.mid - p.slow
+	p.aIn = p.bIn > 0 and math.max(0, 3 * (fall - p.v * p.bIn) / p.bIn ^ 3) or 0
 	p.vV = p.v + p.aIn * p.bIn * p.bIn
-	p.tail = p.length / 2
+	p.tail = p.length - p.mid
 	p.vOut = math.max(0, math.min(p.vV, p.tail / p.bOut))
 	p.aOut = math.max(0, 3 * (p.tail - p.vOut * p.bOut) / p.bOut ^ 3)
 	return p
@@ -392,6 +396,7 @@ local function shape(planet, aIn, aOut, stay, turn, reach0, lane)
 		if (ax - bx) * cos(aIn) + (ay - by) * sin(aIn) < 0 then ax, ay, bx, by = bx, by, ax, ay end
 		p.ex, p.ey = ax, ay
 		p.xx, p.xy = bx, by
+		p.belt = true
 		p.cx, p.cy = (ax + bx) / 2, (ay + by) / 2
 	else
 		aIn, aOut = aIn + (turn or 0), aOut + (turn or 0)
@@ -441,7 +446,7 @@ local function along(p, tau)
 	local r = tau - p.w
 	if r <= p.bIn then return p.slow + p.v * r + p.aIn * r * r * r / 3 end
 	r = math.min(p.bOut, r - p.bIn)
-	return math.min(p.length, p.length / 2 + p.vOut * r + p.aOut * r * r * r / 3)
+	return math.min(p.length, p.mid + p.vOut * r + p.aOut * r * r * r / 3)
 end
 
 local function pointAt(p, s)
@@ -521,7 +526,17 @@ local function passShape(L, st)
 		return m >= 0
 	end
 	if belt then
-		for k = 1, #LANES do if try(0, 1, k) then break end end
+		-- (starting from the hull's own lane at this belt: every hull that
+		-- calls here gets a different one while there are lanes enough,
+		-- so passes don't run down the same line)
+		local mine = {}
+		for _, at in ipairs(Cyclers.stopsAt(st.planet)) do
+			for h = 1, at.loop.hulls do mine[#mine + 1] = at.loop.id .. ":" .. h end
+		end
+		table.sort(mine)
+		local start = 0
+		for i, k in ipairs(mine) do if k == L.id .. ":" .. st.hull then start = i - 1 end end
+		for i = 0, #LANES - 1 do if try(0, 1, (start + i) % #LANES + 1) then break end end
 	else
 		local done = false
 		for _, turn in ipairs(TURNS) do

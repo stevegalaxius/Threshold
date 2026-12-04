@@ -572,23 +572,27 @@ T.systemSpace = {
 	-- pass through
 	mercury = { radius = 130000, orbits = {} },
 	venus = { radius = 150000, orbits = {} },
-	-- the belt (Ceres and Providence): a stretch of it, rock everywhere,
-	-- running straight across the space (across: the band is measured off
-	-- its centre line, not round the middle) and thickest along that line.
+	-- the belt (Ceres and Providence): a stretch of it, a thick band of
+	-- rock running straight across the space (across: the band is measured
+	-- off its centre line, not round the middle), `half` of the space's
+	-- radius either side of that line (Fields sets the edge once the
+	-- radius is final) and thickest along it. Above and below it the space is
+	-- open: the cyclers pass through there (src/cyclers.lua's lanes).
+	-- still: the space doesn't turn (its quarry and hideouts stay put).
 	-- The quarry is a bubble out in the rubble; the buoy chain to it is a
 	-- corridor cleared through. mix: what the rock is; size: smallest and
 	-- largest rock (px); big: the chance a rock is a boulder instead, and
 	-- the smallest and largest boulder (px); dust: the haze's colour.
-	belt = { radius = 160000, orbits = { ceres_quarry = 108000 },
-		ring = { { 0, 600000, rock = 0.9, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.35,
+	belt = { radius = 160000, still = true, orbits = { ceres_quarry = 108000 },
+		ring = { { 0, 100000, rock = 0.9, ice = 0.06, across = true, half = 0.45, peak = 0, spread = 80000, floor = 0.35,
 			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
-	ring = { radius = 160000, orbits = { quarry = 112000 },
-		ring = { { 0, 600000, rock = 0.85, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.35,
+	ring = { radius = 160000, still = true, orbits = { quarry = 112000 },
+		ring = { { 0, 100000, rock = 0.85, ice = 0.05, across = true, half = 0.45, peak = 0, spread = 80000, floor = 0.35,
 			mix = { rock = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
 	-- the Shoals: the cartel's freeport on the belt's orbit, in the same
 	-- belt as Ceres and Providence (no quarry of its own)
-	shoals = { radius = 160000, orbits = {},
-		ring = { { 0, 600000, rock = 0.9, ice = 0.04, across = true, peak = 0, spread = 80000, floor = 0.35,
+	shoals = { radius = 160000, still = true, orbits = {},
+		ring = { { 0, 100000, rock = 0.9, ice = 0.04, across = true, half = 0.45, peak = 0, spread = 80000, floor = 0.35,
 			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.72, 0.6, 0.52 } } } },
 	-- Antichthon: Earth's orbit across the Sun, open and empty
 	antichthon = { radius = 130000, orbits = {} },

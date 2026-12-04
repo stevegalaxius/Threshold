@@ -21,10 +21,14 @@ Jupiter.
 - **Not in a system space:** the cartel's moon grids (Cordelia Drift off Uranus,
   Milliways off Pluto) keep their walled maps, gates and lanes (`tests/moon_crossing.lua` covers that lane code, through
   Cordelia). A planet's map keeps a gate to each.
-- **The belt systems** (Ceres, Providence and the Shoals) are a stretch of belt: rock
-  right across the space, thickest along a centre line through the middle
-  and thinning off it (`T.systemSpace.belt` and `.ring`: one band with
-  `across = true`, measured off that line instead of round the middle).
+- **The belt systems** (Ceres, Providence and the Shoals) are a stretch of belt: a
+  thick band of rock across the middle of the space, `half` (0.45) of its
+  radius either side of a centre line and thickest along it, with open
+  space above and below where the cyclers pass (`T.systemSpace.belt` and
+  `.ring`: one band with `across = true`, measured off that line instead
+  of round the middle). A belt's space holds still (`still = true`): its
+  quarry and hideouts stay where they were put instead of turning on the
+  wheel.
   - The rock is streamed in cells round you like Saturn's outer rings
     (`Game:updateRing`), from the band's `mix` and `size`, and its haze is
     drawn in the band's `dust` colour with each map cut out of it.
@@ -55,7 +59,8 @@ Jupiter.
     `T.hideoutSpread` (90k px) further. The bearing is one whose straight
     run in from the planet's edge clears every moon, and two hideouts in
     one system never overlap. The space is made big enough to hold the
-    whole ring. Hideouts turn with the wheel like the moons.
+    whole ring. Hideouts turn with the wheel like the moons (except in the
+    belt systems, which hold still).
   - There's no buoy chain, gate or mass driver to one. It's on no chart
     until you know of it (found, or under a bounty: then the system map
     shows it as an orange diamond). Anyone flying out there can find it.

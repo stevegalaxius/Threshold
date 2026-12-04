@@ -159,15 +159,19 @@ end
 -- planet together, as one rigid wheel (T.moonOrbitPeriod). Real moons
 -- don't, but this way the distances between them never change, so the
 -- buoy chains hold and offline travel times stay the same.
-function Fields.systemTurn(clock)
+function Fields.systemTurn(clock, planet)
+	-- (a belt's space holds still: its quarry and hideouts sit where they
+	-- were put, in the rubble, rather than circling like moons)
+	local sys = planet and T.systemSpace[planet]
+	if sys and sys.still then return 0 end
 	local P = T.moonOrbitPeriod
 	if not P or P <= 0 then return 0 end
 	return (clock or 0) / P * 2 * math.pi
 end
 -- A point fixed to the turning wheel (laid out at clock 0), at this clock,
 -- and how far the wheel has turned.
-function Fields.systemPoint(x, y, clock)
-	local a = Fields.systemTurn(clock)
+function Fields.systemPoint(x, y, clock, planet)
+	local a = Fields.systemTurn(clock, planet)
 	local c, s = cos(a), sin(a)
 	return x * c - y * s, x * s + y * c, a
 end
@@ -182,7 +186,7 @@ function Fields.bodyCenter(id, clock)
 	local m = Fields.moons[id]
 	if not m then return 0, 0 end
 	local d = T.systemSpace[m.parent].orbits[id] or m.gap
-	local a = m.phase + Fields.systemTurn(clock)
+	local a = m.phase + Fields.systemTurn(clock, m.parent)
 	return cos(a) * d, sin(a) * d
 end
 -- How fast a body's map is moving through its system space (px/s).
@@ -194,7 +198,10 @@ function Fields.bodyVelocity(id, clock)
 		return 0, 0
 	end
 	local P = T.moonOrbitPeriod
-	if not Fields.moons[id] or not P or P <= 0 then return 0, 0 end
+	local m = Fields.moons[id]
+	if not m or not P or P <= 0 then return 0, 0 end
+	local sys = T.systemSpace[m.parent]
+	if sys and sys.still then return 0, 0 end
 	local x, y = Fields.bodyCenter(id, clock)
 	local w = 2 * math.pi / P
 	return -y * w, x * w
@@ -1188,6 +1195,11 @@ end
 for planet, sys in pairs(T.systemSpace) do
 	local _, far = Fields.hideoutRing(planet)
 	sys.radius = math.max(sys.radius, far + HIDEOUT_R + T.hideoutGap)
+	-- (a belt's band of rock runs `half` of the final radius either side of
+	-- its centre line, leaving the top and bottom of the space open)
+	for _, band in ipairs(sys.ring or {}) do
+		if band.across and band.half then band[2] = band.half * sys.radius end
+	end
 end
 -- A spot for a new hideout off planet: a bearing on the wheel (at clock 0)
 -- and a distance, clear of the moons, the straight run in from the planet

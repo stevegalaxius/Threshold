@@ -150,7 +150,7 @@ end
 function Game:placeBuoys()
 	local clock = self.universe and self.universe.clock or 0
 	for _, b in ipairs(self.spaceBuoys or {}) do
-		local x, y, turn = Fields.systemPoint(b.rx, b.ry, clock)
+		local x, y, turn = Fields.systemPoint(b.rx, b.ry, clock, self.space and self.space.system)
 		b.x, b.y, b.a = x, y, b.ra + turn
 		for _, arm in ipairs(b.arms) do arm.a = arm.ra + turn end
 	end
