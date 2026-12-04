@@ -1527,6 +1527,11 @@ function Game:tryHangarTractor(e, st, assignedDock)
 	if not self:tractorPathClear(e, st, side, dock, lx, door) then return false end
 	local bay = self:hangarFit(st, e.hull.id, e)
 	if not bay then
+		local loc = require("src.locations").byId[st.locationId]
+		if e == self.player and loc and loc.cycler and (self.berthHintAt or -99) < self.time - 4 then
+			self.berthHintAt = self.time
+			self:toast("NO HANGAR ABOARD: TAKE A BERTH ON A PIER", 2)
+		end
 		if e.alifeId and not self:freeBerth(st, e) then
 			e.dockCooldown = 4
 			require("src.upkeep").rejected(self, e, st)
