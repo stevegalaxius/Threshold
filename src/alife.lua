@@ -613,6 +613,11 @@ end
 function A.sample(r,clock)
  local x,y=A.point(r,clock)
  local xx,yy=A.point(r,clock+.02)
+ -- (a record with no place in its map, here or a moment on, e.g. one
+ -- caught mid-change of leg: no motion to read, and the caller's pose,
+ -- if it has one, is used)
+ if not x then return nil end
+ if not xx then xx,yy=x,y end
  local vx,vy=(xx-x)/.02,(yy-y)/.02
  return {x=x,y=y,vx=vx,vy=vy,heading=math.atan2(vy,vx)}
 end
@@ -1206,6 +1211,8 @@ function A.wake(game,r,crossing)
  local exact=r.pose and math.abs(r.pose.clock-game.universe.clock)<.001 and r.pose
  if exact and lane and exact.lane~=game.trip.from..'/'..game.trip.to..'/'..tostring(game.trip.rot) then exact=nil end
  exact=crossing or exact
+ -- (nowhere to put it: leave it offline this time round)
+ if not p and not exact then return end
  local e=Ship.new(game,{hull=s.hull,loadout=s.loadout,loads=s.loads,cargo=s.cargo,
   hold=s.hold and Hold.deserialize(s.hold,function(id) return data.items[id]~=nil end),
   fuelCharge=s.fuelCharge,fuelInitialized=s.fuelInitialized,power=r.power,
