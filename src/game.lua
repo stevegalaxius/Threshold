@@ -1594,6 +1594,8 @@ function Game:freeBerth(st, e)
 	for _, o in ipairs(self.entities) do
 		local ods = o ~= e and not o.dead and not o.removed and o.dockState
 		if ods and ods.station == st and ods.berth then taken[ods.berth] = true end
+		-- (caught on the runway for a berth: held for it from the catch)
+		if ods and ods.station == st and ods.toBerth then taken[ods.toBerth.berth] = true end
 	end
 	for _,rec in ipairs(self:stationRoster(st)) do
 		local slot=rec.mooring and self:stationMoorings(st)[rec.mooring]
