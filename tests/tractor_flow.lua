@@ -85,7 +85,7 @@ return function()
 	local inbound = shipAt(dock.x2 + dock.runway*2, 0, false, outward)
 	inbound.body:setPosition(station.body:getWorldPoint(pose.x+math.cos(a)*400, pose.y+math.sin(a)*400))
 	inbound.dockApproach = { stop = station, dock = dock, berth = berth, refresh = -1 }
-	local planned = require("src.dock_approach").plan(game, inbound, station, dock)
+	local planned = require("src.docking").plan(game, inbound, station, dock)
 	assert(planned.berth == berth and #planned.pts == 2, "berth replan sent a lined-up ship back outside")
 	game:remove(inbound)
 	-- On the runway with no room in the hangar: caught all the same and

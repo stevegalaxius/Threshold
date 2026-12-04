@@ -192,7 +192,7 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    and holds one docked at Olympus (Jupiter) until its hull is due.
    Aboard, online: a ship that boards beside you crosses into the hull's
    map and docks on one of its piers' berths (cycler stations put ships
-   on berths, not in the hangar: `parking` in `src/dock_approach.lua`).
+   on berths, not in the hangar: `parking` in `src/docking.lua`).
    A record riding a hull whose map is loaded (you're aboard, or it's
    passing beside you) wakes docked there (`A.cyclerAboard`). It stays
    docked, its record still on the cycler leg, until the hull is at the

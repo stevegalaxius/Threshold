@@ -422,7 +422,7 @@ local function trade(game, e, dt)
 			local rx, ry = lx * c + ly * s - (d.xc or 0), -lx * s + ly * c - (d.yc or 0)
 			local lined = rx > d.x2 + 100 and math.abs(ry) < max(d.hw * 1.5, (rx - d.x2) * T.npcDockCone)
 			if not stop.city and not stop.sat then
-				-- planned route round the hull and in (src/dock_approach.lua),
+				-- planned route round the hull and in (src/docking.lua),
 				-- once we know it isn't waiting in line
 				planned = { d = d, ry = ry, side = (d.both and rx < 0) and -1 or 1 }
 				e.dockMarker = true
@@ -455,7 +455,7 @@ local function trade(game, e, dt)
 				staging = true
 			elseif planned then
 				local slot = max(1, queuePlace - (runwayBusy and 0 or 1))
-				local DA = require("src.dock_approach")
+				local DA = require("src.docking")
 				local waiting = e.dockStaging
 				local lateral = waiting and waiting.stop == stop and waiting.dock == planned.d
 					and waiting.lateral or (planned.ry * planned.side >= 0 and 1 or -1)
@@ -483,7 +483,7 @@ local function trade(game, e, dt)
 			sx, sy = require("src.queue").holdPoint(record, game.universe.clock, e.routeIndex, place)
 		else e.busyWait, e.busyWaitSince = nil, nil end
 		if planned and not queued then
-			local DA = require("src.dock_approach")
+			local DA = require("src.docking")
 			local bx, by = stop.body:getPosition()
 			local near = (x - bx) ^ 2 + (y - by) ^ 2 < (hullRadius(stop) + (e.halfLength or 100) + T.dockApproachRange) ^ 2
 			local ap = near and DA.plan(game, e, stop, planned.d)
