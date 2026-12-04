@@ -217,6 +217,9 @@ T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
 -- side.
 T.cyclerBodyGap, T.cyclerLaneClear = 3000, 8000
 T.cyclerSlowSpeed = 1800
+-- In a belt (an arc, slowest at its apex) the boarding window is the
+-- middle cyclerBeltWindow of the pass.
+T.cyclerBeltWindow = 0.35
 -- Slack for a ship flying out to its merge point: arriving this many s
 -- early (and its run allowed 15% over), so it's settled before the hull.
 T.cyclerFlySettle = 10

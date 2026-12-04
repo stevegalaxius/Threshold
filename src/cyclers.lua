@@ -78,6 +78,12 @@ function Cyclers.passTime(planet)
 end
 -- A pass's boarding window (clock): the slow drift in from the edge.
 function Cyclers.window(st)
+	local sys = T.systemSpace[st.planet]
+	if sys and sys.ring and sys.ring[1] and sys.ring[1].across then
+		-- (a belt: the slow stretch round the apex of its arc)
+		local mid, w = (st.arrive + st.depart) / 2, (st.depart - st.arrive) * T.cyclerBeltWindow / 2
+		return mid - w, mid + w
+	end
 	return st.arrive, math.max(st.arrive + 1, st.depart - Cyclers.fallTime(st.planet) - T.cyclerFlingTime)
 end
 -- the pass at the stop after stop i
@@ -312,24 +318,27 @@ local function curvePoint(p, u)
 	return a * p.ex + b * p.cx + c * p.xx, a * p.ey + b * p.cy + c * p.xy
 end
 
--- A belt's cycler lanes: straight lines along the belt, out in the open
--- space above and below its band of rock (T.systemSpace: the band ends
--- cyclerBeltBand of the space's radius off its centre line), so a pass
--- never meets rock and doesn't cross the whole space. Each is a fraction
--- of the radius off the centre line, either side. A pass takes the lane
--- its hull's turn picks (so hulls don't all share one), or the next that
--- clears the quarry and any hideouts out there.
+-- A belt's cycler lanes: arcs out in the open space above and below its
+-- band of rock, in from the space's edge, dipping toward the belt to an
+-- apex and back out to the edge: short, and off the rock. Lanes nest, one
+-- inside another, each with its apex a fraction of the radius off the
+-- centre line, either side. A pass takes its hull's own lane (so hulls
+-- don't share one), or the next that clears the quarry and any hideouts.
 local LANES = {}
-for i, f in ipairs({ 0.79, 0.72, 0.86, 0.65, 0.93 }) do
+for _, f in ipairs({ 0.6, 0.53, 0.67, 0.74, 0.8 }) do
 	LANES[#LANES + 1] = { f, 1 };LANES[#LANES + 1] = { f, -1 }
 end
+-- (where an arc meets the edge: this far round from straight up or down)
+local ARC_SPREAD = 0.62
+-- the arc's ends and its apex
 local function beltLane(planet, k)
 	local sys = T.systemSpace[planet]
 	local r = sys and sys.radius or 150000
 	local R = r + T.cyclerApproach
-	local y = LANES[k][1] * r * LANES[k][2]
-	local half = sqrt(max(0, R * R - y * y))
-	return -half, y, half, y
+	local side = LANES[k][2]
+	local ey = side * R * cos(ARC_SPREAD)
+	local half = R * sin(ARC_SPREAD)
+	return -half, ey, half, ey, 0, side * LANES[k][1] * r
 end
 function Cyclers.lanes(planet)
 	local sys = T.systemSpace[planet]
@@ -337,8 +346,8 @@ function Cyclers.lanes(planet)
 	if not (band and band.across) or #Cyclers.stopsAt(planet) == 0 then return {} end
 	local out = {}
 	for k = 1, #LANES do
-		local ax, ay, bx, by = beltLane(planet, k)
-		out[#out + 1] = { ax = ax, ay = ay, bx = bx, by = by }
+		local ax, ay, bx, by, vx, vy = beltLane(planet, k)
+		out[#out + 1] = { ax = ax, ay = ay, bx = bx, by = by, apexX = vx, apexY = vy }
 	end
 	return out
 end
@@ -361,9 +370,13 @@ local function profile(p, stay, planet)
 	local v = T.cyclerSlowSpeed
 	p.bIn, p.bOut = Cyclers.fallTime(planet), T.cyclerFlingTime
 	if p.belt then
-		-- (a belt: nothing to fall toward. It drifts down its lane, slow
-		-- enough to board, then speeds up steadily and out)
-		p.bIn, p.bOut = 0, p.bIn + p.bOut
+		-- (a belt: an arc with nothing to swing round. It comes in, eases
+		-- to cyclerSlowSpeed at the apex, and speeds back up the same
+		-- way out: speed vmin + k u^2, u from -1 at the edge to 1)
+		p.half = stay / 2
+		p.vmin = math.min(T.cyclerSlowSpeed, p.length / stay)
+		p.k = math.max(0, 3 * (p.length / 2 - p.vmin * p.half) / p.half)
+		return p
 	end
 	p.w = math.max(1, stay - p.bIn - p.bOut)
 	-- (in a small space the drift is slower, leaving room for the fall;
@@ -392,12 +405,13 @@ local function shape(planet, aIn, aOut, stay, turn, reach0, lane)
 	local band = sys and sys.ring and sys.ring[1]
 	if band and band.across then
 		-- down a lane, in from the end nearer the side it came from
-		local ax, ay, bx, by = beltLane(planet, lane or 1)
+		local ax, ay, bx, by, vx, vy = beltLane(planet, lane or 1)
 		if (ax - bx) * cos(aIn) + (ay - by) * sin(aIn) < 0 then ax, ay, bx, by = bx, by, ax, ay end
 		p.ex, p.ey = ax, ay
 		p.xx, p.xy = bx, by
 		p.belt = true
-		p.cx, p.cy = (ax + bx) / 2, (ay + by) / 2
+		-- (the control point that puts the curve's middle on the apex)
+		p.cx, p.cy = 2 * vx - (ax + bx) / 2, 2 * vy - (ay + by) / 2
 	else
 		aIn, aOut = aIn + (turn or 0), aOut + (turn or 0)
 		-- ends no closer together than cyclerMinSpread, about their middle
@@ -442,6 +456,12 @@ end
 
 -- how far along the path (px) at tau seconds into the stay
 local function along(p, tau)
+	if p.belt then
+		local u = math.max(-1, math.min(1, (tau - p.half) / p.half))
+		-- distance from the apex: integral of vmin + k u^2 over time
+		local d = p.half * (p.vmin * u + p.k * u * u * u / 3)
+		return math.max(0, math.min(p.length, p.length / 2 + d))
+	end
 	if tau <= p.w then return p.v * tau end
 	local r = tau - p.w
 	if r <= p.bIn then return p.slow + p.v * r + p.aIn * r * r * r / 3 end

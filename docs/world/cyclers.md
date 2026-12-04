@@ -59,12 +59,13 @@ B-032).
   curve that swings round the far side of the
   planet, like a gravity assist, and stays `T.cyclerPassGap` clear of the
   planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
-  a straight line along the belt through the open space above or below
-  its band of rock, so it never meets rock and has no planet to swing
-  round (`Cyclers.lanes`: ten lanes, five each side, at 0.65 to 0.93 of
-  the space's radius). Each hull that calls at a belt has its own lane
-  while there are enough, so passes don't share one. A belt pass drifts
-  at boarding speed for its window, then speeds up steadily and out.
+  an arc in the open space above or below the band of rock: in from the
+  edge, dipping toward the belt to an apex and back out to the edge
+  (`Cyclers.lanes`: ten nested arcs, five each side, apex at 0.53 to 0.8
+  of the radius). Each hull that calls at a belt has its own arc while
+  there are enough. Its speed eases to `T.cyclerSlowSpeed` at the apex and
+  back up the same way (about 7k px/s at the edge), and the boarding
+  window is the middle `T.cyclerBeltWindow` of the pass round the apex.
   **Keeping clear:** a pass keeps the hull's bubble `T.cyclerBodyGap` px
   clear of every other bubble in the space (moons, quarries, hideouts),
   checked evenly along the path against where each body is when the hull

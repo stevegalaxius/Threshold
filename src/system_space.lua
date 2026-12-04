@@ -54,7 +54,7 @@ local function corridors(planet, clock)
 	-- through the rock, so ships can fly out to board and back in
 	local reach = 0
 	for _, l in ipairs(require("src.cyclers").lanes(planet)) do
-		reach = max(reach, math.abs(l.ay))
+		reach = max(reach, math.abs(l.apexY))
 	end
 	for _, side in ipairs(reach > 0 and { 1, -1 } or {}) do
 		local dy = side * reach
