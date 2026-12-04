@@ -83,6 +83,12 @@ B-032).
   planet) and get off at its end; they plan their flight out with
   `T.cyclerFlySettle` s and 15% to spare, so they're settled at the merge
   point before the hull comes up.
+- **Aboard during a pass** the planet's space stays loaded the whole pass
+  (`Game:updateSpaceStaging`), wherever you are on the hull's map, and it
+  wakes the ships out there on cycler legs (`Game:prewakeScene`), so you
+  see them fly in, cross into the hull's map and dock, rather than turn
+  up on the berths. A cycler's station has no hangar: everyone riding
+  takes a berth (`Game:hangarFit`).
 - **Hull maps.** Every hull is a small map of its own,
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the

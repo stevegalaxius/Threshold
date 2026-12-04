@@ -419,6 +419,11 @@ function Game:updateSpaceStaging()
 	if self.spaceStage and self.spaceStage.planet ~= planet then self.spaceStage = nil end
 	if not planet then return end
 	local d = self.arenaRadius - sqrt(x * x + y * y)
+	-- Aboard a passing cycler the space is kept the whole pass, wherever
+	-- you are on the hull's map: you see the ships out there, and the
+	-- ones flying in to board cross in in sight instead of turning up on
+	-- the berths.
+	if Fields[self.fieldId] and Fields[self.fieldId].cycler then d = 0 end
 	local cx, cy = Fields.bodyCenter(self.fieldId, clock)
 	local t = self.spaceTrail
 	if t then
