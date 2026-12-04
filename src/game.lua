@@ -1521,24 +1521,33 @@ end
 function Game:tryHangarTractor(e, st, assignedDock)
 	local x, y = e.body:getPosition()
 	local inZone, lx, _, side, dock = self:inTractorZone(st, x, y, assignedDock)
-	if not inZone or not self:fitsDock(e, dock) or relativeDockSpeed2(e, st) > 550^2 then return false end
+	if not inZone or relativeDockSpeed2(e, st) > 550^2 then return false end
 	if require("src.queue").dockBusy(self, st, dock, e) then return false end
 	local door = dock.x2 + e.halfLength + 40
 	if not self:tractorPathClear(e, st, side, dock, lx, door) then return false end
-	local bay = self:hangarFit(st, e.hull.id, e)
+	local bay = self:fitsDock(e, dock) and self:hangarFit(st, e.hull.id, e)
+	-- A ship that doesn't fit the hangar (too wide for the door, no room
+	-- inside, or a station with no hangar, like a cycler's) is caught on the
+	-- runway all the same and taxied on to a free berth that fits it.
+	local berth, pose
 	if not bay then
-		local loc = require("src.locations").byId[st.locationId]
-		if e == self.player and loc and loc.cycler and (self.berthHintAt or -99) < self.time - 4 then
+		berth = self:freeBerth(st, e)
+		pose = berth and self:berthPose(st, berth, e.hull.id)
+	end
+	if not bay and not pose then
+		if e == self.player and (self.berthHintAt or -99) < self.time - 4 then
 			self.berthHintAt = self.time
-			self:toast("NO HANGAR ABOARD: TAKE A BERTH ON A PIER", 2)
+			self:toast("NO SUITABLE FREE BERTH", 2)
 		end
-		if e.alifeId and not self:freeBerth(st, e) then
+		if e.alifeId then
 			e.dockCooldown = 4
 			require("src.upkeep").rejected(self, e, st)
 		end
 		return false
 	end
-	return self:beginDocking(e, st, side, dock, nil, nil, bay)
+	if not self:beginDocking(e, st, side, dock, nil, nil, bay or nil) then return false end
+	if not bay then e.dockState.toBerth = { berth = berth, pose = pose } end
+	return true
 end
 
 function Game:updateDocking(dt)
@@ -1710,6 +1719,19 @@ function Game:updateDockedShip(e, dt)
 				ds.lx, ds.ly = sb:getLocalPoint(x, y)
 				ds.la = b:getAngle() - sb:getAngle()
 			else
+				local to = ds.toBerth
+				if to and self:mooringFits(st, to.berth, e.hull.id, e) then
+					-- on along the station to the berth it was caught for
+					ds.toBerth = nil
+					ds.berth, ds.mooring = to.berth, to.pose
+					ds.lx, ds.ly = sb:getLocalPoint(x, y)
+					ds.la = b:getAngle() - sb:getAngle()
+					local bd = to.pose
+					ds.phase, ds.t = "taxi", 0
+					ds.dur = max(1.5, min(8, sqrt((bd.x - ds.lx) ^ 2 + (bd.y - ds.ly) ^ 2) / 220))
+					b:setActive(false)
+					return
+				end
 				-- A tractor state from an old save may not have a reserved bay.
 				e.bay = e.bay or (self:fitsDock(e,d) and self:hangarFit(st,e.hull.id,e))
 				if not e.bay then

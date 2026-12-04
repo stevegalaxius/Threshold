@@ -87,6 +87,24 @@ return function()
 	inbound.dockApproach = { stop = station, dock = dock, berth = berth, refresh = -1 }
 	local planned = require("src.dock_approach").plan(game, inbound, station, dock)
 	assert(planned.berth == berth and #planned.pts == 2, "berth replan sent a lined-up ship back outside")
+	game:remove(inbound)
+	-- On the runway with no room in the hangar: caught all the same and
+	-- taxied on to a free berth (Game:tryHangarTractor).
+	local fit = game.hangarFit
+	game.hangarFit = function() return nil end
+	player = shipAt(dock.x2 + dock.runway*1.5, 0, true, outward)
+	game:updateDocking(dt)
+	assert(player.dockState and player.dockState.phase == "tractor" and player.dockState.toBerth,
+		"a ship too big for the hangar was not caught for a berth")
+	local sawTaxi
+	for _ = 1, 20*120 do
+		step(player)
+		sawTaxi = sawTaxi or player.dockState and player.dockState.phase == "taxi"
+		if not player.dockState or player.dockState.done then break end
+	end
+	game.hangarFit = fit
+	assert(sawTaxi and player.dockState and player.dockState.done and player.dockState.berth and not player.bay,
+		"a ship caught on the runway was not taxied to a berth")
 	game.world:destroy()
-	print("ok  tractor: wide capture, powered escape, NPC hangar and player berth")
+	print("ok  tractor: wide capture, powered escape, NPC hangar, player berth, runway to berth")
 end
