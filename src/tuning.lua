@@ -186,13 +186,17 @@ T.yearLength = 7200
 -- A pass through a stop's space: a slow drift in from the edge (the
 -- boarding window) of cyclerBoardTime s in the smallest space (Mercury's)
 -- up to cyclerBoardTimeMax in the biggest (Saturn's), a fall toward the
--- planet of cyclerFallTime s, speeding up, and a fling round it and out of
+-- planet of cyclerFallTime to cyclerFallTimeMax s (by size), speeding up, and a fling round it and out of
 -- cyclerFlingTime s. The pass is part of the leg's ride: the deep-space
 -- part is the ride less the pass, never under cyclerDeepMin s.
 T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
-T.cyclerFallTime, T.cyclerFlingTime, T.cyclerDeepMin = 15, 12, 20
+-- (the fall is long enough to feel like gravity building up: it starts
+-- at the drift speed and gains a few hundred px/s a second at first, so
+-- a fast ship can chase it for a while)
+T.cyclerFallTime, T.cyclerFallTimeMax = 35, 55
+T.cyclerFlingTime, T.cyclerDeepMin = 20, 20
 T.cyclerBoardTime, T.cyclerBoardTimeMax = 60, 90
 -- A pass through a planet's system space: a wide parabola that comes in
 -- from the stop it left, swings round the far side of the planet like a

@@ -68,12 +68,12 @@ return function()
  end
  local st=C.state(works,1,5000)
  local legMax=0
- for _,L in ipairs({works}) do for h=1,L.hulls do for k=0,40 do
-  local s=C.state(L,h,k*137.1)
+ for _,L in ipairs({works}) do for h=1,L.hulls do for k=0,400 do
+  local s=C.state(L,h,k*13.71)
   if s.phase=='ride' and L.stops[s.from]=='mars' then legMax=math.max(legMax,s.arrive-s.depart+C.passTime('belt')) end
  end end end
  -- (the pass is part of the ride, unless the ride's shorter than a pass)
- assert(legMax>0 and legMax<math.max(C.ride(1.52+2.77),C.passTime('belt')+T.cyclerDeepMin)+1,'Mars to Ceres leg longer than its ride')
+ assert(legMax>0 and legMax<math.max(C.ride(1.52+2.77),C.passTime('belt')+T.cyclerDeepMin)+1,('Mars to Ceres leg longer than its ride: %.1f vs %.1f, pass %.1f'):format(legMax,C.ride(1.52+2.77),C.passTime('belt')))
  local pluto=C.loop('outer')
  assert(pluto.hulls==1)
  local d1=C.nextDeparture(pluto,2,0)

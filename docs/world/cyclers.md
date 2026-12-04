@@ -43,7 +43,7 @@ B-032).
     the edge (the boarding window, `Cyclers.window`): 60 s in the smallest
     space (Mercury's) up to 90 s in the biggest (Saturn's), by radius
     (`Cyclers.boardTime`, `T.cyclerBoardTime`, `T.cyclerBoardTimeMax`),
-    then `T.cyclerFallTime` s falling toward the planet and
+    then 35 to 55 s falling toward the planet, by size (`Cyclers.fallTime`), gaining speed gradually at first, and
     `T.cyclerFlingTime` s flung round it and out (`Cyclers.passTime`).
     Short hops are padded up to a full pass plus the deep-space minimum.
   - The hulls start spread evenly round a typical lap, `lap / cadence` of

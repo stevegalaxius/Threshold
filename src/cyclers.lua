@@ -51,11 +51,11 @@ end
 -- from the edge, slow enough to board, for T.cyclerBoardTime s in the
 -- smallest space up to T.cyclerBoardTimeMax in the biggest (Saturn's), in
 -- proportion to its radius; then falls toward the planet, speeding up, in
--- T.cyclerFallTime s, and is flung round it and out in T.cyclerFlingTime s.
-local boardTimes
+-- T.cyclerFallTime to T.cyclerFallTimeMax s (same scaling), and is flung round it and out in T.cyclerFlingTime s.
+local boardTimes, fallTimes
 function Cyclers.boardTime(planet)
 	if not boardTimes then
-		boardTimes = {}
+		boardTimes, fallTimes = {}, {}
 		local lo, hi
 		for _, sys in pairs(T.systemSpace) do
 			lo, hi = min(lo or sys.radius, sys.radius), max(hi or sys.radius, sys.radius)
@@ -63,16 +63,22 @@ function Cyclers.boardTime(planet)
 		for id, sys in pairs(T.systemSpace) do
 			local f = hi > lo and (sys.radius - lo) / (hi - lo) or 0
 			boardTimes[id] = T.cyclerBoardTime + (T.cyclerBoardTimeMax - T.cyclerBoardTime) * f
+			fallTimes[id] = T.cyclerFallTime + (T.cyclerFallTimeMax - T.cyclerFallTime) * f
 		end
 	end
 	return boardTimes[planet] or T.cyclerBoardTime
 end
+-- How long the fall toward the planet takes (same scaling).
+function Cyclers.fallTime(planet)
+	Cyclers.boardTime(planet)
+	return fallTimes[planet] or T.cyclerFallTime
+end
 function Cyclers.passTime(planet)
-	return Cyclers.boardTime(planet) + T.cyclerFallTime + T.cyclerFlingTime
+	return Cyclers.boardTime(planet) + Cyclers.fallTime(planet) + T.cyclerFlingTime
 end
 -- A pass's boarding window (clock): the slow drift in from the edge.
 function Cyclers.window(st)
-	return st.arrive, math.max(st.arrive + 1, st.depart - T.cyclerFallTime - T.cyclerFlingTime)
+	return st.arrive, math.max(st.arrive + 1, st.depart - Cyclers.fallTime(st.planet) - T.cyclerFlingTime)
 end
 -- the pass at the stop after stop i
 local function passAfter(L, i) return Cyclers.passTime(L.stops[i % L.n + 1]) end
@@ -342,7 +348,7 @@ function Cyclers.lanes(planet)
 end
 
 -- The arc length table and the speed profile of a pass's curve.
-local function profile(p, stay)
+local function profile(p, stay, planet)
 	p.s = { 0 }
 	local lx, ly = p.ex, p.ey
 	for k = 1, SAMPLES do
@@ -357,9 +363,10 @@ local function profile(p, stay)
 	-- round and out faster still: it only ever speeds up, like a body
 	-- falling in and being flung (no braking, no engines)
 	local v = T.cyclerSlowSpeed
-	p.bIn, p.bOut = T.cyclerFallTime, T.cyclerFlingTime
+	p.bIn, p.bOut = Cyclers.fallTime(planet), T.cyclerFlingTime
 	p.w = math.max(1, stay - p.bIn - p.bOut)
-	p.slow = math.min(v * p.w, p.length * 0.35)
+	-- (in a small space the drift is slower, leaving room for the fall)
+	p.slow = math.min(v * p.w, p.length * 0.2)
 	p.v = p.slow / p.w
 	local fall = p.length / 2 - p.slow
 	p.aIn = math.max(0, 3 * (fall - p.v * p.bIn) / p.bIn ^ 3)
@@ -425,7 +432,7 @@ local function shape(planet, aIn, aOut, stay, turn, reach0, lane)
 			reach = reach + (near - closest) * 1.2
 		end
 	end
-	return profile(p, stay)
+	return profile(p, stay, planet)
 end
 
 -- how far along the path (px) at tau seconds into the stay
