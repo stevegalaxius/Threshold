@@ -7,6 +7,13 @@ local D={recipes={
  -- Ammonia skimmed from Jupiter's and Uranus's air: the industrial nitrogen
  -- source outside Saturn, which has Titan's atmosphere instead.
  {id='skim_ammonia',item='nitrates',opening=0,cap=960},
+ -- Hydrocarbons: Titan's methane seas and Triton's methane ice, and methane
+ -- skimmed from Uranus. Feedstock for plastics and siloxanes.
+ {id='extract_hydrocarbons',item='hydrocarbons',opening=0,cap=480},
+ {id='skim_methane',item='hydrocarbons',opening=0,cap=480},
+ -- Industrial gases (helium, neon, argon, xenon) skimmed at Uranus and
+ -- Jupiter, for electronics fabs and lasers.
+ {id='skim_gases',item='industrial_gases',opening=0,cap=240},
  -- Each unit uses one unit of a plant's shared chemical processing time.
  {id='make_fertilizer',item='fertilizer',group='chemicals',cap=480,input={item='nitrates',n=1}},
  {id='make_explosives',item='explosives',group='chemicals',cap=720,input={item='nitrates',n=2}},

@@ -126,6 +126,12 @@ salvage { id = "industrial_acids", name = "Industrial acids", volume = 0.25, mas
 salvage { id = "electronics", name = "Electronics", volume = 0.1, mass = 0.05, price = 160, w = 1, h = 1, stack = 10 }
 salvage { id = "heavy_metals", name = "Heavy metals", description = "Dense metal concentrate sorted out of belt regolith at the quarry depots. Coil works buy all they can get.", volume = 0.25, mass = 0.6, price = 80, w = 1, h = 1, stack = 4 }
 salvage { id = "superconducting_coils", name = "Superconducting coils", description = "Heavy-metal windings on an electronic core. Every engine and reactor needs them.", volume = 0.25, mass = 0.3, price = 490, w = 1, h = 1, stack = 4 }
+salvage { id = "hydrocarbons", name = "Hydrocarbons", description = "Methane and tholin feedstock from Titan's seas, Triton's ice and Uranus's air. The Diwan's sacred reserve, sold by the tank.", volume = 0.25, mass = 0.2, price = 55, w = 1, h = 1, stack = 4 }
+salvage { id = "industrial_gases", name = "Industrial gases", description = "Helium, neon, argon and xenon skimmed from the ice giants. Chip fabs and laser cavities run on them.", volume = 0.25, mass = 0.1, price = 90, w = 1, h = 1, stack = 4 }
+salvage { id = "industrial_plastics", name = "Industrial plastics", description = "Polymer pellet, resin and synthetic fibre, cracked from hydrocarbons. Half of everything aboard a ship was this once.", volume = 0.25, mass = 0.15, price = 120, w = 1, h = 1, stack = 4 }
+salvage { id = "siloxanes", name = "Siloxanes", description = "Silicone oils, sealants and coatings. Every hull patch and pressure seal is cured with them.", volume = 0.25, mass = 0.2, price = 150, w = 1, h = 1, stack = 4 }
+salvage { id = "composites", name = "Composites", description = "Fibre-reinforced panels laid up in resin on Earth. Lighter than steel and stiffer; frames and housings take all there is.", volume = 0.25, mass = 0.15, price = 300, w = 1, h = 1, stack = 4 }
+salvage { id = "actuators", name = "Actuators", description = "Motors, servos and gimballed mounts from the Martian works. Anything on a ship that turns or reaches has them.", volume = 0.25, mass = 0.4, price = 380, w = 1, h = 1, stack = 4 }
 salvage { id = "thermal_ceramics", name = "Thermal ceramics", description = "Fired silicon tiles cured in acid. Engine nozzles and reactor shielding are lined with them.", volume = 0.25, mass = 0.2, price = 270, w = 1, h = 1, stack = 4 }
 
 -- Trade commodities (src/commodities.lua): made at some stations, used up at others.
