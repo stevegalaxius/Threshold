@@ -89,12 +89,12 @@ function B.count(game,station)
   end
   if game.fieldId==area then
    for _,e in ipairs(game.entities or {}) do
-    if e.kind=='husk' and e.origin and not e.sat and not e.dead and not e.removed then add(e.origin.npc and 'n/'..e.origin.npc or e.origin) end
+    if e.kind=='husk' and e.origin and not e.dead and not e.removed then add(e.origin.npc and 'n/'..e.origin.npc or e.origin) end
    end
   else
    local saved=u.areas and u.areas[area]
    for _,s in ipairs(saved and saved.objects or {}) do
-    if s.kind=='husk' and s.origin and not s.sat then add(s.origin.npc and 'n/'..s.origin.npc or s) end
+    if s.kind=='husk' and s.origin then add(s.origin.npc and 'n/'..s.origin.npc or s) end
    end
   end
  end

@@ -87,7 +87,7 @@ return function()
 		"queued departure lost its original leg")
 	-- The first ship retains priority while the following ship can fly
 	-- toward a nearby slot outside the beam, even without offline bookings.
-	local Approach = require("src.dock_approach")
+	local Approach = require("src.docking")
 	station.body:setLinearVelocity(0, 0)
 	local stageX, stageY = assert(Approach.stagingPoint(game, b, station, 1, dock, 1, 1))
 	assert(not game:inTractorZone(station, stageX, stageY), "staging spot is inside the tractor zone")

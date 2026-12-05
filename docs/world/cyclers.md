@@ -7,6 +7,35 @@ system space ([open-space.md](open-space.md)); then it rides to the next
 stop. Built in stages; this page says what exists now (what's left is
 B-032).
 
+
+## Code map
+
+Cycler code lives in three files. Everything else only asks them.
+
+| File | Owns |
+|---|---|
+| `src/cyclers.lua` | The hulls themselves: loops and schedule (`Cyclers.trip`, `departuresFrom`, `nextDeparture`), where a hull is at a clock (`Cyclers.at`, `passing`), its pass through a planet's space (`passPoint`, `boardPoint`, `alightPoint`, `lanes`, `laneFoot`), boarding speed (`boardable`), and its map (`fieldId`, `isHull`, `installMaps`). |
+| `src/npc_cycler.lua` | An NPC's cycler trip, both twins in one file. Offline: the plan of segments (`CT.plan`, `start`, `hold`, `segment`, `point`, `replan`, `boarded`). Online, at the end of the file: the same plan flown for real (`CT.here`, `sample`, `aboard`, `aboardSample`, `steer`, `check`). `A.cycler*` in `src/alife_place.lua` are only names for these. |
+| `src/ui/cyclers.lua` | The departures board (Cyclers tab). |
+
+Where other systems hook in (one call each; change the three files above, not these):
+
+| Where | What it does with cyclers |
+|---|---|
+| `src/travelgraph.lua` | Route edges between two planets' cycler stops, timed by `Cyclers.trip`. |
+| `src/npc.lua` | An NPC waits docked until its hull is due (`CT.hold`). |
+| `src/alife_bodies.lua` | Waking: a record on a cycler leg gets a body in the space (`CT.sample`) or aboard (`CT.aboardSample`). |
+| `src/alife_game.lua` | Each step: `CT.check` says flying, boarded or arrived, and the ship crosses into the hull's map or the planet's. |
+| `src/transit.lua` | Which neighbouring map a crossing ship goes to (`trafficNeighbour`). |
+| `src/system_space.lua` | The player boarding a passing hull (`Cyclers.boardable`) and keeping the space while aboard. |
+| `src/fields.lua` | A hull's map moves with the hull (`Fields.bodyCenter`). |
+| `src/docking.lua` | Docking at a hull's station; NPCs stay docked until their stop. |
+| `src/hud.lua`, `src/ui/localmap.lua`, `src/ui/cargo.lua` | Showing hulls and where you are on a loop. |
+
+Tests: `tests/space_traffic.lua` flies an NPC from the stop to boarding;
+`tests/trip_twin.lua` checks that a woken ship flies the same way as its
+offline plan (the cycler fly-out included).
+
 ## Built: loops and the schedule
 
 - **Loops** are data, in `data/cyclers.lua` (`cyclerLoop { ... }`,
@@ -194,7 +223,7 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    and holds one docked at Olympus (Jupiter) until its hull is due.
    Aboard, online: a ship that boards beside you crosses into the hull's
    map and docks on one of its piers' berths (cycler stations put ships
-   on berths, not in the hangar: `parking` in `src/dock_approach.lua`).
+   on berths, not in the hangar: `parking` in `src/docking.lua`).
    A record riding a hull whose map is loaded (you're aboard, or it's
    passing beside you) wakes docked there (`A.cyclerAboard`). It stays
    docked, its record still on the cycler leg, until the hull is at the

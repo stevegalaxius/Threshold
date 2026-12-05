@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- Player-facing regional map. Its camera is independent of the flight camera.
 local Fields = require('src.fields')
 local Locations = require('src.locations')
@@ -7,7 +8,7 @@ local Map = {}
 local lg = love.graphics
 local colors = {
  station={.55,.92,1}, buoy={.5,.65,.75}, driver={1,.75,.3},
- moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, container={.7,.85,.45}
+ moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.55,.8,.95}, container={.7,.85,.45}
 }
 
 function Map.isOpen(game) return game.localMap ~= nil end
@@ -381,13 +382,14 @@ function Map.draw(game)
    lg.setColor(.3,.6,.7,.5); lg.line(points)
   end
  end
- -- Show currently loaded contacts; no invented offline NPC positions.
- for _,e in ipairs(game.entities) do
-  if colors[e.kind] and (e.kind=='husk' or e.kind=='container' or e.kind=='ship' and not e.alifeId) and e~=game.player and not e.dead and not e.removed then
-   local x,y=Map.toScreen(game,e.body:getPosition())
+ -- Show currently loaded contacts, in the maps beside you too; no
+ -- invented offline NPC positions (A-Life ships: the overlay below).
+ Live.each(game,function(e,ex,ey)
+  if colors[e.kind] and (e.kind=='husk' or e.kind=='satellite' or e.kind=='container' or e.kind=='ship' and not e.alifeId) and e~=game.player then
+   local x,y=Map.toScreen(game,ex,ey)
    lg.setColor(colors[e.kind]); lg.circle('line',x,y,2)
   end
- end
+ end)
  require('src.ui.alife_overlay').draw(game,Map.toScreen,HUD.font(12))
  for i,p in ipairs(Map.places(game)) do
   local x,y=Map.toScreen(game,p.x,p.y)

@@ -1,9 +1,10 @@
 --[[
 	Satellites: owned, persistent props in a planet's orbit (data/satellite_orbits.lua).
 
-	Each is a satellite design from data/satellites/ spawned as a husk, so it flies,
-	takes hits and is saved with its area like any placed wreck
-	(src/persistence.lua). On top of that it carries:
+	Each is a satellite design from data/satellites/ built the way a wreck is
+	(Game:spawnWreck), then given its own kind, "satellite" (Sat.adopt): it
+	flies, takes hits and is saved with its area like a placed wreck
+	(src/persistence.lua), but wreck lists, salvage and bounties skip it. On top of that it carries:
 
 	  e.sat = id    stable id, <field>_sat_<n>, for quests to name
 
@@ -715,7 +716,9 @@ end
 
 -- Tag a husk as this satellite.
 function Sat.adopt(e, r)
-	e.sat, e.name = r.id, r.name
+	-- its own kind: built and hit like a wreck (src/game_wrecks.lua), but not
+	-- one, so wreck lists, salvage and bounties leave it alone
+	e.kind, e.sat, e.name = "satellite", r.id, r.name
 	if e.body and not e.body:isDestroyed() then
 		e.body:setAngularVelocity(0)
 		e.body:setAngularDamping(2)

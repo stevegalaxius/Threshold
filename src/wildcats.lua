@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 --[[
 	Wildcats: the crews of instanced sites (data/sites.lua, src/sites.lua),
 	and the bounty hunters who clear them.
@@ -510,7 +511,7 @@ local function postedAdvance(r,clock,u,game)
  local last=r.wildcat.patchedAt or clock
  r.wildcat.patchedAt=clock
  -- (not while hunters are inside: a fight wears a crew down over trips)
- if r.ship.armor<full and #W.hunters(u,g.site)==0 and not (game and game.alifeOnline and game.alifeOnline[r.id]) then
+ if r.ship.armor<full and #W.hunters(u,g.site)==0 and not Live.awake(game,r.id) then
   r.ship.armor=math.min(full,r.ship.armor+full*T.wildcatPatchRate*math.max(0,clock-last)/3600)
  end
  if not game or clock<(r.wildcat.nextSortie or 0) then return true end
@@ -538,7 +539,7 @@ local function outAdvance(r,clock,u,game)
   local t=r.task
   if t and t.kind=='wildcat_home' and (r.state=='idle' or r.state=='docked')
    and r.node and L.canonical(r.node)==L.canonical(t.target)
-   and not (game and game.alifeOnline and game.alifeOnline[r.id]) then
+   and not Live.awake(game,r.id) then
    W.arrive(u,r);return true
   end
   -- (a homing record with no task: lost it to a save from before; again)
@@ -769,12 +770,7 @@ function W.endAssault(game,u,r,reason)
  local inst=sites(u)[r.assault.site]
  local home=inst and inst.home or r.home
  local driver,area=doorOf(u,home,inst and inst.id)
- local online=game and game.alifeOnline and game.alifeOnline[r.id]
- if online then
-  require('src.alife').capture(game,online,false)
-  if not online.removed then game:remove(online,true) end
-  game.alifeOnline[r.id]=nil
- end
+ if game then Live.release(game,r.id) end
  r.assault=nil
  r.area=area;r.node=driver;r.route={driver,driver};r.index=1
  r.state='idle';r.untilTime=clock;r.nextDecisionAt=nil
@@ -879,12 +875,7 @@ local function advanceAssault(game,u,inst,hunters)
  local n=frontPocket(u,inst)
  if not n then W.cleared(game,u,inst,'hunters');return end
  for _,h in ipairs(hunters) do
-  local online=game.alifeOnline and game.alifeOnline[h.id]
-  if online then
-   require('src.alife').capture(game,online,false)
-   if not online.removed then game:remove(online,true) end
-   game.alifeOnline[h.id]=nil
-  end
+  Live.release(game,h.id)
   enterPocket(u,h,inst,n)
  end
 end
@@ -1035,7 +1026,7 @@ function W.lootAfter(game,u,r,inst)
   if o.kind=='salvage' and o.pieceArea==area and not o.owner then offer=o;break end
  end
  if not offer then return false end
- local online=game and game.alifeOnline and game.alifeOnline[r.id]
+ local online=Live.awake(game,r.id)
  Tasks.release(u,r,'completed',clock)
  r.assault=nil
  r.area=area;r.node=holding;r.route={holding,holding};r.index=1

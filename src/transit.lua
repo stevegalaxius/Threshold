@@ -42,6 +42,8 @@ local Stations = require("src.stations")
 local sqrt, cos, sin, pi, max, min, abs, random, floor = math.sqrt, math.cos, math.sin, math.pi, math.max, math.min, math.abs, love.math.random, math.floor
 local laneXYFor   -- (defined with laneXY below)
 
+local Sides = require("src.side_maps")
+
 return function(Game)
 
 -- Gates ------------------------------------------------------------------------
@@ -712,9 +714,11 @@ function Game:laneEndScene(back)
 	end
 end
 
--- Every side scene alive beside this game, with its offset.
-function Game:sideScenes()
-	local list, trip = {}, self.trip
+-- A lane's side scenes (src/side_maps.lua): the map behind the lane's
+-- mouth and the one at its far end, the lane behind you once you're out of
+-- it, and the lane built ahead of you before you're in it.
+Sides.register("lane", function(self) return self.trip or self.trail or self.laneStage end, function(self, list)
+	local trip = self.trip
 	if trip then
 		if trip.originScene and not trip.originScene.released and trip.origin then
 			list[#list + 1] = { scene = trip.originScene, x = trip.origin.x, y = trip.origin.y, origin = true }
@@ -738,24 +742,14 @@ function Game:sideScenes()
 		farMap(st,-st.trip.origin.x,-st.trip.origin.y)
 		list[#list + 1] = { scene = st.scene, x = -st.trip.origin.x, y = -st.trip.origin.y, staged = true }
 	end
-	return list
-end
+end)
+
+-- Every side scene alive beside this game, lanes and system space alike.
+function Game:sideScenes() return Sides.of(self) end
 
 -- Has a side scene woken this A-Life record? (The game you're in leaves it
 -- to that scene.)
-local function owns(scene, id)
-	return scene and not scene.released and scene.alifeOnline and scene.alifeOnline[id]
-end
-
-function Game:sideOwns(id)
-	local trip = self.trip
-	return owns(trip and trip.originScene, id)
-		or owns(trip and trip.dest and trip.dest.scene, id)
-		or owns(self.laneStage and self.laneStage.scene, id)
-		or owns(self.trail and self.trail.scene, id)
-		or owns(self.trail and self.trail.far and self.trail.far.scene,id)
-		or owns(self.laneStage and self.laneStage.far and self.laneStage.far.scene,id)
-end
+function Game:sideOwns(id) return Sides.owns(self, id) end
 
 -- Translate a crossing ship into the neighbouring physics world.
 function Game:trafficNeighbour(area, record)

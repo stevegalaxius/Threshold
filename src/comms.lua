@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 --[[
 	Comms: ship-to-ship conversations in space.
 
@@ -281,7 +282,7 @@ end
 local function idOf(e) return e.isPlayer and 'player' or e.alifeId end
 local function find(game,id)
  if id=='player' then return game.player end
- return game.alifeOnline and game.alifeOnline[id]
+ return (Live.find(game,id))
 end
 Comms.T.restoreWait=15
 function Comms.capture(game)

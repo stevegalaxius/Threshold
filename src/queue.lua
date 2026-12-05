@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- Queues at chokepoints: a mass driver an NPC is about to fire from, and a
 -- station dock it is about to dock at. One beam serves one ship at a time
 -- (a station serves as many at once as it has docks), so a ship arriving
@@ -129,9 +130,9 @@ end
 
 -- Still waiting for its turn at the chokepoint its route is on.
 function Q.waiting(r,clock,game)
- local e=game and game.alifeOnline and game.alifeOnline[r.id]
+ local e,scene=Live.find(game,r.id)
  if e then
-  return not not Q.holding(game,e,e.route and e.route[e.routeIndex or 1])
+  return not not Q.holding(scene,e,e.route and e.route[e.routeIndex or 1])
  end
  local q=r.queue
  -- (a turn that came free on time is no wait at all)
@@ -297,9 +298,9 @@ local function lineStarts(list,key,clock)
  return starts
 end
 function Q.place(r,clock,game)
- local e=game and game.alifeOnline and game.alifeOnline[r.id]
+ local e,scene=Live.find(game,r.id)
  if e then
-  local _,place=Q.holding(game,e,e.route and e.route[e.routeIndex or 1]);return place or 1
+  local _,place=Q.holding(scene,e,e.route and e.route[e.routeIndex or 1]);return place or 1
  end
  local q=r.queue;if not q then return 1 end
  local qs=state();local list=qs and qs[q.key] or {}
@@ -387,7 +388,7 @@ function Q.label(r,clock,game)
  local suffix=n==1 and 'st' or n==2 and 'nd' or n==3 and 'rd' or 'th'
  local place=L.byId[r.route[r.index]]
  local text=('queued %d%s for %s'):format(n,suffix,place and place.name or r.route[r.index])
- local live=game and game.alifeOnline and game.alifeOnline[r.id]
+ local live=Live.awake(game,r.id)
  return live and text or text..(' (%.0fs)'):format(r.queue.ready-clock)
 end
 return Q

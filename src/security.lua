@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- Patrol/raid tasks, scoped police authority, and shared combat policy.
 local Tasks=require('src.tasks')
 local G=require('src.travelgraph')
@@ -346,9 +347,16 @@ function S.target(game,e)
  end
  local x,y=e.body:getPosition()
  local best,bestRank,bestDistance=nil,-1,T.securityRange^2
- for _,o in ipairs(game.entities) do
+ -- whoever shot it counts even from the map beside this one (the player
+ -- out in system space firing at a ship on a cycler's hull)
+ local list=game.entities
+ local a=e.aggressor
+ if a and not a.dead and not a.removed and a.body and not a.body:isDestroyed() and Live.mapOf(game,a)~=game then
+  list={a};for i,o in ipairs(game.entities) do list[i+1]=o end
+ end
+ for _,o in ipairs(list) do
   if S.hostile(game,e,o) then
-   local ox,oy=o.body:getPosition();local d=(ox-x)^2+(oy-y)^2
+   local ox,oy=Live.pose(game,o);local d=(ox-x)^2+(oy-y)^2
    local rank=o==e.aggressor and 3 or Access.raiding(record) and S.prey(o) and 2 or 1
    -- prey carrying what the raider's home station is short of comes first
    if rank==2 and o.alifeRecord and require('src.piracy').wants(game.universe,require('src.piracy').home(record),o.alifeRecord) then rank=2.5 end

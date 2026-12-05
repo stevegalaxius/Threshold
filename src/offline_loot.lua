@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- Saved resources have a single authority: live scenes or remote records.
 local Hold=require('src.inventory.hold')
 local Ship=require('src.ship')
@@ -15,7 +16,7 @@ require('src.npc_operations')
 local O={}
 local function retained(game,area)
  if game.fieldId==area then return true end
- for _,side in ipairs(game.sideScenes and game:sideScenes() or {}) do
+ for _,side in ipairs(require('src.side_maps').of(game)) do
   if side.scene.fieldId==area then return true end
  end
  return false
@@ -150,7 +151,7 @@ local function canTake(game,dest,s)
 end
 -- Shared availability query for deciding whether a collector's local sweep is done.
 function O.hasLoot(game,r,clock)
- local ctx={game=game,u=game.universe,r=r,clock=clock,e=game.alifeOnline and game.alifeOnline[r.id]}
+ local ctx={game=game,u=game.universe,r=r,clock=clock,e=Live.here(game,r.id)}
  return O.find(ctx)~=nil
 end
 local function world(ctx) return ctx.game or {universe=ctx.u} end

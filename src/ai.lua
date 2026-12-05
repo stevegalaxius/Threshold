@@ -1,3 +1,4 @@
+local Live = require("src.live_ships")
 --[[
 	Enemy AI. It doesn't move ships directly: it fills in the same intent
 	table the player's controls fill (thrust, strafe, aim point, fire), and
@@ -99,13 +100,12 @@ local function pickTarget(game, e, x, y)
 	local st = e.owner and e.owner.kind == "station" and e.owner
 	local reach = st and (game.STATION_DRONE_REACH or 5000) + 1000 or 3000
 	local best, bestD = nil, reach * reach
-	for _, o in ipairs(game.entities) do
+	Live.each(game, function(o, ox, oy)
 		if Combat.hostile(game, e, o) then
-			local ox, oy = o.body:getPosition()
 			local d = (ox - x) ^ 2 + (oy - y) ^ 2
 			if d < bestD then best, bestD = o, d end
 		end
-	end
+	end)
 	return best
 end
 
@@ -422,7 +422,7 @@ local function trade(game, e, dt)
 			local rx, ry = lx * c + ly * s - (d.xc or 0), -lx * s + ly * c - (d.yc or 0)
 			local lined = rx > d.x2 + 100 and math.abs(ry) < max(d.hw * 1.5, (rx - d.x2) * T.npcDockCone)
 			if not stop.city and not stop.sat then
-				-- planned route round the hull and in (src/dock_approach.lua),
+				-- planned route round the hull and in (src/docking.lua),
 				-- once we know it isn't waiting in line
 				planned = { d = d, ry = ry, side = (d.both and rx < 0) and -1 or 1 }
 				e.dockMarker = true
@@ -455,7 +455,7 @@ local function trade(game, e, dt)
 				staging = true
 			elseif planned then
 				local slot = max(1, queuePlace - (runwayBusy and 0 or 1))
-				local DA = require("src.dock_approach")
+				local DA = require("src.docking")
 				local waiting = e.dockStaging
 				local lateral = waiting and waiting.stop == stop and waiting.dock == planned.d
 					and waiting.lateral or (planned.ry * planned.side >= 0 and 1 or -1)
@@ -483,7 +483,7 @@ local function trade(game, e, dt)
 			sx, sy = require("src.queue").holdPoint(record, game.universe.clock, e.routeIndex, place)
 		else e.busyWait, e.busyWaitSince = nil, nil end
 		if planned and not queued then
-			local DA = require("src.dock_approach")
+			local DA = require("src.docking")
 			local bx, by = stop.body:getPosition()
 			local near = (x - bx) ^ 2 + (y - by) ^ 2 < (hullRadius(stop) + (e.halfLength or 100) + T.dockApproachRange) ^ 2
 			local ap = near and DA.plan(game, e, stop, planned.d)
@@ -846,7 +846,7 @@ function AI.think(game, e, dt)
 			e.fleeing = true
 			game:toast(((e.def.name or "ENEMY") .. " is running"):upper(), 1.5)
 		end
-		local tx, ty = target.body:getPosition()
+		local tx, ty = Live.pose(game, target)
 		local ox, oy, od = norm(x, y)
 		if od == 0 then ox, oy = 1, 0 end
 		local ax, ay = norm(x - tx, y - ty)
@@ -859,8 +859,8 @@ function AI.think(game, e, dt)
 		return
 	end
 
-	local tx, ty = target.body:getPosition()
-	local tvx, tvy = target.body:getLinearVelocity()
+	-- (the target can be in the map beside this one: Live.pose puts it in ours)
+	local tx, ty, tvx, tvy = Live.pose(game, target)
 	local ux, uy, dist = norm(tx - x, ty - y)
 
 	-- Lead the target using the first weapon's shot speed. Shots inherit the

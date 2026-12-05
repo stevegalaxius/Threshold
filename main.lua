@@ -85,6 +85,8 @@ function love.load(args)
 	for i, a in ipairs(args or {}) do
 		if a == "--seed" then seed = tonumber(args[i + 1]) end
 		if not seed and (a == "--test" or a:match("^%-%-%a+test$") or a == "--soak") then seed = 1 end
+		-- (the same run every time: nothing stops early on the wall clock)
+		if a == "--test" or a:match("^%-%-%a+test$") or a == "--soak" or a == "--probe" then require("src.tuning").wallClockBudgets = false end
 	end
 	if seed then
 		love.math.setRandomSeed(seed)
@@ -95,7 +97,7 @@ function love.load(args)
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock" }
+	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking" }
 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
 	-- measures the service demand it uses (data/economy_baseline.lua).
 	for _, a in ipairs(args or {}) do

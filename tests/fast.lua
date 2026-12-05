@@ -74,6 +74,7 @@ return function(game)
  require("tests.dock_traffic")()
  require("tests.trip_twin")()
  require("tests.tractor_flow")()
+ require("tests.docking")()
  require("tests.notables")()
  require("tests.comms")(fresh())
  local g=fresh()
@@ -124,7 +125,32 @@ return function(game)
  assert(g.fieldId==game.fieldId,'loaded into a different map')
  local after=0 for _ in pairs(g.universe.npcs or {}) do after=after+1 end
  assert(after==npcs,('NPCs %d before save, %d after'):format(npcs,after))
- print('ok  save/load')
+ -- satellites are their own kind, not wrecks, before and after a load
+ -- (a save from before says "husk" with sat set: it loads as a satellite)
+ local function sats(game)
+  local n=0
+  for _,e in ipairs(game.entities) do
+   if e.sat then assert(e.kind=='satellite','satellite '..e.sat..' is a '..tostring(e.kind));n=n+1 end
+   if e.kind=='satellite' then assert(e.sat,'a satellite with no record') end
+  end
+  return n
+ end
+ local before=sats(game)
+ assert(before>0,'no satellites in '..game.fieldId..' to check')
+ assert(sats(g)==before,'satellites lost or duplicated on load')
+ -- an older save, where satellites were saved as "husk"
+ local aged,seen=0,{}
+ local function age(t)
+  if type(t)~='table' or seen[t] then return end
+  seen[t]=true
+  if t.kind=='satellite' and t.sat then t.kind='husk';aged=aged+1 end
+  for _,v in pairs(t) do age(v) end
+ end
+ age(state)
+ assert(aged>0,'no saved satellites found to age')
+ local g2=fresh();g2:loadState(state)
+ assert(sats(g2)==before,'an older save lost its satellites')
+ print('ok  save/load (satellites stay their own kind)')
 
  -- 4. Economy: one simulated hour of markets keeps stock sane.
  local u=game.universe
@@ -1385,6 +1411,75 @@ return function(game)
   assert(Cr.heat(u,L.byId['station:earth_2'].area)>0,'an outlawed crisis added no police heat')
   assert(Cr.heat(u,L.byId['station:triton_1'].area)==0 or not require('src.contraband').inspects(u,require('src.reputation').ofNode('station:triton_1')),'Neptune has nobody to enforce a ban')
   print('ok  drug crises: food shortage drives fentanyl, delivery offered, settles; wildcats damp moss; police heat')
+ end
+ do
+  -- live ships: a ship awake in the map beside you is found, with its offset
+  local Live=require('src.live_ships')
+  local ship,other={alifeId='n1'},{alifeId='n2'}
+  local side={alifeOnline={n1=ship},sideScene=true}
+  local root={alifeOnline={n2=other},space={sides={cyc={scene=side,x=500,y=-200}}}}
+  side.mainScene=root
+  local e,scene,ox,oy=Live.find(root,'n1')
+  assert(e==ship and scene==side and ox==500 and oy==-200,'a ship in the map beside you was not found')
+  assert(Live.here(root,'n1')==nil and Live.awake(root,'n1'),'here/awake disagree about a side scene ship')
+  e,scene,ox,oy=Live.find(side,'n2')
+  assert(e==other and scene==root and ox==-500 and oy==200,'a side scene does not see the main map')
+  ship.removed=true
+  assert(not Live.awake(root,'n1'),'a removed body still counts as awake beside you')
+  assert(not Live.find(root,'nobody') and not Live.awake(nil,'n1'),'found a ship that is nowhere')
+  -- only the maps that own ships read alifeOnline directly; the rest ask src/live_ships.lua
+  local owners={['src/alife.lua']=true,['src/alife_bodies.lua']=true,['src/alife_game.lua']=true,['src/alife_place.lua']=true,['src/game.lua']=true,['src/game_wrecks.lua']=true,['src/transit.lua']=true,['src/live_ships.lua']=true,['src/side_maps.lua']=true}
+  local bad={}
+  local function walk(dir)
+   for _,name in ipairs(love.filesystem.getDirectoryItems(dir)) do
+    local path=dir..'/'..name
+    if love.filesystem.getInfo(path,'directory') then walk(path)
+    elseif name:match('%.lua$') and not owners[path] then
+     local text=love.filesystem.read(path) or ''
+     if text:find('alifeOnline%[') then bad[#bad+1]=path end
+    end
+   end
+  end
+  walk('src')
+  assert(#bad==0,'read alifeOnline directly (use src/live_ships.lua): '..table.concat(bad,', '))
+  -- shots cross the seam both ways: from your map into a side scene's
+  -- physics world and back, and a target over there is aimed at where it is
+  local Game=require('src.game')
+  local function map(x,y)
+   local g=setmetatable({world=love.physics.newWorld(0,0),entities={},alifeOnline={}},Game)
+   local body=love.physics.newBody(g.world,x,y,'dynamic')
+   local e={kind='ship',body=body}
+   love.physics.newFixture(body,love.physics.newCircleShape(30)):setUserData(e)
+   return g,e
+  end
+  local main,mine=map(0,0)
+  local beside,theirs=map(0,0) -- at its own origin, which sits at (2000,0) in main
+  main.space={sides={cyc={scene=beside,x=2000,y=0}}}
+  beside.sideScene,beside.mainScene=true,main
+  theirs.alifeGame=beside;mine.isPlayer=true
+  main.world:update(0);beside.world:update(0)
+  local hit=main:raycast(100,0,2100,0,mine,true)
+  assert(hit and hit.entity==theirs and hit.scene==beside and math.abs(hit.x-1970)<1,'a shot from your map did not reach a ship in the map beside it')
+  hit=beside:raycast(-100,0,-2100,0,theirs,true)
+  assert(hit and hit.entity==mine and hit.scene==main and math.abs(hit.x+1970)<1,'a ship beside you could not shoot back into your map')
+  assert(not main:raycast(100,0,2100,0,mine,false),'a raycast without sides crossed into another map')
+  local tx=Live.pose(beside,mine);assert(math.abs(tx+2000)<1,'a target in the next map was aimed at in the wrong place')
+  tx=Live.pose(main,theirs);assert(math.abs(tx-2000)<1,'a ship beside you is posed in the wrong place')
+  main.entities={mine};beside.entities={theirs}
+  local found={}
+  Live.each(main,function(e,x,y,scene) found[e]={x,y,scene} end)
+  assert(found[theirs] and math.abs(found[theirs][1]-2000)<1 and found[theirs][3]==beside,'Live.each missed the ship beside you or put it in the wrong place')
+  found={}
+  Live.each(beside,function(e,x,y) found[e]={x,y} end)
+  assert(found[mine] and math.abs(found[mine][1]+2000)<1,'Live.each from a side scene missed the map you are in')
+  main.world:destroy();beside.world:destroy()
+  -- a cycler hold from an older save (no depart) still plans
+  do
+   local CT=require('src.npc_cycler')
+   local ok,err=pcall(CT.plan,{id='npc/oldhold',speed=1200},'earth','mars',1000,nil,nil,nil,{loop='corporate',hull=1})
+   assert(ok,'a cycler pick with no departure broke planning: '..tostring(err))
+  end
+  print('ok  live ships: found in the map beside you, with its offset; shots and aim cross the seam; nobody else reads alifeOnline')
  end
  print('ALL TESTS PASSED')
 end

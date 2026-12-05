@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 --[[
 	Squads and battlegroups: NPCs that work as a group.
 
@@ -455,7 +456,7 @@ function S.call(game,g,node,clock,reason,count,except)
 end
 local function underAttack(game,r)
  if r.encounter then return true end
- local e=game.alifeOnline and game.alifeOnline[r.id]
+ local e=Live.find(game,r.id)
  return e and e.aggressor and not e.aggressor.dead and e.lastHitTime and game.time-e.lastHitTime<T.squadHitMemory or false
 end
 local function whereIs(r) return r.node or (r.route and r.route[r.index]) end

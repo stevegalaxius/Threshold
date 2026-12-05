@@ -1,3 +1,4 @@
+local Live = require("src.live_ships")
 --[[
 	Weapons and projectiles.
 
@@ -124,13 +125,13 @@ end
 
 local function nearestTargetTo(game, x, y, source, maxDist)
 	local best, bestD = nil, maxDist * maxDist
-	for _, o in ipairs(game.entities) do
+	-- (in the map beside this one too: a missile can be guided across)
+	Live.each(game, function(o, ox, oy)
 		if Combat.hostile(game, source, o) then
-			local ox, oy = o.body:getPosition()
 			local d = (ox - x) ^ 2 + (oy - y) ^ 2
 			if d < bestD then best, bestD = o, d end
 		end
-	end
+	end)
 	return best
 end
 
@@ -160,7 +161,7 @@ local function fire(game, e, slot, dt)
 			local t = hit.entity
 			local rock = t.kind == "asteroid"
 			-- drills bite rock and wreck hulls alike (a drilled wreck yields steel plates)
-			local cuts = rock or t.kind == "husk"
+			local cuts = rock or t.kind == "husk" or t.kind == "satellite"
 			if cuts then t.drilled = true end
 			game:damageHit(hit, w.damage * dt * (cuts and (w.rockDamage or 1) or 1), e, "drill")
 			slot.drillHit = { hit.x, hit.y }
@@ -482,7 +483,7 @@ local function steerMissile(game, p, dt)
 	local speed = sqrt(rvx * rvx + rvy * rvy)
 	local heading = atan2(rvy, rvx)
 	if t then
-		local tx, ty = t.body:getPosition()
+		local tx, ty = Live.pose(game, t)
 		local wx, wy = tx - p.x, ty - p.y
 		local wl = sqrt(wx * wx + wy * wy)
 		if wl > 0 then wx, wy = wx / wl, wy / wl end

@@ -37,6 +37,8 @@ local Cyclers = require("src.cyclers")
 
 local sqrt, cos, sin, floor, max = math.sqrt, math.cos, math.sin, math.floor, math.max
 
+local Sides = require("src.side_maps")
+
 return function(Game)
 
 local function spaceId(planet) return "space_" .. planet end
@@ -322,7 +324,7 @@ function Game:updateRing(fx, fy)
 	end end
 end
 
--- The space's side scenes, for Game:sideScenes and Game:sideOwns.
+-- The space's side scenes, for src/side_maps.lua.
 function Game:spaceSides(list)
 	list = list or {}
 	if self.space then
@@ -574,16 +576,7 @@ function Game:spaceSaveFrame()
 	return best, bx, by, Fields.bodyVelocity(best, self.universe.clock)
 end
 
--- The space's side scenes join the lane's (src/transit.lua).
-local laneSides, laneOwns = Game.sideScenes, Game.sideOwns
-function Game:sideScenes() return self:spaceSides(laneSides(self)) end
-function Game:sideOwns(id)
-	if laneOwns(self, id) then return true end
-	for _, side in ipairs(self:spaceSides()) do
-		local online = side.scene.alifeOnline
-		if online and online[id] then return true end
-	end
-	return false
-end
+-- The space's side scenes join the lane's (src/side_maps.lua).
+Sides.register("space", function(game) return game.space or game.spaceTrail end, function(game, list) Game.spaceSides(game, list) end)
 
 end

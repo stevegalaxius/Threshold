@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- F6: the A-Life inspector. Pick an NPC, see who is driving it and why,
 -- and poke it to reproduce a problem on the spot.
 local Slab=require('lib.Slab')
@@ -21,7 +22,7 @@ local function problem(r)
  return last and (last.text:find('no station') or last.text:find('nobody') or last.text:find('fell through')) and true or false
 end
 local function matches(game,id,r)
- local f=I.filter;local e=game.alifeOnline and game.alifeOnline[id]
+ local f=I.filter;local e=Live.find(game,id)
  local gone=r.state=='dead' or r.state=='escaped'
  if f=='dead' then return gone end
  if gone then return false end
@@ -49,7 +50,7 @@ local function list(game)
  Slab.Text(('%d match'):format(#ids))
  Slab.BeginListBox('alife_list',{H=180,W=520})
  for i,id in ipairs(ids) do
-  local r=game.universe.npcs[id];local e=game.alifeOnline and game.alifeOnline[id]
+  local r=game.universe.npcs[id];local e=Live.find(game,id)
   Slab.BeginListBoxItem('alife_item'..i,{Selected=Overlay.state.selected==id})
   Slab.Text(('%s%s  %s  %s  %s'):format(e and '* ' or '  ',id,r.label or '?',r.area or 'transit',Trace.controller(game,r,e)))
   if Slab.IsListBoxItemClicked() then Overlay.select(id,game) end
@@ -92,7 +93,7 @@ end
 local function details(game)
  local r=Overlay.state.selected and game.universe.npcs[Overlay.state.selected]
  if not r then Slab.Text('Select an NPC above.');return end
- local e=game.alifeOnline and game.alifeOnline[r.id]
+ local e=Live.find(game,r.id)
  Slab.Separator()
  local hull=data.hulls[r.ship.hull]
  Slab.Text(('%s  %s  %s  (%s)'):format(r.id,r.label or '?',hull and hull.name or r.ship.hull,e and 'online' or 'offline'))

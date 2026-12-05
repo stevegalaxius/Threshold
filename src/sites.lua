@@ -252,7 +252,8 @@ end
 function Sites.prune(u, here, game)
 	local inside = Sites.of(here)
 	-- (nor one whose hideout is loaded beside you out in its system space)
-	local sides = game and game.space and game.space.sides or {}
+	local sides = {}
+	for _, side in ipairs(require("src.side_maps").of(game, "space")) do if side.bubble then sides[side.bubble] = true end end
 	for id, inst in pairs(Sites.list(u)) do
 		-- (a cleared site stays open while it's a salvage area: src/wildcats.lua)
 		local W = require("src.wildcats")

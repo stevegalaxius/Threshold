@@ -71,21 +71,24 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 
 | System | Main files | Docs |
 |---|---|---|
-| Core loop, collisions, explosions | `main.lua`, `src/game.lua`, `src/tuning.lua` | |
+| Core loop, collisions, explosions | `main.lua`, `src/game.lua` (the map: new, load, step, camera), `src/tuning.lua`; Game's other methods by subject in `src/game_rocks.lua`, `game_planets.lua`, `game_scenery.lua` (stations, buoys), `game_cargo.lua` (pickups, containers, tow), `game_damage.lua` (contacts, raycasts, explosions), `game_wrecks.lua` (reaping, husks, wrecks) | |
+| Maps beside you (side scenes) | `src/side_maps.lua`: `Sides.of`/`around`/`owns`/`any`. Lanes (`transit.lua`) and system space (`system_space.lua`) register providers; nobody else reads trip/trail/space side fields | |
+| Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`, `Live.each` (every entity in every live map, for targets, scans, map dots; physics stays on `game.entities`), `Live.pose`. Never read `game.alifeOnline` outside the owners; a ship can be awake in the map beside you (a side scene) | test in `tests/fast.lua` |
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
 | World, areas, travel | `src/fields.lua`, `moons.lua`, `transit.lua`, `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |
-| Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md` |
+| Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |
 | Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
 | Saves | `src/world.lua`, `save.lua`, `persistence.lua` | |
 | Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua` | `docs/economy/economy-model.md` |
 | Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry/industry.md`, `docs/industry/mining-production.md` |
 | Freight, contracts, buy orders | `src/transport.lua`, `tasks.lua`, `player_contracts.lua`, `buy_orders.lua` | `docs/player/player-contracts.md`, `docs/economy/freight-capacity.md` |
-| A-Life NPCs | `src/alife.lua`, `npc.lua`, `npc_*.lua`, `arbiter.lua`, `population.lua`, `director.lua` | `docs/npc/alife-design.md`, `docs/npc/npc-actions.md` |
+| A-Life NPCs | `src/alife.lua` (records, routes, seeding, advance; parts: `alife_place.lua` where a record is, `alife_bodies.lua` wake/capture, `alife_game.lua` the per-map tick), `npc.lua`, `npc_*.lua`, `arbiter.lua`, `population.lua`, `director.lua` | `docs/npc/alife-design.md`, `docs/npc/npc-actions.md` |
 | Passengers, crews, food | `src/passengers.lua`, `crew_fatigue.lua`, `food.lua` | `docs/npc/passengers.md` |
 | Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/world/lore.md`, `docs/world/notables.md`, `docs/world/world-state.md` |
 | Drug crises, contraband | `src/crisis.lua`, `crisis_quests.lua`, `contraband.lua` | `docs/world/drug-crises.md` |
 | Satellites | `src/satellites.lua`, `sat_jobs.lua`, `sat_quests.lua` | |
+| Docking (runway, berths, taxi, launch) | `src/docking.lua`; dock choice and queues in `src/ai.lua`, `queue.lua`; parking in `station_parking.lua` | tests: `love . --docktest` |
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
 | UI screens | `src/ui/`, `src/dialogs/`, `src/inventory/`, `src/hud.lua` | |

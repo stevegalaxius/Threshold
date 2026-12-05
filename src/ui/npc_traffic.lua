@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- Read-only developer monitor. Route progress is schematic, never a world pose.
 local Fields=require('src.fields')
 local L=require('src.locations')
@@ -22,7 +23,7 @@ function M.snapshot(game,includeMoons)
  local rows={}
  for id,r in pairs(game.universe.npcs or {}) do
   if r.state=='dead' or r.state=='escaped' then model.gone=model.gone+1 else model.total=model.total+1 end
-  local e=game.alifeOnline and game.alifeOnline[id]
+  local e=Live.find(game,id)
   local from,to,kind
   if r.state=='transit' and r.transit then
    from,to=r.transit.from,r.transit.to
