@@ -20,10 +20,10 @@ end
 function M.snapshot(game,includeMoons)
  local clock=game.universe.clock
  local model={clock=clock,rows={},npcs={},total=0,waiting=0,transit=0,overdue=0,stranded=0,gone=0}
- local rows={}
+ local rows={};local find=Live.finder(game)
  for id,r in pairs(game.universe.npcs or {}) do
   if r.state=='dead' or r.state=='escaped' then model.gone=model.gone+1 else model.total=model.total+1 end
-  local e=Live.find(game,id)
+  local e=find(id)
   local from,to,kind
   if r.state=='transit' and r.transit then
    from,to=r.transit.from,r.transit.to
