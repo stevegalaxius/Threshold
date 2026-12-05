@@ -132,7 +132,7 @@ salvage { id = "industrial_plastics", name = "Industrial plastics", description 
 salvage { id = "siloxanes", name = "Siloxanes", description = "Silicone oils, sealants and coatings. Every hull patch and pressure seal is cured with them.", volume = 0.25, mass = 0.2, price = 150, w = 1, h = 1, stack = 4 }
 salvage { id = "composites", name = "Composites", description = "Fibre-reinforced panels laid up in resin on Earth. Lighter than steel and stiffer; frames and housings take all there is.", volume = 0.25, mass = 0.15, price = 300, w = 1, h = 1, stack = 4 }
 salvage { id = "actuators", name = "Actuators", description = "Motors, servos and gimballed mounts from the Martian works. Anything on a ship that turns or reaches has them.", volume = 0.25, mass = 0.4, price = 380, w = 1, h = 1, stack = 4 }
-salvage { id = "thermal_ceramics", name = "Thermal ceramics", description = "Fired silicon tiles cured in acid. Engine nozzles and reactor shielding are lined with them.", volume = 0.25, mass = 0.2, price = 270, w = 1, h = 1, stack = 4 }
+salvage { id = "thermal_ceramics", name = "Thermal ceramics", description = "Fired silicon tiles cured in acid. Engine nozzles and reactor shielding are lined with them.", volume = 0.25, mass = 0.2, price = 300, w = 1, h = 1, stack = 4 }
 
 -- Trade commodities (src/commodities.lua): made at some stations, used up at others.
 salvage { id = "water", name = "Water tank", volume = 0.25, mass = 0.25, price = 60, w = 1, h = 1, stack = 4 }
@@ -165,7 +165,7 @@ salvage { id = "vip_remains", name = "Remains in a pressure suit", volume = 1, m
 salvage { id = "food_crate", name = "Food crate", volume = 0.25, mass = 0.2, price = 40, w = 1, h = 1, stack = 4 }
 salvage { id = "nitrates", name = "Nitrates", volume = 0.25, mass = 0.25, price = 60, w = 1, h = 1, stack = 4 }
 salvage { id = "explosives", name = "Explosives", volume = 0.25, mass = 0.25, price = 175, w = 1, h = 1, stack = 4 }
-salvage { id = "fertilizer", name = "Fertilizer", volume = 0.25, mass = 0.25, price = 95, w = 1, h = 1, stack = 4 }
+salvage { id = "fertilizer", name = "Fertilizer", volume = 0.25, mass = 0.25, price = 110, w = 1, h = 1, stack = 4 }
 salvage { id = "empty_canister", name = "Empty canister", volume = 0.25, mass = 0.08, price = 45, w = 1, h = 1, stack = 4 }
 salvage { id = "hydrogen_canister", name = "Hydrogen canister", volume = 0.25, mass = 0.1, price = 75, w = 1, h = 1, stack = 4 }
 -- Reactor fuel: ice from Ceres, cracked into deuterium and sealed in a

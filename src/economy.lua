@@ -50,6 +50,7 @@ local E={scaleMin=.25,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=
 local useLocalReserve={
  fertilizer=true,explosives=true,medical_supplies=true,water=true,[Food.item]=true,
  superconducting_coils=true,thermal_ceramics=true,
+ industrial_plastics=true,siloxanes=true,composites=true,actuators=true,
 }
 -- Every trade station keeps at least this much of these on hand.
 E.floor={deuterium_canister=40}

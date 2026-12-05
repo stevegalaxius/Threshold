@@ -15,7 +15,8 @@ local D={recipes={
  -- Jupiter, for electronics fabs and lasers.
  {id='skim_gases',item='industrial_gases',opening=0,cap=240},
  -- Each unit uses one unit of a plant's shared chemical processing time.
- {id='make_fertilizer',item='fertilizer',group='chemicals',cap=480,input={item='nitrates',n=1}},
+ -- Fertilizer takes a little potash (alkalines) with its nitrates.
+ {id='make_fertilizer',item='fertilizer',group='chemicals',cap=480,inputs={{item='nitrates',n=1},{item='alkalines',n=.25}}},
  {id='make_explosives',item='explosives',group='chemicals',cap=720,input={item='nitrates',n=2}},
  -- rolled steel shares the same item as plates recovered from wrecks
  {id='roll_steel',item='steel_plate',cap=1200,input={item='iron_ore',n=2}},
@@ -41,7 +42,9 @@ local D={recipes={
  {id='produce_acids',group='resources',item='industrial_acids',opening=0,cap=128},
  -- Medical supplies: made at Earth from electronics and water, used up
  -- by the far stations; delicate, so only climate holds carry them.
- {id='make_medical',item='medical_supplies',opening=0,batch=4,cap=128,inputs={{item='electronics',n=1},{item='water',n=1}}},
+ -- Saline (alkalines), silicone tubing and seals (siloxanes) and plastic
+ -- packaging go into every crate.
+ {id='make_medical',item='medical_supplies',opening=0,batch=4,cap=128,inputs={{item='electronics',n=1},{item='water',n=1},{item='siloxanes',n=.5},{item='industrial_plastics',n=.5},{item='alkalines',n=.5}}},
  {id='use_medical',market=false,item='medical_supplies',cap=96},
  {id='make_electronics',group='electronics',item='electronics',opening=0,batch=8,cap=256,
   inputs={{item='silicon',n=2},{item='industrial_acids',n=1}}},
@@ -85,10 +88,10 @@ recipe('missile_s',40,1,1,1,1);recipe('missile_m',20,2,2,1,1);recipe('missile_l'
 recipe('torp_s',4,1,2,1,2);recipe('torp_m',2,2,3,1,3);recipe('torp_l',1,2,3,2,4)
 -- Drones: mostly electronics in a steel frame, no warhead.
 recipe('drone_s',4,2,0,2,2,'drones');recipe('drone_m',2,3,0,3,3,'drones');recipe('drone_l',1,4,0,4,4,'drones')
--- Hull patch kits: steel and an acid-cured sealant, made at the munitions
+-- Hull patch kits: steel and a siloxane sealant, made at the munitions
 -- works alongside ammunition and stocked at every station the same way.
 D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=2,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
- inputs={{item='steel_plate',n=1},{item='industrial_acids',n=1}}}
+ inputs={{item='steel_plate',n=1},{item='siloxanes',n=1}}}
 -- Finished ships are typed outputs delivered to dealer inventory, not cargo.
 -- Factory lineups: each maker's assembly hall builds its own three hulls.
 -- Hull frames per ship (also its assembly time), roughly one per 25k of
@@ -203,7 +206,17 @@ D.recipes[#D.recipes+1]={id='extract_heavy_metals',group='resources',item='heavy
 D.recipes[#D.recipes+1]={id='make_superconducting_coils',group='coils',item='superconducting_coils',opening=0,cap=64,
  inputs={{item='heavy_metals',n=2},{item='electronics',n=1}}}
 D.recipes[#D.recipes+1]={id='make_thermal_ceramics',group='ceramics',item='thermal_ceramics',opening=0,cap=64,
- inputs={{item='silicon',n=2},{item='industrial_acids',n=1}}}
+ inputs={{item='silicon',n=2},{item='industrial_acids',n=1},{item='alkalines',n=.5}}}
+-- Plastics and siloxanes (docs/economy/supply-chain-plan.md). Abaddon
+-- cracks Titan's hydrocarbons into plastics; UAE-7 makes a smaller line
+-- from skimmed hydrogen. Siloxanes take silicon, hydrocarbons and a little
+-- alkali catalyst.
+D.recipes[#D.recipes+1]={id='make_plastics',group='plastics',item='industrial_plastics',opening=0,cap=256,
+ inputs={{item='hydrocarbons',n=1}}}
+D.recipes[#D.recipes+1]={id='make_plastics_hydrogen',group='hydrogen_plastics',item='industrial_plastics',opening=0,cap=256,
+ inputs={{item='hydrogen_canister',n=1}}}
+D.recipes[#D.recipes+1]={id='make_siloxanes',group='siloxanes',item='siloxanes',opening=0,batch=2,cap=256,
+ inputs={{item='silicon',n=1},{item='hydrocarbons',n=1},{item='alkalines',n=.25}}}
 -- Inputs per module, from its mass and list price the way ship parts are:
 -- one steel plate per 4 t, one electronics per 2,500 CR, and an hour of
 -- works time per 10,000 CR (half an hour at least).
@@ -248,6 +261,10 @@ end
 D.facilities.metal_extraction={policy='fixed',recipes={'extract_heavy_metals'}}
 D.facilities.coil_works={policy='profit',recipes={'make_superconducting_coils'}}
 D.facilities.ceramic_works={policy='profit',recipes={'make_thermal_ceramics'}}
+D.facilities.plastic_works={policy='profit',recipes={'make_plastics'}}
+D.facilities.hydrogen_plastic_works={policy='profit',recipes={'make_plastics_hydrogen'}}
+-- Silicon comes a long way to Saturn, so keep a longer input buffer.
+D.facilities.siloxane_works={policy='profit',inputHours=3,recipes={'make_siloxanes'}}
 for _,set in ipairs({D.lineups,D.serviceLineups}) do for maker,hulls in pairs(set) do
  local r={};for i,h in ipairs(hulls) do r[i]='assemble_'..h end
  D.facilities[maker..'_assembly']={policy='orders',recipes=r}
