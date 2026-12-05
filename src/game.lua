@@ -158,7 +158,7 @@ Game.staging = nil
 function Game.buildYield()
 	local st = Game.staging
 	if not st or st.noYield or coroutine.running() ~= st.co then return end
-	if love.timer.getTime() >= st.deadline then coroutine.yield() end
+	if T.wallClockBudgets and love.timer.getTime() >= st.deadline then coroutine.yield() end
 end
 
 -- Start building field `id` off to the side, for the player to fly into.

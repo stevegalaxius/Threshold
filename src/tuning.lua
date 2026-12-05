@@ -299,6 +299,10 @@ T.alifeGateExit = 2000  -- online ships fly beyond the existing moon gate before
 T.alifeSpread = 1500  -- persistent cross-track variation, fading at destinations
 T.alifeLocalTick, T.alifeRemoteTick, T.alifeStay = 0.5, 2, 60
 T.alifeSweepBudget = 0.00075 -- wall seconds before deferring the rest of an offline batch
+-- Test, soak and probe runs (main.lua) turn this off so a run never depends
+-- on how fast the machine is: map staging and the A-Life sweep then finish
+-- their work instead of stopping at a wall-clock budget.
+T.wallClockBudgets = true
 T.alifeSweepStep = 1 / 120 -- offline record visits are spread over the tick in steps this long (see Game:updateALife)
 T.securityThink, T.securityRange = 0.5, 6000
 T.aggressionWindow = 90 -- game seconds to retain recent attacks for local response

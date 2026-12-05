@@ -167,7 +167,7 @@ function A.install(Game)
   local ids,n=sweep.ids,0
   -- A visit owns its state changes until it returns. Carry remaining visits
   -- forward if one uses the sweep's share of the frame.
-  local deadline=not sweep.force and love.timer.getTime()+T.alifeSweepBudget
+  local deadline=not sweep.force and T.wallClockBudgets and love.timer.getTime()+T.alifeSweepBudget
   while sweep.i<=#ids and n<count do
    local id=ids[sweep.i];sweep.i=sweep.i+1
    local r=records[id]
