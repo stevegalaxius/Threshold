@@ -1,8 +1,12 @@
 -- Recipes and facility types. Capacities are batches per game hour.
 local D={recipes={
- -- Raw nitrates: Ceres processes ice, chemical-rich moons supply directly.
+ -- Raw nitrates: Titan's nitrogen atmosphere leads; Jupiter and Uranus skim
+ -- ammonia; UAE-9 (Titania) still processes ice.
  {id='process_nitrates',item='nitrates',opening=0,cap=960,input={item='water_ice',n=1}},
  {id='produce_nitrates',item='nitrates',opening=0,cap=960},
+ -- Ammonia skimmed from Jupiter's and Uranus's air: the industrial nitrogen
+ -- source outside Saturn, which has Titan's atmosphere instead.
+ {id='skim_ammonia',item='nitrates',opening=0,cap=960},
  -- Each unit uses one unit of a plant's shared chemical processing time.
  {id='make_fertilizer',item='fertilizer',group='chemicals',cap=480,input={item='nitrates',n=1}},
  {id='make_explosives',item='explosives',group='chemicals',cap=720,input={item='nitrates',n=2}},

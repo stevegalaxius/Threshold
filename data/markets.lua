@@ -241,7 +241,10 @@ market { id = "market:cordelia_1", station = "Cordelia Freeport", sells = {
 market { id = "market:ceres_quarry_1", station = "Ceres Quarry Depot", sells = {   -- drill crews' supply
 	{ "iron_ore", 4 }, { "rounds_s", 4 }, { "shell_s", 3 }, { "hold_pod_s", 2 }, { "tug_beam", 1 },
 } }
-market { id = "market:belt_1", station = "Ceres Dock", sells = {   -- deuterium works
+market { id = "market:ceres_quarry_2", station = "Ceres Cracking Works", sells = {   -- canister press and deuterium cracker
+	{ "deuterium_canister", 6 }, { "empty_canister", 4 },
+} }
+market { id = "market:belt_1", station = "Ceres Dock", sells = {   -- ice and water works
 	{ "deuterium_canister", 6 }, { "empty_canister", 2 }, { "water_ice", 2 },
 	{ "rounds_s", 4 }, { "drill_s_base", 1 },
 } }

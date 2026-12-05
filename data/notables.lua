@@ -103,9 +103,9 @@ D.cast = {
 	  outlet = "courier", rival = "ledger" },
 	{ id = "diwan_magnate", role = "magnate", faction = "diwan",
 	  name = "Elisheva Dor", office = "mistress of the Enceladus brine works",
-	  seat = "station:enceladus_2", circuit = { "station:saturn_3" },
-	  works = { { station = "station:enceladus_2", facility = "alkali_works" }, { station = "station:enceladus_1", facility = "produce_nitrates" } },
-	  goods = { "alkalines", "nitrates" } },
+	  seat = "station:enceladus_1", circuit = { "station:saturn_3" },
+	  works = { { station = "station:enceladus_1", facility = "alkali_works" }, { station = "station:enceladus_1", facility = "water_wells" } },
+	  goods = { "alkalines", "water" } },
 
 	-- The cartel ------------------------------------------------------------
 	{ id = "cartel_leader", role = "leader", faction = "milliways",
