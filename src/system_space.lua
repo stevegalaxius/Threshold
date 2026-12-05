@@ -149,6 +149,14 @@ function Game:buildSystemSpace(planet)
 	local byId = {}
 	for _, b in ipairs(rest) do byId[b.id] = b end
 	for _, l in ipairs(Fields.spaceLinks(planet)) do chain(byId[l[1]], byId[l[2]]) end
+	-- and in a belt, straight up and down the corridors from the planet to
+	-- where the cyclers' arcs come by: the way out to board
+	local foot = Cyclers.laneFoot(planet)
+	if foot and byId[planet] then
+		for _, side in ipairs({ 1, -1 }) do
+			chain(byId[planet], { id = planet .. ":cyclers", x = 0, y = side * foot, r = 0 })
+		end
+	end
 	self:placeBuoys()
 end
 

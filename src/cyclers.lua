@@ -340,6 +340,14 @@ local function beltLane(planet, k)
 	local half = R * sin(ARC_SPREAD)
 	return -half, ey, half, ey, 0, side * LANES[k][1] * r
 end
+-- Where a belt's corridor from the planet out to its cycler arcs ends,
+-- this far off the centre line (just short of the innermost arc's apex,
+-- clear of a hull's bubble), or nil when the planet isn't a belt stop.
+function Cyclers.laneFoot(planet)
+	local lo
+	for _, l in ipairs(Cyclers.lanes(planet)) do lo = math.min(lo or math.huge, math.abs(l.apexY)) end
+	return lo and lo - T.cyclerMapRadius - 5000
+end
 function Cyclers.lanes(planet)
 	local sys = T.systemSpace[planet]
 	local band = sys and sys.ring and sys.ring[1]

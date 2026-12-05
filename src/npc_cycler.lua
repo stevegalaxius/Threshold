@@ -99,6 +99,27 @@ function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 -- where that body is when the ship gets there (they turn on the wheel), is
 -- bent round it like the planet. A few rounds, since a detour can meet
 -- another body. t0 and speed time the way.
+-- In a belt: the way out to a merge and back in follows the buoyed
+-- corridor straight up or down from the planet's map (src/system_space.lua)
+-- to where the arcs come by, instead of cutting through the rock.
+local function viaCorridor(planet,ax,ay,bx,by,R,outward)
+ local foot=Cyclers.laneFoot(planet)
+ if not foot then return around(ax,ay,bx,by,R) end
+ local far=outward and by or ay
+ local side=far>=0 and 1 or -1
+ local base=Fields[planet].radius+T.cyclerStopClear
+ if outward then
+  local pts=around(ax,ay,0,side*base,R)
+  pts[#pts+1]=0;pts[#pts+1]=side*foot
+  pts[#pts+1]=bx;pts[#pts+1]=by
+  return pts
+ end
+ local pts={ax,ay,0,side*foot}
+ local tail=around(0,side*base,bx,by,R)
+ for i=1,#tail do pts[#pts+1]=tail[i] end
+ return pts
+end
+
 local function clearOfBodies(pts,planet,t0,speed)
  local bodies=Fields.systemBodies(planet,true)
  if #bodies<2 then return pts end
@@ -238,7 +259,7 @@ function CT.plan(r,from,to,clock,x,y)
    leg=trip and trip.legs[1]
    if not leg then return nil end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
-   way=clearOfBodies(around(x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear),planet,t,speed)
+   way=clearOfBodies(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,t,speed)
    -- there before the hull's slow stretch begins, with a berth free
    if t+flyTime(way,speed)<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
@@ -257,9 +278,9 @@ function CT.plan(r,from,to,clock,x,y)
   local atStop=(x-sx)^2+(y-sy)^2<1000^2
   local viaStop
   if not atStop and go-t>T.cyclerTransferWait then
-   local inWay=clearOfBodies(around(x,y,sx,sy,Fields[planet].radius+T.cyclerStopClear),planet,t,speed)
+   local inWay=clearOfBodies(viaCorridor(planet,x,y,sx,sy,Fields[planet].radius+T.cyclerStopClear,false),planet,t,speed)
    local tIn=t+length(inWay)/speed
-   local outWay=clearOfBodies(around(sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear),planet,tIn,speed)
+   local outWay=clearOfBodies(viaCorridor(planet,sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,tIn,speed)
    local go2=m.ta-flyTime(outWay,speed)
    if go2>=tIn then
     viaStop=true
@@ -282,7 +303,7 @@ function CT.plan(r,from,to,clock,x,y)
   x,y=Cyclers.passPoint(Lp,leg.hull,off,st)
   if planet==to then
    local sx,sy=CT.stop(to,off)
-   way=clearOfBodies(around(x,y,sx,sy,Fields[to].radius+T.cyclerStopClear),to,off,speed)
+   way=clearOfBodies(viaCorridor(to,x,y,sx,sy,Fields[to].radius+T.cyclerStopClear,false),to,off,speed)
    segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+length(way)/speed,pts=way,home=true}
    return segs
   end
