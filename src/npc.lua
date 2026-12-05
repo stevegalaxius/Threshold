@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- One NPC AI. Every persistent ship (trader, pirate, patrol, salvager, miner)
 -- runs this same loop:
 --
@@ -420,7 +421,7 @@ function N.arrive(r,node,at,u,game)
  require('src.crew_fatigue').settle(r,at)
  r.offset,r.pose=nil,nil
  -- offline, a leg through a belt sometimes turns up rare ore
- if not (game and game.alifeOnline and game.alifeOnline[r.id]) and r.area then require('src.prospect').offlineFind(u,r,r.area) end
+ if not Live.awake(game,r.id) and r.area then require('src.prospect').offlineFind(u,r,r.area) end
  r.node=node;r.area=L.get(node).area;r.transit=nil
  r.route={node,node};r.index=1
  r.nextDecisionAt=nil
@@ -501,7 +502,7 @@ function N.travel(game,r,target,clock,purpose)
  if purpose then allowed=Access.canDock(r,target,game.universe,purpose)
  else allowed=Access.canStop(r,target,game.universe) end
  if not allowed then return false end
- local ctx=N.context(game,r,clock,game.alifeOnline and game.alifeOnline[r.id])
+ local ctx=N.context(game,r,clock,Live.here(game,r.id))
  if ctx.e then require('src.alife').capture(game,ctx.e,false) end
  if r.state=='travel' then
   local x,y;if ctx.e and ctx.e.body and not ctx.e.body:isDestroyed() then x,y=ctx.e.body:getPosition() end
@@ -545,7 +546,7 @@ function N.decide(u,r,node,at,game)
  require('src.crew_fatigue').settle(r,at)
  r.nextDecisionAt=nil
  local j=N.controller;if not j then return false end
- local ctx=N.context(game or {universe=u},r,at,game and game.alifeOnline and game.alifeOnline[r.id],nil,nil,u)
+ local ctx=N.context(game or {universe=u},r,at,Live.here(game,r.id),nil,nil,u)
  ctx.node=node
  ctx.wasDocked=r.state=='docked'
  if ctx.e then ctx.AI=require('src.ai') end

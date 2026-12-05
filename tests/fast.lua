@@ -1373,5 +1373,38 @@ return function(game)
   assert(Cr.heat(u,L.byId['station:triton_1'].area)==0 or not require('src.contraband').inspects(u,require('src.reputation').ofNode('station:triton_1')),'Neptune has nobody to enforce a ban')
   print('ok  drug crises: food shortage drives fentanyl, delivery offered, settles; wildcats damp moss; police heat')
  end
+ do
+  -- live ships: a ship awake in the map beside you is found, with its offset
+  local Live=require('src.live_ships')
+  local ship,other={alifeId='n1'},{alifeId='n2'}
+  local side={alifeOnline={n1=ship},sideScene=true}
+  local root={alifeOnline={n2=other}}
+  function root:sideScenes() return {{scene=side,x=500,y=-200}} end
+  side.mainScene=root
+  local e,scene,ox,oy=Live.find(root,'n1')
+  assert(e==ship and scene==side and ox==500 and oy==-200,'a ship in the map beside you was not found')
+  assert(Live.here(root,'n1')==nil and Live.awake(root,'n1'),'here/awake disagree about a side scene ship')
+  e,scene,ox,oy=Live.find(side,'n2')
+  assert(e==other and scene==root and ox==-500 and oy==200,'a side scene does not see the main map')
+  ship.removed=true
+  assert(not Live.awake(root,'n1'),'a removed body still counts as awake beside you')
+  assert(not Live.find(root,'nobody') and not Live.awake(nil,'n1'),'found a ship that is nowhere')
+  -- only the maps that own ships read alifeOnline directly; the rest ask src/live_ships.lua
+  local owners={['src/alife.lua']=true,['src/game.lua']=true,['src/transit.lua']=true,['src/live_ships.lua']=true}
+  local bad={}
+  local function walk(dir)
+   for _,name in ipairs(love.filesystem.getDirectoryItems(dir)) do
+    local path=dir..'/'..name
+    if love.filesystem.getInfo(path,'directory') then walk(path)
+    elseif name:match('%.lua$') and not owners[path] then
+     local text=love.filesystem.read(path) or ''
+     if text:find('alifeOnline%[') then bad[#bad+1]=path end
+    end
+   end
+  end
+  walk('src')
+  assert(#bad==0,'read alifeOnline directly (use src/live_ships.lua): '..table.concat(bad,', '))
+  print('ok  live ships: found in the map beside you, with its offset; nobody else reads alifeOnline')
+ end
  print('ALL TESTS PASSED')
 end

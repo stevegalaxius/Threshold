@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 --[[
 	Quests: player work generated from the simulation, kept in its own saved
 	records (u.quests). A quest reads world state and acts on it only through
@@ -83,9 +84,9 @@ Q.generators.rescue={
   return out
  end,
  watch=function(game,q,clock)
-  local e=game.alifeOnline and game.alifeOnline[q.subject];local p=game.player
+  local e,_,ox,oy=Live.find(game,q.subject);local p=game.player
   if e and p and not p.dead and e.body and not e.body:isDestroyed() then
-   local x,y=e.body:getPosition();local px,py=p.body:getPosition()
+   local x,y=e.body:getPosition();x,y=x+ox,y+oy;local px,py=p.body:getPosition()
    if (x-px)^2+(y-py)^2<T.rescueRange^2 then q.near=clock end
   end
  end,

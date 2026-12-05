@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- Distress: a stranded ship asks nearby ships for reactor fuel, and gets
 -- it only as real items. Built on handover.lua (the same core as robbery).
 --
@@ -135,7 +136,7 @@ function D.advance(game,r,clock)
  local run=r.distress
  if run then
   local h=u.npcs[run.helper]
-  if not h or h.state=='dead' or h.area~=r.area or h.encounter or game.alifeOnline and game.alifeOnline[h.id] then
+  if not h or h.state=='dead' or h.area~=r.area or h.encounter or Live.awake(game,h.id) then
    require('src.alife_trace').note(r,clock,'distress','fuel run by '..run.helper..' fell through');r.distress=nil;r.taskStatus='stranded: calling for fuel';return false end
   if clock<run.at then return false end
   r.distress=nil
@@ -154,7 +155,7 @@ function D.advance(game,r,clock)
  local best,bd
  for id,h in pairs(u.npcs) do
   if h~=r and h.area==r.area and helps(h,r) and (h.state=='travel' or h.state=='idle' or h.state=='docked')
-   and h.fuelStatus~='stranded' and not h.encounter and not (game.alifeOnline and game.alifeOnline[id]) then
+   and h.fuelStatus~='stranded' and not h.encounter and not Live.awake(game,id) then
    local cargo=h.ship.hold and Hold.totals(Hold.deserialize(h.ship.hold)) or h.ship.cargo or {}
    -- a real margin, so it still has it to give when it gets there
    if spare(h,cargo)>=T.distressMinSpare then

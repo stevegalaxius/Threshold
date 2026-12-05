@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- A-Life debug overlay for the local map (M), shared with the F6 suite.
 -- One selection: pick an NPC in F6 or click it on the map, and both follow.
 local L=require('src.locations')
@@ -67,18 +68,11 @@ function O.npcs(game)
  -- (a ship can be live in a side scene beside us instead: a cycler's
  -- map from out in the space, or the space from aboard. Draw it where it
  -- is there, not a second dot where its record says)
- local sides=game.sideScenes and not game.sideScene and game:sideScenes() or {}
  local function live(e) return e and not (e.dead or e.removed or not e.body or e.body:isDestroyed()) and e or nil end
  for id,r in pairs(game.universe.npcs) do
   if r.state~='dead' and r.state~='escaped' then
-   local e=live(game.alifeOnline and game.alifeOnline[id])
-   local ox,oy=0,0
-   if not e then
-    for _,side in ipairs(sides) do
-     local se=live(side.scene.alifeOnline and side.scene.alifeOnline[id])
-     if se then e,ox,oy=se,side.x,side.y break end
-    end
-   end
+   local e,_,ox,oy=Live.find(game,id)
+   e=live(e)
    local x,y
    if e then x,y=e.body:getPosition();x,y=x+ox,y+oy
    elseif game.lane then local p=A.laneSample(game,r,clock);if p then x,y=p.x,p.y end

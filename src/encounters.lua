@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 -- Offline encounters use graph segments and ship records, never remote bodies.
 local Fields=require('src.fields')
 local L=require('src.locations')
@@ -118,7 +119,7 @@ function E.captureLive(game,e)
   if a.encounter.target==b.id then savePose(a,e) end
   return
  end
- if not game.alifeOnline or game.alifeOnline[b.id]~=foe then return end
+ if Live.here(game,b.id)~=foe then return end
  require('src.alife').capture(game,foe,false)
  if not active(b) or a.area~=b.area then return end
  if b.encounter then
@@ -601,7 +602,7 @@ function E.syncOnline(game)
  for id,e in pairs(game.alifeOnline) do
   local r=game.universe.npcs[id];local f=r and r.liveFight
   if f then
-   local foe=f.target=='player' and p or game.alifeOnline[f.target]
+   local foe=f.target=='player' and p or Live.here(game,f.target)
    local rec=f.target~='player' and game.universe.npcs[f.target]
    if foe and not foe.dead and not foe.removed then
     r.liveFight=nil
@@ -620,7 +621,7 @@ function E.syncOnline(game)
  local function add(r)
   if active(r) and r.area==game.fieldId and not seen[r.id] then
    seen[r.id]=true;queue[#queue+1]=r
-   if not game.alifeOnline[r.id] and not (game.sideOwns and game:sideOwns(r.id)) then wake[r.id]=r end
+   if not Live.awake(game,r.id) then wake[r.id]=r end
   end
  end
  for id in pairs(game.alifeOnline) do
@@ -648,7 +649,7 @@ function E.syncOnline(game)
  -- Give support ships their targets before clearing a main pair's records.
  for id,e in pairs(game.alifeOnline) do
   local r=u.npcs[id];local f=r and r.encounter
-  local target=f and f.support and game.alifeOnline[f.target]
+  local target=f and f.support and Live.here(game,f.target)
   if target and not target.dead and not target.removed then
    e.combatTarget=target;e.securityThink=game.time+T.securityThink
    resume(r,u.clock)
@@ -657,7 +658,7 @@ function E.syncOnline(game)
  for id,e in pairs(game.alifeOnline) do
   local r=game.universe.npcs[id]
   local f=r and r.encounter
-  local target=f and not f.support and game.alifeOnline[f.target]
+  local target=f and not f.support and Live.here(game,f.target)
   local other=f and u.npcs[f.target]
   if target and other and other.encounter and other.encounter.target==id
    and not target.dead and not target.removed then
