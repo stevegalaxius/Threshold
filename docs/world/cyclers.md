@@ -207,7 +207,9 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    them, in their own holds (the cycler carries ships, not cargo).
 6. **Removal** (built). Planet maps have no mass drivers, so the orrery
    (the driver's targeting window) and driver fares are gone. Ships leave
-   and arrive by the cycler stop. The planet lane code is kept but nothing
+   and arrive by a cycler stop: each planet has several round its map's
+   edge (top and bottom for belts, eight elsewhere), and a ship uses the one
+   nearest where its hull's pass enters or leaves (`Cyclers.stopNear`). The planet lane code is kept but nothing
    launches onto one: it's the skeleton of a later non-cycler way between
    planets (rocket boosters or the like, B-033). Every quest site
    (`data/sites.lua`) now sits out in its planet's system space like a

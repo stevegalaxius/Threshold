@@ -34,8 +34,8 @@ local sqrt,atan2,cos,sin,abs,ceil,min,max=math.sqrt,math.atan2,math.cos,math.sin
 local function wrap(a) return (a+math.pi)%(2*math.pi)-math.pi end
 
 -- Where a planet's cycler stop is, in its system space.
-function CT.stop(planet,clock)
- local x,y=L.position(Fields[planet].cyclerStopId,clock)
+function CT.stop(planet,clock,nx,ny)
+ local x,y=L.position(Cyclers.stopNear(planet,nx,ny,clock),clock)
  return x,y
 end
 
@@ -248,7 +248,8 @@ CT.book=book
 function CT.plan(r,from,to,clock,x,y)
  local speed=CT.flySpeed(r)
  local side,extra=CT.offsets(r)
- if not x then x,y=CT.stop(from,clock) end
+ -- (from the stop nearest the first hull's boarding point, unless given)
+ local fromStop=not x
  local segs={}
  local planet,t=from,clock
  for _=1,8 do
@@ -259,6 +260,7 @@ function CT.plan(r,from,to,clock,x,y)
    leg=trip and trip.legs[1]
    if not leg then return nil end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
+   if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
    way=clearOfBodies(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,t,speed)
    -- there before the hull's slow stretch begins, with a berth free
    if t+flyTime(way,speed)<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
@@ -274,7 +276,7 @@ function CT.plan(r,from,to,clock,x,y)
   -- (changing loops with a long wait for the next hull: off where it got
   -- off is just empty space, so it waits at the planet's cycler stop
   -- instead, where traffic gathers)
-  local sx,sy=CT.stop(planet,t)
+  local sx,sy=CT.stop(planet,t,m.x,m.y)
   local atStop=(x-sx)^2+(y-sy)^2<1000^2
   local viaStop
   if not atStop and go-t>T.cyclerTransferWait then
@@ -302,7 +304,7 @@ function CT.plan(r,from,to,clock,x,y)
   planet,t=st.planet,off
   x,y=Cyclers.passPoint(Lp,leg.hull,off,st)
   if planet==to then
-   local sx,sy=CT.stop(to,off)
+   local sx,sy=CT.stop(to,off,x,y)
    way=clearOfBodies(viaCorridor(to,x,y,sx,sy,Fields[to].radius+T.cyclerStopClear,false),to,off,speed)
    segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+length(way)/speed,pts=way,home=true}
    return segs

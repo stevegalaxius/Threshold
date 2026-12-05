@@ -33,8 +33,8 @@ Jupiter.
   through the band to where the cyclers' arcs come by
   (`Cyclers.laneFoot`). It starts inside the planet's own map, from the
   hub out to the edge, with its rock cleared and buoys along it
-  (`Game:spawnLaneBuoys`, `Fields.beltLanes`), and the cycler stop sits at
-  its foot on the map's edge. NPCs on a cycler leg fly out and back in
+  (`Game:spawnLaneBuoys`, `Fields.beltLanes`), and a cycler stop sits at the
+  top and bottom of the map's edge, one per lane. NPCs on a cycler leg fly out and back in
   along it (`src/npc_cycler.lua` viaCorridor).
   - The rock is streamed in cells round you like Saturn's outer rings
     (`Game:updateRing`), from the band's `mix` and `size`, and its haze is

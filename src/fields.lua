@@ -1098,13 +1098,24 @@ function Fields.configureLocations(area)
 		-- Where ships leave the map to catch a cycler, and come in off one
 		-- (src/cyclers.lua): a point on the map's edge. A gate with no fixed destination: the trip is
 		-- worked out from the schedule (src/travelgraph.lua G.transit).
-		-- (in a belt, at the foot of the buoyed corridor down to the arcs)
+		-- Several round the edge (in a belt, one at the foot of each buoyed
+		-- corridor, top and bottom): a ship leaves by the one nearest where
+		-- its cycler comes by, and comes in by the one nearest where it got
+		-- off (src/travelgraph.lua, src/npc_cycler.lua). The first is the
+		-- planet's stop for anything that just needs one.
 		local sysB = T.systemSpace[area]
 		local beltStop = sysB and sysB.ring and sysB.ring[1] and sysB.ring[1].across
-		F.cyclerStopId = add("cycler_stop", "Cycler stop", "moon_gate",
-			{ type = "orbit", radius = F.radius, phase = beltStop and pi / 2 or pi / 2 + 0.6, rate = 0 })
-		local place = F.locations[#F.locations]
-		place.cycler, place.space = true, Fields.systemOf(area)
+		local phases = beltStop and { pi / 2, -pi / 2 } or {}
+		if not beltStop then for k = 0, 7 do phases[#phases + 1] = pi / 2 + 0.6 + k * pi / 4 end end
+		F.cyclerStopIds = {}
+		for k, phase in ipairs(phases) do
+			local sid = add(k == 1 and "cycler_stop" or ("cycler_stop_" .. k), "Cycler stop", "moon_gate",
+				{ type = "orbit", radius = F.radius, phase = phase, rate = 0 })
+			local place = F.locations[#F.locations]
+			place.cycler, place.space = true, Fields.systemOf(area)
+			F.cyclerStopIds[k] = sid
+		end
+		F.cyclerStopId = F.cyclerStopIds[1]
 	end
 	do -- moon gates (also the Quarry's, off Providence, which has no planet)
 		local function gate(to, moon, back)

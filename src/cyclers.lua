@@ -608,6 +608,39 @@ function Cyclers.passPoint(l, h, t, st)
 	return x, y, (x1 - x0) / (t1 - t0), (y1 - y0) / (t1 - t0), st
 end
 
+-- Where a leg's hull is in the space round its boarding window (board:
+-- the planet it boards at, in that planet's space) or its getting-off
+-- point at the far end (alight). For picking which of a planet's cycler
+-- stops a ship uses (src/travelgraph.lua, src/npc_cycler.lua).
+function Cyclers.boardPoint(leg)
+	local L = loopOf(leg.loop)
+	local st = Cyclers.state(L, leg.hull, leg.depart - 0.5)
+	if st.phase ~= "pass" then return nil end
+	local w0, w1 = Cyclers.window(st)
+	return Cyclers.passPoint(L, leg.hull, (w0 + w1) / 2, st)
+end
+function Cyclers.alightPoint(leg)
+	local L = loopOf(leg.loop)
+	local st = Cyclers.state(L, leg.hull, leg.arrive + 0.5)
+	if st.phase ~= "pass" then return nil end
+	local _, w1 = Cyclers.window(st)
+	return Cyclers.passPoint(L, leg.hull, w1 - 1, st)
+end
+-- Of a planet's cycler stops, the one nearest (x, y) in its space.
+function Cyclers.stopNear(planet, x, y, clock)
+	local F = Fields[planet]
+	local ids = F and F.cyclerStopIds or { F and F.cyclerStopId }
+	if not x then return ids[1] end
+	local Lc = require("src.locations")
+	local best, bd
+	for _, id in ipairs(ids) do
+		local sx, sy = Lc.position(id, clock or 0)
+		local d = (sx - x) ^ 2 + (sy - y) ^ 2
+		if not bd or d < bd then best, bd = id, d end
+	end
+	return best
+end
+
 -- Hull maps ------------------------------------------------------------------
 -- Each hull is a small map of its own (Fields["cyc_<loop>_<hull>"]): the
 -- cycler station still in the middle of open space. During a pass that

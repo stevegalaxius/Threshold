@@ -97,8 +97,8 @@ return function()
   local from,to=L.station('io','trade'),L.station('mars','trade')
   local route=assert(G.plan(from,to,1000),'no route Io to Mars')
   local at
-  for i,id in ipairs(route) do if id=='mars/cycler_stop' then at=i end end
-  assert(at and route[at-1]=='jupiter/cycler_stop','Io to Mars does not ride the cyclers from Jupiter: '..table.concat(route,' '))
+  for i,id in ipairs(route) do if id:match('^mars/cycler_stop') then at=i end end
+  assert(at and route[at-1]:match('^jupiter/cycler_stop'),'Io to Mars does not ride the cyclers from Jupiter: '..table.concat(route,' '))
   local clock=1000
   local r={id='npc/cycler',ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=at,fuelClock=clock}
   r.ship.cargo={}
@@ -148,7 +148,7 @@ return function()
   assert(plan[3].kind=='merge' and ride.kind=='ride' and ride.depart==probe[4].depart,'not booked on the hull it was meant to catch')
   assert(plan[1].t1-plan[1].t0<4,'a ship leaving just in time waits out at the stop')
   local w=assert(A.cyclerSample(g,c,g.universe.clock),'a ship leaving for its cycler has no place in the space')
-  local sx,sy=CT.stop('jupiter',g.universe.clock)
+  local sx,sy=CT.stop('jupiter',g.universe.clock,plan[3].m.x,plan[3].m.y)
   assert((w.x-sx)^2+(w.y-sy)^2<100^2,'a ship leaving for its cycler does not start at the stop')
   assert(CT.describe(c,g.universe.clock):find('out to'),'monitor line: '..CT.describe(c,g.universe.clock))
   b=g.player.body
@@ -241,8 +241,8 @@ return function()
   -- the cycler stop and into Jupiter's map, on with its next leg there.
   local back=assert(G.plan(L.station('mars','trade'),from,1000),'no route Mars to Io')
   local bi
-  for i,id in ipairs(back) do if id=='jupiter/cycler_stop' then bi=i end end
-  assert(bi and back[bi-1]=='mars/cycler_stop','Mars to Io does not ride the cyclers to Jupiter')
+  for i,id in ipairs(back) do if id:match('^jupiter/cycler_stop') then bi=i end end
+  assert(bi and back[bi-1]:match('^mars/cycler_stop'),'Mars to Io does not ride the cyclers to Jupiter')
   local h={id='npc/home',ship=Ship.record(g.player),speed=1200,affiliation='estates',route=back,index=bi,fuelClock=g.universe.clock}
   h.ship.cargo={};h.ship.fuelCharge=T.reactorFuelEnergy
   A.start(h,g.universe.clock,bi)
