@@ -48,7 +48,8 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 
 | System | Main files | Docs |
 |---|---|---|
-| Core loop, collisions, explosions | `main.lua`, `src/game.lua`, `src/tuning.lua` | |
+| Core loop, collisions, explosions | `main.lua`, `src/game.lua` (the map: new, load, step, camera), `src/tuning.lua`; Game's other methods by subject in `src/game_rocks.lua`, `game_planets.lua`, `game_scenery.lua` (stations, buoys), `game_cargo.lua` (pickups, containers, tow), `game_damage.lua` (contacts, raycasts, explosions), `game_wrecks.lua` (reaping, husks, wrecks) | |
+| Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`. Never read `game.alifeOnline` outside the owners; a ship can be awake in the map beside you (a side scene) | test in `tests/fast.lua` |
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
 | World, areas, travel | `src/fields.lua`, `moons.lua`, `transit.lua`, `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |

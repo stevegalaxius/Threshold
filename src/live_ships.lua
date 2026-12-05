@@ -25,7 +25,7 @@
 	  Live.release(game,id) fold the ship back into its record and take its
 	                        body away, in whichever map holds it.
 
-	Only the maps that own ships (src/alife.lua, src/game.lua, src/transit.lua
+	Only the maps that own ships (src/alife.lua, src/game.lua, game_wrecks.lua, transit.lua
 	and this file) write game.alifeOnline; tests/fast.lua checks that no other
 	file reads it directly.
 ]]

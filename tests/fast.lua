@@ -1390,7 +1390,7 @@ return function(game)
   assert(not Live.awake(root,'n1'),'a removed body still counts as awake beside you')
   assert(not Live.find(root,'nobody') and not Live.awake(nil,'n1'),'found a ship that is nowhere')
   -- only the maps that own ships read alifeOnline directly; the rest ask src/live_ships.lua
-  local owners={['src/alife.lua']=true,['src/game.lua']=true,['src/transit.lua']=true,['src/live_ships.lua']=true}
+  local owners={['src/alife.lua']=true,['src/game.lua']=true,['src/game_wrecks.lua']=true,['src/transit.lua']=true,['src/live_ships.lua']=true}
   local bad={}
   local function walk(dir)
    for _,name in ipairs(love.filesystem.getDirectoryItems(dir)) do
