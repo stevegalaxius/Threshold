@@ -14,6 +14,7 @@ local Weapons = require("src.weapons")
 local events = require("src.events")
 local History = require("src.simulation_history")
 local RockChips = require("src.rock_chips")
+local Live = require("src.live_ships")
 local sqrt, cos, sin, max, min, floor, pi, random, exp = math.sqrt, math.cos, math.sin, math.max, math.min, math.floor, math.pi, love.math.random, math.exp
 
 return function(Game)
@@ -97,7 +98,7 @@ function Game:resolveContacts()
 end
 
 -- Closest hit along a segment. Weapons pass through allied ships.
--- sides: also look into the maps alive beside this one (src/transit.lua),
+-- sides: also look into the maps alive beside this one (Live.maps),
 -- whose rock is drawn past the edge but lives in its own physics world; a
 -- hit there carries scene (and lx, ly, the hit in that scene's own
 -- coordinates) so Game:damageHit lands it on the right map.
@@ -118,10 +119,13 @@ function Game:raycast(x1, y1, x2, y2, source, sides, weapon)
 		best = { entity = e, x = x, y = y, nx = xn, ny = yn, fraction = fraction }
 		return fraction
 	end)
-	if sides and (self.trip or self.trail or self.laneStage) then
-		for _, side in ipairs(self:sideScenes()) do
-			local scene, ox, oy = side.scene, side.x, side.y
-			if scene.world and not scene.released then
+	-- every map alive beside this one, both ways: from the map you're in
+	-- into a side scene (a cycler's map seen from system space), and from a
+	-- side scene back into the map you're in, so a ship there can shoot back
+	if sides then
+		for i, m in ipairs(Live.maps(self)) do
+			local scene, ox, oy = m.scene, m.x, m.y
+			if i > 1 and scene.world and not scene.released then
 				local sb
 				scene.world:rayCast(x1 - ox, y1 - oy, x2 - ox, y2 - oy, function(fixture, x, y, xn, yn, fraction)
 					local e = fixture:getUserData()
@@ -235,29 +239,36 @@ end
 -- shooter and their side included.
 function Game:explode(x, y, radius, damage, knockback, owner, direct, cause)
 	radius = radius or 40
-	local seen = {}
-	self.world:queryBoundingBox(x - radius - 40, y - radius - 40, x + radius + 40, y + radius + 40, function(fixture)
-		local e = fixture:getUserData()
-		if e and not seen[e] and not e.dead then
-			seen[e] = true
-			local ex, ey = e.body:getPosition()
-			local dx, dy = ex - x, ey - y
-			local d = sqrt(dx * dx + dy * dy)
-			local edge = (e.kind == "ship") and Ship.distanceTo(e, x, y) or (d - e.radius)
-			local fall = 1 - max(0, min(1, edge / radius))
-			if e == direct then fall = 1 end
-			-- (airburst falls off linearly like any blast; the squared falloff
-			-- made its edges near useless)
-			if fall > 0 then
-				self:damage(e, damage * fall, owner, cause or "splash", x, y)
-				if d > 1 and e.kind == "ship" and not e.driverProtected then
-					local k = knockback * fall
-					e.body:applyLinearImpulse(dx / d * k, dy / d * k)
+	-- the blast reaches every live map it overlaps, in that map's own
+	-- coordinates (a missile bursting beside a cycler's hull from space)
+	for _, m in ipairs(Live.maps(self)) do
+		local scene, bx, by = m.scene, x - m.x, y - m.y
+		if scene.world and not scene.released then
+			local seen = {}
+			scene.world:queryBoundingBox(bx - radius - 40, by - radius - 40, bx + radius + 40, by + radius + 40, function(fixture)
+				local e = fixture:getUserData()
+				if e and not seen[e] and not e.dead then
+					seen[e] = true
+					local ex, ey = e.body:getPosition()
+					local dx, dy = ex - bx, ey - by
+					local d = sqrt(dx * dx + dy * dy)
+					local edge = (e.kind == "ship") and Ship.distanceTo(e, bx, by) or (d - e.radius)
+					local fall = 1 - max(0, min(1, edge / radius))
+					if e == direct then fall = 1 end
+					-- (airburst falls off linearly like any blast; the squared falloff
+					-- made its edges near useless)
+					if fall > 0 then
+						scene:damage(e, damage * fall, owner, cause or "splash", bx, by)
+						if d > 1 and e.kind == "ship" and not e.driverProtected then
+							local k = knockback * fall
+							e.body:applyLinearImpulse(dx / d * k, dy / d * k)
+						end
+					end
 				end
-			end
+				return true
+			end)
 		end
-		return true
-	end)
+	end
 	if cause=='airburst' then
 		self:addEffect({kind='airburst',x=x,y=y,r=radius,life=.2,t=0})
 		return

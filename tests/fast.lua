@@ -1392,7 +1392,7 @@ return function(game)
   local Live=require('src.live_ships')
   local ship,other={alifeId='n1'},{alifeId='n2'}
   local side={alifeOnline={n1=ship},sideScene=true}
-  local root={alifeOnline={n2=other}}
+  local root={alifeOnline={n2=other},trip={}}
   function root:sideScenes() return {{scene=side,x=500,y=-200}} end
   side.mainScene=root
   local e,scene,ox,oy=Live.find(root,'n1')
@@ -1418,7 +1418,31 @@ return function(game)
   end
   walk('src')
   assert(#bad==0,'read alifeOnline directly (use src/live_ships.lua): '..table.concat(bad,', '))
-  print('ok  live ships: found in the map beside you, with its offset; nobody else reads alifeOnline')
+  -- shots cross the seam both ways: from your map into a side scene's
+  -- physics world and back, and a target over there is aimed at where it is
+  local Game=require('src.game')
+  local function map(x,y)
+   local g=setmetatable({world=love.physics.newWorld(0,0),entities={},alifeOnline={}},Game)
+   local body=love.physics.newBody(g.world,x,y,'dynamic')
+   local e={kind='ship',body=body}
+   love.physics.newFixture(body,love.physics.newCircleShape(30)):setUserData(e)
+   return g,e
+  end
+  local main,mine=map(0,0)
+  local beside,theirs=map(0,0) -- at its own origin, which sits at (2000,0) in main
+  main.space={sides={cyc={scene=beside,x=2000,y=0}}}
+  beside.sideScene,beside.mainScene=true,main
+  theirs.alifeGame=beside;mine.isPlayer=true
+  main.world:update(0);beside.world:update(0)
+  local hit=main:raycast(100,0,2100,0,mine,true)
+  assert(hit and hit.entity==theirs and hit.scene==beside and math.abs(hit.x-1970)<1,'a shot from your map did not reach a ship in the map beside it')
+  hit=beside:raycast(-100,0,-2100,0,theirs,true)
+  assert(hit and hit.entity==mine and hit.scene==main and math.abs(hit.x+1970)<1,'a ship beside you could not shoot back into your map')
+  assert(not main:raycast(100,0,2100,0,mine,false),'a raycast without sides crossed into another map')
+  local tx=Live.pose(beside,mine);assert(math.abs(tx+2000)<1,'a target in the next map was aimed at in the wrong place')
+  tx=Live.pose(main,theirs);assert(math.abs(tx-2000)<1,'a ship beside you is posed in the wrong place')
+  main.world:destroy();beside.world:destroy()
+  print('ok  live ships: found in the map beside you, with its offset; shots and aim cross the seam; nobody else reads alifeOnline')
  end
  print('ALL TESTS PASSED')
 end

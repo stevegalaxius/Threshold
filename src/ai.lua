@@ -1,3 +1,4 @@
+local Live = require("src.live_ships")
 --[[
 	Enemy AI. It doesn't move ships directly: it fills in the same intent
 	table the player's controls fill (thrust, strafe, aim point, fire), and
@@ -846,7 +847,7 @@ function AI.think(game, e, dt)
 			e.fleeing = true
 			game:toast(((e.def.name or "ENEMY") .. " is running"):upper(), 1.5)
 		end
-		local tx, ty = target.body:getPosition()
+		local tx, ty = Live.pose(game, target)
 		local ox, oy, od = norm(x, y)
 		if od == 0 then ox, oy = 1, 0 end
 		local ax, ay = norm(x - tx, y - ty)
@@ -859,8 +860,8 @@ function AI.think(game, e, dt)
 		return
 	end
 
-	local tx, ty = target.body:getPosition()
-	local tvx, tvy = target.body:getLinearVelocity()
+	-- (the target can be in the map beside this one: Live.pose puts it in ours)
+	local tx, ty, tvx, tvy = Live.pose(game, target)
 	local ux, uy, dist = norm(tx - x, ty - y)
 
 	-- Lead the target using the first weapon's shot speed. Shots inherit the

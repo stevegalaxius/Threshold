@@ -119,8 +119,9 @@ function E.captureLive(game,e)
   if a.encounter.target==b.id then savePose(a,e) end
   return
  end
- if Live.here(game,b.id)~=foe then return end
- require('src.alife').capture(game,foe,false)
+ local found,owner=Live.find(game,b.id)
+ if found~=foe then return end
+ require('src.alife').capture(owner,foe,false)
  if not active(b) or a.area~=b.area then return end
  if b.encounter then
   if b.encounter.support then return end
@@ -602,7 +603,7 @@ function E.syncOnline(game)
  for id,e in pairs(game.alifeOnline) do
   local r=game.universe.npcs[id];local f=r and r.liveFight
   if f then
-   local foe=f.target=='player' and p or Live.here(game,f.target)
+   local foe=f.target=='player' and p or Live.find(game,f.target)
    local rec=f.target~='player' and game.universe.npcs[f.target]
    if foe and not foe.dead and not foe.removed then
     r.liveFight=nil
@@ -649,7 +650,7 @@ function E.syncOnline(game)
  -- Give support ships their targets before clearing a main pair's records.
  for id,e in pairs(game.alifeOnline) do
   local r=u.npcs[id];local f=r and r.encounter
-  local target=f and f.support and Live.here(game,f.target)
+  local target=f and f.support and Live.find(game,f.target)
   if target and not target.dead and not target.removed then
    e.combatTarget=target;e.securityThink=game.time+T.securityThink
    resume(r,u.clock)
@@ -658,7 +659,7 @@ function E.syncOnline(game)
  for id,e in pairs(game.alifeOnline) do
   local r=game.universe.npcs[id]
   local f=r and r.encounter
-  local target=f and not f.support and Live.here(game,f.target)
+  local target=f and not f.support and Live.find(game,f.target)
   local other=f and u.npcs[f.target]
   if target and other and other.encounter and other.encounter.target==id
    and not target.dead and not target.removed then

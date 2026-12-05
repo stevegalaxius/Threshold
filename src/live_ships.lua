@@ -22,6 +22,8 @@
 	                        caller works on bodies in game.world (combat
 	                        targets, NPC actions, docking lines): a body from
 	                        another world can't touch them.
+	  Live.pose(game, e)    x, y, vx, vy, angle of an entity that may be in
+	                        another map, in game's frame (combat aim).
 	  Live.release(game,id) fold the ship back into its record and take its
 	                        body away, in whichever map holds it.
 
@@ -56,6 +58,10 @@ function Live.maps(game)
 	local list = { { scene = game, x = 0, y = 0 } }
 	if not game then return {} end
 	local top = root(game)
+	-- (most steps nothing is beside you: skip building the side list)
+	if top == game and not (game.trip or game.trail or game.laneStage or game.space or game.spaceTrail) then
+		return list
+	end
 	-- game's own origin in the root's frame (zero when game is the root)
 	local gx, gy = 0, 0
 	local around = sides(top)
@@ -88,6 +94,31 @@ function Live.find(game, id)
 		end
 	end
 	return nil
+end
+
+-- Which map an entity's body lives in: an A-Life ship knows its map, the
+-- player is always in the map you're in, anything else is taken as game's.
+local function ownerOf(game, e)
+	if e.alifeGame and not e.alifeGame.released then return e.alifeGame end
+	if e.isPlayer then return root(game) end
+	return game
+end
+
+-- Where e is as game sees it, for an entity that may live in another map
+-- (a combat target across the seam): x, y, vx, vy, angle in game's frame.
+Live.mapOf = ownerOf
+
+function Live.pose(game, e)
+	local x, y = e.body:getPosition()
+	local vx, vy = e.body:getLinearVelocity()
+	local a = e.body:getAngle()
+	local owner = ownerOf(game, e)
+	if owner ~= game then
+		for _, m in ipairs(Live.maps(game)) do
+			if m.scene == owner then return x + m.x, y + m.y, vx, vy, a end
+		end
+	end
+	return x, y, vx, vy, a
 end
 
 function Live.awake(game, id)
