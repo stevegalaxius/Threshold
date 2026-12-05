@@ -19,9 +19,9 @@
 	  Live.awake(game, id)  true if any live map has woken it. Use this before
 	                        running an offline step for the record.
 	  Live.here(game, id)   only this map's physics world. Use it where the
-	                        caller works on bodies in game.world (combat
-	                        targets, NPC actions, docking lines): a body from
-	                        another world can't touch them.
+	                        caller steers bodies in game.world (NPC actions,
+	                        docking lines). Combat crosses maps: see
+	                        Game:raycast and Live.pose.
 	  Live.pose(game, e)    x, y, vx, vy, angle of an entity that may be in
 	                        another map, in game's frame (combat aim).
 	  Live.release(game,id) fold the ship back into its record and take its
