@@ -57,7 +57,7 @@ function Game:reap()
 			e.body:destroy()
 			e.removed = true
 			self:toast(((e.def.name or "ENEMY") .. " escaped"):upper(), 1.5)
-		elseif e.dead and (e.kind == "husk" or e.kind == "container") then
+		elseif e.dead and (e.kind == "husk" or e.kind == "satellite" or e.kind == "container") then
 			if e.sat then require("src.satellites").lost(self, e) end
 			table.remove(self.entities, i)
 			local x, y = e.body:getPosition()
@@ -67,7 +67,7 @@ function Game:reap()
 			self:spark(x, y, 16, { 0.8, 0.7, 0.6 })
 			-- one pickup per stack, so a burst husk scatters what it held
 			-- drilled apart, a wreck gives up its hull steel (shot apart, it's slag)
-			if e.kind == "husk" and e.drilled and (e.steel or 0) > 0 then
+			if (e.kind == "husk" or e.kind == "satellite") and e.drilled and (e.steel or 0) > 0 then
 				self:spawnPickup(x, y, "steel_plate", e.steel)
 			end
 			if e.kind == "husk" and e.drilled then events.emit("wreck_cleared", e.lastHitBy, e) end

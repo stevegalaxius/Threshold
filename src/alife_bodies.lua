@@ -229,7 +229,7 @@ local function clearSpot(game,e,x,y,dx,dy)
  for _=1,20 do
   local blocked=false
   for _,o in ipairs(game.entities) do
-   if o~=e and (o.kind=='ship' or o.kind=='husk') and not o.dead and not o.removed and o.body and o.body:isActive() then
+   if o~=e and (o.kind=='ship' or o.kind=='husk' or o.kind=='satellite') and not o.dead and not o.removed and o.body and o.body:isActive() then
     local ox,oy=o.body:getPosition()
     local reach=(o.halfLength or 100)+(e.halfLength or 100)+100
     if (ox-x)^2+(oy-y)^2<reach*reach then blocked=true;break end

@@ -125,7 +125,32 @@ return function(game)
  assert(g.fieldId==game.fieldId,'loaded into a different map')
  local after=0 for _ in pairs(g.universe.npcs or {}) do after=after+1 end
  assert(after==npcs,('NPCs %d before save, %d after'):format(npcs,after))
- print('ok  save/load')
+ -- satellites are their own kind, not wrecks, before and after a load
+ -- (a save from before says "husk" with sat set: it loads as a satellite)
+ local function sats(game)
+  local n=0
+  for _,e in ipairs(game.entities) do
+   if e.sat then assert(e.kind=='satellite','satellite '..e.sat..' is a '..tostring(e.kind));n=n+1 end
+   if e.kind=='satellite' then assert(e.sat,'a satellite with no record') end
+  end
+  return n
+ end
+ local before=sats(game)
+ assert(before>0,'no satellites in '..game.fieldId..' to check')
+ assert(sats(g)==before,'satellites lost or duplicated on load')
+ -- an older save, where satellites were saved as "husk"
+ local aged,seen=0,{}
+ local function age(t)
+  if type(t)~='table' or seen[t] then return end
+  seen[t]=true
+  if t.kind=='satellite' and t.sat then t.kind='husk';aged=aged+1 end
+  for _,v in pairs(t) do age(v) end
+ end
+ age(state)
+ assert(aged>0,'no saved satellites found to age')
+ local g2=fresh();g2:loadState(state)
+ assert(sats(g2)==before,'an older save lost its satellites')
+ print('ok  save/load (satellites stay their own kind)')
 
  -- 4. Economy: one simulated hour of markets keeps stock sane.
  local u=game.universe

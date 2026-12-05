@@ -781,7 +781,7 @@ end
 
 local function laneBlocker(game, e, wx, wy, ox, oy, length, wrecksOnly)
 	for _, o in ipairs(game.entities) do
-		if o ~= e and (o.kind == "husk" or not wrecksOnly and o.kind == "ship")
+		if o ~= e and (o.kind == "husk" or o.kind == "satellite" or not wrecksOnly and o.kind == "ship")
 			and not o.dead and not o.removed and o.body and o.body:isActive() then
 			local x, y = o.body:getPosition()
 			local r = (e.halfLength or 50) + (o.halfLength or 50) + T.launchClearance
@@ -893,7 +893,7 @@ end
 function Game:clearRunway(e, o)
 	if not o or o.dockState or o.runwayPush or o.dockExit then return end
 	local ds = e.dockState
-	if o.kind == "husk" then
+	if o.kind == "husk" or o.kind == "satellite" then
 		self:clearDebris(ds.station, o)
 		if o.debrisClear and o.debrisClear.station == ds.station and o.debrisClear.leaving ~= e then
 			o.debrisClear.leaving, o.debrisClear.x, o.debrisClear.checkAt = e, nil, nil

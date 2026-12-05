@@ -160,7 +160,7 @@ local function fire(game, e, slot, dt)
 			local t = hit.entity
 			local rock = t.kind == "asteroid"
 			-- drills bite rock and wreck hulls alike (a drilled wreck yields steel plates)
-			local cuts = rock or t.kind == "husk"
+			local cuts = rock or t.kind == "husk" or t.kind == "satellite"
 			if cuts then t.drilled = true end
 			game:damageHit(hit, w.damage * dt * (cuts and (w.rockDamage or 1) or 1), e, "drill")
 			slot.drillHit = { hit.x, hit.y }

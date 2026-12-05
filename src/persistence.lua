@@ -16,7 +16,7 @@ end
 
 local function known(id) return data.items[id] ~= nil end
 -- (unpiloted ships: thrown off a dead carrier's berths, src/berths.lua)
-local function selected(e) return e.kind == "husk" or e.kind == "container" or (e.kind == "ship" and e.unpiloted) end
+local function selected(e) return e.kind == "husk" or e.kind == "satellite" or e.kind == "container" or (e.kind == "ship" and e.unpiloted) end
 local function partIndex(hull, part)
 	for i, p in ipairs(hull.parts) do if p == part then return i end end
 end
@@ -248,7 +248,9 @@ function P.install(Game)
 				end
 			elseif r.kind == "container" and known(r.item) then
 				e = self:spawnContainer(r.x, r.y, r.item, false, hold)
-			elseif r.kind == "husk" then
+			-- (a satellite is built like a wreck: saves from before it had its own
+			-- kind say "husk" and carry sat)
+			elseif r.kind == "husk" or r.kind == "satellite" then
 				local hull = (r.source == "wreck" and data.wrecks or data.hulls)[r.hull]
 				if hull then e = self:restoreHusk(r, hull, hold) end
 			end
@@ -258,6 +260,7 @@ function P.install(Game)
 				if r.steel then e.steel = r.steel end
 				e.drilled = r.drilled
 				e.sat = r.sat
+				if r.sat then e.kind = "satellite" end
 				local b = e.body
 				b:setMassData(unpack(r.mass))
 				b:setPosition(r.x, r.y)

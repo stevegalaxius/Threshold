@@ -734,7 +734,7 @@ drawScanTip = function(game, mx, my)
 	local px, py = Pose.position(p)
 	local target
 	for _, e in ipairs(game.entities) do
-		if (e.kind == "husk" or e.kind == "container") and not e.dead and e.hold and not e.sat then
+		if (e.kind == "husk" or e.kind == "container") and not e.dead and e.hold then
 			local ex, ey = Pose.position(e)
 			if (ex - wx) ^ 2 + (ey - wy) ^ 2 < (e.radius + 20) ^ 2 and (ex - px) ^ 2 + (ey - py) ^ 2 < sc.radarRange ^ 2 then target = e end
 		end

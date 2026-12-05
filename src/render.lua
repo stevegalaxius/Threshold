@@ -2068,7 +2068,7 @@ function Render.world(game, overlay, boundaryAngle)
 		elseif e.kind == "driver" then
 			local bx, by = drawBreech(e)
 			if nearPoint(bx, by, (e.barrel or T.driverBarrel) + (e.zone or T.driverZone) + 400) then drawDriver(game, e) end
-		elseif e.kind == "husk" then if near(e, 1200) then drawHusk(game, e) end
+		elseif e.kind == "husk" or e.kind == "satellite" then if near(e, 1200) then drawHusk(game, e) end
 		elseif e.kind == "container" then if near(e, 600) then drawContainer(game, e) end end
 	end
 	if #dots > 0 then

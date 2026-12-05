@@ -235,7 +235,7 @@ function Game:updateAtmosphere(dt)
 	for _, e in ipairs(self.entities) do
 		local b = e.body
 		e.reentry = nil
-		if not e.removed and not e.dockState and b:getType() == "dynamic" and (e.kind == "ship" or e.kind == "asteroid" or e.kind == "husk" or e.kind == "container") then
+		if not e.removed and not e.dockState and b:getType() == "dynamic" and (e.kind == "ship" or e.kind == "asteroid" or e.kind == "husk" or e.kind == "satellite" or e.kind == "container") then
 			local x, y = b:getPosition()
 			local dx, dy = w.x - x, w.y - y
 			local r = sqrt(dx * dx + dy * dy)
@@ -295,7 +295,7 @@ function Game:planetImpacts()
 			self:spark(x, y, 10, { 1, 0.6, 0.3 })
 			self:remove(o)
 			self:spawnInfallingAsteroid(radius, o.debris)
-		elseif o.kind == "husk" or o.kind == "container" then
+		elseif o.kind == "husk" or o.kind == "satellite" or o.kind == "container" then
 			self:addEffect({ kind = "explosion", x = x, y = y, r = 120, life = 0.4, t = 0, dust = true })
 			if o.sat then require("src.satellites").lost(self, o) end
 			self:remove(o)

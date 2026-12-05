@@ -35,8 +35,8 @@ function Game:beginContact(fa, fb, contact)
 	-- The normal points from a to b: positive is closing. A separating
 	-- contact (a ship already sliding off) is not a crash.
 	local closing = (avx - bvx) * nx + (avy - bvy) * ny
-	if a.kind == "husk" and b.kind == "station" then self:clearDebris(b, a) end
-	if b.kind == "husk" and a.kind == "station" then self:clearDebris(a, b) end
+	if (a.kind == "husk" or a.kind == "satellite") and b.kind == "station" then self:clearDebris(b, a) end
+	if (b.kind == "husk" or b.kind == "satellite") and a.kind == "station" then self:clearDebris(a, b) end
 	if closing <= 0 then return end
 	local key = a.id < b.id and (a.id * 1000003 + b.id) or (b.id * 1000003 + a.id)
 	local c = self.contacts[key]
@@ -66,7 +66,7 @@ function Game:resolveContacts()
 			local function hurt(o, m, dv, other)
 				local over = dv - T.ramGrace
 				if over <= 0 then return 0 end
-				local rock = o.kind == "asteroid" or o.kind == "husk" or o.kind == "container"
+				local rock = o.kind == "asteroid" or o.kind == "husk" or o.kind == "satellite" or o.kind == "container"
 				local tough = (o.kind == "ship" and o.hull.toughness) or 1
 				local mult = rock and T.asteroidImpact or (other.kind == "ship" and other.stats.mult.ramDamage or 1)
 				local dmg = T.ramDamage * m * over * over / tough * mult
@@ -189,11 +189,11 @@ function Game:damage(e, amount, source, cause, hx, hy)
 		require("src.satellites").damage(self,e,amount)
 		return
 	end
-	if e and e.kind=='husk' and not e.dead and amount>0 then
+	if e and (e.kind=='husk' or e.kind=='satellite') and not e.dead and amount>0 then
 		e.drilled=cause=='drill';e.lastHitBy=source
 		if e.pieces and self:damagePiece(e,amount,hx,hy) then return end
 	end
-	if e and (e.kind == "asteroid" or e.kind == "husk" or e.kind == "container") and not e.dead and amount > 0 then
+	if e and (e.kind == "asteroid" or e.kind == "husk" or e.kind == "satellite" or e.kind == "container") and not e.dead and amount > 0 then
 		if cause=="exhaust" then e.exhaustHit=self.time end
 		if e.kind == "asteroid" then
 			-- a chip only breaks to weapons: bumps would waste the ore in it
