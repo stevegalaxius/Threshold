@@ -81,6 +81,11 @@ Jupiter). UAE-9 (Titania, Uranus) keeps its ice wells and chemical plant.
   electronics, composites and medical supplies; Zhuhai Logistics (Mars) Mars's
   actuators; Ceres Logistics Ceres's explosives; Triton Logistics Triton's
   hydrocarbons.
+- **Station screen.** Surface industry gets its own group in the station UI
+  ("Surface (shipped up)", naming the body) apart from the industry on the
+  station itself, and F6 tags surface installations the same way. Display
+  only: the simulation already treats both alike, and the goods still sell
+  through the hub's market (B-041).
 
 ## Modules
 
