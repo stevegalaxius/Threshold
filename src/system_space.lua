@@ -58,7 +58,7 @@ local function corridors(planet, clock)
 	end
 	for _, side in ipairs(reach > 0 and { 1, -1 } or {}) do
 		local dy = side * reach
-		out[#out + 1] = { ax = 0, ay = 0, dx = 0, dy = dy, l2 = dy * dy, pad = T.cyclerLaneClear }
+		out[#out + 1] = { ax = 0, ay = 0, dx = 0, dy = dy, l2 = dy * dy, pad = T.spaceCorridor * 1.5 }
 	end
 	return out
 end
@@ -537,7 +537,9 @@ function Game:crossSpace(to)
 		local cx, cy = Fields.bodyCenter(to, clock)
 		local vx, vy = Fields.bodyVelocity(to, clock)
 		local space = handoff(self, to, scene, cx, cy, vx, vy)
-		space.space = { system = space.space.system, sides = {} }
+		-- (keeping its streamed rock: without it the space had no ring
+		-- left when you came back out)
+		space.space = { system = space.space.system, sides = {}, ring = space.space.ring }
 		self.spaceTrail = { scene = space, x = -cx, y = -cy }
 	end
 	-- name the space you're now in (src/hud.lua fades it in and out)
