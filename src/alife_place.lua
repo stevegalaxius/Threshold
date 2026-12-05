@@ -412,7 +412,21 @@ end
 -- through it (into a map), or timed to get there at `due`, easing in.
 local function followWay(e,s,x,y,speed,through,due,clock)
  local pts=s.pts
- if e.cyclerWaySeg~=s then e.cyclerWaySeg,e.cyclerWay=s,3 end
+ if e.cyclerWaySeg~=s then
+  -- first look at this stretch: aim at the end of the piece of the way the
+  -- ship is on, not the way's first point. A ship woken partway along
+  -- (the offline twin had it out there) would otherwise turn round and fly
+  -- back to the start.
+  local best,bd=3,math.huge
+  for j=3,#pts-1,2 do
+   local ax,ay,bx,by=pts[j-2],pts[j-1],pts[j],pts[j+1]
+   local vx,vy=bx-ax,by-ay
+   local t=math.max(0,math.min(1,((x-ax)*vx+(y-ay)*vy)/math.max(1e-9,vx*vx+vy*vy)))
+   local d=(ax+vx*t-x)^2+(ay+vy*t-y)^2
+   if d<bd then best,bd=j,d end
+  end
+  e.cyclerWaySeg,e.cyclerWay=s,best
+ end
  local k=e.cyclerWay
  while k<#pts-1 and (pts[k]-x)^2+(pts[k+1]-y)^2<1500^2 do k=k+2 end
  e.cyclerWay=k
