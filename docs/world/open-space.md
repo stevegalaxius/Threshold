@@ -31,7 +31,10 @@ Jupiter.
   hideouts stay where they were put instead of turning on the wheel.
   A buoyed corridor runs straight up and down from the planet's map
   through the band to where the cyclers' arcs come by
-  (`Cyclers.laneFoot`), and NPCs on a cycler leg fly out and back in
+  (`Cyclers.laneFoot`). It starts inside the planet's own map, from the
+  hub out to the edge, with its rock cleared and buoys along it
+  (`Game:spawnLaneBuoys`, `Fields.beltLanes`), and the cycler stop sits at
+  its foot on the map's edge. NPCs on a cycler leg fly out and back in
   along it (`src/npc_cycler.lua` viaCorridor).
   - The rock is streamed in cells round you like Saturn's outer rings
     (`Game:updateRing`), from the band's `mix` and `size`, and its haze is

@@ -317,6 +317,14 @@ function Fields.beltLanes(id, clock, from)
 			out[#out + 1] = { ax = ux * a, ay = uy * a, dx = ux * (R - a), dy = uy * (R - a), l2 = (R - a) ^ 2 }
 		end
 	end
+	-- the planet's own map: on out to the buoyed corridors up and down to
+	-- the cyclers' arcs (src/system_space.lua), from the hub to the edge
+	if id == planet and require("src.cyclers").laneFoot(planet) then
+		local a = R * (from or 0)
+		for _, side in ipairs({ 1, -1 }) do
+			out[#out + 1] = { ax = 0, ay = side * a, dx = 0, dy = side * (R - a), l2 = (R - a) ^ 2 }
+		end
+	end
 	return out
 end
 function Fields.onLane(lanes, x, y, pad)
@@ -1090,8 +1098,11 @@ function Fields.configureLocations(area)
 		-- Where ships leave the map to catch a cycler, and come in off one
 		-- (src/cyclers.lua): a point on the map's edge. A gate with no fixed destination: the trip is
 		-- worked out from the schedule (src/travelgraph.lua G.transit).
+		-- (in a belt, at the foot of the buoyed corridor down to the arcs)
+		local sysB = T.systemSpace[area]
+		local beltStop = sysB and sysB.ring and sysB.ring[1] and sysB.ring[1].across
 		F.cyclerStopId = add("cycler_stop", "Cycler stop", "moon_gate",
-			{ type = "orbit", radius = F.radius, phase = pi / 2 + 0.6, rate = 0 })
+			{ type = "orbit", radius = F.radius, phase = beltStop and pi / 2 or pi / 2 + 0.6, rate = 0 })
 		local place = F.locations[#F.locations]
 		place.cycler, place.space = true, Fields.systemOf(area)
 	end

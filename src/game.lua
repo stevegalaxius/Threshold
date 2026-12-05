@@ -278,6 +278,7 @@ function Game:loadField(id, opts)
 	else
 		self.restoringArea = self.universe.areas and self.universe.areas[id]
 		self.field.build(self)
+		self:spawnLaneBuoys()
 		self:spawnMoonGates()
 		if Game.staging then Game.staging.noYield = true end
 		self:restoreArea(self.restoringArea)
@@ -2174,6 +2175,27 @@ end
 -- Whether a rock of radius r may be laid at (x, y) as the map is built: off
 -- a belt map's cleared lanes (Fields.beltLanes) and out of any room kept
 -- round its drill rocks (rockKeepOut: { x, y, r }).
+-- In a belt planet's own map: the buoy chains to the cyclers' arcs
+-- start here, from the hub out to the edge, and run on through the space
+-- beyond (Game:buildSystemSpace), so the way out to board reads as one.
+function Game:spawnLaneBuoys()
+	local id = self.fieldId
+	if Fields.systemOf(id) ~= id or not require("src.cyclers").laneFoot(id) then return end
+	self.spaceBuoys = self.spaceBuoys or {}
+	local R, s0 = self.arenaRadius or Fields[id].radius, 9000 * T.mapScale
+	-- (closer together than out in the space: the map is small)
+	local count = max(1, floor((R - s0) / (T.spaceBuoySpacing / 2.5)))
+	for _, side in ipairs({ 1, -1 }) do
+		local a = side * pi / 2
+		for k = 0, count do
+			local arms = { { ra = a, a = a } }
+			if k > 0 then arms[#arms + 1] = { ra = a + pi, a = a + pi } end
+			self.spaceBuoys[#self.spaceBuoys + 1] = { x = 0, y = side * (s0 + (R - s0) * k / count), a = a, ra = a,
+				rx = 0, ry = side * (s0 + (R - s0) * k / count), k = k, arms = arms, from = id, to = id .. ":cyclers" }
+		end
+	end
+end
+
 function Game:rockLaneFree(x, y, r)
 	if self.beltLanes == nil then
 		local lanes = Fields.beltLanes(self.fieldId, self.universe and self.universe.clock or 0, self.well and T.beltLaneFrom or 0)
