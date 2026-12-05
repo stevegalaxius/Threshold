@@ -111,7 +111,7 @@ function G.transit(from,to,clock)
   clock=clock or 0
   local trip=require('src.cyclers').trip(a.area,b.area,clock)
   if not trip then return nil end
-  return {kind='cycler',from=a.area,to=b.area,trip=trip,arrive=trip.arrive,duration=trip.arrive-clock,
+  return {kind='cycler',from=a.area,to=b.area,fromId=a.id,toId=b.id,trip=trip,arrive=trip.arrive,duration=trip.arrive-clock,
    au=Fields.distance(a.area,b.area,clock)}
  end
  if a.kind=='driver' and b.kind=='driver' and a.area~=b.area then
