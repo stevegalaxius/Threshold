@@ -294,6 +294,9 @@ end
 
 -- The first free spot for a hull (unrotated first), or nil if it's full.
 function Game:hangarFit(st, hullId, ignore)
+ -- (a cycler's station has no hangar: everyone riding takes a berth)
+ local loc=require('src.locations').byId[st.locationId]
+ if loc and loc.cycler then return nil end
  local hull=data.hulls[hullId];local width=0
  for i=2,#hull.shape,2 do width=max(width,math.abs(hull.shape[i])) end
  local access=false

@@ -34,8 +34,8 @@ local sqrt,atan2,cos,sin,abs,ceil,min,max=math.sqrt,math.atan2,math.cos,math.sin
 local function wrap(a) return (a+math.pi)%(2*math.pi)-math.pi end
 
 -- Where a planet's cycler stop is, in its system space.
-function CT.stop(planet,clock)
- local x,y=L.position(Fields[planet].cyclerStopId,clock)
+function CT.stop(planet,clock,nx,ny)
+ local x,y=L.position(Cyclers.stopNear(planet,nx,ny,clock),clock)
  return x,y
 end
 
@@ -99,6 +99,27 @@ function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 -- where that body is when the ship gets there (they turn on the wheel), is
 -- bent round it like the planet. A few rounds, since a detour can meet
 -- another body. t0 and speed time the way.
+-- In a belt: the way out to a merge and back in follows the buoyed
+-- corridor straight up or down from the planet's map (src/system_space.lua)
+-- to where the arcs come by, instead of cutting through the rock.
+local function viaCorridor(planet,ax,ay,bx,by,R,outward)
+ local foot=Cyclers.laneFoot(planet)
+ if not foot then return around(ax,ay,bx,by,R) end
+ local far=outward and by or ay
+ local side=far>=0 and 1 or -1
+ local base=Fields[planet].radius+T.cyclerStopClear
+ if outward then
+  local pts=around(ax,ay,0,side*base,R)
+  pts[#pts+1]=0;pts[#pts+1]=side*foot
+  pts[#pts+1]=bx;pts[#pts+1]=by
+  return pts
+ end
+ local pts={ax,ay,0,side*foot}
+ local tail=around(0,side*base,bx,by,R)
+ for i=1,#tail do pts[#pts+1]=tail[i] end
+ return pts
+end
+
 local function clearOfBodies(pts,planet,t0,speed)
  local bodies=Fields.systemBodies(planet,true)
  if #bodies<2 then return pts end
@@ -144,6 +165,12 @@ function CT.offsets(r)
  return side*T.cyclerMergeSide,run*T.cyclerMergeSpread
 end
 
+-- How long to allow for flying a way out to a merge: at its speed, with
+-- room for turning, speeding up and slowing to a stop at the far end
+-- (a long way out to the edge of a big space falls well behind the
+-- straight sum otherwise).
+local function flyTime(way,speed) return length(way)/speed*1.15+T.cyclerFlySettle end
+
 -- A hull's pass at the stop a leg boards at, and one ship's merge onto
 -- it: the hull's slow stretch begins at s0; the ship is at A (its run
 -- ahead of the hull) at ta, speeds up evenly along the pass, and meets
@@ -151,14 +178,15 @@ end
 function CT.merge(loop,hull,depart,side,extra)
  local Lp=Cyclers.loop(loop)
  local st=Cyclers.state(Lp,hull,depart-.5)
- local slow=min(T.cyclerSlowTime,(st.depart-st.arrive)*.6)
- local s0=(st.arrive+st.depart)/2-slow/2
+ local s0,s1=Cyclers.window(st)
+ local slow=s1-s0
  local _,_,vx,vy=Cyclers.passPoint(Lp,hull,s0+slow/2,st)
  local v=max(1,sqrt(vx*vx+vy*vy))
  -- (the run has to fit in the slow stretch)
  local D=min(T.cyclerMergeRun+(extra or 0),v*max(1,slow-1)/2)
  local Tm=2*D/v
- local ta=s0+.5
+ -- (as late in the window as it can: that's nearest the planet)
+ local ta=max(s0+.5,s1-Tm-12)
  local m={loop=loop,hull=hull,depart=st.depart,planet=st.planet,ta=ta,tm=ta+Tm,v=v,D=D,side=side or 0}
  m.tA=m.tm-D/v
  m.x,m.y=CT.mergePoint(m,ta)
@@ -217,10 +245,11 @@ CT.book=book
 -- Plan a trip for record r from planet `from` to planet `to`, leaving
 -- (x, y) in from's space (its cycler stop if not given) at clock. Returns
 -- the segments, or nil when the cyclers don't join them.
-function CT.plan(r,from,to,clock,x,y)
+function CT.plan(r,from,to,clock,x,y,toId)
  local speed=CT.flySpeed(r)
  local side,extra=CT.offsets(r)
- if not x then x,y=CT.stop(from,clock) end
+ -- (from the stop nearest the first hull's boarding point, unless given)
+ local fromStop=not x
  local segs={}
  local planet,t=from,clock
  for _=1,8 do
@@ -231,9 +260,10 @@ function CT.plan(r,from,to,clock,x,y)
    leg=trip and trip.legs[1]
    if not leg then return nil end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
-   way=clearOfBodies(around(x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear),planet,t,speed)
+   if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
+   way=clearOfBodies(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,t,speed)
    -- there before the hull's slow stretch begins, with a berth free
-   if t+length(way)/speed<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
+   if t+flyTime(way,speed)<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
   end
   if not leg then return nil end
@@ -242,21 +272,42 @@ function CT.plan(r,from,to,clock,x,y)
   -- the hull's slow stretch begins: nobody sits on an empty pass waiting
   -- for a hull that isn't in sight. (A ship docked at a station waits
   -- there instead: CT.hold.)
-  local go=m.ta-length(way)/speed
-  segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y}
-  segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
+  local go=m.ta-flyTime(way,speed)
+  -- (changing loops with a long wait for the next hull: off where it got
+  -- off is just empty space, so it waits at the planet's cycler stop
+  -- instead, where traffic gathers)
+  local sx,sy=CT.stop(planet,t,m.x,m.y)
+  local atStop=(x-sx)^2+(y-sy)^2<1000^2
+  local viaStop
+  if not atStop and go-t>T.cyclerTransferWait then
+   local inWay=clearOfBodies(viaCorridor(planet,x,y,sx,sy,Fields[planet].radius+T.cyclerStopClear,false),planet,t,speed)
+   local tIn=t+length(inWay)/speed
+   local outWay=clearOfBodies(viaCorridor(planet,sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,tIn,speed)
+   local go2=m.ta-flyTime(outWay,speed)
+   if go2>=tIn then
+    viaStop=true
+    segs[#segs+1]={kind='fly',planet=planet,t0=t,t1=tIn,pts=inWay,toStop=true}
+    segs[#segs+1]={kind='wait',planet=planet,t0=tIn,t1=go2,x=sx,y=sy}
+    segs[#segs+1]={kind='fly',planet=planet,t0=go2,t1=m.ta,pts=outWay}
+   end
+  end
+  if not viaStop then
+   segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y}
+   segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
+  end
   segs[#segs+1]={kind='merge',planet=planet,t0=m.ta,t1=m.tm,m=m}
   -- off at the slow stretch where it's getting off
   local Lp=Cyclers.loop(leg.loop)
   local st=Cyclers.state(Lp,leg.hull,leg.arrive+.5)
-  local slow=min(T.cyclerSlowTime,(st.depart-st.arrive)*.6)
-  local off=(st.arrive+st.depart)/2-slow/2
+   local _,off=Cyclers.window(st);off=off-1
   segs[#segs+1]={kind='ride',planet=planet,to=st.planet,loop=leg.loop,hull=leg.hull,depart=leg.depart,t0=m.tm,t1=off}
   planet,t=st.planet,off
   x,y=Cyclers.passPoint(Lp,leg.hull,off,st)
   if planet==to then
-   local sx,sy=CT.stop(to,off)
-   way=clearOfBodies(around(x,y,sx,sy,Fields[to].radius+T.cyclerStopClear),to,off,speed)
+   -- (to the stop the route goes on from, when it names one)
+   local sx,sy
+   if toId and L.byId[toId] then sx,sy=L.position(toId,off) else sx,sy=CT.stop(to,off,x,y) end
+   way=clearOfBodies(viaCorridor(to,x,y,sx,sy,Fields[to].radius+T.cyclerStopClear,false),to,off,speed)
    segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+length(way)/speed,pts=way,home=true}
    return segs
   end
@@ -264,11 +315,29 @@ function CT.plan(r,from,to,clock,x,y)
 end
 
 -- The plan of a record's cycler leg (made now for one from before plans).
+-- Does a saved plan still fit the schedule? A save from before a schedule
+-- change can name hulls that no longer run, or departures they no longer
+-- make. Checked once per plan a run.
+local checked=setmetatable({},{__mode='k'})
+local function current(plan)
+ if checked[plan] then return true end
+ for _,s in ipairs(plan) do
+  if s.kind=='ride' or s.kind=='merge' then
+   local loop,hull,depart=s.loop or s.m and s.m.loop,s.hull or s.m and s.m.hull,s.depart or s.m and s.m.depart
+   local L=loop and Cyclers.loop(loop)
+   if not L or not hull or hull<1 or hull>L.hulls or not depart then return false end
+   local st=Cyclers.state(L,hull,depart-.01)
+   if st.phase~='pass' or abs(st.depart-depart)>.5 then return false end
+  end
+ end
+ checked[plan]=true
+ return true
+end
 function CT.of(r)
  local t=r and r.state=='transit' and r.transit
  if not t or t.kind~='cycler' then return end
- if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' or t.plan[1].kind~='wait' then
-  t.plan=CT.plan(r,t.from,t.to,r.depart or 0)
+ if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' or t.plan[1].kind~='wait' or not current(t.plan) then
+  t.plan=CT.plan(r,t.from,t.to,r.depart or 0,CT.fromAt(t,r.depart or 0))
   if t.plan then r.arrive=t.plan[#t.plan].t1 end
  end
  return t.plan,t
@@ -278,8 +347,17 @@ function CT.firstRide(plan)
  for _,s in ipairs(plan) do if s.kind=='ride' then return s end end
 end
 -- Start a record's cycler leg: plan it and set when it gets in.
+-- The ship is at the stop its route flew it to, so the leg starts there,
+-- and ends at the stop the route goes on from; picking afresh could name
+-- another stop and jump the ship across the planet.
+function CT.fromAt(lane,clock)
+ local id=lane.fromId
+ if not (id and L.byId[id]) then return end
+ local x,y=L.position(id,clock)
+ return x,y,lane.toId
+end
 function CT.start(r,lane,clock)
- lane.plan=CT.plan(r,lane.from,lane.to,clock)
+ lane.plan=CT.plan(r,lane.from,lane.to,clock,CT.fromAt(lane,clock))
  book(lane.plan,1,clock)
  r.arrive=lane.plan and lane.plan[#lane.plan].t1 or lane.arrive
  if lane.plan then
@@ -313,7 +391,7 @@ function CT.hold(r,route,at)
  -- (leaving early by the margin, and more on a longer way to the stop:
  -- the stations move, so the estimate drifts. Any wait longer than that
  -- is spent docked, not out at the stop.)
- local early=T.cyclerHoldMargin+travel*.15
+ local early=T.cyclerHoldMargin+travel*.25
  if spare<early+5 then return end
  return at+spare-early,CT.firstRide(plan)
 end
@@ -403,6 +481,8 @@ function CT.describe(r,clock)
   return ('waiting to fly out to %s in %s space (%s)'):format(CT.hullName(nextRide.loop,nextRide.hull),CT.name(s.planet),clockText(s.t1-clock))
  elseif s.home then
   return ('off the cycler, flying in to %s (%s)'):format(CT.name(s.planet),clockText(s.t1-clock))
+ elseif s.toStop then
+  return ('flying to %s\'s cycler stop to wait for %s'):format(CT.name(s.planet),CT.hullName(nextRide.loop,nextRide.hull))
  end
  return ('flying out to meet %s in %s space'):format(CT.hullName(nextRide.loop,nextRide.hull),CT.name(s.planet))
 end

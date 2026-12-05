@@ -183,22 +183,27 @@ T.yearLength = 7200
 -- past cyclerRideTailAU it grows on a flat tail to cyclerRideCap at
 -- cyclerRideCapAU, so the outer planets are a longer ride but not much.
 -- cyclerTestRide, when set, makes every ride that many seconds instead.
--- cyclerMinStay: the shortest a cycler stays at a stop (its pass), which
--- the slack between departure slots never cuts into.
+-- A pass through a stop's space: a slow drift in from the edge (the
+-- boarding window) of cyclerBoardTime s in the smallest space (Mercury's)
+-- up to cyclerBoardTimeMax in the biggest (Saturn's), a fall toward the
+-- planet of cyclerFallTime to cyclerFallTimeMax s (by size), speeding up, and a fling round it and out of
+-- cyclerFlingTime s. The pass is part of the leg's ride: the deep-space
+-- part is the ride less the pass, never under cyclerDeepMin s.
 T.cyclerRideBase, T.cyclerRidePower, T.cyclerRideFloor = 42, 0.87, 45
 T.cyclerRideTailAU, T.cyclerRideCapAU, T.cyclerRideCap = 9.5, 40, 360
 T.cyclerTestRide = nil
-T.cyclerMinStay = 150
--- The longest a pass through a space lasts (s): any more stay than this is
--- spent on the ride in, so a pass always comes in fast and brakes hard
--- (src/cyclers.lua getsIn). At least cyclerMinStay.
-T.cyclerPassMax = 150
+-- (the fall is long enough to feel like gravity building up: it starts
+-- at the drift speed and gains a few hundred px/s a second at first, so
+-- a fast ship can chase it for a while)
+T.cyclerFallTime, T.cyclerFallTimeMax = 35, 55
+T.cyclerFlingTime, T.cyclerDeepMin = 20, 20
+T.cyclerBoardTime, T.cyclerBoardTimeMax = 60, 90
 -- A pass through a planet's system space: a wide parabola that comes in
 -- from the stop it left, swings round the far side of the planet like a
 -- gravity assist, and goes out toward the next, never nearer than
--- cyclerPassGap px outside the planet's map. In the middle of the stay it
--- slows to cyclerSlowSpeed px/s (still moving: you have to chase it down)
--- for cyclerSlowTime s; either side it runs in and out fast. It starts
+-- cyclerPassGap px outside the planet's map. Through its boarding window
+-- it drifts in at cyclerSlowSpeed px/s (still moving: you have to chase it
+-- down); after that it falls in and is flung out fast. It starts
 -- and ends cyclerApproach px outside the space's edge. If the stops it
 -- comes from and goes to lie within cyclerMinSpread (radians) of each
 -- other, its ends are spread that far apart so it doesn't double back on
@@ -211,7 +216,13 @@ T.cyclerPassGap, T.cyclerApproach, T.cyclerMinSpread = 15000, 20000, 1.2
 -- down fixed lanes across it, cleared of rock cyclerLaneClear px either
 -- side.
 T.cyclerBodyGap, T.cyclerLaneClear = 3000, 8000
-T.cyclerSlowSpeed, T.cyclerSlowTime = 1800, 20
+T.cyclerSlowSpeed = 1800
+-- In a belt (an arc, slowest at its apex) the boarding window is the
+-- middle cyclerBeltWindow of the pass.
+T.cyclerBeltWindow = 0.35
+-- Slack for a ship flying out to its merge point: arriving this many s
+-- early (and its run allowed 15% over), so it's settled before the hull.
+T.cyclerFlySettle = 10
 -- A hull's own map (the cycler in open space, a moving bubble during a
 -- pass): its radius in px, and how close to the hull's speed a ship has
 -- to be to cross into it (catch up and you're swept along; otherwise it
@@ -230,7 +241,11 @@ T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.
-T.cyclerHoldMargin = 15
+T.cyclerHoldMargin = 20
+-- Changing loops, a ship with longer than this (s) to wait for its next
+-- hull flies to the planet's cycler stop and waits there, not out where it
+-- got off (src/npc_cycler.lua).
+T.cyclerTransferWait = 45
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).
@@ -560,23 +575,27 @@ T.systemSpace = {
 	-- pass through
 	mercury = { radius = 130000, orbits = {} },
 	venus = { radius = 150000, orbits = {} },
-	-- the belt (Ceres and Providence): a stretch of it, rock everywhere,
-	-- running straight across the space (across: the band is measured off
-	-- its centre line, not round the middle) and thickest along that line.
+	-- the belt (Ceres and Providence): a stretch of it, a thick band of
+	-- rock running straight across the space (across: the band is measured
+	-- off its centre line, not round the middle), `half` of the space's
+	-- radius either side of that line (Fields sets the edge once the
+	-- radius is final) and thickest along it. Above and below it the space is
+	-- open: the cyclers pass through there (src/cyclers.lua's lanes).
+	-- still: the space doesn't turn (its quarry and hideouts stay put).
 	-- The quarry is a bubble out in the rubble; the buoy chain to it is a
 	-- corridor cleared through. mix: what the rock is; size: smallest and
 	-- largest rock (px); big: the chance a rock is a boulder instead, and
 	-- the smallest and largest boulder (px); dust: the haze's colour.
-	belt = { radius = 160000, orbits = { ceres_quarry = 108000 },
-		ring = { { 0, 600000, rock = 0.9, ice = 0.06, across = true, peak = 0, spread = 80000, floor = 0.35,
+	belt = { radius = 160000, still = true, orbits = { ceres_quarry = 108000 },
+		ring = { { 0, 100000, rock = 0.9, ice = 0.06, across = true, half = 0.45, peak = 0, spread = 150000, floor = 0.5,
 			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
-	ring = { radius = 160000, orbits = { quarry = 112000 },
-		ring = { { 0, 600000, rock = 0.85, ice = 0.05, across = true, peak = 0, spread = 80000, floor = 0.35,
+	ring = { radius = 160000, still = true, orbits = { quarry = 112000 },
+		ring = { { 0, 100000, rock = 0.85, ice = 0.05, across = true, half = 0.45, peak = 0, spread = 150000, floor = 0.5,
 			mix = { rock = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.78, 0.68, 0.56 } } } },
 	-- the Shoals: the cartel's freeport on the belt's orbit, in the same
 	-- belt as Ceres and Providence (no quarry of its own)
-	shoals = { radius = 160000, orbits = {},
-		ring = { { 0, 600000, rock = 0.9, ice = 0.04, across = true, peak = 0, spread = 80000, floor = 0.35,
+	shoals = { radius = 160000, still = true, orbits = {},
+		ring = { { 0, 100000, rock = 0.9, ice = 0.04, across = true, half = 0.45, peak = 0, spread = 150000, floor = 0.5,
 			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.72, 0.6, 0.52 } } } },
 	-- Antichthon: Earth's orbit across the Sun, open and empty
 	antichthon = { radius = 130000, orbits = {} },

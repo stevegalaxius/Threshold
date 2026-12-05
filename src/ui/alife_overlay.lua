@@ -64,12 +64,23 @@ function O.npcs(game)
  if not out then return {} end
  local A=require('src.alife')
  local planet,sx,sy=require('src.ui.localmap').systemFrame(game)
+ -- (a ship can be live in a side scene beside us instead: a cycler's
+ -- map from out in the space, or the space from aboard. Draw it where it
+ -- is there, not a second dot where its record says)
+ local sides=game.sideScenes and not game.sideScene and game:sideScenes() or {}
+ local function live(e) return e and not (e.dead or e.removed or not e.body or e.body:isDestroyed()) and e or nil end
  for id,r in pairs(game.universe.npcs) do
   if r.state~='dead' and r.state~='escaped' then
-   local e=game.alifeOnline and game.alifeOnline[id]
-   if e and (e.dead or e.removed or not e.body or e.body:isDestroyed()) then e=nil end
+   local e=live(game.alifeOnline and game.alifeOnline[id])
+   local ox,oy=0,0
+   if not e then
+    for _,side in ipairs(sides) do
+     local se=live(side.scene.alifeOnline and side.scene.alifeOnline[id])
+     if se then e,ox,oy=se,side.x,side.y break end
+    end
+   end
    local x,y
-   if e then x,y=e.body:getPosition()
+   if e then x,y=e.body:getPosition();x,y=x+ox,y+oy
    elseif game.lane then local p=A.laneSample(game,r,clock);if p then x,y=p.x,p.y end
    elseif r.area==game.fieldId and r.state~='transit' then x,y=A.point(r,clock)
    elseif planet and r.state=='transit' then

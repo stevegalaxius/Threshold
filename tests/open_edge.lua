@@ -191,8 +191,9 @@ return function()
   local id=Cyclers.fieldId(L,h)
   assert(not Cyclers.boardable(id,st.arrive+1,0,0),'a ship sitting still was swept up by a cycler coming in fast')
   do local _,_,fvx,fvy=Cyclers.at(id,st.arrive+1)
-   assert(Cyclers.boardable(id,st.arrive+1,fvx*0.99,fvy*0.99),'a ship that caught a fast cycler could not board') end
-  local mid=(st.arrive+st.depart)/2
+   local f=1-400/math.sqrt(fvx*fvx+fvy*fvy)
+   assert(Cyclers.boardable(id,st.arrive+1,fvx*f,fvy*f),'a ship that caught a fast cycler could not board') end
+  local w0,w1=Cyclers.window(st);local mid=(w0+w1)/2
   local cg=Game.new({field='space_earth',preview=true});cg.autosaveOff=true
   cg.universe.clock=mid
   local seen=false
@@ -238,7 +239,7 @@ return function()
   local lg2=Game.new({preview=true});lg2.autosaveOff=true
   lg2:loadState(saved)
   assert(lg2.fieldId==id and lg2.state=='docked','a save aboard a cycler did not load back aboard: '..tostring(lg2.fieldId)..' '..tostring(lg2.state))
-  local arrive=Cyclers.arrival(L,1,st.slot,2)
+  local arrive=Cyclers.arrival(L,h,st.slot,2)
   lg2.universe.clock=arrive+1
   lg2:step(1/120);lg2:updateSpaceStaging()
   assert(Fields.systemOf(id)=='mars','the cycler did not come into Mars space')

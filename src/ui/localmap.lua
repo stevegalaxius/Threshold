@@ -286,6 +286,23 @@ function Map.draw(game)
     lg.circle('fill',dx,dy,1.5)
    end
   end
+  -- in a belt, the buoyed corridors up and down to the cyclers' arcs
+  local foot=require('src.cyclers').laneFoot(planet)
+  if foot then
+   local base=Fields[planet].radius+3000
+   for _,side in ipairs({1,-1}) do
+    local ay,by=side*base,side*(foot-3000)
+    local n=math.max(1,math.floor(math.abs(by-ay)/T.spaceBuoySpacing))
+    lg.setColor(.35,1,.5,.18)
+    local x1,y1=Map.toScreen(game,sx,ay+sy);local x2,y2=Map.toScreen(game,sx,by+sy)
+    lg.line(x1,y1,x2,y2)
+    lg.setColor(.35,1,.5,.55)
+    for k=0,n do
+     local dx,dy=Map.toScreen(game,sx,ay+(by-ay)*k/n+sy)
+     lg.circle('fill',dx,dy,1.5)
+    end
+   end
+  end
   -- each body: its map's edge, the world itself and its name; the other
   -- bodies' stations as small dim marks
   for _,id in ipairs(Fields.systemBodies(planet)) do

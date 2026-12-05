@@ -34,49 +34,63 @@ B-032).
   at Pluto's. The distance is the planets' real one at departure
   (`Fields.distance`), so a ride is short when the two are close.
   `T.cyclerTestRide` makes every ride a fixed length for testing.
-- **The schedule** (`src/cyclers.lua`) is arithmetic on the clock, so it
-  costs nothing offline and saves nothing:
-  - Departures from every stop of a loop fall on one grid of slots,
-    `cadence` apart.
-  - The hull that leaves stop *i* in slot *s* always leaves the next stop in
-    slot *s + K[i]*. K is the fewest slots that hold the leg's longest
-    possible ride (the two orbits' radii added) plus `T.cyclerMinStay`.
-    Whatever the ride doesn't use is the stay at the next stop, but a pass
-    lasts at most `T.cyclerPassMax` (150 s): any more is spent on the ride
-    in, so every pass comes in fast and brakes hard, like a gravity assist
-    (a short ride used to mean a long pass that came in barely faster than
-    its slow stretch).
-  - A hull is a slot residue round the loop's period (the sum of K), so
-    hulls never bunch or pass each other, and with a full set every stop
-    sees a departure every cadence. The Pluto run runs one hull, so Pluto
-    sees it once a lap (about an hour).
+- **The schedule** (`src/cyclers.lua`) is worked out from the clock
+  alone, so it costs nothing offline and saves nothing:
+  - Each leg lasts its real ride (the formula above, at the distance when
+    the hull leaves), and the pass through the next stop's space is part
+    of it: the deep-space part is the ride less the pass, never under
+    `T.cyclerDeepMin` (`Cyclers.legRide`). A pass is a slow drift in from
+    the edge (the boarding window, `Cyclers.window`): 60 s in the smallest
+    space (Mercury's) up to 90 s in the biggest (Saturn's), by radius
+    (`Cyclers.boardTime`, `T.cyclerBoardTime`, `T.cyclerBoardTimeMax`),
+    then 35 to 55 s falling toward the planet, by size (`Cyclers.fallTime`), gaining speed gradually at first, and
+    `T.cyclerFlingTime` s flung round it and out (`Cyclers.passTime`).
+    Short hops are padded up to a full pass plus the deep-space minimum.
+  - The hulls start spread evenly round a typical lap, `lap / cadence` of
+    them (or the loop's `hulls`), so a stop sees one about every cadence.
+    They ride the same legs, so they keep their order. The Pluto run runs
+    one hull, so Pluto sees it once a lap.
+  - A hull's legs are worked out forward from before the clock's 0 and
+    kept as they're found (`Cyclers.state`); a slot is a hull's leg number.
 - **Pass paths** (`Cyclers.passPoint(loop, hull, t)`: position and
   velocity in the planet's system space). A pass comes in from the bearing
   of the stop it left and goes out toward the next one, both ends
   `T.cyclerApproach` past the space's edge. Around a planet it is a wide
-  parabola (a quadratic curve) that swings round the far side of the
+  curve that swings round the far side of the
   planet, like a gravity assist, and stays `T.cyclerPassGap` clear of the
   planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
-  a straight line across the whole belt past the planet, down one of four
-  fixed lanes (`Cyclers.lanes`: two square to the belt, one each side of
-  the planet, two slanted, and four spares between and past those, since
-  a belt's hideouts turn on the wheel and a few of them can block the
-  first four at once) that are kept clear of rock
-  `T.cyclerLaneClear` px either side, like the buoy chains' corridors.
+  an arc in the open space above or below the band of rock: in from the
+  edge, dipping toward the belt to an apex and back out to the edge
+  (`Cyclers.lanes`: ten nested arcs, five each side, apex at 0.53 to 0.8
+  of the radius). Each hull that calls at a belt has its own arc while
+  there are enough. Its speed eases to `T.cyclerSlowSpeed` at the apex and
+  back up the same way (about 7k px/s at the edge), and the boarding
+  window is the middle `T.cyclerBeltWindow` of the pass round the apex.
   **Keeping clear:** a pass keeps the hull's bubble `T.cyclerBodyGap` px
   clear of every other bubble in the space (moons, quarries, hideouts),
   checked evenly along the path against where each body is when the hull
   gets there (they turn on the wheel). Around a planet it tries the plain
   curve, then the nose pushed further out, then the whole curve swung
   round a little at a time either way, and takes the first that clears;
-  in a belt, the first lane the quarry isn't on (`Cyclers.passMargin`).
+  in a belt, its own lane, or the next one clear of the quarry and
+  hideouts (`Cyclers.passMargin`).
   Over two years of passes about a quarter are moved, swung by up to
   about 1.2 rad, and none overlap (`tests/cyclers.lua`). Either way the
-  speed profile is the same: fast in (braking on a quadratic curve, hard far out and gently near the
-  middle), `T.cyclerSlowSpeed` for up to
-  `T.cyclerSlowTime` in the middle of the stay (slow enough for any ship to
-  catch, never stopped), fast out. The fast ends come in at about 7k to
-  43k px/s (median about 18k), because the whole crossing fits in the pass.
+  speed profile is the same, and reads as a gravity assist: it only
+  ever speeds up. It enters at the edge at `T.cyclerSlowSpeed` and drifts
+  in at that speed through the boarding window (slow enough for any ship
+  to catch, never stopped), then falls toward the planet faster and
+  faster (speed v + a r^2) to the nose of the curve, and is flung round
+  and out faster still. NPCs merge late in the window (nearest the
+  planet) and get off at its end; they plan their flight out with
+  `T.cyclerFlySettle` s and 15% to spare, so they're settled at the merge
+  point before the hull comes up.
+- **Aboard during a pass** the planet's space stays loaded the whole pass
+  (`Game:updateSpaceStaging`), wherever you are on the hull's map, and it
+  wakes the ships out there on cycler legs (`Game:prewakeScene`), so you
+  see them fly in, cross into the hull's map and dock, rather than turn
+  up on the berths. A cycler's station has no hangar: everyone riding
+  takes a berth (`Game:hangarFit`).
 - **Hull maps.** Every hull is a small map of its own,
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
@@ -193,7 +207,9 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    them, in their own holds (the cycler carries ships, not cargo).
 6. **Removal** (built). Planet maps have no mass drivers, so the orrery
    (the driver's targeting window) and driver fares are gone. Ships leave
-   and arrive by the cycler stop. The planet lane code is kept but nothing
+   and arrive by a cycler stop: each planet has several round its map's
+   edge (top and bottom for belts, eight elsewhere), and a ship uses the one
+   nearest where its hull's pass enters or leaves (`Cyclers.stopNear`). The planet lane code is kept but nothing
    launches onto one: it's the skeleton of a later non-cycler way between
    planets (rocket boosters or the like, B-033). Every quest site
    (`data/sites.lua`) now sits out in its planet's system space like a

@@ -278,6 +278,7 @@ function Game:loadField(id, opts)
 	else
 		self.restoringArea = self.universe.areas and self.universe.areas[id]
 		self.field.build(self)
+		self:spawnLaneBuoys()
 		self:spawnMoonGates()
 		if Game.staging then Game.staging.noYield = true end
 		self:restoreArea(self.restoringArea)
@@ -1521,19 +1522,33 @@ end
 function Game:tryHangarTractor(e, st, assignedDock)
 	local x, y = e.body:getPosition()
 	local inZone, lx, _, side, dock = self:inTractorZone(st, x, y, assignedDock)
-	if not inZone or not self:fitsDock(e, dock) or relativeDockSpeed2(e, st) > 550^2 then return false end
+	if not inZone or relativeDockSpeed2(e, st) > 550^2 then return false end
 	if require("src.queue").dockBusy(self, st, dock, e) then return false end
 	local door = dock.x2 + e.halfLength + 40
 	if not self:tractorPathClear(e, st, side, dock, lx, door) then return false end
-	local bay = self:hangarFit(st, e.hull.id, e)
+	local bay = self:fitsDock(e, dock) and self:hangarFit(st, e.hull.id, e)
+	-- A ship that doesn't fit the hangar (too wide for the door, no room
+	-- inside, or a station with no hangar, like a cycler's) is caught on the
+	-- runway all the same and taxied on to a free berth that fits it.
+	local berth, pose
 	if not bay then
-		if e.alifeId and not self:freeBerth(st, e) then
+		berth = self:freeBerth(st, e)
+		pose = berth and self:berthPose(st, berth, e.hull.id)
+	end
+	if not bay and not pose then
+		if e == self.player and (self.berthHintAt or -99) < self.time - 4 then
+			self.berthHintAt = self.time
+			self:toast("NO SUITABLE FREE BERTH", 2)
+		end
+		if e.alifeId then
 			e.dockCooldown = 4
 			require("src.upkeep").rejected(self, e, st)
 		end
 		return false
 	end
-	return self:beginDocking(e, st, side, dock, nil, nil, bay)
+	if not self:beginDocking(e, st, side, dock, nil, nil, bay or nil) then return false end
+	if not bay then e.dockState.toBerth = { berth = berth, pose = pose } end
+	return true
 end
 
 function Game:updateDocking(dt)
@@ -1580,6 +1595,8 @@ function Game:freeBerth(st, e)
 	for _, o in ipairs(self.entities) do
 		local ods = o ~= e and not o.dead and not o.removed and o.dockState
 		if ods and ods.station == st and ods.berth then taken[ods.berth] = true end
+		-- (caught on the runway for a berth: held for it from the catch)
+		if ods and ods.station == st and ods.toBerth then taken[ods.toBerth.berth] = true end
 	end
 	for _,rec in ipairs(self:stationRoster(st)) do
 		local slot=rec.mooring and self:stationMoorings(st)[rec.mooring]
@@ -1705,6 +1722,19 @@ function Game:updateDockedShip(e, dt)
 				ds.lx, ds.ly = sb:getLocalPoint(x, y)
 				ds.la = b:getAngle() - sb:getAngle()
 			else
+				local to = ds.toBerth
+				if to and self:mooringFits(st, to.berth, e.hull.id, e) then
+					-- on along the station to the berth it was caught for
+					ds.toBerth = nil
+					ds.berth, ds.mooring = to.berth, to.pose
+					ds.lx, ds.ly = sb:getLocalPoint(x, y)
+					ds.la = b:getAngle() - sb:getAngle()
+					local bd = to.pose
+					ds.phase, ds.t = "taxi", 0
+					ds.dur = max(1.5, min(8, sqrt((bd.x - ds.lx) ^ 2 + (bd.y - ds.ly) ^ 2) / 220))
+					b:setActive(false)
+					return
+				end
 				-- A tractor state from an old save may not have a reserved bay.
 				e.bay = e.bay or (self:fitsDock(e,d) and self:hangarFit(st,e.hull.id,e))
 				if not e.bay then
@@ -2145,6 +2175,27 @@ end
 -- Whether a rock of radius r may be laid at (x, y) as the map is built: off
 -- a belt map's cleared lanes (Fields.beltLanes) and out of any room kept
 -- round its drill rocks (rockKeepOut: { x, y, r }).
+-- In a belt planet's own map: the buoy chains to the cyclers' arcs
+-- start here, from the hub out to the edge, and run on through the space
+-- beyond (Game:buildSystemSpace), so the way out to board reads as one.
+function Game:spawnLaneBuoys()
+	local id = self.fieldId
+	if Fields.systemOf(id) ~= id or not require("src.cyclers").laneFoot(id) then return end
+	self.spaceBuoys = self.spaceBuoys or {}
+	local R, s0 = self.arenaRadius or Fields[id].radius, 9000 * T.mapScale
+	-- (closer together than out in the space: the map is small)
+	local count = max(1, floor((R - s0) / (T.spaceBuoySpacing / 2.5)))
+	for _, side in ipairs({ 1, -1 }) do
+		local a = side * pi / 2
+		for k = 0, count do
+			local arms = { { ra = a, a = a } }
+			if k > 0 then arms[#arms + 1] = { ra = a + pi, a = a + pi } end
+			self.spaceBuoys[#self.spaceBuoys + 1] = { x = 0, y = side * (s0 + (R - s0) * k / count), a = a, ra = a,
+				rx = 0, ry = side * (s0 + (R - s0) * k / count), k = k, arms = arms, from = id, to = id .. ":cyclers" }
+		end
+	end
+end
+
 function Game:rockLaneFree(x, y, r)
 	if self.beltLanes == nil then
 		local lanes = Fields.beltLanes(self.fieldId, self.universe and self.universe.clock or 0, self.well and T.beltLaneFrom or 0)

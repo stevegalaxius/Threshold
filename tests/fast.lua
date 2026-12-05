@@ -470,8 +470,11 @@ return function(game)
   local ok,why=U.can(game,p,'satellite_package')
   assert(not ok and why:match('authorities'),'deployed without standing: '..tostring(why))
   Rep.addStanding(u,f,200)
-  assert(U.begin(game,p,'satellite_package'),'could not deploy');run(game,4)
-  local mine=Sat.mine(u);assert(#mine==1 and mine[1].owner=='player','no satellite of the player\'s own')
+  -- (Earth traffic leaving by a nearby cycler stop can clip the ship and
+  -- cancel the deploy as a hit; that is the rule working, so try again)
+  local why0;require('src.events').on('use_cancel',function(e,id,w) if e==p then why0=w end end)
+  for try=1,3 do why0=nil;if #Sat.mine(u)==0 then if try>1 then give() end;assert(U.begin(game,p,'satellite_package'),'could not deploy');run(game,4) end;if why0~='hit' then break end end
+  local mine=Sat.mine(u);assert(#mine==1 and mine[1].owner=='player','no satellite of the player\'s own: '..tostring(why0))
   local r=mine[1];r.paidAt=u.clock-3600;local c0=u.credits;u.satCheckAt=nil;Sat.tick(u)
   assert(u.credits-c0==Sat.income,'income: '..(u.credits-c0))
   -- (below the station orbit: a deploy on a track is refused)
@@ -636,7 +639,9 @@ return function(game)
    for clock=0,1800,300 do
     local function bearing(id) local x,y=G.position(graph,id,clock);return math.atan2(y,x) end
     for _,a in ipairs(f.locations) do for _,b in ipairs(f.locations) do
-     if a~=b and a.kind~='mining_site' and b.kind~='mining_site' then
+     -- (cycler stops ring the planet; a trip from one only ever runs to a
+     -- station, so stop-to-stop or stop-to-gate pairs aren't real routes)
+     if a~=b and a.kind~='mining_site' and b.kind~='mining_site' and not (a.cycler and b.kind~='station') and not (b.cycler and a.kind~='station') then
       local r=assert(G.route(graph,a.id,b.id,clock,600),'no route '..a.id..' -> '..b.id)
       local ids={r.start};for _,leg in ipairs(r.legs) do ids[#ids+1]=leg.edge.to end
       local turned=0

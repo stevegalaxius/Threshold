@@ -354,7 +354,10 @@ function N.thinkWork(game,e,dt,AI)
  e.tractorTarget=nil;e.intent.tractor=false
  local ctx=N.context(game,r,game.universe.clock,e,dt,AI)
  ctx.decide=e.aiDecision
- if e.alifeEgress or e.driverTractor or e.launch or e.dockState then
+ -- (a ship that has just crossed into its cycler's map flies in and docks
+ -- there as plain traffic: its record is on its cycler leg, with no job
+ -- here to think about)
+ if e.alifeEgress or e.alifeAboard or e.driverTractor or e.launch or e.dockState then
   Actions.pause(ctx,'controlled transit');AI.trade(game,e,dt);return true
  end
  if ctx.decide~=false and not e.dockExit then

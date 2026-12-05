@@ -50,9 +50,15 @@ local function corridors(planet, clock)
 		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], clock)
 		out[#out + 1] = { ax = ax, ay = ay, dx = bx - ax, dy = by - ay, l2 = len * len }
 	end
+	-- and a way out from the planet's map to them, straight up and down
+	-- through the rock, so ships can fly out to board and back in
+	local reach = 0
 	for _, l in ipairs(require("src.cyclers").lanes(planet)) do
-		local dx, dy = l.bx - l.ax, l.by - l.ay
-		out[#out + 1] = { ax = l.ax, ay = l.ay, dx = dx, dy = dy, l2 = dx * dx + dy * dy, pad = T.cyclerLaneClear }
+		reach = max(reach, math.abs(l.apexY))
+	end
+	for _, side in ipairs(reach > 0 and { 1, -1 } or {}) do
+		local dy = side * reach
+		out[#out + 1] = { ax = 0, ay = 0, dx = 0, dy = dy, l2 = dy * dy, pad = T.spaceCorridor * 1.5 }
 	end
 	return out
 end
@@ -143,6 +149,14 @@ function Game:buildSystemSpace(planet)
 	local byId = {}
 	for _, b in ipairs(rest) do byId[b.id] = b end
 	for _, l in ipairs(Fields.spaceLinks(planet)) do chain(byId[l[1]], byId[l[2]]) end
+	-- and in a belt, straight up and down the corridors from the planet to
+	-- where the cyclers' arcs come by: the way out to board
+	local foot = Cyclers.laneFoot(planet)
+	if foot and byId[planet] then
+		for _, side in ipairs({ 1, -1 }) do
+			chain(byId[planet], { id = planet .. ":cyclers", x = 0, y = side * foot, r = 0 })
+		end
+	end
 	self:placeBuoys()
 end
 
@@ -150,7 +164,7 @@ end
 function Game:placeBuoys()
 	local clock = self.universe and self.universe.clock or 0
 	for _, b in ipairs(self.spaceBuoys or {}) do
-		local x, y, turn = Fields.systemPoint(b.rx, b.ry, clock)
+		local x, y, turn = Fields.systemPoint(b.rx, b.ry, clock, self.space and self.space.system)
 		b.x, b.y, b.a = x, y, b.ra + turn
 		for _, arm in ipairs(b.arms) do arm.a = arm.ra + turn end
 	end
@@ -419,6 +433,11 @@ function Game:updateSpaceStaging()
 	if self.spaceStage and self.spaceStage.planet ~= planet then self.spaceStage = nil end
 	if not planet then return end
 	local d = self.arenaRadius - sqrt(x * x + y * y)
+	-- Aboard a passing cycler the space is kept the whole pass, wherever
+	-- you are on the hull's map: you see the ships out there, and the
+	-- ones flying in to board cross in in sight instead of turning up on
+	-- the berths.
+	if Fields[self.fieldId] and Fields[self.fieldId].cycler then d = 0 end
 	local cx, cy = Fields.bodyCenter(self.fieldId, clock)
 	local t = self.spaceTrail
 	if t then
@@ -526,7 +545,9 @@ function Game:crossSpace(to)
 		local cx, cy = Fields.bodyCenter(to, clock)
 		local vx, vy = Fields.bodyVelocity(to, clock)
 		local space = handoff(self, to, scene, cx, cy, vx, vy)
-		space.space = { system = space.space.system, sides = {} }
+		-- (keeping its streamed rock: without it the space had no ring
+		-- left when you came back out)
+		space.space = { system = space.space.system, sides = {}, ring = space.space.ring }
 		self.spaceTrail = { scene = space, x = -cx, y = -cy }
 	end
 	-- name the space you're now in (src/hud.lua fades it in and out)

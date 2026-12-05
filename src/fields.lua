@@ -92,9 +92,9 @@ Fields.moons = {
 	triton = { parent = "neptune", period = 0.1, phase = 5.5, gap = 32000, color = { 0.8, 0.85, 0.9 } },
 	-- not a moon: Providence's mining field, a short hop out from the hub
 	-- (the phase fixes which side of the hub's map the way out is on)
-	quarry = { parent = "ring", period = 1, phase = 0.9, gap = 16000, color = { 0.7, 0.62, 0.5 } },
+	quarry = { parent = "ring", period = 1, phase = 0, gap = 16000, color = { 0.7, 0.62, 0.5 } },
 	-- and Ceres's: Ceres itself is drilled for ice, rock comes from here
-	ceres_quarry = { parent = "belt", period = 1, phase = 2.4, gap = 14000, color = { 0.66, 0.6, 0.52 } },
+	ceres_quarry = { parent = "belt", period = 1, phase = math.pi, gap = 14000, color = { 0.66, 0.6, 0.52 } },
 	-- Dark grids (src/dark.lua): unlisted places reached like a moon. Their
 	-- way out from the parent's map only opens once the player has found
 	-- them (Game:spawnMoonGates); NPCs know the way regardless.
@@ -159,15 +159,19 @@ end
 -- planet together, as one rigid wheel (T.moonOrbitPeriod). Real moons
 -- don't, but this way the distances between them never change, so the
 -- buoy chains hold and offline travel times stay the same.
-function Fields.systemTurn(clock)
+function Fields.systemTurn(clock, planet)
+	-- (a belt's space holds still: its quarry and hideouts sit where they
+	-- were put, in the rubble, rather than circling like moons)
+	local sys = planet and T.systemSpace[planet]
+	if sys and sys.still then return 0 end
 	local P = T.moonOrbitPeriod
 	if not P or P <= 0 then return 0 end
 	return (clock or 0) / P * 2 * math.pi
 end
 -- A point fixed to the turning wheel (laid out at clock 0), at this clock,
 -- and how far the wheel has turned.
-function Fields.systemPoint(x, y, clock)
-	local a = Fields.systemTurn(clock)
+function Fields.systemPoint(x, y, clock, planet)
+	local a = Fields.systemTurn(clock, planet)
 	local c, s = cos(a), sin(a)
 	return x * c - y * s, x * s + y * c, a
 end
@@ -182,7 +186,7 @@ function Fields.bodyCenter(id, clock)
 	local m = Fields.moons[id]
 	if not m then return 0, 0 end
 	local d = T.systemSpace[m.parent].orbits[id] or m.gap
-	local a = m.phase + Fields.systemTurn(clock)
+	local a = m.phase + Fields.systemTurn(clock, m.parent)
 	return cos(a) * d, sin(a) * d
 end
 -- How fast a body's map is moving through its system space (px/s).
@@ -194,7 +198,10 @@ function Fields.bodyVelocity(id, clock)
 		return 0, 0
 	end
 	local P = T.moonOrbitPeriod
-	if not Fields.moons[id] or not P or P <= 0 then return 0, 0 end
+	local m = Fields.moons[id]
+	if not m or not P or P <= 0 then return 0, 0 end
+	local sys = T.systemSpace[m.parent]
+	if sys and sys.still then return 0, 0 end
 	local x, y = Fields.bodyCenter(id, clock)
 	local w = 2 * math.pi / P
 	return -y * w, x * w
@@ -308,6 +315,14 @@ function Fields.beltLanes(id, clock, from)
 			local ux, uy = dx / d, dy / d
 			local a = R * (from or 0)
 			out[#out + 1] = { ax = ux * a, ay = uy * a, dx = ux * (R - a), dy = uy * (R - a), l2 = (R - a) ^ 2 }
+		end
+	end
+	-- the planet's own map: on out to the buoyed corridors up and down to
+	-- the cyclers' arcs (src/system_space.lua), from the hub to the edge
+	if id == planet and require("src.cyclers").laneFoot(planet) then
+		local a = R * (from or 0)
+		for _, side in ipairs({ 1, -1 }) do
+			out[#out + 1] = { ax = 0, ay = side * a, dx = 0, dy = side * (R - a), l2 = (R - a) ^ 2 }
 		end
 	end
 	return out
@@ -1083,10 +1098,24 @@ function Fields.configureLocations(area)
 		-- Where ships leave the map to catch a cycler, and come in off one
 		-- (src/cyclers.lua): a point on the map's edge. A gate with no fixed destination: the trip is
 		-- worked out from the schedule (src/travelgraph.lua G.transit).
-		F.cyclerStopId = add("cycler_stop", "Cycler stop", "moon_gate",
-			{ type = "orbit", radius = F.radius, phase = pi / 2 + 0.6, rate = 0 })
-		local place = F.locations[#F.locations]
-		place.cycler, place.space = true, Fields.systemOf(area)
+		-- Several round the edge (in a belt, one at the foot of each buoyed
+		-- corridor, top and bottom): a ship leaves by the one nearest where
+		-- its cycler comes by, and comes in by the one nearest where it got
+		-- off (src/travelgraph.lua, src/npc_cycler.lua). The first is the
+		-- planet's stop for anything that just needs one.
+		local sysB = T.systemSpace[area]
+		local beltStop = sysB and sysB.ring and sysB.ring[1] and sysB.ring[1].across
+		local phases = beltStop and { pi / 2, -pi / 2 } or {}
+		if not beltStop then for k = 0, 7 do phases[#phases + 1] = pi / 2 + 0.6 + k * pi / 4 end end
+		F.cyclerStopIds = {}
+		for k, phase in ipairs(phases) do
+			local sid = add(k == 1 and "cycler_stop" or ("cycler_stop_" .. k), "Cycler stop", "moon_gate",
+				{ type = "orbit", radius = F.radius, phase = phase, rate = 0 })
+			local place = F.locations[#F.locations]
+			place.cycler, place.space = true, Fields.systemOf(area)
+			F.cyclerStopIds[k] = sid
+		end
+		F.cyclerStopId = F.cyclerStopIds[1]
 	end
 	do -- moon gates (also the Quarry's, off Providence, which has no planet)
 		local function gate(to, moon, back)
@@ -1188,6 +1217,11 @@ end
 for planet, sys in pairs(T.systemSpace) do
 	local _, far = Fields.hideoutRing(planet)
 	sys.radius = math.max(sys.radius, far + HIDEOUT_R + T.hideoutGap)
+	-- (a belt's band of rock runs `half` of the final radius either side of
+	-- its centre line, leaving the top and bottom of the space open)
+	for _, band in ipairs(sys.ring or {}) do
+		if band.across and band.half then band[2] = band.half * sys.radius end
+	end
 end
 -- A spot for a new hideout off planet: a bearing on the wheel (at clock 0)
 -- and a distance, clear of the moons, the straight run in from the planet

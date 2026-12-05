@@ -95,7 +95,7 @@ function G.transit(from,to,clock)
   clock=clock or 0
   local trip=require('src.cyclers').trip(a.area,b.area,clock)
   if not trip then return nil end
-  return {kind='cycler',from=a.area,to=b.area,trip=trip,arrive=trip.arrive,duration=trip.arrive-clock,
+  return {kind='cycler',from=a.area,to=b.area,fromId=a.id,toId=b.id,trip=trip,arrive=trip.arrive,duration=trip.arrive-clock,
    au=Fields.distance(a.area,b.area,clock)}
  end
  if a.kind=='driver' and b.kind=='driver' and a.area~=b.area then
@@ -215,8 +215,18 @@ plan=function(source,target,clock,exact,live)
   end
   -- Between planets: the cyclers, from one cycler stop to the other
   -- (G.transit plans the trip itself when the ship gets there).
-  local fa,fb=Fields[a.area].cyclerStopId,Fields[b.area].cyclerStopId
-  if fa and fb and require('src.cyclers').trip(a.area,b.area,clock or 0) then
+  -- (each end by the stop nearest where its cycler comes by: out at the
+  -- one facing the boarding point, in at the one facing where it gets off)
+  local Cy=require('src.cyclers')
+  local trip=Fields[a.area].cyclerStopId and Fields[b.area].cyclerStopId and Cy.trip(a.area,b.area,clock or 0)
+  local fa,fb
+  if trip then
+   local first,last=trip.legs[1],trip.legs[#trip.legs]
+   local bx,by=Cy.boardPoint(first)
+   local ox,oy=Cy.alightPoint(last)
+   fa,fb=Cy.stopNear(a.area,bx,by,clock),Cy.stopNear(b.area,ox,oy,clock)
+  end
+  if fa and fb then
    return join(sub(source,fa),sub(fb,target))
   end
   -- (Planet maps have no mass drivers now, so this finds none; it is the

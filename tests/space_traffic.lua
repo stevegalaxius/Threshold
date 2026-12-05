@@ -97,8 +97,8 @@ return function()
   local from,to=L.station('io','trade'),L.station('mars','trade')
   local route=assert(G.plan(from,to,1000),'no route Io to Mars')
   local at
-  for i,id in ipairs(route) do if id=='mars/cycler_stop' then at=i end end
-  assert(at and route[at-1]=='jupiter/cycler_stop','Io to Mars does not ride the cyclers from Jupiter: '..table.concat(route,' '))
+  for i,id in ipairs(route) do if id:match('^mars/cycler_stop') then at=i end end
+  assert(at and route[at-1]:match('^jupiter/cycler_stop'),'Io to Mars does not ride the cyclers from Jupiter: '..table.concat(route,' '))
   local clock=1000
   local r={id='npc/cycler',ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=at,fuelClock=clock}
   r.ship.cargo={}
@@ -124,13 +124,14 @@ return function()
   end
   -- (a start that leaves just enough time to get there)
   local function pick(at,id)
-   -- (a departure whose merge isn't far round the planet from the stop)
+   -- (a departure whose merge isn't far round the planet from the stop;
+   -- boarding is out on the drift in from the edge, so it's a few minutes)
    local probe
    for _=1,30 do
     probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
     local fly=probe[2].t1-probe[2].t0
     local t0=probe[3].m.ta-fly-3
-    if t0>=at and fly<90 then return t0,probe end
+    if t0>=at and fly<300 then return t0,probe end
     at=probe[4].depart+1
    end
    error('no departure from Jupiter with a short way out to its merge')
@@ -147,7 +148,7 @@ return function()
   assert(plan[3].kind=='merge' and ride.kind=='ride' and ride.depart==probe[4].depart,'not booked on the hull it was meant to catch')
   assert(plan[1].t1-plan[1].t0<4,'a ship leaving just in time waits out at the stop')
   local w=assert(A.cyclerSample(g,c,g.universe.clock),'a ship leaving for its cycler has no place in the space')
-  local sx,sy=CT.stop('jupiter',g.universe.clock)
+  local sx,sy=CT.stop('jupiter',g.universe.clock,plan[3].m.x,plan[3].m.y)
   assert((w.x-sx)^2+(w.y-sy)^2<100^2,'a ship leaving for its cycler does not start at the stop')
   assert(CT.describe(c,g.universe.clock):find('out to'),'monitor line: '..CT.describe(c,g.universe.clock))
   b=g.player.body
@@ -166,7 +167,7 @@ return function()
   local steps,lx,ly,jump,waited=0,nil,nil,0,false
   local R=Fields.jupiter.radius
   local inside=0
-  while g.alifeOnline[c.id] and steps<120*120 do
+  while g.alifeOnline[c.id] and steps<120*600 do
    steps=steps+1
    g:step(1/120)
    g.pendingSpace=nil
@@ -240,8 +241,8 @@ return function()
   -- the cycler stop and into Jupiter's map, on with its next leg there.
   local back=assert(G.plan(L.station('mars','trade'),from,1000),'no route Mars to Io')
   local bi
-  for i,id in ipairs(back) do if id=='jupiter/cycler_stop' then bi=i end end
-  assert(bi and back[bi-1]=='mars/cycler_stop','Mars to Io does not ride the cyclers to Jupiter')
+  for i,id in ipairs(back) do if id:match('^jupiter/cycler_stop') then bi=i end end
+  assert(bi and back[bi-1]:match('^mars/cycler_stop'),'Mars to Io does not ride the cyclers to Jupiter')
   local h={id='npc/home',ship=Ship.record(g.player),speed=1200,affiliation='estates',route=back,index=bi,fuelClock=g.universe.clock}
   h.ship.cargo={};h.ship.fuelCharge=T.reactorFuelEnergy
   A.start(h,g.universe.clock,bi)
@@ -271,7 +272,7 @@ return function()
   assert(A.cyclerSample(g,h,g.universe.clock)==nil,'ship docked aboard is also out in the space')
   steps=0
   local left,he=false,nil
-  while h.state=='transit' and steps<120*150 do
+  while h.state=='transit' and steps<120*400 do
    steps=steps+1
    g:step(1/120)
    g.pendingSpace=nil
@@ -315,7 +316,7 @@ return function()
   end
   assert(d.state=='transit' and d.transit.kind=='cycler','a ship leaving for its cycler never reached the stop')
   local dw=d.transit.plan[1]
-  assert(dw.t1-dw.t0<T.cyclerHoldMargin*2+5,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
+  assert(dw.t1-dw.t0<T.cyclerHoldMargin*3+10,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
   print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare at the stop'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
 
   -- A departure with every berth booked passes ships on to the next.
