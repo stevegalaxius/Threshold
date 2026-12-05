@@ -443,7 +443,7 @@ function E.update(game,clock)
  u.encounterNext=clock+T.offlineCombatTick
  local records=u.npcs
  local function online(id)
-  return (game.alifeOnline or {})[id] or game.sideOwns and game:sideOwns(id)
+  return Live.awake(game,id)
  end
  local ids={};for id in pairs(records) do ids[#ids+1]=id end;table.sort(ids)
  -- End stale fights first. A live counterpart is excluded from dice damage.

@@ -15,6 +15,7 @@ local events = require("src.events")
 local History = require("src.simulation_history")
 local RockChips = require("src.rock_chips")
 local Live = require("src.live_ships")
+local Sides = require("src.side_maps")
 local sqrt, cos, sin, max, min, floor, pi, random, exp = math.sqrt, math.cos, math.sin, math.max, math.min, math.floor, math.pi, love.math.random, math.exp
 
 return function(Game)
@@ -122,7 +123,7 @@ function Game:raycast(x1, y1, x2, y2, source, sides, weapon)
 	-- every map alive beside this one, both ways: from the map you're in
 	-- into a side scene (a cycler's map seen from system space), and from a
 	-- side scene back into the map you're in, so a ship there can shoot back
-	if sides then
+	if sides and Sides.any(self) then
 		for i, m in ipairs(Live.maps(self)) do
 			local scene, ox, oy = m.scene, m.x, m.y
 			if i > 1 and scene.world and not scene.released then

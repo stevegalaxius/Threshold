@@ -1,3 +1,4 @@
+local Sides = require("src.side_maps")
 --[[
 	The universe: everything that lasts while levels come and go, and the
 	game's way between them.
@@ -471,7 +472,7 @@ function Game:saveState()
 	self:captureArea()
 	require("src.comms").capture(self)   -- hails in progress (src/comms.lua)
 	-- the maps alive beside this one (src/transit.lua) are saved as they are
-	for _, side in ipairs(self:sideScenes()) do
+	for _, side in ipairs(Sides.of(self)) do
 		local scene = side.scene
 		scene:captureALife(false)
 		if not side.trail then
@@ -546,7 +547,7 @@ end
 function Game:loadState(state)
  require("src.comms").reset()
  -- the maps kept alive beside a lane go with the game they belonged to
- for _,side in ipairs(self:sideScenes()) do side.scene:releaseScene(true) end
+ for _,side in ipairs(Sides.of(self)) do side.scene:releaseScene(true) end
  self.trail,self.laneStage=nil,nil
  if self.trip then self.trip.originScene,self.trip.dest,self.trip.returning=nil,nil,nil end
  -- Detach the outgoing scene while it still owns its universe. Capturing old

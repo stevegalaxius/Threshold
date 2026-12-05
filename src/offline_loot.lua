@@ -16,7 +16,7 @@ require('src.npc_operations')
 local O={}
 local function retained(game,area)
  if game.fieldId==area then return true end
- for _,side in ipairs(game.sideScenes and game:sideScenes() or {}) do
+ for _,side in ipairs(require('src.side_maps').of(game)) do
   if side.scene.fieldId==area then return true end
  end
  return false

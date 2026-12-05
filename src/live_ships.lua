@@ -5,7 +5,7 @@
 	game.alifeOnline[id]. More than one map can be alive at once: the one
 	you're in, plus side scenes beside it (the planet behind a lane's mouth,
 	the lane behind you, a cycler's map seen from system space; listed by
-	Game:sideScenes in src/transit.lua and src/system_space.lua). A ship
+	src/side_maps.lua). A ship
 	that is awake in a side scene is not in game.alifeOnline, so code that
 	only looks there treats it as asleep and runs its offline twin as well,
 	or draws it twice.
@@ -34,15 +34,8 @@
 
 local Live = {}
 
--- The map everything else is beside: a side scene points back at the game
--- you're in (Game:stepSides sets mainScene).
-local function root(game)
-	return game.sideScene and game.mainScene or game
-end
-
-local function sides(game)
-	return game.sideScenes and game:sideScenes() or {}
-end
+local Sides = require("src.side_maps")
+local root = Sides.root
 
 local function usable(e)
 	return e and not e.removed and not (e.body and e.body:isDestroyed())
@@ -53,32 +46,13 @@ function Live.here(game, id)
 	return online and online[id] or nil
 end
 
--- Every live map with its origin in game's frame, this map first.
+-- Every live map with its origin in game's frame, this map first
+-- (src/side_maps.lua lists the rest).
 function Live.maps(game)
-	local list = { { scene = game, x = 0, y = 0 } }
 	if not game then return {} end
-	local top = root(game)
-	-- (most steps nothing is beside you: skip building the side list)
-	if top == game and not (game.trip or game.trail or game.laneStage or game.space or game.spaceTrail) then
-		return list
-	end
-	-- game's own origin in the root's frame (zero when game is the root)
-	local gx, gy = 0, 0
-	local around = sides(top)
-	if top ~= game then
-		for _, side in ipairs(around) do
-			if side.scene == game then gx, gy = side.x, side.y break end
-		end
-		list[#list + 1] = { scene = top, x = -gx, y = -gy }
-	end
-	local seen = { [game] = true, [top] = true }
-	for _, side in ipairs(around) do
-		local s = side.scene
-		if not seen[s] and not s.released then
-			seen[s] = true
-			list[#list + 1] = { scene = s, x = side.x - gx, y = side.y - gy }
-		end
-	end
+	if not Sides.any(game) then return { { scene = game, x = 0, y = 0 } } end
+	local list = { { scene = game, x = 0, y = 0 } }
+	for _, m in ipairs(Sides.around(game)) do list[#list + 1] = m end
 	return list
 end
 
@@ -86,7 +60,7 @@ function Live.find(game, id)
 	if not game or id == nil then return nil end
 	local e = Live.here(game, id)
 	if e then return e, game, 0, 0 end
-	if not (game.sideScene or game.sideScenes) then return nil end
+	if not Sides.any(game) then return nil end
 	for i, m in ipairs(Live.maps(game)) do
 		if i > 1 then
 			local se = Live.here(m.scene, id)

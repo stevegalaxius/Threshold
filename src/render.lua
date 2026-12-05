@@ -1,3 +1,4 @@
+local Sides = require("src.side_maps")
 local DebrisView = require("src.sleeping_debris_view")
 local Pose = require("src.render_pose")
 --[[
@@ -1838,7 +1839,7 @@ local function drawSystemSpace(game, overlay)
 	local clock = game.universe and game.universe.clock or 0
 	if not overlay then
 		local live = {}
-		for _, side in ipairs(game.spaceSides and game:spaceSides() or {}) do
+		for _, side in ipairs(Sides.of(game, "space")) do
 			if side.bubble then live[side.bubble] = true end
 		end
 		local ox, oy = 0, 0
@@ -1935,8 +1936,8 @@ function Render.world(game, overlay, boundaryAngle)
 	-- behind the lane's mouth, the one ahead built for you to fly into, the
 	-- lane behind you once you're out of it. Each is drawn at its offset,
 	-- under this map's own things.
-	if not overlay and game.sideScenes then
-		for _, side in ipairs(game:sideScenes()) do
+	if not overlay then
+		for _, side in ipairs(Sides.of(game)) do
 			local scene = side.scene
 			scene.time = game.time
 			scene.camera.x, scene.camera.y = game.camera.x - side.x, game.camera.y - side.y

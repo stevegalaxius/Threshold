@@ -14,6 +14,7 @@ local Fields = require("src.fields")
 local Mining = require("src.mining")
 local Ore = require("src.ore")
 local RockChips = require("src.rock_chips")
+local Sides = require("src.side_maps")
 local sqrt, cos, sin, max, min, floor, pi, random, exp = math.sqrt, math.cos, math.sin, math.max, math.min, math.floor, math.pi, love.math.random, math.exp
 
 return function(Game)
@@ -359,7 +360,7 @@ function Game:bringNearbyDebris(dt)
 	if not (self.trip or self.trail or self.laneStage) then return end
 	local vx, vy = p.body:getLinearVelocity()
 	local padding = p.halfLength + 500
-	for _, side in ipairs(self:sideScenes()) do
+	for _, side in ipairs(Sides.of(self)) do
 		local scene = side.scene
 		local sx, sy = x - side.x, y - side.y
 		if scene.debrisObserver ~= self.world then

@@ -1392,8 +1392,7 @@ return function(game)
   local Live=require('src.live_ships')
   local ship,other={alifeId='n1'},{alifeId='n2'}
   local side={alifeOnline={n1=ship},sideScene=true}
-  local root={alifeOnline={n2=other},trip={}}
-  function root:sideScenes() return {{scene=side,x=500,y=-200}} end
+  local root={alifeOnline={n2=other},space={sides={cyc={scene=side,x=500,y=-200}}}}
   side.mainScene=root
   local e,scene,ox,oy=Live.find(root,'n1')
   assert(e==ship and scene==side and ox==500 and oy==-200,'a ship in the map beside you was not found')
@@ -1404,7 +1403,7 @@ return function(game)
   assert(not Live.awake(root,'n1'),'a removed body still counts as awake beside you')
   assert(not Live.find(root,'nobody') and not Live.awake(nil,'n1'),'found a ship that is nowhere')
   -- only the maps that own ships read alifeOnline directly; the rest ask src/live_ships.lua
-  local owners={['src/alife.lua']=true,['src/alife_bodies.lua']=true,['src/alife_game.lua']=true,['src/alife_place.lua']=true,['src/game.lua']=true,['src/game_wrecks.lua']=true,['src/transit.lua']=true,['src/live_ships.lua']=true}
+  local owners={['src/alife.lua']=true,['src/alife_bodies.lua']=true,['src/alife_game.lua']=true,['src/alife_place.lua']=true,['src/game.lua']=true,['src/game_wrecks.lua']=true,['src/transit.lua']=true,['src/live_ships.lua']=true,['src/side_maps.lua']=true}
   local bad={}
   local function walk(dir)
    for _,name in ipairs(love.filesystem.getDirectoryItems(dir)) do
