@@ -28,6 +28,9 @@ pointed at it ("do B-012"). Rules:
 
 - **B-028** Remove the remaining old-save guards. Saves from older builds are refused now (`Save.upgrade`), so code that patches up records "from older saves" is dead: `src/wildcats.lua` (garrisons), `src/squads.lua`, `src/satellites.lua`, `src/news.lua`, `src/salvager.lua`, `src/transport.lua` (retired return manifests, `martian_ore`), `src/dealers.lua`, `src/world.lua` (loose ids), `src/npc_profile.lua` (`r.archetype`), `src/reactor_fuel.lua`, `src/ship.lua` (climate rules), `src/game.lua` (old approach and tractor states), `src/aggression.lua` (`A.migrate`, and its test), `src/alife.lua` (Mars-job haulers), `src/wreck_bounty.lua`. Check each one isn't also the path for a new game before removing it, and run `love . --test` after.
 - **B-034** **Per-faction berth rent (Jove).** Make the flat berth-rent mechanic faction-aware so Jove can charge more and impound sooner (rent as debt, arrears as repossession). Move the hardcoded rent constants into `tuning.lua`, add per-faction rate and grace overrides via `Rep.ofNode`. Design and scope: [berth-rent.md](economy/berth-rent.md).
+- **B-035** Tidy the leftovers from the game.lua and alife.lua splits (PR 219): game.lua still requires modules only its parts use, and `A.cycler*` in `src/alife_place.lua` are aliases for `CT.*` in `src/npc_cycler.lua`; point the callers at `CT.*` and drop the aliases.
+- **B-036** Split the remaining big files the way game.lua and alife.lua were split (PR 219): `src/ui/cargo.lua` (2,400 lines), `src/render.lua` (2,100), `src/transit.lua` (1,800, tangled with cycler travel: do it first), `src/fields.lua` (1,300).
+- **B-037** A scripted live smoke test on the MCP bridge: load a fresh world, fly out to system space, through a lane and alongside a cycler, and assert no ship is awake in two maps (`Live.maps`), none sits still mid-trip, and nothing errors. The checks used by hand for PR 219 are a starting point.
 
 ## Designed
 
@@ -61,4 +64,6 @@ Unapproved ideas worth keeping. One line each; promote to Designed when a doc ex
 - **B-016** F-key bindings overlap between `main.lua` and the local map.
 - **B-017** Drones, the cargo pod and the Brute Runt have no `turnResponse`.
 - **B-018** Audio: there isn't any.
-- **B-029** Find and fix seed-dependent checks in the fast suite: run `love . --test --seed N` for a handful of seeds. Seeds 1 to 15 pass. One known failure didn't come back in 19 runs: the player satellite check in `tests/fast.lua` (around line 474) on seed 2.
+- **B-029** Find and fix seed-dependent checks in the fast suite: run `love . --test --seed N` for a handful of seeds. Seeds 1 to 15 pass. One known failure didn't come back in 19 runs: the player satellite check in `tests/fast.lua` (around line 474) on seed 2. Likely the same cause as the Earth trip twin's random failures, fixed in PR 219: map staging and the A-Life sweep stopped on a wall-clock budget (now off for test runs, `T.wallClockBudgets`). Close this if seeds 1 to 15 stay green.
+- **B-038** At about 4,000 speed the camera leads so far ahead that your own ship goes off screen.
+- **B-039** Shooting a ship aboard a passing cycler from system space is covered by `tests/fast.lua` (shots cross maps both ways) but hasn't been tried in a real game: try it by hand.
