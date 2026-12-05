@@ -53,7 +53,8 @@ Ships are sealed, precise and not for sale.
 
 ## Secondary places
 
-- **Ceres Concern**: the Belt's nitrate and explosives works, named for the
+- **Ceres Concern**: the Belt's explosives works (on nitrates skimmed at
+  Jupiter; Titan's nitrogen air is the system's main source), named for the
   goddess of agriculture and for the worry that comes with what it makes.
 - **Ring Station**: built jointly by the Estates and Zhuhai as a gesture of
   reconciliation, run by a commission that agrees on nothing, now the Belt's
