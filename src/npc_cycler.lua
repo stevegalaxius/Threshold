@@ -244,8 +244,12 @@ CT.book=book
 
 -- Plan a trip for record r from planet `from` to planet `to`, leaving
 -- (x, y) in from's space (its cycler stop if not given) at clock. Returns
--- the segments, or nil when the cyclers don't join them.
-function CT.plan(r,from,to,clock,x,y,toId)
+-- the segments, or nil when the cyclers don't join them. prefer
+-- ({loop, hull, depart}) is a hull already chosen for the first hop (the
+-- one a docked ship waited for): earlier departures are passed over so the
+-- plan doesn't change its mind, and later ones are still tried if it's
+-- missed.
+function CT.plan(r,from,to,clock,x,y,toId,prefer)
  local speed=CT.flySpeed(r)
  local side,extra=CT.offsets(r)
  -- (from the stop nearest the first hull's boarding point, unless given)
@@ -259,12 +263,18 @@ function CT.plan(r,from,to,clock,x,y,toId)
    local trip=Cyclers.trip(planet,to,after)
    leg=trip and trip.legs[1]
    if not leg then return nil end
+   if prefer and planet==from and leg.depart<prefer.depart-.5
+    and not (leg.loop==prefer.loop and leg.hull==prefer.hull) then
+    after=leg.depart+1;leg=nil
+    goto continue
+   end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
    way=clearOfBodies(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,t,speed)
    -- there before the hull's slow stretch begins, with a berth free
    if t+flyTime(way,speed)<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
+   ::continue::
   end
   if not leg then return nil end
   -- Any time to spare is waited out where the ship is (at the stop, or
@@ -336,9 +346,19 @@ end
 function CT.of(r)
  local t=r and r.state=='transit' and r.transit
  if not t or t.kind~='cycler' then return end
- if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' or t.plan[1].kind~='wait' or not current(t.plan) then
-  t.plan=CT.plan(r,t.from,t.to,r.depart or 0,CT.fromAt(t,r.depart or 0))
-  if t.plan then r.arrive=t.plan[#t.plan].t1 end
+ -- (a plan is kept unless it's gone or no longer fits the schedule: one
+ -- cut short or rebuilt from mid-trip by CT.replan is still the plan)
+ if not t.plan or not CT.firstRide(t.plan) or not current(t.plan) then
+  -- (made once and kept, booked like any other, so every reader after
+  -- this gets the same plan; an unbooked rebuild let several ships pick
+  -- one full hull and stack on its pass)
+  local x,y,toId=CT.fromAt(t,r.depart or 0)
+  t.plan=CT.plan(r,t.from,t.to,r.depart or 0,x,y,toId)
+  if t.plan then
+   r.arrive=t.plan[#t.plan].t1
+   book(t.plan,1,r.depart or 0)
+   require('src.alife_trace').note(r,r.depart or 0,'cycler','plan rebuilt (missing or out of date)')
+  end
  end
  return t.plan,t
 end
@@ -356,8 +376,9 @@ function CT.fromAt(lane,clock)
  local x,y=L.position(id,clock)
  return x,y,lane.toId
 end
-function CT.start(r,lane,clock)
- lane.plan=CT.plan(r,lane.from,lane.to,clock,CT.fromAt(lane,clock))
+function CT.start(r,lane,clock,prefer)
+ local x,y,toId=CT.fromAt(lane,clock)
+ lane.plan=CT.plan(r,lane.from,lane.to,clock,x,y,toId,prefer)
  book(lane.plan,1,clock)
  r.arrive=lane.plan and lane.plan[#lane.plan].t1 or lane.arrive
  if lane.plan then

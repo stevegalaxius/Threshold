@@ -449,7 +449,11 @@ local function go(r,route,at,ctx)
  -- a cycler to catch: wait docked here until it's time to go and meet
  -- the hull, rather than out in space (src/npc_cycler.lua)
  -- (once: a hold that's run out goes, even if the estimate has moved)
- if r.cyclerHold and at>=r.cyclerHold.leave then r.cyclerHold=nil
+ if r.cyclerHold and at>=r.cyclerHold.leave then
+  -- (the hull it waited for is the one it goes to catch: CT.start reads
+  -- this rather than picking again, which could choose another)
+  r.cyclerPick={loop=r.cyclerHold.loop,hull=r.cyclerHold.hull,depart=r.cyclerHold.depart}
+  r.cyclerHold=nil
  elseif (ctx.wasDocked or r.state=='docked') and ctx.u and ctx.u.npcs and route[1]==(r.node or route[1])
   and Access.canStop(r,route[1],ctx.u) then
   local CT=require('src.npc_cycler')
@@ -457,7 +461,7 @@ local function go(r,route,at,ctx)
   if leave then
    r.state='docked';r.node=route[1];r.untilTime=leave;r.nextDecisionAt=nil
    r.taskStatus='docked until its cycler is due'
-   r.cyclerHold={loop=ride.loop,hull=ride.hull,leave=leave}
+   r.cyclerHold={loop=ride.loop,hull=ride.hull,depart=ride.depart,leave=leave}
    require('src.alife_trace').note(r,at,'cycler','docked until '..CT.hullName(ride.loop,ride.hull)..' is due')
    return true
   end

@@ -142,7 +142,7 @@ end
 
 local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
- r.arrivalLeg,r.driverArrival,r.cyclerHold=nil,nil,nil
+ r.arrivalLeg,r.driverArrival,r.cyclerHold,r.legTurn=nil,nil,nil,nil
  r.dockSupplies=nil
  r.nextDecisionAt=nil
  if r.state~='transit' then bypassBuoy(r,index,clock) end
@@ -166,7 +166,7 @@ local function start(r,clock,index,entryX,entryY)
   lane.speed=lane.kind=='driver' and T.laneFlow or r.speed
   -- (a cycler trip gets in when its plan says, waits and all:
   -- src/npc_cycler.lua)
-  if lane.kind=='cycler' then CT.start(r,lane,clock) else r.arrive=clock+lane.length/lane.speed end
+  if lane.kind=='cycler' then CT.start(r,lane,clock,r.cyclerPick);r.cyclerPick=nil else r.arrive=clock+lane.length/lane.speed end
  else
   -- just off a mass driver's lane: wakes come in along its rail (below)
   r.driverArrival=(inbound and from.kind=='driver') and clock or nil
@@ -432,10 +432,33 @@ local function journeyPoint(r,p,clock)
    local x,y=L.position(leg.to,clock);return Graph.withSpread(x,y,p,r.spread)
   end
  end
- local x,y=Graph.point(g,leg,p,clock,arrivalLeg(r))
+ local origin=arrivalLeg(r)
+ local x,y=Graph.point(g,leg,p,clock,origin,A.legTurn(r,g,leg,clock,origin))
  return Graph.withSpread(x,y,p,r.spread)
 end
 A.journeyPoint=journeyPoint
+
+-- Which way round the planet a record's leg goes (1 or -1), decided the
+-- first time the leg is drawn and kept on the record, so the offline track
+-- and the woken ship agree (see travelgraph's turned). Nil for a leg other
+-- than the record's own, or with no graph to work it out on.
+function A.legTurn(r,g,leg,clock,origin)
+ local t=r and r.legTurn
+ if t and t.from==leg.from and t.to==leg.to then return t.dir end
+ if not r or not g or r.state~='travel' then return end
+ local own=r.route and edge(r)
+ if not own or own.from~=leg.from or own.to~=leg.to then return end
+ if not (g.nodes[leg.from] and g.nodes[leg.to]) then return end
+ r.legTurn={from=leg.from,to=leg.to,dir=Graph.turnOf(g,leg,r.depart or clock,origin)}
+ return r.legTurn.dir
+end
+-- The way round a live ship should keep to for its stop, if its record has
+-- settled one for the leg it's on.
+function A.stopTurn(r,stopId)
+ local t=r and r.legTurn
+ local own=t and r.route and r.state=='travel' and edge(r)
+ if own and own.to==stopId and t.from==own.from and t.to==own.to then return t.dir end
+end
 
 -- Rough flight time along a node list, for comparing two ways to one place.
 local function pathTime(path,clock,speed)
@@ -476,7 +499,7 @@ function A.redirect(r,target,clock,x,y)
   local q=math.min(.99,1-p)
   local duration=math.max(.1,Graph.length(graph(r.area),{from=dest,to=prev},clock)/speed)
   r.depart=clock-q*duration;r.arrive=r.depart+duration
-  r.pose=nil;r.offset=nil
+  r.pose=nil;r.offset=nil;r.legTurn=nil
   if x then local bx,by=journeyPoint(r,q,clock);r.offset={x=x-bx,y=y-by,progress=q} end
  else
   r.route={prev};for _,id in ipairs(onward) do r.route[#r.route+1]=id end;r.index=2
@@ -1118,6 +1141,7 @@ local function followOrbit(game,e,stop)
  local w=game.well;if not w or type(stop.body)~='table' or not stop.body.getPosition then return end
  local previousTurn
  local get=stop.body.getPosition
+ local r=e.alifeRecord
  stop.body.getPosition=function(self,...)
   local tx,ty=get(self,...)
   if not tx or not e.body or e.dead or e.removed then return tx,ty end
@@ -1127,6 +1151,8 @@ local function followOrbit(game,e,stop)
   if rt<1 or math.abs(rs-rt)>rt*T.alifeArcBand then return tx,ty end
   local a,b=math.atan2(ay,ax),math.atan2(by,bx)
   local turn=require("src.local_navigation").orbitTurn(b-a,previousTurn)
+  -- (just woken: the way round the offline track was going, not a fresh pick)
+  if not previousTurn then turn=Graph.turned(turn,A.stopTurn(r,stop.locationId)) end
   previousTurn=turn
   if math.abs(turn)<=T.alifeArcStep then return tx,ty end
   local step=turn>0 and T.alifeArcStep or -T.alifeArcStep
@@ -1160,8 +1186,10 @@ local function bindRoute(game,e,r)
  e.taskWorker=r.taskWorker or r.worldRecovery~=nil
  for k,id in ipairs(r.route) do
   local place=L.get(id)
-  -- a station with several access points: the one nearest the ship now
-  local stop=place.area==game.fieldId and game:locationEntity(id,e.body:getPosition())
+  -- a place with several bodies here: the one where its record's track
+  -- leads (L.position), not the one nearest the ship as it wakes, which
+  -- could be another and turn the ship round
+  local stop=place.area==game.fieldId and game:locationEntity(id,L.position(id,game.universe.clock))
   if stop and place.kind=='station' and not dockingStop(r,id,game.universe) then
    local station=stop
    local lane=passLane(game,r.route,k)

@@ -72,6 +72,7 @@ return function(game)
  require("tests.delivery_parking")()
  require("tests.player_contract_loss")()
  require("tests.dock_traffic")()
+ require("tests.trip_twin")()
  require("tests.tractor_flow")()
  require("tests.notables")()
  require("tests.comms")(fresh())
@@ -735,7 +736,20 @@ return function(game)
   assert(r.route[#r.route]=='station:earth_3' and r.service.saved.index==4,'repair visit doubles back: '..table.concat(r.route,' > '))
   for k in pairs(r) do r[k]=nil end;for k,v in pairs(keep) do r[k]=v end
  end
- print('ok  routing: no detours, turns round when re-tasked, repair stops rejoin')
+ do
+  -- A leg keeps the way round the planet it started on: just past
+  -- half-way round, the shorter way is now the other side, and redrawing
+  -- it that way flipped ships across the planet (and again on waking).
+  local G=require('src.travelgraph')
+  local a=math.rad(179);local b=math.rad(-179)
+  local x,y=G.interpolate(1000,0,1000*math.cos(a),1000*math.sin(a),.5,false,false,1)
+  assert(y>0,'leg flipped to the other way round')
+  x,y=G.interpolate(1000,0,1000*math.cos(b),1000*math.sin(b),.5,false,false,1)
+  assert(y>0,'leg flipped to the other way round past half-way')
+  x,y=G.interpolate(1000,0,1000*math.cos(b),1000*math.sin(b),.5,false,false)
+  assert(y<0,'free leg should take the shorter way')
+ end
+ print('ok  routing: no detours, turns round when re-tasked, repair stops rejoin, keeps its way round')
  -- 6. Jobs: wreck bounties pay whoever clears a ship wreck, ore contracts
  -- go up where drills ship home, and the Jobs tab lays them all out.
  do
