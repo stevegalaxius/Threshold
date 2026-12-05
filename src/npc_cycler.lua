@@ -346,9 +346,19 @@ end
 function CT.of(r)
  local t=r and r.state=='transit' and r.transit
  if not t or t.kind~='cycler' then return end
- if not t.plan or not t.plan[3] or t.plan[3].kind~='merge' or t.plan[1].kind~='wait' or not current(t.plan) then
-  t.plan=CT.plan(r,t.from,t.to,r.depart or 0,CT.fromAt(t,r.depart or 0))
-  if t.plan then r.arrive=t.plan[#t.plan].t1 end
+ -- (a plan is kept unless it's gone or no longer fits the schedule: one
+ -- cut short or rebuilt from mid-trip by CT.replan is still the plan)
+ if not t.plan or not CT.firstRide(t.plan) or not current(t.plan) then
+  -- (made once and kept, booked like any other, so every reader after
+  -- this gets the same plan; an unbooked rebuild let several ships pick
+  -- one full hull and stack on its pass)
+  local x,y,toId=CT.fromAt(t,r.depart or 0)
+  t.plan=CT.plan(r,t.from,t.to,r.depart or 0,x,y,toId)
+  if t.plan then
+   r.arrive=t.plan[#t.plan].t1
+   book(t.plan,1,r.depart or 0)
+   require('src.alife_trace').note(r,r.depart or 0,'cycler','plan rebuilt (missing or out of date)')
+  end
  end
  return t.plan,t
 end

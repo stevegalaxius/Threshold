@@ -1186,8 +1186,10 @@ local function bindRoute(game,e,r)
  e.taskWorker=r.taskWorker or r.worldRecovery~=nil
  for k,id in ipairs(r.route) do
   local place=L.get(id)
-  -- a station with several access points: the one nearest the ship now
-  local stop=place.area==game.fieldId and game:locationEntity(id,e.body:getPosition())
+  -- a place with several bodies here: the one where its record's track
+  -- leads (L.position), not the one nearest the ship as it wakes, which
+  -- could be another and turn the ship round
+  local stop=place.area==game.fieldId and game:locationEntity(id,L.position(id,game.universe.clock))
   if stop and place.kind=='station' and not dockingStop(r,id,game.universe) then
    local station=stop
    local lane=passLane(game,r.route,k)

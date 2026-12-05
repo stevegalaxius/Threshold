@@ -155,5 +155,10 @@ answer and turned round. Kept so far:
 - `r.cyclerPick` ({loop, hull, depart}): the hull a docked ship waited for
   (`CT.hold`), handed to `CT.start` so the plan keeps it.
 
+- `transit.plan`: a cycler leg's plan is kept unless it no longer fits
+  the schedule; a rebuild (`CT.of`) is booked and traced like any other.
+- A place with several bodies wakes a ship heading for the one at
+  `L.position`, where its offline track led (`bindRoute`).
+
 Online re-decides only on a real event (a missed hull: `CT.replan`), and
 saves the new answer on the record too.
