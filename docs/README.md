@@ -7,7 +7,7 @@ registry. Each folder holds the docs for one system; the system map in
 
 | Folder | What's in it |
 |---|---|
-| [economy/](economy/) | Stock, prices, the economy model, fuel and freight capacity balance |
+| [economy/](economy/) | Stock, prices, the economy model, fuel and freight capacity balance, the supply chain rework plan |
 | [industry/](industry/) | Recipes, manufacturing, mining, ammunition and electronics chains |
 | [npc/](npc/) | A-Life design, NPC jobs and actions, passengers, used ships |
 | [world/](world/) | Setting and lore, factions, the cartel, drug crises, wildcat sites, notables, world state, and open space and cyclers |
