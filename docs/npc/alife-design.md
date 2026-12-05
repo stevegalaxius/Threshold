@@ -141,3 +141,19 @@ Status: fights, wrecks, the fight log and the event bus exist. The station-job g
 
 - Station grudges: turn them into node heat, or keep them as their own thing with an offline twin?
 - Which task generation layer to build after these.
+
+## Trip choices are made once
+
+A choice about a trip (which way round a planet a leg goes, which cycler
+hull to catch) is made once, when the leg starts, and kept on the record.
+The offline track and the woken ship both read it back; neither picks
+again. Picking twice let the two disagree, and a ship woke on the other
+answer and turned round. Kept so far:
+
+- `r.legTurn` ({from, to, dir}): the way round for the current leg
+  (`A.legTurn`, `A.stopTurn`; `travelgraph`'s `turned`).
+- `r.cyclerPick` ({loop, hull, depart}): the hull a docked ship waited for
+  (`CT.hold`), handed to `CT.start` so the plan keeps it.
+
+Online re-decides only on a real event (a missed hull: `CT.replan`), and
+saves the new answer on the record too.

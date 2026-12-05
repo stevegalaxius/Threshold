@@ -5,13 +5,29 @@ local G = {}
 local pi, cos, sin, sqrt, atan2 = math.pi, math.cos, math.sin, math.sqrt, math.atan2
 local function endpoint(id) local k=L.get(id).kind;return k=='moon_gate' or k=='driver' end
 local function delta(a, b) return (b - a + pi) % (2 * pi) - pi end
+-- Which way round the planet a leg goes is decided once, when it is first
+-- drawn, and kept on the record (A.legTurn): the stations orbit, so the
+-- shorter way can switch sides part-way along, and redrawing it each time
+-- jumped the ship across the planet, offline and again on waking. Held to
+-- that way unless the gap is small (the stop has just moved past it).
+local function turned(d, turn)
+ if turn and d*turn<0 and math.abs(d)>pi/2 then return d+turn*2*pi end
+ return d
+end
+G.turned=turned
+function G.turnOf(graph,edge,clock,origin)
+ local x,y
+ if origin then x,y=origin.x,origin.y else x,y=G.position(graph,edge.from,clock) end
+ local xx,yy=G.position(graph,edge.to,clock)
+ return delta(atan2(y,x),atan2(yy,xx))<0 and -1 or 1
+end
 
 function G.position(graph, id, clock)
  local n = assert(graph.nodes[id], 'unknown travel node ' .. tostring(id))
  return L.position(n.location, clock)
 end
 
-function G.interpolate(x,y,xx,yy,progress,incoming,outgoing)
+function G.interpolate(x,y,xx,yy,progress,incoming,outgoing,way)
  -- The coarse route goes around the planet instead of cutting across it.
  local r, rr = sqrt(x*x+y*y), sqrt(xx*xx+yy*yy)
  local turn = progress
@@ -22,7 +38,7 @@ function G.interpolate(x,y,xx,yy,progress,incoming,outgoing)
  elseif incoming then
   turn = progress^3
  end
- local a = atan2(y,x) + delta(atan2(y,x), atan2(yy,xx))*turn
+ local a = atan2(y,x) + turned(delta(atan2(y,x), atan2(yy,xx)),way)*turn
  r = r + (rr-r)*progress
  return cos(a)*r, sin(a)*r
 end
@@ -33,10 +49,10 @@ local function legOrigin(graph,edge,clock,origin)
  return x,y,endpoint(edge.from)
 end
 
-function G.point(graph,edge,progress,clock,origin)
+function G.point(graph,edge,progress,clock,origin,way)
  local x,y,fromEnd=legOrigin(graph,edge,clock,origin)
  local xx,yy=G.position(graph,edge.to,clock)
- return G.interpolate(x,y,xx,yy,progress,fromEnd,endpoint(edge.to))
+ return G.interpolate(x,y,xx,yy,progress,fromEnd,endpoint(edge.to),way)
 end
 
 function G.withSpread(x,y,progress,spread)
@@ -317,17 +333,17 @@ local function legLength(graph,s,edge)
 end
 
 -- Recover progress on the ship's existing journey, without changing topology.
-function G.project(graph,edge,x,y,clock,origin)
+function G.project(graph,edge,x,y,clock,origin,way)
  local ax,ay,fromEnd=legOrigin(graph,edge,clock,origin)
  local bx,by=G.position(graph,edge.to,clock)
  local radial=fromEnd or endpoint(edge.to)
- local angle=delta(atan2(ay,ax),atan2(by,bx))
+ local angle=turned(delta(atan2(ay,ax),atan2(by,bx)),way)
  local p
  local ar,br=sqrt(ax*ax+ay*ay),sqrt(bx*bx+by*by)
  if radial and math.abs(br-ar)>1 then
   p=(sqrt(x*x+y*y)-ar)/(br-ar)
  elseif math.abs(angle)>.001 then
-  p=delta(atan2(ay,ax),atan2(y,x))/angle
+  p=turned(delta(atan2(ay,ax),atan2(y,x)),way)/angle
  else
   local dx,dy=bx-ax,by-ay
   p=((x-ax)*dx+(y-ay)*dy)/math.max(dx*dx+dy*dy,1)

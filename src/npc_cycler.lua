@@ -244,8 +244,12 @@ CT.book=book
 
 -- Plan a trip for record r from planet `from` to planet `to`, leaving
 -- (x, y) in from's space (its cycler stop if not given) at clock. Returns
--- the segments, or nil when the cyclers don't join them.
-function CT.plan(r,from,to,clock,x,y)
+-- the segments, or nil when the cyclers don't join them. prefer
+-- ({loop, hull, depart}) is a hull already chosen for the first hop (the
+-- one a docked ship waited for): earlier departures are passed over so the
+-- plan doesn't change its mind, and later ones are still tried if it's
+-- missed.
+function CT.plan(r,from,to,clock,x,y,prefer)
  local speed=CT.flySpeed(r)
  local side,extra=CT.offsets(r)
  -- (from the stop nearest the first hull's boarding point, unless given)
@@ -259,12 +263,18 @@ function CT.plan(r,from,to,clock,x,y)
    local trip=Cyclers.trip(planet,to,after)
    leg=trip and trip.legs[1]
    if not leg then return nil end
+   if prefer and planet==from and leg.depart<prefer.depart-.5
+    and not (leg.loop==prefer.loop and leg.hull==prefer.hull) then
+    after=leg.depart+1;leg=nil
+    goto continue
+   end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
    way=clearOfBodies(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,t,speed)
    -- there before the hull's slow stretch begins, with a berth free
    if t+flyTime(way,speed)<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
+   ::continue::
   end
   if not leg then return nil end
   -- Any time to spare is waited out where the ship is (at the stop, or
@@ -345,8 +355,8 @@ function CT.firstRide(plan)
  for _,s in ipairs(plan) do if s.kind=='ride' then return s end end
 end
 -- Start a record's cycler leg: plan it and set when it gets in.
-function CT.start(r,lane,clock)
- lane.plan=CT.plan(r,lane.from,lane.to,clock)
+function CT.start(r,lane,clock,prefer)
+ lane.plan=CT.plan(r,lane.from,lane.to,clock,nil,nil,prefer)
  book(lane.plan,1,clock)
  r.arrive=lane.plan and lane.plan[#lane.plan].t1 or lane.arrive
  if lane.plan then
