@@ -46,8 +46,9 @@ local D={recipes={
  -- packaging go into every crate.
  {id='make_medical',item='medical_supplies',opening=0,batch=4,cap=128,inputs={{item='electronics',n=1},{item='water',n=1},{item='siloxanes',n=.5},{item='industrial_plastics',n=.5},{item='alkalines',n=.5}}},
  {id='use_medical',market=false,item='medical_supplies',cap=96},
+ -- Chip fabs run in noble-gas atmospheres (industrial gases, Uranus and Jupiter).
  {id='make_electronics',group='electronics',item='electronics',opening=0,batch=8,cap=256,
-  inputs={{item='silicon',n=2},{item='industrial_acids',n=1}}},
+  inputs={{item='silicon',n=2},{item='industrial_acids',n=1},{item='industrial_gases',n=.5}}},
  -- Ice moons cut ice from their crusts. Terraforming takes tanked water.
  {id='cut_ice',group='resources',item='water_ice',opening=0,cap=1600},
  {id='terraform_water',market=false,item='water',cap=400},

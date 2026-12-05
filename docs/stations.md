@@ -67,7 +67,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Jita Orbital Logistics | `station:earth_1` | The Estates | market, shipyard, hangar | logistics hub; composite works, make medical, silicon refinery, siloxane works, surface food, water | customs_1 |  |
+| Jita Orbital Logistics | `station:earth_1` | The Estates | market, shipyard, hangar | logistics hub; composite works, electronics, make medical, silicon refinery, siloxane works, surface food, water | customs_1 |  |
 | Elysium | `station:earth_2` | The Estates | market, hangar | homes for 5000; water | estates_palace |  |
 | Ferrous Collective Shipyard | `station:earth_3` | The Estates | market, shipyard, hangar, repair | ferrous assembly, water | shipyard_1 |  |
 | Estates Naval Yards | `station:earth_5` | The Estates | market, hangar, repair | estates assembly, water | shipyard_2 |  |
