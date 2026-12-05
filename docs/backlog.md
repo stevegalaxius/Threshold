@@ -27,6 +27,7 @@ pointed at it ("do B-012"). Rules:
 - **B-024** Smaller economy issues from PR 181: missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
 
 - **B-028** Remove the remaining old-save guards. Saves from older builds are refused now (`Save.upgrade`), so code that patches up records "from older saves" is dead: `src/wildcats.lua` (garrisons), `src/squads.lua`, `src/satellites.lua`, `src/news.lua`, `src/salvager.lua`, `src/transport.lua` (retired return manifests, `martian_ore`), `src/dealers.lua`, `src/world.lua` (loose ids), `src/npc_profile.lua` (`r.archetype`), `src/reactor_fuel.lua`, `src/ship.lua` (climate rules), `src/game.lua` (old approach and tractor states), `src/aggression.lua` (`A.migrate`, and its test), `src/alife.lua` (Mars-job haulers), `src/wreck_bounty.lua`. Check each one isn't also the path for a new game before removing it, and run `love . --test` after.
+- **B-034** **Per-faction berth rent (Jove).** Make the flat berth-rent mechanic faction-aware so Jove can charge more and impound sooner (rent as debt, arrears as repossession). Move the hardcoded rent constants into `tuning.lua`, add per-faction rate and grace overrides via `Rep.ofNode`. Design and scope: [berth-rent.md](economy/berth-rent.md).
 
 ## Designed
 

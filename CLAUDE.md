@@ -63,6 +63,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/world/lore.md`, `docs/world/notables.md`, `docs/world/world-state.md` |
 | Drug crises, contraband | `src/crisis.lua`, `crisis_quests.lua`, `contraband.lua` | `docs/world/drug-crises.md` |
 | Satellites | `src/satellites.lua`, `sat_jobs.lua`, `sat_quests.lua` | |
+| Docking (runway, berths, taxi, launch) | `src/docking.lua`; dock choice and queues in `src/ai.lua`, `queue.lua`; parking in `station_parking.lua` | tests: `love . --docktest` |
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
 | UI screens | `src/ui/`, `src/dialogs/`, `src/inventory/`, `src/hud.lua` | |
