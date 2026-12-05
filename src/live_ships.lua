@@ -22,6 +22,8 @@
 	                        caller steers bodies in game.world (NPC actions,
 	                        docking lines). Combat crosses maps: see
 	                        Game:raycast and Live.pose.
+	  Live.each(game, fn)   every entity in every live map, fn(e, x, y, scene)
+	                        in game's frame: targets, scans, map dots.
 	  Live.pose(game, e)    x, y, vx, vy, angle of an entity that may be in
 	                        another map, in game's frame (combat aim).
 	  Live.release(game,id) fold the ship back into its record and take its
@@ -93,6 +95,21 @@ function Live.pose(game, e)
 		end
 	end
 	return x, y, vx, vy, a
+end
+
+-- Every entity in every live map, as game sees it: fn(e, x, y, scene) with
+-- (x, y) in game's frame. For "what's around me" questions (targets, scans,
+-- map dots); not for physics, which only meets bodies in its own world.
+-- Dead, removed and bodiless entities are skipped. fn returning true stops.
+function Live.each(game, fn)
+	for _, m in ipairs(Live.maps(game)) do
+		for _, e in ipairs(m.scene.entities or {}) do
+			if not e.dead and not e.removed and e.body and not (e.body.isDestroyed and e.body:isDestroyed()) then
+				local x, y = e.body:getPosition()
+				if fn(e, x + m.x, y + m.y, m.scene) then return end
+			end
+		end
+	end
 end
 
 function Live.awake(game, id)

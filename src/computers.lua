@@ -1,3 +1,4 @@
+local Live = require("src.live_ships")
 --[[
 	Ship computers: modules with computer = ... in a utility slot.
 	A module's `computer` field says which one it is:
@@ -40,13 +41,13 @@ end
 local function hostileNear(game, e, x, y, within, from, range)
 	local best, bd = nil, within * within
 	local fx, fy = from.body:getPosition()
-	for _, o in ipairs(game.entities) do
+	-- (in the map beside this one too)
+	Live.each(game, function(o, ox, oy)
 		if Combat.hostile(game, e, o) then
-			local ox, oy = o.body:getPosition()
 			local d = (ox - x) ^ 2 + (oy - y) ^ 2
 			if d < bd and (not range or (ox - fx) ^ 2 + (oy - fy) ^ 2 <= range * range) then best, bd = o, d end
 		end
-	end
+	end)
 	return best
 end
 
@@ -69,7 +70,7 @@ local function pickLock(game, p, range, angle)
 	local aim = math.atan2(ay - y, ax - x)
 	local cone = math.rad(angle)
 	local function off(o)
-		local ox, oy = o.body:getPosition()
+		local ox, oy = Live.pose(game, o)
 		if (ox - x) ^ 2 + (oy - y) ^ 2 > range * range then return nil end
 		return math.abs((math.atan2(oy - y, ox - x) - aim + math.pi) % (2 * math.pi) - math.pi)
 	end
@@ -82,12 +83,12 @@ local function pickLock(game, p, range, angle)
 		end
 	end
 	local best, bd = nil, cone
-	for _, o in ipairs(game.entities) do
+	Live.each(game, function(o)
 		if Combat.hostile(game, p, o) then
 			local d = off(o)
 			if d and d < bd then best, bd = o, d end
 		end
-	end
+	end)
 	if best then return best end
 	if Combat.hostile(game, p, cur) and off(cur) and off(cur) < math.rad(angle) * 1.5 then return cur end
 	return nil

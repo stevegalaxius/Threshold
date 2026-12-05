@@ -251,6 +251,9 @@ CT.book=book
 -- plan doesn't change its mind, and later ones are still tried if it's
 -- missed.
 function CT.plan(r,from,to,clock,x,y,toId,prefer)
+ -- (a hold saved before it kept its departure has no depart: plan afresh
+ -- rather than fail on it)
+ if prefer and not prefer.depart then prefer=nil end
  local speed=CT.flySpeed(r)
  local side,extra=CT.offsets(r)
  -- (from the stop nearest the first hull's boarding point, unless given)

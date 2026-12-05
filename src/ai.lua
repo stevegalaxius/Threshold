@@ -100,13 +100,12 @@ local function pickTarget(game, e, x, y)
 	local st = e.owner and e.owner.kind == "station" and e.owner
 	local reach = st and (game.STATION_DRONE_REACH or 5000) + 1000 or 3000
 	local best, bestD = nil, reach * reach
-	for _, o in ipairs(game.entities) do
+	Live.each(game, function(o, ox, oy)
 		if Combat.hostile(game, e, o) then
-			local ox, oy = o.body:getPosition()
 			local d = (ox - x) ^ 2 + (oy - y) ^ 2
 			if d < bestD then best, bestD = o, d end
 		end
-	end
+	end)
 	return best
 end
 

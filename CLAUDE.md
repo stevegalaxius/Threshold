@@ -73,7 +73,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 |---|---|---|
 | Core loop, collisions, explosions | `main.lua`, `src/game.lua` (the map: new, load, step, camera), `src/tuning.lua`; Game's other methods by subject in `src/game_rocks.lua`, `game_planets.lua`, `game_scenery.lua` (stations, buoys), `game_cargo.lua` (pickups, containers, tow), `game_damage.lua` (contacts, raycasts, explosions), `game_wrecks.lua` (reaping, husks, wrecks) | |
 | Maps beside you (side scenes) | `src/side_maps.lua`: `Sides.of`/`around`/`owns`/`any`. Lanes (`transit.lua`) and system space (`system_space.lua`) register providers; nobody else reads trip/trail/space side fields | |
-| Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`. Never read `game.alifeOnline` outside the owners; a ship can be awake in the map beside you (a side scene) | test in `tests/fast.lua` |
+| Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`, `Live.each` (every entity in every live map, for targets, scans, map dots; physics stays on `game.entities`), `Live.pose`. Never read `game.alifeOnline` outside the owners; a ship can be awake in the map beside you (a side scene) | test in `tests/fast.lua` |
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
 | World, areas, travel | `src/fields.lua`, `moons.lua`, `transit.lua`, `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |

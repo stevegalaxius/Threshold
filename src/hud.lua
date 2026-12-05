@@ -1,3 +1,4 @@
+local Live = require("src.live_ships")
 local Pose = require("src.render_pose")
 --[[
 	Heads-up display: armor, power, weapons with ammo counts, hold, kills
@@ -555,9 +556,11 @@ local function drawOffscreen(game)
 	if game.state ~= "docked" then
 		for _, d in ipairs(destinations(game)) do mark(d.label, d.x, d.y, d.radius, d.col) end
 	end
-	for _, e in ipairs(game.entities) do
+	-- (hostiles in the map beside you get an arrow too)
+	Live.each(game, function(e, ex, ey, scene)
 		if Combat.hostile(game, game.player, e) and (not Combat.sceneEnemy(e) or e.aggro or e.combatTarget) then
-			local sx, sy = cam:toScreen(Pose.position(e))
+			local sx, sy
+			if scene == game then sx, sy = cam:toScreen(Pose.position(e)) else sx, sy = cam:toScreen(ex, ey) end
 			if sx < 0 or sx > w or sy < 0 or sy > h then
 				local a = atan2(sy - cy, sx - cx)
 				local m = 26
@@ -572,7 +575,7 @@ local function drawOffscreen(game)
 					ax + cos(a - 2.4) * 8, ay + sin(a - 2.4) * 8)
 			end
 		end
-	end
+	end)
 end
 
 local function drawReticle(game, aimX, aimY)

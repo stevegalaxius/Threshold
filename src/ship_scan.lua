@@ -1,3 +1,4 @@
+local Live=require('src.live_ships')
 --[[
 	Ship scans with a Deep Scanner (computer 'scanner', data/modules.lua):
 	every ship within the scanner's shipRange is scanned at once, each
@@ -23,11 +24,13 @@ function S.update(game)
  local sc=p and not p.dead and not p.dockState and game:computer(p,'scanner')
  if not sc then S.since=setmetatable({},{__mode='k'});return end
  local range=sc.shipRange or sc.radarRange
- for _,e in ipairs(game.entities) do
+ -- (ships in the map beside you are scanned too, where they really are)
+ local px,py=p.body:getPosition()
+ Live.each(game,function(e,ex,ey)
   if e.kind=='ship' and e~=p then
-   if inRange(p,e,range) then S.since[e]=S.since[e] or game.time else S.since[e]=nil end
+   if not e.dockState and (ex-px)^2+(ey-py)^2<range^2 then S.since[e]=S.since[e] or game.time else S.since[e]=nil end
   end
- end
+ end)
  for e in pairs(S.since) do if e.dead or e.removed then S.since[e]=nil end end
 end
 -- 0..1: how far a ship's scan has got (nil: not being scanned).

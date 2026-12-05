@@ -1465,7 +1465,20 @@ return function(game)
   assert(not main:raycast(100,0,2100,0,mine,false),'a raycast without sides crossed into another map')
   local tx=Live.pose(beside,mine);assert(math.abs(tx+2000)<1,'a target in the next map was aimed at in the wrong place')
   tx=Live.pose(main,theirs);assert(math.abs(tx-2000)<1,'a ship beside you is posed in the wrong place')
+  main.entities={mine};beside.entities={theirs}
+  local found={}
+  Live.each(main,function(e,x,y,scene) found[e]={x,y,scene} end)
+  assert(found[theirs] and math.abs(found[theirs][1]-2000)<1 and found[theirs][3]==beside,'Live.each missed the ship beside you or put it in the wrong place')
+  found={}
+  Live.each(beside,function(e,x,y) found[e]={x,y} end)
+  assert(found[mine] and math.abs(found[mine][1]+2000)<1,'Live.each from a side scene missed the map you are in')
   main.world:destroy();beside.world:destroy()
+  -- a cycler hold from an older save (no depart) still plans
+  do
+   local CT=require('src.npc_cycler')
+   local ok,err=pcall(CT.plan,{id='npc/oldhold',speed=1200},'earth','mars',1000,nil,nil,nil,{loop='corporate',hull=1})
+   assert(ok,'a cycler pick with no departure broke planning: '..tostring(err))
+  end
   print('ok  live ships: found in the map beside you, with its offset; shots and aim cross the seam; nobody else reads alifeOnline')
  end
  print('ALL TESTS PASSED')
