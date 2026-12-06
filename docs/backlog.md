@@ -56,7 +56,7 @@ pointed at it ("do B-012"). Rules:
 Unapproved ideas worth keeping. One line each; promote to Designed when a doc exists.
 
 - **B-049** Brand debt bondage: a pilot who owes the Brand (Milliways) flies assigned Brand routes and carries its product until the debt is paid. From the lore doc ([lore.md](world/lore.md)).
-- **B-050** One signature mechanic per power, grown from its lore: Jove's impoundment and arrears (B-034, [berth-rent.md](economy/berth-rent.md)), Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan still need one each.
+- **B-050** A signature mechanic per power, grown from its lore: something unique, or a shared system that runs in more detail for that power. So far Jove's impoundment and arrears (B-034, [berth-rent.md](economy/berth-rent.md)), Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan still need one each.
 - **B-027** Things to do while docked: a bar tab with the NPCs who are docked there and rumours, then dialogue, illustrated concourses, and walkable interiors. Options and costs in [docked-interactions.md](player/docked-interactions.md).
 
 ## Bugs
