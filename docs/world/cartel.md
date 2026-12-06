@@ -1,9 +1,10 @@
-# The Milliways cartel
+# The Brand (the Milliways cartel)
 
-Milliways (the Shoals, Cordelia, Antichthon and the Milliways grid off Pluto)
+The Brand is the cartel's name in play (`Rep.FACTIONS.milliways`); Milliways
+stays the name of its freeport grid off Pluto. The Brand (the Shoals, Cordelia, Antichthon and the Milliways grid off Pluto)
 is a drug cartel. Its grids are on the public charts (`cartel = true` in
 `src/fields.lua`, no longer `dark`) and trade like any other station, except
-with the two powers that embargo it. Pirates still call them home: raiders
+with the powers that embargo it. Pirates still call them home: raiders
 don't raid there, wildcats sell their hoards there, and fences still buy
 pirate loot from them (`Dark.isHaven`).
 
@@ -20,6 +21,7 @@ pair for that save.
 | Diwan | hostile | a devout House, and the cartel's brine and chemistry are smuggled off its moons |
 | Jove | ambivalent | a customer is a customer |
 | Zhuhai | ambivalent | the Mandate can't agree on a crackdown, and the spokes run on stims |
+| Bowman | hostile | disapproves of the product and won't carry it |
 
 A hostile power:
 

@@ -142,9 +142,9 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Slag Harbor | `station:shoals_1` | Milliways | market, hangar, repair | plastic works, press canisters, roll steel, water, water melter | jovian_works |  |
-| Cinder Works | `station:shoals_2` | Milliways | market, hangar, repair | ammo airburst, ammo patch, ammo shells, ammo shot, ammo solid, chemicals explosives, drug lab, water | caliphate_chemworks |  |
-| Shoals Freeport | `station:shoals_3` | Milliways | market, shipyard, hangar, repair | water | jovian_freeport |  |
+| Slag Harbor | `station:shoals_1` | The Brand | market, hangar, repair | plastic works, press canisters, roll steel, water, water melter | jovian_works |  |
+| Cinder Works | `station:shoals_2` | The Brand | market, hangar, repair | ammo airburst, ammo patch, ammo shells, ammo shot, ammo solid, chemicals explosives, drug lab, water | caliphate_chemworks |  |
+| Shoals Freeport | `station:shoals_3` | The Brand | market, shipyard, hangar, repair | water | jovian_freeport |  |
 
 ## Antichthon
 
@@ -152,7 +152,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Antichthon Gardens | `station:antichthon_1` | Milliways | market, hangar, repair | farm, moss beds, water | estates_manor |  |
+| Antichthon Gardens | `station:antichthon_1` | The Brand | market, hangar, repair | farm, moss beds, water | estates_manor |  |
 
 ## Jupiter
 
@@ -244,7 +244,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Cordelia Freeport | `station:cordelia_1` | Milliways | market, shipyard, hangar, repair | water | jovian_spur |  |
+| Cordelia Freeport | `station:cordelia_1` | The Brand | market, shipyard, hangar, repair | water | jovian_spur |  |
 
 ## Neptune
 
@@ -261,7 +261,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Milliways Freeport | `station:pluto_1` | Milliways | market, shipyard, hangar, repair | logistics hub; water | jovian_kink |  |
+| Milliways Freeport | `station:pluto_1` | The Brand | market, shipyard, hangar, repair | logistics hub; water | jovian_kink |  |
 
 ## Space station
 

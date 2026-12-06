@@ -14,7 +14,7 @@
 	Fences (uses.fence) buy anything, no questions asked.
 ]]
 local Tags={}
-local NAMES={cartel='Cartel goods',stolen='Stolen',contracted='Contracted'}
+local NAMES={cartel='Brand goods',stolen='Stolen',contracted='Contracted'}
 
 function Tags.key(t)
  if not t then return '' end
@@ -87,7 +87,7 @@ function Tags.refusal(u,stationKey,t)
  local Rep=require('src.reputation');local L=require('src.locations')
  local owner=Rep.ofNode(L.canonical(stationKey))
  if t.kind=='cartel' then
-  if owner and owner~=Rep.CARTEL and Rep.stance(owner,Rep.CARTEL,u)=='hostile' then return 'CARTEL GOODS: SELL AT A FENCE' end
+  if owner and owner~=Rep.CARTEL and Rep.stance(owner,Rep.CARTEL,u)=='hostile' then return 'BRAND GOODS: SELL AT A FENCE' end
  elseif t.kind=='stolen' then
   if owner and owner==t.faction then return 'STOLEN FROM THIS FACTION: SELL AT A FENCE' end
  elseif t.kind=='contracted' then
