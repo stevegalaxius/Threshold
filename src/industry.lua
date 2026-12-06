@@ -58,6 +58,23 @@ function I.state(u,key,id)
  end
  return u.facilities[k]
 end
+-- After a load: drop the state of a facility that was moved or removed
+-- since the save was made, and start a facility over whose recipes changed
+-- (its mix would name lines it no longer runs). Content changes within a
+-- save version, so this runs on every load.
+function I.prune(u)
+ for k,st in pairs(u.facilities or {}) do
+  local key,id=k:match('^(.*)|([^|]+)$')
+  local installation=key and I.installations(key)[id]
+  if not installation then u.facilities[k]=nil
+  else
+   local def=I.definition(id,installation);local same=true;local n=0
+   for recipe in pairs(st.mix or {}) do n=n+1 end
+   for _,recipe in ipairs(def.recipes) do if not (st.mix or {})[recipe] then same=false end end
+   if not same or n~=#def.recipes then u.facilities[k]=nil end
+  end
+ end
+end
 -- An orders facility builds one job at a time. When it has none, it picks
 -- the hull the lot is shortest of (ties go round-robin after the last
 -- one built) among those with room on the lot, and sticks with it until
@@ -352,7 +369,7 @@ function I.panel(game,Slab)
  for _,key in ipairs(keys) do
   for id,installation in pairs(I.installations(key)) do
    local def=I.definition(id,installation)
-   Slab.Text(L.get(key).name..' / '..id..': '..installation.capacity..' processing units/hour ('..def.policy..')')
+   Slab.Text(L.get(key).name..' / '..id..(installation.surface and ' [surface]' or '')..': '..installation.capacity..' processing units/hour ('..def.policy..')')
    for _,recipe in ipairs(def.recipes) do
     local c=C.byId[recipe]
     if not c.stockless then S.count(game.universe,key,c.item) end

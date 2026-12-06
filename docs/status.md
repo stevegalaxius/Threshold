@@ -64,6 +64,8 @@ Last checked against `main`: 2026-11-25.
 - Station grudges read the saved aggression ring, so they survive saves and map changes and match what offscreen fights and dispatch see (B-002).
 - A live smoke test over the bridge: fresh world, system space, a lane and a cycler, checking no ship is awake in two maps or stuck mid-trip (`tools/smoke/live_smoke.py`, B-037).
 - Old-save guards removed now that `Save.upgrade` refuses older saves, including the dead "bounty owed" tab in the Jobs screen (B-028). What stays handles content that changes under a save of the same version (satellite designs, converted yards).
+- Surface industry shown apart: the station's industry view groups it last as "Surface (shipped up from <body>)", and the F1 factory panel tags it `[surface]` (B-044).
+- Saved facility state for a facility that moved, was removed or changed its recipes is dropped on load (`I.prune`); notables' works are checked against the layout in the notables test (B-043).
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
 ## To build
