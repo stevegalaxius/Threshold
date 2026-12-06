@@ -15,8 +15,6 @@ pointed at it ("do B-012"). Rules:
 ## Ready
 
 - **B-001** **Armor repairers.** Modules that use up nanite paste. Nanite paste exists but nothing makes or uses it yet.
-- **B-002** **Station grudges.** Make them offline too, or fold them into node heat. They're still online-only and unsaved, and they ignore damage from trader-styled ships (`src/game.lua`). That breaks the rule that online and offline behave the same.
-- **B-003** **A cap on ships online.** The design calls for about 12. There's no cap in the code.
 - **B-030** Delete the outer rock wall, moon gates and moon lanes once only cartel grids and quarries use them, and give Ceres (Belt) and Providence (Ring) belt-shaped open spaces with cleared corridors ([open-space.md](world/open-space.md), phase 2).
 - **B-032** Cyclers: what's left is life aboard (markets, bars, jobs), collisions between hulls and anything else, and tuning the cycler speeds ([cyclers.md](world/cyclers.md)).
 - **B-033** A non-cycler way between planets on the old planet lanes, with rocket boosters or similar instead of mass drivers. The lane code is kept, unused (`Game:launchTrip`, `src/transit.lua`; the driver branches in `src/travelgraph.lua`, `src/alife.lua`, `src/ai.lua`); nothing launches onto a planet lane now.
@@ -72,5 +70,4 @@ Unapproved ideas worth keeping. One line each; promote to Designed when a doc ex
 - **B-014** A Bison gets wedged under the UAE-4 (Uranus) tunnel.
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-018** Audio: there isn't any.
-- **B-038** At about 4,000 speed the camera leads so far ahead that your own ship goes off screen.
 - **B-039** Shooting a ship aboard a passing cycler from system space is covered by `tests/fast.lua` (shots cross maps both ways) but hasn't been tried in a real game: try it by hand.

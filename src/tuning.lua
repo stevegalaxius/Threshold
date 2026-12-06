@@ -287,6 +287,9 @@ T.cityDriftAcross, T.cityDriftAcrossPeriod, T.cityDriftUp = 2500, 330, 260
 -- wake inside sleepNear; checked every sleepEvery steps.
 -- A-Life prototype, separate from the debris sleep band.
 T.alifeNear, T.alifeFar = 18000, 22000
+-- A soft cap on A-Life ships awake in the map: past it only ships inside
+-- alifeCapNear wake (src/alife_game.lua). Ordinary maps hold 3 to 8.
+T.alifeOnlineCap, T.alifeCapNear = 12, 6000
 T.alifeMoonEvery = 3  -- one in this many traders takes an eligible moon round trip
 -- Legs between stops on one orbit follow it (src/alife.lua followOrbit):
 -- a carrot this many radians ahead while the ship is within this fraction
