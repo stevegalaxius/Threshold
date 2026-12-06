@@ -21,8 +21,8 @@ local function problem(r)
  local last=r.trace and r.trace[#r.trace]
  return last and (last.text:find('no station') or last.text:find('nobody') or last.text:find('fell through')) and true or false
 end
-local function matches(game,id,r)
- local f=I.filter;local e=Live.find(game,id)
+local function matches(game,id,r,find)
+ local f=I.filter;local e=find(id)
  local gone=r.state=='dead' or r.state=='escaped'
  if f=='dead' then return gone end
  if gone then return false end
@@ -44,13 +44,13 @@ local function fuelLine(r,e)
 end
 
 local function list(game)
- local ids={}
- for id,r in pairs(game.universe.npcs) do if matches(game,id,r) then ids[#ids+1]=id end end
+ local ids={};local find=Live.finder(game)
+ for id,r in pairs(game.universe.npcs) do if matches(game,id,r,find) then ids[#ids+1]=id end end
  table.sort(ids,function(a,b) return (tonumber(a:match('%d+')) or 0)<(tonumber(b:match('%d+')) or 0) end)
  Slab.Text(('%d match'):format(#ids))
  Slab.BeginListBox('alife_list',{H=180,W=520})
  for i,id in ipairs(ids) do
-  local r=game.universe.npcs[id];local e=Live.find(game,id)
+  local r=game.universe.npcs[id];local e=find(id)
   Slab.BeginListBoxItem('alife_item'..i,{Selected=Overlay.state.selected==id})
   Slab.Text(('%s%s  %s  %s  %s'):format(e and '* ' or '  ',id,r.label or '?',r.area or 'transit',Trace.controller(game,r,e)))
   if Slab.IsListBoxItemClicked() then Overlay.select(id,game) end
@@ -93,7 +93,7 @@ end
 local function details(game)
  local r=Overlay.state.selected and game.universe.npcs[Overlay.state.selected]
  if not r then Slab.Text('Select an NPC above.');return end
- local e=Live.find(game,r.id)
+ local e=Live.finder(game)(r.id)
  Slab.Separator()
  local hull=data.hulls[r.ship.hull]
  Slab.Text(('%s  %s  %s  (%s)'):format(r.id,r.label or '?',hull and hull.name or r.ship.hull,e and 'online' or 'offline'))
