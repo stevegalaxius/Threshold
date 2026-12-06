@@ -66,6 +66,7 @@ Last checked against `main`: 2026-11-25.
 - Old-save guards removed now that `Save.upgrade` refuses older saves, including the dead "bounty owed" tab in the Jobs screen (B-028). What stays handles content that changes under a save of the same version (satellite designs, converted yards).
 - Surface industry shown apart: the station's industry view groups it last as "Surface (shipped up from <body>)", and the F1 factory panel tags it `[surface]` (B-044).
 - Saved facility state for a facility that moved, was removed or changed its recipes is dropped on load (`I.prune`); notables' works are checked against the layout in the notables test (B-043).
+- Big files split (B-036): transit.lua into trips, drivers (`transit_drivers.lua`), the lane (`transit_lane.lua`) and gas giants (`game_giants.lua`); fields.lua's geometry into `fields_space.lua`; render.lua's planets and effects into `render_planets.lua` and `render_effects.lua`; the cargo screen's cards into `ui/cargo_cards.lua`.
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
 ## To build

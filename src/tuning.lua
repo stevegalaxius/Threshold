@@ -107,7 +107,7 @@ T.siteWander, T.siteWanderSpeed, T.siteWanderPause = 900, 160, 9
 -- nose, and T.siteNearSense all round.
 T.siteSightRange, T.siteSightCone, T.siteNearSense = 4200, 0.8, 1200
 T.siteGroupSize = 3            -- wildcats per group: one aggroing brings the group
--- Mass drivers (src/transit.lua): the capture ring's radius, seconds to
+-- Mass drivers (src/transit_drivers.lua): the capture ring's radius, seconds to
 -- line up and to fire, the speed you leave and arrive at, how long after
 -- arriving before a driver will take you again, and the fare in credits
 -- (a base plus a little per AU).
@@ -161,7 +161,7 @@ T.elevatorSpin = 0.006
 -- carries you a good way down the road
 T.laneCarryTime = 20
 -- the seconds a driver's extra kick takes to settle back to the lane's
--- speed (laneFlow: the lane carries you, and its traffic, src/transit.lua)
+-- speed (laneFlow: the lane carries you, and its traffic, src/transit_lane.lua)
 T.laneKickTime = 6
 T.driverCooldown = 6
 T.gateLaneLength = 20000   -- between a site's pockets
@@ -524,7 +524,7 @@ T.restockAmmo, T.restockS, T.restockM, T.restockL = 180, 300, 600, 1200
 -- Developer cheats, toggled from the debug panel.
 T.dev = { god = false, infiniteAmmo = false, showHold = false }
 
--- Fresh out of a driver (src/transit.lua): no drag until you're slower
+-- Fresh out of a driver (src/transit_drivers.lua): no drag until you're slower
 -- than coastSpeed, and the planet's current pushes you by coastDrift.
 T.coastSpeed = 900
 T.coastDrift = 0.12

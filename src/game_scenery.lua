@@ -132,7 +132,7 @@ end
 -- comes from the clock, so it needs nothing saved.
 function Game:updateRotors()
 	local clock = self.universe and self.universe.clock or self.time
-	-- the Heaven-Ladder's ring (src/transit.lua): its arcs turn about the planet
+	-- the Heaven-Ladder's ring (src/game_giants.lua): its arcs turn about the planet
 	local ladder = self.ladder
 	if ladder then
 		local a = (ladder.spin * clock) % (pi * 2)
