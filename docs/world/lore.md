@@ -1,302 +1,147 @@
 # Setting and lore
 
-The writing bible for Threshold: news, comms, hails, quest text, station blurbs.
-Everything here is meant to hang off something the game already does. Where a
-line of lore has a mechanic behind it, the mechanic is named in *italics* so a
-writer knows what's real and a designer knows what the words promise. When the
-game and this doc disagree, the game wins and this doc gets fixed.
-
-Station names always carry their location, as in the rest of the docs:
-"Kyrakos (Jupiter)", "Abaddon (Titan, Saturn)". The registry is
-[`docs/stations.md`](../stations.md).
+The writing bible for Threshold: the ideas behind each power, written so news, comms, hails and quests can hang off them. It deliberately names almost nothing. Stations, ships and people in the game are placeholders that live in the game data; when this doc invents a better name, the game follows the doc.
 
 ## Tone
 
-Dry, satirical, played straight. Nobody in this setting is in on the joke:
-the powers believe their own copy, the papers print it with a straight face,
-and the joke is the distance between what they say and what the freight board
-shows. Keep the rough edge of a video game. Your ship is a truck with guns,
-the economy is a machine, and people are numbers on a manifest; the writing
-can notice this without winking at it.
+Dry, satirical, played straight. Nobody in this setting is in on the joke: the powers believe their own copy, the papers print it with a straight face, and the joke is the distance between what they say and what the freight board shows. Keep the rough edge of a video game. The player hauls cargo and shoots people for money, and the writing can admit that without winking.
 
-Rules of thumb:
-
-- **Say less.** One flat sentence beats a paragraph of colour. Let the
-  reader do the arithmetic.
-- **Institutions talk, people mutter.** Officials speak in their power's
-  voice; crews, dockhands and drifters undercut it.
-- **No villains, only interests.** Every power is doing something awful for
-  a reason it finds obvious.
-- **Never explain the setting to the player.** They're a local. Nobody says
-  "as you know, the Accord was signed..."
-- **The numbers are the truth.** Prices, shortages and wrecks are what's
-  real; everything said about them is spin.
+- **Say less.** One flat sentence beats a paragraph of colour.
+- **Institutions talk, people mutter.** Officials speak in their power's voice; crews, dockhands and drifters undercut it.
+- **No villains, only interests.** Every power is doing something awful for a reason it finds obvious.
+- **Never explain the setting to the player.** They're a local.
+- **The numbers are the truth.** Prices, shortages and wrecks are what's real; everything said about them is spin.
 
 ## The premise
 
-Humanity filled the solar system slowly and then stopped. There is no faster
-than light, no aliens, no lost tech. Travel between planets is slow and
-scheduled: you ride the cyclers, great ships on fixed loops that never stop,
-and you fly your own hull only inside a planet's space. *(Cyclers:
-`data/cyclers.lua`, [`cyclers.md`](cyclers.md).)* Whoever owns a loop owns
-the timetable, and the timetable is politics.
+Humanity filled the solar system slowly and then stopped. No faster than light, no aliens, no lost tech. Travel between planets is slow and scheduled: you ride the cyclers, great ships on fixed loops that never stop, and fly your own hull only inside a planet's space. Each loop belongs to a power, which sets its schedule and decides who rides it.
 
-Four powers sit in a long equilibrium that is dependency, not peace. None of
-them can make everything it needs, each of them holds something the others
-can't do without, and none can afford a war that would stop the cyclers. Each
-runs on a belief that can't be disproved and a paper that repeats it daily.
-*(Supply chain: one major supplier per good with one or two minors, so losing
-a station slows a chain but doesn't stop it. That's the equilibrium in
-mechanical form.)*
+Four powers sit in a long equilibrium of mutual interdependency. None can make everything it needs, each holds something the others can't do without, and none can afford a war that would stop the cyclers. Each runs on a belief that can't be disproved and a paper that repeats it daily.
 
-Between and beyond the powers: two companies, one cartel, one neutral port,
-and a lot of people working for whoever's paying this week.
+Between and beyond them: two companies, a cartel, a neutral port, and a lot of people working for whoever's paying this week.
 
-## The four powers
+## The five powers
 
-Each power has the same five headings so a writer can find things fast.
-
-- **Lives on**: what it actually makes and holds, from the station data.
-- **Tells itself**: the belief that justifies it.
-- **To you**: how it treats the player in play (law, contraband, the paper).
-- **Voice**: how its officials, ads and comms sound.
-- **Names**: places, people, terms to reuse.
+Each power is written the same way: **the idea** everything hangs off, **how it works** as one connected argument, **the lie** where the idea and reality part, **dealing with them** as an outsider, and **voice**.
 
 ### The Estates (Earth, Venus, Mercury, Luna)
 
-**Lives on.** Old Earth's money and the Inner System's high-tech: electronics,
-composites and medicine from Jita Orbital Logistics (Earth), superconducting
-coils from Thule Prime (Luna, Earth), avionics from Kepler Avionics Works
-(Luna, Earth). Venus is the Garden, a terraformed world that stays habitable
-only through constant maintenance, and the maintenance contracts are the
-economy. Mercury is the foundry nobody visits: steel, engines and drones from
-Terminator Station (Mercury) and Ashgrove Drone Foundry (Mercury). The Estates
-run the Estates loop (Earth, Venus, Mercury, Antichthon).
+**The idea.** Power doesn't come from money, it comes from *taste*, and taste can't be bought.
 
-**Tells itself.** That civilisation is a matter of manners, and the Estates
-are where the manners are kept. Rank is not power, it's *taste*, and taste
-can't be bought (though it can be inherited, married or awarded). The Houses
-hold the Court; the Season is where rank is set in public; the Chancery hands
-out the contracts. Mercury's technicians are free citizens who happen to be
-redundant, and it would be impolite to mention them.
+**How it works.** The Estates are Old Earth's hereditary Houses: the people who control the money and the Inner System's legacy technology empire. The Houses paid to terraform Venus into a modern day Versailles - a world that stays habitable only through constant maintenance. Mercury is the fully automated industrial centre that makes the Garden possible and that nobody would be caught dead visiting. The Estates' high technology, their ships, their avionics and their medicine all come out of this arrangement: elegant, fragile and expensive to keep flying, like everything else here.
 
-**To you.** You're a guest. Guests are welcome, guests are noticed, and
-guests are written down. Standing with the Estates is gossip with
-consequences. They outlaw the cartel's drugs and embargo Milliways outright:
-the labs run on medicine bought out from under the Garden, and that's an
-insult before it's a crime. *(Contraband: `T.drugBan`, embargo:
-`Rep.STANCE`, police scan with Deep Scanners.)*
+**The lie.** The Estates are the oldest power and, in real terms, the poorest. The Houses are deep in debt to Jove and the Diwan, and they keep borrowing because their lenders believe they're still rich. Venus is quietly starting to rot and no House will admit it, because admitting it would cost them everything.
 
-**Voice.** The Estates sniff and snoop. Warm, attentive, faintly appalled.
-Every courtesy is also a record. Officials never say no; they say "how
-interesting" and make a note.
+**Dealing with them.** You're a guest. Guests are welcome, as long as they follow the rules and expectations, but every single thing you do is under the watchful eye of people ready to stab you in the back. Your standing with the Estates depends on what people say about you. They ban the cartel's drugs and won't trade with the cartel at all: the drug labs run on medicine bought out from under the Garden, and the Estates take that personally. Their police scan thoroughly.
 
-- "Welcome to Elysium. We hadn't expected you, which is always delightful."
-- "Your cargo has been admired by customs. They'll want to admire it again."
-- The Gazette doesn't report crimes, it reports *lapses*.
+**Voice.** The Estates sniff and snoop. Warm, attentive, faintly appalled. Condescending by default, always gossiping, and happy to ruin you when it's worth their while.
 
-**Names.** The Inner Worlds Gazette (Cressida Hale). Lord Chancellor Aurelian
-Vane of the Chancery. Idris Calder, Master Founder of Mercury. The Venusian
-Trust, the Estates' merchant house. Elysium and Daybreak Commons are where
-people live; Estates Naval Yards (Earth) is where the navy is fitted out.
-Ships are elegant, fragile and expensive to keep flying, like everything
-else here.
+- "The Chancery has your application. It will be considered if none of the applicants are preferred."
+- "We heard about your last contract before you did. Such a shame."
+- Their paper is a society column: who's in favour this Season, who's been dropped, and which House won which contract.
 
-### Zhuhai (Mars, Phobos, Deimos)
+### Zhuhai (Mars and its moons)
 
-**Lives on.** Heavy industry. Steel, hull frames, guns and artillery come
-from the Heaven-Ladder (Mars); actuators ship up through Zhuhai Logistics
-(Mars). Shipyards on and around Mars build the heaviest hulls in the system.
-Zhuhai runs the works loop (Mars, the Belt, the Shoals, Jupiter), which is
-how its stims reach the spokes and how Jupiter's nitrates reach its
-ammunition lines.
+**The idea.** Labour is the only honest thing, and a state built on labour is the most honest state of all.
 
-**Tells itself.** That labour is the only honest thing, and a state built on
-it can't be wrong for long. The founding conglomerates rotate through the
-Mandate so no single one can rule, which means none can decide anything.
-Creed: "cast the mountains into the sea; boil the sea into heaven." Workers
-are bound to their contracts but essential, which they're told is the
-opposite of Mercury.
+**How it works.** Zhuhai is a nationalized corporate conglomerate run by a board of directors that built the heavy industry of the solar system centuries ago. Steel, frames, big guns, and the heaviest hulls in the system. Its workers are celebrated, but little more than indentured servants - the opposite of Mercury. The poor live in the cramped and dark spokes, the rich on the sunlit tier. Ships are heavy and overbuilt. Zhuhai names things the way it builds them - grandiose and under-engineered. "Cast the mountains into the sea; boil the sea into heaven."
 
-**To you.** You're a suspect who hasn't been charged yet. Every shortage is
-sabotage and somebody did it; the Signal will find out who, and it may be
-you. Zhuhai outlaws the cartel's drugs on paper and stays ambivalent to
-Milliways in practice: the Mandate can't agree on a crackdown, and the spokes
-run on stims. *(`Rep.STANCE`: ambivalent. Amphetamine crises follow
-production pressure: [`drug-crises.md`](drug-crises.md).)*
+**The lie.** A state that can't decide anything still has to explain why nothing works, so every shortage is sabotage and somebody did it. The Mandate can't agree on a crackdown on the cartel's stims, because the workers in the spokes need them to meet their quotas.
 
-**Voice.** Zhuhai accuses. Urgent, collective, slogan-heavy, always mid-
-campaign. The first person plural is mandatory. Gratitude is mandatory too.
+**Dealing with them.** You're a suspect who hasn't been charged yet. The drugs are illegal on paper and tolerated in practice; Zhuhai neither embargoes the cartel nor trusts it. When production is pushed hard, the stims flow, and the paper goes looking for someone to blame. It may be you.
 
-- "The Mandate thanks you for your contribution to the steel quota. The
-  Mandate notes it was late."
-- "Who benefits from the actuator shortage? Red Signal asks the question."
-- Workers mutter in Dust-Worker slang; officials never repeat it.
+**Voice.** Zhuhai accuses. Urgent, collective, slogan-heavy, always mid-campaign. Officials always say "we" and always expect thanks.
 
-**Names.** Red Signal (Lin Meirong). Delegate Wen Shaoqing, Speaker of the
-Mandate. Gao Jiancheng, chairman of the Heaven-Ladder conglomerate. Zhuhai
-Mandate Trading. Classes: Contract-Bearers, Dust-Workers, Ring-Rats. The poor
-live in the spokes, the rich on the sunlit tier, and everyone visits the
-Home-Gazing Terrace to look at Earth. The Star-Breaking Mine (Phobos, Mars)
-and the Moon-Swallowing Yard (Deimos, Mars) are named the way Zhuhai names
-everything: as if the moon had it coming. Ships are heavy and overbuilt.
+- "The Mandate thanks you for your contribution to the steel quota."
+- "Who benefits from the shortage? We ask the question."
+- Workers mutter in slang; officials never repeat it.
 
-### Jove, the Olympian Accord (Jupiter system)
+### Jove, the Olympian Accord (Jupiter)
 
-**Lives on.** Atmosphere and service. Olympus (Jupiter) skims hydrogen and
-deuterium; the Galilean moons each have a trade: Io acids, ceramics and
-lasers at Pele Works and Loki Laboratory (Io, Jupiter); Europa water and
-salt; Ganymede fertilizer, medicine and pods at Galileo Regio, Uruk Station
-and Ganymede Outfitting Works (Ganymede, Jupiter); Callisto food and records.
-Above all Jove sells *access*: it clears the big contracts, runs two loops
-(the Jovian loop to Mars and Providence, the Accord outer run to Neptune and
-Uranus), and takes a percentage of everything that passes. Every moon has a
-customs house.
+**The idea.** Jove rules no one. It was hired.
 
-**Tells itself.** That it rules no one; it was hired. The Accord is a
-federation of station-states with no capital and no head of state, a council
-that rotates and deadlocks, and a navy that employs more people than it
-protects. It holds together because a paying customer is cheaper than a war.
-It is fair because it is priced, and anything priced is fair.
+**How it works.** The Accord is a federation of laissez-faire station-states sitting on the biggest resource pool in the solar system that sees no need to tap into it at all when they can just tax you instead. It manufactures on what people need - fuel and high volume commodities, because that's how you get people to visit.  Jupiter is skimmed for gases, and each Galilean moon has a trade: Io acids and ceramics, Europa water and salt, Ganymede fertilizer and fittings, Callisto food and records. Above all Jove takes a percentage of everything that passes. There's no mythology here, Olympus, Asgard, Valhalla, are brands, not beliefs.
 
-**To you.** You're a customer, which is the best and worst thing to be. Jove
-tolerates the cartel (a customer is a customer and customers pay duty) and
-outlaws its drugs mostly for the fine. Its police don't buy Deep Scanners;
-Kyrakos doesn't spend on it. What Jove does not tolerate is arrears: miss a
-payment and the Callisto Registry prints your impoundment as public record.
-*(`T.policeNoScanner`: Jovian patrols inspect by eye. Milliways stance:
-ambivalent.)*
+**The lie.** Jove believes its system is fair because it's priced, and anything priced is fair. It holds together because trading with someone is cheaper than fighting them. The Diwan was once part of the Accord and left after a tariff war over its exports; Jove still doesn't understand why they left.
 
-**Voice.** Polite to the point of cruelty. Jove doesn't threaten and doesn't
-lie; it informs you of consequences that already exist.
+**Dealing with them.** You're a customer. Jove tolerates the cartel: a customer is a customer, and customers pay duty. The drugs are illegal mostly for the fine, and its police don't even buy scanners. What Jove does not tolerate is arrears. Miss a payment and your impoundment is printed as an advertisement for someone to buy it.
 
-- "The Accord has no position on your cargo. It has a position on your
-  invoice, which is overdue."
-- Everything is framed as a service, including the navy.
-- The Ledger reports bad news as a change in price and never adds an
-  adjective.
-- Olympus, Asgard, Valhalla, Kyrakos, Uruk: the mythic names are branding,
-  not faith. Jove never says god, freedom or empire.
+**Voice.** A salesman. Greed is said out loud and treated as a virtue; everything is a deal, and every deal comes with fees.
 
-**Names.** The Jovian Ledger (Marisol Achterberg). Councillor Teodor Vey,
-Presiding Councillor of the Accord. Hesper Okonkwo, skimmer baron of Olympus.
-Kyrakos (Jupiter) is the customs house and the dispute court; docking law
-nobody understands and everybody cites lives there. Ships are modular and
-repairable, because Jove expects to bill you for the repair.
+- "What's in the hold? I might have a buyer. For a cut."
+- "The fine is two thousand. Or sell me the cargo, and there's no fine."
+- "You hauled for the Diwan last month. What did they pay you? We'll pay more."
 
-### The Diwan (Saturn, Titan, Enceladus)
+### The Diwan (Saturn)
 
-**Lives on.** Chemistry. Titan is the chemical moon: Ephraim's Bounty
-(Titan, Saturn) extracts the system's main supply of nitrates and
-hydrocarbons; Abaddon (Titan, Saturn) turns them into explosives,
-fertilizer and plastics; Gilgal Arsenal (Titan, Saturn) builds the missiles.
-Rephidim (Enceladus, Saturn) makes siloxanes; Sinai Deep (Enceladus, Saturn)
-works the brine. Nobody else makes enough of any of it. The Diwan runs the
-Garden run (Venus, Saturn, Providence) and the Trust run (Saturn, Neptune,
-Providence), so its goods reach everyone on the Diwan's timetable.
+**The idea.** A small, besieged, chosen people, keeping faith in a hostile wilderness, owed a birthright the rest of the system keeps trying to steal.
 
-**Tells itself.** That it is a small, besieged, chosen people, keeping faith
-in a hostile wilderness, owed a birthright the rest of the system keeps
-trying to steal. That the moons were given, not taken. That every embargo
-against it is persecution and every embargo it imposes is self-defence. The
-faith is never named and is older and stranger than its public face; it
-reads as vaguely Abrahamic and should stay that way. *(Writers: the
-influences show through the names, the genealogies, the tithe, the cult of
-the founding trek and the claim of victimhood from a position of strength.
-Never state them.)*
+**How it works.**  A closed dynasty organized by tribalism. The Trust holds the reserves as a sacred stewardship and sells the system just enough to keep everyone dependent that sees no moral quandary in sabotage.  Titan gives up the system's main supply of nitrates and hydrocarbons and turns them into explosives, fertilizer, plastics and missiles; Enceladus works brine and siloxanes. Nobody else makes enough of any of it, and the Diwan runs the cycler loops that carry it, so its goods reach everyone on the Diwan's timetable.
 
-Ephraim is the ruling tribe, on Titan; Manasseh the working tribe, on
-Enceladus. The Trust holds the reserves as a sacred stewardship; the Qibla
-Fund is its speculative arm. Outsiders are sojourners: welcome to trade,
-never to belong. The Diwan seceded from Jove after a tariff war over its
-exports and has never stopped describing that as an escape.
+**The lie.** The moons were given, not taken. Every embargo against the Diwan is persecution and every embargo it imposes is self-defence. It seceded from Jove after a tariff war and has never stopped describing that as an escape. The faith is never named and is older and stranger than its public face; it reads as vaguely Abrahamic and should stay that way.
 
-**To you.** You're a sojourner. You may buy, at their price. The Diwan
-outlaws the cartel's drugs and embargoes Milliways outright: the cartel's
-brine and chemistry are smuggled off its moons, which the Courier calls
-theft from the faithful. *(`Rep.STANCE`: hostile. Hostile patrols shoot
-hostile crews on sight in their own space.)* Its ships are sealed, precise
-and not for sale.
+**Dealing with them.** You're a sojourner. You may buy, at their price. The Diwan bans the cartel's drugs and won't trade with the cartel: the cartel's brine and chemistry are smuggled off its moons, which its paper calls theft from the faithful. Its patrols shoot enemies on sight.
 
-**Voice.** Smug, spiteful, superior, and wounded about it. The Diwan
-apologises for nothing and remembers everything. Officials speak as though
-reading from a much older document.
+**Voice.** Smug, spiteful, superior, and wounded about it. The Diwan never apologises and holds grudges. Officials speak in formal, archaic language.
 
-- "The Diwan extends to the sojourner the courtesy owed to strangers. It is
-  noted that this courtesy is rarely returned."
+- "The Diwan extends to the sojourner the courtesy owed to strangers. It is noted that this courtesy is rarely returned."
 - "Nitrate prices reflect the burden of the faithful."
-- The Courier publishes in two languages. The domestic edition argues with
-  the government and is never translated.
+- Its paper publishes in two languages for a reason, the public face is a cultivated image to manipulate in favor of its internal policies.
 
-**Names.** The Diwan Courier (Tamar Gilad). Grand Vizier Asher ben-Ephraim.
-Elisheva Dor, mistress of the Enceladus brine works. Hyrum & Cohen, the
-smallest of the four merchant houses, arbitraging small, frequent and careful
-from Saturn Logistics (Saturn). Shiloh (Saturn) is the habitat; Zebulun's
-Bounty (Saturn) the farm; Diwan Military Yards (Saturn) the shipyard. New
-place names come from the same well as Gilgal, Rephidim and Sinai: wilderness
-stops, camps, wells, borders.
+### The Brand (Milliways)
+
+**The idea.** Everything the Brand owns carries its mark: its goods, its ships, its stations and its people.
+
+**How it works.** The Brand began as a trading charter for the outer system and took the charter further than any of the powers wanted. Today it is a company with its own fleet, its own territory and its own law: the freeports in the Shoals, at Cordelia, at Antichthon and past Pluto, where anyone can dock and nobody asks questions. It makes and sells stims where crews are overworked, opioids where food is short, and moss where things are quiet. The pirates of the outer system work under its protection: they raid everyone else, sell their loot through its fences, and leave Brand traffic alone.
+
+**The lie.** The Brand calls itself a company, not a state, and certainly not a crime syndicate. It has never declared war on anyone because it's at war with everyone. It profits from the powers' worst habits while actively feeding into them.
+
+**Dealing with them.** The Brand keeps every deal to the letter. Its debts are collected in full, by whatever means it takes. A pilot who owes the Brand is coerced under threat of violence, not taxes. The Estates and the Diwan are at war with it and won't trade with its stations; Zhuhai and Jove do business with it quietly. Carrying its product into a power's space is smuggling.
+
+**Voice.** Proprietary. Its terms aren't up for discussion. It talks about people, ships and places as things it owns or doesn't own yet, and it is quietly sure that everything ends up under its mark sooner or later.
+
+- "You're carrying our product. That makes you our responsibility."
+- "Raiders hit your convoy? They wouldn't have, under our mark."
 
 ## The others
 
-**Ceres Concern (Ceres, Providence).** The Belt's company. Ice, water, drills
-and reactors from Ceres Dock (Ceres); explosives from Ceres Logistics (Ceres);
-deuterium cracking and canisters at the new quarry works (Ceres quarry,
-Ceres); electronics and coils at Lumen Fabrication (Providence). Named for
-the goddess of agriculture and the worry that comes with explosives. Valentina
-Roux is Chief Executive. The Beltway (Desmond Achebe) is the only paper read
-everywhere, because it only prints prices. *(`everywhere = true` in
-`data/outlets.lua`.)* Voice: chirpy shareholder letter.
+The secondary factions are written the same way as the powers, but shorter.
 
-**Providence (the Belt).** The neutral port, built jointly by the Estates and
-Zhuhai as a gesture of reconciliation and run by a commission that agrees on
-nothing. It's the hinge of the system: four loops call there, and most of
-Saturn's goods change cyclers there. *(Ring loop, Garden run, Trust run,
-Jovian loop.)* The one place where both inner powers' favour matters at once.
+### The Concern (Ceres)
 
-**Bowman Atmospherics (Uranus).** A chartered company town of shareholder
-families: UAE-4, UAE-7 and UAE-9, numbered not named. Industrial gases,
-hydrogen, plastics and a little of everything chemical. Plain, practical,
-suspicious of outsiders; crews are contractors on fixed rotations. Ingrid
-Bowman-Tsai is Chief Executive. Bowman runs its own charter line to its
-customers (Earth, Providence, Uranus). Voice: a safety briefing.
+**The idea.** War profiteering, done openly and on a large scale.
 
-**Milliways (the Shoals, Cordelia, Antichthon, Pluto).** The cartel, though
-it would say hospitality group. Cinder Works (the Shoals) makes the drugs and
-most of the system's cheap ammunition; Antichthon Gardens grows the moss;
-Shoals Freeport, Cordelia Freeport (Cordelia Drift, Uranus) and Milliways
-Freeport (Milliways, Pluto) are where anyone can dock and the grey market
-lives. Marcus Quell is the Proprietor; Dr. Imre Kasza, the Chemist; The Black
-Sheet (Juno Sable) is the paper. Pirates call it home and raiders don't raid
-there. *([`cartel.md`](cartel.md), [`drug-crises.md`](drug-crises.md).)*
-Voice: a good host who knows exactly what you owe.
+**How it works.** Ceres Concern sells munitions and explosives to all four powers, funds the cartels, then sells them the materials to rebuild what the cartels blew up. Its executives are a revolving door of government advisers from the four government.
 
-**Triton (Neptune).** The last stop. Hydrocarbons from the ice, bonded
-warehouses, cold storage for cargo and people who don't want to be found.
-Black Hexagon Group trades out of here. Nobody owns Triton, which everyone
-treats as an oversight.
+**The lie.** The Concern presents itself as the neutral company that keeps the Belt working, but It has a direct financial interest in things falling apart.
 
-**Thule Prime (Luna, Earth).** Settled by the descendants of an old ideology,
-isolated for centuries, now an Estates coil works and a shabby remnant nobody
-takes seriously. Also on Luna: the Apollo Heritage Foundation (Luna, Earth),
-the far-side Clavius observatories (the system's deep-space tracking network)
-and an Estates legation that works as a tripwire in a nice suit.
+**Dealing with them.** The easiest employer in the system for a newcomer. The Concern is always hiring and has the most work right after something goes wrong. It pays well, but slowly.
 
-**The Hollow (unbuilt).** Abandoned Belt stations where people who left the
-economy for good live; nothing there can be owned. A fit for a hidden site
-(`data/sites.lua`).
+**Voice.** Everyone's most loyal partner. The Concern is a patriot for whoever it's talking to: it borrows each power's slogans and values, flatters its cause, and means every word, to every side, at the same time.
 
-## How the lore maps to play
+- In the Estates' paper: "Proud supplier to the Estates navy." The same week, in Zhuhai's: "Proud supplier to the Mandate's defence."
+- To a Jovian buyer: "Best rates in the system, and we'll match any quote." To the Diwan: "We stand with the faithful."
+- "We supply your patrols and the people they're fighting. Both contracts are delivered on time."
 
-| The lore says | The game does |
-|---|---|
-| The equilibrium is dependency | One major and one or two minor suppliers per good; losing one slows a chain |
-| Jove clears the big contracts | Jupiter's logistics and customs stations; the Jovian Ledger covers prices |
-| Whoever owns a loop owns the timetable | Each cycler loop has an owner faction (`data/cyclers.lua`) |
-| Stims run the spokes, fentanyl follows hunger, moss follows peace | Drug crises driven by docked traffic, food, and wildcat absence |
-| Jove's police don't look hard | `T.policeNoScanner.jove` |
-| The papers repeat the belief | Each power's outlet (`data/outlets.lua`) and its editor notable |
-| Kill a notable, change the world | `src/worldstate.lua`, [`notables.md`](notables.md) |
-| Hostile powers shoot on sight | `Rep.stance` hostile: patrols fire on crews in their own space |
+### Bowman Atmospherics (Uranus)
+
+**The idea.** A good company makes good people, and the company decides what good means.
+
+**How it works.** Bowman Atmospherics skims gas and hydrogen from Uranus and makes a little of everything chemical. It was founded by a family who believed industry was a moral project, and the company still runs on that belief. Its stations are numbered, not named, because the founder thought names encouraged vanity. The founding families hold the shares; the crews are contractors on fixed rotations who live in Bowman's housing for as long as Bowman employs them.
+
+**The lie.** Bowman says it looks after its people like a family. It does, as long as they behave: the housing, the schooling and the healthcare all end with the contract. The families call it generosity; the contractors know it's leverage.
+
+**Dealing with them.** Bowman deals with outsiders because it has to and doesn't hide that it disapproves of them. It follows procedure exactly, checks every figure twice, and expects you to do the same. It wants nothing to do with the Brand's product and considers anyone who carries it a bad influence.
+
+**Voice.** Wholesome and paternal. Bowman talks to you like a well-meaning headmaster: it wants what's best for you, has already decided what that is, and is disappointed when you disagree.
+
+- "Your contract has been reviewed. Please collect your belongings from company hangar by the end of the rotation."
+
+## Places
+
+**Providence (the Belt).** The busiest port in the system, built by the Estates and Zhuhai as a gesture of reconciliation. It is run by a commission whose votes are shared out each year by how much cargo each power moved through the port. The founders still hold seats, but the Diwan and Jove ship far more through Providence, so they hold most of the votes. Every power keeps an embassy there, and because nobody can be attacked on Providence, it's where the powers' leaders meet, and where they spy on each other.
+
+**Black Hexagon (Triton).** A distant cold storage warehouse and slush fund. Black Hexagon buys whatever is cheap anywhere in the system, stores it in Triton's cold warehouses, and sells only when somewhere runs short, at crisis prices. It also buys up debt, including loans the Estates' Houses owe to Jove and the Diwan, which gives it quiet leverage over the oldest power in the system. Its owners are mysterious and make themselves scarce.
 
 ## Timeline
 
@@ -307,20 +152,23 @@ Order only, until a calendar is chosen:
 3. The Jovian stations fight their wars and sign the Accord.
 4. The Diwan secedes from Jove; a tariff war settles into cold peace.
 5. The first cyclers run; the loops are divided among the powers.
-6. Providence is built as a reconciliation; the commission begins disagreeing.
+6. The Estates and Zhuhai build Providence together as a reconciliation.
 7. The Long Equilibrium, which is now.
 
-## Open questions
+## How the lore maps to play
 
-- The Estates' merchant house is the Venusian Trust, and the Diwan's reserve
-  is also the Trust (and owns the Trust run). One of them should be renamed.
-- The Hollow and any Neptune faction exist only on paper.
-- Bowman, Ceres and Providence voices are sketched in one line each.
+| The lore says | The game does |
+| --- | --- |
+| The equilibrium is dependency | One major and one or two minor suppliers per good; losing one slows a chain but doesn't stop it |
+| Whoever owns a loop owns the timetable | Each cycler loop has an owner faction (`data/cyclers.lua`) |
+| Estates and Diwan won't deal with the cartel | Hostile stance and embargo (`Rep.STANCE`) |
+| Zhuhai and Jove tolerate it | Ambivalent stance |
+| Everyone bans the drugs | `T.drugBan` |
+| Jove's police don't buy scanners | `T.policeNoScanner` |
+| Stims, opioids and moss sell where crews are overworked, food is short, or things are quiet | Drug crises (`docs/world/drug-crises.md`) |
+| Each power has a paper that repeats its belief | Outlets and their editors (`data/outlets.lua`, `docs/world/notables.md`) |
+| Hostile powers shoot on sight | Hostile patrols fire on crews in their own space |
 
-## Not used
+## Placeholders in the game
 
-- **The "Standing / Quiet / Bloom" cult**: a placeholder Shoals faction from
-  before the Shoals existed. Dropped.
-- **Mass drivers**: replaced by cyclers.
-- **Reactor tiers (chemical / fission / fusion)**: a systems question, not
-  lore.
+Station, ship, company and person names currently in the game are placeholders. They live in `docs/stations.md` and `data/notables.lua`, not here. One known clash to fix: the Estates' merchant house is also called a Trust, like the Diwan's reserve.
