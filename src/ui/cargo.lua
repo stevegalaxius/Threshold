@@ -1349,6 +1349,24 @@ function Cargo.keypressed(game, key)
 	if key == "escape" and Cargo.menu then Cargo.menu = nil; return true end
 	if key == "escape" and game.state ~= "docked" then Cargo.close(game); return true end
 	if key == "e" and Cargo.loot then Cargo.close(game); game.eatTractor = true; return true end
+	-- a number over something usable binds it to that hotbar key (src/hotbar.lua)
+	local Hotbar = require("src.hotbar")
+	local slot = Hotbar.slotFor(key)
+	if slot and not Cargo.hand then
+		local L = layout(game)
+		local mx, my = love.mouse.getPosition()
+		local id
+		local r, cx, cy = L and cellAt(L, mx, my)
+		local s = r and Grid.at(r.g, cx, cy)
+		if s and r.side.ship == game.player and ItemUse.usable(s.id) then id = s.id end
+		local eq = not id and L and L.equip and slotAt(L, mx, my)
+		if eq and game.player.loadout[eq.i] and ItemUse.usable(game.player.loadout[eq.i]) then id = game.player.loadout[eq.i] end
+		if id then
+			local _, now = Hotbar.bind(game.player, slot, id)
+			game:toast(now and ("%s ON KEY %s"):format(ItemUse.name(id):upper(), Hotbar.keyLabel(slot)) or ("KEY %s CLEARED"):format(Hotbar.keyLabel(slot)), 1.4)
+			return true
+		end
+	end
 	if key == "u" and not Cargo.hand then
 		-- use the hovered stack (only from your own hold)
 		local L = layout(game)

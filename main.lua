@@ -26,6 +26,7 @@ local Cargo = require("src.ui.cargo")
 local CommsUI = require("src.ui.comms")
 local GateWarning = require("src.ui.gate_warning")
 local LocalMap = require("src.ui.localmap")
+local Hotbar = require("src.hotbar")
 local Traffic=require("src.ui.npc_traffic")
 local Pause = require("src.ui.pause")
 local Editor = require("src.editor")
@@ -291,6 +292,7 @@ function love.keypressed(key)
 	if key == "f8" then PerfSnap.snap(game, love.keyboard.isDown("lshift", "rshift")); return end
 	if Cargo.keypressed(game, key) then return end
 	if CommsUI.keypressed(game, key) then return end
+	if game.state ~= "docked" and Hotbar.slotFor(key) then Hotbar.activate(game, Hotbar.slotFor(key)); return end
 	if game.state == "docked" and (key == "e" or key == "return" or key == "kpenter") then game:undock(); return end
 	if key == "escape" then Pause.toggle(game)
 	elseif key == "h" then HUD.showHelp = not HUD.showHelp

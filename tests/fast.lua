@@ -77,6 +77,7 @@ return function(game)
  require("tests.docking")()
  require("tests.notables")()
  require("tests.facility_prune")()
+ require("tests.hotbar")()
  require("tests.comms")(fresh())
  local g=fresh()
  for _,id in ipairs(Fields.list) do

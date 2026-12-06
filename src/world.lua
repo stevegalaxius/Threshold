@@ -405,7 +405,7 @@ end
 local saveShip
 function saveShip(rec)
 	return {
-		hull = rec.hull, loadout = rec.loadout, triggers = rec.triggers, loads = rec.loads, armor = rec.armor, color = rec.color, bay = rec.bay, mooring=rec.mooring,
+		hull = rec.hull, loadout = rec.loadout, triggers = rec.triggers, hotbar = rec.hotbar, loads = rec.loads, armor = rec.armor, color = rec.color, bay = rec.bay, mooring=rec.mooring,
 		fuelCharge=rec.fuelCharge, fuelInitialized=rec.fuelInitialized, power=rec.power,
 		repairOrder=rec.repairOrder,
 		hold = rec.hold and Hold.serialize(rec.hold) or nil, cargo = rec.cargo,
@@ -456,7 +456,7 @@ function loadShip(t)
 		if data.renamedModules[id] then t.loadout[i] = data.renamedModules[id] end
 	end
 	return {
-		hull = t.hull, loadout = t.loadout, triggers = t.triggers, loads = t.loads, armor = t.armor, color = t.color, bay = t.bay, mooring=t.mooring,
+		hull = t.hull, loadout = t.loadout, triggers = t.triggers, hotbar = t.hotbar, loads = t.loads, armor = t.armor, color = t.color, bay = t.bay, mooring=t.mooring,
 		fuelCharge=t.fuelCharge, fuelInitialized=t.fuelInitialized, power=t.power,
 		repairOrder=t.repairOrder,
 		hold = t.hold and Hold.deserialize(t.hold, known) or nil, cargo = t.cargo,

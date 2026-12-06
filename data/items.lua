@@ -96,7 +96,7 @@ salvage { id = "patch_kit", name = "Hull patch kit", description = "Quick-settin
 	volume = 0.25, mass = 0.3, price = 420, w = 1, h = 1, stack = 4,
 	use = { label = "Patch hull", cast = 1, group = "repair", cooldown = 20,
 		effects = { { "restore", "armor", 150 }, { "quest", item = "patch_kit" } } } }
--- Feedstock for armor repairer modules (not built yet): they'll consume it.
+-- Feedstock for the Armor Repairer module (data/modules.lua): one per use.
 salvage { id = "nanite_paste", name = "Nanite paste", description = "Repair nanites. Armor repairers consume it.",
 	volume = 0.1, mass = 0.05, price = 650, w = 1, h = 1, stack = 4 }
 

@@ -173,6 +173,12 @@ module { id = "hold_pod_s", name = "Cargo Pod",     maker = "Ferrous Collective"
 -- A sealed, heated pod: the only place delicate cargo (medical supplies) can ride.
 module { id = "climate_pod_s", name = "Climate Pod", maker = "Ferrous Collective", family = "utility", size = "any", mass = 3, hold = 8, climate = true, comfort = 0.3, price = 4500 }
 module { id = "flare_pod",  name = "Flare Pod",     maker = "Estates Military",   family = "utility", size = "any", mass = 2, powerDraw = 1, flares = true, price = 3000 }
+-- Activated from the hotbar (src/hotbar.lua, src/item_use.lua): each use
+-- burns a pot of nanite paste from the hold and knits armor back over 10 s.
+module { id = "armor_repairer", name = "Armor Repairer", maker = "Ceres Concern", family = "utility", size = "any", mass = 3, powerDraw = 1, price = 8000,
+	description = "Feeds nanite paste into the armor. Bind it to the hotbar and use it in a fight.",
+	use = { label = "Repair armor", cooldown = 12, group = "armor_repairer", feed = { item = "nanite_paste", n = 1 }, power = 20,
+		effects = { { "restore", "armor", 120, over = 10 } } } }
 module { id = "tug_beam",   name = "Tug Beam",      maker = "Halcyon Arms",       family = "utility", size = "any", mass = 3, powerDraw = 2, tractorRange = 220, tractorPower = 1, price = 3500 }
 
 -- Computers (src/computers.lua). Ranges are world pixels:

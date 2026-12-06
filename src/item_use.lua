@@ -38,6 +38,16 @@
 	and auras live on the entity (e.casting, e.cooldowns, e.auras) and are
 	not saved: a cast or buff in progress is simply dropped on reload.
 
+	Modules can be used the same way (data/modules.lua): a utility module
+	with a `use` table is activated while it's fitted, instead of being
+	spent from the hold. What it burns, if anything, is its feed:
+
+	    use = { label = "Repair armor", cooldown = 12,
+	            feed = { item = "nanite_paste", n = 1 },   -- taken from the hold each use
+	            effects = { { "restore", "armor", 120, over = 10 } } }
+
+	The hotbar (src/hotbar.lua) binds either kind to keys 1 to 0.
+
 	Events: use_begin(e, id), use_finish(e, id), use_cancel(e, id, why).
 ]]
 local data = require("src.data")
@@ -99,25 +109,45 @@ end
 ---------------------------------------------------------------------------
 -- Queries
 
+-- (a module also has an item entry, kind "module", for the hold; its use
+-- is on the module)
 function U.def(id)
+	local m = data.modules[id]
+	if m then return m.use end
 	local item = data.items[id]
 	return item and item.use
 end
 
-function U.usable(id) -- Put up a forward base of the player's own here (Sat.deploy, kind "fob").
-U.effect("deploy_fob", {
-	check = function(game, e) return require("src.satellites").canDeploy(game, e, "fob") end,
-	apply = function(game, e)
-		local r, why = require("src.satellites").deploy(game, e, "fob")
-		if r then game:toast("FORWARD BASE DEPLOYED", 2) elseif why then game:toast(why:upper(), 2) end
-	end,
-})
+-- A module is used while fitted; an item is spent from the hold.
+function U.isModule(id) return data.modules[id] ~= nil end
+function U.fitted(e, id)
+	for _, m in pairs(e and e.loadout or {}) do if m == id then return true end end
+	return false
+end
+function U.name(id)
+	local def = data.modules[id] or data.items[id]
+	return def and def.name or id
+end
 
-return U.def(id) ~= nil end
+-- How many more times e can use id: items by what's in the hold, modules
+-- by their feed (math.huge for a module that burns nothing).
+function U.charges(e, id)
+	local cfg = U.def(id)
+	if not cfg or not e then return 0 end
+	if U.isModule(id) then
+		if not U.fitted(e, id) then return 0 end
+		local feed = cfg.feed
+		if not feed then return math.huge end
+		return math.floor(count(e, feed.item) / (feed.n or 1))
+	end
+	return math.floor(count(e, id) / math.max(1, cfg.consume or 1))
+end
+
+function U.usable(id) return U.def(id) ~= nil end
 
 function U.label(id)
-	local cfg, item = U.def(id), data.items[id]
-	return cfg and (cfg.label or ("Use " .. item.name)) or nil
+	local cfg = U.def(id)
+	return cfg and (cfg.label or ("Use " .. U.name(id))) or nil
 end
 
 local function group(id, cfg) return cfg.group or id end
@@ -137,8 +167,14 @@ function U.can(game, e, id)
 	if (e.dockState or (e == game.player and game.state == "docked")) and not cfg.docked then
 		return false, "Can't use while docked"
 	end
-	if e.casting then return false, "Already using " .. (data.items[e.casting.id].name) end
-	if count(e, id) < (cfg.consume or 1) then return false, "None in the hold" end
+	if e.casting then return false, "Already using " .. U.name(e.casting.id) end
+	if U.isModule(id) then
+		if not U.fitted(e, id) then return false, "Not fitted" end
+		if cfg.feed and count(e, cfg.feed.item) < (cfg.feed.n or 1) then
+			return false, "No " .. U.name(cfg.feed.item) .. " in the hold"
+		end
+		if (cfg.power or 0) > 0 and (e.power or 0) < cfg.power then return false, "Not enough power" end
+	elseif count(e, id) < (cfg.consume or 1) then return false, "None in the hold" end
 	local cd = U.cooldown(game, e, id)
 	if cd > 0 then return false, ("Ready in %ds"):format(math.ceil(cd)) end
 	-- every effect that can say no gets a say; one that would do something is enough
@@ -159,7 +195,15 @@ end
 -- Using
 
 local function complete(game, e, id, cfg)
-	if not spend(e, id, cfg.consume or 1) then return false end
+	if U.isModule(id) then
+		-- the module may have been unfitted, or its feed used up, mid-cast
+		if not U.fitted(e, id) then return false end
+		if cfg.feed and not spend(e, cfg.feed.item, cfg.feed.n or 1) then return false end
+		if (cfg.power or 0) > 0 then
+			if (e.power or 0) < cfg.power then return false end
+			e.power = e.power - cfg.power
+		end
+	elseif not spend(e, id, cfg.consume or 1) then return false end
 	-- an exclusive effect that applies (a job's use: "quest") is the only one
 	local only
 	for _, line in ipairs(cfg.effects or {}) do
@@ -235,16 +279,7 @@ end
 function U.quick(game, e, groupName)
 	local id, why = U.firstOf(game, e, groupName)
 	if not id then return false, why end
-	-- Put up a forward base of the player's own here (Sat.deploy, kind "fob").
-U.effect("deploy_fob", {
-	check = function(game, e) return require("src.satellites").canDeploy(game, e, "fob") end,
-	apply = function(game, e)
-		local r, why = require("src.satellites").deploy(game, e, "fob")
-		if r then game:toast("FORWARD BASE DEPLOYED", 2) elseif why then game:toast(why:upper(), 2) end
-	end,
-})
-
-return U.begin(game, e, id)
+	return U.begin(game, e, id)
 end
 
 -- Every frame, for every live ship.

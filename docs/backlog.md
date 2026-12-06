@@ -14,7 +14,6 @@ pointed at it ("do B-012"). Rules:
 
 ## Ready
 
-- **B-001** **Armor repairers.** Modules that use up nanite paste. Nanite paste exists but nothing makes or uses it yet.
 - **B-032** Cyclers: what's left is life aboard (markets, bars, jobs), collisions between hulls and anything else, and tuning the cycler speeds ([cyclers.md](world/cyclers.md)).
 - **B-033** A non-cycler way between planets on the old planet lanes, with rocket boosters or similar instead of mass drivers. The lane code is kept, unused (`Game:launchTrip`, `src/transit.lua`; the driver branches in `src/travelgraph.lua`, `src/alife.lua`, `src/ai.lua`); nothing launches onto a planet lane now.
 - **B-021** Find out why NPC trade runs get rejected: count failures by price gap, cargo stake, distance, the hauler's choice and cargo space, then fix the biggest one. (Follow-up from the price-economy work, PR 181.)
@@ -27,6 +26,10 @@ pointed at it ("do B-012"). Rules:
 - **B-046** Stations overshoot small targets and sell the excess back: a Venus station with a food target of 64 swings up to 500, and the Venusian Esteem buys the glut into Venus Logistics (Venus), so about 650 food crates an hour go back and forth on the same lanes (on main too). Look at order lots against small targets (`E.orderLevel`) and the merchant houses' buy thresholds. Measure with the soak log's `lanes` view.
 - **B-047** Prices ratchet up: over 12 hours amphetamines, fentanyl analogues and cannabinoid moss double, and hull frames go from 2,400 to about 3,850 while their stock rises (on main too). Check the resale markup through hubs (`src/markets.lua`).
 - **B-048** Capacity against demand for the balance pass: steel, water, silicon and heavy metals still pile up slowly (a plant never runs below `E.scaleMin`, a quarter of capacity); the economy model calls guns_works at Heaven-Ladder (Mars) 148% and engines_works at Brute Industries Shipyard (Mercury) 120% loaded on the new baseline; and many ammunition and drug orders sit for hours undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass, since facilities have moved since it was taken.
+
+- **B-058** Make nanite paste and the Armor Repairer in the economy: a nanite paste recipe and the repairer on the Ceres Concern or utility module line (`data/industry.lua`). Both are only stocked at Zhongke Intelligent Manufacturing (Mars) for now, with no producer. Run the economy check before and after.
+- **B-059** Weapon fire groups on the hotbar: let the player set which fire group (mouse buttons) each weapon slot belongs to from the same binding system, instead of the fixed primary/secondary/tertiary trigger per slot. Proposal first.
+- **B-060** Icon art for modules, so the hotbar and the hold show modules by picture rather than by name.
 
 ## Designed
 

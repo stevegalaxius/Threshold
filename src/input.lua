@@ -18,6 +18,7 @@
 	  E (tap)   open the wreck or container under the cursor;
 	            holding it on a container tows it
 	  Shift     afterburner          A              afterburner
+	  1 to 0    hotbar: use the item or module on that key (src/hotbar.lua)
 ]]
 
 local Input = { device = "kbm", padAimX = 1, padAimY = 0 }

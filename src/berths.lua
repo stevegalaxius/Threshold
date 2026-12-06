@@ -293,7 +293,7 @@ function B.throwOff(game, e, rec, b, dead, source)
 	local vx, vy = e.body:getLinearVelocityFromWorldPoint(x, y)
 	local a = e.body:getAngle() + math.rad(b.heading or 0)
 	local Ship = require("src.ship")
-	local ship = Ship.new(game, { hull = rec.hull, loadout = rec.loadout, triggers = rec.triggers, loads = rec.loads,
+	local ship = Ship.new(game, { hull = rec.hull, loadout = rec.loadout, triggers = rec.triggers, hotbar = rec.hotbar, loads = rec.loads,
 		cargo = rec.cargo, hold = rec.hold, armor = dead and 0 or rec.armor, color = rec.color, fuelCharge = rec.fuelCharge,
 		fuelInitialized = rec.fuelInitialized, power = rec.power, x = x, y = y, angle = a, grid = rec.hold ~= nil })
 	local cx, cy = e.body:getPosition()
