@@ -15,7 +15,7 @@ local Pause = { open = false }
 
 local lg = love.graphics
 
-local function inside(r, mx, my) return mx >= r.x and mx <= r.x + r.w and my >= r.y and my <= r.y + r.h end
+local inside = require("src.ui.kit").inside
 
 local BUTTONS = {
 	{ label = "Resume", run = function(game) Pause.toggle(game) end },

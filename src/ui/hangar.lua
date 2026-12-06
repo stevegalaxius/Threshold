@@ -38,9 +38,7 @@ local floor, max, min = math.floor, math.max, math.min
 local GAP, PAD, HEAD = 16, 14, 64
 local CARD_W, MOOR_W, AIRLOCK, ROW_H = 300, 210, 12, 46
 
-local function inRect(r, x, y)
-	return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h
-end
+local inRect = require("src.ui.kit").inside
 
 local function footprint(game, hullId, rot)
 	return game.hangarFootprint(hullId, rot)

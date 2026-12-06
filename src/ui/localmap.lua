@@ -148,7 +148,7 @@ function Map.keypressed(game,key)
  elseif key:match('^f%d+$') then return false end
  return true
 end
-local function inside(v,x,y) return x>=v.x and y>=v.y and x<=v.x+v.w and y<=v.y+v.h end
+local inside=require("src.ui.kit").inside
 function Map.wheelmoved(game,y)
  if not Map.isOpen(game) then return false end
  if game.localMap.destinationOpen then

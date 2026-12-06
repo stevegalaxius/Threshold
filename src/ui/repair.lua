@@ -21,9 +21,7 @@ local lg = love.graphics
 local floor, max, min = math.floor, math.max, math.min
 local PAD, ROW_H, HEAD = 14, 72, 52
 
-local function inRect(r, x, y)
-	return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h
-end
+local inRect = require("src.ui.kit").inside
 
 function Repair.layout(game)
 	local p = game.player

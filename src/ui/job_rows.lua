@@ -10,9 +10,7 @@ local View={scroll=0}
 local lg=love.graphics
 local function name(id) return L.byId[id] and L.byId[id].name or id end
 local function item(id) return data.items[id] and data.items[id].name or id end
-local function text(x,y,w,s,size,color)
- lg.setFont(HUD.font(size or 14));lg.setColor(color or HUD.INK);lg.printf(s,x,y,w)
-end
+local text = require("src.ui.kit").text
 -- Right-aligned text, for the reward in a row's title band.
 local function right(x,y,w,s,size,color)
  lg.setFont(HUD.font(size or 14));lg.setColor(color or HUD.INK);lg.printf(s,x,y,w,'right')
@@ -32,7 +30,7 @@ end
 local function from(f,id) return id==f.here and 'from here' or 'from '..name(id) end
 local function m3(v) return v>=10 and ('%d m3'):format(math.floor(v+.5)) or ('%.1f m3'):format(v) end
 local function minutes(s) s=math.max(0,math.ceil(s));return s>=60 and ('%dm'):format(math.ceil(s/60)) or ('%ds'):format(s) end
-local function inside(r,x,y) return x>=r.x and y>=r.y and x<r.x+r.w and y<r.y+r.h end
+local inside = require("src.ui.kit").inside
 local function purpose(o) return o.purpose=='vip' and 'VIP' or o.purpose=='work' and 'commute' or 'visit' end
 local function who(o) return o.notable and ('VIP: %s'):format(o.vipName or 'a notable') or ('Party of %d'):format(o.party) end
 local function drawPassengerActive(game,f,t)
