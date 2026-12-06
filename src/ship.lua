@@ -527,10 +527,10 @@ function Ship.fly(e, dt)
 	local boost = burner and (e.burnerLocked and 1 + (T.boostThrust - 1) * T.boostReserve or T.boostThrust) or 1
 	local engine = e.spool * s.thrust * boost
 	local jets = max(0, fwd) * aux
-	-- in a transit lane (e.laneBuff, src/transit.lua) every thruster hits
+	-- in a transit lane (e.laneBuff, src/transit_lane.lua) every thruster hits
 	-- far harder (the afterburner gets no extra on top)
 	-- (the player's ship gets no buff: the lane carries it instead,
-	-- e.laneFrame, src/transit.lua)
+	-- e.laneFrame, src/transit_lane.lua)
 	local lb = not e.laneFrame and e.laneBuff
 	local buff = lb and 1 + (T.laneThrust - 1) * lb or 1
 	local f = (max(engine, jets) + min(0, fwd) * retro) * scale * buff
