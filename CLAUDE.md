@@ -21,6 +21,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak (see `tools/probes/README.md`) |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
+| Live smoke test (fresh world over the bridge: system space, a lane, a cycler; about 5 min) | `python3 tools/smoke/live_smoke.py` |
 | Live game for Claude (MCP bridge) | `love . --bridge` (see `docs/tools/mcp-bridge.md`) |
 
 The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per frame.

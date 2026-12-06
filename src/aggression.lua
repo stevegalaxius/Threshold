@@ -86,21 +86,4 @@ function A.snapshot(u)
 	if #entries > 0 then return {slots=entries, nextSlot=#entries % A.capacity + 1} end
 end
 
-function A.migrate(u, attacker)
-	local raid = attacker.lastRaid
-	if not raid then return end
-	attacker.lastRaid = nil
-	local victim = raid.victim
-	if not victim and attacker.encounter and not attacker.encounter.support then
-		local other = u.npcs and u.npcs[attacker.encounter.target]
-		if other and other.area == raid.area and other.encounter and other.encounter.target == attacker.id then
-			victim = other.id
-		end
-	end
-	if victim and raid.area and raid.clock and u.clock-raid.clock < T.aggressionWindow then
-		local entry = A.record(u, attacker.id, victim, raid.area, raid.clock, "raid")
-		if entry then entry.reportedAt, entry.dispatched = raid.clock, raid.alerted end
-	end
-end
-
 return A

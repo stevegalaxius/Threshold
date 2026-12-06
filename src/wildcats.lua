@@ -1049,14 +1049,6 @@ function W.closeSalvage(u,inst)
  if s then u.satellites[s.id]=nil end
 end
 
--- Older saves: garrison records from before wildcats, and sites rolled the
--- old way. The records go; the sites close (src/sites.lua restore).
-function W.migrate(u)
- for _,r in pairs(u.npcs or {}) do
-  if r.garrison and not r.wildcat then r.state='escaped';r.garrison=nil end
- end
-end
-
 -- The board ----------------------------------------------------------------------
 
 -- AU between the system a hunter is in (or calls home) and a site's system

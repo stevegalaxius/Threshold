@@ -514,7 +514,7 @@ end
 
 
 -- Online: the same plan flown for real (moved here from src/alife.lua so
--- both twins sit in one file; A.cycler* names point at these). Out in the system space of the planet its plan has it
+-- both twins sit in one file). Out in the system space of the planet its plan has it
 -- at, a ship flies the plan for real: round the planet's map onto the
 -- hull's pass ahead of it, then along the pass speeding up as the hull
 -- comes up behind, and crosses in once it's inside the bubble and within

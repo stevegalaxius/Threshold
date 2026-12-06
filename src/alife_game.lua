@@ -50,7 +50,7 @@ function A.install(Game)
  function Game:traderUndocked(e,station)
   if e.alifeAboard then
    -- off the cycler: out of the hull's map toward the planet, into the
-   -- space, where its plan takes it on (A.cyclerSteer)
+   -- space, where its plan takes it on (CT.steer)
    e.alifeAboard=nil;e.route=nil;e.alifeEgress=true;e.intent=Ship.emptyIntent()
    local hx,hy=Fields.bodyCenter(self.fieldId,self.universe.clock)
    e.egressHeading=math.atan2(-hy,-hx);e.egressSpeed=e.npcCruise
@@ -141,10 +141,10 @@ function A.install(Game)
    -- (a record the map ahead has woken is that map's: src/transit.lua)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
     local localArea=r.area==self.fieldId and not self.lane
-    if localArea or A.laneDirection(self,r) or A.spaceDirection(self,r) or A.cyclerSample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
+    if localArea or A.laneDirection(self,r) or A.spaceDirection(self,r) or CT.sample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
-    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or A.cyclerSample(self,r,clock) or A.cyclerAboardSample(self,r,clock)
+    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or CT.sample(self,r,clock) or CT.aboardSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
     localArea=r.area==self.fieldId and not self.lane
     if px and (egress or lane or localArea and r.state~='dead' and r.state~='escaped' and r.state~='transit') then
@@ -242,7 +242,7 @@ function A.install(Game)
    if x and not e.dead and e.alifeEgress and not e.alifeSpace and not e.alifeCycler and not (e.driverProtected and A.shotBlocked(self,e)) then
     target,dx,dy=A.crossingTarget(self,records[id])
    end
-   local caught=x and not e.dead and e.alifeCycler and A.cyclerCheck(self,e,records[id],clock)
+   local caught=x and not e.dead and e.alifeCycler and CT.check(self,e,records[id],clock)
    local hullScene,hdx,hdy
    if caught=='boarded' then
     local s=CT.segment(records[id].transit.plan,clock)

@@ -31,7 +31,7 @@ Rep.FACTIONS = {
 	diwan     = { name = "The Diwan",      major = true },
 	jove      = { name = "Jove",           major = true },
 	ceres     = { name = "Ceres Concern" },
-	milliways = { name = "Milliways" },
+	milliways = { name = "The Brand" },  -- the cartel; Milliways is its freeport (Fields.milliways)
 	bowman    = { name = "Bowman Atmospherics" },
 	-- Providence (the belt hub across the Sun from Ceres): a neutral
 	-- exchange open to every house and owned by all of them jointly.
@@ -50,10 +50,11 @@ Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowma
 --            smuggled out of its own moons.
 --   Jove:    a customer is a customer; Kyrakos looks the other way.
 --   Zhuhai:  the Mandate can't agree on a crackdown, and the spokes run on stims.
+--   Bowman:  disapproves of the product and won't carry it.
 -- Other code reads this through Rep.stance, so notables and news can use it.
 Rep.CARTEL = "milliways"
 Rep.STANCE = {
-	milliways = { estates = "hostile", diwan = "hostile", jove = "ambivalent", zhuhai = "ambivalent" },
+	milliways = { estates = "hostile", diwan = "hostile", jove = "ambivalent", zhuhai = "ambivalent", bowman = "hostile" },
 }
 -- Relationships are mutual. A universe can override the authored starting
 -- stance without affecting other saves, or clear an override with nil.

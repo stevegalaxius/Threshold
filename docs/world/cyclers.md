@@ -208,7 +208,7 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
      merge, ride).
    The record is wherever its plan puts it (`CT.point`), and the leg gets
    in when the plan ends. Online, out in that planet's system space, the
-   ship flies the same plan (`A.cyclerSteer`, `A.cyclerCheck`, steered
+   ship flies the same plan (`CT.steer`, `CT.check`, steered
    from `src/ai.lua`): timed along its way out, then the planned merge
    point and speed, pulled back to it when off. It goes aboard once it's
    inside the bubble and within `T.cyclerBoardSpeed`; the ship goes and
@@ -225,7 +225,7 @@ The rest is in the design plan ("Cyclers: build plan" in the project):
    map and docks on one of its piers' berths (cycler stations put ships
    on berths, not in the hangar: `parking` in `src/docking.lua`).
    A record riding a hull whose map is loaded (you're aboard, or it's
-   passing beside you) wakes docked there (`A.cyclerAboard`). It stays
+   passing beside you) wakes docked there (`CT.aboard`). It stays
    docked, its record still on the cycler leg, until the hull is at the
    slow stretch where it gets off (`traderCanDepart`), then undocks, flies
    out of the bubble toward the planet and crosses into the space, on

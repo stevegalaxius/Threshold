@@ -364,14 +364,6 @@ function A.crossingTarget(game,r)
  return game:trafficNeighbour('lane',r)
 end
 
--- Cycler legs online live in src/npc_cycler.lua beside the offline plan
--- they fly (one file for both twins). These names stay for the callers.
-A.cyclerHere=CT.here
-A.cyclerSample=CT.sample
-A.cyclerAboard=CT.aboard
-A.cyclerAboardSample=CT.aboardSample
-A.cyclerSteer=CT.steer
-A.cyclerCheck=CT.check
 
 shared.journeyPoint = journeyPoint
 

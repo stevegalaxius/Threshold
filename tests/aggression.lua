@@ -31,9 +31,5 @@ return function()
 	u.clock=11+T.aggressionWindow
 	assert(not A.find(u,"attacker "..(A.capacity+8),"victim","earth",u.clock) and not A.snapshot(u),
 		"expired incidents remained visible or took space in the save")
-	local record={id="old",lastRaid={victim="civilian",area="earth",clock=11,alerted=true}}
-	A.migrate(restored,record)
-	assert(not record.lastRaid and A.find(restored,"old","civilian","earth",11).dispatched,
-		"legacy raid report was not migrated")
-	print("ok  aggression incidents: coalescing, bounded storage, expiry, migration and save lookup")
+	print("ok  aggression incidents: coalescing, bounded storage, expiry and save lookup")
 end

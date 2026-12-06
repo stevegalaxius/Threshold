@@ -171,7 +171,6 @@ Tasks.register('salvage',{
  localPickup=true,
  eligible=function(u,r,o,node)
   -- any trade station in the wreck's planet system can send a crew
-  if not o.piece then return false end -- (a pre-per-piece listing in an old save)
   -- a stripped hull is only worth it to a crew that can drill it for steel
   if o.hullOnly and not require('src.wreck_salvage').weapon(r.ship) then return false end
   local area=L.get(node).area

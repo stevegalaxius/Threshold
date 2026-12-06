@@ -314,7 +314,6 @@ Sat.fuelLife, Sat.refuelAt, Sat.checkEvery = 2400, 1 / 3, 30
 
 function Sat.fuel(universe, r)
 	local clock = universe and universe.clock or 0
-	if r.broken then r.broken, r.brokenAt, r.brokenBy, r.fuel = nil, nil, nil, 0 end -- old saves
 	if r.fuel == nil or r.fuelAt == nil then r.fuel, r.fuelAt = r.fuel or 1, clock end
 	local f = math.max(0, r.fuel - math.max(0, clock - r.fuelAt) / Sat.fuelLife)
 	if f <= 0 and r.fuel > 0 then r.dryAt = r.fuelAt + r.fuel * Sat.fuelLife end

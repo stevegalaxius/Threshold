@@ -369,7 +369,6 @@ function A.seed(game)
     if worker then worker.taskWorker=true end
    end
   end
-  require('src.wildcats').migrate(u)
   Security.seed(game,start)
   Mining.seed(game)
   Salvager.seed(game)

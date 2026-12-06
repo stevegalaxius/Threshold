@@ -586,7 +586,7 @@ function Game:loadState(state)
 	self.universe.quests = Persistence.copy(state.quests)
 	self.universe.npcs = Persistence.copy(state.npcs or {})
 	self.universe.npcAreas = Persistence.copy(state.npcAreas or {})
-	for _, r in pairs(self.universe.npcs) do repairNpcShip(r); Aggression.migrate(self.universe,r) end
+	for _, r in pairs(self.universe.npcs) do repairNpcShip(r) end
 	self.universe.nextNpcId = state.nextNpcId or 0
 	self.universe.queues = Persistence.copy(state.queues or {})
 	self.universe.satellites = Persistence.copy(state.satellites or {})

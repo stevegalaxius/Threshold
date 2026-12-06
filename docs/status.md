@@ -59,6 +59,10 @@ Last checked against `main`: 2026-11-25.
 - Debug panel (F1), A-Life inspector, item spawner, F8 performance dump.
 - In-game editor, including the icon editor (`src/editor/`).
 - Fast test suite, run with `--test` (`tests/fast.lua`), and tuning probes (`tools/probes/`).
+- Function keys work with the local map open (B-016); cycler legs are called through `CT.*` in `src/npc_cycler.lua` and game.lua requires only what it uses (B-035).
+- The cartel shows as the Brand (Milliways is its freeport), Bowman embargoes it, and the Estates' merchant house is the Venusian Esteem (B-051, B-052, B-056).
+- Station grudges read the saved aggression ring, so they survive saves and map changes and match what offscreen fights and dispatch see (B-002).
+- A live smoke test over the bridge: fresh world, system space, a lane and a cycler, checking no ship is awake in two maps or stuck mid-trip (`tools/smoke/live_smoke.py`, B-037).
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
 ## To build

@@ -765,7 +765,7 @@ function Game:trafficNeighbour(area, record)
 	local function matches(scene)
 		return scene ~= self and scene.fieldId == area and
 			(not record or require("src.alife").laneDirection(scene,record) or require("src.alife").spaceDirection(scene,record)
-			 or require("src.alife").cyclerHere(scene,record))
+			 or require("src.npc_cycler").here(scene,record))
 	end
 	if matches(root) then return root,x,y end
 	for _,side in ipairs(sides) do
@@ -832,20 +832,20 @@ end
 -- Wake the A-Life ships of the map ahead that are near where you'll come
 -- in, in that map, so they're flying there already when you arrive.
 function Game:prewakeScene(scene, fx, fy)
-	local u, ALife = self.universe, require("src.alife")
+	local u, ALife, CT = self.universe, require("src.alife"), require("src.npc_cycler")
 	local clock = u.clock
 	scene.alifeOnline = scene.alifeOnline or {}
 	scene:updateTrafficBodies(clock, fx, fy)
 	for id, r in pairs(u.npcs or {}) do
 		if not self.alifeOnline[id] and not self:sideOwns(id) and
 			(r.area == scene.fieldId or ALife.laneDirection(scene, r) or ALife.spaceDirection(scene, r)
-			 or ALife.cyclerSample(scene, r, clock)) then
+			 or CT.sample(scene, r, clock)) then
 			ALife.advance(r, clock, u, scene)
 			local x, y
 			-- (ships out in a system space on a cycler leg too: seen from
 			-- aboard a passing hull, flying in to board it)
 			local sample = ALife.laneSample(scene, r, clock) or ALife.spaceSample(scene, r, clock)
-				or ALife.cyclerSample(scene, r, clock)
+				or CT.sample(scene, r, clock)
 			if sample then x, y = sample.x, sample.y
 			elseif r.area == scene.fieldId and r.state ~= "dead" and r.state ~= "escaped" then
 				x, y = ALife.point(r, clock)

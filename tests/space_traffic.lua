@@ -7,6 +7,7 @@ return function()
  local L=require('src.locations')
  local G=require('src.travelgraph')
  local A=require('src.alife')
+ local CT=require('src.npc_cycler')
  local Ship=require('src.ship')
  local T=require('src.tuning')
  -- The graph: a link edge to edge along the chain, no lane where no chain runs.
@@ -147,7 +148,7 @@ return function()
   local ride=plan[4]
   assert(plan[3].kind=='merge' and ride.kind=='ride' and ride.depart==probe[4].depart,'not booked on the hull it was meant to catch')
   assert(plan[1].t1-plan[1].t0<4,'a ship leaving just in time waits out at the stop')
-  local w=assert(A.cyclerSample(g,c,g.universe.clock),'a ship leaving for its cycler has no place in the space')
+  local w=assert(CT.sample(g,c,g.universe.clock),'a ship leaving for its cycler has no place in the space')
   local sx,sy=CT.stop('jupiter',g.universe.clock,plan[3].m.x,plan[3].m.y)
   assert((w.x-sx)^2+(w.y-sy)^2<100^2,'a ship leaving for its cycler does not start at the stop')
   assert(CT.describe(c,g.universe.clock):find('out to'),'monitor line: '..CT.describe(c,g.universe.clock))
@@ -232,7 +233,7 @@ return function()
   -- (a stand-in ship, still where it waited)
   local mm=m.transit.plan[3].m
   local stub={body={getPosition=function() return mm.x,mm.y end,getLinearVelocity=function() return 0,0 end}}
-  assert(A.cyclerCheck(g,stub,m,mr.depart+1)=='flying','a missed cycler is given up')
+  assert(CT.check(g,stub,m,mr.depart+1)=='flying','a missed cycler is given up')
   local again
   for _,seg in ipairs(m.transit.plan) do if seg.kind=='ride' then again=seg end end
   assert(again~=mr and again.depart>mr.depart and m.arrive==m.transit.plan[#m.transit.plan].t1,'a missed cycler does not rebook')
@@ -269,7 +270,7 @@ return function()
   rs:alifeVisit(h.id,h,g.universe.clock,sx0,sy0,0,true)
   local docked=assert(rs.alifeOnline[h.id],'ship riding the hull not woken aboard')
   assert(docked.alifeAboard and docked.dockState and docked.dockState.done and docked.dockState.berth,'ship riding the hull is not docked on a berth')
-  assert(A.cyclerSample(g,h,g.universe.clock)==nil,'ship docked aboard is also out in the space')
+  assert(CT.sample(g,h,g.universe.clock)==nil,'ship docked aboard is also out in the space')
   steps=0
   local left,he=false,nil
   while h.state=='transit' and steps<120*400 do
