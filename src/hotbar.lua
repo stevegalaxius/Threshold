@@ -3,10 +3,11 @@
 	usable item or an activatable module (src/item_use.lua). Press the key
 	to use it, the same as Use in the cargo screen's menu.
 
-	  binding    in the cargo screen, hover an item in your hold or a fitted
-	             module and press a number: that key now uses it. Press it
-	             again over the same thing to clear the key. A thing sits on
-	             one key at a time.
+	  binding    the bar shows along the bottom of the cargo screen too: drag
+	             an item from your hold, or a fitted module (in flight the
+	             module stays fitted), onto a slot. Or hover one and press a
+	             number; the same number again clears it. Right-click a slot
+	             to clear it. A thing sits on one key at a time.
 	  saved      per ship (e.hotbar, carried by Ship.record), so a ship you
 	             swap into keeps its own bar.
 	  default    a ship with no bar yet gets one: patch kits on 1 if it
@@ -49,11 +50,15 @@ function Hotbar.of(e)
 	return e.hotbar
 end
 
--- Put id on slot i (taking it off any other); the same id again clears i.
-function Hotbar.bind(e, i, id)
+-- Put id on slot i (taking it off any other); the same id again clears i,
+-- unless keep (a drag onto the slot only ever sets it).
+function Hotbar.bind(e, i, id, keep)
 	local bar = Hotbar.of(e)
 	if not bar or not i then return false end
-	if bar[i] == id then bar[i] = nil; return true, nil end
+	if bar[i] == id then
+		if keep then return true, id end
+		bar[i] = nil; return true, nil
+	end
 	for k, b in pairs(bar) do if b == id then bar[k] = nil end end
 	bar[i] = id
 	return true, id
@@ -81,6 +86,15 @@ function Hotbar.rect(i)
 	return { x = x, y = h - SIZE - 14, w = SIZE, h = SIZE }
 end
 function Hotbar.top() return love.graphics.getHeight() - SIZE - 14 end
+-- Room a screen leaves at the bottom so the bar stays visible over it.
+Hotbar.RESERVE = SIZE + 24
+function Hotbar.slotAt(mx, my)
+	for i = 1, Hotbar.SLOTS do
+		if require("src.ui.kit").inside(Hotbar.rect(i), mx, my) then return i end
+	end
+end
+-- Clear a slot (right-click on it in the cargo screen).
+function Hotbar.clear(e, i) local bar = Hotbar.of(e); if bar then bar[i] = nil end end
 
 function Hotbar.draw(game)
 	local e = game.player

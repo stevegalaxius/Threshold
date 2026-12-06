@@ -291,7 +291,8 @@ local function layout(game)
 	end
 	-- Cells stay full size where they can: a grid too tall for the screen
 	-- shows fewer rows and scrolls. Wide layouts pan at the same fixed size.
-	local bodyH = select(4, Station.body())
+	-- (the hotbar keeps the bottom of the screen: src/hotbar.lua)
+	local bodyH = max(200, select(4, Station.body()) - require("src.hotbar").RESERVE)
 	local function fitRows(cs)
 		for _, col in ipairs(cols) do
 			for _, side in ipairs(col) do side.rows = nil end
@@ -313,7 +314,7 @@ local function layout(game)
 
 	local L = { cs = cs, sides = list, grids = {} }
 	local tw, ph = measure(cs)
-	ph = max(ph, select(4, Station.body()))   -- panels reach the footer, like every tab
+	ph = max(ph, bodyH)   -- panels reach the footer, like every tab
 	for _, side in ipairs(list) do side.w, side.h = size(side, cs) end
  L.overflowX=max(0,tw-sw+32);L.overflowY=max(0,ph-bodyH)
  Cargo.panX=max(0,min(Cargo.panX or 0,L.overflowX));Cargo.panY=max(0,min(Cargo.panY or 0,L.overflowY))
@@ -814,9 +815,15 @@ local function takeFromSlot(game, L, r)
 	local p = game.player
 	local id = p.loadout[r.i]
 	if not id then return end
-	if game.state ~= "docked" then game:toast("DOCK AT A STATION TO REFIT", 1.4) return end
-	if podBusy(p, r.i) then game:toast("EMPTY THE CARGO POD FIRST", 1.4) return end
 	local w, h = Shapes.of(id)
+	-- in flight the module stays fitted: the drag can only bind it to the
+	-- hotbar (src/hotbar.lua); dropping it anywhere else says why not
+	if game.state ~= "docked" then
+		Cargo.hand = { id = id, n = 1, w = w, h = h, rot = false, w0 = w, h0 = h, rot0 = false,
+			dx = 0, dy = 0, side = playerSide(L), from = { slot = r.i, bindOnly = true } }
+		return
+	end
+	if podBusy(p, r.i) then game:toast("EMPTY THE CARGO POD FIRST", 1.4) return end
 	Cargo.hand = { id = id, n = 1, w = w, h = h, rot = false, w0 = w, h0 = h, rot0 = false,
 		dx = 0, dy = 0, side = playerSide(L), from = { slot = r.i } }
 	p.loadout[r.i] = false
@@ -1002,6 +1009,12 @@ end
 function Cargo.mousepressed(game, mx, my, button, mods)
 	if not Cargo.isOpen(game) then return false end
 	if Cargo.menu and menuClick(game, mx, my, button) then return true end
+	-- right-click a hotbar slot to clear it (src/hotbar.lua)
+	local hotKey = not Cargo.hand and require("src.hotbar").slotAt(mx, my)
+	if hotKey then
+		if button == 2 then require("src.hotbar").clear(game.player, hotKey) end
+		return true
+	end
 	-- an open shop menu takes the click: pick a shop, or close it
 	if button == 1 then
 		local tabs = spaceTabs(game)
@@ -1291,6 +1304,21 @@ function Cargo.mousereleased(game, mx, my, button)
 	local h = Cargo.hand
 	if button ~= 1 or not h then return true end
 	local L = layout(game)
+	-- onto the hotbar: bind it to that key, and the stack goes back
+	local Hotbar = require("src.hotbar")
+	local key = Hotbar.slotAt(mx, my)
+	if key then
+		if ItemUse.usable(h.id) and (h.side.ship == game.player or h.from.slot) then
+			Hotbar.bind(game.player, key, h.id, true)
+		else game:toast("CAN'T BE USED FROM THE HOTBAR", 1.4) end
+		if h.from.bindOnly then Cargo.hand = nil else returnHand(game) end
+		return true
+	end
+	if h.from.bindOnly then
+		Cargo.hand = nil
+		game:toast("DOCK AT A STATION TO REFIT", 1.4)
+		return true
+	end
 	local er = slotAt(L, mx, my)
 	if er then
 		if not fitHand(game, L, er.i) then finish(game, L) end
@@ -1429,11 +1457,6 @@ local function drawEquipment(game, L, mx, my)
 	lg.setFont(HUD.font(16))
 	lg.setColor(HUD.INK)
 	lg.print("Equipment", E.x + PAD, E.y + 12)
-	if not docked then
-		lg.setFont(HUD.font(11))
-		lg.setColor(HUD.DIM)
-		lg.printf("dock to refit", E.x + PAD, E.y + 41, E.pw - PAD * 2, "right")
-	end
 
 	-- Hull outline, nose to the right, with each hardpoint numbered.
 	local shape = p.hull.shape
@@ -1652,7 +1675,7 @@ function Cargo.draw(game)
 		local fx, fw = Station.frame()
 		local p = game.player
 		Station.panel(fx, 12, fw, 88)
-		Station.ledgerText(fx, 12, p.hull.name, Cargo.loot and "Looting" or "In flight \194\183 dock at a station to refit")
+		Station.ledgerText(fx, 12, p.hull.name, Cargo.loot and "Looting" or "In flight")
 		lg.setFont(HUD.font(16)); lg.setColor(HUD.INK); lg.printf(HUD.credits(game:credits()), fx + fw - 340, 21, 190, "right")
 		lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM); lg.printf("Tab / Esc closes", fx + fw - 140, 24, 126, "right")
 	end
@@ -1822,7 +1845,7 @@ function Cargo.draw(game)
   local fx,fw=Station.frame()
   lg.setColor(.02,.03,.04,1);lg.rectangle('fill',0,0,sw,Station.STATUS_Y)
   Station.panel(fx,12,fw,88)
-  Station.ledgerText(fx,12,game.player.hull.name,Cargo.loot and 'Looting' or 'In flight - dock at a station to refit')
+  Station.ledgerText(fx,12,game.player.hull.name,Cargo.loot and 'Looting' or 'In flight')
   lg.setFont(HUD.font(16));lg.setColor(HUD.INK);lg.printf(HUD.credits(game:credits()),fx+fw-340,21,190,'right')
   lg.setFont(HUD.font(14));for _,t in ipairs(stabs) do Station.button(t,t.label,Cargo.spaceTab==t.id) end
  end
@@ -1836,7 +1859,7 @@ function Cargo.draw(game)
 	elseif docked then
 		hint = "Drag to move   R rotate   Shift-drag split   Ctrl-click or double-click move across   Right-click actions   Drag or double-click a module to fit it   E, Enter or (A) launch"
 	else
-		hint = "Drag to move   R rotate   Shift-drag split   Right-click or drag out to eject   Tab or Esc close"
+		hint = "Drag to move   R rotate   Shift-drag split   Drag to the hotbar to bind   Right-click or drag out to eject   Tab or Esc close"
 		if Cargo.loot then hint = "Drag to move   R rotate   Shift-drag split   Ctrl-click or double-click take   Right-click actions   Take All   E, Tab or Esc close" end
 	end
  do
@@ -1854,6 +1877,7 @@ function Cargo.draw(game)
 
  end
 
+	require("src.hotbar").draw(game, true)
 	local h = Cargo.hand
 	if h then
 		-- Footprint preview: green where it fits, red where it doesn't.
@@ -1907,7 +1931,7 @@ function Cargo.draw(game)
 				or "this weapon chambers only this ammo", mx + 14, my + 14)
 		end
 		if fitted then
-			tooltip(data.items[fitted], 1, mx, my, docked and "Drag to the hold to unfit" or "Dock at a station to refit")
+			tooltip(data.items[fitted], 1, mx, my, docked and "Drag to the hold to unfit" or (ItemUse.usable(fitted) and "Drag to the hotbar to bind" or nil))
 		end
 		local r, cx, cy = cellAt(L, mx, my)
 		local s = r and Grid.at(r.g, cx, cy)
