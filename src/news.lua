@@ -831,7 +831,6 @@ function N.update(u,clock,game)
  if game and game.player and game.player.hull then
   s.playerHull=game.player.hull.name;s.playerHullId=game.player.hull.id
  end
- s.queue=nil  -- from older saves
  release(u,s,clock)
  if clock>=(s.nextTick or 0) then
   s.nextTick=clock+N.T.tick

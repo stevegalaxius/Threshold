@@ -15,8 +15,9 @@ function P.of(r)
  if not r then return end
  return data.npcProfiles[r.aiProfile or ''] or data.enemies[r.archetype or ''] or data.npcProfiles.hauler
 end
--- Older saves: an A-Life record that borrowed an enemy preset takes its
--- job's profile instead. Garrison ships keep theirs.
+-- Records spawned without a profile (new games too) and older ones that
+-- borrowed an enemy preset take their
+-- job's profile. Garrison ships keep theirs.
 function P.migrate(r)
  if r.garrison then return r end
  if not r.aiProfile then r.aiProfile=P.forJob(require('src.npc_templates').job(r)) end

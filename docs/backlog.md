@@ -25,7 +25,7 @@ pointed at it ("do B-012"). Rules:
 - **B-023** Damp swings in intermediate goods with hysteresis or smoothing on production scale.
 - **B-024** Smaller economy issues from PR 181: missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
 
-- **B-028** Remove the remaining old-save guards. Saves from older builds are refused now (`Save.upgrade`), so code that patches up records "from older saves" is dead: `src/wildcats.lua` (garrisons), `src/squads.lua`, `src/satellites.lua`, `src/news.lua`, `src/salvager.lua`, `src/transport.lua` (retired return manifests, `martian_ore`), `src/dealers.lua`, `src/world.lua` (loose ids), `src/npc_profile.lua` (`r.archetype`), `src/reactor_fuel.lua`, `src/ship.lua` (climate rules), `src/game.lua` (old approach and tractor states), `src/aggression.lua` (`A.migrate`, and its test), `src/alife.lua` (Mars-job haulers), `src/wreck_bounty.lua`. Check each one isn't also the path for a new game before removing it, and run `love . --test` after.
+- **B-028** Remove the remaining old-save guards (`Save.upgrade` refuses old saves). Done: news queue, satellite `broken`, salvager `piece`, `A.migrate`, `W.migrate`. Left, each needs a check that it isn't also a new-game path: `src/squads.lua`, `src/satellites.lua` (changed kinds, slot phasing), `src/transport.lua` (retired mine runs, `martian_ore`), `src/dealers.lua`, `src/world.lua` (loose ids), `src/reactor_fuel.lua`, `src/ship.lua`, `src/game.lua`, `src/alife.lua` (Mars-job haulers), `src/wreck_bounty.lua`. `npc_profile.migrate` is also the new-game path (it fills `aiProfile`): keep it.
 - **B-034** **Per-faction berth rent (Jove).** Make the flat berth-rent mechanic faction-aware so Jove can charge more and impound sooner (rent as debt, arrears as repossession). Move the hardcoded rent constants into `tuning.lua`, add per-faction rate and grace overrides via `Rep.ofNode`. Design and scope: [berth-rent.md](economy/berth-rent.md).
 - **B-036** Split the remaining big files the way game.lua and alife.lua were split (PR 219): `src/ui/cargo.lua` (2,400 lines), `src/render.lua` (2,100), `src/transit.lua` (1,800, tangled with cycler travel: do it first), `src/fields.lua` (1,300).
 - **B-037** A scripted live smoke test on the MCP bridge: load a fresh world, fly out to system space, through a lane and alongside a cycler, and assert no ship is awake in two maps (`Live.maps`), none sits still mid-trip, and nothing errors. The checks used by hand for PR 219 are a starting point.
@@ -71,7 +71,6 @@ Unapproved ideas worth keeping. One line each; promote to Designed when a doc ex
 
 - **B-014** A Bison gets wedged under the UAE-4 (Uranus) tunnel.
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
-- **B-017** Drones, the cargo pod and the Brute Runt have no `turnResponse`.
 - **B-018** Audio: there isn't any.
 - **B-038** At about 4,000 speed the camera leads so far ahead that your own ship goes off screen.
 - **B-039** Shooting a ship aboard a passing cycler from system space is covered by `tests/fast.lua` (shots cross maps both ways) but hasn't been tried in a real game: try it by hand.
