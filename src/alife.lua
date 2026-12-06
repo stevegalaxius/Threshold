@@ -331,15 +331,10 @@ function A.seed(game)
    end
   end
  end
- -- Saves from the Mars-only job module: those haulers join the task board.
- -- Saves with plain circuit traders: they join the board at their next
- -- docking stop (a round trip under way finishes first).
+ -- Every trader works the task board, joining it at its next docking stop
+ -- (a round trip under way finishes first).
  for _,r in pairs(u.npcs) do
   if r.mobile and not r.piracy then r.taskWorker=true end
-  if r.job then
-   if r.job.phase=='delivery' and r.ship.cargo then r.ship.cargo.martian_ore=nil end
-   r.job,r.jobStatus,r.onRoundTrip,r.tripDestination,r.tripRoute=nil,nil,nil,nil,nil
-  end
  end
  -- Records without a home take the area they start in (new seeds too), and
  -- every T.alifeMoonEvery-th gets a moon itinerary from a home docking stop.
@@ -373,7 +368,7 @@ function A.seed(game)
   Mining.seed(game)
   Salvager.seed(game)
   for _,r in pairs(u.npcs) do
-   require('src.npc_templates').migrate(r) -- job/network on older saves
+   require('src.npc_templates').migrate(r) -- job, network, cartel signing
    require('src.personality').ensure(r)
    if not r.ship.fuelInitialized then Fuel.withRecord(r,function() end);r.fuelClock=u.clock end
    require('src.npc_profile').migrate(r)

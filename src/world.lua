@@ -600,27 +600,9 @@ function Game:loadState(state)
 	self.universe.wreckBounty = Persistence.copy(state.wreckBounty)
 	self.universe.madeAt = Persistence.copy(state.madeAt)
 	self.universe.satWearAt = state.satWearAt
-	do -- loose items keep their ids (src/loose.lua); older saves never stored the
-	   -- counter, so start past the highest id already on record
-		local n = state.nextLooseId or 0
-		for id in pairs(require("src.loose").records(self.universe)) do
-			local k = type(id) == "string" and tonumber(id:match("^loot/(%d+)$"))
-			if k and k > n then n = k end
-		end
-		self.universe.nextLooseId = n
-	end
-	do -- saves from before bookings were kept: rebuild them from the records,
-	   -- and book the legs under way that never got a turn (src/queue.lua)
+	self.universe.nextLooseId = state.nextLooseId or 0  -- loose items keep their ids (src/loose.lua)
+	do -- book the legs under way that never got a turn (src/queue.lua)
 		local Q = require("src.queue"); Q.universe = self.universe
-		local rebuild = not state.queues
-		for id, r in pairs(self.universe.npcs) do
-			if r.state == "travel" and r.route then
-				if r.queue and rebuild then
-					local list = self.universe.queues[r.queue.key] or {}; self.universe.queues[r.queue.key] = list
-					list[#list + 1] = { start = r.queue.ready, finish = r.queue.ready + r.queue.service, id = id }
-				end
-			end
-		end
 		for _, r in pairs(self.universe.npcs) do
 			if r.state == "travel" and r.route and not r.queue then Q.leg(r) end
 		end

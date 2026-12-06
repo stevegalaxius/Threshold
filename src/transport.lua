@@ -848,14 +848,13 @@ Tasks.register('transport',{
   if recentlyStalled(r,o,clock) then return no('stalled here before') end
   if Transport.embargoed(o) then return no('embargoed') end
   -- Old reserved manifests may finish, but never issue new placeholder ore.
-  if o.item=='martian_ore' then return no('retired ore') end
   -- Work elsewhere means flying there empty first (a pickup leg).
   if station~=o.source and (r.task or not L.byId[station]) then return no('pickup leg not allowed') end
   local source,target=L.byId[o.source],L.byId[o.target]
   if not source or not target then return no('unknown place') end
   local from,to=source.area,target.area
-  -- Retired return manifests can remain reserved in old saves until delivery.
-  -- Once released, they must not let an empty strip mine generate more cargo.
+  -- A strip mine's ore only leaves on a mine run or an order: anything else
+  -- would let an empty mine generate cargo.
   if J.isMine(from) and to==J.oreTo and (not (o.mine or o.order) or o.item~=J.item) then return no('retired mine run') end
   if o.cap and J.available(u,o.target,o.item)>=o.cap then return no('target at cap') end
   -- a hauler waits for a load: an order is taken once the freight at its

@@ -15,7 +15,6 @@ pointed at it ("do B-012"). Rules:
 ## Ready
 
 - **B-001** **Armor repairers.** Modules that use up nanite paste. Nanite paste exists but nothing makes or uses it yet.
-- **B-030** Delete the outer rock wall, moon gates and moon lanes once only cartel grids and quarries use them, and give Ceres (Belt) and Providence (Ring) belt-shaped open spaces with cleared corridors ([open-space.md](world/open-space.md), phase 2).
 - **B-032** Cyclers: what's left is life aboard (markets, bars, jobs), collisions between hulls and anything else, and tuning the cycler speeds ([cyclers.md](world/cyclers.md)).
 - **B-033** A non-cycler way between planets on the old planet lanes, with rocket boosters or similar instead of mass drivers. The lane code is kept, unused (`Game:launchTrip`, `src/transit.lua`; the driver branches in `src/travelgraph.lua`, `src/alife.lua`, `src/ai.lua`); nothing launches onto a planet lane now.
 - **B-021** Find out why NPC trade runs get rejected: count failures by price gap, cargo stake, distance, the hauler's choice and cargo space, then fix the biggest one. (Follow-up from the price-economy work, PR 181.)
@@ -23,7 +22,6 @@ pointed at it ("do B-012"). Rules:
 - **B-023** Damp swings in intermediate goods with hysteresis or smoothing on production scale.
 - **B-024** Smaller economy issues from PR 181: missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
 
-- **B-028** Remove the remaining old-save guards (`Save.upgrade` refuses old saves). Done: news queue, satellite `broken`, salvager `piece`, `A.migrate`, `W.migrate`. Left, each needs a check that it isn't also a new-game path: `src/squads.lua`, `src/satellites.lua` (changed kinds, slot phasing), `src/transport.lua` (retired mine runs, `martian_ore`), `src/dealers.lua`, `src/world.lua` (loose ids), `src/reactor_fuel.lua`, `src/ship.lua`, `src/game.lua`, `src/alife.lua` (Mars-job haulers), `src/wreck_bounty.lua`. `npc_profile.migrate` is also the new-game path (it fills `aiProfile`): keep it.
 - **B-034** **Per-faction berth rent (Jove).** Make the flat berth-rent mechanic faction-aware so Jove can charge more and impound sooner (rent as debt, arrears as repossession). Move the hardcoded rent constants into `tuning.lua`, add per-faction rate and grace overrides via `Rep.ofNode`. Design and scope: [berth-rent.md](economy/berth-rent.md).
 - **B-036** Split the remaining big files the way game.lua and alife.lua were split (PR 219): `src/ui/cargo.lua` (2,400 lines), `src/render.lua` (2,100), `src/transit.lua` (1,800, tangled with cycler travel: do it first), `src/fields.lua` (1,300).
 - **B-043** Moving or removing a facility has knock-on effects to handle while industry is still scaffolding: notables tied to specific works (`data/notables.lua` `works`), facility state saved per station and installation with no migration, and `data/economy_baseline.lua` needing a fresh capture.
@@ -40,7 +38,7 @@ pointed at it ("do B-012"). Rules:
 - **B-006** **The fifth faction.** Milliways is now a drug cartel on open grids: embargoed by the Estates and the Diwan, traded with by Jove and Zhuhai (`docs/world/cartel.md`). Cartel hulls, contraband heat and dependency are not built yet.
 - **B-007** **Rewards and completion for other board work.** The player can only take freight off the board so far.
 - **B-019** Police raids on stations with heavy drug use: the market is restricted during a raid, docked players risk inspection, and security goods sell at a markup. The part of [drug-crises.md](world/drug-crises.md) not yet built.
-- **B-025** Move food, water and medical supplies onto the price-driven economy, then delete the old planner path.
+- **B-025** Food, water and medical supplies are price-driven now (`T.priceDriven`); what's left is deleting the planner path for goods that aren't, once every good is.
 - **B-026** Bounties on pirates who rob ships, not only on wildcats.
 
 ## Needs decision

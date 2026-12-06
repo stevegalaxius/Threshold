@@ -51,8 +51,8 @@ end
 function S.get(u,id) return id and S.state(u).squads[id] end
 function S.group(u,id) return id and S.state(u).groups[id] end
 -- A ship's squad, only if the squad still lists it: a squad id the ship
--- kept from an older save (when squads weren't saved) may now belong to
--- another group's squad, and following that leader drags it off its beat.
+-- kept after leaving may now belong to another group's squad, and
+-- following that leader drags it off its beat.
 function S.of(u,r)
  local q=r and S.get(u,r.squad)
  if not q or q.group~=r.battlegroup then return end
@@ -482,7 +482,7 @@ function S.civilianDistress(game,victim,clock,node)
 end
 
 -- Upkeep ----------------------------------------------------------------------
--- Runs with the A-Life tick: enlists unassigned ships (older saves too),
+-- Runs with the A-Life tick: enlists unassigned ships,
 -- drops the dead, re-elects leaders, starts regroups and answers calls.
 function S.update(game,clock)
  local u=game.universe
@@ -512,7 +512,7 @@ function S.update(game,clock)
    if r.task and r.task.kind:match('^squad_') then Tasks.release(u,r,'left squad',clock) end
   end
   if alive(r) and r.populationGroup=='patrol' and not r.squad and not r.flagship then ids[#ids+1]=id end
-  -- a flagship its group lost track of (older saves) takes command again
+  -- a flagship its group lost track of takes command again
   if alive(r) and r.flagship and r.battlegroup then
    local g=state.groups[r.battlegroup]
    if g and not alive(u.npcs[g.flagship or '']) then g.flagship=r.id end

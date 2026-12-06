@@ -4,8 +4,7 @@
 	every ship wreck cleared out of that system. Whoever clears it is paid
 	straight into their credits: an NPC clean-up crew at once, on top of
 	whatever it sells the loot for (src/salvager.lua), the player in one
-	payout every T.bountyNoticeSeconds (B.payPlayer, B.notice). A tab owed from
-	older saves can still be collected (B.collect).
+	payout every T.bountyNoticeSeconds (B.payPlayer, B.notice).
 
 	"Cleared" means the wreck is gone: drilled apart or shot apart, online
 	(Game reap) or offline (src/offline_loot.lua strips it). Only wrecks of
@@ -13,15 +12,16 @@
 	not authored derelicts or satellites. A wreck that broke into pieces is
 	paid once, when its last piece goes.
 
-	Saved state: u.wreckBounty = { owed = {[station]=credits}, cleared = {[station]=n},
-	  heads = {[station]=n} }   (heads: wildcat bounties, src/wildcats.lua, paid into the same tab)
+	Saved state: u.wreckBounty = { recent = {by, wrecks, heads, since} }, the
+	  payout being gathered for the next notice (heads: wildcat bounties,
+	  src/wildcats.lua)
 ]]
 local T=require('src.tuning')
 local L=require('src.locations')
 local B={}
 
 function B.state(u)
- u.wreckBounty=u.wreckBounty or {owed={},cleared={}}
+ u.wreckBounty=u.wreckBounty or {}
  return u.wreckBounty
 end
 -- The station paying for wrecks cleared in this area (nil: nobody does).
@@ -129,21 +129,5 @@ function B.notice(u,clock)
  if t.wrecks>0 then parts[#parts+1]=('%d wreck%s cleared'):format(t.wrecks,t.wrecks==1 and '' or 's') end
  require('src.notify').post(u,{kind='news',title='Bounty payout',
   text=('+%d CR for %s'):format(math.floor(paid),table.concat(parts,' and '))})
-end
-function B.owed(u,station) return B.state(u).owed[station] or 0 end
-function B.collect(game,station)
- local u=game.universe;local s=B.state(u);local pay=s.owed[station] or 0
- if pay<=0 then return nil,'No bounty owed here' end
- if not require('src.quests').willOffer(u,station) then return nil,'This station will not pay you' end
- local n=s.cleared[station] or 0
- local heads=s.heads and s.heads[station] or 0
- if not require('src.accounts').canPay(u,station,pay) then return nil,'The station can\'t pay its bounties right now' end
- require('src.accounts').pay(u,station,pay,'bounty')
- u.credits=u.credits+pay;s.owed[station]=nil;s.cleared[station]=nil
- if s.heads then s.heads[station]=nil end
- local parts={}
- if n>0 then parts[#parts+1]=('%d wreck%s'):format(n,n==1 and '' or 's') end
- if heads>0 then parts[#parts+1]=('%d wildcat%s'):format(heads,heads==1 and '' or 's') end
- return true,('Bounty collected: %d CR for %s'):format(pay,table.concat(parts,' and '))
 end
 return B

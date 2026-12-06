@@ -10,7 +10,7 @@ function F.initialize(ship)
  ship.fuelInitialized=true
  ship.fuelCharge=ship.fuelCharge or 0
  ship.cargo=ship.cargo or {}
- -- New ships and older saves receive a one-time starter allowance.
+ -- New ships receive a one-time starter allowance.
  local n=math.max(0,T.reactorFuelStart-(ship.cargo[F.item()] or 0))
  if ship.hold then
   n=Hold.add(ship.hold,F.item(),n)
