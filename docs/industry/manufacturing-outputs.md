@@ -279,9 +279,9 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Io Customs (`station:io_3`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Io Customs (`station:io_3`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Io Customs (`station:io_3`) | `water` | fixed | -16 | use_water |
-| Olympus (`station:jupiter_1`) | `skim_ammonia` | adaptive | 200 | skim_ammonia |
+| Olympus (`station:jupiter_1`) | `skim_ammonia` | adaptive | 70 | skim_ammonia |
 | Olympus (`station:jupiter_1`) | `skim_deuterium` | adaptive | 4800 | skim_deuterium |
-| Olympus (`station:jupiter_1`) | `skim_gases` | adaptive | 36 | skim_gases |
+| Olympus (`station:jupiter_1`) | `skim_gases` | adaptive | 5 | skim_gases |
 | Olympus (`station:jupiter_1`) | `skim_hydrogen` | adaptive | 20 | skim_hydrogen |
 | Olympus (`station:jupiter_1`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Olympus (`station:jupiter_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
@@ -430,9 +430,9 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Cinder Works (`station:shoals_2`) | `drug_lab` | profit | 20 | make_amphetamines, make_fentanyl |
 | Cinder Works (`station:shoals_2`) | `water` | fixed | -16 | use_water |
 | Shoals Freeport (`station:shoals_3`) | `water` | fixed | -16 | use_water |
-| Ephraim's Bounty (`station:titan_1`) | `extract_hydrocarbons` | adaptive | 120 | extract_hydrocarbons |
+| Ephraim's Bounty (`station:titan_1`) | `extract_hydrocarbons` | adaptive | 25 | extract_hydrocarbons |
 | Ephraim's Bounty (`station:titan_1`) | `farm` | adaptive | 960 | grow_food |
-| Ephraim's Bounty (`station:titan_1`) | `produce_nitrates` | adaptive | 340 | produce_nitrates |
+| Ephraim's Bounty (`station:titan_1`) | `produce_nitrates` | adaptive | 120 | produce_nitrates |
 | Ephraim's Bounty (`station:titan_1`) | `use_amphetamines` | adaptive | -1.28 | use_amphetamines |
 | Ephraim's Bounty (`station:titan_1`) | `use_fentanyl` | adaptive | -1.28 | use_fentanyl |
 | Ephraim's Bounty (`station:titan_1`) | `use_medical` | adaptive | -4 | use_medical |
@@ -457,7 +457,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | UAE-9 (`station:titania_1`) | `chemicals_explosives` | profit | 64 | make_explosives |
 | UAE-9 (`station:titania_1`) | `chemicals_fertilizer` | profit | 128 | make_fertilizer |
 | UAE-9 (`station:titania_1`) | `ice_wells` | adaptive | 600 | cut_ice |
-| UAE-9 (`station:titania_1`) | `process_nitrates` | adaptive | 80 | process_nitrates |
+| UAE-9 (`station:titania_1`) | `process_nitrates` | adaptive | 28 | process_nitrates |
 | UAE-9 (`station:titania_1`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | UAE-9 (`station:titania_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | UAE-9 (`station:titania_1`) | `use_moss` | adaptive | -0.32 | use_moss |
@@ -466,24 +466,24 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Neptune's Bounty (`station:triton_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Neptune's Bounty (`station:triton_1`) | `use_moss` | adaptive | -4 | use_moss |
 | Neptune's Bounty (`station:triton_1`) | `water` | fixed | -16 | use_water |
-| Triton Logistics (`station:triton_3`) | `extract_hydrocarbons` | adaptive | 48 | extract_hydrocarbons |
+| Triton Logistics (`station:triton_3`) | `extract_hydrocarbons` | adaptive | 10 | extract_hydrocarbons |
 | Triton Logistics (`station:triton_3`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Triton Logistics (`station:triton_3`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Triton Logistics (`station:triton_3`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Triton Logistics (`station:triton_3`) | `water` | fixed | -16 | use_water |
-| UAE-4 (`station:uranus_1`) | `skim_ammonia` | adaptive | 60 | skim_ammonia |
+| UAE-4 (`station:uranus_1`) | `skim_ammonia` | adaptive | 21 | skim_ammonia |
 | UAE-4 (`station:uranus_1`) | `skim_deuterium` | adaptive | 4800 | skim_deuterium |
-| UAE-4 (`station:uranus_1`) | `skim_gases` | adaptive | 60 | skim_gases |
+| UAE-4 (`station:uranus_1`) | `skim_gases` | adaptive | 8 | skim_gases |
 | UAE-4 (`station:uranus_1`) | `skim_hydrogen` | adaptive | 200 | skim_hydrogen |
-| UAE-4 (`station:uranus_1`) | `skim_methane` | adaptive | 72 | skim_methane |
+| UAE-4 (`station:uranus_1`) | `skim_methane` | adaptive | 15 | skim_methane |
 | UAE-4 (`station:uranus_1`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | UAE-4 (`station:uranus_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | UAE-4 (`station:uranus_1`) | `use_moss` | adaptive | -0.32 | use_moss |
 | UAE-4 (`station:uranus_1`) | `water` | fixed | -16 | use_water |
 | UAE-7 (`station:uranus_2`) | `engines_works` | profit | 1 | make_flit_engine, make_mule_engine, make_cinder_drive |
 | UAE-7 (`station:uranus_2`) | `hydrogen_plastic_works` | profit | 24 | make_plastics_hydrogen |
-| UAE-7 (`station:uranus_2`) | `skim_ammonia` | adaptive | 60 | skim_ammonia |
-| UAE-7 (`station:uranus_2`) | `skim_gases` | adaptive | 24 | skim_gases |
+| UAE-7 (`station:uranus_2`) | `skim_ammonia` | adaptive | 21 | skim_ammonia |
+| UAE-7 (`station:uranus_2`) | `skim_gases` | adaptive | 3 | skim_gases |
 | UAE-7 (`station:uranus_2`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | UAE-7 (`station:uranus_2`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | UAE-7 (`station:uranus_2`) | `use_moss` | adaptive | -0.32 | use_moss |

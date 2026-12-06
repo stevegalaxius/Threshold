@@ -921,7 +921,7 @@ T.priceDriven={deuterium_canister=true,empty_canister=true,
  iron_ore=true,water=true,water_ice=true,hydrogen_canister=true,nitrates=true,silicon=true,heavy_metals=true,
  steel_plate=true,electronics=true,explosives=true,fertilizer=true,industrial_acids=true,
  medical_supplies=true,thermal_ceramics=true,superconducting_coils=true,patch_kit=true,flare=true,
- hydrocarbons=true,industrial_gases=true,industrial_plastics=true,siloxanes=true,composites=true,actuators=true,
+ hydrocarbons=true,industrial_gases=true,alkalines=true,industrial_plastics=true,siloxanes=true,composites=true,actuators=true,
  rounds_s=true,rounds_m=true,airburst_s=true,airburst_m=true,shell_s=true,shell_m=true,shell_l=true,shot_s=true,shot_m=true,shot_l=true,missile_s=true,missile_m=true,missile_l=true,torp_s=true,torp_m=true,torp_l=true,drone_s=true,drone_m=true,drone_l=true}
 T.makerShelfLots=4
 T.makerSalesHours=1     -- a price-driven maker's sales are smoothed over this long

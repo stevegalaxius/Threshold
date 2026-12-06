@@ -1,6 +1,6 @@
 # Manufacturing supply chain rework: plan
 
-Status: built (stages 1 to 5). Follow-up checks are B-042, facility-move knock-ons B-043, the station UI split B-044. The full good-by-good
+Status: built (stages 1 to 6), and checked in 12-hour soaks (below). Facility-move knock-ons are B-043, the station UI split B-044. The full good-by-good
 layout, with today's producers and capacities next to the proposal, is the
 sheet "Threshold item economy" in the project; this page is its summary. The
 balance pass comes after this work.
@@ -41,11 +41,11 @@ siloxanes (catalyst) and medical supplies (saline).
 
 | Good | Major | Secondary | Tertiary |
 |---|---|---|---|
-| Nitrates | Ephraim's Bounty (Titan, Saturn), atmosphere | Olympus and Kyrakos (Jupiter), ammonia | UAE-4 and UAE-7 (Uranus), ammonia |
+| Nitrates | Ephraim's Bounty (Titan, Saturn), atmosphere | Olympus (Jupiter), ammonia | UAE-4 and UAE-7 (Uranus), ammonia; UAE-9 (Titania, Uranus), from ice |
 | Explosives | Abaddon (Titan, Saturn) | Ceres Logistics (Ceres) | UAE-9 (Titania, Uranus); Cinder Works (the Shoals) |
 | Fertilizer | Abaddon (Titan, Saturn) | Galileo Regio (Ganymede, Jupiter) | UAE-9 (Titania, Uranus) |
 | Hydrocarbons | Ephraim's Bounty (Titan, Saturn) | UAE-4 (Uranus), skimmed | Triton Logistics (Triton, Neptune) |
-| Industrial gases | UAE-4 (Uranus) | Olympus (Jupiter) | Kyrakos (Jupiter) |
+| Industrial gases | UAE-4 (Uranus) | Olympus (Jupiter) | UAE-7 (Uranus) |
 | Industrial plastics | Abaddon (Titan, Saturn) | UAE-7 (Uranus) | Slag Harbor (the Shoals), recycled |
 | Siloxanes | Rephidim (Enceladus, Saturn) | Haephestus Logistics (Mercury) | Jita Orbital Logistics (Earth) |
 | Composites | Jita Orbital Logistics (Earth) | The Apollo Heritage Foundation (Luna, Earth) | Rephidim (Enceladus, Saturn) |
@@ -126,3 +126,36 @@ loop's berths and its logistics hub need checking under load.
    splits.
 6. Docs (industry catalogue, station registry, lore), economy model against
    main, a two-hour soak. Then the balance pass.
+
+## Soak check
+
+Checked with 12-hour fast soaks on seeds 1 to 4 against main on seeds 2 to 4,
+with the per-station output and use logging in `tests/soak_log.lua` and the
+report's `--compare` view (see [economy-model.md](economy-model.md)). What it
+found and what changed:
+
+- **Industrial acids never shipped, on main too.** A maker of a
+  price-driven good held back `E.lot` (120) before shipping, more than an acid
+  works' 128 shelf can spare, so no acid order was ever posted and the
+  electronics fabs waited on acids 75 to 85% of the time. A maker now keeps
+  back at most half its shelf (`shelfReserve` in `src/economy.lua`).
+  Electronics output went from 40 to 110 an hour.
+- **Alkalines bounced** between Jovian Logistics (Jupiter) and Europa Customs
+  (Europa, Jupiter) at about 190 an hour, and the wells ran at four times
+  demand. Alkalines are now price-driven like the other raw goods; output
+  fell from 199 to 36 an hour against 26 used.
+- **Extraction was overbuilt.** A plant never runs under a quarter of its
+  capacity (`E.scaleMin`), so industrial gases (120 capacity for 4 to 8 used),
+  hydrocarbons (240 for 25) and nitrates (740 for about 130) piled up. They
+  are cut to about twice what is used, keeping each good's split: nitrates
+  Ephraim's Bounty 120, Olympus 70, UAE-9 28, UAE-4 and UAE-7 21 each;
+  hydrocarbons Ephraim's Bounty 25, UAE-4 15, Triton Logistics 10; gases
+  UAE-4 8, Olympus 5, UAE-7 3.
+- **A crash on main**: a wreck on the lane to a wildcat hideout that had since
+  closed failed on the missing gate (`G.wreckPoint`). The wreck now stays at
+  the lane end still on the map.
+
+Left for the balance pass (backlog B-045 to B-048): hull frames are tight
+because composites are; food and other goods overshoot small station targets
+and are sold back; prices of drugs and hull frames ratchet up; and steel,
+water and silicon still pile up slowly, as on main.

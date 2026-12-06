@@ -6,6 +6,15 @@ shortages, factories, NPC money by role, deaths.
   python3 tools/soaklog/report.py soak.jsonl            all sections
   python3 tools/soaklog/report.py soak.jsonl --item composites
   python3 tools/soaklog/report.py soak.jsonl --section money
+  python3 tools/soaklog/report.py soak.jsonl --model model.json
+        (model.json from ECON_OUT=model.json love . --econmodel: each
+        station's soaked output and use set against what the model expects)
+  python3 tools/soaklog/report.py --compare a1.jsonl a2.jsonl -- b1.jsonl b2.jsonl
+        per good, the mean of each group of runs side by side (two builds,
+        several seeds each), with the spread across seeds
+
+The supply, eaters, balance, lanes and prices sections need logs written
+after per-station made/used logging was added (made and used events).
 """
 import json, sys, collections, statistics, argparse
 
@@ -228,13 +237,202 @@ def deaths(ev, item=None):
     c = collections.Counter('%s>%s' % (r.get('killerRole'), r.get('role')) for r in d)
     print('  killer>victim %s' % ', '.join('%s %d' % kv for kv in c.most_common(10)))
 
-SECTIONS = {'freight': freight, 'orders': orders, 'deliveries': deliveries, 'mined': mined, 'shortages': shortages, 'starved': starved, 'plants': plants, 'money': money, 'deaths': deaths}
+def span(ev):
+    """Game hours the log covers (its last event time)."""
+    return max((r['t'] for rs in ev.values() for r in rs), default=0) / 3600 or 1
+
+def made_by(ev):
+    """{item: {station: units}} over the whole run: factory output and what
+    miners brought home."""
+    out = collections.defaultdict(collections.Counter)
+    for r in ev['mined']:
+        out[r.get('item')][r.get('station')] += r.get('n') or 0
+    for r in ev['made']:
+        for it, n in (r.get('goods') or {}).items():
+            out[it][r['station']] += n
+    return out
+
+def used_by(ev):
+    """{item: {(station, 'input'|'other'): units}} over the whole run."""
+    out = collections.defaultdict(collections.Counter)
+    for r in ev['used']:
+        for kind in ('inputs', 'other'):
+            for it, n in (r.get(kind) or {}).items():
+                out[it][(r['station'], 'input' if kind == 'inputs' else 'other')] += n
+    return out
+
+def short(st):
+    return (st or '?').replace('station:', '')
+
+def supply(ev, item=None):
+    section('Supply: who made each good (units an hour, share of the good)')
+    if not ev['made']:
+        print('  no made events (log written before per-station logging)'); return
+    h = span(ev)
+    m = made_by(ev)
+    for it, by in sorted(m.items(), key=lambda kv: -sum(kv[1].values())):
+        if item and it != item:
+            continue
+        total = sum(by.values())
+        parts = ['%s %.0f (%.0f%%)' % (short(st), n / h, 100 * n / total) for st, n in by.most_common(6)]
+        print('  %-22s %7.1f/h  %s' % (it, total / h, ', '.join(parts)))
+
+def eaters(ev, item=None):
+    section('Use: who used each good (units an hour; in = factory input, svc = sold or eaten)')
+    if not ev['used']:
+        print('  no used events (log written before per-station logging)'); return
+    h = span(ev)
+    u = used_by(ev)
+    for it, by in sorted(u.items(), key=lambda kv: -sum(kv[1].values())):
+        if item and it != item:
+            continue
+        total = sum(by.values())
+        parts = ['%s %s %.0f' % (short(st), 'in' if k == 'input' else 'svc', n / h) for (st, k), n in by.most_common(6)]
+        print('  %-22s %7.1f/h  %s' % (it, total / h, ', '.join(parts)))
+
+def delivered_by(ev):
+    """{item: {(src, dst, 'trade'|'contract'): units}} from freight_delivered."""
+    out = collections.defaultdict(collections.Counter)
+    for r in ev['hist']:
+        if r.get('kind') != 'freight_delivered':
+            continue
+        res = r.get('result') or {}
+        out[res.get('item')][(res.get('source'), res.get('target'), 'trade' if res.get('trade') else 'contract')] += res.get('amount') or 0
+    return out
+
+def lanes(ev, item=None):
+    section('Lanes: what was hauled where (units an hour, contract vs trade run)')
+    h = span(ev)
+    d = delivered_by(ev)
+    for it, by in sorted(d.items(), key=lambda kv: -sum(kv[1].values())):
+        if item and it != item:
+            continue
+        total = sum(by.values())
+        trade = sum(n for k, n in by.items() if k[2] == 'trade')
+        print('  %-22s %7.1f/h (%.0f%% trade runs)' % (it, total / h, 100 * trade / max(1, total)))
+        for (src, dst, kind), n in by.most_common(5 if not item else 30):
+            print('      %-26s > %-26s %-8s %6.1f/h' % (short(src), short(dst), kind, n / h))
+
+def stock_series(ev):
+    """{item: [(t, total stock, total target, mean price)]}"""
+    acc = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0, 0, 0]))
+    for r in ev['stock']:
+        for it, (n, tg, price) in (r.get('goods') or {}).items():
+            a = acc[it][r['t']]; a[0] += n; a[1] += tg; a[2] += price; a[3] += 1
+    return {it: [(t, a[0], a[1], a[2] / max(1, a[3])) for t, a in sorted(by.items())] for it, by in acc.items()}
+
+def balance(ev, item=None):
+    section('Balance per good: made, used, hauled (an hour) and stock and price, first vs last snapshot')
+    h = span(ev)
+    m, u, d, ss = made_by(ev), used_by(ev), delivered_by(ev), stock_series(ev)
+    goods = sorted(set(m) | set(u) | set(ss), key=lambda it: -(sum(m.get(it, {}).values()) + sum(u.get(it, {}).values())))
+    print('  %-22s %8s %8s %8s %8s  %-17s %-13s %s' % ('good', 'made/h', 'used/h', 'in/h', 'svc/h', 'stock first>last', 'price', 'trend'))
+    for it in goods:
+        if item and it != item:
+            continue
+        series = ss.get(it) or [(0, 0, 0, 0)]
+        a, b = series[0], series[-1]
+        ins = sum(n for (st, k), n in u.get(it, {}).items() if k == 'input')
+        svc = sum(n for (st, k), n in u.get(it, {}).items() if k == 'other')
+        made = sum(m.get(it, {}).values())
+        change = (b[1] - a[1]) / max(1, a[1])
+        trend = 'draining' if change < -.25 else 'piling up' if change > .5 else ''
+        print('  %-22s %8.1f %8.1f %8.1f %8.1f  %7.0f>%-9.0f %5.0f>%-7.0f %s' % (it, made / h, (ins + svc) / h, ins / h, svc / h, a[1], b[1], a[3], b[3], trend))
+
+def prices(ev, item=None):
+    section('Prices over time (mean across stations that list the good)')
+    ss = stock_series(ev)
+    for it, series in sorted(ss.items()):
+        if item and it != item:
+            continue
+        pts = series[::max(1, len(series) // 8)] + ([series[-1]] if len(series) > 1 else [])
+        print('  %-22s %s' % (it, ' '.join('%.0f' % p[3] for p in pts)))
+
+def model(ev, path, item=None):
+    section('Soak vs economy model, per station (units an hour; model from ECON_OUT)')
+    md = json.load(open(path))
+    h = span(ev)
+    m, u = made_by(ev), used_by(ev)
+    rows = []
+    for st, s in md.get('stations', {}).items():
+        for kind, table, soaked in (('make', s.get('make') or {}, lambda it: m.get(it, {}).get(st, 0)),
+                                    ('use', s.get('use') or {}, lambda it: sum(n for (x, k), n in u.get(it, {}).items() if x == st))):
+            for it, want in table.items():
+                if item and it != item:
+                    continue
+                got = soaked(it) / h
+                if want >= 1 or got >= 1:
+                    rows.append((abs(got - want) / max(want, 1), st, kind, it, want, got))
+    rows.sort(reverse=True)
+    print('  %-26s %-5s %-22s %8s %8s' % ('station', 'kind', 'good', 'model/h', 'soak/h'))
+    for gap, st, kind, it, want, got in rows[:40 if not item else 200]:
+        print('  %-26s %-5s %-22s %8.1f %8.1f %s' % (short(st), kind, it, want, got, 'far off' if gap > .5 else ''))
+
+def run_summary(path):
+    ev = load(path)
+    h = span(ev)
+    m, u, d, ss = made_by(ev), used_by(ev), delivered_by(ev), stock_series(ev)
+    out = {}
+    for it in set(m) | set(u) | set(d) | set(ss):
+        series = ss.get(it) or [(0, 0, 0, 0)]
+        trade = sum(n for k, n in d.get(it, {}).items() if k[2] == 'trade')
+        out[it] = {'made': sum(m.get(it, {}).values()) / h, 'used': sum(u.get(it, {}).values()) / h,
+                   'hauled': sum(d.get(it, {}).values()) / h, 'trade': trade / h,
+                   'stock0': series[0][1], 'stock1': series[-1][1], 'price0': series[0][3], 'price1': series[-1][3]}
+    deaths = len(ev['death'])
+    return out, h, deaths
+
+def compare(groups, item=None):
+    sums = []
+    for paths in groups:
+        runs = [run_summary(p) for p in paths]
+        sums.append(runs)
+        print('group of %d: %s (%s game hours)' % (len(paths), ', '.join(paths), '/'.join('%.0f' % r[1] for r in runs)))
+    goods = sorted(set(it for runs in sums for r in runs for it in r[0]))
+    keys = [('made', 'made/h'), ('used', 'used/h'), ('hauled', 'hauled/h'), ('stock0', 'stock start'), ('stock1', 'stock end'), ('price0', 'price start'), ('price1', 'price end')]
+    def cell(runs, it, k):
+        xs = [r[0].get(it, {}).get(k, 0) for r in runs]
+        mu = sum(xs) / len(xs)
+        spread = (max(xs) - min(xs)) / 2 if len(xs) > 1 else 0
+        return mu, spread
+    head = '  %-22s' % 'good' + ''.join(' | %-29s' % lab for _, lab in keys)
+    print(head)
+    print('  %-22s' % '' + ''.join(' | %-29s' % '  '.join('%-9s' % chr(65 + i) for i in range(len(sums))) for _ in keys))
+    for it in goods:
+        if item and it != item:
+            continue
+        row = '  %-22s' % it
+        for k, _ in keys:
+            cells = []
+            for runs in sums:
+                mu, sp = cell(runs, it, k)
+                cells.append(('%.0f' % mu if abs(mu) >= 10 else '%.1f' % mu) + ('±%.0f' % sp if sp >= 1 else ''))
+            row += ' | %-29s' % '  '.join('%-9s' % c for c in cells)
+        print(row)
+
+SECTIONS = {'freight': freight, 'orders': orders, 'deliveries': deliveries, 'mined': mined, 'shortages': shortages, 'starved': starved, 'plants': plants, 'money': money, 'deaths': deaths,
+            'supply': supply, 'eaters': eaters, 'lanes': lanes, 'balance': balance, 'prices': prices}
 
 def main():
+    if '--compare' in sys.argv:
+        args = sys.argv[sys.argv.index('--compare') + 1:]
+        item = None
+        if '--item' in args:
+            i = args.index('--item'); item = args[i + 1]; args = args[:i] + args[i + 2:]
+        groups, cur = [], []
+        for x in args:
+            if x == '--':
+                groups.append(cur); cur = []
+            else:
+                cur.append(x)
+        groups.append(cur)
+        compare([g for g in groups if g], item)
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument('log')
     ap.add_argument('--item')
     ap.add_argument('--section', choices=sorted(SECTIONS))
+    ap.add_argument('--model')
     a = ap.parse_args()
     ev = load(a.log)
     end = max((r['t'] for rs in ev.values() for r in rs), default=0)
@@ -242,6 +440,8 @@ def main():
     for name, fn in SECTIONS.items():
         if not a.section or a.section == name:
             fn(ev, a.item)
+    if a.model:
+        model(ev, a.model, a.item)
 
 if __name__ == '__main__':
     main()

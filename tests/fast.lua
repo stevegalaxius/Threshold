@@ -690,6 +690,16 @@ return function(game)
    end
   end
  end
+ -- A wreck on the lane to a site whose gate has gone (the site closed) stays
+ -- at the lane end still on the map; it used to fail on the missing gate.
+ do
+  local G=require('src.travelgraph')
+  local graph=G.build('belt');local keep=graph.order[1]
+  local x,y=G.wreckPoint({area='belt',from=keep,to='belt/to_site/gone/1',progress=.5},0)
+  local kx,ky=G.position(graph,keep,0)
+  assert(x==kx and y==ky,'a wreck by a closed site gate sits at the other lane end')
+  print('ok  wrecks: a lane to a closed site leaves the wreck at the end still there')
+ end
  -- A ship just out of earth_1 for earth_2 that is sent to the outbound buoy (back
  -- past earth_1) turns round where it is, instead of flying on to earth_2
  -- and doubling back, and doesn't jump doing it.

@@ -86,7 +86,13 @@ SOAK_LOG=soak.jsonl SOAK_FAST=1 SOAK_HOURS=2 xvfb-run -a love . --soak
 python3 tools/soaklog/report.py soak.jsonl                    # every section
 python3 tools/soaklog/report.py soak.jsonl --item composites  # one good
 python3 tools/soaklog/report.py soak.jsonl --section money    # one section
+python3 tools/soaklog/report.py soak.jsonl --model model.json  # against the model (ECON_OUT)
+python3 tools/soaklog/report.py --compare main-s2.jsonl main-s3.jsonl -- new-s2.jsonl new-s3.jsonl
 ```
+
+Judge a change on several seeds (`--seed N`), not one: a single run's
+numbers for a small good can move by half between seeds. `--compare` prints,
+per good, each group's mean with the spread across its runs.
 
 The log (`tests/soak_log.lua`) is one JSON object a line: every order posted,
 every job taken (with the run's m3, the ship's hold and how long the order
@@ -94,8 +100,13 @@ waited), every order that left the board untaken, deliveries and other world
 events, and every death with the victim's role, task and cargo and the
 killer's role. Every 10 game minutes it also writes each NPC's credits and
 earning and spending counters, each station's stock, target and price per
-good, and each factory's status.
+good, each factory's status, and what each station made (by recipe) and used
+(factory inputs apart from food eaten, fuel and other service use).
 
 The report's sections: freight runs and bay fill, orders by good, deliveries,
 shortages (with stock over time for `--item`), factories waiting on inputs,
-NPC money by role (and who is broke and what they're doing), and deaths.
+NPC money by role (and who is broke and what they're doing), deaths, and
+from the made and used records: supply (who made each good, with each
+maker's share, to check a chain's split), use (who used it), lanes (what was
+hauled where, contract or trade run), balance (made, used, stock and price
+per good, first snapshot to last) and prices over time.
