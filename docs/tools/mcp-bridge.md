@@ -82,6 +82,22 @@ local out = {} for _, l in ipairs(C.loops()) do out[l.id] = C.state(l, 1, t) end
 local n = 0 for _, e in ipairs(game.entities) do if e.kind == "asteroid" then n = n + 1 end end return n
 ```
 
+## Live smoke test
+
+`python3 tools/smoke/live_smoke.py [--seed N]` starts the game on a fresh
+world (a temporary save folder, under `xvfb-run` when there's no display),
+then drives it over the bridge: Earth, out into Earth system space, into
+Luna, Pluto and down the lane to Milliways, then back to Earth system space
+to wait for a cycler and fly beside it. Throughout it checks that no A-Life
+ship is awake in two live maps (`Live.maps`), that no mid-trip ship sits
+still for `--still` game seconds, and that the game doesn't error. It runs at
+`T.timeScale` 4 and takes about five minutes. Run it after changes to map
+handoffs, side scenes, lanes or cyclers; `love . --test` doesn't cover the
+real frame loop.
+
+Eval globals last one call: the script keeps its state in
+`package.loaded.threshold_smoke`.
+
 ## Protocol
 
 One JSON object per line each way, so `nc 127.0.0.1 7777` works for poking at it:
