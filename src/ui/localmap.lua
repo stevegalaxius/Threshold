@@ -143,7 +143,9 @@ function Map.keypressed(game,key)
  elseif key=='p' then game.localMap.x,game.localMap.y=playerPos(game)
  elseif key=='n' then require('src.ui.alife_overlay').toggleOverlay()
  elseif key=='l' then require('src.ui.alife_overlay').cycleLabels()
- elseif key=='f1' or key=='f4' or key=='f6' then return false end
+ -- Function keys are global (debug panels, editor, quicksave and load in
+ -- main.lua), so the open map lets every one of them through.
+ elseif key:match('^f%d+$') then return false end
  return true
 end
 local function inside(v,x,y) return x>=v.x and y>=v.y and x<=v.x+v.w and y<=v.y+v.h end

@@ -382,10 +382,10 @@ local function trade(game, e, dt)
 	local route = e.route
 	it.thrust, it.strafe, it.firePrimary = 0, 0, false
 	local cvx, cvy = nil, nil
-	if e.alifeCycler then cvx, cvy = require("src.alife").cyclerSteer(game, e) end
+	if e.alifeCycler then cvx, cvy = require("src.npc_cycler").steer(game, e) end
 	if cvx then
 		-- off to catch a cycler: hold at the waiting spot, then burn along
-		-- its pass to keep pace with the hull (src/alife.lua A.cyclerSteer)
+		-- its pass to keep pace with the hull (src/npc_cycler.lua CT.steer)
 		local speed = math.sqrt(cvx * cvx + cvy * cvy)
 		local dx, dy = speed > 1 and cvx / speed or 0, speed > 1 and cvy / speed or 0
 		AI.driveVelocity(e, cvx, cvy, dx, dy, ai.throttle)

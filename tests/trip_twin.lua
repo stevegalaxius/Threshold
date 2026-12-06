@@ -6,6 +6,7 @@ return function()
  local Game,Ship=require('src.game'),require('src.ship')
  local A,L,G=require('src.alife'),require('src.locations'),require('src.travelgraph')
  local T=require('src.tuning')
+ local CT=require('src.npc_cycler')
  local game=Game.new({preview=true})
  game.autosaveOff=true
  local u=game.universe
@@ -50,7 +51,7 @@ return function()
  -- The same check on the legs that leave a planet's map: down a moon lane,
  -- along a buoy chain in system space, and out from a cycler stop to the
  -- hull's pass. Each has its own offline sample (A.laneSample,
- -- A.spaceSample, A.cyclerSample); the woken ship must follow it.
+ -- A.spaceSample, CT.sample); the woken ship must follow it.
  local Fields=require('src.fields')
  local function twin(scene,r,sample,secs,label,each)
   local clock=scene.universe.clock
@@ -166,14 +167,14 @@ return function()
   local fly=plan[2]
   local skip=math.max(0,fly.t0+.2*(fly.t1-fly.t0)-g.universe.clock)
   g.universe.clock=g.universe.clock+skip
-  local w=assert(A.cyclerSample(g,r,g.universe.clock),'cycler twin has no place in the space')
+  local w=assert(CT.sample(g,r,g.universe.clock),'cycler twin has no place in the space')
   local wd=math.sqrt(w.x*w.x+w.y*w.y)
   local px,py=w.x+w.x/wd*12000,w.y+w.y/wd*12000
   g.player.body:setPosition(px,py)
   g:alifeVisit(r.id,r,g.universe.clock,px,py,0,true)
   assert(g.alifeOnline[r.id],'cycler twin not woken')
   local secs=math.max(2,math.min(10,(fly.t1-g.universe.clock)*.6))
-  twin(g,r,function(t) return A.cyclerSample(g,r,t) end,secs,'cycler stop jupiter>pass',function(e)
+  twin(g,r,function(t) return CT.sample(g,r,t) end,secs,'cycler stop jupiter>pass',function(e)
    g:step(1/120);g.pendingSpace=nil
    local x,y=e.body:getPosition();local d=math.sqrt(x*x+y*y)
    g.player.body:setPosition(x+x/d*12000,y+y/d*12000);g.player.body:setLinearVelocity(0,0)
