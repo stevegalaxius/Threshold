@@ -1437,6 +1437,21 @@ return function(game)
   ship.removed=true
   assert(not Live.awake(root,'n1'),'a removed body still counts as awake beside you')
   assert(not Live.find(root,'nobody') and not Live.awake(nil,'n1'),'found a ship that is nowhere')
+  -- the finder (one map list for a loop over every record) answers like find
+  ship.removed=nil
+  for _,g in ipairs({root,side}) do
+   local find=Live.finder(g)
+   for _,id in ipairs({'n1','n2','nobody'}) do
+    local a={Live.find(g,id)};local b={find(id)}
+    assert(a[1]==b[1] and a[2]==b[2] and a[3]==b[3] and a[4]==b[4],'Live.finder disagrees with Live.find on '..id)
+   end
+  end
+  -- and per-frame debug views use it: Live.find per record on every frame
+  -- made enough garbage for a GC sweep (a 3-frame hitch) every half second
+  for _,f in ipairs({'src/ui/alife_overlay.lua','src/ui/alife_inspector.lua','src/ui/npc_traffic.lua'}) do
+   local src=assert(io.open(f)):read('*a')
+   assert(not src:find('Live%.find%('),f..' calls Live.find in a per-frame loop; use Live.finder')
+  end
   -- only the maps that own ships read alifeOnline directly; the rest ask src/live_ships.lua
   local owners={['src/alife.lua']=true,['src/alife_bodies.lua']=true,['src/alife_game.lua']=true,['src/alife_place.lua']=true,['src/game.lua']=true,['src/game_wrecks.lua']=true,['src/transit.lua']=true,['src/live_ships.lua']=true,['src/side_maps.lua']=true}
   local bad={}

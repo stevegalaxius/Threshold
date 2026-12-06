@@ -69,9 +69,10 @@ function O.npcs(game)
  -- map from out in the space, or the space from aboard. Draw it where it
  -- is there, not a second dot where its record says)
  local function live(e) return e and not (e.dead or e.removed or not e.body or e.body:isDestroyed()) and e or nil end
+ local find=Live.finder(game)
  for id,r in pairs(game.universe.npcs) do
   if r.state~='dead' and r.state~='escaped' then
-   local e,_,ox,oy=Live.find(game,id)
+   local e,_,ox,oy=find(id)
    e=live(e)
    local x,y
    if e then x,y=e.body:getPosition();x,y=x+ox,y+oy

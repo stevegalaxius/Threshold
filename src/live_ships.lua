@@ -72,6 +72,31 @@ function Live.find(game, id)
 	return nil
 end
 
+-- Live.find for many ids in a row (a loop over every record): lists the
+-- maps beside you once instead of once per id. Live.find on a miss builds
+-- that list afresh, and per-frame UI loops over hundreds of records made
+-- enough garbage for a GC sweep every half second (frame hitches).
+-- Use the finder within one frame only; maps can open and close between.
+function Live.finder(game)
+	if not game or not Sides.any(game) then
+		return function(id)
+			local e = Live.here(game, id)
+			if e then return e, game, 0, 0 end
+		end
+	end
+	local maps = Live.maps(game)
+	return function(id)
+		if id == nil then return nil end
+		local e = Live.here(game, id)
+		if e then return e, game, 0, 0 end
+		for i = 2, #maps do
+			local m = maps[i]
+			local se = Live.here(m.scene, id)
+			if usable(se) then return se, m.scene, m.x, m.y end
+		end
+	end
+end
+
 -- Which map an entity's body lives in: an A-Life ship knows its map, the
 -- player is always in the map you're in, anything else is taken as game's.
 local function ownerOf(game, e)
