@@ -28,7 +28,7 @@ pointed at it ("do B-012"). Rules:
 - **B-048** Capacity against demand for the balance pass: steel, water, silicon and heavy metals still pile up slowly (a plant never runs below `E.scaleMin`, a quarter of capacity); the economy model calls guns_works at Heaven-Ladder (Mars) 148% and engines_works at Brute Industries Shipyard (Mercury) 120% loaded on the new baseline; and many ammunition and drug orders sit for hours undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass, since facilities have moved since it was taken.
 
 - **B-058** Make nanite paste and the Armor Repairer in the economy: a nanite paste recipe and the repairer on the Ceres Concern or utility module line (`data/industry.lua`). Both are only stocked at Zhongke Intelligent Manufacturing (Mars) for now, with no producer. Run the economy check before and after.
-- **B-059** Weapon fire groups on the hotbar: let the player set which fire group (mouse buttons) each weapon slot belongs to from the same binding system, instead of the fixed primary/secondary/tertiary trigger per slot. Proposal first.
+- **B-059** Weapon fire groups: let a weapon join more than one mouse-button group, set where the weapons show (not the hotbar, which stays for items and modules).
 - **B-060** Icon art for modules, so the hotbar and the hold show modules by picture rather than by name.
 
 ## Designed

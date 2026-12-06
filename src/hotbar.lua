@@ -9,8 +9,9 @@
 	             one key at a time.
 	  saved      per ship (e.hotbar, carried by Ship.record), so a ship you
 	             swap into keeps its own bar.
-	  default    a ship with no bar yet gets one: patch kits on 1 (what Q
-	             does), then each fitted module that can be activated.
+	  default    a ship with no bar yet gets one: patch kits on 1 if it
+	             carries any (what Q does), then each fitted module that
+	             can be activated.
 
 	Slots show the item's icon, uses left (hold count, or the module's
 	feed), a cooldown sweep and the cast in progress. A slot whose thing
@@ -34,8 +35,8 @@ function Hotbar.of(e)
 	if not e then return nil end
 	if not e.hotbar then
 		local bar = {}
-		bar[1] = "patch_kit"
-		local n = 1
+		local n = 0
+		if ItemUse.charges(e, "patch_kit") > 0 then n = 1; bar[1] = "patch_kit" end
 		for _, id in pairs(e.loadout or {}) do
 			if id and ItemUse.isModule(id) and ItemUse.usable(id) then
 				local dup = false

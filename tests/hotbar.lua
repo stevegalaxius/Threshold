@@ -14,6 +14,7 @@ return function()
  assert(slot,'the test hull has no free utility slot')
  p.loadout[slot]='armor_repairer';Ship.refit(p)
  assert(ItemUse.isModule('armor_repairer') and ItemUse.usable('armor_repairer'),'the repairer is not an activatable module')
+ if p.hold then Hold.add(p.hold,'patch_kit',1);p.cargo=Hold.totals(p.hold) else p.cargo.patch_kit=1 end
  p.hotbar=nil
  local bar=Hotbar.of(p)
  local key

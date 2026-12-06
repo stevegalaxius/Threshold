@@ -842,10 +842,7 @@ function AI.think(game, e, dt)
 	-- of the arena, afterburner lit, and leaves (Game:reap lets it go once
 	-- it's well outside). It doesn't fire while running.
 	if not e.drone and (e.fleeing or e.armor <= e.stats.armor * Personality.breakPoint(record,0.1)) then
-		if not e.fleeing then
-			e.fleeing = true
-			game:toast(((e.def.name or "ENEMY") .. " is running"):upper(), 1.5)
-		end
+		e.fleeing = true
 		local tx, ty = Live.pose(game, target)
 		local ox, oy, od = norm(x, y)
 		if od == 0 then ox, oy = 1, 0 end
