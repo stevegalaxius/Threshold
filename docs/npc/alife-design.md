@@ -132,7 +132,6 @@ Status: fights, wrecks, the fight log and the event bus exist. The station-job g
 | Standing, heat, goodwill | Built | `src/reputation.lua` |
 | Player access to the board | Freight only | [player-contracts.md](../player/player-contracts.md) |
 | Station grudges in the saved aggression ring (offline twin) | Built. Traders' crossfire still doesn't count | `src/game_scenery.lua`, `src/aggression.lua` |
-| Cap on ships online (12, soft) | Built. Past the cap only ships within `T.alifeCapNear` wake | `src/alife_game.lua`, `src/tuning.lua` |
 | Task generation layers and picker | Rescues, satellite and site jobs, ore contracts | `src/quests.lua` |
 | Director attention nudge | Not built. The director only keeps stock up to date | `src/director.lua` |
 | Fifth faction | Not built. The dark grids are a separate thing | |

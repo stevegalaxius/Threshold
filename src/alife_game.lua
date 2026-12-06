@@ -136,11 +136,6 @@ function A.install(Game)
   end
   return slot%game.alifeRemoteSlots==phase%game.alifeRemoteSlots
  end
- local function onlineCount(game)
-  local n=0
-  for _ in pairs(game.alifeOnline) do n=n+1 end
-  return n
- end
  -- One record's offline visit (see updateALife).
  function Game:alifeVisit(id,r,clock,px,py,remote,force)
    -- (a record the map ahead has woken is that map's: src/transit.lua)
@@ -158,11 +153,7 @@ function A.install(Game)
      local threshold=r.savedOnline and r.pose and math.abs(r.pose.clock-clock)<.001 and T.alifeFar or T.alifeNear
      -- Existing records must become physical when nearby, even on-screen
      -- (for example after teleporting). Population handles new spawn placement.
-     -- Past T.alifeOnlineCap ships awake, only the close ones wake
-     -- (inside T.alifeCapNear, about a screen): the rest stay records and
-     -- keep flying offline until the count drops.
-     local d2=(x-px)^2+(y-py)^2
-     if d2<threshold^2 and (d2<T.alifeCapNear^2 or onlineCount(self)<T.alifeOnlineCap) then A.wake(self,r) end
+     if (x-px)^2+(y-py)^2<threshold^2 then A.wake(self,r) end
     end
    end
  end
