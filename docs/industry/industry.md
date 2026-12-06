@@ -89,15 +89,21 @@ F6's freight/population panel also shows arrival deferrals, including the absenc
 - Rated capacity is a budget, not guaranteed throughput: food, prices, inputs, storage and transport all limit actual output. The feedback test checks the budgets against the definitions.
 - Surface drills (such as on Ceres) use the solid body boundary for their material, not the sinking-salvage exclusion band that ordinary salvage uses.
 
+## Supply chain layout
+
+Which station makes which good, and why there, is in [supply-chain-plan.md](../economy/supply-chain-plan.md): one major supplier and one or two minor ones per good at roughly 50 / 30 / 20 of capacity, surface industry on the logistics hubs (`surface=true`), and a pair of signature inputs per module line (`D.moduleSignature` in `data/industry.lua`). The installed capacities are in [manufacturing-outputs.md](manufacturing-outputs.md).
+
 ## Fuel and canisters
 
 Fuel is 2,500 energy per canister. One ore presses two empty canisters. The supply chain has headroom for fuel plus hydrogen skimming (up to 208 canisters/hour):
 
 | Facility | Nominal output/hour |
 |---|---:|
-| Heaven-Ladder (Mars) canister press | 12,000 empty canisters |
-| Ceres canister press | 1,200 empty canisters |
-| Ceres fuel cracking | 1,200 fuel canisters |
+| Heaven-Ladder (Mars) canister press | 10,000 empty canisters |
+| Ganymede Canister Works (Ganymede, Jupiter) press | 2,000 empty canisters |
+| Ceres Cracking Works (Ceres quarry, Ceres) press | 1,200 empty canisters |
+| Slag Harbor (the Shoals) press | 800 empty canisters |
+| Ceres Cracking Works (Ceres quarry, Ceres) deuterium cracking | 1,200 fuel canisters |
 | Each of four Jupiter/Uranus fuel refineries | 2,400 fuel canisters |
 
 Producers store 6,000 empty canisters and 4,000 fuel. Fuel service stations keep a minimum of 120 canisters and open with 240. Presses and refineries start with half an hour of their inputs. These are one-time opening stocks, not periodic grants. With less supply than this the economy fails to bootstrap: NPCs queue to refuel, shelves empty, and mining and freight stop.

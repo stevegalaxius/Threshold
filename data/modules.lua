@@ -162,7 +162,7 @@ module { id = "cinder_drive", name = "Cinder Drive", maker = "Bowman Atmospheric
 
 -- Reactors ----------------------------------------------------------------------
 
-module { id = "ember_reactor", name = "Ember Reactor", maker = "Ceres Concern", description = "A compact Ceres reactor that ships with its first deuterium charge already loaded.",       family = "reactor", size = "S", mass = 5,  powerOut = 20, powerCap = 60,  price = 2500 }
+module { id = "ember_reactor", name = "Ember Reactor", maker = "Ceres Concern", description = "A compact Ceres reactor that ships with its first deuterium charge already loaded.",       family = "reactor", size = "S", mass = 5,  powerOut = 20, powerCap = 60,  price = 2700 }
 module { id = "kiln_reactor",  name = "Kiln Reactor",  maker = "Ceres Concern", description = "A mid-sized Ceres Dock reactor in a ceramic-shielded casing.", family = "reactor", size = "M", mass = 14, powerOut = 40, powerCap = 140, price = 8000 }
 module { id = "forge_reactor", name = "Forge Reactor", maker = "Abaddon Works", description = "A Diwan heavy reactor from Abaddon, rated for capital-class draw.", family = "reactor", size = "L", mass = 32, powerOut = 75, powerCap = 280, price = 21000 }
 

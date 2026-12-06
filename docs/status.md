@@ -45,6 +45,8 @@ Last checked against `main`: 2026-11-25.
 - Ammunition, electronics and fuel supply ([ammunition-economy.md](industry/ammunition-economy.md), [electronics-economy.md](industry/electronics-economy.md), [fuel and canisters](industry/industry.md#fuel-and-canisters)).
 - Merchant houses and fences that sell what raiders bring in (`src/merchants.lua`, `src/dark.lua`).
 - Module factories by faction, with heavy metals, coils and ceramics for engines and reactors ([manufacturing-outputs.md](industry/manufacturing-outputs.md#ship-modules)). Utility pods still restock on a timer.
+- Supply chain rework: hydrocarbons, industrial gases, industrial plastics, siloxanes, composites and actuators; Titan-led nitrogen chemistry with ammonia skimmed at Jupiter and Uranus; surface industry on the logistics hubs; major and minor suppliers at about 50 / 30 / 20; signature inputs per module line; the Ceres split onto Ceres Cracking Works (Ceres quarry, Ceres); checked in 12-hour soaks on four seeds, with a fresh economy baseline ([supply-chain-plan.md](economy/supply-chain-plan.md)).
+- Soak log per-station output and use, and report views for supply splits, use, lanes, balance, prices, the economy model and several-seed comparisons (`tools/soaklog/report.py`, [economy-model.md](economy/economy-model.md)).
 
 ### A-Life (NPCs)
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).

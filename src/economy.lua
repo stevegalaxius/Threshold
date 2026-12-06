@@ -50,6 +50,7 @@ local E={scaleMin=.25,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=
 local useLocalReserve={
  fertilizer=true,explosives=true,medical_supplies=true,water=true,[Food.item]=true,
  superconducting_coils=true,thermal_ceramics=true,
+ industrial_plastics=true,siloxanes=true,composites=true,actuators=true,
 }
 -- Every trade station keeps at least this much of these on hand.
 E.floor={deuterium_canister=40}
@@ -271,6 +272,22 @@ local function makesNow(key,item)
  local place=L.byId[key];if not place then return false end
  if item==Food.item then local _,make=Food.rates(key);return make>0 end
  return C.makes(key,item)
+end
+-- A maker holds back E.lot of a price-driven good before it ships any,
+-- but a good whose output shelf is smaller than that (industrial acids
+-- cap at 128) could then never spare a load: half its shelf is the most
+-- it keeps back.
+local shelfCap={}
+local function shelfReserve(item)
+ local cap=shelfCap[item]
+ if cap==nil then
+  cap=math.huge
+  for _,c in ipairs(C.list) do for _,output in ipairs(C.outputs(c)) do
+   if output.item==item and output.cap then cap=math.min(cap,output.cap) end
+  end end
+  shelfCap[item]=cap
+ end
+ return math.floor(cap/2)
 end
 local function makes(key,item)
  if not memo then return makesNow(key,item) end
@@ -684,7 +701,7 @@ local function run(u,clock,pause)
    -- a hub's stock is all for passing on: imports to its own system,
    -- exports to other hubs (routed decides which way)
    -- Keep local inputs covered without holding a full lot off small shelves.
-   local reserve=(T.priceDriven[item] and producer and not useLocalReserve[item]) and E.lot or level
+   local reserve=(T.priceDriven[item] and producer and not useLocalReserve[item]) and math.min(E.lot,shelfReserve(item)) or level
    spare[s]=have-((hubPlan.kind[s] and hubPlan.kind[s][item]) and 0 or reserve)
    local coming=have+(inbound[s..'|'..item] or 0)
    if want>0 and coming<want then

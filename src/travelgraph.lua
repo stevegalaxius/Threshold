@@ -270,7 +270,17 @@ end
 
 function G.wreckPoint(w,clock)
  if w.worldPosition then return w.worldPosition.x,w.worldPosition.y end
- return G.point(G.build(w.area),{from=w.from,to=w.to},w.progress,clock)
+ local graph=G.build(w.area)
+ -- A wreck on the lane to a site keeps that lane's gate in its record, but
+ -- the gate goes when the site closes: leave the wreck at the end that is
+ -- still on the map instead of failing on the missing one.
+ local from,to=graph.nodes[w.from],graph.nodes[w.to]
+ if not (from and to) then
+  local keep=from and w.from or to and w.to
+  if keep then return G.position(graph,keep,clock) end
+  return 0,0
+ end
+ return G.point(graph,{from=w.from,to=w.to},w.progress,clock)
 end
 
 local function lengthBetween(x,y,xx,yy,fromEnd,toEnd)

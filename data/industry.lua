@@ -1,10 +1,22 @@
 -- Recipes and facility types. Capacities are batches per game hour.
 local D={recipes={
- -- Raw nitrates: Ceres processes ice, chemical-rich moons supply directly.
+ -- Raw nitrates: Titan's nitrogen atmosphere leads; Jupiter and Uranus skim
+ -- ammonia; UAE-9 (Titania) still processes ice.
  {id='process_nitrates',item='nitrates',opening=0,cap=960,input={item='water_ice',n=1}},
  {id='produce_nitrates',item='nitrates',opening=0,cap=960},
+ -- Ammonia skimmed from Jupiter's and Uranus's air: the industrial nitrogen
+ -- source outside Saturn, which has Titan's atmosphere instead.
+ {id='skim_ammonia',item='nitrates',opening=0,cap=960},
+ -- Hydrocarbons: Titan's methane seas and Triton's methane ice, and methane
+ -- skimmed from Uranus. Feedstock for plastics and siloxanes.
+ {id='extract_hydrocarbons',item='hydrocarbons',opening=0,cap=480},
+ {id='skim_methane',item='hydrocarbons',opening=0,cap=480},
+ -- Industrial gases (helium, neon, argon, xenon) skimmed at Uranus and
+ -- Jupiter, for electronics fabs and lasers.
+ {id='skim_gases',item='industrial_gases',opening=0,cap=240},
  -- Each unit uses one unit of a plant's shared chemical processing time.
- {id='make_fertilizer',item='fertilizer',group='chemicals',cap=480,input={item='nitrates',n=1}},
+ -- Fertilizer takes a little potash (alkalines) with its nitrates.
+ {id='make_fertilizer',item='fertilizer',group='chemicals',cap=480,inputs={{item='nitrates',n=1},{item='alkalines',n=.25}}},
  {id='make_explosives',item='explosives',group='chemicals',cap=720,input={item='nitrates',n=2}},
  -- rolled steel shares the same item as plates recovered from wrecks
  {id='roll_steel',item='steel_plate',cap=1200,input={item='iron_ore',n=2}},
@@ -18,7 +30,7 @@ local D={recipes={
  -- skimming deuterium straight from a gas giant's air: just canisters
  {id='skim_deuterium',market=false,item='deuterium_canister',cap=4000,input={item='empty_canister',n=1}},
  -- welding hull frames for a manufacturer's dealer lot (src/dealers.lua)
- {id='assemble_hull_frames',item='hull_frame',group='shipworks',market=false,storefront=false,opening=0,cap=36,input={item='steel_plate',n=6}},
+ {id='assemble_hull_frames',item='hull_frame',group='shipworks',market=false,storefront=false,opening=0,cap=36,inputs={{item='steel_plate',n=4},{item='composites',n=1}}},
  -- Refined local resources: abstract station extraction, no extra ore chain.
  -- Water: every station drinks it (world_layout defaults.waterUse); Ceres
  -- melts ice for it, and the ice moons pump it straight from their oceans.
@@ -30,10 +42,13 @@ local D={recipes={
  {id='produce_acids',group='resources',item='industrial_acids',opening=0,cap=128},
  -- Medical supplies: made at Earth from electronics and water, used up
  -- by the far stations; delicate, so only climate holds carry them.
- {id='make_medical',item='medical_supplies',opening=0,batch=4,cap=128,inputs={{item='electronics',n=1},{item='water',n=1}}},
+ -- Saline (alkalines), silicone tubing and seals (siloxanes) and plastic
+ -- packaging go into every crate.
+ {id='make_medical',item='medical_supplies',opening=0,batch=4,cap=128,inputs={{item='electronics',n=1},{item='water',n=1},{item='siloxanes',n=.5},{item='industrial_plastics',n=.5},{item='alkalines',n=.5}}},
  {id='use_medical',market=false,item='medical_supplies',cap=96},
+ -- Chip fabs run in noble-gas atmospheres (industrial gases, Uranus and Jupiter).
  {id='make_electronics',group='electronics',item='electronics',opening=0,batch=8,cap=256,
-  inputs={{item='silicon',n=2},{item='industrial_acids',n=1}}},
+  inputs={{item='silicon',n=2},{item='industrial_acids',n=1},{item='industrial_gases',n=.5}}},
  -- Ice moons cut ice from their crusts. Terraforming takes tanked water.
  {id='cut_ice',group='resources',item='water_ice',opening=0,cap=1600},
  {id='terraform_water',market=false,item='water',cap=400},
@@ -74,10 +89,10 @@ recipe('missile_s',40,1,1,1,1);recipe('missile_m',20,2,2,1,1);recipe('missile_l'
 recipe('torp_s',4,1,2,1,2);recipe('torp_m',2,2,3,1,3);recipe('torp_l',1,2,3,2,4)
 -- Drones: mostly electronics in a steel frame, no warhead.
 recipe('drone_s',4,2,0,2,2,'drones');recipe('drone_m',2,3,0,3,3,'drones');recipe('drone_l',1,4,0,4,4,'drones')
--- Hull patch kits: steel and an acid-cured sealant, made at the munitions
+-- Hull patch kits: steel and a siloxane sealant, made at the munitions
 -- works alongside ammunition and stocked at every station the same way.
 D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=2,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
- inputs={{item='steel_plate',n=1},{item='industrial_acids',n=1}}}
+ inputs={{item='steel_plate',n=1},{item='siloxanes',n=1}}}
 -- Finished ships are typed outputs delivered to dealer inventory, not cargo.
 -- Factory lineups: each maker's assembly hall builds its own three hulls.
 -- Hull frames per ship (also its assembly time), roughly one per 25k of
@@ -178,7 +193,7 @@ D.facilities={
  moss_beds={policy='profit',recipes={'grow_moss'}},
  alkali_works={policy='adaptive',recipes={'pump_alkalines'}},
  surface_food={policy='adaptive',recipes={'receive_surface_food'}},
- shipworks={policy='fixed',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
+ shipworks={policy='fixed',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5,composites=.5},recipes={'assemble_hull_frames'}},
 }
 -- Ship modules ----------------------------------------------------------
 -- Each kind of module comes from one faction's works (D.moduleLines);
@@ -192,7 +207,23 @@ D.recipes[#D.recipes+1]={id='extract_heavy_metals',group='resources',item='heavy
 D.recipes[#D.recipes+1]={id='make_superconducting_coils',group='coils',item='superconducting_coils',opening=0,cap=64,
  inputs={{item='heavy_metals',n=2},{item='electronics',n=1}}}
 D.recipes[#D.recipes+1]={id='make_thermal_ceramics',group='ceramics',item='thermal_ceramics',opening=0,cap=64,
- inputs={{item='silicon',n=2},{item='industrial_acids',n=1}}}
+ inputs={{item='silicon',n=2},{item='industrial_acids',n=1},{item='alkalines',n=.5}}}
+-- Plastics and siloxanes (docs/economy/supply-chain-plan.md). Abaddon
+-- cracks Titan's hydrocarbons into plastics; UAE-7 makes a smaller line
+-- from skimmed hydrogen. Siloxanes take silicon, hydrocarbons and a little
+-- alkali catalyst.
+D.recipes[#D.recipes+1]={id='make_plastics',group='plastics',item='industrial_plastics',opening=0,cap=256,
+ inputs={{item='hydrocarbons',n=1}}}
+D.recipes[#D.recipes+1]={id='make_plastics_hydrogen',group='hydrogen_plastics',item='industrial_plastics',opening=0,cap=256,
+ inputs={{item='hydrogen_canister',n=1}}}
+D.recipes[#D.recipes+1]={id='make_siloxanes',group='siloxanes',item='siloxanes',opening=0,batch=2,cap=256,
+ inputs={{item='silicon',n=1},{item='hydrocarbons',n=1},{item='alkalines',n=.25}}}
+-- Composites (Earth leads) and actuators (Mars leads): the shared parts of
+-- frames and modules.
+D.recipes[#D.recipes+1]={id='make_composites',group='composites',item='composites',opening=0,cap=128,
+ inputs={{item='industrial_plastics',n=1},{item='silicon',n=1}}}
+D.recipes[#D.recipes+1]={id='make_actuators',group='actuators',item='actuators',opening=0,batch=2,cap=128,
+ inputs={{item='steel_plate',n=1},{item='superconducting_coils',n=.5},{item='industrial_plastics',n=1}}}
 -- Inputs per module, from its mass and list price the way ship parts are:
 -- one steel plate per 4 t, one electronics per 2,500 CR, and an hour of
 -- works time per 10,000 CR (half an hour at least).
@@ -206,7 +237,7 @@ D.moduleLines={
   {'pulse_s_base',5,5200},{'pulse_m_base',12,14000},{'pulse_l_base',30,38000}}},
  drills={maker='Ceres Concern',modules={{'drill_s_base',6,3500},{'drill_m_base',14,9000},{'drill_l_base',34,24000}}},
  engines={modules={{'flit_engine',6,3000,1,1},{'mule_engine',16,9000,2,2},{'cinder_drive',40,26000,4,4}}},
- reactors={modules={{'ember_reactor',5,2500,1,1,1},{'kiln_reactor',14,8000,2,2,1},{'forge_reactor',32,21000,4,4,1}}},
+ reactors={modules={{'ember_reactor',5,2700,1,1,1},{'kiln_reactor',14,8000,2,2,1},{'forge_reactor',32,21000,4,4,1}}},
  -- computers and utility gear, built by the Estates at Ashgrove Drone
  -- Foundry (Mercury) from Luna's electronics and coils: police yards and outfitters buy these. Fixed inputs here:
  -- 2 electronics each, and coils in the scanner and the tug beam.
@@ -215,6 +246,16 @@ D.moduleLines={
  -- Leave room to accumulate an ordinary freight pickup.
  avionics={cap=12,modules={{'guidance_computer',2,7000},{'drone_uplink',3,9000}}},
  pods={cap=12,modules={{'hold_pod_s',2,1200,nil,nil,nil,0},{'climate_pod_s',3,4500,nil,1,nil,2}}},
+}
+-- Each line's signature inputs, which no other line shares as a pair, so a
+-- shortage of one chain slows some modules and not all of them. One unit
+-- of each per 8 t of module, one at least, on top of steel and electronics.
+D.moduleSignature={
+ guns={'actuators','heavy_metals'},lasers={'industrial_gases','superconducting_coils'},
+ launchers={'composites','explosives'},bays={'actuators','composites'},
+ drills={'actuators','thermal_ceramics'},engines={'heavy_metals','thermal_ceramics'},
+ reactors={'superconducting_coils','composites'},utility={'siloxanes'},avionics={'siloxanes'},
+ pods={'industrial_plastics','composites'},
 }
 -- fixed order, so recipe lists come out the same every run
 D.moduleLineOrder={'launchers','guns','bays','lasers','drills','engines','reactors','utility','avionics','pods'}
@@ -228,6 +269,11 @@ for _,line in ipairs(D.moduleLineOrder) do
   if coils then inputs[#inputs+1]={item='superconducting_coils',n=coils} end
   if ceramics then inputs[#inputs+1]={item='thermal_ceramics',n=ceramics} end
   if fuel then inputs[#inputs+1]={item='deuterium_canister',n=fuel} end
+  for _,item in ipairs(D.moduleSignature[line] or {}) do
+   local n,found=math.max(1,math.floor(mass/8+.5))
+   for _,input in ipairs(inputs) do if input.item==item then input.n=input.n+n;found=true end end
+   if not found then inputs[#inputs+1]={item=item,n=n} end
+  end
   D.recipes[#D.recipes+1]={id='make_'..id,group=line,item=id,cap=def.cap or 4,time=math.max(.5,price/10000),
    reserve={service='listed',excludeProducers=true},inputs=inputs}
   ids[i]='make_'..id
@@ -237,6 +283,12 @@ end
 D.facilities.metal_extraction={policy='fixed',recipes={'extract_heavy_metals'}}
 D.facilities.coil_works={policy='profit',recipes={'make_superconducting_coils'}}
 D.facilities.ceramic_works={policy='profit',recipes={'make_thermal_ceramics'}}
+D.facilities.plastic_works={policy='profit',recipes={'make_plastics'}}
+D.facilities.hydrogen_plastic_works={policy='profit',recipes={'make_plastics_hydrogen'}}
+-- Silicon comes a long way to Saturn, so keep a longer input buffer.
+D.facilities.siloxane_works={policy='profit',inputHours=3,recipes={'make_siloxanes'}}
+D.facilities.composite_works={policy='profit',inputHours=3,recipes={'make_composites'}}
+D.facilities.actuator_works={policy='profit',inputHours=2,recipes={'make_actuators'}}
 for _,set in ipairs({D.lineups,D.serviceLineups}) do for maker,hulls in pairs(set) do
  local r={};for i,h in ipairs(hulls) do r[i]='assemble_'..h end
  D.facilities[maker..'_assembly']={policy='orders',recipes=r}

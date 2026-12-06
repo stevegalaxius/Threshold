@@ -36,6 +36,7 @@ local LOG_EVERY=600
 
 local file,u,t0,lastSnap
 local live={}      -- open orders we saw posted: id -> {t,item,n}
+local madeAt,usedAt={},{} -- since the last snapshot, per station
 local counted={}   -- high-volume history kinds, counted not logged
 local QUIET={docked=true,undocked=true,arrived=true,left_area=true,fuel_condition_changed=true}
 
@@ -123,6 +124,27 @@ function L.start(game,path)
   last=nil
   return stat(u_,kind,item,n,...)
  end
+ -- what each station made and used, by recipe and by kind of use, so a
+ -- soak shows who supplies each good and who eats it (the plan's split)
+ local O=require('src.industry_outputs')
+ local add=O.add
+ O.add=function(u_,key,output,batches,c,...)
+  if u_==u and output.kind~='ship' and batches>0 then
+   local m=madeAt[key] or {goods={},recipes={}};madeAt[key]=m
+   m.goods[output.item]=(m.goods[output.item] or 0)+batches*output.n
+   if c then m.recipes[c.id]=(m.recipes[c.id] or 0)+batches end
+  end
+  return add(u_,key,output,batches,c,...)
+ end
+ local consume=E.consume
+ E.consume=function(u_,key,item,n,industrial,...)
+  if u_==u and n and n>0 and key then
+   local m=usedAt[key] or {inputs={},other={}};usedAt[key]=m
+   local t=industrial and m.inputs or m.other
+   t[item]=(t[item] or 0)+n
+  end
+  return consume(u_,key,item,n,industrial,...)
+ end
  -- every other world event
  require('src.events').on('simulation_outcome',function(e)
   if QUIET[e.kind] then counted[e.kind]=(counted[e.kind] or 0)+1;return end
@@ -166,6 +188,9 @@ local function snapshot()
  -- the good other stations held (0: a real shortage, not a hauling one)
  for _,b in pairs(u.economyBlocked or {}) do emit('blocked',b) end
  u.economyBlocked=nil
+ for key,m in pairs(madeAt) do emit('made',{station=key,goods=m.goods,recipes=m.recipes}) end
+ for key,m in pairs(usedAt) do emit('used',{station=key,inputs=m.inputs,other=m.other}) end
+ madeAt,usedAt={},{}
  emit('counts',{history=counted})
  counted={}
 end
