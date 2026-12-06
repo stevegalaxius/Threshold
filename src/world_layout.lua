@@ -194,7 +194,7 @@ W.stations = {
 		{ id = "station:ceres_quarry_1", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:ceres_quarry_1", name = "Ceres Quarry Depot", layout = "jovian_works" },
 		-- The Concern's canister press and deuterium cracker, moved off Ceres
 		-- Dock so the dock is ice, water and its two module works.
-		{ id = "station:ceres_quarry_2", facilities={press_canisters={capacity=1200},crack_ice={capacity=1200}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = math.pi, marketId = "market:ceres_quarry_2", name = "Ceres Cracking Works", layout = "customs_1" },
+		{ id = "station:ceres_quarry_2", position = { x = 0, y = -4400 }, facilities={press_canisters={capacity=1200},crack_ice={capacity=1200}}, services = { "market", "hangar", "repair" }, spin = 0.04, marketId = "market:ceres_quarry_2", name = "Ceres Cracking Works", layout = "customs_1" },
 	},
 	quarry = {
 		{ id = "station:quarry_1", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:quarry_1", name = "Quarry Ore Depot", layout = "jovian_works" },
