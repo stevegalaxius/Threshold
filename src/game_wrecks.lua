@@ -108,6 +108,8 @@ function Game:reap()
 				if r then History.death(self.universe,r,self.universe.clock,self.fieldId,History.entityId(e.lastHitBy)) end
 				local owed = r and require("src.wildcats").death(self.universe,r,History.entityId(e.lastHitBy))
 				if owed then self:toast(("WILDCAT BOUNTY: %d CR"):format(owed), 2) end
+				local wanted = r and require("src.pirate_bounty").death(self.universe,r,History.entityId(e.lastHitBy))
+				if wanted then self:toast(("PIRATE BOUNTY: %d CR"):format(wanted), 2) end
 				if r and History.entityId(e.lastHitBy)=="player" then require("src.reputation").shipKilled(self.universe,r,self.fieldId) end
 			end
 			local x, y = e.body:getPosition()

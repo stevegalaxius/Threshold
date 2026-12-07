@@ -23,7 +23,6 @@ Major mechanics the framework is missing. The player has to be able to do every 
 - **B-007** **Rewards and completion for other board work.** The player can only take freight off the board so far.
 - **B-010** Combat contracts (plan not approved).
 - **B-033** A non-cycler way between planets on the old planet lanes, with rocket boosters or similar instead of mass drivers. The lane code is kept, unused (`Game:launchTrip`, `src/transit.lua`; the driver branches in `src/travelgraph.lua`, `src/alife.lua`, `src/ai.lua`); nothing launches onto a planet lane now.
-- **B-026** Bounties on pirates who rob ships, not only on wildcats.
 
 ## 3. Framework for the next layer
 
