@@ -195,7 +195,7 @@ function renderMap(){
  const W=760,H=520,cx=W/2,cy=H/2,R=200;const pos={};
  names.forEach((n,i)=>{const a=-Math.PI/2+i/names.length*Math.PI*2;pos[n]=[cx+Math.cos(a)*R,cy+Math.sin(a)*R]});
  const edges={};
- (m.flows||[]).filter(f=>f.kind==='trunk').forEach(f=>{const a=(m.stations[f.source]||{}).system,b=(m.stations[f.target]||{}).system;if(!a||!b||a===b)return;const k=a+'>'+b;const e=edges[k]=edges[k]||{a,b,h:0,v:0,items:{}};e.h+=f.holdHours;e.v+=f.volume;for(const i in f.items)e.items[i]=(e.items[i]||0)+f.items[i]});
+ (m.flows||[]).filter(f=>(f.kind==='trunk'||f.kind==='between')).forEach(f=>{const a=(m.stations[f.source]||{}).system,b=(m.stations[f.target]||{}).system;if(!a||!b||a===b)return;const k=a+'>'+b;const e=edges[k]=edges[k]||{a,b,h:0,v:0,items:{}};e.h+=f.holdHours;e.v+=f.volume;for(const i in f.items)e.items[i]=(e.items[i]||0)+f.items[i]});
  const es=Object.values(edges);const max=Math.max(1,...es.map(e=>e.h));
  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trunk freight between systems"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--accent)"/></marker></defs>`;
  es.sort((a,b)=>a.h-b.h).forEach(e=>{const[x1,y1]=pos[e.a],[x2,y2]=pos[e.b];const mx=(x1+x2)/2+(y2-y1)*.12,my=(y1+y2)/2-(x2-x1)*.12;const w=1+7*Math.sqrt(e.h/max);

@@ -724,8 +724,7 @@ T.freightRiskPerAU=.05
 -- market goods trade at the station's live price +- this share
 T.marketSpread=.05
 -- station prices (src/markets.lua): never under priceFloor; up to
--- priceCrisisMax once a shortage has gone priceCrisisHours unserved;
--- makers sell makerDiscount under their stock-based price
+-- priceCrisisMax once a shortage has gone priceCrisisHours unserved
 -- The price rule: a good's list price is (inputs + the recipe's work) x
 -- T.priceMargin (src/economy_model.lua flags a recipe whose inputs alone
 -- outprice it). A station's price never falls under cost plus 10%
@@ -735,7 +734,6 @@ T.priceMargin=1.35
 T.priceFloor=1.10/1.35
 T.priceCrisisHours=2
 T.priceCrisisMax=2.2
-T.makerDiscount=.1
 -- merchant houses (src/merchants.lua): how often they trade; a house
 -- under merchantBankrupt of its capital that has sold nothing for
 -- merchantStale seconds turns insolvent, sells at anything over
@@ -753,12 +751,6 @@ T.merchantBuffer=3000
 T.merchantOpenMax=12
 -- a house stops buffering surplus below this share of its capital
 T.merchantReserve=.5
--- a globalPrice plant (crack_ice) speeds up while the universal price of
--- its good is this far over list, and slows while it's this far under
-T.globalPriceBand=.1
--- adaptive plants (fuel, canisters...) speed up while all trade stations
--- together hold less than this many times their combined target
-T.adaptiveCushion=1.5
 -- guided munitions: offline a rack fires one load of its tubes every
 -- offlineSalvoRounds combat rounds; NPCs carry npcMissileSalvos tube loads
 T.offlineSalvoRounds=3
@@ -769,9 +761,7 @@ T.freightValueShare=.05
 T.freightCreditsPerM3AU=6 -- additional credits per cubic metre per route AU
 T.freightHandling=200 -- once per shipment; partial orders earn a proportional share
 T.freightListingSeconds=30 -- public listing before NPC reservation
-T.trunkLot=250     -- cubic metres per hub-to-hub trunk order: a full load for a trunk freighter
-T.trunkMinHold=250 -- hold a ship needs to take trunk runs
-T.trunkMinOrders=4 -- a trunk run waits for this many ordinary order lots (E.minOrder)
+T.trunkMinHold=250 -- hold a ship needs for bulk work (the "bulk" capability)
 T.playerFirstLookSeconds=180 -- orders placed at the station you're docked at wait this long for you before NPCs may take them
 T.satJobPlayerFirst=600     -- s a satellite launch/refuel job is offered to the player before haulers may take it
 -- A faction's own satellite (its communications and news satellites):
@@ -905,31 +895,21 @@ T.passengerSpeedMax=.25
 T.passengerDivertShare=.5  -- fare share paid when a closed destination diverts the party
 T.passengerPodComfort=.3    -- a Climate Pod with no comfort of its own
 T.passengerHoldComfort=.6   -- a hull's climate compartment with none of its own
--- Price-driven goods (prototype; src/economy.lua, src/markets.lua). For
--- these, one local signal runs everything: a station's price floats with
--- its own stock plus what is on its way; a maker makes what it has been
--- selling and refills its own shelf (T.makerShelfLots lots), not by any
--- system-wide tally; and freight is posted only where the buyer's price
--- beats the source's price plus the haul. Set an entry to nil to put the
--- good back on the planner.
--- price-driven goods (src/markets.lua, src/economy.lua): moved by traders
--- where the spread pays, made to local demand. Ammunition joins deuterium:
--- hub routing and value-sized lots left home stations bare of it.
-T.priceDriven={deuterium_canister=true,empty_canister=true,
- food_crate=true,
- -- raw goods and intermediates
- iron_ore=true,water=true,water_ice=true,hydrogen_canister=true,nitrates=true,silicon=true,heavy_metals=true,
- steel_plate=true,electronics=true,explosives=true,fertilizer=true,industrial_acids=true,
- medical_supplies=true,thermal_ceramics=true,superconducting_coils=true,patch_kit=true,flare=true,
- hydrocarbons=true,industrial_gases=true,alkalines=true,industrial_plastics=true,siloxanes=true,composites=true,actuators=true,
- rounds_s=true,rounds_m=true,airburst_s=true,airburst_m=true,shell_s=true,shell_m=true,shell_l=true,shot_s=true,shot_m=true,shot_l=true,missile_s=true,missile_m=true,missile_l=true,torp_s=true,torp_m=true,torp_l=true,drone_s=true,drone_m=true,drone_l=true}
+-- Every good the economy moves is price-driven (src/economy.lua,
+-- src/markets.lua): a station's price floats with its own stock plus what
+-- is on its way; a maker makes what it has been selling and refills its
+-- own shelf (T.makerShelfLots lots), not by any system-wide tally; and
+-- freight is posted only where the buyer's price beats the source's price
+-- plus the haul. (The hub-and-customs planner that came before is gone.)
 T.makerShelfLots=4
 T.makerSalesHours=1     -- a price-driven maker's sales are smoothed over this long
 T.makerRestoreHours=1   -- and it refills its shelf to half of T.makerShelfLots over this long
--- a hub or customs house is just big storage: its price for a price-driven
--- good moves this fraction as far as an ordinary station's, so the spread
--- from maker to hub to consumer stays open; a consumer short of a
--- price-driven good may bid up to T.priceCrisisMax at once
+-- a cartel depot (src/economy.lua isDepot: the freeports warehouse
+-- contraband) keeps this many units of each drug to pass on; its price
+-- moves this fraction as far as an ordinary station's, so the spread from
+-- lab to depot to consumer stays open. A consumer short of a good may bid
+-- up to T.priceCrisisMax at once.
+T.depotStock=60
 T.hubPriceBand=.5
 -- a price-driven maker's price, from an empty output shelf to a full one
 T.makerPriceEmpty,T.makerPriceFull=1.4,.85

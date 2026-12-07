@@ -343,22 +343,13 @@ function M.build(opts)
   lane.volume=lane.volume+n*g.volume
   lane.units=lane.units+n
  end
- -- Every link (maker -> taker, units an hour) travels as the economy
- -- routes it: inside a system straight there; between systems maker ->
- -- its hub -> the taker's hub -> taker, skipping hubs a system hasn't got.
+ -- Every link (maker -> taker, units an hour) travels straight there, as
+ -- the price-driven economy moves it: 'local' inside a system, 'between'
+ -- systems otherwise (no hub legs).
  for item,g in pairs(m.goods) do
   for _,l in ipairs(g.links or {}) do
    local a,b,n=l[1],l[2],l[3]
-   local sa,sb=station(a).system,station(b).system
-   if sa==sb then flow(item,a,b,n,'local')
-   else
-    local ha,hb=hubOf(sa),hubOf(sb)
-    local path={a}
-    if ha and ha~=a then path[#path+1]=ha end
-    if hb and hb~=path[#path] then path[#path+1]=hb end
-    if b~=path[#path] then path[#path+1]=b end
-    for i=2,#path do flow(item,path[i-1],path[i],n,(path[i-1]==ha and path[i]==hb) and 'trunk' or (i==2 and 'to hub' or 'from hub')) end
-   end
+   flow(item,a,b,n,station(a).system==station(b).system and 'local' or 'between')
   end
   local sys={}
   for st,n in pairs(g.makers) do local s=station(st).system;sys[s]=sys[s] or {make=0,use=0};sys[s].make=sys[s].make+n end
@@ -404,23 +395,19 @@ function M.build(opts)
 
  -- 5a. order sizes: the economy reorders a good when a station drops
  -- below its target, so a lane's typical order is about one target's
- -- worth (src/economy.lua; a trunk lot between hubs). What that order pays
+ -- worth (src/economy.lua). What that order pays
  -- per hour of flying, against every other lane's, says whether haulers
  -- will ever pick it up: a tiny lot of a compact good sits on the board.
  local Tr=require('src.transport')
  local rates={}
  if u then
-  -- hubs and moon customs stock for their stations (src/economy.lua hubWants)
-  local all={}
-  for _,area in ipairs(require('src.fields').list) do for _,st in ipairs(L.stations(area,'trade')) do all[#all+1]=st end end
-  local plan=E.hubWants(u,all)
+  -- (a cartel depot's want is its contraband stock: src/economy.lua hubTarget)
   for _,f in ipairs(m.flows) do
    f.lots={}
-   local trunk=f.kind=='trunk'
    for item,n in pairs(f.items) do
     local g=good(item)
-    local tgt=math.max(E.target(u,f.target,item) or 0,plan.want[f.target] and plan.want[f.target][item] or 0)
-    local cap=math.max(1,math.floor((trunk and T.trunkLot or T.orderMaxVolume)/g.volume))
+    local tgt=E.hubTarget(u,f.target,item) or 0
+    local cap=math.max(1,math.floor(T.orderMaxVolume/g.volume))
     -- a buyer below target orders up to max(2x target, target + its lot)
     local lot=math.max(1,math.min(cap,math.max(tgt,E.orderLot(u,f.target,item))))
     local q=Tr.quote({source=f.source,target=f.target,item=item,amount=lot},clock)

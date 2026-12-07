@@ -18,17 +18,15 @@
 	            first, each from the nearest station with enough spare, in
 	            orders of up to E.lot. Unclaimed orders expire after E.expire
 	            and are placed again, so they follow wherever the stock is.
-	  customs   a moon with a customs station (world_layout customs=true)
-	            trades off the moon only through it: its factories ship
-	            exports there, it passes them on to the planet's hub (or
-	            the planet's stations), and goods for the moon arrive there.
-	  hubs      a planet system with a logistics hub (world_layout hub=true)
-	            trades with other systems only through it. The hub keeps a
-	            depot of what its system uses but doesn't make (imports),
-	            and collects what its system makes that other hubs import
-	            (exports). Hub to hub is a trunk run: bigger lots, for bulk
-	            freighters (T.trunkLot, T.trunkMinHold). Local stations
-	            reorder from their hub instead of across the system.
+	  prices    every good is price-driven (src/markets.lua): a station's
+	            price floats with its own stock and what is on its way, a
+	            maker makes what it has been selling, and an order is posted
+	            only where the buyer's price beats the source's plus the haul.
+	            There is no hub routing: a logistics hub is a station with
+	            its own use like any other.
+	  depots    the cartel's freeports (world_layout uses.pirateBase) hold a
+	            stock of contraband to pass on (T.depotStock): the white
+	            logistics hubs never warehouse drugs.
 	  stats     E.stat counts what was made, used and hauled of each good,
 	            for the economy test's hourly table.
 
@@ -129,35 +127,16 @@ local function supportsSupplies(id) return require('src.supplies').supports(id) 
 -- speeds up while buyers of what it makes go short and it ships all it
 -- makes, and slows down while its own stock sits unwanted (E.adjust).
 function E.scale(u,key,c) return require('src.industry').scale(u,key,c) end
--- Whether the whole system is running down its stock of an item: all the
--- trade stations together hold less than T.adaptiveCushion times what
--- they want. A maker whose own shelf is full while everyone else drains
--- (the stock just hasn't been hauled away yet) must not throttle down.
-local function draining(u,item,all)
- local have,want=0,0
- for _,s in ipairs(all) do have=have+Stock.count(u,s,item);want=want+E.target(u,s,item) end
- return want>0 and have<want*T.adaptiveCushion
-end
--- The system-wide price of a good against its list price: the mean of
--- every trade station's price multiplier (1 = list).
-function E.priceRatio(u,item,all)
- local Markets=require('src.markets');local list=require('src.data').items[item].price or 0
- if list<=0 or #all==0 then return end
- local sum=0;for _,s in ipairs(all) do sum=sum+Markets.price(u,s,item) end
- return sum/#all/list
-end
 local function adjust(u,unmet,all)
  u.industry=u.industry or {}
- local low={}
  for _,c in ipairs(C.list) do
   if c.adaptive then
-  if low[c.item]==nil then low[c.item]=all and draining(u,c.item,all) or false end
   for key in pairs(c.make) do
    local t=u.industry[key] or {};u.industry[key]=t
    local v=t[c.id] or 1
    local have=Stock.count(u,key,c.item)
-   if T.priceDriven[c.item] then
-    -- price-driven: the plant reads only its own sales. It makes what it
+   do
+    -- the plant reads only its own sales. It makes what it
     -- has been selling (outflow, smoothed over T.makerSalesHours) plus
     -- enough to bring its shelf back to half of T.makerShelfLots lots in
     -- T.makerRestoreHours, easing E.scaleStep a minute toward that
@@ -190,26 +169,6 @@ local function adjust(u,unmet,all)
     local goal=(history.sales+(lost+shelf/2-have)/T.makerRestoreHours)/rated
     goal=math.max(E.scaleMin,math.min(E.scaleMax,goal))
     v=v<goal and math.min(goal,v*(1+E.scaleStep)) or math.max(goal,v*(1-E.scaleStep))
-   else
-   -- some plants answer to the whole system's price of what they make
-   -- (crack_ice: the universal price of fuel), not to their own shelf
-   local ratio=c.globalPrice and all and E.priceRatio(u,c.item,all)
-   if ratio then
-    -- (and the same shelf limit as unmet demand: a high price that freight
-    -- can't answer from here is no reason to make more here)
-    local full=math.min(E.lot*T.unmetShelfLots,(c.cap or math.huge)*.9)
-    if ratio>1+T.globalPriceBand and have<full then v=v*(1+E.scaleStep)
-    elseif ratio<1-T.globalPriceBand or have>=full then v=v*(1-E.scaleStep) end
-   -- the system is running short: make more, unless its own storage is full
-   elseif low[c.item] and have<(c.cap or math.huge)*.9 then v=v*(1+E.scaleStep)
-   -- Unsupplied demand propagates upstream even while inputs are scarce.
-   -- While buyers go without, a plant keeps speeding up until its own shelf
-   -- holds T.unmetShelfLots lots (freight isn't taking what it makes), and
-   -- slows past that; otherwise it slows from two lots
-   elseif (unmet[c.item] or 0)>0 then
-    if have<math.min(E.lot*T.unmetShelfLots,(c.cap or math.huge)*.9) then v=v*(1+E.scaleStep) else v=v*(1-E.scaleStep) end
-   -- stock piling up here slows it while the system is comfortable
-   elseif have>=E.lot*2 then v=v*(1-E.scaleStep) end
    end
    t[c.id]=math.max(E.scaleMin,math.min(E.scaleMax,v))
   end
@@ -327,7 +286,7 @@ target=function(u,key,item,supplier)
  -- just because the last batch was blocked by a shortage.
  local plan=inputPlan(u,key)
  local want=use*(supplier and E.reserveHours or E.hours)+(plan.buffers[item] or 0)
- if T.priceDriven[item] and not supplier then
+ if not supplier then
   local inputRate=math.max(plan.rates[item] or 0,E.rate(u,key,item)-use)
   want=want+inputRate*T.freightLeadTime/3600
  end
@@ -380,97 +339,30 @@ local function reachable(a,b,clock)
 end
 
 
--- Logistics hubs ---------------------------------------------------------
+-- Contraband depots ---------------------------------------------------
 
--- One plan per update: hubs[root]=station, want[hub][item] and kind
--- [hub][item] ('import' or 'export'), and made[root][item].
-local hubPlan
--- What a hub or moon customs keeps for one of its stations: the station's
--- target and room for the lot it orders (E.orderLot) on top.
-local function memberWant(u,s,item)
- local n=E.target(u,s,item,false)
- if n>0 and not makes(s,item) then n=n+E.orderLot(u,s,item) end
- return n
+-- The cartel's freeports (uses.pirateBase) warehouse contraband: they
+-- keep T.depotStock of each drug to pass on, and sell all of it. A white
+-- logistics hub never stocks drugs (it is a station like any other).
+local function isDepot(key,item)
+ if not Rep.CONTRABAND[item] then return false end
+ local p=L.byId[key]
+ return p~=nil and p.uses~=nil and p.uses.pirateBase==true
 end
-local function hubWants(u,all,pause)
- local plan={hubs={},want={},kind={},made={},u=u}
- for _,s in ipairs(all) do
-  local p=L.byId[s]
-  if p.hub then local r=hubRoot(p.area);if not plan.hubs[r] or s<plan.hubs[r] then plan.hubs[r]=s end end
+E.isDepot=isDepot
+-- The logistics hub of a station's planet system, if it has one (a price
+-- anchor for src/markets.lua; hubs route nothing).
+local hubCache={}
+function E.hubFor(id)
+ if hubCache[id]~=nil then return hubCache[id] or nil end
+ local p=L.byId[id];if not p then return end
+ local r,best=root(p.area)
+ for _,place in pairs(L.byId) do
+  if place.kind=='station' and place.hub and root(place.area)==r and (not best or place.id<best) then best=place.id end
  end
- if not next(plan.hubs) then return plan end
- for _,s in ipairs(all) do
-  local r=hubRoot(L.byId[s].area);plan.made[r]=plan.made[r] or {}
-  for _,item in ipairs(goods()) do if makes(s,item) then plan.made[r][item]=true end end
- end
- -- the drills count as making their ore: a system that mines a good
- -- exports it like one that makes it, instead of every hub importing it
- for _,site in pairs(require('src.mining').state(u).sites or {}) do
-  local home=site.home and L.byId[site.home]
-  if home and site.item then local r=hubRoot(home.area);plan.made[r]=plan.made[r] or {};plan.made[r][site.item]=true end
- end
- for _,h in pairs(plan.hubs) do plan.want[h],plan.kind[h]={},{} end
- -- moon customs: the depot every good leaving or reaching a moon goes
- -- through (on to its planet's hub). It holds what the moon imports for
- -- its stations and collects what the moon makes for export.
- plan.customs={}
- for _,s in ipairs(all) do
-  local p=L.byId[s]
-  if p.customs and (not plan.customs[p.area] or s<plan.customs[p.area]) then plan.customs[p.area]=s end
- end
- for area,cs in pairs(plan.customs) do
-  plan.want[cs],plan.kind[cs]={},{}
-  local made={}
-  for _,s in ipairs(all) do if L.byId[s].area==area then for _,item in ipairs(goods()) do if makes(s,item) then made[item]=true end end end end
-  for _,item in ipairs(goods()) do if not T.priceDriven[item] then
-   if made[item] then plan.want[cs][item],plan.kind[cs][item]=E.lot*2,'export'
-   else
-    local n=0
-    for _,s in ipairs(all) do if s~=cs and L.byId[s].area==area then n=n+memberWant(u,s,item) end end
-    if n>0 then plan.want[cs][item],plan.kind[cs][item]=n,'import' end
-   end
-  end end
-  if pause then pause() end
- end
- for _,item in ipairs(goods()) do if not T.priceDriven[item] then
-  if pause then pause() end
-  local imported,total={},0
-  for r,h in pairs(plan.hubs) do if not (plan.made[r] or {})[item] then
-   local n=0
-   for _,s in ipairs(all) do
-    if s~=h and hubRoot(L.byId[s].area)==r then n=n+memberWant(u,s,item) end
-   end
-   imported[r]=n;total=total+n
-   if pause then pause() end
-  end end
-  -- the systems that make it share the export stock between them: each
-  -- exporting hub holds its share of what the importers want, not all of it
-  local exporters=0
-  for r in pairs(plan.hubs) do if not imported[r] then exporters=exporters+1 end end
-  local share=math.ceil(total/math.max(1,exporters))
-  for r,h in pairs(plan.hubs) do
-   if imported[r] then plan.want[h][item],plan.kind[h][item]=imported[r],'import'
-   else
-    -- a system that makes the good exports it, unless its own makers
-    -- can't cover its other stations: then the hub imports the gap (a
-    -- small well that its own plants drink dry, a maker that's down)
-    local short,spare=0,0
-    for _,s in ipairs(all) do
-     if s~=h and hubRoot(L.byId[s].area)==r then
-      local n=Stock.count(u,s,item)
-      if makes(s,item) then spare=spare+math.max(0,n-E.target(u,s,item,true))
-      else short=short+math.max(0,memberWant(u,s,item)-n) end
-     end
-    end
-    if short>spare then plan.want[h][item],plan.kind[h][item]=short-spare,'import'
-    else plan.want[h][item],plan.kind[h][item]=share,'export' end
-    if pause then pause() end
-   end
-  end
- end end
- return plan
+ hubCache[id]=best or false
+ return best
 end
-E.hubWants=hubWants
 -- A station's measured service use of an item (units an hour, fading as it
 -- goes stale): what src/economy_model.lua reads in live mode.
 function E.serviceRate(u,key,item) return serviceUse(u,key,item) end
@@ -498,65 +390,15 @@ function E.orderLot(u,key,item)
  local rate=capacityUse(u,key,item)+serviceUse(u,key,item)
  return math.min(orderCap(vol),math.max(E.minOrder(item),math.ceil(rate*T.orderLotHours)))
 end
--- The hub that serves a station's planet system, if it has one.
-function E.hubFor(id)
- local p=L.byId[id];if not p then return end
- local r,best=hubRoot(p.area)
- for _,place in pairs(L.byId) do
-  if place.kind=='station' and place.hub and hubRoot(place.area)==r and (not best or place.id<best) then best=place.id end
- end
- return best
-end
--- Whether s may sell item to c under hub routing.
-local function routed(plan,s,c,item)
- local as,ac=L.byId[s].area,L.byId[c].area
- -- the Estates and the Diwan won't trade with the cartel (src/reputation.lua),
- -- but a smuggler will run it straight across, no hubs (src/blockade.lua);
- -- the buyer loop prices the risk
- if require('src.reputation').embargoed(s,c,item) then return true end
- -- contraband is smuggled to a fence straight from wherever it is: the
- -- hubs on the way may be a hostile power's
- if require('src.reputation').CONTRABAND[item] and Dark.isFence(c) then return true end
- -- a price-driven good goes wherever the spread pays for the haul: no hub
- -- or customs legs (a hub is just a station with its own use)
- if T.priceDriven[item] then return true end
- local customs=plan.customs or {}
- local cs,cc=customs[as],customs[ac]
- if as==ac then
-  -- a customs depot passes its moon's exports outward, never back in
-  if s==cs and plan.kind[s][item]=='export' then return false end
- else
-  -- off a moon only through its customs, onto a moon only into it
-  if cs and s~=cs then return false end
-  if cc and c~=cc then return false end
-  -- customs sells its moon's imports only to that moon
-  if s==cs and plan.kind[s][item]=='import' then return false end
- end
- local rs,rc=hubRoot(as),hubRoot(ac)
- local hs,hc=plan.hubs[rs],plan.hubs[rc]
- local kind=s==hs and plan.kind[s][item]
- if rs==rc then return kind~='export' or makes(s,item) end
- if kind=='import' then return false end
- -- a station in a system without a hub still buys straight from the
- -- maker; a hubbed system only takes deliveries at its hub, and between
- -- two hubbed systems it is hub to hub
- if hc and c~=hc then return false end
- if hs and hc and s~=hs then return false end
- return true
-end
+-- What a station wants on hand: its own target, or a depot's stock.
 local function hubTarget(u,key,item,supplier)
- local plan=hubPlan
- -- (a hub or customs house holds a price-driven good only to pass it on:
- -- it never buys for its members as a consumer would)
- if plan and plan.u==u and plan.want[key] and not T.priceDriven[item] then
-  return math.max(plan.want[key][item] or 0,E.target(u,key,item,supplier))
- end
- return E.target(u,key,item,supplier)
+ local want=E.target(u,key,item,supplier)
+ if isDepot(key,item) then want=math.max(want,T.depotStock) end
+ return want
 end
 E.hubTarget=hubTarget
--- Is this station's want for the good a hub or customs buffer (during the
--- economy update, when the hub plan is set)?
-function E.isBuffer(key,item) return hubPlan~=nil and hubPlan.kind[key]~=nil and hubPlan.kind[key][item]~=nil end
+-- Is this station's want for the good a depot's buffer, not its own use?
+E.isBuffer=isDepot
 
 -- Shortage lifetime belongs to the destination, not a replaceable offer.
 function E.shortageAge(u,key,item,clock)
@@ -601,12 +443,6 @@ local function run(u,clock,pause)
  require('src.industry').update(u,clock,inhabited,pause)
  pause()
  preparePlans(u,inhabited,pause)
- -- (the hub plan first: hubs and customs bid on the market for the stock
- -- they hold for their systems, so factories make it)
- hubPlan=nil
- local wants=hubWants(u,all,pause)
- hubPlan=wants
- pause()
  require('src.markets').update(u,clock,all,committed,pause)
  pause()
  preparePlans(u,inhabited,pause)
@@ -698,17 +534,16 @@ local function run(u,clock,pause)
    -- (a buyer orders up to a full lot over its target: a few hours of its
    -- own use, so the fleet moves the same goods in fewer, fuller trips)
    local level=E.orderLevel(u,s,item,want,producer)
-   -- a hub's stock is all for passing on: imports to its own system,
-   -- exports to other hubs (routed decides which way)
    -- Keep local inputs covered without holding a full lot off small shelves.
-   local reserve=(T.priceDriven[item] and producer and not useLocalReserve[item]) and math.min(E.lot,shelfReserve(item)) or level
-   spare[s]=have-((hubPlan.kind[s] and hubPlan.kind[s][item]) and 0 or reserve)
+   -- (a depot's stock is all for passing on)
+   local reserve=(producer and not useLocalReserve[item]) and math.min(E.lot,shelfReserve(item)) or level
+   spare[s]=have-(isDepot(s,item) and 0 or reserve)
    local coming=have+(inbound[s..'|'..item] or 0)
    if want>0 and coming<want then
     local rate=math.max(capacityUse(u,s,item),E.rate(u,s,item))
-    local lowCover=T.priceDriven[item] and (count==0 or rate>0 and count*3600/rate<=T.freightLeadTime)
+    local lowCover=(count==0 or rate>0 and count*3600/rate<=T.freightLeadTime)
     buyers[#buyers+1]={c=s,short=level-coming,need=want-coming,fill=coming/want,lowCover=lowCover}
-   elseif T.priceDriven[item] and want>0 then
+   elseif want>0 then
     local delayed=late[s..'|'..item]
     if delayed then
      local usage=math.max(capacityUse(u,s,item),E.rate(u,s,item))
@@ -746,20 +581,14 @@ local function run(u,clock,pause)
     local fallback,fallbackBid,fallbackAmount,fallbackRun
     local bestRun
     for _,s in ipairs(participants) do
-     -- hub to hub is a trunk run: it waits until the exporter can spare
-     -- T.trunkMinOrders ordinary lots (at most a trunk lot), unless the
-     -- importing hub is under half full
      local need=minLot
-     if entry.fill>=.5 and hubPlan.kind[s] and hubPlan.kind[c] and root(L.byId[s].area)~=root(L.byId[c].area) then
-      need=math.min(math.floor(T.trunkLot/require('src.data').items[item].volume),minLot*T.trunkMinOrders)
-     end
      -- a buyer short for T.unmetShortageAge takes a smaller lot: cheap,
      -- compact goods (ammunition) have value-based lots bigger than any
      -- maker's shelf, so otherwise no order was ever posted
      if starving then need=math.min(need,math.max(T.orderMinLoad,E.lot)) end
      local early=not entry.bridgeETA or (L.byId[s].area==L.byId[c].area and clock+180<entry.bridgeETA)
      local run=Rep.embargoed(s,c,item)
-     if early and s~=c and spare[s]>=math.min(need,short) and routed(hubPlan,s,c,item) then
+     if early and s~=c and spare[s]>=math.min(need,short) and not (isDepot(s,item) and isDepot(c,item)) then
       local k=s..'>'..c
       if reach[k]==nil then reach[k]=reachable(s,c,clock) end
       if reach[k] then
@@ -770,14 +599,14 @@ local function run(u,clock,pause)
        local Chemicals=require('src.markets')
        if Chemicals.items[item] or Chemicals.floats(c,item) then
         local amount=math.min(math.max(1,math.floor(30/require('src.data').items[item].volume)),short,spare[s])
-        score=(T.priceDriven[item] and Transport.goodsPrice(u,s,item) or Chemicals.price(u,s,item))+Transport.payment(Transport.quote({source=s,target=c,item=item,amount=amount},clock))/amount-spare[s]*1e-6
+        score=Transport.goodsPrice(u,s,item)+Transport.payment(Transport.quote({source=s,target=c,item=item,amount=amount},clock))/amount-spare[s]*1e-6
         if run then score=score*Blockade.markup(risk) end
        end
        -- a price-driven good moves only where it pays: the buyer's price
        -- must beat the source's price plus the haul (score, landed cost)
        -- An empty buyer can fund the cheapest reachable shipment at
        -- landed cost when its ordinary stock-based bid is too low.
-       if T.priceDriven[item] and entry.lowCover and short==entry.short and score>=Chemicals.price(u,c,item) then
+       if entry.lowCover and short==entry.short and score>=Chemicals.price(u,c,item) then
         local volume=require('src.data').items[item].volume
         local amount=math.min(short,spare[s],math.floor(math.min(30,T.orderMaxVolume)/volume))
         local quote=Transport.quote({source=s,target=c,item=item,amount=amount},clock)
@@ -790,7 +619,7 @@ local function run(u,clock,pause)
         end
        end
        local priced=Chemicals.items[item] or Chemicals.floats(c,item)
-       local pays=not T.priceDriven[item] or score<Chemicals.price(u,c,item)
+       local pays=score<Chemicals.price(u,c,item)
        -- a run goes only where the buyer's price beats its cost, risk
        -- included; goods with no market price aren't worth the risk
        if run then pays=priced and score<Chemicals.price(u,c,item) end
@@ -811,7 +640,7 @@ local function run(u,clock,pause)
      -- a price-driven maker can't see a sale it never made, so the buyer's
      -- shortfall is charged to the cheapest maker that could reach it at a
      -- paying landed price, whatever that maker has on its shelf
-     if T.priceDriven[item] and not entry.bridgeETA then
+     if not entry.bridgeETA then
       local Chemicals=require('src.markets')
       local bid=Chemicals.price(u,c,item)
       local amount=math.min(math.max(1,math.floor(30/require('src.data').items[item].volume)),short)
@@ -838,14 +667,9 @@ local function run(u,clock,pause)
      end
      break
     end
-    -- hub to hub is a trunk run: a bulk lot for a big freighter
-    local trunk=not bestRun and hubPlan.kind[best]~=nil and hubPlan.kind[c]~=nil and root(L.byId[best].area)~=root(L.byId[c].area)
     local vol=require('src.data').items[item].volume
-    local n=math.min(math.max(1,math.floor((trunk and T.trunkLot or T.orderMaxVolume)/vol)),short,spare[best])
+    local n=math.min(math.max(1,math.floor(T.orderMaxVolume/vol)),short,spare[best])
     if shortageBid then n=math.min(n,fallbackAmount) end
-    -- only a lot too big for an ordinary hold needs a bulk freighter: a
-    -- short top-up between hubs is an ordinary order anyone can run
-    if trunk and n*vol<=T.orderMaxVolume then trunk=false end
     -- a bare shelf before a low one
     local priority=Stock.count(u,c,item)==0 and 1 or 0
     local production=capacityUse(u,c,item)>0
@@ -853,10 +677,9 @@ local function run(u,clock,pause)
     if entry.lowCover then urgency=math.max(urgency,1.5) end
     Tasks.post(u,Transport.quote({kind='transport',source=best,target=c,item=item,amount=n,stocked=true,shortageBid=shortageBid,
      layoutScope=E.scope,order=true,priority=priority,urgency=urgency,cooldown=30,placed=clock,npcClaimAt=clock+T.freightListingSeconds,
-     -- a price-driven good is moved by a trader who buys it and sells it
-     -- on (src/transport.lua), not by a courier the buyer pays
-     trade=T.priceDriven[item] or nil,
-     trunk=trunk or nil,requires=trunk and {capabilities={'cargo','bulk'}} or nil,
+     -- moved by a trader who buys it and sells it on (src/transport.lua),
+     -- not by a courier the buyer pays
+     trade=true,
      -- a blockade run: only smugglers take it, and it pays for its risk
      run=bestRun and true or nil,runRisk=bestRun},clock,u))
     spare[best]=spare[best]-n;short=short-n
@@ -868,10 +691,9 @@ local function run(u,clock,pause)
   -- stock elsewhere: stock that isn't arriving is no use to it, so its
   -- makers aren't throttled to the floor while it starves.
   for _,entry in ipairs(buyers) do
-   -- (real consumers only: a hub's or customs house's want is a buffer
-   -- summed over its whole system, and counting it as unmet ran the
-   -- steel and ammunition lines flat out for stock nobody burns)
-   local buffer=hubPlan.kind[entry.c] and hubPlan.kind[entry.c][item]
+   -- (real consumers only: a depot's want is a buffer, and counting it as
+   -- unmet would run the labs flat out for stock nobody burns)
+   local buffer=isDepot(entry.c,item)
    if not entry.unmet and not buffer and E.shortageAge(u,entry.c,item,clock)>=T.unmetShortageAge then
     unmet[item]=(unmet[item] or 0)+math.max(0,entry.need)
    end
@@ -887,9 +709,8 @@ local function run(u,clock,pause)
    while room>=math.min(T.orderMinLoad,lot) do
     local best,most
     for _,s in ipairs(participants) do if Dark.isHaven(L.byId[s].area) then
-     local kind=hubPlan.kind[s] and hubPlan.kind[s][item]
      local loot=(Stock.record(u,s).loot or {})[item] or 0
-     local excess=math.min(loot,spare[s]-(kind and hubTarget(u,s,item,makes(s,item))*2 or 0))
+     local excess=math.min(loot,spare[s])
      if excess>=math.min(T.orderMinLoad,lot) and (not most or excess>most) then
       local k=s..'>'..f
       if reach[k]==nil then reach[k]=reachable(s,f,clock) end
@@ -911,7 +732,6 @@ local function run(u,clock,pause)
  u.economyUnmet=unmet
  u.economyMissed=missed
  adjust(u,unmet,all)
- hubPlan=nil
  -- the speculators read the prices this update settled (with a planning
  -- snapshot of their own: without one every target they ask for worked out
  -- its station's whole input plan again, dealer lot and all)
@@ -936,10 +756,10 @@ end
 -- saved, and a universe that's dropped takes its half-done update with it.)
 local spreading=setmetatable({},{__mode='k'})
 local function resume(u,job)
- planning,hubPlan,memo=job.planning,job.hubPlan,job.memo
+ planning,memo=job.planning,job.memo
  local ok,err=coroutine.resume(job.co)
- job.planning,job.hubPlan,job.memo=planning,hubPlan,memo
- planning,hubPlan,memo=nil,nil,nil
+ job.planning,job.memo=planning,memo
+ planning,memo=nil,nil
  if not ok then spreading[u]=nil;error(debug.traceback(job.co,tostring(err)),0) end
  if coroutine.status(job.co)=='dead' then spreading[u]=nil end
 end

@@ -277,7 +277,7 @@ function I.allocate(u,clock,stations,market,dt,pause)
      local outputs=C.outputs(c)
      for _,output in ipairs(outputs) do
       local value,demand=0,0
-      local driven=T.priceDriven[output.item]
+      local driven=true
       for _,bid in ipairs(market.state(u).bids[output.item] or {}) do
        if pause then pause(true) end
        if bid.target~=key
