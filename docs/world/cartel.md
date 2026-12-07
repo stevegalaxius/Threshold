@@ -1,7 +1,7 @@
 # The Brand (the Milliways cartel)
 
 The Brand is the cartel's name in play (`Rep.FACTIONS.milliways`); Milliways
-stays the name of its freeport grid off Pluto. The Brand (the Shoals, Cordelia, Antichthon and the Milliways grid off Pluto)
+stays the name of its freeport grid in Pluto's system space. The Brand (the Shoals, Cordelia, Antichthon and the Milliways grid off Pluto)
 is a drug cartel. Its grids are on the public charts (`cartel = true` in
 `src/fields.lua`, no longer `dark`) and trade like any other station, except
 with the powers that embargo it. Pirates still call them home: raiders

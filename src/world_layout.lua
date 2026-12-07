@@ -157,8 +157,8 @@ W.stations = {
 		{ id = "station:triton_3", facilities={extract_hydrocarbons={capacity=10,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = -0.8, marketId = "market:triton_3", name = "Triton Logistics", layout = "customs_1", hub = true },
 	
 	},
-	-- Milliways moved off Pluto onto its own dark grid (Fields.milliways,
-	-- src/dark.lua). Same station id, so saves and reputation carry over.
+	-- Milliways moved off Pluto onto its own grid, a bubble in Pluto's
+	-- system space (Fields.moons). Same station id, so saves and reputation carry over.
 	-- It is the dark network's logistics hub (src/economy.lua hubRoot): every
 	-- dark grid trades with the white systems only through it.
 	milliways = {

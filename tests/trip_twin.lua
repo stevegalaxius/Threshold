@@ -74,32 +74,6 @@ return function()
   return e
  end
 
- -- a moon lane: Uranus to Cordelia, seen from the lane beside Uranus' gate
- do
-  local g=Game.new({field='uranus',preview=true})
-  g.autosaveOff=true
-  local gate
-  for _,gt in ipairs(g.moonGates) do if gt.to=='cordelia' then gate=gt end end
-  local c,sn=math.cos(gate.a),math.sin(gate.a)
-  g.player.body:setPosition(gate.x-c*200-sn*900,gate.y-sn*200+c*900)
-  g.player.body:setLinearVelocity(0,0)
-  g:updateMoonGates(0)
-  assert(g.laneStage and g:finishLaneStage(),'no lane staged beside the Cordelia gate')
-  local lane=g.laneStage.scene
-  local r={id='npc/twin_lane',ship=Ship.record(g.player),speed=1200,affiliation='estates',
-   route={'uranus/trade_buoy_a','uranus/to_cordelia','cordelia/to_uranus','station:cordelia_1'},fuelClock=g.universe.clock}
-  r.ship.cargo={};r.ship.fuelCharge=T.reactorFuelEnergy
-  g.universe.npcs={[r.id]=r};g.alifeOnline={};lane.alifeOnline={}
-  A.start(r,g.universe.clock,3)
-  assert(r.state=='transit' and A.laneDirection(lane,r)==1,'lane twin is not on the Cordelia lane: '..tostring(r.state))
-  local span=g.laneStage.trip.length/r.speed
-  r.depart=g.universe.clock-.3*span;r.arrive=r.depart+span
-  twin(lane,r,function(t) return A.laneSample(lane,r,t) end,6,'lane uranus>cordelia',function()
-   g.universe.clock=g.universe.clock+1/120;lane.universe.clock=g.universe.clock
-   lane:step(1/120)
-  end)
- end
-
  -- a buoy chain in system space: Jupiter to Io, halfway along
  do
   local g=Game.new({field='jupiter',preview=true})

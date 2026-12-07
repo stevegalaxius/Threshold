@@ -22,8 +22,8 @@ end
 function Fields.hideoutsOf(planet) return Fields.hideouts and Fields.hideouts[planet] or {} end
 function Fields.isHideout(id) return Fields.moons[id] ~= nil and Fields.moons[id].hideout == true end
 -- The planet whose system space (T.systemSpace) a map sits in: the
--- planet itself or one of its moons. Hideouts and cartel grids keep their
--- own walled maps.
+-- planet itself or one of its moons. A quarry off a planet with no moons
+-- in its space keeps its own walled map.
 function Fields.systemOf(id)
 	-- a cycler's hull map: the planet it's passing, if any (src/cyclers.lua)
 	local F = Fields[id]
@@ -32,7 +32,6 @@ function Fields.systemOf(id)
 		return planet
 	end
 	local m = Fields.moons[id]
-	if m and m.cartel then return nil end
 	local planet = m and m.parent or id
 	local sys = T.systemSpace[planet]
 	-- (a quarry off a planet with no moons in its space keeps its gate)
