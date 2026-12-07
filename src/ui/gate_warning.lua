@@ -20,7 +20,7 @@ local function layout()
 		engage = { x = x + 24, y = y + ph - 64, w = 240, h = 40 },
 		back = { x = x + pw - 264, y = y + ph - 64, w = 240, h = 40 } }
 end
-local function inside(r, mx, my) return mx >= r.x and mx <= r.x + r.w and my >= r.y and my <= r.y + r.h end
+local inside = require("src.ui.kit").inside
 
 local function button(r, label, hot, color)
 	lg.setColor(color[1], color[2], color[3], hot and 0.35 or 0.15)

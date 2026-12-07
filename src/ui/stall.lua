@@ -25,11 +25,8 @@ local GOLD = { 1, 0.82, 0.45 }
 local GOOD = { 0.5, 0.95, 0.6 }
 local TILE, GAP = 74, 8
 
-local function text(x, y, w, s, size, color, align)
-	lg.setFont(HUD.font(size or 14)); lg.setColor(color or HUD.INK)
-	lg.printf(s, x, y, w, align or "left")
-end
-local function inside(r, x, y) return r and x >= r.x and y >= r.y and x < r.x + r.w and y < r.y + r.h end
+local text = require("src.ui.kit").text
+local inside = require("src.ui.kit").inside
 local function itemName(id) return data.items[id] and data.items[id].name or id end
 local function here(game)
 	local st = game.player and game.player.dockState and game.player.dockState.station

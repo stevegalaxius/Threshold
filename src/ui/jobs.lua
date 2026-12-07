@@ -1,7 +1,7 @@
 -- The Jobs tab: every piece of work the player can take, in four panes
 -- picked with the buttons along the top (each shows how many it holds):
 --   Your jobs      the freight or passenger contract and requests you
---                  hold, and bounties you're owed at other stations
+--                  hold
 --   Requests       work the stations of this system post for you alone
 --                  (src/quests.lua: rescues, satellite and site work, ore), and a
 --                  residential station's passenger demand
@@ -43,13 +43,6 @@ local function entries(game,f)
  if t then add('yours',{activeFreight=t,h=t.kind=='transport' and t.phase=='delivery' and 199 or 158}) end
  for _,q in ipairs(active) do add('yours',{quest=q,active=true,h=120}) end
  if not t and #active==0 then note('yours','Nothing held. Take a request or a freight contract from the other panes.') end
- local elsewhere={}
- for st,n in pairs(Bounty.state(u).owed) do if st~=f.payer and n>0 then elsewhere[#elsewhere+1]=st end end
- table.sort(elsewhere)
- if #elsewhere>0 then
-  head('yours','BOUNTIES TO COLLECT ELSEWHERE')
-  for _,st in ipairs(elsewhere) do note('yours',('%s system · %s for %d wrecks, %d wildcats · from %s'):format(areaName(Q.system(st)),HUD.credits(Bounty.owed(u,st)),Bounty.state(u).cleared[st] or 0,(Bounty.state(u).heads or {})[st] or 0,name(st))) end
- end
  if not here then
   for _,pane in ipairs({'station','freight','bounties'}) do note(pane,'Dock at a station to see what its system offers.') end
   return out,count
@@ -89,7 +82,7 @@ local function entries(game,f)
  -- Bounties
  local payer=f.payer
  local areas=payer and Bounty.areas(payer) or {}
- if #areas>0 or payer and Bounty.owed(u,payer)>0 then
+ if #areas>0 then
   head('bounties','WRECK BOUNTY')
   add('bounties',{bounty=areas,h=84})
  end
@@ -151,7 +144,7 @@ function View.layout(game)
     local q,why=Board.quote(game,e.offer)
     f.rows[#f.rows+1]={offer=e.offer,quote=q,why=why,x=x,y=ry,w=w,h=96,button={x=x+w-190,y=ry+48,w=174,h=32}}
    elseif e.bounty then
-    f.rows[#f.rows+1]={bounty=e.bounty,x=x,y=ry,w=w,h=76,collect={x=x+w-190,y=ry+22,w=174,h=32}}
+    f.rows[#f.rows+1]={bounty=e.bounty,x=x,y=ry,w=w,h=76}
    else
     f.rows[#f.rows+1]={header=e.header,note=e.note,y=ry}
    end
@@ -164,14 +157,8 @@ end
 local function drawBounty(game,f,row)
  local u=game.universe;Station.panel(row.x,row.y,row.w,row.h)
  local names={};for _,a in ipairs(row.bounty) do names[#names+1]=areaName(a) end
- local owed=Bounty.owed(u,f.payer)
- if #names>0 then
-  text(row.x+14,row.y+10,row.w-220,('%s pays for every ship wreck cleared in %s'):format(name(f.payer),table.concat(names,', ')),14)
-  text(row.x+14,row.y+40,row.w-225,('from %s a wreck, more for bigger hulls · about %d wrecks out there now · drill or shoot them apart, anyone can claim it · collect at any station here'):format(HUD.credits(Bounty.rate(0)),Bounty.count(game,f.payer)),13,HUD.DIM)
- else
-  text(row.x+14,row.y+10,row.w-220,'Bounty owed to you here',14)
- end
- Station.button(row.collect,owed>0 and ('Collect '..HUD.credits(owed)) or 'Nothing owed',false,owed>0)
+  text(row.x+14,row.y+10,row.w-28,('%s pays for every ship wreck cleared in %s'):format(name(f.payer),table.concat(names,', ')),14)
+  text(row.x+14,row.y+40,row.w-28,('from %s a wreck, more for bigger hulls · about %d wrecks out there now · drill or shoot them apart, anyone can claim it · paid as you clear them'):format(HUD.credits(Bounty.rate(0)),Bounty.count(game,f.payer)),13,HUD.DIM)
 end
 
 function View.draw(game)
@@ -194,9 +181,6 @@ function View.mousepressed(game,x,y,button)
  for _,p in ipairs(f.panes) do if inside(p,x,y) then View.pane=p.id;View.scroll=0;return true end end
  -- (the part of the list scrolled out of view can't be clicked)
  if y<f.top or y>=f.bottom then return true end
- for _,row in ipairs(f.rows) do
-  if row.collect and inside(row.collect,x,y) then ok,message=Bounty.collect(game,f.payer) end
- end
  if not message then ok,message=Rows.click(game,f,x,y) end
  if message then game:toast(message,2.5) end
  return true

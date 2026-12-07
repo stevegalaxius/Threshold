@@ -63,8 +63,19 @@ local function cards(game, st)
 	local u, key = game.universe, S.key(st)
 	local ids = {}
 	local Services = require("src.station_needs")
-	for id in pairs(I.installations(key)) do if not Services.isService(id) then ids[#ids + 1] = id end end
-	table.sort(ids)
+	local insts = I.installations(key)
+	for id in pairs(insts) do if not Services.isService(id) then ids[#ids + 1] = id end end
+	-- works down on the planet or moon (surface=true) come after the
+	-- station's own, as their own group: their output is shipped up
+	table.sort(ids, function(a, b)
+		local sa, sb = insts[a].surface and 1 or 0, insts[b].surface and 1 or 0
+		if sa ~= sb then return sa < sb end
+		return a < b
+	end)
+	local Fields = require("src.fields")
+	local area = st.locationId and require("src.locations").byId[st.locationId]
+	area = area and area.area
+	local body = area and Fields[area] and Fields[area].name or "the surface"
 	local out = {}
 	for _, id in ipairs(ids) do
 		local inst = I.installations(key)[id]
@@ -72,6 +83,7 @@ local function cards(game, st)
 		local shared = #def.recipes > 1
 		local card = { id = id, name = inst.name, capacity = inst.capacity, policy = POLICY[def.policy] or def.policy, recipes = {},
 			shared = shared, kind = shared and ("Shared line \194\183 %d products"):format(#def.recipes) or "Own line" }
+		if inst.surface then card.kind = ("Surface (shipped up from %s) \194\183 %s"):format(body, card.kind) end
 		for _, rid in ipairs(def.recipes) do
 			local c = C.byId[rid]
 			if c then

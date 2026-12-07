@@ -15,6 +15,7 @@ local Security=require('src.security')
 local Encounters=require('src.encounters')
 local Fuel=require('src.reactor_fuel')
 local NPC=require('src.npc')
+local CT=require('src.npc_cycler')
 
 -- (helpers shared with src/alife.lua and its other parts come in through
 -- shared, so each part says exactly which ones it uses)
@@ -342,9 +343,9 @@ function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
- local aboard=A.cyclerAboardSample(game,r,game.universe.clock)
- local space=A.spaceSample(game,r,game.universe.clock) or A.cyclerSample(game,r,game.universe.clock) or aboard
- local chase=not aboard and A.cyclerHere(game,r)
+ local aboard=CT.aboardSample(game,r,game.universe.clock)
+ local space=A.spaceSample(game,r,game.universe.clock) or CT.sample(game,r,game.universe.clock) or aboard
+ local chase=not aboard and CT.here(game,r)
  local egress=not space and not chase and A.egressSample(game,r,game.universe.clock)
  local battle=not egress and not lane and not space and Encounters.battlePose(game,r)
  local p=egress or lane or space or battle or A.sample(r,game.universe.clock)
@@ -380,7 +381,7 @@ function A.wake(game,r,crossing)
    end
   end
  elseif chase then
-  -- on a cycler leg out here (A.cyclerSteer, src/ai.lua)
+  -- on a cycler leg out here (CT.steer, src/ai.lua)
   e.alifeCycler=true;e.alifeEgress=true;e.intent=Ship.emptyIntent()
   r.transit.departure=nil
  elseif space then

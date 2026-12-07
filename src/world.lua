@@ -405,7 +405,7 @@ end
 local saveShip
 function saveShip(rec)
 	return {
-		hull = rec.hull, loadout = rec.loadout, triggers = rec.triggers, loads = rec.loads, armor = rec.armor, color = rec.color, bay = rec.bay, mooring=rec.mooring,
+		hull = rec.hull, loadout = rec.loadout, triggers = rec.triggers, hotbar = rec.hotbar, loads = rec.loads, armor = rec.armor, color = rec.color, bay = rec.bay, mooring=rec.mooring,
 		fuelCharge=rec.fuelCharge, fuelInitialized=rec.fuelInitialized, power=rec.power,
 		repairOrder=rec.repairOrder,
 		hold = rec.hold and Hold.serialize(rec.hold) or nil, cargo = rec.cargo,
@@ -456,7 +456,7 @@ function loadShip(t)
 		if data.renamedModules[id] then t.loadout[i] = data.renamedModules[id] end
 	end
 	return {
-		hull = t.hull, loadout = t.loadout, triggers = t.triggers, loads = t.loads, armor = t.armor, color = t.color, bay = t.bay, mooring=t.mooring,
+		hull = t.hull, loadout = t.loadout, triggers = t.triggers, hotbar = t.hotbar, loads = t.loads, armor = t.armor, color = t.color, bay = t.bay, mooring=t.mooring,
 		fuelCharge=t.fuelCharge, fuelInitialized=t.fuelInitialized, power=t.power,
 		repairOrder=t.repairOrder,
 		hold = t.hold and Hold.deserialize(t.hold, known) or nil, cargo = t.cargo,
@@ -582,11 +582,12 @@ function Game:loadState(state)
 	self.universe.dealers=Persistence.copy(state.dealers)
  self.universe.markets=Persistence.copy(state.markets)
  self.universe.facilities=Persistence.copy(state.facilities)
+ require('src.industry').prune(self.universe)
 	self.universe.tasks = Persistence.copy(state.tasks)
 	self.universe.quests = Persistence.copy(state.quests)
 	self.universe.npcs = Persistence.copy(state.npcs or {})
 	self.universe.npcAreas = Persistence.copy(state.npcAreas or {})
-	for _, r in pairs(self.universe.npcs) do repairNpcShip(r); Aggression.migrate(self.universe,r) end
+	for _, r in pairs(self.universe.npcs) do repairNpcShip(r) end
 	self.universe.nextNpcId = state.nextNpcId or 0
 	self.universe.queues = Persistence.copy(state.queues or {})
 	self.universe.satellites = Persistence.copy(state.satellites or {})
@@ -600,27 +601,9 @@ function Game:loadState(state)
 	self.universe.wreckBounty = Persistence.copy(state.wreckBounty)
 	self.universe.madeAt = Persistence.copy(state.madeAt)
 	self.universe.satWearAt = state.satWearAt
-	do -- loose items keep their ids (src/loose.lua); older saves never stored the
-	   -- counter, so start past the highest id already on record
-		local n = state.nextLooseId or 0
-		for id in pairs(require("src.loose").records(self.universe)) do
-			local k = type(id) == "string" and tonumber(id:match("^loot/(%d+)$"))
-			if k and k > n then n = k end
-		end
-		self.universe.nextLooseId = n
-	end
-	do -- saves from before bookings were kept: rebuild them from the records,
-	   -- and book the legs under way that never got a turn (src/queue.lua)
+	self.universe.nextLooseId = state.nextLooseId or 0  -- loose items keep their ids (src/loose.lua)
+	do -- book the legs under way that never got a turn (src/queue.lua)
 		local Q = require("src.queue"); Q.universe = self.universe
-		local rebuild = not state.queues
-		for id, r in pairs(self.universe.npcs) do
-			if r.state == "travel" and r.route then
-				if r.queue and rebuild then
-					local list = self.universe.queues[r.queue.key] or {}; self.universe.queues[r.queue.key] = list
-					list[#list + 1] = { start = r.queue.ready, finish = r.queue.ready + r.queue.service, id = id }
-				end
-			end
-		end
 		for _, r in pairs(self.universe.npcs) do
 			if r.state == "travel" and r.route and not r.queue then Q.leg(r) end
 		end

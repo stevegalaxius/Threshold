@@ -15,6 +15,8 @@ local Weapons = require("src.weapons")
 local AI = require("src.ai")
 local Fields = require("src.fields")
 local Locations = require("src.locations")
+local Aggression = require("src.aggression")
+local History = require("src.simulation_history")
 local sqrt, cos, sin, max, min, floor, pi, random, exp = math.sqrt, math.cos, math.sin, math.max, math.min, math.floor, math.pi, love.math.random, math.exp
 
 return function(Game)
@@ -130,7 +132,7 @@ end
 -- comes from the clock, so it needs nothing saved.
 function Game:updateRotors()
 	local clock = self.universe and self.universe.clock or self.time
-	-- the Heaven-Ladder's ring (src/transit.lua): its arcs turn about the planet
+	-- the Heaven-Ladder's ring (src/game_giants.lua): its arcs turn about the planet
 	local ladder = self.ladder
 	if ladder then
 		local a = (ladder.spin * clock) % (pi * 2)
@@ -213,6 +215,16 @@ function Game:stationHostile(st, o)
 	end
 	-- a station's drones (any station's) are never its targets
 	if o.drone and o.owner and o.owner.kind == "station" then return false end
+	-- a ship that shot the station lately: the saved aggression ring
+	-- (src/aggression.lua), which offscreen fights and dispatch read too,
+	-- so the grudge survives saves and map changes. Ships with no record
+	-- (scripted enemies) fall back on the station's own short memory.
+	local who = History.entityId(o)
+	if who and st.locationId then
+		local u = self.universe
+		local hit = Aggression.find(u, who, st.locationId, self.fieldId, u.clock)
+		if hit and u.clock - hit.lastAt < GRUDGE_TIME then return true end
+	end
 	local g = st.grudge and st.grudge[o]
 	if g and self.time - g < GRUDGE_TIME then return true end
 	return Combat.sceneEnemy(o) and o.aggressedAt ~= nil and self.time - o.aggressedAt < GRUDGE_TIME

@@ -1,5 +1,3 @@
-local DebrisView = require("src.sleeping_debris_view")
-local NpcAccess = require("src.npc_access")
 --[[
 	The flight-toy arena: one Box2D world, a flat list of entities (ships
 	and asteroids), and lists of projectiles, pickups and effects. Systems
@@ -17,20 +15,13 @@ local T = require("src.tuning")
 local softBoundary=require("src.soft_boundary")
 local Ship = require("src.ship")
 local Combat = require("src.combat")
-local Aggression = require("src.aggression")
-local HullShape = require("src.hullshape")
-local Stations = require("src.stations")
 local Weapons = require("src.weapons")
 local AI = require("src.ai")
 local Camera = require("src.camera")
-local events = require("src.events")
-local History = require("src.simulation_history")
 local Fields = require("src.fields")
 local Locations = require("src.locations")
 local Cyclers = require("src.cyclers")
-local Hold = require("src.inventory.hold")
 local Grid = require("src.inventory.grid")
-local Shapes = require("src.inventory.shapes")
 local Persistence = require("src.persistence")
 local ALife = require("src.alife")
 local Fuel = require("src.reactor_fuel")
@@ -320,7 +311,7 @@ function Game:spawnPlayer(hullId, loadout, cargo)
 	if not data.hulls[rec.hull or self.playerHull] then rec = { hull = T.starterHull } end
 	self.playerHull = rec.hull or self.playerHull
 	local sx, sy = self.field.spawn[1], self.field.spawn[2]
-	local p = Ship.new(self, { hull = self.playerHull, loadout = rec.loadout, triggers = rec.triggers, loads = rec.loads, cargo = rec.cargo, hold = rec.hold, armor = rec.armor,
+	local p = Ship.new(self, { hull = self.playerHull, loadout = rec.loadout, triggers = rec.triggers, hotbar = rec.hotbar, loads = rec.loads, cargo = rec.cargo, hold = rec.hold, armor = rec.armor,
 		fuelCharge=rec.fuelCharge, fuelInitialized=rec.fuelInitialized, power=rec.power,
 		x = sx, y = sy, angle = -pi / 2, color = rec.color, grid = true })
 	p.isPlayer = true
@@ -760,6 +751,9 @@ require("src.world")(Game)
 require("src.docking").install(Game)
 require("src.station_parking")(Game)
 require("src.transit")(Game)
+require("src.transit_drivers")(Game)
+require("src.transit_lane")(Game)
+require("src.game_giants")(Game)
 require("src.moons")(Game)
 require("src.system_space")(Game)
 require("src.sites").install(Game)

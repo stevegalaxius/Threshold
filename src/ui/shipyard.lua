@@ -15,9 +15,7 @@ local floor, max, min = math.floor, math.max, math.min
 local GAP, PAD = 16, 14
 local LIST_W, ROW_H, LEFT_W = 300, 64, 360
 
-local function inRect(r, x, y)
-	return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h
-end
+local inRect = require("src.ui.kit").inside
 
 local function station(game)
 	local p = game.player

@@ -37,9 +37,7 @@ end
 local lg = love.graphics
 local PAD, ROW_H, HEAD = 14, 72, 52
 
-local function inRect(r, x, y)
-	return r and x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h
-end
+local inRect = require("src.ui.kit").inside
 
 function View.has(st) return st ~= nil and st.fob == true end
 

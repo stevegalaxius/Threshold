@@ -392,7 +392,8 @@ local HELP = {
 	"(pick each slot's fire group and ammo in the hold)",
 	"E tractor beam",
 	"G fly a drone (drone uplink)",
-	"Q patch hull (patch kits)",
+	"Q patch hull (patch kits)   1-0 hotbar",
+	"  (in the hold: hover an item or module, press 1-0 to bind)",
 	"U in the hold: use the item under the mouse",
 	"tap E open wreck/container   hold E tow",
 	"Tab cargo hold   M local map",
@@ -442,8 +443,7 @@ local function drawCast(game)
 		local data = require("src.data")
 		local seen = {}
 		for _, a in ipairs(p.auras) do
-			local item = data.items[a.source]
-			local name = item and item.use and item.use.label or (item and item.name) or "?"
+			local name = require("src.item_use").label(a.source) or "?"
 			if not seen[name] then
 				seen[name] = true
 				lg.setColor(AQUA)
@@ -821,6 +821,7 @@ function HUD.draw(game, aimX, aimY, uiOpen)
 	drawStatus(game)
 	require("src.notify").draw(game, (HUD.statusTop or lg.getHeight() - 16) - 10)
 	drawCast(game)
+	require("src.hotbar").draw(game)
 	drawHelp()
 	drawPlaceTitle(game)
 	drawToasts(game)

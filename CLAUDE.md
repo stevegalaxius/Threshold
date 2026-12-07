@@ -21,6 +21,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak (see `tools/probes/README.md`) |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
+| Live smoke test (fresh world over the bridge: system space, a lane, a cycler; about 5 min) | `python3 tools/smoke/live_smoke.py` |
 | Live game for Claude (MCP bridge) | `love . --bridge` (see `docs/tools/mcp-bridge.md`) |
 
 The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per frame.
@@ -71,12 +72,12 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 
 | System | Main files | Docs |
 |---|---|---|
-| Core loop, collisions, explosions | `main.lua`, `src/game.lua` (the map: new, load, step, camera), `src/tuning.lua`; Game's other methods by subject in `src/game_rocks.lua`, `game_planets.lua`, `game_scenery.lua` (stations, buoys), `game_cargo.lua` (pickups, containers, tow), `game_damage.lua` (contacts, raycasts, explosions), `game_wrecks.lua` (reaping, husks, wrecks) | |
+| Core loop, collisions, explosions | `main.lua`, `src/game.lua` (the map: new, load, step, camera), `src/tuning.lua`; Game's other methods by subject in `src/game_rocks.lua`, `game_planets.lua`, `game_scenery.lua` (stations, buoys), `game_cargo.lua` (pickups, containers, tow), `game_damage.lua` (contacts, raycasts, explosions), `game_wrecks.lua` (reaping, husks, wrecks), `game_giants.lua` (gas giants, cloud cities, the Heaven-Ladder) | |
 | Maps beside you (side scenes) | `src/side_maps.lua`: `Sides.of`/`around`/`owns`/`any`. Lanes (`transit.lua`) and system space (`system_space.lua`) register providers; nobody else reads trip/trail/space side fields | |
 | Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`, `Live.each` (every entity in every live map, for targets, scans, map dots; physics stays on `game.entities`), `Live.pose`. Never read `game.alifeOnline` outside the owners; a ship can be awake in the map beside you (a side scene) | test in `tests/fast.lua` |
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
-| World, areas, travel | `src/fields.lua`, `moons.lua`, `transit.lua`, `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |
+| World, areas, travel | `src/fields.lua` (the maps' data; system geometry, links and distances in `fields_space.lua`), `moons.lua`, `transit.lua` (trips, staging, arrival; `transit_drivers.lua` mass drivers, `transit_lane.lua` the lane itself), `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |
 | Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |
 | Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
 | Saves | `src/world.lua`, `save.lua`, `persistence.lua` | |
@@ -91,7 +92,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Docking (runway, berths, taxi, launch) | `src/docking.lua`; dock choice and queues in `src/ai.lua`, `queue.lua`; parking in `station_parking.lua` | tests: `love . --docktest` |
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
-| UI screens | `src/ui/`, `src/dialogs/`, `src/inventory/`, `src/hud.lua` | |
+| UI screens | `src/ui/` (the cargo screen's item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | |
 | In-game editor | `src/editor/` | `docs/tools/icon-builder.md`, `docs/tools/station-editor.md` |
 | Content and data format | `src/data.lua`, `data/` | `docs/content.md` |
 | Mods | `mods/` | `mods/README.md` |

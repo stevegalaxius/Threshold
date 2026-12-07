@@ -24,10 +24,7 @@ end
 
 function View.has(st) return st ~= nil and not st.sat end
 
-local function text(x, y, w, s, size, color, align)
-	lg.setFont(HUD.font(size or 14)); lg.setColor(color or HUD.INK)
-	lg.printf(s, x, y, w, align or "left")
-end
+local text = require("src.ui.kit").text
 
 local function hours(h)
 	if h == math.huge then return "no use" end

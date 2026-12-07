@@ -236,7 +236,7 @@ function P.install(Game)
 			if r.kind == "ship" then
 				local s = r.ship or {}
 				if data.hulls[s.hull] then
-					local ship = require("src.ship").new(self, { hull = s.hull, loadout = s.loadout, triggers = s.triggers, loads = s.loads,
+					local ship = require("src.ship").new(self, { hull = s.hull, loadout = s.loadout, triggers = s.triggers, hotbar = s.hotbar, loads = s.loads,
 						cargo = s.cargo, hold = s.hold and Hold.deserialize(s.hold, known), armor = s.armor, color = s.color,
 						fuelCharge = s.fuelCharge, fuelInitialized = s.fuelInitialized, power = s.power,
 						x = r.x, y = r.y, angle = r.angle })

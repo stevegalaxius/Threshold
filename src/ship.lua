@@ -60,6 +60,7 @@ function Ship.new(game, opts)
 		hull = hull, def = opts.enemy,
 		loadout = copy(opts.loadout or hull.loadout),
 		triggers = copy(opts.triggers or {}),
+		hotbar = opts.hotbar and copy(opts.hotbar) or nil,   -- keys 1 to 0: item or module ids (src/hotbar.lua)
 		loads = copy(opts.loads or {}),
 		cargo = copy(opts.cargo or {}),
 		fuelCharge=opts.fuelCharge, fuelInitialized=opts.fuelInitialized,
@@ -130,7 +131,7 @@ end
 -- copy), armor and paint. Game:spawnPlayer turns one back into a ship.
 function Ship.record(e)
 	return {
-		hull = e.hull.id, loadout = copy(e.loadout), triggers = copy(e.triggers or {}), loads = copy(e.loads or {}), hold = e.hold, cargo = not e.hold and copy(e.cargo) or nil,
+		hull = e.hull.id, loadout = copy(e.loadout), triggers = copy(e.triggers or {}), hotbar = e.hotbar and copy(e.hotbar) or nil, loads = copy(e.loads or {}), hold = e.hold, cargo = not e.hold and copy(e.cargo) or nil,
 		fuelCharge=e.fuelCharge, fuelInitialized=e.fuelInitialized, power=e.power,
 		repairOrder=e.repairOrder and copy(e.repairOrder) or nil,
 		armor = e.armor, color = e.color and copy(e.color) or nil,
@@ -527,10 +528,10 @@ function Ship.fly(e, dt)
 	local boost = burner and (e.burnerLocked and 1 + (T.boostThrust - 1) * T.boostReserve or T.boostThrust) or 1
 	local engine = e.spool * s.thrust * boost
 	local jets = max(0, fwd) * aux
-	-- in a transit lane (e.laneBuff, src/transit.lua) every thruster hits
+	-- in a transit lane (e.laneBuff, src/transit_lane.lua) every thruster hits
 	-- far harder (the afterburner gets no extra on top)
 	-- (the player's ship gets no buff: the lane carries it instead,
-	-- e.laneFrame, src/transit.lua)
+	-- e.laneFrame, src/transit_lane.lua)
 	local lb = not e.laneFrame and e.laneBuff
 	local buff = lb and 1 + (T.laneThrust - 1) * lb or 1
 	local f = (max(engine, jets) + min(0, fwd) * retro) * scale * buff

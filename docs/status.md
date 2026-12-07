@@ -59,6 +59,16 @@ Last checked against `main`: 2026-11-25.
 - Debug panel (F1), A-Life inspector, item spawner, F8 performance dump.
 - In-game editor, including the icon editor (`src/editor/`).
 - Fast test suite, run with `--test` (`tests/fast.lua`), and tuning probes (`tools/probes/`).
+- Function keys work with the local map open (B-016); cycler legs are called through `CT.*` in `src/npc_cycler.lua` and game.lua requires only what it uses (B-035).
+- The cartel shows as the Brand (Milliways is its freeport), Bowman embargoes it, and the Estates' merchant house is the Venusian Esteem (B-051, B-052, B-056).
+- Station grudges read the saved aggression ring, so they survive saves and map changes and match what offscreen fights and dispatch see (B-002).
+- A live smoke test over the bridge: fresh world, system space, a lane and a cycler, checking no ship is awake in two maps or stuck mid-trip (`tools/smoke/live_smoke.py`, B-037).
+- Old-save guards removed now that `Save.upgrade` refuses older saves, including the dead "bounty owed" tab in the Jobs screen (B-028). What stays handles content that changes under a save of the same version (satellite designs, converted yards).
+- Surface industry shown apart: the station's industry view groups it last as "Surface (shipped up from <body>)", and the F1 factory panel tags it `[surface]` (B-044).
+- Saved facility state for a facility that moved, was removed or changed its recipes is dropped on load (`I.prune`); notables' works are checked against the layout in the notables test (B-043).
+- Big files split (B-036): transit.lua into trips, drivers (`transit_drivers.lua`), the lane (`transit_lane.lua`) and gas giants (`game_giants.lua`); fields.lua's geometry into `fields_space.lua`; render.lua's planets and effects into `render_planets.lua` and `render_effects.lua`; the cargo screen's cards into `ui/cargo_cards.lua`.
+- Hotbar on keys 1 to 0 (`src/hotbar.lua`): shown along the bottom of the cargo screen too, where you drag an item or a fitted module onto a key (or hover and press the number); saved per ship. Utility modules can carry a `use` table with a `feed` item (`src/item_use.lua`). First one: the Armor Repairer, burning nanite paste (B-001).
+- A shared UI kit (`src/ui/kit.lua`): one hit test, text and button for every screen.
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
 ## To build

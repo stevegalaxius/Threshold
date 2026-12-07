@@ -291,7 +291,8 @@ local function layout(game)
 	end
 	-- Cells stay full size where they can: a grid too tall for the screen
 	-- shows fewer rows and scrolls. Wide layouts pan at the same fixed size.
-	local bodyH = select(4, Station.body())
+	-- (the hotbar keeps the bottom of the screen: src/hotbar.lua)
+	local bodyH = max(200, select(4, Station.body()) - require("src.hotbar").RESERVE)
 	local function fitRows(cs)
 		for _, col in ipairs(cols) do
 			for _, side in ipairs(col) do side.rows = nil end
@@ -313,7 +314,7 @@ local function layout(game)
 
 	local L = { cs = cs, sides = list, grids = {} }
 	local tw, ph = measure(cs)
-	ph = max(ph, select(4, Station.body()))   -- panels reach the footer, like every tab
+	ph = max(ph, bodyH)   -- panels reach the footer, like every tab
 	for _, side in ipairs(list) do side.w, side.h = size(side, cs) end
  L.overflowX=max(0,tw-sw+32);L.overflowY=max(0,ph-bodyH)
  Cargo.panX=max(0,min(Cargo.panX or 0,L.overflowX));Cargo.panY=max(0,min(Cargo.panY or 0,L.overflowY))
@@ -643,9 +644,7 @@ end
 
 -- Mouse ------------------------------------------------------------------
 
-local function inRect(r, x, y)
-	return x >= r.x and x < r.x + r.w and y >= r.y and y < r.y + r.h
-end
+local inRect = require("src.ui.kit").inside
 
 -- The station screen's tabs: folder tabs on top of the window, centred
 -- over it. The window is the panels of whichever tab is showing.
@@ -816,9 +815,15 @@ local function takeFromSlot(game, L, r)
 	local p = game.player
 	local id = p.loadout[r.i]
 	if not id then return end
-	if game.state ~= "docked" then game:toast("DOCK AT A STATION TO REFIT", 1.4) return end
-	if podBusy(p, r.i) then game:toast("EMPTY THE CARGO POD FIRST", 1.4) return end
 	local w, h = Shapes.of(id)
+	-- in flight the module stays fitted: the drag can only bind it to the
+	-- hotbar (src/hotbar.lua); dropping it anywhere else says why not
+	if game.state ~= "docked" then
+		Cargo.hand = { id = id, n = 1, w = w, h = h, rot = false, w0 = w, h0 = h, rot0 = false,
+			dx = 0, dy = 0, side = playerSide(L), from = { slot = r.i, bindOnly = true } }
+		return
+	end
+	if podBusy(p, r.i) then game:toast("EMPTY THE CARGO POD FIRST", 1.4) return end
 	Cargo.hand = { id = id, n = 1, w = w, h = h, rot = false, w0 = w, h0 = h, rot0 = false,
 		dx = 0, dy = 0, side = playerSide(L), from = { slot = r.i } }
 	p.loadout[r.i] = false
@@ -1004,6 +1009,12 @@ end
 function Cargo.mousepressed(game, mx, my, button, mods)
 	if not Cargo.isOpen(game) then return false end
 	if Cargo.menu and menuClick(game, mx, my, button) then return true end
+	-- right-click a hotbar slot to clear it (src/hotbar.lua)
+	local hotKey = not Cargo.hand and require("src.hotbar").slotAt(mx, my)
+	if hotKey then
+		if button == 2 then require("src.hotbar").clear(game.player, hotKey) end
+		return true
+	end
 	-- an open shop menu takes the click: pick a shop, or close it
 	if button == 1 then
 		local tabs = spaceTabs(game)
@@ -1293,6 +1304,21 @@ function Cargo.mousereleased(game, mx, my, button)
 	local h = Cargo.hand
 	if button ~= 1 or not h then return true end
 	local L = layout(game)
+	-- onto the hotbar: bind it to that key, and the stack goes back
+	local Hotbar = require("src.hotbar")
+	local key = Hotbar.slotAt(mx, my)
+	if key then
+		if ItemUse.usable(h.id) and (h.side.ship == game.player or h.from.slot) then
+			Hotbar.bind(game.player, key, h.id, true)
+		else game:toast("CAN'T BE USED FROM THE HOTBAR", 1.4) end
+		if h.from.bindOnly then Cargo.hand = nil else returnHand(game) end
+		return true
+	end
+	if h.from.bindOnly then
+		Cargo.hand = nil
+		game:toast("DOCK AT A STATION TO REFIT", 1.4)
+		return true
+	end
 	local er = slotAt(L, mx, my)
 	if er then
 		if not fitHand(game, L, er.i) then finish(game, L) end
@@ -1351,6 +1377,24 @@ function Cargo.keypressed(game, key)
 	if key == "escape" and Cargo.menu then Cargo.menu = nil; return true end
 	if key == "escape" and game.state ~= "docked" then Cargo.close(game); return true end
 	if key == "e" and Cargo.loot then Cargo.close(game); game.eatTractor = true; return true end
+	-- a number over something usable binds it to that hotbar key (src/hotbar.lua)
+	local Hotbar = require("src.hotbar")
+	local slot = Hotbar.slotFor(key)
+	if slot and not Cargo.hand then
+		local L = layout(game)
+		local mx, my = love.mouse.getPosition()
+		local id
+		local r, cx, cy = L and cellAt(L, mx, my)
+		local s = r and Grid.at(r.g, cx, cy)
+		if s and r.side.ship == game.player and ItemUse.usable(s.id) then id = s.id end
+		local eq = not id and L and L.equip and slotAt(L, mx, my)
+		if eq and game.player.loadout[eq.i] and ItemUse.usable(game.player.loadout[eq.i]) then id = game.player.loadout[eq.i] end
+		if id then
+			local _, now = Hotbar.bind(game.player, slot, id)
+			game:toast(now and ("%s ON KEY %s"):format(ItemUse.name(id):upper(), Hotbar.keyLabel(slot)) or ("KEY %s CLEARED"):format(Hotbar.keyLabel(slot)), 1.4)
+			return true
+		end
+	end
 	if key == "u" and not Cargo.hand then
 		-- use the hovered stack (only from your own hold)
 		local L = layout(game)
@@ -1366,436 +1410,8 @@ function Cargo.keypressed(game, key)
 	return false
 end
 
--- Drawing ------------------------------------------------------------------
-
--- tag (at the market): { color, frame = draw a frame in that color (whose
--- it is, on the trade grid) }. Prices are in the tooltip.
-local function drawStack(item, n, x, y, w, h, cs, alpha, tag, entry)
- local mx,my=love.mouse.getPosition()
- local hover=alpha>.5 and mx>=x and my>=y and mx<x+w and my<y+h
- -- No frame: a plain cell background, with an outline only on hover.
- lg.setColor(.065,.075,.083,.98*alpha);lg.rectangle('fill',x+1,y+1,w-2,h-2)
- if hover then lg.setColor(.55,.64,.70,.9*alpha);lg.setLineWidth(1);lg.rectangle('line',x+.5,y+.5,w-1,h-1) end
-	if item.kind ~= 'ship' and item.id then
-		-- the item's drawn art, turned with the stack; the name sits on top
-		require("src.icons").drawInRect(item.id, x, y, w, h, entry and entry.rot, alpha)
-	end
-	if item.kind=='ship' then
-  local Paint=require('src.paint');local hull=data.hulls[item.hull]
-  local paint=entry and entry.shipRecord and entry.shipRecord.color or Paint.preset(Paint.pool(hull)[1])
-  Hangar.drawHull(hull,x+4,y+16,w-8,math.max(4,h-20),entry and entry.rot or false,paint,alpha)
- end
- if n>1 then
-  -- Small digits tucked into the corner with a 1 px outline instead of a
-  -- filled box, so only the glyph strokes themselves cover the art.
-  local label=tostring(n);lg.setFont(HUD.font(13));local f=lg.getFont()
-  local tx,ty=math.floor(x+5),math.floor(y+h-f:getHeight()-2)
-  lg.setColor(0,0,0,.9*alpha)
-  for ox=-1,1 do for oy=-1,1 do if ox~=0 or oy~=0 then lg.print(label,tx+ox,ty+oy) end end end
-  lg.setColor(1,1,1,alpha);lg.print(label,tx,ty)
- end
- -- an origin tag (src/cargo_tags.lua): a small colour-coded symbol in
- -- the top-left corner (clear of the trade marker strip), outlined in black
- -- so it reads over the art without a box behind it
- local origin=entry and entry.tag and require('src.cargo_tags').symbol(entry.tag)
- if origin then
-  local r=math.max(2.5,math.min(4,cs*.11))
-  local cx,cy=x+r+6,y+r+4
-  local pts
-  if origin.shape=='diamond' then pts={cx,cy-r,cx+r,cy,cx,cy+r,cx-r,cy}
-  elseif origin.shape=='triangle' then pts={cx,cy-r,cx+r,cy+r*.8,cx-r,cy+r*.8} end
-  local c=origin.color
-  lg.setLineWidth(2);lg.setColor(0,0,0,.9*alpha)
-  if pts then lg.polygon('line',pts) else lg.circle('line',cx,cy,r) end
-  lg.setColor(c[1],c[2],c[3],alpha)
-  if pts then lg.polygon('fill',pts) else lg.circle('fill',cx,cy,r) end
-  lg.setLineWidth(1)
- end
- if tag and tag.frame then
-  lg.setColor(tag.color[1],tag.color[2],tag.color[3],alpha)
-  lg.rectangle('fill',x+2,y+2,3,h-5) -- trade ownership marker, not a glowing frame
- end
-end
-
-local MINE, THEIRS = { 0.45, 1, 0.55 }, { 1, 0.72, 0.28 }
-
--- At the market: what a stack on show is worth to you, and how to draw it.
-local function marketTag(side, s, owner)
-	owner = owner or (side.market and "station") or s.owner or "player"
-	local station = owner == "station"
-	local v = station and Game.buyPrice(s) or Game.sellPrice(s)
-	return { color = station and THEIRS or MINE, frame = side.trade, value = v, station = station }
-end
-
-local function clock(t)
-	t = math.ceil(t)
-	return ("%d:%02d"):format(floor(t / 60), t % 60)
-end
-
-local PRICE = { 0.45, 1, 0.55 }
-
--- price: a line in green under the stats (at the market).
--- The mouseover card: name and maker, a kind / size line, a description,
--- the stack's numbers, then price and what you can do with it.
-local SIZE_NAME = { S = "Small", M = "Medium", L = "Large", any = "Any size" }
-local function kindLine(item)
-	local m = data.modules[item.id]
-	if item.kind == "ship" then return "Ship" end
-	if m then return "Module \194\183 " .. (m.computer and "Computer" or (m.family:gsub("^%l", string.upper))) end
-	if item.kind == "ammo" then return "Ammo \194\183 " .. ((item.family or "?"):gsub("^%l", string.upper)) end
-	if item.kind == "container" then return "Container" end
-	return (item.kind and item.kind:gsub("^%l", string.upper)) or "Item"
-end
-local function describe(item)
-	local m = data.modules[item.id]
-	local d = item.description or item.desc or (m and (m.description or m.desc))
-	if d then return d end
-	if item.kind == "ship" then return "Includes its installed modules and cargo." end
-	if item.kind == "ammo" and item.shot then
-		local sh, out = item.shot, {}
-		if item.family == "drone" then return "Launches a drone that fights for you and docks back afterwards." end
-		if sh.damage then out[#out + 1] = ("%d damage"):format(sh.damage) end
-		if sh.splash then out[#out + 1] = ("%d splash"):format(sh.splash) end
-		if sh.speed then out[#out + 1] = ("speed %d"):format(sh.speed) end
-		if sh.range then out[#out + 1] = ("range %d"):format(sh.range) end
-		local fits = item.family == "missile" and ("Fits %s launchers of size %s or bigger."):format(item.family, item.size)
-			or ("Fits %s weapons of caliber %s."):format(item.family, item.size or "?")
-		return table.concat(out, " \194\183 ") .. ". " .. fits
-	end
-	if m then
-		local out = {}
-		local w = m.weapon
-		if w then
-			if w.fireRate then out[#out + 1] = ("%.1f shots/s"):format(w.fireRate) end
-			if w.gimbal then out[#out + 1] = ("gimbal %d\194\176"):format(w.gimbal) end
-			if w.chambers then out[#out + 1] = "fires " .. table.concat(w.chambers, "/") .. " ammo" end
-		end
-		if m.powerDraw then out[#out + 1] = ("draws %s power"):format(m.powerDraw) end
-		if #out > 0 then return table.concat(out, " \194\183 ") .. "." end
-	end
-	return nil
-end
--- Module stats, one line each, for the mouseover: { label, value, format,
--- better } where better is 1 if more is better, -1 if less is.
-local MODULE_STATS = {
-	{ "thrust", "Thrust", "%d kN", 1 }, { "sideThrust", "Maneuvering", "%d kN", 1 },
-	{ "turn", "Turn", "%d", 1 }, { "powerOut", "Power output", "%g/s", 1 },
-	{ "powerCap", "Power storage", "%d", 1 }, { "armor", "Armor", "%d", 1 },
-	{ "hold", "Hold", "%d m3", 1 }, { "tractorRange", "Tractor range", "%d px", 1 },
-	{ "tractorPower", "Tractor power", "%g", 1 }, { "radarRange", "Radar range", "%d px", 1 },
-	{ "uplinkRange", "Uplink range", "%d px", 1 }, { "controlLimit", "Drones", "%d", 1 },
-	{ "lockCone", "Lock cone", "%d\194\176", 1 }, { "predictionTime", "Lead prediction", "%gs", 1 },
-	{ "lookahead", "Lookahead", "%gs", 1 },
-}
-local WEAPON_STATS = {
-	{ "fireRate", "Fire rate", "%g/s", 1 }, { "damage", "Damage", "%g", 1 }, { "range", "Range", "%d px", 1 },
-	{ "gimbal", "Gimbal", "%d\194\176", 1 }, { "spread", "Spread", "%g\194\176", -1 },
-	{ "beams", "Beams", "%d", 1 }, { "capacity", "Tubes (S rounds)", "%d", 1 }, { "recoil", "Recoil", "%g", -1 }, { "powerPerShot", "Power per shot", "%g", -1 },
-	{ "powerPerSecond", "Power per second", "%g", -1 },
-}
-local function moduleLines(m)
-	local out = {}
-	local w = m.weapon
-	if w then
-		for _, st in ipairs(WEAPON_STATS) do
-			local v = w[st[1]]
-			if type(v) == "number" then out[#out + 1] = { key = "w." .. st[1], label = st[2], value = v, fmt = st[3], better = st[4] } end
-		end
-		if w.chambers then out[#out + 1] = { label = "Fires", text = table.concat(w.chambers, " / ") .. " ammo" } end
-	end
-	for _, st in ipairs(MODULE_STATS) do
-		local v = m[st[1]]
-		if type(v) == "number" and v ~= 0 then out[#out + 1] = { key = st[1], label = st[2], value = v, fmt = st[3], better = st[4] } end
-	end
-	if m.flares then out[#out + 1] = { label = "Countermeasures", text = "Flares" } end
-	out[#out + 1] = { key = "powerDraw", label = "Power draw", value = m.powerDraw or 0, fmt = "%g/s", better = -1 }
-	return out
-end
-local GOOD, BAD, FLAVOR = { 0.35, 1, 0.45 }, { 1, 0.4, 0.35 }, { 1, 0.82, 0.45 }
-
--- A mouseover card in the style of an RPG item tooltip: name and size,
--- kind and maker, one line per stat (with the change against what's fitted
--- in green or red), flavour text, then price and what you can do.
--- Returns w, h, draw(x, y).
--- origin: { label, color } for a stack's origin tag (src/cargo_tags.lua),
--- shown at the start of the hint line in the tag's colour
-local function card(item, n, hint, price, against, header, origin)
-	local W, P = 300, 12
-	local big, small, tiny = HUD.font(15), HUD.font(12), HUD.font(11)
-	local m = data.modules[item.id]
-	local size = item.size and (SIZE_NAME[item.size] or item.size)
-	if m then
-		-- the badge says what slot it takes: "Medium engine", "Small bay"
-		local fam = m.family
-		size = (m.size == "any" or not m.size) and (fam:gsub("^%l", string.upper)) or ((SIZE_NAME[m.size] or m.size) .. " " .. fam)
-	elseif item.kind == "ammo" then
-		-- ammo says what it is and its size: "Small rounds", "Medium shells"
-		local WHAT = { gun = "rounds", artillery = "shells", missile = "tube", torpedo = "tube", drone = "drone" }
-		local what = WHAT[item.family] or item.family or "ammo"
-		size = item.size and ((SIZE_NAME[item.size] or item.size) .. " " .. what) or (what:gsub("^%l", string.upper))
-	end
-	-- the category badge sits above the type badge
-	local category = (item.kind or "item"):gsub("^%l", string.upper)
-	local lines = m and moduleLines(m) or nil
-	if not m and item.kind == "ammo" and item.shot then
-		-- ammo gets stat lines like a module
-		lines = {}
-		for _, st in ipairs({ { "damage", "Damage", "%g" }, { "splash", "Splash radius", "%g px" }, { "speed", "Speed", "%d px/s" },
-			{ "accel", "Acceleration", "%d px/s2" }, { "turnRate", "Turn", "%.1f rad/s" }, { "range", "Range", "%d px" },
-			{ "armTime", "Arm time", "%gs" }, { "fuse", "Proximity fuse", "%d px" }, { "pellets", "Pellets", "%d" },
-			{ "knockback", "Knockback", "%d" } }) do
-			local v = item.shot[st[1]]
-			if type(v) == "number" then lines[#lines + 1] = { label = st[2], value = v, fmt = st[3] } end
-		end
-		lines[#lines + 1] = { label = "Fits", text = ("%s %s"):format(SIZE_NAME[item.size] or item.size or "?", item.family or "") }
-	end
-	local diff = {}
-	local am = against and against ~= item.id and data.modules[against]
-	if lines and am then
-		local was = {}
-		for _, l in ipairs(moduleLines(am)) do if l.key then was[l.key] = l.value end end
-		for _, l in ipairs(lines) do if l.key then diff[l.key] = l.value - (was[l.key] or 0) end end
-	end
-	-- every card: the item's own description, else a placeholder
-	local desc = item.description or item.desc or (m and (m.description or m.desc))
-	if item.kind == "ship" and not desc then desc = describe(item) end
-	if not desc then
-		desc = ("Placeholder description: %s is a %s waiting on its real flavour text. This line is long enough to wrap so the layout can be checked."):format(item.name, kindLine(item):lower())
-	end
-	local descLines = {}
-	if desc and desc ~= "" then _, descLines = small:getWrap('"' .. desc .. '"', W - P * 2) end
-	-- the bar under the description: mass, and price when you're trading
-	local stats = item.kind == "ship" and {} or {
-		{ "Mass", ("%g t"):format(math.floor((item.mass or (m and m.mass) or 0) * n * 100 + 0.5) / 100) },
-	}
-	-- price joins the bar only at a market: "Buy for" / "Sells for"
-	if price and item.kind ~= "ship" then
-		local label, value = price:match("^(%a+ for) (.*)$")
-		stats[#stats + 1] = { label or "Price", value or price, color = PRICE }
-		price = nil
-	end
-	-- the bar's mass shows the change against the fitted module too
-	if am and #stats > 0 then
-		local d = (m.mass or 0) - (am.mass or 0)
-		if math.abs(d) > 1e-6 then stats[1].diff, stats[1].good = (d > 0 and "+" or "-") .. ("%g t"):format(math.abs(d)), d < 0 end
-	end
-	local h = P + (header and 16 or 0) + 20 + 4 + ((item.maker or size) and 18 or 0) + (lines and (#lines * 16 + 6) or 0)
-		+ (#descLines > 0 and (#descLines * 15 + 8) or 0) + (#stats > 0 and 40 or 0)
-
-		+ (price and 20 or 0) + (hint and 24 or 0) + P - 4
-	if origin and not hint then h = h + 24 end
-	return W, h, function(x, y)
-		lg.setColor(0.02, 0.06, 0.09, 0.96)
-		lg.rectangle("fill", x, y, W, h, 6, 6)
-		lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.5)
-		lg.rectangle("line", x + 0.5, y + 0.5, W - 1, h - 1, 6, 6)
-		local cy = y + P
-		if header then lg.setFont(tiny); lg.setColor(HUD.DIM); lg.print(header, x + P, cy); cy = cy + 16 end
-		-- badges on the right: category on top, type and size under it
-		local function badge(text, by, strong)
-			local bw = tiny:getWidth(text) + 14
-			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], strong and 0.25 or 0.12)
-			lg.rectangle("fill", x + W - P - bw, by, bw, 16, 4, 4)
-			lg.setFont(tiny); lg.setColor(strong and HUD.INK or HUD.DIM)
-			lg.printf(text, x + W - P - bw, by + 2, bw, "center")
-			return bw
-		end
-		local badgeW = item.kind ~= "ship" and badge(category, cy + 1, false) or 0
-		local sizeW = size and badge(size, cy + 20, true) or 0
-		-- the name in the item's own colour, as it shows in the hold
-		lg.setFont(big); lg.setColor(item.kind == "ship" and HUD.AQUA or HUD.itemColor(item))
-		lg.printf(item.name .. (n and n > 1 and ("  \195\151" .. n) or ""), x + P, cy, W - P * 2 - badgeW - 6, "left")
-		cy = cy + 20
-		-- the maker under the name, in a soft blue-grey
-		if item.maker then
-			lg.setFont(small); lg.setColor(0.62, 0.7, 0.82)
-			lg.printf(item.maker, x + P, cy + 1, W - P * 2 - sizeW - 6, "left")
-		end
-		if item.maker or size then cy = cy + 18 end
-		cy = cy + 4
-		if lines then
-			cy = cy + 2
-			lg.setFont(small)
-			for _, l in ipairs(lines) do
-				lg.setColor(HUD.DIM); lg.print(l.label, x + P, cy)
-				local text = l.text or l.fmt:format(l.value)
-				local d = l.key and diff[l.key]
-				local dx = 0
-				if d and math.abs(d) > 1e-6 then
-					local good = d * l.better > 0
-					local ds = (d > 0 and "+" or "-") .. l.fmt:format(math.abs(d))
-					lg.setColor(good and GOOD or BAD)
-					lg.printf(ds, x + P, cy, W - P * 2, "right")
-					dx = small:getWidth(ds) + 10
-				end
-				lg.setColor(HUD.INK); lg.printf(text, x + P, cy, W - P * 2 - dx, "right")
-				cy = cy + 16
-			end
-			cy = cy + 4
-		end
-		if #descLines > 0 then
-			cy = cy + 4
-			lg.setFont(small); lg.setColor(FLAVOR)
-			for _, l in ipairs(descLines) do lg.print(l, x + P, cy); cy = cy + 15 end
-			cy = cy + 4
-		end
-		if #stats > 0 then
-			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.2)
-			lg.line(x + P, cy + 4, x + W - P, cy + 4)
-			local cw = (W - P * 2) / #stats
-			for i, st in ipairs(stats) do
-				local sx = x + P + (i - 1) * cw
-				lg.setFont(tiny); lg.setColor(HUD.DIM); lg.print(st[1], sx, cy + 10)
-				lg.setFont(small:getWidth(st[2]) > cw - 6 and tiny or small); lg.setColor(st.color or HUD.INK); lg.print(st[2], sx, cy + 23)
-				if st.diff then
-					lg.setColor(st.good and GOOD or BAD)
-					lg.print(st.diff, sx + small:getWidth(st[2]) + 8, cy + 23)
-				end
-			end
-			cy = cy + 40
-		end
-		if price then lg.setFont(small); lg.setColor(PRICE); lg.print(price, x + P, cy + 2); cy = cy + 20 end
-		if hint or origin then
-			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.2)
-			lg.line(x + P, cy + 4, x + W - P, cy + 4)
-			lg.setFont(tiny)
-			local hx = x + P
-			if origin then
-				-- the tag's name in its symbol's colour, the rest as usual
-				local c = origin.color
-				lg.setColor(c[1], c[2], c[3], 1); lg.print(origin.label, hx, cy + 9)
-				hx = hx + tiny:getWidth(origin.label)
-			end
-			local rest = origin and origin.refused and (" this station won't buy it" .. (hint and "   " .. hint or "")) or (origin and hint and "   " .. hint) or hint
-			if rest then lg.setColor(HUD.DIM); lg.print(rest, hx, cy + 9) end
-		end
-	end
-end
-
--- against: the module id this one would replace; its own card ("Currently
--- fitted") is drawn alongside so the two can be read side by side.
-local function tooltip(item, n, mx, my, hint, price, against, origin)
-	local sw, sh = lg.getDimensions()
-	local w, h, draw = card(item, n, hint, price, against, nil, origin)
-	local x, y = min(mx + 18, sw - w - 4), min(my + 18, sh - h - 4)
-	draw(x, y)
-	local am = against and against ~= item.id and data.items[against]
-	if am then
-		local w2, h2, draw2 = card(am, 1, nil, nil, nil, "Currently fitted")
-		local x2 = x + w + 6
-		if x2 + w2 > sw - 4 then x2 = x - w2 - 6 end
-		draw2(x2, min(y, sh - h2 - 4))
-	end
-end
-
--- Loose cargo in tractor range under the cursor, out in space: the same
--- card the hold shows, beside the pickup, with the item's icon to its left.
-function Cargo.drawPickupTooltip(game)
-	local k = game.hoverPickup
-	local item = k and data.items[k.item]
-	if not item or Cargo.isOpen(game) then return end
-	local sx, sy = game.camera:toScreen(k.x, k.y)
-	local sw, sh = lg.getDimensions()
-	local w, h, draw = card(item, k.count or 1, nil, nil, nil)
-	local S = 72                         -- the icon's square
-	local x = min(sx + 24 + S + 6, sw - w - 4)
-	local y = max(4, min(sy - h / 2, sh - h - 4))
-	draw(x, y)
-	local ix, iy = x - S - 6, y
-	lg.setColor(0.02, 0.06, 0.09, 0.95)
-	lg.rectangle("fill", ix, iy, S, S, 6, 6)
-	lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.5)
-	lg.setLineWidth(1)
-	lg.rectangle("line", ix + 0.5, iy + 0.5, S - 1, S - 1, 6, 6)
-	lg.setColor(1, 1, 1)
-	Icons.drawInRect(k.item, ix, iy, S, S, nil, 1, 10)
-end
-
--- The entity under the cursor that pick(e) accepts, out in space and
--- within the player's tractor range (like loose cargo), or nil.
-local function hoveredInRange(game, pick)
-	if Cargo.isOpen(game) or game.hoverPickup or not game.camera then return nil end
-	local p = game.player
-	if not (p and not p.dead and p.body) then return nil end
-	local Ship = require("src.ship")
-	local range = Ship.tractorRange(p)
-	local mx, my = love.mouse.getPosition()
-	local wx, wy = game.camera:toWorld(mx, my)
-	for _, e in ipairs(game.entities or {}) do
-		if e ~= p and not e.removed and not e.dead and e.body and pick(e) then
-			local ex, ey = e.body:getX(), e.body:getY()
-			local r = e.radius or e.halfLength or 100
-			if (ex - wx) ^ 2 + (ey - wy) ^ 2 < r * r and Ship.distanceTo(p, ex, ey) <= range + r then return e end
-		end
-	end
-end
-
--- A small card of { text, colour } lines beside the cursor.
-local function hoverCard(lines)
-	local f = HUD.font(13)
-	local w = 0
-	for _, l in ipairs(lines) do w = max(w, f:getWidth(l[1])) end
-	local h
-	w, h = w + 20, #lines * 17 + 12
-	local mx, my = love.mouse.getPosition()
-	local sw, sh = lg.getDimensions()
-	local x, y = min(mx + 18, sw - w - 4), max(4, min(my - h / 2, sh - h - 4))
-	HUD.panel(x, y, w, h)
-	lg.setFont(f)
-	for i, l in ipairs(lines) do lg.setColor(l[2]); lg.print(l[1], x + 10, y + 6 + (i - 1) * 17) end
-end
-
--- A satellite under the cursor: its name, kind, owner and whether it's
--- working, so you can tell one from another without docking.
-local SAT_KIND = { passive = "Communications satellite", hub = "Hub satellite: fuel and supplies", news = "News satellite", fob = "Forward base" }
-function Cargo.drawSatTooltip(game)
-	local Sat = require("src.satellites")
-	local hit = hoveredInRange(game, function(e) return e.sat end)
-	local r = hit and Sat.get(game.universe, hit.sat)
-	if not r then return end
-	local lines = { { r.name or hit.name or "Satellite", HUD.INK or { 1, 1, 1 } },
-		{ SAT_KIND[r.kind] or "Satellite", HUD.DIM } }
-	if r.owner == "player" then
-		lines[#lines + 1] = { ("Yours: %d cr/h while fuelled, %d earned"):format(Sat.income, r.earned or 0), HUD.AQUA }
-		if (r.spent or 0) > 0 then lines[#lines + 1] = { ("Refuel fees paid: %d"):format(r.spent), HUD.DIM } end
-	elseif r.owner then local place = require("src.locations").byId[r.owner]
-		lines[#lines + 1] = { "Owner: " .. (place and place.name or tostring(r.owner)), HUD.DIM } end
-	local lv = Sat.levers(r)
-	local fuel = Sat.fuel(game.universe, r)
-	lines[#lines + 1] = { lv.dock == "none" and "No docking" or "Docking open", HUD.AQUA }
-	lines[#lines + 1] = fuel <= 0 and { "Low power: out of fuel", { 1, 0.45, 0.35 } }
-		or { ("Fuel %d%%"):format(math.floor(fuel * 100 + 0.5)), fuel < Sat.refuelAt and { 1, 0.8, 0.35 } or HUD.DIM }
-	hoverCard(lines)
-end
-
--- A ship under the cursor: its hull and maker, who flies it and from
--- where, and how much armor it has left.
-function Cargo.drawShipTooltip(game)
-	local hit = hoveredInRange(game, function(e) return e.kind == "ship" and e.hull end)
-	if not hit then return end
-	local hull = hit.hull
-	local lines = { { hull.name or hull.id or "Ship", HUD.INK or { 1, 1, 1 } } }
-	local sub = table.concat({ hull.maker or "", hull.class or "" }, hull.maker and hull.class and ", " or "")
-	if sub ~= "" then lines[#lines + 1] = { sub, HUD.DIM } end
-	local r = hit.alifeId and game.universe and game.universe.npcs and game.universe.npcs[hit.alifeId]
-	if hit.unpiloted then
-		lines[#lines + 1] = { "Unmanned", HUD.DIM }
-	elseif r then
-		local home = r.home and require("src.locations").byId[r.home]
-		lines[#lines + 1] = { (r.label or "Pilot") .. (home and (" from " .. home.name) or ""), HUD.DIM }
-	end
-	if require("src.combat").hostile(game, game.player, hit) then lines[#lines + 1] = { "Hostile", { 1, 0.45, 0.35 } } end
-	local full = hit.stats and hit.stats.armor or 0
-	if full > 0 then
-		local pct = math.floor(100 * (hit.armor or full) / full + 0.5)
-		lines[#lines + 1] = { ("Armor %d%%"):format(pct), pct < 35 and { 1, 0.45, 0.35 } or HUD.AQUA }
-	end
-	hoverCard(lines)
-end
-
-local SLOT_LABEL = { hardpoint = "HARDPOINT", bay = "BAY", engine = "ENGINE",
-	reactor = "REACTOR", utility = "UTILITY", computer = "UTILITY" }
-
+local Cards = require("src.ui.cargo_cards")(Cargo, layout, trading)
+local MINE, SLOT_LABEL, THEIRS, clock, drawStack, marketTag, tooltip = Cards.MINE, Cards.SLOT_LABEL, Cards.THEIRS, Cards.clock, Cards.drawStack, Cards.marketTag, Cards.tooltip
 local function slotLabel(slot)
 	return SLOT_LABEL[slot.family] .. (slot.size ~= "any" and (" " .. slot.size) or "")
 end
@@ -1841,11 +1457,6 @@ local function drawEquipment(game, L, mx, my)
 	lg.setFont(HUD.font(16))
 	lg.setColor(HUD.INK)
 	lg.print("Equipment", E.x + PAD, E.y + 12)
-	if not docked then
-		lg.setFont(HUD.font(11))
-		lg.setColor(HUD.DIM)
-		lg.printf("dock to refit", E.x + PAD, E.y + 41, E.pw - PAD * 2, "right")
-	end
 
 	-- Hull outline, nose to the right, with each hardpoint numbered.
 	local shape = p.hull.shape
@@ -2064,7 +1675,7 @@ function Cargo.draw(game)
 		local fx, fw = Station.frame()
 		local p = game.player
 		Station.panel(fx, 12, fw, 88)
-		Station.ledgerText(fx, 12, p.hull.name, Cargo.loot and "Looting" or "In flight \194\183 dock at a station to refit")
+		Station.ledgerText(fx, 12, p.hull.name, Cargo.loot and "Looting" or "In flight")
 		lg.setFont(HUD.font(16)); lg.setColor(HUD.INK); lg.printf(HUD.credits(game:credits()), fx + fw - 340, 21, 190, "right")
 		lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM); lg.printf("Tab / Esc closes", fx + fw - 140, 24, 126, "right")
 	end
@@ -2234,7 +1845,7 @@ function Cargo.draw(game)
   local fx,fw=Station.frame()
   lg.setColor(.02,.03,.04,1);lg.rectangle('fill',0,0,sw,Station.STATUS_Y)
   Station.panel(fx,12,fw,88)
-  Station.ledgerText(fx,12,game.player.hull.name,Cargo.loot and 'Looting' or 'In flight - dock at a station to refit')
+  Station.ledgerText(fx,12,game.player.hull.name,Cargo.loot and 'Looting' or 'In flight')
   lg.setFont(HUD.font(16));lg.setColor(HUD.INK);lg.printf(HUD.credits(game:credits()),fx+fw-340,21,190,'right')
   lg.setFont(HUD.font(14));for _,t in ipairs(stabs) do Station.button(t,t.label,Cargo.spaceTab==t.id) end
  end
@@ -2248,7 +1859,7 @@ function Cargo.draw(game)
 	elseif docked then
 		hint = "Drag to move   R rotate   Shift-drag split   Ctrl-click or double-click move across   Right-click actions   Drag or double-click a module to fit it   E, Enter or (A) launch"
 	else
-		hint = "Drag to move   R rotate   Shift-drag split   Right-click or drag out to eject   Tab or Esc close"
+		hint = "Drag to move   R rotate   Shift-drag split   Drag to the hotbar to bind   Right-click or drag out to eject   Tab or Esc close"
 		if Cargo.loot then hint = "Drag to move   R rotate   Shift-drag split   Ctrl-click or double-click take   Right-click actions   Take All   E, Tab or Esc close" end
 	end
  do
@@ -2266,6 +1877,7 @@ function Cargo.draw(game)
 
  end
 
+	require("src.hotbar").draw(game, true)
 	local h = Cargo.hand
 	if h then
 		-- Footprint preview: green where it fits, red where it doesn't.
@@ -2319,7 +1931,7 @@ function Cargo.draw(game)
 				or "this weapon chambers only this ammo", mx + 14, my + 14)
 		end
 		if fitted then
-			tooltip(data.items[fitted], 1, mx, my, docked and "Drag to the hold to unfit" or "Dock at a station to refit")
+			tooltip(data.items[fitted], 1, mx, my, docked and "Drag to the hold to unfit" or (ItemUse.usable(fitted) and "Drag to the hotbar to bind" or nil))
 		end
 		local r, cx, cy = cellAt(L, mx, my)
 		local s = r and Grid.at(r.g, cx, cy)

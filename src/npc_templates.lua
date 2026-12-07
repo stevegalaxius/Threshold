@@ -90,10 +90,7 @@ function Templates.isDark(r) return Templates.network(r)=='dark' end
 function Templates.migrate(r)
  local t=Templates[r.populationGroup]
  if t then r.job=r.job or t.job;r.network=r.network or t.network end
- -- (the dark grids and their runners are gone: who a crew answers to is
- -- its affiliation and home, src/reputation.lua crewFaction)
- r.darkAccess,r.darkAccessV,r.darkRunner,r.darkWorkAt,r.darkJoinedAt=nil,nil,nil,nil,nil
- -- (a save from when everyone homed at a cartel station was its crew)
+ -- (a crew homed at a cartel station may have signed with it)
  if r.affiliation==nil and not r.cartelRolled then
   local Rep=require('src.reputation')
   local home=r.homeStation and require('src.locations').canonical(r.homeStation)
