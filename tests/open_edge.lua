@@ -6,11 +6,8 @@ return function()
  local Fields=require('src.fields')
  local T=require('src.tuning')
  assert(Fields.openEdge('jupiter') and Fields.openEdge('io'),'Jupiter system has no system space')
- for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto','shoals','antichthon','ceres_quarry','quarry'}) do
+ for _,id in ipairs({'mercury','venus','earth','luna','mars','phobos','deimos','belt','ring','saturn','titan','enceladus','uranus','titania','neptune','triton','pluto','shoals','antichthon','cordelia','milliways','ceres_quarry','quarry'}) do
   assert(Fields.openEdge(id),'no system space at '..id)
- end
- for _,id in ipairs({'cordelia','milliways'}) do
-  assert(not Fields.openEdge(id),'system space leaked to '..id)
  end
  -- Wildcat hideouts: a site's own map, put out past the outermost moon in
  -- its planet's space at a spot picked when it opens, flown to straight
@@ -118,8 +115,10 @@ return function()
    end
   end
  end
- -- a cartel grid off a system keeps its gate and lane
- assert(require('src.travelgraph').transit('uranus/to_cordelia','cordelia/to_uranus',0),'Cordelia lost its lane')
+ -- the cartel's outer grids are their own systems, not lanes off a planet
+ for _,id in ipairs({'cordelia','milliways'}) do
+  assert(Fields.orbits[id] and not Fields.moons[id] and Fields.systemOf(id)==id,id..' is not its own system')
+ end
  -- Saturn's ring reaches out into the system, streamed in cells round you:
  -- real rock near you, none far off, and what you break stays broken
  do

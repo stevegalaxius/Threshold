@@ -54,7 +54,7 @@ offline plan (the cycler fly-out included).
   | Garden run | Venus, Saturn, Providence | Diwan |
   | Trust run | Saturn, Neptune, Providence | Diwan |
   | Accord outer run | Jupiter, Neptune, Uranus | Jove |
-  | Pluto run | Uranus, Pluto, Neptune (one hull) | Milliways |
+  | Pluto run | Uranus, Cordelia Drift, Neptune, Pluto, Milliways (one hull) | Milliways |
 
   Providence is Ring Station's planet id `ring`, Ceres's is `belt`. The
   cartel planets (Antichthon, the Shoals) are ordinary stops.

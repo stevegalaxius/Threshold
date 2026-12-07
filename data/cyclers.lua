@@ -52,6 +52,7 @@ cyclerLoop { id = "saturn_neptune", name = "Trust run", owner = "diwan",
 cyclerLoop { id = "jupiter_uranus", name = "Accord outer run", owner = "jove",
 	stops = { "jupiter", "neptune", "uranus" }, cadence = 600 }
 
--- Pluto's only service: one tired old hull the cartel keeps running.
+-- Pluto's only service: one tired old hull the cartel keeps running, which
+-- also calls at its own ports, Cordelia Drift and Milliways.
 cyclerLoop { id = "outer", name = "Pluto run", owner = "milliways",
-	stops = { "uranus", "pluto", "neptune" }, cadence = 1200, hulls = 1, berths = 6 }
+	stops = { "uranus", "cordelia", "neptune", "pluto", "milliways" }, cadence = 1200, hulls = 1, berths = 6 }

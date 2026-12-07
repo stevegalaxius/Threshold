@@ -608,6 +608,9 @@ T.systemSpace = {
 			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.72, 0.6, 0.52 } } } },
 	-- Antichthon: Earth's orbit across the Sun, open and empty
 	antichthon = { radius = 130000, orbits = {} },
+	-- the cartel's outer grids: Cordelia Drift behind Uranus, Milliways past Pluto
+	cordelia = { radius = 130000, orbits = {} },
+	milliways = { radius = 130000, orbits = {} },
 	pluto = { radius = 140000, orbits = {} },
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },

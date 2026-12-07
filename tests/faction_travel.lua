@@ -36,20 +36,22 @@ return function()
  Rep.setStance(u,Rep.CARTEL,'estates',nil)
 
  local source='station:jupiter_1'
+ -- (a moon is reached through its planet's space: Titania through Uranus)
+ local moon='station:titania_1'
  local courier={id='npc/route-test',affiliation='jove',ship=crew.ship,workWeights={travel_test=1}}
  local function choose(clock)
   local board={clock=clock,reputation=u.reputation}
   local safe=Tasks.post(board,{kind='travel_test',source=source,target=mars})
-  local risky=Tasks.post(board,{kind='travel_test',source=source,target=cordelia})
+  local risky=Tasks.post(board,{kind='travel_test',source=source,target=moon})
   courier.task=nil
   local chosen=assert(Tasks.choose(board,courier,source,clock))
   return chosen.id,safe.id,risky.id
  end
- Tasks.register('travel_test',{eligible=function() return true end,score=function(_,_,o) return o.target==cordelia and 100 or 1 end})
+ Tasks.register('travel_test',{eligible=function() return true end,score=function(_,_,o) return o.target==moon and 100 or 1 end})
  local chosen,_,risky=choose(1)
  assert(chosen==risky,'route risk changed choices while the corridor was neutral')
  Rep.setStance(u,'bowman','jove','hostile')
- assert(Access.canDock(courier,cordelia,u) and Access.travelRisk(courier,source,cordelia,u)==1,
+ assert(Access.canDock(courier,moon,u) and Access.travelRisk(courier,source,moon,u)==2,
   'route through a hostile moon gateway lost its transit risk')
  local preferred,safe=choose(2)
  assert(preferred==safe,'safer itinerary did not outrank a higher scoring job')
