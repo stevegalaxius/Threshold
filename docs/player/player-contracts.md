@@ -26,13 +26,21 @@ The owner/task lives in `universe.tasks.player`, alongside the normal offers. Ca
 
 ## Ship deliveries
 
-Dealers that sell but don't build ships restock by delivery (`src/ship_delivery.lua`): a new hull rides from a shipyard's lot on a hauler's berths. These offers are on the same board, so a player flying a ship with a berth that fits the hull can take them from the Freight pane.
+Ships move between stations on a carrier's berths (`src/ship_delivery.lua`). Three kinds of order go on the same board, and a player flying a ship with a berth that fits the hull can take them from the Freight pane:
 
-1. **Accept delivery** at any station in the pickup's system. The dealer's parking spot is reserved at once. If you are at the shipyard, the ship goes straight onto a free berth; otherwise dock there and use **Load ship**.
-2. Fly to the dealer and use **Deliver & collect**. The ship joins the dealer's lot and you get the same fee an NPC hauler would: 3% of the ship's price plus 1,500 credits per AU of route (`T.shipDeliveryRate`, `T.shipDeliveryPerAU`). If the dealer has no free parking yet, try again shortly.
-3. Before pickup, **Cancel contract** releases the offer. After pickup, bring the ship back to the shipyard and use **Return & cancel**: it goes back on the lot.
+- **Dealer restocks:** a dealer that sells but doesn't build ships wants a hull a shipyard has on its lot. Pays 3% of the ship's price plus 1,500 credits per AU of route (`T.shipDeliveryRate`, `T.shipDeliveryPerAU`); the ship joins the dealer's lot.
+- **NPC buyers' spares:** an NPC buys a spare hull away from home and has it delivered to its home station, or to its forward base if it has one (`A.buySpare` in `src/npc_assets.lua`). The buyer pays the price and the fee up front; the carrier gets the fee and the ship parks as the NPC's.
+- **Your own orders:** a ship you order from the shop screen to a station or to your forward base. Carry it yourself and the fee you paid comes back. An order no longer needs an NPC carrier nearby to be placed: it waits on the board for one, or for you.
 
-A ship under contract can't be parked off your berth anywhere else. If your ship is wrecked on the way, the contract fails unpaid. Buyers' own orders and spares bound for forward bases stay with NPC haulers.
+Steps:
+
+1. **Accept delivery** at any station in the pickup's system. The parking spot at the far end is reserved at once. If you are at the yard, the ship goes straight onto a free berth; otherwise dock there and use **Load ship**.
+2. Fly to the destination and use **Deliver & collect**. For your own forward base, dock at the base and use **Moor it here**. If there's no free parking yet, try again shortly.
+3. Before pickup, **Cancel contract** releases the offer. After pickup, bring the ship back to the yard and use **Return & cancel**: it goes back on the lot (an order of yours is refunded).
+
+A ship under contract can't be parked off your berth anywhere else. If your ship is wrecked on the way, the contract fails unpaid. Spares bound for an NPC's forward base stay with NPC haulers, since the player can't dock at another captain's base.
+
+A lot promised to any delivery is marked `lot.soldTo` (the offer's id); older saves' `lot.playerDelivery` is moved over when the dealer is next read.
 
 ## What stays NPC work
 

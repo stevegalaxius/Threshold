@@ -44,7 +44,6 @@ pointed at it ("do B-012"). Rules:
 - **B-008** Capital ships as stations (plan not approved).
 - **B-009** Rescaling ship size classes (not approved). Ship `class` values are still mixed free text.
 - **B-010** Combat contracts (plan not approved).
-- **B-011** Ship carrier (shelved).
 - **B-012** A redesign of the ammo and weapon box icons.
 - **B-013** A wider pass on the editor.
 

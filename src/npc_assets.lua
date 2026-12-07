@@ -205,7 +205,7 @@ function A.buySpare(u,r,key,clock)
  local Refit=require('src.npc_refit')
  local best,bestScore
  for _,lot in ipairs(D.lots(u,key)) do
-  if not lot.playerOrder and not lot.playerDelivery and lot.price<=budget and data.hulls[lot.hull] then
+  if not lot.playerOrder and not lot.soldTo and lot.price<=budget and data.hulls[lot.hull] then
    local ship=D.ship(lot)
    local s=require('src.stats').compute(data.hulls[lot.hull],lot.loadout)
    if s.thrust>0 and s.powerOut>0 and opens(ship,r.ship) then
@@ -225,6 +225,17 @@ function A.buySpare(u,r,key,clock)
    require('src.simulation_history').note(u,'npc_hull_bought',clock,r.area,{r.id},{hull=best.hull,price=best.price,to=base.id},key)
   end
   return order
+ end
+ -- away from home: a hauler brings it to the home station; if none can
+ -- (no carrier fits, no route, no parking there) it parks here instead
+ local L=require('src.locations')
+ local home=r.homeStation and L.canonical(r.homeStation)
+ if home and home~=key and L.byId[home] and L.byId[home].kind=='station' then
+  local order=require('src.ship_delivery').orderNpc(u,r,key,best,nil,home)
+  if order then
+   require('src.simulation_history').note(u,'npc_hull_bought',clock,r.area,{r.id},{hull=best.hull,price=best.price,to=home},key)
+   return order
+  end
  end
  local rec=A.park(u,r,key,ship)
  if not rec then return end
@@ -562,7 +573,7 @@ function A.pendingDeliveries(u,r)
    -- one no hauler took in time: called off, the money back
    if o.state=='available' and (u.clock or 0)-(o.placed or 0)>T.npcDeliveryWait then
     local lot=require('src.dealers').find(u,o.source,o.lot)
-    if lot and lot.playerDelivery==id then lot.playerDelivery=nil end
+    if lot and lot.soldTo==id then lot.soldTo=nil end
     offers[id]=nil
     r.credits=(r.credits or 0)+(o.price or 0)+(o.npcFee or 0)
     require('src.accounts').pay(u,o.source,o.price or 0,'bought','ship:'..tostring(o.hull))

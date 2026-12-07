@@ -1027,7 +1027,7 @@ return function(game)
   local lot,o,tried
   for _,id in ipairs(ids) do
    for _,l in ipairs(D.lots(u,id)) do
-    if not l.playerDelivery and Sat.freeMooring(base,Assets.tenants(u,'sat:'..base.id),l.hull) then
+    if not l.soldTo and Sat.freeMooring(base,Assets.tenants(u,'sat:'..base.id),l.hull) then
      tried=true
      o=SD.orderNpc(u,r,id,l,base.id)
      if o then lot=l;break end
@@ -1039,7 +1039,29 @@ return function(game)
   if lot then
    assert(o.npcOwner==r.id and o.fob==base.id,'NPC spare not ordered out to its base')
    assert(Assets.pendingDeliveries(u,r)==1,'ordered spare not counted')
-   require('src.tasks').state(u).offers[o.id]=nil;lot.playerDelivery=nil
+   -- a hauler takes it out and moors it: the job settles, paid (it was
+   -- once called lost here, since the berth is empty after the handover)
+   local Tasks,data=require('src.tasks'),require('src.data')
+   local Berths=require('src.berths')
+   local carrierHull
+   local hullIds={};for id,h in pairs(data.hulls) do if h.berths then hullIds[#hullIds+1]=id end end;table.sort(hullIds)
+   for _,h in ipairs(hullIds) do if Berths.free({hull=data.hulls[h],carried={}},lot.hull) then carrierHull=h;break end end
+   if carrierHull then
+    local hauler={id='npc/fob_hauler',ship={hull=carrierHull,carried={},cargo={}},credits=0,node=o.source,state='docked'}
+    u.npcs[hauler.id]=hauler
+    local t=require('src.persistence').copy(o)
+    local def=Tasks.definitions.ship_delivery
+    assert(def.prepare(u,hauler,t,o.source,u.clock) and t.phase=='delivery','hauler did not load the spare')
+    o.owner,o.state=hauler.id,'reserved';hauler.task=t
+    local SD=require('src.ship_delivery')
+    local before=#Assets.tenants(u,'sat:'..base.id)
+    assert(SD.handover({u=u,r=hauler},{sat=base})=='done','spare not moored at the base')
+    assert(Tasks.arrive(u,hauler,t.target,u.clock),'moored spare delivery did not settle')
+    assert(hauler.credits==o.npcFee and #Assets.tenants(u,'sat:'..base.id)==before+1,'hauler unpaid or spare not on the base')
+    u.npcs[hauler.id]=nil
+   else
+    require('src.tasks').state(u).offers[o.id]=nil;lot.soldTo=nil
+   end
   end
   -- clean up the test's base
   Sat.markLost(u,base)
@@ -1183,7 +1205,80 @@ return function(game)
   p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
   for id,o in pairs(Tasks.state(u).offers) do if o.kind=='ship_delivery' and o.target==shopId and o.state=='available' then Tasks.state(u).offers[id]=nil end end
   shop.lots=shopLots
-  print('ok  ship deliveries: player takes a dealer restock, carries it on a berth, delivers and is paid')
+  -- a ship you ordered to a station: carry it yourself, the fee comes
+  -- back and the ship parks in your hangar there
+  local target=t.target
+  local own
+  for _,c in ipairs(SD.catalogue(u,target,u.clock)) do
+   for _,h in ipairs(hulls) do if Berths.free({hull=data.hulls[h],carried={}},c.hull) then own=c;carrier=h;break end end
+   if own then break end
+  end
+  if own then
+   u.credits=u.credits+own.price+own.fee
+   local order,err=SD.orderPlayer(u,own)
+   if order then
+    local before=u.credits
+    p.hull=data.hulls[carrier];p.loadout=copy(data.hulls[carrier].loadout or {});p.carried={}
+    local o=Tasks.state(u).offers[order.id];o.readyAt=0
+    Board.station=function() return o.source end
+    local q2,why2=Board.quote(game,o);assert(q2 and q2.payment==order.fee,why2 or 'own order not quoted at its fee')
+    ok,msg=Board.accept(game,o.id);assert(ok,msg)
+    if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+    Board.station=function() return target end
+    ok,msg=Board.advance(game);assert(ok,msg)
+    assert(u.credits==before+order.fee and order.status=='delivered','own order not settled: fee back, delivered')
+    Board.station=station
+    p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
+   else print('    (own order skipped: '..tostring(err)..')') end
+  else print('    (own order skipped: nothing to order to '..target..')') end
+  -- an NPC away from home buys a spare and has it delivered to its home
+  -- station; here the player carries it, and it parks there as the NPC's
+  do
+   local Assets=require('src.npc_assets')
+   local buyer
+   local npcIds={};for id in pairs(u.npcs) do npcIds[#npcIds+1]=id end;table.sort(npcIds)
+   for _,id in ipairs(npcIds) do local r=u.npcs[id];if r.homeStation and L.byId[L.canonical(r.homeStation)] and L.byId[L.canonical(r.homeStation)].kind=='station' and r.state~='dead' and not Assets.base(u,r) then buyer=r;break end end
+   local npcOrder,yard,lot2,carrier2
+   if buyer then
+    local home=L.canonical(buyer.homeStation)
+    local factories=SD.stations()
+    for _,src in ipairs(factories) do
+     if src~=home then
+      for _,l in ipairs(D.lots(u,src)) do
+       if not l.soldTo and not l.playerOrder then
+        for _,h in ipairs(hulls) do if Berths.free({hull=data.hulls[h],carried={}},l.hull) then carrier2=h;break end end
+        if carrier2 then
+         local credits=buyer.credits;buyer.credits=(buyer.credits or 0)+l.price+100000
+         npcOrder=SD.orderNpc(u,buyer,src,l,nil,home)
+         if npcOrder then yard,lot2=src,l;break end
+         buyer.credits=credits;carrier2=nil
+        end
+       end
+      end
+      if npcOrder then break end
+     end
+    end
+   end
+   if npcOrder then
+    assert(lot2.soldTo==npcOrder.id and Assets.pendingDeliveries(u,buyer)>=1,'NPC station order not pending')
+    local before=#Assets.tenants(u,npcOrder.target)
+    p.hull=data.hulls[carrier2];p.loadout=copy(data.hulls[carrier2].loadout or {});p.carried={}
+    npcOrder.readyAt=0
+    Board.station=function() return yard end
+    local q3,why3=Board.quote(game,npcOrder);assert(q3 and q3.payment==npcOrder.npcFee,why3 or 'NPC order not quoted at its fee')
+    ok,msg=Board.accept(game,npcOrder.id);assert(ok,msg)
+    if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+    Board.station=function() return npcOrder.target end
+    local credits=u.credits
+    ok,msg=Board.advance(game);assert(ok,msg)
+    assert(u.credits==credits+npcOrder.npcFee,'player not paid the NPC buyer\'s fee')
+    local list=Assets.tenants(u,npcOrder.target)
+    assert(#list==before+1 and list[#list].owner==buyer.id,'NPC spare not parked at its home station')
+    Board.station=station
+    p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
+   else print('    (NPC station order skipped: no buyer or yard)') end
+  end
+  print('ok  ship deliveries: player takes a dealer restock, carries it on a berth, delivers and is paid; carries its own order and an NPC buyer\'s')
  end
  -- Wildcat sites: a crew rolled once, raids and back, a bounty after
  -- three losses paid per kill, hunters clearing it offline, save/load,

@@ -51,9 +51,13 @@ local function supported(o)
  -- Mining, salvage and police duties stay NPC work by design.
  -- (not a buy order of the player's own: src/buy_orders.lua)
  if o.kind=='passenger' then return L.byId[o.source] and L.byId[o.target] and true or false end
- -- a dealer's restock: not a buyer's own ship, nor one bound for a forward base
+ -- a dealer's restock, an NPC's spare to its home station, or a ship you
+ -- ordered to a station (you carry it yourself and the fee you paid comes
+ -- back), to a station or to your own forward base; not an NPC's base,
+ -- where you can't dock
  if o.kind=='ship_delivery' then
-  return not o.playerDelivery and not o.fob and not o.npcOwner and L.byId[o.source] and L.byId[o.target] and true or false
+  -- (a forward base only takes it from you if it's yours: you dock there)
+  return (not o.fob or o.playerDelivery) and L.byId[o.source] and L.byId[o.target] and true or false
  end
  return o.kind=='transport' and o.order and (o.stocked or o.mine) and not o.playerOrder and not o.trade and L.byId[o.source] and L.byId[o.target]
 end
@@ -88,7 +92,9 @@ function C.quote(game,o)
   local Berths=require('src.berths');local p=game.player
   if not Berths.free({hull=p.hull,carried=p.carried or {}},o.hull) then return nil,'No free berth on your ship fits this hull' end
   if not require('src.dealers').find(u,o.source,o.lot) then return nil,'That ship is no longer on the lot' end
-  return {amount=1,payment=require('src.ship_delivery').payment(o,u.clock),routeAU=o.routeAU,ship=true}
+  -- your own order pays back the fee you put down for it
+  local order=o.playerDelivery and Tasks.state(u).shipPurchases and Tasks.state(u).shipPurchases[o.id]
+  return {amount=1,payment=order and order.fee or o.npcFee or require('src.ship_delivery').payment(o,u.clock),routeAU=o.routeAU,ship=true,own=order and true or nil}
  end
  if o.kind=='passenger' then
   -- the fare this ship would lock in now, and its parts
@@ -223,7 +229,7 @@ function C.advance(game)
   return nil,t.phase=='pickup' and 'This shipment is embargoed. Cancel the pickup.'
    or 'This shipment is embargoed. Arrange a return to origin.'
  end
- local destination=t.phase=='pickup' and t.source or t.target
+ local destination=C.destination(t)
  if here~=destination then return nil,t.phase=='pickup' and 'Dock at the pickup station' or 'Dock at the delivery station' end
  if t.kind=='ship_delivery' then return C.advanceShip(game,t,here) end
  if t.kind=='passenger' and t.phase=='pickup' and Ship.canFit(game.player,t.item,t.amount)<t.amount then return nil,'Clear your climate hold for the party' end
@@ -254,6 +260,13 @@ function C.advance(game)
  detach(game,r,done)
  return done,done and ('Delivered: paid '..payment..' CR') or 'Delivery could not be completed'
 end
+-- Where the contract's next step is done: a ship for your forward base is
+-- handed over docked at the base itself, not at the node it's reached by.
+function C.destination(t)
+ if t.phase=='pickup' then return t.source end
+ if t.kind=='ship_delivery' and t.fob then return 'sat:'..t.fob end
+ return t.recoveryStop or t.target
+end
 -- The ship on your berth whose delivery this is, and its slot.
 function C.contractShip(game,t)
  for slot,rec in pairs(game.player.carried or {}) do
@@ -274,6 +287,14 @@ function C.advanceShip(game,t,here)
  end
  if not C.contractShip(game,t) then return false,'The contracted ship is not on your berths' end
  local r=attach(game)
+ if t.fob and not t.fobMoored then
+  -- moor it on a free mooring of your base (the same handover NPC haulers do)
+  local SD=require('src.ship_delivery')
+  local base=require('src.satellites').get(u,t.fob)
+  local status,why=SD.handover({u=u,r=r,game=game},{sat=base})
+  if status~='done' then detach(game,r,false);return false,why=='no free mooring fits the ship' and 'No free mooring here fits the ship' or 'The ship could not be moored' end
+  here=t.target
+ end
  local done=Tasks.arrive(u,r,here,clock,game)
  local pay=r.credits or 0
  detach(game,r,done)
@@ -420,6 +441,8 @@ function C.cancel(game)
     if not s then return nil,'The shipyard cannot take the ship back' end
     local lot=rec.lot or {hull=rec.hull,loadout=rec.loadout,price=t.price}
     lot.armor=rec.armor or lot.armor
+    -- (a ship you ordered: release refunds the order, so the lot is for sale again)
+    lot.soldTo=nil
     s.lots[#s.lots+1]=lot
     game.player.carried[slot]=nil;Ship.updateMass(game.player)
    end

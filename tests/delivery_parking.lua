@@ -58,8 +58,8 @@ return function()
   ship={hull='mack_longhorn_carrier'}}
  local order=assert(ShipDelivery.orderPlayer(u,{source=source,target=target,
   lot=playerLot.id,hull=playerLot.hull,price=playerLot.price}))
- assert(#Parking.claims(u,target)==1 and playerLot.playerDelivery==order.id,'player order did not claim parking')
- assert(ShipDelivery.cancelPlayer(u,order.id) and #Parking.claims(u,target)==0 and not playerLot.playerDelivery,
+ assert(#Parking.claims(u,target)==1 and playerLot.soldTo==order.id,'player order did not claim parking')
+ assert(ShipDelivery.cancelPlayer(u,order.id) and #Parking.claims(u,target)==0 and not playerLot.soldTo,
   'cancelled player order retained its parking or source lot reservation')
  local lost=offer()
  local carrier=assign(lost,'npc/delivery-lost',source)

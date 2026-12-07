@@ -89,7 +89,7 @@ function SD.refresh(u, clock)
 					for _, source in ipairs(factories) do
 						local lot
 						for _, l in ipairs(D.lots(u, source)) do
-							if l.hull == hull and not l.playerOrder and not l.playerDelivery and not l.used and not promised[source .. "/" .. tostring(l.id)] then lot = l break end
+							if l.hull == hull and not l.playerOrder and not l.soldTo and not l.used and not promised[source .. "/" .. tostring(l.id)] then lot = l break end
 						end
 						if lot and G.itinerary(source,target,clock,true) then
 							promised[source .. "/" .. tostring(lot.id)] = true
@@ -174,7 +174,9 @@ local function destinationParking(u,offer)
  -- for a forward base: one of its moorings (SD.fobRoom), not a station's
  if offer.fob then return SD.fobRoom(u,offer.fob,offer.id) and {fob=offer.fob} or nil end
  local Parking=require('src.dealer_parking')
- if not offer.playerDelivery and not offer.parking then
+ -- a buyer's ship (yours, or an NPC's) parks as theirs, not as dealer stock
+ local private=offer.playerDelivery or offer.npcOwner
+ if not private and not offer.parking then
   local stock,def=Dealers().state(u,offer.target)
   if not stock then return end
   local used=#stock.lots
@@ -183,11 +185,11 @@ local function destinationParking(u,offer)
   end
   if used>=(def.lots or 6) then return end
  end
- local prefer=not offer.playerDelivery and 'outside' or nil
- local spot=Parking.plan(u,offer.target,offer.hull,1,prefer,offer.playerDelivery,offer.parking)[1]
+ local prefer=not private and 'outside' or nil
+ local spot=Parking.plan(u,offer.target,offer.hull,1,prefer,private and true or nil,offer.parking)[1]
  if spot then
   spot.hull=offer.hull
-  spot.dealerStock=not offer.playerDelivery
+  spot.dealerStock=not private
  end
  return spot
 end
@@ -206,7 +208,7 @@ local function deliveryCarrier(u,offer)
  for _,order in pairs(playerOrders(u)) do
   local task=board.offers[order.id]
   if active(order) and task then
-   local id=task.owner or order.carrier
+   local id=task.owner
    if id then busy[id]=true end
   end
  end
@@ -242,21 +244,24 @@ local function carrierExists(hullId)
  return false
 end
 -- An NPC buys lot ship `lot` at station `source` and has a hauler fly it
--- out to its forward base fobId (src/npc_assets.lua). It pays the price
--- now (the dealer banks it) and the hauler's fee on delivery; the ship
--- goes on a free mooring as the owner's spare. Returns the offer, or nil.
-function SD.orderNpc(u,r,source,lot,fobId)
- local target=SD.fobTarget(u,fobId)
- if not target or lot.playerOrder or lot.playerDelivery then return nil end
+-- out to its forward base fobId, or with no base to station `station`
+-- (its home; src/npc_assets.lua). It pays the price and the hauler's fee
+-- now (the dealer banks the price); the ship goes on a free mooring of the
+-- base, or parks at the station, as the owner's spare. Returns the offer, or nil.
+function SD.orderNpc(u,r,source,lot,fobId,station)
+ local target=fobId and SD.fobTarget(u,fobId) or station
+ if target and not fobId and (target==source or not (L.byId[target] and L.byId[target].kind=='station')) then return nil end
+ if not target or lot.playerOrder or lot.soldTo then return nil end
  if not carrierExists(lot.hull) or not G.itinerary(source,target,u.clock,true) then return nil end
  local offer={kind='ship_delivery',source=source,target=target,hull=lot.hull,lot=lot.id,price=lot.price,placed=u.clock,
   requires={capabilities={'berths'}},order=true,fob=fobId,npcOwner=r.id}
+ if not fobId then offer.parking=nil end
  offer.npcFee=payment(offer,u.clock)
  if (r.credits or 0)<lot.price+offer.npcFee then return nil end
  offer.parking=destinationParking(u,offer)
  if not offer.parking then return nil end
  local posted=Tasks.post(u,offer)
- lot.playerDelivery=posted.id
+ lot.soldTo=posted.id
  r.credits=r.credits-lot.price-offer.npcFee
  require('src.accounts').receive(u,source,lot.price,'sold','ship:'..lot.hull)
  return posted
@@ -275,7 +280,7 @@ function SD.catalogue(u,target,clock)
   local route
   for _,lot in ipairs(lots) do
    if compatible[lot.hull]==nil then compatible[lot.hull]=carrierExists(lot.hull) end
-   if compatible[lot.hull] and not lot.playerOrder and not lot.playerDelivery and not promised[source..'/'..lot.id] then
+   if compatible[lot.hull] and not lot.playerOrder and not lot.soldTo and not promised[source..'/'..lot.id] then
     if route==nil then route=G.itinerary(source,target,clock,true) or false end
     if route then
      local offer={kind='ship_delivery',source=source,target=target,hull=lot.hull,lot=lot.id,price=lot.price,placed=clock}
@@ -300,7 +305,7 @@ function SD.orderPlayer(u,quote)
  local D=Dealers()
  local def=D.def(quote.source)
  local lot=def and not def.service and D.find(u,quote.source,quote.lot)
- if not lot or lot.hull~=quote.hull or lot.playerOrder or lot.playerDelivery or lot.price~=quote.price then return nil,'That ship is no longer for sale' end
+ if not lot or lot.hull~=quote.hull or lot.playerOrder or lot.soldTo or lot.price~=quote.price then return nil,'That ship is no longer for sale' end
  local promised=false
  offers(u,function(o) if o.source==quote.source and o.lot==quote.lot then promised=true end end)
  if promised then return nil,'That ship is already promised to a delivery' end
@@ -315,19 +320,19 @@ function SD.orderPlayer(u,quote)
  offer.parking=destinationParking(u,offer)
  if not offer.parking then return nil,quote.fob and 'Both moorings are taken or promised' or 'No suitable parking at this station' end
  offer.order=true
- local carrier=deliveryCarrier(u,offer)
- if not carrier then return nil,'No compatible NPC carrier is currently available for this pickup' end
+ -- (no NPC is held to it: any hauler with a fitting berth, or you, takes
+ -- it off the board; SD.hasCarrier only tells the shop screen one exists)
  local posted=Tasks.post(u,offer)
  u.credits=u.credits-price-fee
- lot.playerDelivery=posted.id
+ lot.soldTo=posted.id
  orders[posted.id]={id=posted.id,hull=lot.hull,source=offer.source,target=target,fob=quote.fob,lot=lot.id,price=price,fee=fee,
-  status='listed',pickupBy=u.clock+PICKUP_WINDOW,carrier=carrier}
+  status='listed',pickupBy=u.clock+PICKUP_WINDOW}
  return orders[posted.id]
 end
 
 local function refundOrder(u,order,status)
  local lot=Dealers().find(u,order.source,order.lot)
- if lot and lot.playerDelivery==order.id then lot.playerDelivery=nil end
+ if lot and lot.soldTo==order.id then lot.soldTo=nil end
  Tasks.state(u).offers[order.id]=nil
  u.credits=u.credits+order.price+order.fee
  order.status=status
@@ -369,8 +374,8 @@ end
 local function load(u, r, t)
 	local D = Dealers()
 	local lot = D.find(u, t.source, t.lot)
-	if not lot or lot.playerDelivery and lot.playerDelivery~=t.id then return false end
- if t.playerDelivery and lot.playerDelivery~=t.id then return false end
+	if not lot or lot.soldTo and lot.soldTo~=t.id then return false end
+ if t.playerDelivery and lot.soldTo~=t.id then return false end
  if t.playerDelivery then
   local order=playerOrders(u)[t.id]
   if not order or order.status~='listed' or u.clock>=order.pickupBy then return false end
@@ -433,7 +438,7 @@ Tasks.register("ship_delivery", {
 		if station ~= o.source and (r.task or not L.byId[station]) then return false end
 		if not (L.byId[o.source] and L.byId[o.target]) then return false end
 		local lot=Dealers().find(u,o.source,o.lot)
-        if not lot or lot.playerDelivery and lot.playerDelivery~=o.id then return false end
+        if not lot or lot.soldTo and lot.soldTo~=o.id then return false end
 		return Berths.free(carrierOf(r), o.hull) ~= nil
 	end,
 	feasible = function(u, r, o, station, clock)
@@ -478,7 +483,10 @@ Tasks.register("ship_delivery", {
 		if station ~= t.target then return false end
 		local carried = r.ship.carried or {}
 		local rec = t.berth and carried[t.berth]
-		if not (rec and rec.delivery == t.id) then Tasks.release(u, r, "ship lost", clock) return false end
+		-- (a forward base delivery has already left the berth: the handover
+		-- moored it, t.fobMoored. Checking the berth here called those lost,
+		-- so the hauler went unpaid and a player's order was refunded too.)
+		if not t.fobMoored and not (rec and rec.delivery == t.id) then Tasks.release(u, r, "ship lost", clock) return false end
   if t.npcOwner and t.fob then
    -- an NPC's spare out to its base: done once it's moored there
    if not t.fobMoored then return false end
@@ -486,6 +494,29 @@ Tasks.register("ship_delivery", {
    r.freightEarnings=(r.freightEarnings or 0)+(t.npcFee or 0)
    t.settled=true
    return true
+  end
+  if t.npcOwner and not t.fob then
+   -- an NPC's spare to its home station: parked there as its own
+   local owner=u.npcs and u.npcs[t.npcOwner]
+   if owner and owner.state~='dead' and owner.state~='escaped' then
+    local ship={}
+    for k,v in pairs(rec) do if k~='delivery' and k~='lot' and k~='bay' and k~='mooring' then ship[k]=v end end
+    ship.cargo=ship.cargo or {}
+    -- (the board's claim on the spot is let go so the owner's parking can use it)
+    local offer=Tasks.state(u).offers[t.id]
+    if offer then offer.parking=nil end
+    if not require('src.npc_assets').park(u,owner,station,ship) then return false end
+    carried[t.berth]=nil
+    if not next(carried) then r.ship.carried=nil end
+    mirror(game,r)
+    r.credits=(r.credits or 0)+(t.npcFee or 0)
+    r.freightEarnings=(r.freightEarnings or 0)+(t.npcFee or 0)
+    t.settled=true
+    return true
+   end
+   -- the buyer is gone: the ship goes on the dealer's lot below, and the hauler is paid from the fee
+   r.credits=(r.credits or 0)+(t.npcFee or 0)
+   t.npcFee=0
   end
   if t.playerDelivery and t.fob then
    -- out at the base: nextAction flies it there; done once it's moored
@@ -577,6 +608,7 @@ local function handover(ctx,target)
  end
  return 'done'
 end
+SD.handover=handover
 require('src.sat_stop').register('fobdeliver',{stay=function() return require('src.sat_jobs').stay end,effect=handover,missing='forward base gone'})
 
 -- Ship-delivery berths an area wants among its haulers: one where a
