@@ -69,6 +69,11 @@ function C.landed(u,key,item,amount,cost)
  local S=require('src.stockpile');key=L.canonical(key)
  local r=S.record(u,key);r.basis=r.basis or {}
  local held=math.max(0,S.count(u,key,item)-amount)
+ -- a unit's landed cost counts up to T.basisMax times list: goods passed
+ -- hub to hub (or back and forth) would otherwise carry each reseller's
+ -- margin into the next one's floor, and prices ratcheted for good (B-047)
+ local list=require('src.data').items[item].price
+ cost=math.min(cost,amount*list*T.basisMax)
  local old=r.basis[item] or cost/amount
  r.basis[item]=(old*held+cost)/(held+amount)
 end

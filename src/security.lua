@@ -464,7 +464,11 @@ for _,role in ipairs({'pirate','patrol'}) do
     -- the base with the most free berths launches next
     local best,free
     for _,id in ipairs(S.bases(area)) do
-     local n=S.berths(game.universe,id)-#Homes.residents(game.universe,id)
+     -- only the base's own raiders take its berths: wildcats and miners
+     -- homed there filled them, and no pirate ever launched
+     local own=0
+     for _,r in ipairs(Homes.residents(game.universe,id)) do if not r.wildcat and require('src.npc_templates').job(r)=='raider' then own=own+1 end end
+     local n=S.berths(game.universe,id)-own
      if n>0 and (not free or n>free) then best,free=id,n end
     end
     return best and {best} or {}

@@ -383,7 +383,10 @@ end
 -- the target, or the target and a lot on top. A maker keeps its target.
 function E.orderLevel(u,key,item,want,producer)
  if producer or want<=0 then return want end
- return math.max(want*2,want+E.orderLot(u,key,item))
+ -- a lot is at most T.orderLotTargetMul times the target itself: a
+ -- station wanting 64 crates was ordering 400 on top and selling the glut
+ -- back (B-046)
+ return math.max(want*2,want+math.min(E.orderLot(u,key,item),want*T.orderLotTargetMul))
 end
 function E.orderLot(u,key,item)
  local vol=require('src.data').items[item].volume

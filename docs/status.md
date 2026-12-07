@@ -34,7 +34,7 @@ Last checked against `main`: 2026-11-25.
 - Markets and Quartermaster storefronts (`data/markets.lua`, `src/market.lua`).
 - Hangars, berths and ship hauling (`src/berths.lua`).
 - Dealers, used lots and new-ship deliveries ([used-ships.md](npc/used-ships.md)).
-- Freight contracts on the shared board ([player-contracts.md](player/player-contracts.md)).
+- Freight, passenger and ship delivery contracts on the shared board ([player-contracts.md](player/player-contracts.md)); mining, salvage and patrol stay NPC duties by design.
 - Station jobs: rescues, satellite and site jobs, ore contracts (`src/quests.lua`).
 - Reputation: standing per faction, heat per node and goodwill per NPC (`src/reputation.lua`).
 
@@ -71,6 +71,15 @@ Last checked against `main`: 2026-11-25.
 - Hotbar on keys 1 to 0 (`src/hotbar.lua`): shown along the bottom of the cargo screen too, where you drag an item or a fitted module onto a key (or hover and press the number); saved per ship. Utility modules can carry a `use` table with a `feed` item (`src/item_use.lua`). First one: the Armor Repairer, burning nanite paste (B-001).
 - A shared UI kit (`src/ui/kit.lua`): one hit test, text and button for every screen.
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
+
+### Economy pass (December 2026)
+- A landed cost counts toward a station's resale floor only up to `T.basisMax` (1.35) times list, so goods passed hub to hub no longer ratchet prices up (hull frames ended a 12-hour soak at 3,077, was 4,037).
+- Nanite paste is made at the patch kit lines of Cinder Works (Shoals) and Heaven-Ladder (Mars); the Armor Repairer is built on the Estates utility module line.
+- Capacity raised where the economy model found plants over 100%: engines at Brute Industries Shipyard (Mercury), guns at Heaven-Ladder (Mars), farms at Antichthon Gardens (Antichthon) and Valhalla Port (Callisto, Jupiter), ammonia at Olympus (Jupiter), water at Ceres Dock (Ceres), Slag Harbor (Shoals), Pwyll Station and Conamara Station (Europa, Jupiter); also the Brand lab and moss beds at Cinder Works (Shoals).
+- Adaptive plants serving unmet demand hold their pace inside a dead band (`T.scaleHoldBand`) instead of flipping each minute.
+- A consumer's order lot is at most `T.orderLotTargetMul` times its target, so small targets no longer overshoot and sell back.
+- The freight handling fee grows with route length (`T.freightHandlingPerAU`).
+- Pirates and wildcats who rob a ship where a station keeps the law are wanted there for `T.pirateWantedHours`; each robbery raises the bounty, and whoever kills them is paid (`src/pirate_bounty.lua`, B-026).
 
 ## To build
 

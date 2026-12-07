@@ -401,8 +401,9 @@ local function drawShipOrders(game,f,mx,my)
  local source=L.byId[o.source]
  text(x,f.shipAction.y-57,previewW,source.name or o.source,12,HUD.DIM)
  text(x,f.shipAction.y-29,w,'Hull '..HUD.credits(o.price)..'   +   delivery '..HUD.credits(o.fee),13,HUD.INK)
- local label=f.hasShipCarrier and 'Order delivery · '..HUD.credits(o.price+o.fee) or 'No compatible NPC carrier in range'
- Station.button(f.shipAction,label,inside(f.shipAction,mx,my),f.hasShipCarrier and game.universe.credits>=o.price+o.fee)
+ -- (with no NPC carrier near, it waits on the board for one, or for you)
+ local label=(f.hasShipCarrier and 'Order delivery · ' or 'Order (no NPC carrier near) · ')..HUD.credits(o.price+o.fee)
+ Station.button(f.shipAction,label,inside(f.shipAction,mx,my),game.universe.credits>=o.price+o.fee)
 end
 
 local function deliveryClick(game,f,mx,my)
@@ -415,7 +416,7 @@ local function deliveryClick(game,f,mx,my)
    return true
   end
  end
- if inside(f.shipAction,mx,my) and f.shipQuote and f.hasShipCarrier and u.credits>=f.shipQuote.price+f.shipQuote.fee then
+ if inside(f.shipAction,mx,my) and f.shipQuote and u.credits>=f.shipQuote.price+f.shipQuote.fee then
   local order,why=ShipDelivery.orderPlayer(u,f.shipQuote)
   cache={}
   game:toast(order and ('Ship delivery posted · '..reservedParking(u,order)) or why,2)
