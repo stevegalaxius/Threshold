@@ -11,21 +11,32 @@ pointed at it ("do B-012"). Rules:
 - When an item ships, delete it here and add its line under **Built** in `status.md`.
 - When an item gets a design doc or a task brief, link it from the item.
 - An item moves from Ideas to Designed once it has a design doc, and to Ready once it's approved.
+- Balance and economy symptoms go in the Tuning watchlist, not Ready, until they name a specific change.
 
 ## Ready
 
+Defined work with a clear finish line.
+
 - **B-032** Cyclers: what's left is life aboard (markets, bars, jobs), collisions between hulls and anything else, and tuning the cycler speeds ([cyclers.md](world/cyclers.md)).
 - **B-033** A non-cycler way between planets on the old planet lanes, with rocket boosters or similar instead of mass drivers. The lane code is kept, unused (`Game:launchTrip`, `src/transit.lua`; the driver branches in `src/travelgraph.lua`, `src/alife.lua`, `src/ai.lua`); nothing launches onto a planet lane now.
+- **B-034** **Per-faction berth rent (Jove).** Make the flat berth-rent mechanic faction-aware so Jove can charge more and impound sooner (rent as debt, arrears as repossession). Move the hardcoded rent constants into `tuning.lua`, add per-faction rate and grace overrides via `Rep.ofNode`. Design and scope: [berth-rent.md](economy/berth-rent.md).
+- **B-060** Icon art for modules, so the hotbar and the hold show modules by picture rather than by name.
+
+## Tuning watchlist
+
+Symptoms from soaks, not tasks. Much of this likely comes from systems that
+aren't finished yet (passengers, board work, the fifth faction, director),
+so don't open a broad "go fix it" pass on these. Pick one up only when it
+has a specific proposed change (a mechanic, a number, a recipe) or when it
+shows up as a concrete problem in play; then move it to Ready with that
+change written into it. Measure with `tools/soaklog/report.py` before and after.
+
 - **B-021** Find out why NPC trade runs get rejected and fix the biggest cause. The soak's hourly line says most aged trade runs are dropped because the target is already stocked (519 per board refresh on a 12-hour seed 1 soak), so start there. (Follow-up from the price-economy work, PR 181.)
 - **B-022** NPC haulers go broke. The handling fee now grows with route length (`T.freightHandlingPerAU`), which cut broke haulers from 86 to 58 on a 12-hour soak, but haulers still spend more on fuel than freight pays: most runs carry about 6 m3 (4% of the bay). Bigger loads or multi-stop runs are the next lever. Miners also go broke late in long runs.
 - **B-024** Smaller economy issues from PR 181: missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
-
-- **B-034** **Per-faction berth rent (Jove).** Make the flat berth-rent mechanic faction-aware so Jove can charge more and impound sooner (rent as debt, arrears as repossession). Move the hardcoded rent constants into `tuning.lua`, add per-faction rate and grace overrides via `Rep.ofNode`. Design and scope: [berth-rent.md](economy/berth-rent.md).
 - **B-045** Hull frames are tight since they take composites: the four hull frame lines wait on composites about a third of the time, and the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on hull frames 91% of a 12-hour soak while hubs elsewhere held spare frames. Balance pass: composite capacity or the frame recipe, and why Venus Logistics (Venus) gets no frames. [supply-chain-plan.md](economy/supply-chain-plan.md)
 - **B-048** Capacity against demand for the balance pass: steel, water, silicon and heavy metals still pile up slowly (a plant never runs below `E.scaleMin`, a quarter of capacity); and many ammunition and drug orders sit for hours undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass, since facilities have moved since it was taken.
-
 - **B-061** Drug prices sit near twice list everywhere although most stations hold their target: the Brand's drugs only reach Estates and Diwan systems by smuggling, so their hubs stay short and every station prices off its hub (`C.shape` in `src/markets.lua`). Decide whether that is the intended contraband premium; if not, let hub targets for contraband ignore the system sum.
-- **B-060** Icon art for modules, so the hotbar and the hold show modules by picture rather than by name.
 
 ## Designed
 
