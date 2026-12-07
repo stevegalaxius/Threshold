@@ -78,7 +78,7 @@ Last checked against `main`: 2026-11-25.
 - Adaptive plants serving unmet demand hold their pace inside a dead band (`T.scaleHoldBand`) instead of flipping each minute.
 - A consumer's order lot is at most `T.orderLotTargetMul` times its target, so small targets no longer overshoot and sell back.
 - The freight handling fee grows with route length (`T.freightHandlingPerAU`).
-- Pirates who rob a ship where a station keeps the law are wanted there for `T.pirateWantedHours`; each robbery raises the bounty, and whoever kills them is paid (`src/pirate_bounty.lua`, B-026).
+- Pirates and wildcats who rob a ship where a station keeps the law are wanted there for `T.pirateWantedHours`; each robbery raises the bounty, and whoever kills them is paid (`src/pirate_bounty.lua`, B-026).
 
 ## To build
 

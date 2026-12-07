@@ -8,7 +8,8 @@
 	One rule online and offline: robbery.lua calls P.robbed when a demand
 	is met, encounters.lua when a broken civilian surrenders; both death
 	paths (game_wrecks.lua online, encounters.lua offline) call P.death.
-	Wildcats are left to their site bounty (src/wildcats.lua).
+	Wildcats are factionless pirates: a wildcat that robs is wanted the
+	same way, on top of the bounty on its site (src/wildcats.lua).
 
 	Saved on the pirate's record: r.wanted = { station, area, amount,
 	robberies, untilClock }. Each robbery adds to the amount and renews the
@@ -24,7 +25,7 @@ function P.active(u,r)
 end
 -- A pirate's record robbed a ship in area.
 function P.robbed(u,r,area)
- if not r or r.wildcat or not area then return end
+ if not r or not area then return end
  local station=require('src.wreck_bounty').payer(area)
  if not station then return end -- nobody keeps the law here
  local clock=u.clock or 0

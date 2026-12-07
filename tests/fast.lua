@@ -1386,7 +1386,7 @@ return function(game)
   for _,a in ipairs(require('src.fields').list) do if require('src.wreck_bounty').payer(a) then area=a;break end end
   local pirate,hunter
   for _,r in pairs(u.npcs) do
-   if r.ship and not r.wildcat and not pirate then pirate=r elseif r.ship and not hunter then hunter=r end
+   if r.ship and not pirate then pirate=r elseif r.ship and not hunter then hunter=r end
   end
   PB.robbed(u,pirate,area)
   local w=PB.active(u,pirate);assert(w and w.amount>0,'a robbery did not make the pirate wanted')
