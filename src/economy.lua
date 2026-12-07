@@ -207,7 +207,10 @@ local function adjust(u,unmet,all)
    -- holds T.unmetShelfLots lots (freight isn't taking what it makes), and
    -- slows past that; otherwise it slows from two lots
    elseif (unmet[c.item] or 0)>0 then
-    if have<math.min(E.lot*T.unmetShelfLots,(c.cap or math.huge)*.9) then v=v*(1+E.scaleStep) else v=v*(1-E.scaleStep) end
+    -- with a dead band under that shelf, so the plant holds its pace
+    -- there instead of flipping between faster and slower each minute
+    local full=math.min(E.lot*T.unmetShelfLots,(c.cap or math.huge)*.9)
+    if have<full*T.scaleHoldBand then v=v*(1+E.scaleStep) elseif have>=full then v=v*(1-E.scaleStep) end
    -- stock piling up here slows it while the system is comfortable
    elseif have>=E.lot*2 then v=v*(1-E.scaleStep) end
    end
@@ -491,7 +494,10 @@ end
 -- the target, or the target and a lot on top. A maker keeps its target.
 function E.orderLevel(u,key,item,want,producer)
  if producer or want<=0 then return want end
- return math.max(want*2,want+E.orderLot(u,key,item))
+ -- a lot is at most T.orderLotTargetMul times the target itself: a
+ -- station wanting 64 crates was ordering 400 on top and selling the glut
+ -- back (B-046)
+ return math.max(want*2,want+math.min(E.orderLot(u,key,item),want*T.orderLotTargetMul))
 end
 function E.orderLot(u,key,item)
  local vol=require('src.data').items[item].volume

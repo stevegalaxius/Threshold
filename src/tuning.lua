@@ -366,6 +366,9 @@ T.fatigueHomeward=.8        -- from this share of its rest threshold a crew favo
 T.fatigueAwayPenalty=.5     -- how much a job ending away from home loses, at full fatigue (src/transport.lua)
 T.restFoodPerCrew=.5        -- food crates a game hour each resting crew eats (src/station_needs.lua)
 T.restWaterPerCrew=.3       -- water tanks a game hour each resting crew drinks
+T.orderLotTargetMul=3 -- a consumer's order lot is at most this many times its target (src/economy.lua orderLevel)
+T.scaleHoldBand=.7 -- an adaptive plant serving unmet demand holds its pace while its shelf is between this share of full and full (src/economy.lua)
+T.basisMax=1.35 -- a landed cost counts toward the resale floor up to this many times list (src/markets.lua)
 T.resaleMargin=.1 -- a station prices goods it bought in at least this much over their landed cost (src/markets.lua)
 T.hubMarkup=.3 -- a logistics hub sells on what it imports at this markup (src/transport.lua)
 T.npcStartingCredits=2000 -- what an arriving NPC has left after buying its ship
@@ -767,6 +770,7 @@ T.npcMissileSalvos=6
 -- (live market price, else list) per unit carried
 T.freightValueShare=.05
 T.freightCreditsPerM3AU=6 -- additional credits per cubic metre per route AU
+T.freightHandlingPerAU=150 -- plus this per route AU (src/transport.lua)
 T.freightHandling=200 -- once per shipment; partial orders earn a proportional share
 T.freightListingSeconds=30 -- public listing before NPC reservation
 T.trunkLot=250     -- cubic metres per hub-to-hub trunk order: a full load for a trunk freighter
