@@ -115,6 +115,8 @@ local function payment(o, clock)
 	return math.floor((o.price or 50000) * T.shipDeliveryRate + (o.routeAU or 0) * T.shipDeliveryPerAU)
 end
 
+SD.payment=payment
+
 local function playerOrders(u)
  local board=Tasks.state(u)
  board.shipPurchases=board.shipPurchases or {}

@@ -14,7 +14,7 @@ Quotes freeze when created. Accepted contracts retain their price across saves a
 
 ## Taking a contract
 
-Only one player contract may be active at a time:
+Only one player contract (freight, passengers or a ship delivery) may be active at a time:
 
 1. **Accept freight** reserves the offer and its source stock. If already at the source, cargo loads immediately. Otherwise travel there and use **Load cargo**.
 2. Fly to the destination with the goods aboard the current ship, then use **Deliver & collect**. This transfers actual cargo into station stock and pays the existing freight quote into the player’s credits. The shared settlement records the delivery in simulation history and freight statistics.
@@ -24,6 +24,18 @@ In flight, open the inventory with Tab and select **Jobs** to read the active as
 
 The owner/task lives in `universe.tasks.player`, alongside the normal offers. Cargo remains in the actual player ship rather than a second saved inventory. Existing task saving includes the contract; cleanup recognizes player ownership, and the normal economy preserves accepted orders. Completion uses the same transport loading, stock and payment code as NPC freight.
 
-This first board exposes real, sourced freight orders. Mining, salvage, patrol and raid entries currently describe ongoing NPC duties without equivalent player contract rewards/completion conditions; those are not advertised as player contracts.
+## Ship deliveries
+
+Dealers that sell but don't build ships restock by delivery (`src/ship_delivery.lua`): a new hull rides from a shipyard's lot on a hauler's berths. These offers are on the same board, so a player flying a ship with a berth that fits the hull can take them from the Freight pane.
+
+1. **Accept delivery** at any station in the pickup's system. The dealer's parking spot is reserved at once. If you are at the shipyard, the ship goes straight onto a free berth; otherwise dock there and use **Load ship**.
+2. Fly to the dealer and use **Deliver & collect**. The ship joins the dealer's lot and you get the same fee an NPC hauler would: 3% of the ship's price plus 1,500 credits per AU of route (`T.shipDeliveryRate`, `T.shipDeliveryPerAU`). If the dealer has no free parking yet, try again shortly.
+3. Before pickup, **Cancel contract** releases the offer. After pickup, bring the ship back to the shipyard and use **Return & cancel**: it goes back on the lot.
+
+A ship under contract can't be parked off your berth anywhere else. If your ship is wrecked on the way, the contract fails unpaid. Buyers' own orders and spares bound for forward bases stay with NPC haulers.
+
+## What stays NPC work
+
+The board also holds mining, salvage, patrol and raid duties. Those are not player contracts by design: the player mines and salvages through their own systems (ore contracts, wreck bounties), and patrol is police work. Satellite refuel and launch jobs reach the player as station requests (`src/sat_quests.lua`).
 
 Run `love . --test` for the fast check suite.

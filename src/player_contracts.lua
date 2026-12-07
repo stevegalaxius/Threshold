@@ -1,5 +1,8 @@
 -- Player freight uses the shared offers, cargo reservations and settlement.
 -- Only the task/owner record is saved here; the real player ship owns cargo.
+-- Ship deliveries (src/ship_delivery.lua) work the same way: the new hull
+-- rides on the player's own berths (p.carried), copied to and from the
+-- owner record around each shared call like the hold.
 local Tasks,Transport=require('src.tasks'),require('src.transport')
 local Hold,Ship=require('src.inventory.hold'),require('src.ship')
 local Stock,L=require('src.stockpile'),require('src.locations')
@@ -29,7 +32,7 @@ function C.station(game)
 end
 local function attach(game)
  local r=owner(game.universe);local p=game.player
- r.ship={hull=p.hull.id,loadout=p.loadout,cargo=copy(p.cargo),hold=p.hold and Hold.serialize(p.hold)}
+ r.ship={hull=p.hull.id,loadout=p.loadout,cargo=copy(p.cargo),hold=p.hold and Hold.serialize(p.hold),carried=copy(p.carried or {})}
  r.credits=0
  return r
 end
@@ -38,15 +41,20 @@ local function detach(game,r,changed)
   local p=game.player
   p.cargo=r.ship.cargo
   if r.ship.hold then p.hold=Hold.deserialize(r.ship.hold) end
+  p.carried=r.ship.carried or {}
   Ship.updateMass(p)
   game.universe.credits=game.universe.credits+(r.credits or 0)
  end
  r.ship=nil;r.credits=nil
 end
 local function supported(o)
- -- Standing mining/salvage/police duties do not yet define player rewards.
+ -- Mining, salvage and police duties stay NPC work by design.
  -- (not a buy order of the player's own: src/buy_orders.lua)
  if o.kind=='passenger' then return L.byId[o.source] and L.byId[o.target] and true or false end
+ -- a dealer's restock: not a buyer's own ship, nor one bound for a forward base
+ if o.kind=='ship_delivery' then
+  return not o.playerDelivery and not o.fob and not o.npcOwner and L.byId[o.source] and L.byId[o.target] and true or false
+ end
  return o.kind=='transport' and o.order and (o.stocked or o.mine) and not o.playerOrder and not o.trade and L.byId[o.source] and L.byId[o.target]
 end
 -- What a ship needs for each capability an offer can require (src/npc_access.lua).
@@ -76,6 +84,12 @@ function C.quote(game,o)
  local ok,why=access(game,o)
  if not ok then return nil,why end
  if o.kind=='transport' and Transport.embargoed(o) then return nil,'This shipment is embargoed' end
+ if o.kind=='ship_delivery' then
+  local Berths=require('src.berths');local p=game.player
+  if not Berths.free({hull=p.hull,carried=p.carried or {}},o.hull) then return nil,'No free berth on your ship fits this hull' end
+  if not require('src.dealers').find(u,o.source,o.lot) then return nil,'That ship is no longer on the lot' end
+  return {amount=1,payment=require('src.ship_delivery').payment(o,u.clock),routeAU=o.routeAU,ship=true}
+ end
  if o.kind=='passenger' then
   -- the fare this ship would lock in now, and its parts
   local P=require('src.passengers');local p=game.player
@@ -133,6 +147,14 @@ function C.accept(game,id)
   o.owner=r.id;o.state='reserved';r.task=t;r.contractLoss=nil
   detach(game,r,true)
   return true,('Contract accepted at %s: '):format(require('src.hud').credits(t.fare))..(t.phase=='delivery' and 'party aboard' or 'collect the party at the pickup')
+ end
+ if t.kind=='ship_delivery' then
+  t.pay=q.payment
+  local ok=def.prepare(u,r,t,here,u.clock)
+  if not ok then detach(game,r);return nil,'The ship or its parking at the dealer is unavailable' end
+  o.owner=r.id;o.state='reserved';r.task=t;r.contractLoss=nil
+  detach(game,r,true)
+  return true,t.phase=='delivery' and 'Contract accepted: ship on your berth' or 'Contract accepted: collect the ship at the shipyard'
  end
  -- Explicitly accept the displayed amount; do not bundle other offers.
  local amount=o.amount;o.amount=t.amount
@@ -203,6 +225,7 @@ function C.advance(game)
  end
  local destination=t.phase=='pickup' and t.source or t.target
  if here~=destination then return nil,t.phase=='pickup' and 'Dock at the pickup station' or 'Dock at the delivery station' end
+ if t.kind=='ship_delivery' then return C.advanceShip(game,t,here) end
  if t.kind=='passenger' and t.phase=='pickup' and Ship.canFit(game.player,t.item,t.amount)<t.amount then return nil,'Clear your climate hold for the party' end
  if t.phase=='pickup' and Ship.canFit(game.player,t.item,t.amount)<t.amount then return nil,'Make room for the contracted cargo first' end
  local r=attach(game);local clock=game.universe.clock
@@ -231,6 +254,32 @@ function C.advance(game)
  detach(game,r,done)
  return done,done and ('Delivered: paid '..payment..' CR') or 'Delivery could not be completed'
 end
+-- The ship on your berth whose delivery this is, and its slot.
+function C.contractShip(game,t)
+ for slot,rec in pairs(game.player.carried or {}) do
+  if rec.delivery==t.id then return rec,slot end
+ end
+end
+function C.advanceShip(game,t,here)
+ local u=game.universe;local clock=u.clock
+ if t.phase=='pickup' then
+  local r=attach(game)
+  local def=Tasks.definitions[t.kind]
+  def.complete(u,r,t,here,clock,game)
+  local ok=t.phase=='delivery'
+  detach(game,r,ok)
+  if ok then return true,'Ship loaded onto your berth' end
+  if not owner(u).task then return false,'The ship is no longer available: contract released' end
+  return false,'No free berth fits the ship, or the dealer has no parking for it'
+ end
+ if not C.contractShip(game,t) then return false,'The contracted ship is not on your berths' end
+ local r=attach(game)
+ local done=Tasks.arrive(u,r,here,clock,game)
+ local pay=r.credits or 0
+ detach(game,r,done)
+ if done then return true,('Ship delivered: paid %d CR'):format(pay) end
+ return false,'No parking free at the dealer yet. Try again shortly.'
+end
 local function failLoaded(game,r,reason)
  local u,t=game.universe,r.task
  C.untag(game,t)
@@ -245,7 +294,7 @@ end
 function C.lossNotice(game)
  local loss=owner(game.universe).contractLoss
  if not loss then return end
- local leg=loss.kind=='passenger' and 'Passenger' or 'Freight'
+ local leg=loss.kind=='passenger' and 'Passenger' or loss.kind=='ship_delivery' and 'Ship delivery' or 'Freight'
  local cause=loss.reason=='ship wrecked' and 'ship wrecked' or 'cargo reported lost'
  return ('%s contract failed · %s · no payment'):format(leg,cause)
 end
@@ -264,6 +313,7 @@ function C.onWreck(game,ship)
   -- settlement open so the replacement ship can recover and deliver it.
   return 'Freight contract still active · recover cargo from the wreck'
  end
+ if t.kind=='ship_delivery' then return failLoaded(game,r,'ship wrecked') end
  if t.kind=='passenger' and (ship.cargo[t.item or 'passengers'] or 0)>0 then
   if t.notable then require('src.notables').survived(game.universe,t.notable,t.source) end
   return failLoaded(game,r,'ship wrecked')
@@ -359,6 +409,23 @@ function C.cancel(game)
    return true,('Contract cancelled: %s got off here'):format(t.vipName or 'the VIP')
   end
   return true,t.phase=='delivery' and 'Contract cancelled: the party got off here' or 'Contract cancelled'
+ end
+ if t.kind=='ship_delivery' then
+  if t.phase=='delivery' then
+   -- the ship goes back on the lot it came from
+   local rec,slot=C.contractShip(game,t)
+   if here~=t.source then return nil,'Bring the ship back to the shipyard to cancel' end
+   if rec then
+    local s=require('src.dealers').state(game.universe,here)
+    if not s then return nil,'The shipyard cannot take the ship back' end
+    local lot=rec.lot or {hull=rec.hull,loadout=rec.loadout,price=t.price}
+    lot.armor=rec.armor or lot.armor
+    s.lots[#s.lots+1]=lot
+    game.player.carried[slot]=nil;Ship.updateMass(game.player)
+   end
+  end
+  Tasks.release(game.universe,owner(game.universe),'cancelled',game.universe.clock)
+  return true,'Contract cancelled'
  end
  if t.phase=='delivery' then
   if here~=Transport.returnStation(t) then return nil,'Return the cargo to its origin to cancel' end

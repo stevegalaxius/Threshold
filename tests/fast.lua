@@ -1135,6 +1135,56 @@ return function(game)
   local okDraw,err=pcall(function() require('src.ui.jobs').draw(game) end);assert(okDraw,err)
   print(('ok  passengers: %d homes, demand capped, fares %d vs %d, controller, homes, player%s'):format(#homes,fy,fh,q and '' or ' ('..why..')'))
  end
+ -- Ship deliveries for the player: a dealer's restock off the shared
+ -- board onto the player's berth, delivered to the dealer's lot and paid
+ -- like an NPC hauler; the ship can't be dropped elsewhere on the way.
+ do
+  local SD,D,Tasks,Berths=require('src.ship_delivery'),require('src.dealers'),require('src.tasks'),require('src.berths')
+  local Board,data,copy=require('src.player_contracts'),require('src.data'),require('src.persistence').copy
+  -- (a shop with an empty lot wants every hull it sells)
+  local _,shops=SD.stations();local shopId
+  for _,id in ipairs(shops) do local _,def=D.state(u,id);if def and def.hulls and #def.hulls>0 then shopId=id;break end end
+  assert(shopId,'no shop that restocks by delivery')
+  local shop=D.state(u,shopId);local shopLots=shop.lots;shop.lots={}
+  SD.refresh(u,u.clock)
+  local p=game.player
+  local saved={hull=p.hull,loadout=p.loadout,carried=p.carried}
+  local offer,carrier
+  local ids={}
+  for id,o in pairs(Tasks.state(u).offers) do if o.kind=='ship_delivery' and o.state=='available' and not o.playerDelivery and not o.fob and not o.npcOwner then ids[#ids+1]=id end end
+  table.sort(ids)
+  local hulls={};for id,h in pairs(data.hulls) do if h.berths then hulls[#hulls+1]=id end end
+  table.sort(hulls)
+  for _,id in ipairs(ids) do
+   for _,h in ipairs(hulls) do
+    if Berths.free({hull=data.hulls[h],carried={}},Tasks.state(u).offers[id].hull) then offer,carrier=Tasks.state(u).offers[id],h;break end
+   end
+   if offer then break end
+  end
+  assert(offer,'no dealer ship delivery on the board to test with')
+  p.hull=data.hulls[carrier];p.loadout=copy(data.hulls[carrier].loadout or {});p.carried={}
+  offer.readyAt=0
+  local station=Board.station;Board.station=function() return offer.source end
+  local q,why=Board.quote(game,offer);assert(q,why)
+  local okList,errList=pcall(function() require('src.ui.jobs').View=nil;require('src.ui.jobs').pane='freight';require('src.ui.jobs').draw(game) end);assert(okList,errList)
+  local ok,msg=Board.accept(game,offer.id);assert(ok,msg)
+  local t=Board.active(game)
+  if t.phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+  local okDraw,err=pcall(function() require('src.ui.jobs').draw(game) end);assert(okDraw,err)
+  local rec,slot=Board.contractShip(game,t)
+  assert(rec and rec.hull==offer.hull,'contract ship not on the berth')
+  assert(not Berths.unload(game,offer.source,slot),'contract ship could be parked off the berth')
+  Board.station=function() return t.target end
+  local credits,lots=u.credits,#D.lots(u,t.target)
+  ok,msg=Board.advance(game);assert(ok,msg)
+  assert(u.credits==credits+q.payment,'player not paid the delivery fee')
+  assert(#D.lots(u,t.target)==lots+1 and not Board.active(game) and not Board.contractShip(game,t),'ship not handed to the dealer')
+  Board.station=station
+  p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
+  for id,o in pairs(Tasks.state(u).offers) do if o.kind=='ship_delivery' and o.target==shopId and o.state=='available' then Tasks.state(u).offers[id]=nil end end
+  shop.lots=shopLots
+  print('ok  ship deliveries: player takes a dealer restock, carries it on a berth, delivers and is paid')
+ end
  -- Wildcat sites: a crew rolled once, raids and back, a bounty after
  -- three losses paid per kill, hunters clearing it offline, save/load,
  -- and a site opening on its own.

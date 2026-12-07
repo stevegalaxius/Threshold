@@ -1,5 +1,5 @@
--- The Jobs screen's rows (src/ui/jobs.lua): your active freight or
--- passenger contract, a request, a freight or passenger offer, and
+-- The Jobs screen's rows (src/ui/jobs.lua): your active freight,
+-- passenger or ship delivery contract, a request, a freight or passenger offer, and
 -- what a click on one of them does. (It was once its own Contracts screen.)
 local Board=require('src.player_contracts')
 local L=require('src.locations')
@@ -50,8 +50,26 @@ local function drawPassengerActive(game,f,t)
  Station.button(f.advance,pickup and 'Board party' or 'Drop off & collect',false,f.here==destination)
  Station.button(f.cancel,'Cancel contract',false,f.here~=nil)
 end
+local function hullName(id) return data.hulls[id] and data.hulls[id].name or id end
+-- A ship delivery you hold: a dealer's new hull on your berth (src/ship_delivery.lua).
+local function drawShipActive(game,f,t)
+ local r=f.activeRect;Station.panel(r.x,r.y,r.w,r.h)
+ local pickup=t.phase=='pickup'
+ text(r.x+14,r.y+10,r.w-230,('YOUR CONTRACT · %s to %s'):format(hullName(t.hull),name(t.target)),15,HUD.AQUA)
+ right(r.x+14,r.y+10,r.w-28,HUD.credits(t.pay or 0),16,HUD.AQUA)
+ text(r.x+14,r.y+48,r.w-230,('%s · %s · ship delivery'):format(from(f,t.source),reach(t)),13)
+ local aboard=Board.contractShip(game,t)~=nil
+ local detail=pickup and ('Next: take the ship onto a berth at %s.'):format(name(t.source)) or ('Next: fly it to %s for their lot.'):format(name(t.target))
+ if not pickup and not aboard then detail='The ship is no longer on your berths.' end
+ text(r.x+14,r.y+76,r.w-230,detail,14,HUD.INK)
+ text(r.x+14,r.y+108,r.w-230,'Paid on delivery. Cancelling after pickup means bringing the ship back.',13,HUD.DIM)
+ local destination=pickup and t.source or t.target
+ Station.button(f.advance,pickup and 'Load ship' or 'Deliver & collect',false,f.here==destination)
+ Station.button(f.cancel,pickup and 'Cancel contract' or 'Return & cancel',false,f.here and (pickup or f.here==t.source))
+end
 function View.drawActive(game,f,t)
  if t.kind=='passenger' then return drawPassengerActive(game,f,t) end
+ if t.kind=='ship_delivery' then return drawShipActive(game,f,t) end
  local r=f.activeRect;Station.panel(r.x,r.y,r.w,r.h)
  local pickup=t.phase=='pickup'
  local bill=require('src.transport').invoice(t)
@@ -145,8 +163,17 @@ local function drawPassenger(game,f,row)
  footer(row,f,q,note)
  Station.button(row.button,q and 'Accept passengers' or 'Unavailable',false,q~=nil and not f.active)
 end
+local function drawShip(game,f,row)
+ local o,q=row.offer,row.quote;Station.panel(row.x,row.y,row.w,row.h)
+ text(row.x+14,row.y+10,row.w-230,('Ship: %s to %s'):format(hullName(o.hull),name(o.target)),15)
+ right(row.x+14,row.y+10,row.w-28,HUD.credits(q and q.payment or require('src.ship_delivery').payment(o,game.universe.clock)),16,HUD.AQUA)
+ text(row.x+14,row.y+46,row.w-225,('%s · %s · carried on a berth'):format(from(f,o.source),reach(o)),13)
+ footer(row,f,q,{'A new hull for the dealer\'s lot. Needs a ship with a berth that fits it.'})
+ Station.button(row.button,q and 'Accept delivery' or 'Unavailable',false,q~=nil and not f.active)
+end
 function View.drawFreight(game,f,row)
  if row.offer.kind=='passenger' then return drawPassenger(game,f,row) end
+ if row.offer.kind=='ship_delivery' then return drawShip(game,f,row) end
  local clock=game.universe.clock
  local o,q=row.offer,row.quote;Station.panel(row.x,row.y,row.w,row.h)
  local amount=q and q.amount or o.amount

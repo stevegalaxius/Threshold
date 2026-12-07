@@ -35,7 +35,6 @@ pointed at it ("do B-012"). Rules:
 - **B-004** **Task generation layers** (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)).
 - **B-005** **The director's attention nudge.** Steering offline events toward the player when things have been quiet.
 - **B-006** **The fifth faction.** Milliways is now a drug cartel on open grids: embargoed by the Estates and the Diwan, traded with by Jove and Zhuhai (`docs/world/cartel.md`). Cartel hulls, contraband heat and dependency are not built yet.
-- **B-007** **Rewards and completion for other board work.** The player can only take freight off the board so far.
 - **B-019** Police raids on stations with heavy drug use: the market is restricted during a raid, docked players risk inspection, and security goods sell at a markup. The part of [drug-crises.md](world/drug-crises.md) not yet built.
 - **B-025** Food, water and medical supplies are price-driven now (`T.priceDriven`); what's left is deleting the planner path for goods that aren't, once every good is.
 - **B-026** Bounties on pirates who rob ships, not only on wildcats.
