@@ -23,6 +23,20 @@ return function(A, shared)
 local start, takeLocalApproach, bindRoute = shared.start, shared.takeLocalApproach, shared.bindRoute
 
 
+-- Off a cycler's hull, a ship crosses out into the space only once it's
+-- clear of the hull: the hull is solid out there too
+-- (Game:updateCyclerHulls), and a ship handed over beside the station
+-- would be inside it.
+local hullRadius={}
+local function clearOfHull(game,x,y)
+ local id=game.fieldId
+ if not Cyclers.isHull(id) then return true end
+ local R=hullRadius[id]
+ if not R then R=L.stationDefinition('station:'..id).radius or 1500;hullRadius[id]=R end
+ R=R+T.cyclerHullClear
+ return x*x+y*y>R*R
+end
+
 function A.install(Game)
  function Game:traderCanDepart(e,station)
   -- docked aboard a cycler: off when it's at the stop it gets off at
@@ -239,7 +253,8 @@ function A.install(Game)
    if not e.removed and e.body and not e.body:isDestroyed() then x,y=e.body:getPosition()
    else e.removed=true end
    local target,dx,dy
-   if x and not e.dead and e.alifeEgress and not e.alifeSpace and not e.alifeCycler and not (e.driverProtected and A.shotBlocked(self,e)) then
+   if x and not e.dead and e.alifeEgress and not e.alifeSpace and not e.alifeCycler and not (e.driverProtected and A.shotBlocked(self,e))
+    and clearOfHull(self,x,y) then
     target,dx,dy=A.crossingTarget(self,records[id])
    end
    local caught=x and not e.dead and e.alifeCycler and CT.check(self,e,records[id],clock)

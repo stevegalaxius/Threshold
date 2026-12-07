@@ -34,7 +34,7 @@ What dynamic behaviours and the quest system will be built on: where work and ev
 
 Good additions once tiers 1 to 3 hold. Don't start these ahead of them.
 
-- **B-032** Cyclers: what's left is life aboard (markets, bars, jobs), collisions between hulls and anything else, and tuning the cycler speeds ([cyclers.md](world/cyclers.md)).
+- **B-032** Cyclers: what's left is life aboard (markets, bars, jobs), collisions between hulls and other hulls or rock (ships already collide with them), and tuning the cycler speeds ([cyclers.md](world/cyclers.md)).
 - **B-034** **Per-faction berth rent (Jove).** Make the flat berth-rent mechanic faction-aware so Jove can charge more and impound sooner (rent as debt, arrears as repossession). Move the hardcoded rent constants into `tuning.lua`, add per-faction rate and grace overrides via `Rep.ofNode`. Design and scope: [berth-rent.md](economy/berth-rent.md).
 - **B-019** Police raids on stations with heavy drug use: the market is restricted during a raid, docked players risk inspection, and security goods sell at a markup. The part of [drug-crises.md](world/drug-crises.md) not yet built.
 - **B-006** **The fifth faction.** Milliways is now a drug cartel on open grids: embargoed by the Estates and the Diwan, traded with by Jove and Zhuhai (`docs/world/cartel.md`). Cartel hulls, contraband heat and dependency are not built yet.

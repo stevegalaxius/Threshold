@@ -114,6 +114,22 @@ offline plan (the cycler fly-out included).
   planet) and get off at its end; they plan their flight out with
   `T.cyclerFlySettle` s and 15% to spare, so they're settled at the merge
   point before the hull comes up.
+- **The hull is solid in the space.** Its station lives in the hull's own
+  map, so out in the planet's space a stand-in with the same colliding
+  parts rides the pass (`Game:updateCyclerHulls`, `src/system_space.lua`):
+  a kinematic body moved to the hull each step, never drawn or saved. A
+  ship that hasn't matched speed bumps off the hull instead of flying
+  through it. Hulls turn at `T.cyclerSpin` from the clock
+  (`Cyclers.angle`, `clockSpin` in `Game:updateRotors`), so the hull's map
+  and the stand-in agree.
+- **NPCs board at the bubble's edge, not at the hull.** The merge ends
+  `T.cyclerMergeLead` px ahead of the hull (`CT.mergePoint`), speeds
+  matched, so the ship crosses into the hull's map well clear of the
+  station. Getting off, the way in starts that far to the hull's side
+  (the stop's side), and a ship undocking aboard crosses out into the space
+  only once it's `T.cyclerHullClear` past the station. On a cycler leg an
+  NPC whose way would run into a hull in the next `T.cyclerHullLook` s
+  slides off sideways (`CT.steer`).
 - **Aboard during a pass** the planet's space stays loaded the whole pass
   (`Game:updateSpaceStaging`), wherever you are on the hull's map, and it
   wakes the ships out there on cycler legs (`Game:prewakeScene`), so you

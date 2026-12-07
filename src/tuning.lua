@@ -228,6 +228,8 @@ T.cyclerFlySettle = 10
 -- to be to cross into it (catch up and you're swept along; otherwise it
 -- goes by).
 T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 800
+-- A hull turns at cyclerSpin rad/s, from the clock (src/cyclers.lua).
+T.cyclerSpin = 0.03
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60
@@ -237,6 +239,14 @@ T.cyclerTransfer = 60
 -- match. Each ship's run is up to cyclerMergeSpread longer and up to
 -- cyclerMergeSide to one side of the pass (inside the bubble), so ships
 -- catching one hull don't all meet it in one spot.
+-- The merge ends cyclerMergeLead px ahead of the hull, inside its bubble
+-- (with cyclerMergeSide, under cyclerMapRadius - spaceHandoff) but clear of
+-- the hull, which is solid in the space.
+T.cyclerMergeLead = 4000
+-- An NPC on a cycler leg whose way would take it within cyclerHullClear px
+-- of a hull's edge in the next cyclerHullLook s slides off sideways at up
+-- to cyclerHullDodge px/s more (src/npc_cycler.lua).
+T.cyclerHullClear, T.cyclerHullLook, T.cyclerHullDodge = 1500, 6, 1500
 T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
