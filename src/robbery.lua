@@ -68,6 +68,7 @@ function R.consider(game,pirate,target)
    Comms().go(d.channel,'paid')
    local wc=pirate.alifeId and game.universe.npcs[pirate.alifeId]
    if wc and wc.wildcat then require('src.wildcats').harm(game.universe,wc) end
+   require('src.pirate_bounty').robbed(game.universe,wc,game.fieldId)
    return false
   end
   if Handover.expired(game,d) then

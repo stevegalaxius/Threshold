@@ -1378,6 +1378,28 @@ return function(game)
   assert(has and Stock.count(u,key,'scanner')==before and Stock.count(u,key,'tug_beam')>=1,'scanner swap did not go through the yard shelf')
   print('ok  police gear: yards import their modules and issue scanners from stock')
  end
+  do
+  -- pirate bounties: a robbery where a station keeps the law makes the
+  -- raider wanted; whoever kills it is paid, and the warrant lapses
+  local g=fresh();local u=g.universe;local PB=require('src.pirate_bounty');local T=require('src.tuning')
+  local area
+  for _,a in ipairs(require('src.fields').list) do if require('src.wreck_bounty').payer(a) then area=a;break end end
+  local pirate,hunter
+  for _,r in pairs(u.npcs) do
+   if r.ship and not pirate then pirate=r elseif r.ship and not hunter then hunter=r end
+  end
+  PB.robbed(u,pirate,area)
+  local w=PB.active(u,pirate);assert(w and w.amount>0,'a robbery did not make the pirate wanted')
+  local first=w.amount;PB.robbed(u,pirate,area)
+  assert(PB.active(u,pirate).amount>first,'a second robbery did not raise the bounty')
+  local amount=PB.active(u,pirate).amount
+  local before=hunter.credits or 0
+  PB.death(u,pirate,hunter.id)
+  assert(not pirate.wanted and (hunter.credits or 0)>before,'the killer of a wanted pirate was not paid')
+  PB.robbed(u,pirate,area);u.clock=u.clock+T.pirateWantedHours*3600+1
+  assert(not PB.active(u,pirate) and not PB.death(u,pirate,'player'),'a lapsed warrant still paid')
+  print(('ok  pirate bounties: wanted after a robbery, %d cr after two, paid to the killer, lapses'):format(amount))
+  end
  -- Drug crises (src/crisis.lua): a hungry station takes fentanyl at its
  -- peak, posts a crisis delivery, and settles back once fed; a wildcat in
  -- its system turns its moss demand off; police there look harder.

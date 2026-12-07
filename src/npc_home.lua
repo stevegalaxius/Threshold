@@ -11,6 +11,7 @@ end
 -- Homes are physical stations/access points, selected once rather than tied
 -- to whichever station happened to be primary when the NPC spawned.
 function H.choose(u,r)
+ if r.wildcat then r.homeStation=nil;return nil end
  if not r.ship or not r.ship.hull then return H.get(r) end
  local G,Room=require('src.travelgraph'),require('src.dock_room')
  local region=r.home or r.area;local purpose=r.homePurpose or 'trade'
@@ -57,6 +58,9 @@ function H.choose(u,r)
  return id
 end
 function H.get(r,u)
+ -- a wildcat's home is its forward base out in planetary space (its
+ -- site, r.wildcat.site), never a station
+ if r.wildcat then r.homeStation=nil;return nil end
  local place=r.homeStation and L.byId[r.homeStation]
  if place and place.kind=='station' then return H.assign(r,place.id) end
  if u then return H.choose(u,r) end

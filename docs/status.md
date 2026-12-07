@@ -71,6 +71,15 @@ Last checked against `main`: 2026-11-25.
 - A shared UI kit (`src/ui/kit.lua`): one hit test, text and button for every screen.
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
+### Economy pass (December 2026)
+- A landed cost counts toward a station's resale floor only up to `T.basisMax` (1.35) times list, so goods passed hub to hub no longer ratchet prices up (hull frames ended a 12-hour soak at 3,077, was 4,037).
+- Nanite paste is made at the patch kit lines of Cinder Works (Shoals) and Heaven-Ladder (Mars); the Armor Repairer is built on the Estates utility module line.
+- Capacity raised where the economy model found plants over 100%: engines at Brute Industries Shipyard (Mercury), guns at Heaven-Ladder (Mars), farms at Antichthon Gardens (Antichthon) and Valhalla Port (Callisto, Jupiter), ammonia at Olympus (Jupiter), water at Ceres Dock (Ceres), Slag Harbor (Shoals), Pwyll Station and Conamara Station (Europa, Jupiter); also the Brand lab and moss beds at Cinder Works (Shoals).
+- Adaptive plants serving unmet demand hold their pace inside a dead band (`T.scaleHoldBand`) instead of flipping each minute.
+- A consumer's order lot is at most `T.orderLotTargetMul` times its target, so small targets no longer overshoot and sell back.
+- The freight handling fee grows with route length (`T.freightHandlingPerAU`).
+- Pirates and wildcats who rob a ship where a station keeps the law are wanted there for `T.pirateWantedHours`; each robbery raises the bounty, and whoever kills them is paid (`src/pirate_bounty.lua`, B-026).
+
 ## To build
 
 Everything not built yet (approved work, designs, ideas and known bugs) is in [backlog.md](backlog.md).

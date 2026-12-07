@@ -93,6 +93,10 @@ recipe('drone_s',4,2,0,2,2,'drones');recipe('drone_m',2,3,0,3,3,'drones');recipe
 -- works alongside ammunition and stocked at every station the same way.
 D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=2,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
  inputs={{item='steel_plate',n=1},{item='siloxanes',n=1}}}
+-- Nanite paste for the Armor Repairer: electronics and sealant, made at the
+-- same works and sold where the repairer is.
+D.recipes[#D.recipes+1]={id='make_nanite_paste',item='nanite_paste',batch=8,cap=48,group='ammunition',
+ inputs={{item='electronics',n=1},{item='siloxanes',n=1}}}
 -- Finished ships are typed outputs delivered to dealer inventory, not cargo.
 -- Factory lineups: each maker's assembly hall builds its own three hulls.
 -- Hull frames per ship (also its assembly time), roughly one per 25k of
@@ -242,7 +246,8 @@ D.moduleLines={
  -- Foundry (Mercury) from Luna's electronics and coils: police yards and outfitters buy these. Fixed inputs here:
  -- 2 electronics each, and coils in the scanner and the tug beam.
  utility={maker='Estates Military',modules={{'nav_computer',1,2500,nil,nil,nil,2},{'fire_computer',1,6000,nil,nil,nil,2},
-  {'scanner',1,4500,1,nil,nil,2},{'tug_beam',3,3500,1,nil,nil,2},{'flare_pod',2,3000,nil,nil,nil,2}}},
+  {'scanner',1,4500,1,nil,nil,2},{'tug_beam',3,3500,1,nil,nil,2},{'flare_pod',2,3000,nil,nil,nil,2},
+  {'armor_repairer',3,8000,nil,nil,nil,2}}},
  -- Leave room to accumulate an ordinary freight pickup.
  avionics={cap=12,modules={{'guidance_computer',2,7000},{'drone_uplink',3,9000}}},
  pods={cap=12,modules={{'hold_pod_s',2,1200,nil,nil,nil,0},{'climate_pod_s',3,4500,nil,1,nil,2}}},
