@@ -608,10 +608,7 @@ T.systemSpace = {
 			mix = { rock = 9, ice = 1 }, size = { 28, 160 }, big = { 0.1, 200, 480 }, dust = { 0.72, 0.6, 0.52 } } } },
 	-- Antichthon: Earth's orbit across the Sun, open and empty
 	antichthon = { radius = 130000, orbits = {} },
-	-- the cartel's outer grids: Cordelia Drift behind Uranus, Milliways past Pluto
-	cordelia = { radius = 130000, orbits = {} },
-	milliways = { radius = 130000, orbits = {} },
-	pluto = { radius = 140000, orbits = {} },
+	pluto = { radius = 140000, orbits = { milliways = 100000 } },
 	earth = { radius = 290000, orbits = { luna = 168000 } },
 	mars = { radius = 245000, orbits = { phobos = 96000, deimos = 141000 } },
 	jupiter = { radius = 420000, orbits = { io = 160000, europa = 215000, ganymede = 270000, callisto = 340000 } },
@@ -621,7 +618,7 @@ T.systemSpace = {
 			{ 150000, 165000, rock = 0.02, ice = 0.045 },                                  -- G
 			{ 170000, 285000, rock = 0.12, ice = 0.11, peak = 200000, spread = 32000 },    -- E
 		} },
-	uranus = { radius = 320000, orbits = { titania = 202000 } },
+	uranus = { radius = 320000, orbits = { cordelia = 150000, titania = 202000 } },
 	neptune = { radius = 335000, orbits = { triton = 216000 } },
 }
 -- Seconds for a system's moons to go once round their planet. They turn

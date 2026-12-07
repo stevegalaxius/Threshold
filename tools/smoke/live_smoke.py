@@ -8,7 +8,7 @@ hand ships to each other:
   1. Earth, idle
   2. out of Earth's map into Earth system space
   3. into Luna's bubble
-  4. Pluto, out through the gate and down the lane to Milliways
+  4. Pluto, out into its system space and into Milliways
   5. Earth system space again, beside a passing cycler
 
 After every phase, and every few seconds inside one, it checks that:
@@ -152,10 +152,13 @@ def main():
             ("into Luna",
              "local F=require('src.fields');local x,y=F.bodyCenter('luna',game.universe.clock);local vx,vy=F.bodyVelocity('luna',game.universe.clock);local p=game.player.body;p:setPosition(x,y+F.luna.radius*0.5);p:setLinearVelocity(vx,vy)",
              30, "return game.fieldId=='luna'"),
-            ("Milliways", "game:loadField('milliways')", 20, None),
-            ("out to Milliways system space",
+            ("Pluto", "game:loadField('pluto')", 20, None),
+            ("out to Pluto system space",
              "local T=require('src.tuning');local p=game.player.body;p:setPosition(0,game.arenaRadius+T.spaceHandoff+2000);p:setLinearVelocity(0,0)",
-             30, "return game.fieldId=='space_milliways'"),
+             30, "return game.fieldId=='space_pluto'"),
+            ("into Milliways",
+             "local F=require('src.fields');local x,y=F.bodyCenter('milliways',game.universe.clock);local vx,vy=F.bodyVelocity('milliways',game.universe.clock);local p=game.player.body;p:setPosition(x,y+F.milliways.radius*0.5);p:setLinearVelocity(vx,vy)",
+             30, "return game.fieldId=='milliways'"),
             ("back to Earth system space",
              "game:loadField('earth');local T=require('src.tuning');local p=game.player.body;p:setPosition(0,game.arenaRadius+T.spaceHandoff+2000);p:setLinearVelocity(0,0)",
              30, "return game.fieldId=='space_earth'"),

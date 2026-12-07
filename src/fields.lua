@@ -66,11 +66,6 @@ Fields.orbits = {
 	-- nobody looks. The pirates' hydroponics farm.
 	antichthon = { au = 1.0, year = 1.0, phase = math.pi, cartel = true, color = { 0.45, 0.75, 0.45 } },
 	shoals = { au = 2.77, year = 4.6, phase = 3.0 + math.pi / 2, cartel = true, color = { 0.75, 0.45, 0.4 } },
-	-- Cordelia Drift: a knot of ice and rock trailing Uranus on its orbit,
-	-- a sixth of the way round behind it, where Uranus's patrols don't go.
-	cordelia = { au = 19.2, year = 84.0, phase = 2.8 - math.pi / 3, cartel = true, color = { 0.6, 0.4, 0.75 } },
-	-- Milliways: out past Pluto in the Kuiper dark, the cartel's home port.
-	milliways = { au = 42.0, year = 272, phase = 3.8 + 0.5, cartel = true, color = { 0.85, 0.35, 0.55 } },
 }
 
 -- Moons: each is its own small map, reached by flying off the edge of
@@ -100,6 +95,11 @@ Fields.moons = {
 	quarry = { parent = "ring", period = 1, phase = 0, gap = 16000, color = { 0.7, 0.62, 0.5 } },
 	-- and Ceres's: Ceres itself is drilled for ice, rock comes from here
 	ceres_quarry = { parent = "belt", period = 1, phase = math.pi, gap = 14000, color = { 0.66, 0.6, 0.52 } },
+	-- The cartel's outer grids: bubbles in their planet's system space
+	-- (T.systemSpace), like any moon. Milliways off Pluto; Cordelia Drift, a
+	-- pirate freeport in Uranus's inner ring debris.
+	milliways = { parent = "pluto", period = 0.2, phase = 1.3, gap = 26000, cartel = true, color = { 0.85, 0.35, 0.55 } },
+	cordelia = { parent = "uranus", period = 0.03, phase = 5.0, gap = 20000, cartel = true, color = { 0.6, 0.4, 0.75 } },
 }
 
 
@@ -313,8 +313,7 @@ Fields.ring = {
 	end,
 }
 
--- Milliways: the cartel's grid out past Pluto (Fields.orbits), with its own
--- system space and a cycler stop; no planet, no beacons. The freeport sits
+-- Milliways: the cartel's grid in Pluto's system space; no planet, no beacons. The freeport sits
 -- in a pocket of cleared ice with loose rock out to the edge.
 Fields.milliways = {
 	name = "Milliways",
@@ -465,8 +464,7 @@ Fields.antichthon = {
 	end,
 }
 
--- Cordelia Drift: the cartel's grid trailing Uranus on its orbit
--- (Fields.orbits), with its own system space; one freeport in cleared ice,
+-- Cordelia Drift: the cartel's grid in Uranus's system space; one freeport in cleared ice,
 -- rock and ice out to the edge.
 Fields.cordelia = {
 	name = "Cordelia Drift",

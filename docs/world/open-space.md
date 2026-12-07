@@ -13,16 +13,14 @@ plan is.
 Mercury, Venus, Earth (Luna), Mars (Phobos, Deimos), Ceres (Belt),
 Providence (Ring), Jupiter (Io, Europa, Ganymede, Callisto), Saturn
 (Enceladus, Titan), Uranus (Titania), Neptune (Triton), Pluto, and the
-cartel's four grids: the Shoals, Antichthon, Cordelia Drift (trailing
-Uranus on its orbit) and Milliways (out past Pluto). Each
+cartel's two planets, the Shoals and Antichthon. Each
 space is `Fields.space_<planet>`; Jupiter's is about 1.1M px across with
 its hideouts. `src/system_space.lua` runs them. The examples below use
 Jupiter.
 
-- **The cartel's grids** are their own systems, like a planet's
-  (`Fields.orbits`, `cartel = true`, each with a `T.systemSpace` of its
-  own and a cycler stop), not moons off a planet. Nothing uses the moon
-  gates and lanes any more.
+- **The cartel's moon grids** (Cordelia Drift in Uranus's space, Milliways
+  in Pluto's) are bubbles in their planet's system space like any moon,
+  reached along a buoy chain. Nothing uses the moon gates and lanes any more.
 - **The belt systems** (Ceres, Providence and the Shoals) are a stretch of belt: a
   thick band of rock across the middle of the space, `half` (0.45) of its
   radius either side of a centre line and thickest along it, with open
@@ -208,8 +206,8 @@ along the chain into Io.
 1. **NPCs in the space.** Done (above).
 2. **All moon systems.** Done (above), apart from deleting the old code.
    Still to go: delete the outer rock wall, and the moon-gate and
-   moon-lane code, which nothing uses now the cartel grids are their own
-   systems.
+   moon-lane code, which nothing uses now the cartel grids are in open
+   space.
    - **The belt systems.** Done (above).
 3. **Hideouts in open space.** Done (above): random per-site maps.
 4. **Cyclers.** Being built: see [cyclers.md](cyclers.md). The loops and

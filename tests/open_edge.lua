@@ -115,10 +115,8 @@ return function()
    end
   end
  end
- -- the cartel's outer grids are their own systems, not lanes off a planet
- for _,id in ipairs({'cordelia','milliways'}) do
-  assert(Fields.orbits[id] and not Fields.moons[id] and Fields.systemOf(id)==id,id..' is not its own system')
- end
+ -- the cartel's outer grids are bubbles in their planet's space, not lanes
+ assert(Fields.systemOf('cordelia')=='uranus' and Fields.systemOf('milliways')=='pluto','a cartel grid is not in its planet\'s space')
  -- Saturn's ring reaches out into the system, streamed in cells round you:
  -- real rock near you, none far off, and what you break stays broken
  do

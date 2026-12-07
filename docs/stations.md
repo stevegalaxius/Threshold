@@ -33,9 +33,9 @@ When naming a station anywhere, give its location too, as in the index below: "S
 - **Titan, Saturn**: Ephraim's Bounty, Abaddon, Gilgal Arsenal
 - **Uranus**: UAE-4, UAE-7, Uranian Logistics
 - **Titania, Uranus**: UAE-9
-- **Cordelia Drift**: Cordelia Freeport
+- **Cordelia Drift, Uranus**: Cordelia Freeport
 - **Triton, Neptune**: Neptune's Bounty, Triton Logistics
-- **Milliways**: Milliways Freeport
+- **Milliways, Pluto**: Milliways Freeport
 - **Space station**: Test Hub
 
 ## Mercury
@@ -240,9 +240,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 |---|---|---|---|---|---|---|
 | UAE-9 | `station:titania_1` | Bowman Atmospherics | market, hangar, repair | chemicals explosives, chemicals fertilizer, ice wells, process nitrates, water |  |  |
 
-## Cordelia Drift
-
-### Cordelia Drift
+### Cordelia Drift, Uranus
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
@@ -257,9 +255,9 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Neptune's Bounty | `station:triton_1` |  | market, hangar, repair | water |  |  |
 | Triton Logistics | `station:triton_3` |  | market, hangar, repair | logistics hub; extract hydrocarbons, water | customs_1 |  |
 
-## Milliways
+## Pluto
 
-### Milliways
+### Milliways, Pluto
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
