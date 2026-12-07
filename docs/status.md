@@ -34,7 +34,7 @@ Last checked against `main`: 2026-11-25.
 - Markets and Quartermaster storefronts (`data/markets.lua`, `src/market.lua`).
 - Hangars, berths and ship hauling (`src/berths.lua`).
 - Dealers, used lots and new-ship deliveries ([used-ships.md](npc/used-ships.md)).
-- Freight contracts on the shared board ([player-contracts.md](player/player-contracts.md)).
+- Freight, passenger and ship delivery contracts on the shared board ([player-contracts.md](player/player-contracts.md)); mining, salvage and patrol stay NPC duties by design.
 - Station jobs: rescues, satellite and site jobs, ore contracts (`src/quests.lua`).
 - Reputation: standing per faction, heat per node and goodwill per NPC (`src/reputation.lua`).
 

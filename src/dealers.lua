@@ -139,10 +139,17 @@ function D.state(u, st)
 	local key = require("src.stockpile").key(st)
 	u.dealers = u.dealers or {}
 	local s = u.dealers[key]
+	-- older saves marked a promised lot with playerDelivery, NPC orders included
+	if s and not s.soldToField then
+		for _, lot in ipairs(s.lots or {}) do
+			if lot.playerDelivery then lot.soldTo, lot.playerDelivery = lot.playerDelivery, nil end
+		end
+		s.soldToField = true
+	end
 	local clock = u.clock or 0
 	local cap = def.lots or 6
 	if not s then
-		s = { lots = {}, next = clock + (def.restock or 10) * HOUR }
+		s = { lots = {}, next = clock + (def.restock or 10) * HOUR, soldToField = true }
 		u.dealers[key] = s
 		local opening=def.usedOnly and (D.buildsShips(key) and 0 or 1) or cap
 		for _=1,opening do
@@ -162,7 +169,7 @@ function D.update(u,key,clock)
  local civilian
  if def.civilianExchange then
   for _,lot in ipairs(s.lots) do
-   if lot.used and not lot.playerDelivery then civilian=def.civilianExchange;break end
+   if lot.used and not lot.soldTo then civilian=def.civilianExchange;break end
   end
  end
  if civilian then
@@ -175,7 +182,7 @@ function D.update(u,key,clock)
   for i=#s.lots,1,-1 do
    local lot = s.lots[i]
    if exchange and #exchange.lots<(retail.lots or 6)
-    and lot.used and not lot.playerDelivery and not reserved[lot.id] then
+    and lot.used and not lot.soldTo and not reserved[lot.id] then
     local moved = copy(lot)
     moved.id = (exchange.serial or 0)+1
     if park(u,civilian,exchange,moved) then
@@ -374,7 +381,7 @@ function D.purchaseCandidate(u,area,policy,usedOnly)
  local L=require('src.locations');local best,options,stock=nil,{},nil
  for _,key in ipairs(L.stations(area)) do
   for _,lot in ipairs(D.lots(u,key)) do
-   if not lot.playerOrder and not lot.playerDelivery then
+   if not lot.playerOrder and not lot.soldTo then
    local r={ship=D.ship(lot)};local stats=require('src.stats').compute(data.hulls[lot.hull],lot.loadout)
    local capabilities=require('src.npc_access').capabilities(r);local eligible=(not usedOnly or lot.used) and lot.price<=policy.budget and stats.thrust>0 and stats.powerOut>0 and require('src.reactor_fuel').remaining(r.ship)>0
    if (stats.hold or 0)<(policy.minCargo or 0) then eligible=false end
@@ -406,7 +413,7 @@ function D.buyForNpc(u,r,candidate,policy)
  -- (by id and hull: a lot list rebuilt while the pilot was created holds
  -- new tables for the same ships)
  local lot=D.find(u,candidate.station,candidate.lot.id)
- if not lot or lot.playerOrder or lot.playerDelivery or lot.hull~=candidate.lot.hull then return false end
+ if not lot or lot.playerOrder or lot.soldTo or lot.hull~=candidate.lot.hull then return false end
  D.take(u,candidate.station,lot.id)
  local price=candidate.price or lot.price
  r.shipAcquisition={station=candidate.station,lot=lot.id,price=price,refit=candidate.loadout and true or nil,budget=policy.budget,used=lot.used or false,fit=candidate.fit,danger=candidate.danger}

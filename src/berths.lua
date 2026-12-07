@@ -188,6 +188,8 @@ function B.unload(game, st, slot)
 	end
 	local rec = slot and carried[slot]
 	if not rec then return false, "NOTHING ON YOUR BERTHS" end
+	-- a dealer's ship under contract goes to its lot (src/player_contracts.lua)
+	if rec.delivery then return false, "THAT SHIP IS UNDER CONTRACT" end
 	local parking = game:shipParkingFit(st, rec.hull, rec)
 	if not parking then return false, "NO SUITABLE FREE PARKING" end
 	carried[slot] = nil

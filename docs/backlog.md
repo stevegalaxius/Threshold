@@ -20,7 +20,6 @@ The core loop must not break or degrade over a session.
 
 Major mechanics the framework is missing. The player has to be able to do every kind of board work the NPCs do, and travel between planets.
 
-- **B-007** **Rewards and completion for other board work.** The player can only take freight off the board so far.
 - **B-010** Combat contracts (plan not approved).
 - **B-033** A non-cycler way between planets on the old planet lanes, with rocket boosters or similar instead of mass drivers. The lane code is kept, unused (`Game:launchTrip`, `src/transit.lua`; the driver branches in `src/travelgraph.lua`, `src/alife.lua`, `src/ai.lua`); nothing launches onto a planet lane now.
 
@@ -48,7 +47,6 @@ Good additions once tiers 1 to 3 hold. Don't start these ahead of them.
 - **B-055** Providence commission: votes shared out by each power's tonnage through Providence, and embassies there for summits. Could feed news and summit events.
 - **B-008** Capital ships as stations (plan not approved).
 - **B-009** Rescaling ship size classes (not approved). Ship `class` values are still mixed free text.
-- **B-011** Ship carrier (shelved).
 - **B-013** A wider pass on the editor.
 
 ## Tuning watchlist

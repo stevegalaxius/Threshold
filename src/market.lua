@@ -471,7 +471,7 @@ function Game:purchaseParking(st,lot,tradeIn)
 end
 function Game:shipBuyProblem(st, lot, tradeIn)
 	if not lot or not require("src.dealers").find(self.universe, st, lot.id) then return "NO LONGER FOR SALE" end
- if lot.playerDelivery then return "RESERVED FOR DELIVERY" end
+ if lot.soldTo then return "RESERVED FOR DELIVERY" end
  if tradeIn then
   local owned=false;for _,rec in ipairs(self:stationParkingRecord(st).hangar) do if rec==tradeIn then owned=true end end
   if not owned then return 'NO SUCH SHIP' end

@@ -1182,7 +1182,8 @@ function Sat.permits(game, r, ship)
 	local player = ship == game.player
 	if L.dock == "anyone" then return true end
 	if L.dock == "player" then return player end
-	if L.dock == "self" then return player and r.owner == "player" end
+	-- (or a captain carrying a ship out to this base for its owner)
+	if L.dock == "self" then return player and (r.owner == "player" or require("src.player_contracts").deliveringTo(game.universe, r.id)) end
 	if L.dock == "rep" and player and Sat.faction(r) then
 		return (require("src.reputation").standing(game.universe, Sat.faction(r)) or 0) >= (r.minRep or 10)
 	end
@@ -1204,7 +1205,10 @@ function Sat.station(game, e)
 	local st = e.satStation
 	st.sat, st.key, st.name, st.body, st.entity = r.id, "sat:" .. r.id, r.name, e.body, e
 	st.marketId = "sat:" .. r.kind
-	st.fob = r.kind == "fob" or nil
+	-- someone else's base: you're only here to hand over a ship, so no
+	-- locker or moorings, just the Jobs tab (src/ui/cargo.lua)
+	st.fob = r.kind == "fob" and r.owner == "player" or nil
+	st.fobGuest = r.kind == "fob" and r.owner ~= "player" or nil
 	st.def = { services = services, marketId = st.marketId, repairRate = 2 }
 	return st
 end
