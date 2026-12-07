@@ -59,7 +59,7 @@ local function drawShipActive(game,f,t)
  right(r.x+14,r.y+10,r.w-28,HUD.credits(t.pay or 0),16,HUD.AQUA)
  text(r.x+14,r.y+48,r.w-230,('%s · %s · ship delivery'):format(from(f,t.source),reach(t)),13)
  local aboard=Board.contractShip(game,t)~=nil
- local detail=pickup and ('Next: take the ship onto a berth at %s.'):format(name(t.source)) or (t.fob and 'Next: dock at your forward base and moor it.' or ('Next: fly it to %s.'):format(name(t.target)))
+ local detail=pickup and ('Next: take the ship onto a berth at %s.'):format(name(t.source)) or (t.fob and 'Next: dock at the forward base and moor it.' or ('Next: fly it to %s.'):format(name(t.target)))
  if not pickup and not aboard then detail='The ship is no longer on your berths.' end
  text(r.x+14,r.y+76,r.w-230,detail,14,HUD.INK)
  text(r.x+14,r.y+108,r.w-230,'Paid on delivery. Cancelling after pickup means bringing the ship back.',13,HUD.DIM)
@@ -164,10 +164,10 @@ local function drawPassenger(game,f,row)
 end
 local function drawShip(game,f,row)
  local o,q=row.offer,row.quote;Station.panel(row.x,row.y,row.w,row.h)
- text(row.x+14,row.y+10,row.w-230,(o.playerDelivery and 'Your order: %s to %s' or 'Ship: %s to %s'):format(hullName(o.hull),name(o.target)),15,o.playerDelivery and HUD.AQUA or nil)
+ text(row.x+14,row.y+10,row.w-230,(o.fob and 'Ship: %s to a forward base off %s' or 'Ship: %s to %s'):format(hullName(o.hull),name(o.target)),15)
  right(row.x+14,row.y+10,row.w-28,HUD.credits(q and q.payment or require('src.ship_delivery').payment(o,game.universe.clock)),16,HUD.AQUA)
  text(row.x+14,row.y+46,row.w-225,('%s · %s · carried on a berth'):format(from(f,o.source),reach(o)),13)
- footer(row,f,q,{o.playerDelivery and 'Carry it yourself and the delivery fee you paid comes back. Needs a berth that fits it.' or 'A new hull for the dealer\'s lot. Needs a ship with a berth that fits it.'})
+ footer(row,f,q,{o.npcOwner and 'A captain\'s new spare. Needs a ship with a berth that fits it.' or 'A new hull for the dealer\'s lot. Needs a ship with a berth that fits it.'})
  Station.button(row.button,q and 'Accept delivery' or 'Unavailable',false,q~=nil and not f.active)
 end
 function View.drawFreight(game,f,row)

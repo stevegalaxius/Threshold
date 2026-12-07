@@ -661,6 +661,7 @@ local function offered(game)
  local manufacturing=dealer and dealer.assembly and not dealer.service and Dealers.buildsShips(st)
  for _,t in ipairs(TABS) do
   local always=t.id=='cargo' or t.id=='news' or (t.id=='jobs' or t.id=='stall') and not (st and st.sat)
+   or t.id=='jobs' and st and st.fobGuest
   if t.id=='moorings' then if FobView.has(st) then out[#out+1]=t end
   -- the departures board, wherever cyclers call (src/ui/cyclers.lua)
   elseif t.id=='cyclers' then if CyclersView.offered(game) then out[#out+1]=t end

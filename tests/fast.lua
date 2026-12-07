@@ -1059,6 +1059,34 @@ return function(game)
     assert(Tasks.arrive(u,hauler,t.target,u.clock),'moored spare delivery did not settle')
     assert(hauler.credits==o.npcFee and #Assets.tenants(u,'sat:'..base.id)==before+1,'hauler unpaid or spare not on the base')
     u.npcs[hauler.id]=nil
+    -- the player carries the next one out, docks at the base (theirs to
+    -- enter only while they carry it) and moors it there
+    local Board=require('src.player_contracts')
+    local o2,lot2
+    for _,id in ipairs(ids) do
+     for _,l in ipairs(D.lots(u,id)) do
+      if not l.soldTo and Berths.free({hull=data.hulls[carrierHull],carried={}},l.hull) and Sat.freeMooring(base,Assets.tenants(u,'sat:'..base.id),l.hull) then
+       r.credits=(r.credits or 0)+l.price+100000
+       o2=SD.orderNpc(u,r,id,l,base.id);if o2 then lot2=l;break end
+      end
+     end
+     if o2 then break end
+    end
+    if o2 then
+     local p=game.player;local saved={hull=p.hull,loadout=p.loadout,carried=p.carried}
+     p.hull=data.hulls[carrierHull];p.loadout=require('src.persistence').copy(data.hulls[carrierHull].loadout or {});p.carried={}
+     o2.readyAt=0
+     local station=Board.station;Board.station=function() return o2.source end
+     local ok,msg=Board.accept(game,o2.id);assert(ok,msg)
+     if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+     assert(Board.deliveringTo(u,base.id) and Sat.permits(game,base,p),'player carrying a spare may not dock at its base')
+     local before2,credits=#Assets.tenants(u,'sat:'..base.id),u.credits
+     Board.station=function() return 'sat:'..base.id end
+     ok,msg=Board.advance(game);assert(ok,msg)
+     assert(u.credits==credits+o2.npcFee and #Assets.tenants(u,'sat:'..base.id)==before2+1,'player spare delivery to the base not settled')
+     assert(not Sat.permits(game,base,p),'player may still dock at the NPC base after the delivery')
+     Board.station=station;p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
+    else print('    (player forward base delivery skipped: no second lot fits)') end
    else
     require('src.tasks').state(u).offers[o.id]=nil;lot.soldTo=nil
    end
@@ -1205,32 +1233,6 @@ return function(game)
   p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
   for id,o in pairs(Tasks.state(u).offers) do if o.kind=='ship_delivery' and o.target==shopId and o.state=='available' then Tasks.state(u).offers[id]=nil end end
   shop.lots=shopLots
-  -- a ship you ordered to a station: carry it yourself, the fee comes
-  -- back and the ship parks in your hangar there
-  local target=t.target
-  local own
-  for _,c in ipairs(SD.catalogue(u,target,u.clock)) do
-   for _,h in ipairs(hulls) do if Berths.free({hull=data.hulls[h],carried={}},c.hull) then own=c;carrier=h;break end end
-   if own then break end
-  end
-  if own then
-   u.credits=u.credits+own.price+own.fee
-   local order,err=SD.orderPlayer(u,own)
-   if order then
-    local before=u.credits
-    p.hull=data.hulls[carrier];p.loadout=copy(data.hulls[carrier].loadout or {});p.carried={}
-    local o=Tasks.state(u).offers[order.id];o.readyAt=0
-    Board.station=function() return o.source end
-    local q2,why2=Board.quote(game,o);assert(q2 and q2.payment==order.fee,why2 or 'own order not quoted at its fee')
-    ok,msg=Board.accept(game,o.id);assert(ok,msg)
-    if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
-    Board.station=function() return target end
-    ok,msg=Board.advance(game);assert(ok,msg)
-    assert(u.credits==before+order.fee and order.status=='delivered','own order not settled: fee back, delivered')
-    Board.station=station
-    p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
-   else print('    (own order skipped: '..tostring(err)..')') end
-  else print('    (own order skipped: nothing to order to '..target..')') end
   -- an NPC away from home buys a spare and has it delivered to its home
   -- station; here the player carries it, and it parks there as the NPC's
   do
@@ -1278,7 +1280,7 @@ return function(game)
     p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
    else print('    (NPC station order skipped: no buyer or yard)') end
   end
-  print('ok  ship deliveries: player takes a dealer restock, carries it on a berth, delivers and is paid; carries its own order and an NPC buyer\'s')
+  print('ok  ship deliveries: player takes a dealer restock, carries it on a berth, delivers and is paid; and an NPC buyer\'s spare')
  end
  -- Wildcat sites: a crew rolled once, raids and back, a bounty after
  -- three losses paid per kill, hunters clearing it offline, save/load,
