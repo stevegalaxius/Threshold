@@ -63,7 +63,4 @@ Unapproved ideas worth keeping. One line each; promote to Designed when a doc ex
 
 ## Bugs
 
-- **B-014** A Bison gets wedged under the UAE-4 (Uranus) tunnel.
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
-- **B-018** Audio: there isn't any.
-- **B-039** Shooting a ship aboard a passing cycler from system space is covered by `tests/fast.lua` (shots cross maps both ways) but hasn't been tried in a real game: try it by hand.
