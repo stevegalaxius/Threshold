@@ -7,114 +7,114 @@ return {
 
  service={
   ["station:antichthon_1"]={
-   ["deuterium_canister"]=8,
+   ["deuterium_canister"]=25.33,
    ["food_crate"]=31.67,
-  },
-  ["station:belt_1"]={
-   ["deuterium_canister"]=120.2,
-   ["food_crate"]=32.67,
    ["steel_plate"]=0.6667,
   },
-  ["station:belt_2"]={
-   ["deuterium_canister"]=110.3,
+  ["station:belt_1"]={
+   ["deuterium_canister"]=117.5,
    ["food_crate"]=32.33,
   },
+  ["station:belt_2"]={
+   ["deuterium_canister"]=115.3,
+   ["food_crate"]=32.67,
+  },
   ["station:belt_3"]={
-   ["deuterium_canister"]=36.33,
+   ["deuterium_canister"]=53.33,
    ["food_crate"]=31.67,
   },
   ["station:callisto_1"]={
-   ["deuterium_canister"]=14.67,
+   ["deuterium_canister"]=18.67,
    ["food_crate"]=63.67,
   },
   ["station:callisto_2"]={
-   ["deuterium_canister"]=11.33,
+   ["deuterium_canister"]=7.667,
    ["food_crate"]=31.67,
   },
   ["station:callisto_3"]={
-   ["deuterium_canister"]=15,
+   ["deuterium_canister"]=22.33,
    ["food_crate"]=31.67,
   },
   ["station:ceres_quarry_1"]={
-   ["deuterium_canister"]=118.3,
-   ["food_crate"]=32,
+   ["deuterium_canister"]=92,
+   ["food_crate"]=32.33,
   },
   ["station:ceres_quarry_2"]={
-   ["deuterium_canister"]=104.8,
-   ["food_crate"]=32,
+   ["deuterium_canister"]=104.3,
+   ["food_crate"]=32.33,
   },
   ["station:cordelia_1"]={
-   ["deuterium_canister"]=0.6667,
+   ["deuterium_canister"]=0.3333,
    ["food_crate"]=31.67,
   },
   ["station:deimos_1"]={
-   ["deuterium_canister"]=68.67,
+   ["deuterium_canister"]=69,
    ["food_crate"]=32,
   },
   ["station:earth_1"]={
-   ["deuterium_canister"]=58.67,
-   ["food_crate"]=96,
+   ["deuterium_canister"]=24.67,
+   ["food_crate"]=95.67,
   },
   ["station:earth_2"]={
-   ["deuterium_canister"]=171.3,
+   ["deuterium_canister"]=154,
    ["food_crate"]=64.33,
   },
   ["station:earth_3"]={
-   ["deuterium_canister"]=54.67,
+   ["deuterium_canister"]=70.67,
    ["food_crate"]=31.67,
   },
   ["station:earth_5"]={
-   ["deuterium_canister"]=11,
    ["food_crate"]=31.67,
   },
   ["station:enceladus_1"]={
-   ["deuterium_canister"]=85,
+   ["deuterium_canister"]=80,
    ["food_crate"]=31.67,
   },
   ["station:enceladus_2"]={
-   ["deuterium_canister"]=20.33,
+   ["deuterium_canister"]=13.67,
    ["food_crate"]=31.67,
-   ["rounds_s"]=33.33,
-   ["steel_plate"]=0.3333,
+   ["missile_m"]=6,
+   ["steel_plate"]=0.6667,
   },
   ["station:europa_1"]={
-   ["deuterium_canister"]=36,
+   ["deuterium_canister"]=19.33,
    ["food_crate"]=31.67,
   },
   ["station:europa_2"]={
-   ["deuterium_canister"]=39,
+   ["deuterium_canister"]=45.33,
    ["food_crate"]=31.67,
   },
   ["station:europa_3"]={
-   ["deuterium_canister"]=24,
+   ["deuterium_canister"]=20.33,
    ["food_crate"]=31.67,
   },
   ["station:ganymede_1"]={
-   ["deuterium_canister"]=4.333,
+   ["deuterium_canister"]=5,
    ["food_crate"]=31.67,
   },
   ["station:ganymede_2"]={
-   ["deuterium_canister"]=10.33,
+   ["deuterium_canister"]=28,
    ["food_crate"]=31.67,
+   ["steel_plate"]=0.3333,
   },
   ["station:ganymede_3"]={
-   ["deuterium_canister"]=3.333,
+   ["deuterium_canister"]=7,
    ["food_crate"]=31.67,
   },
   ["station:ganymede_4"]={
-   ["deuterium_canister"]=10.67,
+   ["deuterium_canister"]=14.33,
    ["food_crate"]=31.67,
   },
   ["station:ganymede_5"]={
-   ["deuterium_canister"]=39.33,
+   ["deuterium_canister"]=42.33,
    ["food_crate"]=31.67,
   },
   ["station:io_1"]={
-   ["deuterium_canister"]=3,
+   ["deuterium_canister"]=14,
    ["food_crate"]=31.67,
   },
   ["station:io_2"]={
-   ["deuterium_canister"]=5.667,
+   ["deuterium_canister"]=12.33,
    ["food_crate"]=31.67,
   },
   ["station:io_3"]={
@@ -122,206 +122,204 @@ return {
    ["food_crate"]=31.67,
   },
   ["station:jupiter_1"]={
-   ["deuterium_canister"]=318.7,
+   ["deuterium_canister"]=296,
    ["food_crate"]=34,
   },
   ["station:jupiter_2"]={
    ["food_crate"]=31.67,
   },
   ["station:jupiter_3"]={
-   ["deuterium_canister"]=59.67,
-   ["food_crate"]=31.67,
-   ["steel_plate"]=1,
+   ["deuterium_canister"]=57.33,
+   ["food_crate"]=32,
   },
   ["station:luna_1"]={
-   ["deuterium_canister"]=37.33,
+   ["deuterium_canister"]=26,
    ["food_crate"]=31.67,
   },
   ["station:luna_2"]={
-   ["deuterium_canister"]=10.67,
-   ["food_crate"]=31.67,
-  },
-  ["station:luna_3"]={
-   ["deuterium_canister"]=13.67,
-   ["food_crate"]=31.67,
-  },
-  ["station:luna_4"]={
-   ["deuterium_canister"]=16.33,
-   ["food_crate"]=31.67,
-  },
-  ["station:mars_1"]={
-   ["deuterium_canister"]=5.333,
-   ["food_crate"]=31.67,
-  },
-  ["station:mars_2"]={
-   ["deuterium_canister"]=6.667,
-   ["food_crate"]=31.67,
-  },
-  ["station:mars_3"]={
-   ["deuterium_canister"]=31,
-   ["food_crate"]=95.67,
-  },
-  ["station:mars_4"]={
-   ["deuterium_canister"]=50.33,
-   ["food_crate"]=31.67,
-  },
-  ["station:mars_5"]={
-   ["deuterium_canister"]=156,
-   ["food_crate"]=32.33,
-  },
-  ["station:mercury_1"]={
-   ["deuterium_canister"]=112.3,
-   ["food_crate"]=32.33,
-  },
-  ["station:mercury_2"]={
-   ["deuterium_canister"]=20,
-   ["food_crate"]=31.67,
-  },
-  ["station:mercury_3"]={
-   ["deuterium_canister"]=27.33,
-   ["food_crate"]=31.67,
-  },
-  ["station:mercury_4"]={
-   ["deuterium_canister"]=21,
-   ["food_crate"]=31.67,
-  },
-  ["station:mercury_5"]={
-   ["deuterium_canister"]=80,
-   ["food_crate"]=32.33,
-  },
-  ["station:phobos_1"]={
-   ["deuterium_canister"]=53.33,
-   ["food_crate"]=32,
-  },
-  ["station:pluto_1"]={
-   ["deuterium_canister"]=6.333,
-   ["food_crate"]=31.67,
-  },
-  ["station:quarry_1"]={
-   ["deuterium_canister"]=143,
-   ["food_crate"]=32.33,
-  },
-  ["station:ring_1"]={
-   ["deuterium_canister"]=25,
-   ["food_crate"]=32,
-  },
-  ["station:ring_2"]={
-   ["deuterium_canister"]=5.667,
-   ["food_crate"]=31.67,
-  },
-  ["station:saturn_1"]={
-   ["deuterium_canister"]=83,
-   ["food_crate"]=32,
-  },
-  ["station:saturn_2"]={
-   ["deuterium_canister"]=198.7,
-   ["food_crate"]=33.33,
-  },
-  ["station:saturn_3"]={
-   ["deuterium_canister"]=55.33,
-   ["food_crate"]=31.67,
-  },
-  ["station:saturn_4"]={
-   ["deuterium_canister"]=51,
-   ["food_crate"]=31.67,
-  },
-  ["station:shoals_1"]={
-   ["deuterium_canister"]=91.67,
-   ["food_crate"]=32.33,
-  },
-  ["station:shoals_2"]={
-   ["deuterium_canister"]=92,
-   ["food_crate"]=32,
-  },
-  ["station:shoals_3"]={
-   ["deuterium_canister"]=88.33,
-   ["food_crate"]=32.33,
-  },
-  ["station:titan_1"]={
-   ["deuterium_canister"]=39.67,
-   ["food_crate"]=63.67,
-   ["steel_plate"]=0.6667,
-  },
-  ["station:titan_2"]={
    ["deuterium_canister"]=9.667,
    ["food_crate"]=31.67,
   },
+  ["station:luna_3"]={
+   ["deuterium_canister"]=18,
+   ["food_crate"]=31.67,
+  },
+  ["station:luna_4"]={
+   ["deuterium_canister"]=2.667,
+   ["food_crate"]=31.67,
+  },
+  ["station:mars_1"]={
+   ["deuterium_canister"]=8.667,
+   ["food_crate"]=31.67,
+  },
+  ["station:mars_2"]={
+   ["deuterium_canister"]=3.667,
+   ["food_crate"]=31.67,
+  },
+  ["station:mars_3"]={
+   ["deuterium_canister"]=33.67,
+   ["food_crate"]=96,
+  },
+  ["station:mars_4"]={
+   ["deuterium_canister"]=47.67,
+   ["food_crate"]=31.67,
+  },
+  ["station:mars_5"]={
+   ["deuterium_canister"]=163.3,
+   ["food_crate"]=32.33,
+  },
+  ["station:mercury_1"]={
+   ["deuterium_canister"]=33.67,
+   ["food_crate"]=31.67,
+  },
+  ["station:mercury_2"]={
+   ["deuterium_canister"]=19.33,
+   ["food_crate"]=32,
+  },
+  ["station:mercury_3"]={
+   ["deuterium_canister"]=23.67,
+   ["food_crate"]=31.67,
+  },
+  ["station:mercury_4"]={
+   ["deuterium_canister"]=17.67,
+   ["food_crate"]=31.67,
+  },
+  ["station:mercury_5"]={
+   ["deuterium_canister"]=93.17,
+   ["food_crate"]=32,
+  },
+  ["station:phobos_1"]={
+   ["deuterium_canister"]=57.33,
+   ["food_crate"]=32,
+  },
+  ["station:pluto_1"]={
+   ["deuterium_canister"]=5.333,
+   ["food_crate"]=31.67,
+  },
+  ["station:quarry_1"]={
+   ["deuterium_canister"]=123,
+   ["food_crate"]=32.33,
+  },
+  ["station:ring_1"]={
+   ["deuterium_canister"]=15.33,
+   ["food_crate"]=31.67,
+  },
+  ["station:ring_2"]={
+   ["deuterium_canister"]=0.3333,
+   ["food_crate"]=31.67,
+  },
+  ["station:saturn_1"]={
+   ["deuterium_canister"]=27.67,
+   ["food_crate"]=31.67,
+  },
+  ["station:saturn_2"]={
+   ["deuterium_canister"]=186.7,
+   ["food_crate"]=32.67,
+   ["steel_plate"]=0.6667,
+  },
+  ["station:saturn_3"]={
+   ["deuterium_canister"]=39.33,
+   ["food_crate"]=31.67,
+  },
+  ["station:saturn_4"]={
+   ["deuterium_canister"]=45,
+   ["food_crate"]=31.67,
+  },
+  ["station:shoals_1"]={
+   ["deuterium_canister"]=99,
+   ["food_crate"]=32.33,
+  },
+  ["station:shoals_2"]={
+   ["deuterium_canister"]=141.7,
+   ["food_crate"]=32,
+  },
+  ["station:shoals_3"]={
+   ["deuterium_canister"]=78.67,
+   ["food_crate"]=32,
+  },
+  ["station:titan_1"]={
+   ["deuterium_canister"]=36.33,
+   ["food_crate"]=63.67,
+  },
+  ["station:titan_2"]={
+   ["deuterium_canister"]=8,
+   ["food_crate"]=31.67,
+  },
   ["station:titan_3"]={
-   ["deuterium_canister"]=42.33,
+   ["deuterium_canister"]=40.33,
    ["food_crate"]=31.67,
   },
   ["station:titania_1"]={
-   ["deuterium_canister"]=33.33,
+   ["deuterium_canister"]=59.33,
    ["food_crate"]=31.67,
   },
   ["station:triton_1"]={
-   ["deuterium_canister"]=10.33,
+   ["deuterium_canister"]=14.33,
    ["food_crate"]=31.67,
   },
   ["station:triton_3"]={
-   ["deuterium_canister"]=4,
+   ["deuterium_canister"]=3.333,
    ["food_crate"]=31.67,
   },
   ["station:uranus_1"]={
-   ["deuterium_canister"]=115.7,
+   ["deuterium_canister"]=119.7,
    ["food_crate"]=32,
   },
   ["station:uranus_2"]={
-   ["deuterium_canister"]=27,
-   ["food_crate"]=31.67,
+   ["deuterium_canister"]=33.33,
+   ["food_crate"]=32,
   },
   ["station:uranus_3"]={
-   ["deuterium_canister"]=16.33,
+   ["deuterium_canister"]=23.33,
    ["food_crate"]=31.67,
   },
   ["station:venus_1"]={
-   ["deuterium_canister"]=89.67,
+   ["deuterium_canister"]=73,
    ["food_crate"]=32,
   },
   ["station:venus_2"]={
-   ["deuterium_canister"]=45,
+   ["deuterium_canister"]=34.33,
    ["food_crate"]=63.67,
   },
   ["station:venus_3"]={
-   ["deuterium_canister"]=23,
+   ["deuterium_canister"]=20,
    ["food_crate"]=31.67,
   },
   ["station:venus_4"]={
-   ["deuterium_canister"]=57,
-   ["food_crate"]=32,
+   ["deuterium_canister"]=37.33,
+   ["food_crate"]=31.67,
   },
  },
  ships={
-  ["amw_sprint_fat"]=0.3333,
-  ["brute_anvil"]=0.3333,
+  ["amw_wayfarer"]=0.3333,
   ["brute_nautilus"]=0.3333,
   ["diwan_seraph"]=0.3333,
   ["estates_bastion"]=0.3333,
-  ["ferrous_bison"]=0.3333,
-  ["intaki_archangel"]=0.3333,
-  ["mack_longhorn"]=0.3333,
+  ["ferrous_pony"]=0.3333,
+  ["intaki_praetor"]=0.3333,
+  ["mack_burro"]=0.3333,
   ["redfu_crane"]=0.3333,
   ["redfu_pelican"]=0.3333,
  },
  minedAt={
   ["station:belt_1"]={
-   ["water_ice"]=656,
+   ["water_ice"]=756,
   },
   ["station:ceres_quarry_1"]={
-   ["iron_ore"]=2171,
+   ["iron_ore"]=856.3,
   },
   ["station:deimos_1"]={
-   ["iron_ore"]=620.3,
+   ["iron_ore"]=600.7,
   },
   ["station:phobos_1"]={
-   ["iron_ore"]=308,
+   ["iron_ore"]=687.7,
   },
   ["station:quarry_1"]={
-   ["iron_ore"]=1625,
+   ["iron_ore"]=1333,
   },
   ["station:shoals_1"]={
-   ["iron_ore"]=1454,
-   ["water_ice"]=927,
+   ["iron_ore"]=982.7,
+   ["water_ice"]=1674,
   },
  },
 }

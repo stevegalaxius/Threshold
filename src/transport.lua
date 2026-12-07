@@ -128,8 +128,12 @@ function Transport.quote(t,clock,u)
   t.riskPerUnit=t.run and worth*(t.runRisk or 0)*T.runRiskPay or nil
   t.creditsPerUnit=base+t.premiumPerUnit+(t.riskPerUnit or 0)
   if t.handlingPerUnit==nil then
-   t.handlingPerUnit=T.freightHandling/math.max(1,t.amount or 1)
-   t.handlingLimit=T.freightHandling
+   -- the flat part grows with the route, so a short load still covers
+   -- the courier's fuel there and back (B-022: haulers spent more on fuel
+   -- than freight paid them)
+   local handling=T.freightHandling+(t.routeAU or 0)*T.freightHandlingPerAU
+   t.handlingPerUnit=handling/math.max(1,t.amount or 1)
+   t.handlingLimit=handling
   end
  end
  return t
