@@ -29,7 +29,6 @@ What dynamic behaviours and the quest system will be built on: where work and ev
 
 - **B-004** **Task generation layers** (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)).
 - **B-005** **The director's attention nudge.** Steering offline events toward the player when things have been quiet.
-- **B-025** Food, water and medical supplies are price-driven now (`T.priceDriven`); what's left is deleting the planner path for goods that aren't, once every good is.
 
 ## 4. Later: content and flavour
 

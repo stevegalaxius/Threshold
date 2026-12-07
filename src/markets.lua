@@ -2,7 +2,16 @@
 local L=require('src.locations')
 local T=require('src.tuning')
 local C={items={},products={},smooth=600}
-for item in pairs(T.priceDriven or {}) do C.products[#C.products+1]=item;C.items[item]=true end
+-- Every good the economy moves is price-driven (src/economy.lua goods):
+-- every commodity and its inputs, what the drills dig, reactor fuel and food.
+local function product(item) if item and not C.items[item] then C.products[#C.products+1]=item;C.items[item]=true end end
+for _,c in ipairs(require('src.commodities').list) do
+ for _,o in ipairs(require('src.commodities').outputs(c)) do product(o.item) end
+ for _,i in ipairs(require('src.commodities').inputs(c)) do product(i.item) end
+end
+for _,item in pairs(require('src.ore').items) do product(item) end
+for _,item in pairs(require('src.ore').rare) do product(item) end
+product(T.reactorFuelItem);product(require('src.food').item)
 for _,recipe in ipairs(require('data.industry').recipes) do
  if recipe.market then
   for _,o in ipairs(require('src.commodities').outputs(recipe)) do
@@ -21,11 +30,10 @@ function C.state(u) u.markets=u.markets or {prices={},bids={}};return u.markets 
 -- done to it here (src/news.lua: speculation on stories, quest shocks).
 local News=require('src.news')
 --
--- A station never sells a good it bought in for less than it paid for it
--- landed (goods and freight, C.landed) plus T.resaleMargin, fixed-price
--- goods like fuel included: hubs passing fuel on at list price after
--- paying the freight to bring it were where the factions' money went.
--- (Up to T.priceCrisisMax times list.)
+-- A station never sells a fixed-price good (one the economy doesn't move)
+-- it bought in for less than it paid for it landed (goods and freight,
+-- C.landed) plus T.resaleMargin (up to T.priceCrisisMax times list).
+-- Price-driven goods float with stock instead.
 function C.price(u,key,item)
  key=L.canonical(key)
  local s=C.state(u);local prices=s.prices[key]
@@ -36,19 +44,20 @@ function C.price(u,key,item)
  local list=require('src.data').items[item].price
  local p=list*multiplier
  local basis=C.basis(u,key,item)
- if basis and not T.priceDriven[item] then p=math.max(p,math.min(list*T.priceCrisisMax,basis*(1+T.resaleMargin))) end
+ if basis and not C.items[item] then p=math.max(p,math.min(list*T.priceCrisisMax,basis*(1+T.resaleMargin))) end
  return math.floor(p*100+.5)/100
 end
 -- Where a station sits in its system's supply chain bends its price:
 --  crisis   a shortage left unserved past T.priceCrisisHours may climb
 --           to T.priceCrisisMax instead of 2x;
---  maker    a station that makes the good sells it T.makerDiscount under
---           what its stock alone would say;
---  landed   a station that imports through its system's hub never prices
---           the good below the hub's price plus the local freight to bring
---           it over, so goods get dearer the further they travel.
+--  maker    a station that makes the good prices it by its own output
+--           shelf (T.makerPriceEmpty to T.makerPriceFull);
+--  landed   a station in a system with a logistics hub never prices the
+--           good below the hub's price plus the local freight to bring it
+--           over, so goods get dearer the further they travel. (Hubs no
+--           longer route freight; they still anchor their system's prices,
+--           and soaks without this floor left the median hauler poorer.)
 local function makes(key,item) return require('src.commodities').makes(key,item) end
-local hubs={}   -- station -> its hub (fixed by the world layout)
 -- What a unit of a good cost this station landed, averaged over its stock
 -- (nil until it has bought some in). Kept on the stockpile record.
 function C.basis(u,key,item)
@@ -78,13 +87,11 @@ function C.shape(u,key,item,target,want,clock,state)
   -- a maker of a price-driven good prices by its own output shelf: dear
   -- when freight has emptied it, cheap when full (src/economy.lua adjust
   -- runs the plant by the same shelf)
-  if T.priceDriven[item] then
-   local fill=math.min(1,require('src.stockpile').count(u,key,item)/(require('src.economy').lot*T.makerShelfLots))
-   return T.makerPriceEmpty-(T.makerPriceEmpty-T.makerPriceFull)*fill
-  end
-  return target*(1-T.makerDiscount)
+  local fill=math.min(1,require('src.stockpile').count(u,key,item)/(require('src.economy').lot*T.makerShelfLots))
+  return T.makerPriceEmpty-(T.makerPriceEmpty-T.makerPriceFull)*fill
  end
- local hub=hubs[key];if hub==nil then hub=E.hubFor(key) or false;hubs[key]=hub end
+ local E=require('src.economy')
+ local hub=E.hubFor(key)
  if hub and hub~=key and want>0 then
   local d=require('src.data').items[item]
   local hubPrice=(state.prices[hub] or {})[item] or 1
@@ -126,25 +133,25 @@ function C.update(u,clock,stations,inbound,pause)
   local prices=state.prices[key] or {};state.prices[key]=prices
   local floating=C.items
   for item in pairs(floating) do
-   -- (a hub or customs depot wants the stock it holds for its system)
+   -- (a cartel depot wants the contraband it holds to pass on)
    local want=E.hubTarget(u,key,item,nil)
    local coming=(inbound[key..'|'..item] or 0)
    local have=snapshot[key][item]+coming
-   if T.priceDriven[item] and want>0 then deliveryStock[key..'|'..item]={have=have,want=want} end
+   if want>0 then deliveryStock[key..'|'..item]={have=have,want=want} end
    local target
    if want>0 then
     local ratio=have/want
     target=ratio<1 and 2-ratio or math.max(.5,1-.5*(ratio-1))
     -- a price-driven consumer's bid climbs to the crisis cap as its shelf
     -- (stock plus inbound) empties, so a long haul still pays
-    if T.priceDriven[item] and ratio<1 and not E.isBuffer(key,item) then target=1+(T.priceCrisisMax-1)*(1-ratio) end
+    if ratio<1 and not E.isBuffer(key,item) then target=1+(T.priceCrisisMax-1)*(1-ratio) end
    else
     -- No local use means no scarcity premium, including an empty factory shelf.
     local reference=require('src.commodities').output(key,item)
     target=math.max(.5,1-have/math.max(1,reference*2))
    end
-   local driven=T.priceDriven[item]
-   local buffer=driven and E.isBuffer(key,item)
+   local driven=true
+   local buffer=E.isBuffer(key,item)
    if buffer then target=1+(target-1)*T.hubPriceBand end
    target=C.shape(u,key,item,target,want,clock,state)
    local alpha=1-math.exp(-dt/C.smooth)

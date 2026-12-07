@@ -46,6 +46,7 @@ Last checked against `main`: 2026-11-25.
 - Merchant houses and fences that sell what raiders bring in (`src/merchants.lua`, `src/dark.lua`).
 - Module factories by faction, with heavy metals, coils and ceramics for engines and reactors ([manufacturing-outputs.md](industry/manufacturing-outputs.md#ship-modules)). Utility pods still restock on a timer.
 - Supply chain rework: hydrocarbons, industrial gases, industrial plastics, siloxanes, composites and actuators; Titan-led nitrogen chemistry with ammonia skimmed at Jupiter and Uranus; surface industry on the logistics hubs; major and minor suppliers at about 50 / 30 / 20; signature inputs per module line; the Ceres split onto Ceres Cracking Works (Ceres quarry, Ceres); checked in 12-hour soaks on four seeds, with a fresh economy baseline ([supply-chain-plan.md](economy/supply-chain-plan.md)).
+- One price-driven economy (B-025): every good's price floats with local stock, makers make what they sell, and freight goes wherever the spread pays. The hub-and-customs planner and trunk runs are gone; logistics hubs only anchor their system's prices. The Brand's freeports, Milliways Freeport (Pluto), Shoals Freeport (the Shoals) and Cordelia Freeport (Cordelia Drift, Uranus), warehouse contraband (`T.depotStock`); white hubs never stock it (`src/economy.lua` isDepot).
 - Soak log per-station output and use, and report views for supply splits, use, lanes, balance, prices, the economy model and several-seed comparisons (`tools/soaklog/report.py`, [economy-model.md](economy/economy-model.md)).
 
 ### A-Life (NPCs)
