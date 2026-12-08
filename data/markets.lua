@@ -70,6 +70,9 @@ market { id = "market:uranus_3", station = "Uranian Logistics", sells = {
 market { id = "market:mars_4", station = "Zhuhai Logistics", sells = {
 	{ "shell_m", 4 }, { "missile_s", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
+market { id = "market:saturn_5", station = "Ezion-Geber", sells = {   -- Diwan frame yard
+	{ "composites", 2 }, { "siloxanes", 2 }, { "cargo_container", 2 },
+} }
 market { id = "market:triton_3", station = "Triton Logistics", sells = {
 	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }

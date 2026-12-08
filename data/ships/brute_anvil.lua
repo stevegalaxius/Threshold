@@ -9,6 +9,7 @@ hull {
 	hold = 50,
 	loadout = { false, false, "drill_m_base", "drone_m_base", "mule_engine", "kiln_reactor", "tug_beam", "nav_computer" },
 	maker = "Brute Industries",
+	frame = "steel",
 	mass = 240,
 	mount = "gimbal",
 	paints = { "Moss" },

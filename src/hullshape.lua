@@ -68,12 +68,22 @@ function HullShape.check(s)
 	if type(s) ~= "table" or #s < 6 or #s % 2 ~= 0 then
 		return nil, "needs a shape of at least 3 x,y pairs"
 	end
-	-- an outline that repeats its first point to close itself is fine
-	if #s >= 8 and s[#s - 1] == s[1] and s[#s] == s[2] then
-		local trimmed = {}
-		for k = 1, #s - 2 do trimmed[k] = s[k] end
-		s = trimmed
+	-- A point repeated back to back (or an outline that repeats its first
+	-- point to close itself) is fine, but dropped: LÖVE's line joins break
+	-- at a zero-length edge, so the outline lost a side, and only on one
+	-- copy of a mirrored part, since the twin runs the other way round.
+	local trimmed = {}
+	for k = 1, #s, 2 do
+		local n = #trimmed
+		if not (n >= 2 and trimmed[n - 1] == s[k] and trimmed[n] == s[k + 1]) then
+			trimmed[n + 1], trimmed[n + 2] = s[k], s[k + 1]
+		end
 	end
+	while #trimmed >= 8 and trimmed[#trimmed - 1] == trimmed[1] and trimmed[#trimmed] == trimmed[2] do
+		trimmed[#trimmed], trimmed[#trimmed - 1] = nil, nil
+	end
+	-- (a degenerate sliver keeps its points, as before)
+	if #trimmed >= 6 then s = trimmed end
 	local ok, tris = pcall(love.math.triangulate, s)
 	if not ok then return nil, "its outline crosses itself" end
 	return s, tris

@@ -29,8 +29,20 @@ local D={recipes={
   inputs={{item='water_ice',n=1},{item='empty_canister',n=1}}},
  -- skimming deuterium straight from a gas giant's air: just canisters
  {id='skim_deuterium',market=false,item='deuterium_canister',cap=4000,input={item='empty_canister',n=1}},
- -- welding hull frames for a manufacturer's dealer lot (src/dealers.lua)
- {id='assemble_hull_frames',item='hull_frame',group='shipworks',market=false,storefront=false,opening=0,cap=36,inputs={{item='steel_plate',n=4},{item='composites',n=1}}},
+ -- Hull frames for a manufacturer's dealer lot (src/dealers.lua), in three
+ -- materials (D.frames): each hull takes one, so a shortage of one metal
+ -- or of composites stalls only the yards that build on it. Steel frames
+ -- are plain rolled steel; titanium frames take a little steel for their
+ -- fittings; composite frames are laid up in composites and sealed with
+ -- siloxanes.
+ {id='assemble_hull_frames',item='hull_frame',group='shipworks',market=false,storefront=false,opening=0,cap=36,inputs={{item='steel_plate',n=5}}},
+ {id='assemble_titanium_frames',item='titanium_frame',group='titanium_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='titanium_plate',n=3},{item='steel_plate',n=1}}},
+ {id='assemble_composite_frames',item='composite_frame',group='composite_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='composites',n=3},{item='siloxanes',n=1}}},
+ -- Titanium comes only from station extraction at Mercury, Luna and Mars
+ -- (nobody mines it from rock); refining it is slower and dearer than
+ -- rolling steel.
+ {id='extract_titanium_ore',group='resources',item='titanium_ore',opening=0,cap=240},
+ {id='refine_titanium',group='titanium_refinery',item='titanium_plate',opening=0,time=2,cap=240,input={item='titanium_ore',n=3}},
  -- Refined local resources: abstract station extraction, no extra ore chain.
  -- Water: every station drinks it (world_layout defaults.waterUse); Ceres
  -- melts ice for it, and the ice moons pump it straight from their oceans.
@@ -99,6 +111,25 @@ D.recipes[#D.recipes+1]={id='make_nanite_paste',item='nanite_paste',batch=8,cap=
  inputs={{item='electronics',n=1},{item='siloxanes',n=1}}}
 -- Finished ships are typed outputs delivered to dealer inventory, not cargo.
 -- Factory lineups: each maker's assembly hall builds its own three hulls.
+-- Frame material per hull: the frame item its assembly takes, and the
+-- plate its parts are cut from. Each hull says its material in its own
+-- file (frame = "titanium"; tests/fast.lua keeps D.hullFrames in step).
+D.frames={
+ steel={frame='hull_frame',plate='steel_plate'},
+ titanium={frame='titanium_frame',plate='titanium_plate'},
+ composite={frame='composite_frame',plate='composites'},
+}
+D.frameItems={hull_frame=true,titanium_frame=true,composite_frame=true}
+D.hullFrames={
+ mack_mustang='steel',mack_burro='steel',mack_longhorn='steel',
+ ferrous_pony='steel',ferrous_mule='steel',ferrous_bison='steel',ferrous_bison_carrier='steel',
+ brute_anvil='steel',brute_nautilus='steel',
+ redfu_crane='steel',redfu_pelican='steel',redfu_gila='steel',
+ amw_sprint='titanium',amw_sprint_fat='titanium',amw_wayfarer='titanium',amw_wayfarer_fat='titanium',
+ intaki_wisp='titanium',intaki_praetor='titanium',intaki_archangel='titanium',
+ estates_whisper='titanium',estates_rapier='titanium',estates_bastion='titanium',
+ diwan_cherubim='composite',diwan_seraph='composite',
+}
 -- Hull frames per ship (also its assembly time), roughly one per 25k of
 -- list price.
 D.lineups={
@@ -165,7 +196,9 @@ D.serviceFits={
 D.serviceYardStock={scanner=4}
 for _,set in ipairs({D.lineups,D.serviceLineups}) do for _,hulls in pairs(set) do for _,hull in ipairs(hulls) do
  local n=D.assemblyFrames[hull];local parts=D.assemblyParts[hull]
- local inputs={{item='hull_frame',n=n},{item='electronics',n=parts.electronics},{item='steel_plate',n=parts.steel}}
+ local material=D.frames[D.hullFrames[hull] or 'steel']
+ -- (parts.steel counts plates of the frame's own material)
+ local inputs={{item=material.frame,n=n},{item='electronics',n=parts.electronics},{item=material.plate,n=parts.steel}}
  local fit,order={},{}
  for _,id in ipairs(D.serviceFits[hull] or {}) do if not fit[id] then order[#order+1]=id end;fit[id]=(fit[id] or 0)+1 end
  for _,id in ipairs(order) do inputs[#inputs+1]={item=id,n=fit[id]} end
@@ -197,7 +230,11 @@ D.facilities={
  moss_beds={policy='profit',recipes={'grow_moss'}},
  alkali_works={policy='adaptive',recipes={'pump_alkalines'}},
  surface_food={policy='adaptive',recipes={'receive_surface_food'}},
- shipworks={policy='fixed',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5,composites=.5},recipes={'assemble_hull_frames'}},
+ shipworks={policy='fixed',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
+ titanium_shipworks={policy='fixed',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=.5,steel_plate=.5},recipes={'assemble_titanium_frames'}},
+ composite_shipworks={policy='fixed',openingOutputs={composite_frame=2},openingInputs={composites=.5,siloxanes=.5},recipes={'assemble_composite_frames'}},
+ titanium_mine={policy='fixed',recipes={'extract_titanium_ore'}},
+ titanium_refinery={policy='profit',recipes={'refine_titanium'}},
 }
 -- Ship modules ----------------------------------------------------------
 -- Each kind of module comes from one faction's works (D.moduleLines);

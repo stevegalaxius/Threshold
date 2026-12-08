@@ -8,12 +8,12 @@ hull {
 	hold = 25,
 	loadout = { "drone_s_base", "flit_engine", "ember_reactor", "flare_pod", "nav_computer" },
 	maker = "Angelmaschinenwerft",
+	frame = "titanium",
 	description = "A light sport runabout: quick, fragile and fun.",
 	mass = 60,
 	mount = "fixed",
 	paints = { "Champagne" },
 	price = 26000,
-	ramSpeed = 150,
 	retroThrust = 520,
 	sideThrust = 720,
 	slots = {

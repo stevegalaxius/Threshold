@@ -8,12 +8,12 @@ hull {
 	hold = 45,
 	loadout = { "drone_s_base", "flit_engine", "ember_reactor", false, "nav_computer" },
 	maker = "Angelmaschinenwerft",
+	frame = "titanium",
 	description = "The Sperrig Sprint swaps some handling for armour and a larger hold.",
 	mass = 75,
 	mount = "fixed",
 	paints = { "Champagne" },
 	price = 26000,
-	ramSpeed = 150,
 	retroThrust = 520,
 	sideThrust = 380,
 	slots = {

@@ -9,6 +9,7 @@ hull {
 	hold = 175,
 	loadout = { "drill_m_base", "drone_s_base", "drone_s_base", "flit_engine", "flit_engine", "kiln_reactor", "hold_pod_s", "hold_pod_s", "nav_computer" },
 	maker = "Red Furnace",
+	frame = "steel",
 	description = "A mid-weight Red Furnace prospector that carries its own drone escort to the rock face.",
 	mass = 430,
 	mount = "gimbal",

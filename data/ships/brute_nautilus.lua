@@ -10,6 +10,7 @@ hull {
 	hold = 220,
 	loadout = { "gun_l_base", "gun_l_base", "gun_l_base", false, "cinder_drive", "forge_reactor", "tug_beam", "nav_computer", false },
 	maker = "Brute Industries",
+	frame = "steel",
 	turnResponse = 1.3,
 	mass = 755,
 	mount = "gimbal",

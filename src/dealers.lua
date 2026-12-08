@@ -28,7 +28,8 @@ local Paint = require("src.paint")
 local D = {}
 local floor, max = math.floor, math.max
 local HOUR = 3600
-D.FRAME = "hull_frame"
+-- Frame items, one per material (data/industry.lua D.frames).
+D.FRAMES = require("data.industry").frameItems
 
 local function copy(t) local o = {}; for k, v in pairs(t or {}) do o[k] = v end; return o end
 
@@ -299,7 +300,7 @@ function D.output(u,key,hull,n)
 end
 -- Only empty sales slots request incoming frames; full lots have no
 -- standing construction demand. Inventory queries need not build ships.
-function D.frameTarget(u,key)
+function D.frameTarget(u,key,item)
  local def=D.def(key);if not def or not def.assembly then return 0 end
  local installation=require('src.industry').installations(key)[def.assembly]
  if not installation then return 0 end
@@ -307,7 +308,7 @@ function D.frameTarget(u,key)
  local selected=I.job(u,key,def.assembly,I.definition(def.assembly,installation))
  local recipe=C.byId[selected]
  if not recipe or D.room(u,key,recipe.outputs[1].hull,1)<1 then return 0 end
- for _,input in ipairs(C.inputs(recipe)) do if input.item==D.FRAME then return math.ceil(input.n) end end
+ for _,input in ipairs(C.inputs(recipe)) do if D.FRAMES[input.item] and (not item or input.item==item) then return math.ceil(input.n) end end
  return 0
 end
 -- A military yard (dealer.service = faction) builds for its faction's own

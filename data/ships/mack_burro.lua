@@ -9,6 +9,7 @@ hull {
 	hold = 250,
 	loadout = { false, "mule_engine", "forge_reactor", "hold_pod_s", "hold_pod_s", "nav_computer", "mule_engine" },
 	maker = "MACK",
+	frame = "steel",
 	turnResponse = 1.1,
 	description = "The medium module of MACK's modular line.",
 	mass = 570,

@@ -917,6 +917,20 @@ local function designWindow(E, Editor)
 		Slab.Button("?", { W = 18, H = 18, Tooltip = "Just a label, shown in the hangar as 'maker, class'." })
 		Slab.Text("maker"); Slab.SameLine()
 		textField(E, "yard_maker", E.stat("maker"), function(t) d.stats.maker = t end, 150)
+		-- the makers already in the game, to pick from (typing a new one still works)
+		local makers, seen = {}, {}
+		for _, h in pairs(data.hulls) do if h.maker and not seen[h.maker] then seen[h.maker] = true; makers[#makers + 1] = h.maker end end
+		table.sort(makers)
+		local mopts = {}
+		for _, m in ipairs(makers) do mopts[#mopts + 1] = { label = m, value = m } end
+		Slab.SameLine()
+		combo("yard_maker_pick", "pick", mopts, function(v) E.pushUndo(); d.stats.maker = v end, 60)
+		-- frame material (data/industry.lua D.frames): which frame and plate
+		-- its assembly takes, so which shortages stall its yard
+		Slab.Button("?", { W = 18, H = 18, Tooltip = "What the hull is built on. Its yard takes this frame and cuts its parts from the same material,\nso a shortage of it stalls the yard: steel (cheap, everywhere), titanium (the Estates and Zhuhai)\nor composite (the Diwan and Red Meridian). Assembly recipes read data/industry.lua D.hullFrames." })
+		Slab.SameLine(); Slab.Text("frame"); Slab.SameLine()
+		local fopts = { { label = "steel", value = "steel" }, { label = "titanium", value = "titanium" }, { label = "composite", value = "composite" } }
+		combo("yard_frame", E.stat("frame") or "steel (unset)", fopts, function(v) E.pushUndo(); d.stats.frame = v end, 120)
 		local Paint = require("src.paint")
 		local pool = E.stat("paints") or {}
 		Slab.Text("paint jobs: " .. (#pool > 0 and table.concat(pool, ", ") or Paint.DEFAULT .. " (none ticked)"), { Color = { 0.75, 0.75, 0.75 } })
@@ -1117,24 +1131,34 @@ local function designWindow(E, Editor)
 			-- a climate-controlled compartment (src/ship.lua holdLayout): the only
 			-- place delicate cargo rides; w x h cells on top of the hold
 			local comps = E.stat("compartments") or {}
-			local cw, ch = 0, 0
-			for _, c in ipairs(comps) do if c.kind == "climate" then cw, ch = c[1] or c.w or 0, c[2] or c.h or 0 end end
+			local cw, ch, comfort = 0, 0, nil
+			for _, c in ipairs(comps) do if c.kind == "climate" then cw, ch, comfort = c[1] or c.w or 0, c[2] or c.h or 0, c.comfort end end
 			Slab.Button("?", { W = 18, H = 18, Tooltip = "A climate-controlled hold: w x h cells (1 m3 each) on top of the main hold.\nDelicate cargo (medical supplies) only rides here or in a Climate Pod.\n0 x 0: none." })
 			Slab.SameLine()
 			Slab.Text("climate hold" .. (d.stats.compartments ~= nil and " *" or "")); Slab.SameLine({ Pad = 4 })
-			local function setClimate(w, h)
+			-- (comfort rides along, so resizing the hold keeps it)
+			local function setClimate(w, h, c)
 				E.pushUndo()
 				local out = {}
-				for _, c in ipairs(comps) do if c.kind ~= "climate" then out[#out + 1] = c end end
-				if w > 0 and h > 0 then out[#out + 1] = { kind = "climate", w, h, name = "Climate hold" } end
+				for _, x in ipairs(comps) do if x.kind ~= "climate" then out[#out + 1] = x end end
+				if w > 0 and h > 0 then out[#out + 1] = { kind = "climate", w, h, name = "Climate hold", comfort = c } end
 				d.stats.compartments = out
 			end
-			if Slab.InputNumberDrag("yard_climate_w", cw, 0, 40, 1, { W = 50, Precision = 0 }) then setClimate(math.floor(Slab.GetInputNumber()), math.max(ch, 1)) end
+			if Slab.InputNumberDrag("yard_climate_w", cw, 0, 40, 1, { W = 50, Precision = 0 }) then setClimate(math.floor(Slab.GetInputNumber()), math.max(ch, 1), comfort) end
 			Slab.SameLine(); Slab.Text("x"); Slab.SameLine()
-			if Slab.InputNumberDrag("yard_climate_h", ch, 0, 40, 1, { W = 50, Precision = 0 }) then setClimate(math.max(cw, 1), math.floor(Slab.GetInputNumber())) end
+			if Slab.InputNumberDrag("yard_climate_h", ch, 0, 40, 1, { W = 50, Precision = 0 }) then setClimate(math.max(cw, 1), math.floor(Slab.GetInputNumber()), comfort) end
 			if d.stats.compartments ~= nil then
 				Slab.SameLine()
 				if Slab.Button("x", { W = 18, H = 18, Tooltip = "Back to the base hull's climate hold" }) then E.pushUndo(); d.stats.compartments = nil end
+			end
+			if cw > 0 and ch > 0 then
+				-- passenger comfort of the climate hold (src/passengers.lua): sets fares
+				local T = require("src.tuning")
+				Slab.Button("?", { W = 18, H = 18, Tooltip = "How comfortable passengers riding in the climate hold are, 0 to 1.\nBetter seats fetch higher fares (src/passengers.lua).\nUnset: " .. tostring(T.passengerHoldComfort) .. "." })
+				Slab.SameLine(); Slab.Text("comfort"); Slab.SameLine({ Pad = 4 })
+				if Slab.InputNumberDrag("yard_climate_comfort", comfort or T.passengerHoldComfort, 0, 1, 0.05, { W = 60, Precision = 2 }) then
+					setClimate(cw, ch, math.floor(Slab.GetInputNumber() * 100 + 0.5) / 100)
+				end
 			end
 		end
 		-- the main hold as a grid, w x h cells of 1 m3 (hull.holdGrid); its

@@ -290,7 +290,7 @@ target=function(u,key,item,supplier)
   local inputRate=math.max(plan.rates[item] or 0,E.rate(u,key,item)-use)
   want=want+inputRate*T.freightLeadTime/3600
  end
- if item==require('src.dealers').FRAME then return require('src.dealers').frameTarget(u,key) end
+ if require('src.dealers').FRAMES[item] then return require('src.dealers').frameTarget(u,key,item) end
  local floor=E.floor[item]
  if floor and supportsSupplies(key) then want=math.max(want,floor) end
  want=math.max(want,require('src.reserves').minimum(key,item))

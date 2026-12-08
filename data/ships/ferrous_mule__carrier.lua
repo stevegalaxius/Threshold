@@ -14,6 +14,7 @@ hull {
 	holdGrid = { 3, 5 },
 	loadout = { "gun_m_base", "gun_m_base", "mule_engine", "kiln_reactor", "hold_pod_s", "hold_pod_s", "nav_computer" },
 	maker = "Ferrous Collective",
+	frame = "steel",
 	mass = 220,
 	mount = "turret",
 	paints = { "Terracotta", "Olive Drab", "Forest", "Champagne", "Signal", "Tanker", "Cargo Blue" },

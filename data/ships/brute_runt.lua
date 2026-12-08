@@ -8,6 +8,7 @@ hull {
 	hold = 50,
 	loadout = { "missile_s_base", "missile_s_base", "flit_engine", "ember_reactor", "tug_beam", "nav_computer" },
 	maker = "Brute Industries",
+	frame = "steel",
 	mass = 95,
 	mount = "gimbal",
 	paints = { "Moss" },

@@ -9,12 +9,12 @@ hull {
 	hold = 130,
 	loadout = { "gun_m_base", "gun_m_base", "missile_l_base", "mule_engine", "kiln_reactor", "tug_beam", "nav_computer" },
 	maker = "Angelmaschinenwerft",
+	frame = "composite",
 	description = "Diwan police frigate, built by Angelmaschinenwerft.",
 	mass = 285,
 	mount = "turret",
 	paints = { "Bone", "Ash", "Charcoal", "Old Gold", "Champagne" },
 	price = 62000,
-	ramSpeed = 200,
 	retroThrust = 950,
 	sideThrust = 900,
 	slots = {

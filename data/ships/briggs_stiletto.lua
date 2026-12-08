@@ -8,6 +8,7 @@ hull {
 	hold = 33,
 	loadout = { "gun_s_base", "missile_s_base", "flit_engine", "ember_reactor", "hold_pod_s", "nav_computer" },
 	maker = "Briggs MFG",
+	frame = "steel",
 	turnSpeed = 280,
 	spoolTime = 0.08,
 	description = "A cheap, agile Briggs light fighter.",

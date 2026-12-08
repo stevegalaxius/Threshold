@@ -33,11 +33,14 @@ Rep.FACTIONS = {
 	ceres     = { name = "Ceres Concern" },
 	milliways = { name = "The Brand" },  -- the cartel; Milliways is its freeport (Fields.milliways)
 	bowman    = { name = "Bowman Atmospherics" },
+	-- The Harland family's venture at Triton, founded alongside Black
+	-- Hexagon and kept afloat by it: composite frames, slowly.
+	meridian  = { name = "Red Meridian" },
 	-- Providence (the belt hub across the Sun from Ceres): a neutral
 	-- exchange open to every house and owned by all of them jointly.
 	providence = { name = "Providence" },
 }
-Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman", "providence" }
+Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman", "meridian", "providence" }
 
 -- The cartel and how each major power treats it. A hostile power embargoes
 -- it (Rep.embargoed: no trade with cartel stations, no contraband in its
@@ -125,6 +128,7 @@ Rep.AREAS = {
 	jupiter = "jove", io = "jove", europa = "jove", ganymede = "jove", callisto = "jove",
 	saturn = "diwan", enceladus = "diwan", titan = "diwan",
 	uranus = "bowman", titania = "bowman",
+	triton = "meridian",
 	milliways = "milliways", shoals = "milliways", cordelia = "milliways", antichthon = "milliways",
 }
 -- Single nodes that differ from their area (secondary factions' holdings).

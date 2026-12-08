@@ -139,6 +139,11 @@ D.cast = {
 	  seat = "station:uranus_3", circuit = { "station:uranus_1" },
 	  works = { { station = "station:uranus_1", facility = "skim_deuterium" }, { station = "station:titania_1", facility = "ice_wells" } },
 	  goods = { "deuterium_canister", "water_ice" } },
+	{ id = "meridian_ceo", role = "ceo", faction = "meridian",
+	  name = "Edith Harland", office = "Managing Director of Red Meridian",
+	  seat = "station:triton_3", circuit = { "station:triton_1" },
+	  works = { { station = "station:triton_3", facility = "composite_shipworks" } },
+	  goods = { "composite_frame", "composites" } },
 }
 
 D.summit = {

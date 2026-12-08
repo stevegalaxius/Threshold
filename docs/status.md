@@ -72,6 +72,11 @@ Last checked against `main`: 2026-11-25.
 - A shared UI kit (`src/ui/kit.lua`): one hit test, text and button for every screen.
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game (`src/debug_bridge.lua`, `tools/mcp_bridge/`, [tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
+### Ship frame materials (December 2026)
+- Hulls are built on steel, titanium or composite frames, each made by different powers, so one shortage no longer stalls every yard ([industry.md](industry/industry.md#frame-materials)). Titanium is extracted at Mercury, Luna and Phobos and refined at Terminator Station (Mercury) and Heaven-Ladder (Mars).
+- New: Ezion-Geber (Saturn), the Diwan's frame yard; Red Meridian, a small Triton faction with one patrol, laying composite frames at Triton Logistics (Triton, Neptune).
+- Ship builder: frame material, a maker list, and climate hold comfort (resizing the hold no longer drops it). Mirrored parts with a repeated point no longer lose part of their outline. The unused `ramSpeed` hull field is gone.
+
 ### Economy pass (December 2026)
 - A landed cost counts toward a station's resale floor only up to `T.basisMax` (1.35) times list, so goods passed hub to hub no longer ratchet prices up (hull frames ended a 12-hour soak at 3,077, was 4,037).
 - Nanite paste is made at the patch kit lines of Cinder Works (Shoals) and Heaven-Ladder (Mars); the Armor Repairer is built on the Estates utility module line.

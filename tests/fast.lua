@@ -1499,6 +1499,20 @@ return function(game)
   assert(not Fields[Sites.fieldId(inst.id,2)],'closed site left its pockets')
   print('ok  sites: dungeon out in system space, gates in, exit back to its first pocket')
  end
+ -- Frame materials: every built hull names its frame in its own file, the
+ -- industry table agrees, and its assembly takes that frame and plate.
+ do
+  local data=require('src.data');local Ind=require('data.industry');local C=require('src.commodities')
+  for _,set in ipairs({Ind.lineups,Ind.serviceLineups}) do for _,hulls in pairs(set) do for _,id in ipairs(hulls) do
+   local frame=data.hulls[id].frame
+   assert(Ind.frames[frame or ''],id..': no frame material (frame = "steel", "titanium" or "composite")')
+   assert(Ind.hullFrames[id]==frame,id..': D.hullFrames out of step with its hull')
+   local has={};for _,input in ipairs(C.inputs(C.byId['assemble_'..id])) do has[input.item]=true end
+   assert(has[Ind.frames[frame].frame] and has[Ind.frames[frame].plate],id..': assembly does not take its frame material')
+  end end end
+  for item in pairs(Ind.frameItems) do local made=false;for _,c in ipairs(C.byItem(item)) do if next(c.make) then made=true end end;assert(made,item..': no station makes it') end
+  print('ok  frames: each hull builds on its own material')
+ end
  -- Police gear comes through the economy: a service hull's assembly takes
  -- its stock modules, and a police pilot is issued a scanner off the shelf.
  do
