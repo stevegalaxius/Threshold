@@ -601,9 +601,10 @@ function api.market(def)
 	if def.ships ~= nil then fail(("market '%s': ships is gone; use dealer = { name, hulls, lots, ... } (src/dealers.lua)"):format(def.station)) end
 	if def.dealer ~= nil then
 		local d = def.dealer
-		if type(d) ~= "table" or type(d.hulls) ~= "table" then fail(("market '%s': dealer needs a hulls list"):format(def.station)) end
+		-- A maker's yard leaves hulls out: data/manufacturers.lua fills them in.
+		if type(d) ~= "table" or (d.hulls ~= nil and type(d.hulls) ~= "table") then fail(("market '%s': dealer needs a hulls list"):format(def.station)) end
 		-- A reserved service yard can exist before its faction has an authored fleet.
-		if #d.hulls == 0 and not (type(d.service) == "string" and d.lots == 0 and not d.assembly) then
+		if d.hulls and #d.hulls == 0 and not (type(d.service) == "string" and d.lots == 0 and not d.assembly) then
 			fail(("market '%s': dealer needs at least one hull"):format(def.station))
 		end
 		d.name = d.name or (def.station .. " shipyard")
@@ -771,6 +772,43 @@ function data.modulesFor(slot)
 		if data.fits(slot, m) then table.insert(out, id) end
 	end
 	return out
+end
+
+-- A manufacturer's yard dealer sells what it builds (data/manufacturers.lua):
+-- its hulls, its assembly hall, and for a military yard the faction it
+-- serves. Each listed hull must exist and name the maker in its own file.
+local function fillYards()
+	local W = require("src.world_layout")
+	local makers = require("data.manufacturers")
+	for _, l in ipairs(makers.modules or {}) do
+		for _, id in ipairs(l.modules) do
+			local def = data.modules[id]
+			if not def then error(("data/manufacturers.lua: %s line lists unknown module '%s'"):format(l.line, id), 0) end
+			if l.name and def.maker ~= l.name then
+				error(("%s: maker is '%s' but data/manufacturers.lua has the %s line by '%s'"):format(def.source or id, tostring(def.maker), l.line, l.name), 0)
+			end
+		end
+	end
+	for _, m in ipairs(makers) do
+		for _, id in ipairs(m.hulls) do
+			local h = data.hulls[id]
+			if not h then error(("data/manufacturers.lua: %s lists unknown hull '%s'"):format(m.id, id), 0) end
+			if h.maker ~= m.name then
+				error(("%s: maker is '%s' but data/manufacturers.lua has it built by '%s'"):format(h.source or id, tostring(h.maker), m.name), 0)
+			end
+		end
+		local station = W.find(m.yard)
+		local mk = station and data.markets[station.marketId]
+		if not (mk and mk.dealer) then error(("data/manufacturers.lua: %s's yard %s has no dealer"):format(m.id, tostring(m.yard)), 0) end
+		mk.dealer.hulls = m.hulls
+		mk.dealer.assembly = m.id .. "_assembly"
+		if m.service then mk.dealer.service = m.faction end
+	end
+	for name, mk in pairs(data.markets) do
+		if mk.dealer and not mk.dealer.hulls then
+			error(("%s: market '%s' dealer has no hulls and is no maker's yard in data/manufacturers.lua"):format(mk.source, name), 0)
+		end
+	end
 end
 
 local function crossCheck()
@@ -1006,6 +1044,7 @@ function data.load()
 	for old, new in pairs(data.renamedHulls) do
 		if data.hulls[new] and not data.hulls[old] then data.hulls[old] = data.hulls[new] end
 	end
+	fillYards()
 	crossCheck()
 end
 

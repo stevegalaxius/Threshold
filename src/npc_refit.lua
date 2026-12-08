@@ -17,13 +17,13 @@ M.resale=.5            -- credit back for the module taken out
 
 local function shelf(u,node)
  local Stock=require('src.stockpile');local out={}
- local ok,shops=pcall(Stock.shops,node)
- for i,shop in ipairs(ok and shops or {}) do
+ local shops=Stock.shops(node)
+ for i,shop in ipairs(shops or {}) do
   for _,e in ipairs(shop.sells or {}) do
    local id=e[1]
    if data.modules[id] and not out[id] then
-    local okC,n=pcall(Stock.available,u,node,id,i)
-    if shop.unlimited or (okC and n or 0)>0 then out[id]=true end
+    local n=Stock.available(u,node,id,i)
+    if shop.unlimited or (n or 0)>0 then out[id]=true end
    end
   end
  end
@@ -32,12 +32,12 @@ end
 
 local function shelfHas(u,node,id)
  local Stock=require('src.stockpile')
- local ok,shops=pcall(Stock.shops,node)
- for i,shop in ipairs(ok and shops or {}) do
+ local shops=Stock.shops(node)
+ for i,shop in ipairs(shops or {}) do
   for _,e in ipairs(shop.sells or {}) do
    if e[1]==id then
-    local okC,n=pcall(Stock.available,u,node,id,i)
-    if shop.unlimited or (okC and n or 0)>0 then return true end
+    local n=Stock.available(u,node,id,i)
+    if shop.unlimited or (n or 0)>0 then return true end
    end
   end
  end
@@ -162,7 +162,7 @@ function M.ammo(r,u,key,e)
  local loads=e and e.loads or ship.loads or {}
  local cargo=e and e.cargo or ship.cargo or {}
  local Stock=require('src.stockpile');local T=require('src.tuning')
- local function stocked(id) local ok,n=pcall(Stock.available,u,key,id);return ok and (n or 0)>0 end
+ local function stocked(id) local n=Stock.available(u,key,id);return (n or 0)>0 end
  local function price(id)
   if type(key)=='table' then return data.items[id].price or 0 end
   return require('src.markets').price(u,key,id)

@@ -118,29 +118,6 @@ Status: fights, wrecks, the fight log and the event bus exist. The station-job g
 
 ---
 
-## Built vs. not built
-
-| Part | State | Where |
-|---|---|---|
-| Records, online/offline bands | Built. `T.alifeNear/Far = 18000/22000`, separate from debris | `src/alife.lua`, `src/tuning.lua` |
-| One shared controller for every job | Built | `src/npc.lua`, [npc-actions.md](../npc/npc-actions.md) |
-| Shared Tasks board (freight, mining, salvage, patrol, raid) | Built. Police duties need authorization | `src/tasks.lua` |
-| Affiliation and scoped authorizations on records | Built | `src/npc_access.lua` |
-| Real economy | Built | `src/economy.lua` |
-| Rolled offline fights, wreck records, `fight_log` | Built | `src/encounters.lua`, `src/simulation_history.lua` |
-| Same pirate prey online and offline | Built | `src/security.lua`, `src/encounters.lua` |
-| Standing, heat, goodwill | Built | `src/reputation.lua` |
-| Player access to the board | Freight only | [player-contracts.md](../player/player-contracts.md) |
-| Station grudges in the saved aggression ring (offline twin) | Built. Traders' crossfire still doesn't count | `src/game_scenery.lua`, `src/aggression.lua` |
-| Task generation layers and picker | Rescues, satellite and site jobs, ore contracts | `src/quests.lua` |
-| Director attention nudge | Not built. The director only keeps stock up to date | `src/director.lua` |
-| Fifth faction | Not built. The dark grids are a separate thing | |
-
-## Open questions
-
-- Station grudges: turn them into node heat, or keep them as their own thing with an offline twin?
-- Which task generation layer to build after these.
-
 ## Trip choices are made once
 
 A choice about a trip (which way round a planet a leg goes, which cycler

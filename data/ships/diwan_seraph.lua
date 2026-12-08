@@ -8,7 +8,7 @@ hull {
 	helm = "strafe",
 	hold = 175,
 	loadout = { "gun_l_base", "missile_l_base", "missile_l_base", "flit_engine", "flit_engine", "kiln_reactor", "tug_beam", "nav_computer" },
-	maker = "Angelmaschinenwerft",
+	maker = "Diwan Military Yards",
 	frame = "composite",
 	description = "Diwan police destroyer, built by Angelmaschinenwerft.",
 	mass = 425,

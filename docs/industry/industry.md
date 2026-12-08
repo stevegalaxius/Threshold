@@ -69,11 +69,11 @@ Run `love . --test` for the fast check suite.
 
 Recipes with `stockless=true` and `storefront=false` can declare `outputs={{kind='ship',hull='brute_anvil',n=1}}` instead of a primary cargo item. Inputs and processing time still use the shared executor. The output adapter in `src/industry_outputs.lua` checks dealer capacity and appends a specific ship with its fit, paint and quoted price. No cargo item is created for the finished ship.
 
-Each manufacturing dealer installs its own assembly facility (Red Furnace has `redfu_assembly`, Brute `brute_assembly`, and so on); the dealership references it with `assembly="<name>_assembly"`. Frame costs and times are explicit recipe data, not derived from a ship's sale price. Manufacturing is scheduled with the economy for all inhabited stations. Ordinary dealers' timed replenishment also runs on that schedule. Reading a dealer list, drawing a hangar, or looking up a lot never advances production or restocking.
+Who builds which hull, and at which yard, is [`data/manufacturers.lua`](../../data/manufacturers.lua); [manufacturers.md](../manufacturers.md) is the generated overview. Each maker's yard gets its `<id>_assembly` facility and its dealer's hulls from there. A hull's frames and parts follow its price and mass (about one frame per 25k, two electronics per 5k, one plate per 50 mass); a maker entry can override one hull. Manufacturing is scheduled with the economy for all inhabited stations. Ordinary dealers' timed replenishment also runs on that schedule. Reading a dealer list, drawing a hangar, or looking up a lot never advances production or restocking.
 
 Scheduled recipe carries and selected work save with the facility; ship outputs save with dealer inventory. Full lots and missing/reserved inputs discard blocked whole-batch time. Each assembly facility has two processing units/hour; a hull's time in units equals its weight in `data/industry.lua`, so a light hull takes one hour and a heavy one several, before food penalties and supply limits. Both sales-lot capacity and suitable physical parking bound output. The shared dealer parking planner applies the normal grid, doorway, berth-size and station-hull clearance checks, including at remote stations. `D.dealerParking` reserves the bottom 25% of hangar rows and the two largest berths for guests. Ships receive saved bay/berth assignments at production; the planner also accounts for docked NPCs and live docked ships. If the selected hull cannot fit, assembly can choose another supported hull that can. If none fits, frame orders and production stop. Timed restocking and opening dealer inventory obey the same commercial-space limits.
 
-[manufacturing-outputs.md](../industry/manufacturing-outputs.md) is the generated complete output and installation catalogue. Regenerate it with `love . --industrycatalogue > docs/industry/manufacturing-outputs.md`.
+`love . --industrycatalogue` prints the complete output and installation catalogue from the current data.
 
 ## In-game production explanations
 
@@ -91,7 +91,17 @@ F6's freight/population panel also shows arrival deferrals, including the absenc
 
 ## Supply chain layout
 
-Which station makes which good, and why there, is in [supply-chain-plan.md](../economy/supply-chain-plan.md): one major supplier and one or two minor ones per good at roughly 50 / 30 / 20 of capacity, surface industry on the logistics hubs (`surface=true`), and a pair of signature inputs per module line (`D.moduleSignature` in `data/industry.lua`). The installed capacities are in [manufacturing-outputs.md](manufacturing-outputs.md).
+The rules for where a good is made:
+
+1. **Roles by region.** Earth and Luna are the high-tech centre. Mars is heavy industry, Mercury the smaller second. Titan is the Diwan's chemical moon. Jupiter and Uranus supply feedstock from their atmospheres.
+2. **One major supplier and one or two minor ones**, at roughly 50 / 30 / 20 of capacity, so losing the major slows a chain without stopping it.
+3. **Broad names over new items.** A good is added only when no existing one can stand in for it.
+4. **Every good has a legal sink.**
+5. **Logistics hubs stand for surface industry** (`surface=true`): a body's surface works ship to orbit and sell through its logistics station.
+6. **Shipyards build only ships.**
+7. **Each module line is built at one works**, with a pair of signature inputs (`D.moduleSignature` in `data/industry.lua`).
+
+The installed capacities come from `love . --industrycatalogue`.
 
 ## Fuel and canisters
 
@@ -124,6 +134,6 @@ Every hull is built on one of three frame materials (`D.frames` in `data/industr
 | titanium | `titanium_frame` | 3 titanium plate, 1 steel plate | titanium plate | `titanium_shipworks`: Terminator Station (Mercury), Heaven-Ladder (Mars), Ezion-Geber (Saturn) |
 | composite | `composite_frame` | 3 composites, 1 siloxanes | composites | `composite_shipworks`: Ezion-Geber (Saturn), Triton Logistics (Triton, Neptune) |
 
-A hull's assembly takes its material's frame, and its parts plates (`D.assemblyParts[...].steel`) in that material too. Each hull says its material in its own file (`frame = "titanium"`, set in the ship builder); `D.hullFrames` repeats it for the recipes and `tests/fast.lua` keeps the two in step. Steel: Ferrous, Red Furnace, MACK, Brute, Briggs. Titanium: Angelmaschinenwerft, Intaki, Estates Military. Composite: the Diwan's service hulls.
+A hull's assembly takes its material's frame, and its parts plates (`D.assemblyParts[...].steel`) in that material too. Each hull says its material in its own file (`frame = "titanium"`, set in the ship builder); the recipes read it from there. Steel: Ferrous, Red Furnace, MACK, Brute, Briggs. Titanium: Angelmaschinenwerft, Intaki, Estates Military. Composite: the Diwan's service hulls.
 
 Titanium ore comes only from station extraction (`titanium_mine`: Terminator Station (Mercury), Thule Prime (Luna), The Star-Breaking Mine (Phobos, Mars)); nobody mines it from rock. `titanium_refinery` at Terminator Station (Mercury) and Heaven-Ladder (Mars) turns three ore into a plate.

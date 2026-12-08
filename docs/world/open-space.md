@@ -1,13 +1,10 @@
 # Open space, moons and cyclers
 
-The rock wall at each map's edge is going away. A planet and its moons
-become one continuous stretch of space you fly through at normal scale,
-and travel between planets moves to cyclers: big stations on permanent
-loops between planets. This replaces the mass drivers and planet lanes.
-It is being built in phases; this page says what exists now and what the
-plan is.
+A planet and its moons are one continuous stretch of space you fly
+through at normal scale; travel between planets is by cycler
+([cyclers.md](cyclers.md)). Life aboard cyclers is B-032.
 
-## Built: system space for every planet
+## System space for every planet
 
 `T.systemSpace` (`src/tuning.lua`) lists the systems with a system space:
 Mercury, Venus, Earth (Luna), Mars (Phobos, Deimos), Ceres (Belt),
@@ -200,21 +197,3 @@ Jupiter.
 keeps your speed and position, and that saving out in space works.
 `tests/space_traffic.lua` checks the links and routes, and flies a hauler
 along the chain into Io.
-
-## Plan
-
-1. **NPCs in the space.** Done (above).
-2. **All moon systems.** Done (above), apart from deleting the old code.
-   Still to go: delete the outer rock wall, and the moon-gate and
-   moon-lane code, which nothing uses now the cartel grids are in open
-   space.
-   - **The belt systems.** Done (above).
-3. **Hideouts in open space.** Done (above): random per-site maps.
-4. **Cyclers.** Being built: see [cyclers.md](cyclers.md). The loops and
-   their schedule, passes, boarding, the ride and NPC bookings exist, and
-   the planet mass drivers are gone (the lane code is kept, unused).
-5. **Life aboard.** Markets, bars and jobs on cyclers, plus raids, outages
-   and news.
-
-The full design and the decisions behind it are in the "Cyclers: replacing
-map edges" design doc in the project.

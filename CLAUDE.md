@@ -20,6 +20,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
 | Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak (see `tools/probes/README.md`) |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
+| Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
 | Live smoke test (fresh world over the bridge: system space, a lane, a cycler; about 5 min) | `python3 tools/smoke/live_smoke.py` |
 | Live game for Claude (MCP bridge) | `love . --bridge` (see `docs/tools/mcp-bridge.md`) |
@@ -76,6 +77,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Maps beside you (side scenes) | `src/side_maps.lua`: `Sides.of`/`around`/`owns`/`any`. Lanes (`transit.lua`) and system space (`system_space.lua`) register providers; nobody else reads trip/trail/space side fields | |
 | Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`, `Live.each` (every entity in every live map, for targets, scans, map dots; physics stays on `game.entities`), `Live.pose`. Never read `game.alifeOnline` outside the owners; a ship can be awake in the map beside you (a side scene) | test in `tests/fast.lua` |
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
+| Ship and module makers (who builds which hull or module, where) | `data/manufacturers.lua` (the only place to edit; recipes, yards, dealers and fleets are derived from it) | `docs/manufacturers.md` (generated: `luajit tools/manufacturers_doc.lua`); module lines too |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
 | World, areas, travel | `src/fields.lua` (the maps' data; system geometry, links and distances in `fields_space.lua`), `moons.lua`, `transit.lua` (trips, staging, arrival; `transit_drivers.lua` mass drivers, `transit_lane.lua` the lane itself), `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |
 | Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |

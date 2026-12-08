@@ -47,14 +47,3 @@ The lookup index is rebuilt only when an effect is added: per target and place i
 - stance effects call `Rep.setStance`, which is saved with reputation
 
 `where` can be a station, an outlet, or `faction:<id>` (every station the faction owns). `WS.validate` checks every id an effect names. The test runs it over the whole cast, so a renamed station, item or facility fails the build. F1 debug panel, "Notables and world state": where everyone is, the next summit, a button to call one now, every flag, every lasting effect by source, and the log.
-
-## Open questions for review
-
-1. The cartel's notables use the `milliways` faction id. If "the Brand" is meant to be its new name, the faction display name should change in `src/reputation.lua`.
-2. Notables escape in a pod when anyone other than the player kills their transport. That keeps the world from changing at random. Should NPC-caused deaths ever count?
-3. VIP runs nobody takes happen off the board (6 of 52 in a 6-hour probe). There are no escorts yet; the faction's patrols could fly an escort or the notable's own staff ship.
-4. Capture counts the same as a death. Ransom, rescue or a return would be quest-layer work, as would anything hanging off a missed summit.
-5. The leader stance changes are my picks: Zhuhai and Jove crack down on the cartel, the Diwan softens toward it, the cartel's death turns Zhuhai hostile, and the Estates leader's death cuts every Estates facility to 85%.
-6. Fewer police only shows as losses go unreplaced; serving ships aren't stood down. "Inspection" is the time squads hold at each stop, since there is no player inspection or contraband scan yet.
-7. CEOs don't attend summits.
-8. The economic ripple was checked for stability only (2 hours with the whole cast dead, no errors). It wasn't measured with the economy check.

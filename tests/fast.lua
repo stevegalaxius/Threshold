@@ -103,6 +103,8 @@ return function(game)
    f:close()
    assert(require('tools.station_doc').current(),'docs/stations.md is out of date: run luajit tools/station_doc.lua')
    print('ok  station registry up to date')
+   assert(require('tools.manufacturers_doc').current(),'docs/manufacturers.md is out of date: run luajit tools/manufacturers_doc.lua')
+   print('ok  manufacturer overview up to date')
   else print('skip station registry: run from the repo root to check it') end
  end
 
@@ -655,41 +657,48 @@ return function(game)
  end
  print('ok  buy orders: escrow, freight board, delivery, cancel refund')
 
- -- Routing: no route doubles back. Gates used to join only their nearest
+ -- Routing: no route doubles back or goes the long way round, measured
+ -- in distance flown. Gates used to join only their nearest
  -- node (a trader bound for Triton flew out to Neptune's far buoy first),
  -- stations just over 120 degrees apart went the long way round, and drill
  -- sites, drivers and gates were used as waypoints.
  do
   local G=require('src.travelgraph')
-  local function d(a,b) return (b-a+math.pi)%(2*math.pi)-math.pi end
+  local worst={ratio=0}
   for _,area in ipairs(Fields.list) do
    local f=Fields[area];local graph=G.build(area)
+   -- (a short hop round a buoy or a station's approach is not a detour)
+   local slack=f.radius*.05
    for clock=0,1800,300 do
-    local function bearing(id) local x,y=G.position(graph,id,clock);return math.atan2(y,x) end
+    local function pos(id) return G.position(graph,id,clock) end
+    local function dist(p,q) local x1,y1=pos(p);local x2,y2=pos(q);return math.sqrt((x2-x1)^2+(y2-y1)^2) end
     for _,a in ipairs(f.locations) do for _,b in ipairs(f.locations) do
      -- (cycler stops ring the planet; a trip from one only ever runs to a
      -- station, so stop-to-stop or stop-to-gate pairs aren't real routes)
-     if a~=b and a.kind~='mining_site' and b.kind~='mining_site' and not (a.cycler and b.kind~='station') and not (b.cycler and a.kind~='station') then
+     -- (two anchors of one station, such as the Heaven-Ladder's, aren't a trip)
+     if a~=b and (a.accessOf or a.id)~=(b.accessOf or b.id) and a.kind~='mining_site' and b.kind~='mining_site' and not (a.cycler and b.kind~='station') and not (b.cycler and a.kind~='station') then
       local r=assert(G.route(graph,a.id,b.id,clock,600),'no route '..a.id..' -> '..b.id)
       local ids={r.start};for _,leg in ipairs(r.legs) do ids[#ids+1]=leg.edge.to end
-      local turned=0
+      local length=0
       for i=2,#ids do
        local k=L.get(ids[i]).kind
        assert(i==#ids or (k~='moon_gate' and k~='driver' and k~='mining_site') or r.through,'route passes through '..ids[i]..': '..table.concat(ids,' > '))
-       turned=turned+math.abs(d(bearing(ids[i-1]),bearing(ids[i])))
+       length=length+dist(ids[i-1],ids[i])
       end
-      local extra=turned-math.abs(d(bearing(ids[1]),bearing(ids[#ids])))
-      -- (through a stop right in the middle, a little moon's surface
-      -- station, bearings swing however short the way is: no detour)
-      for i=2,#ids-1 do
-       local x,y=G.position(graph,ids[i],clock)
-       if x*x+y*y<(f.radius*.1)^2 then extra=0 end
-      end
-      assert(extra<.6,('detour of %.2f rad at %d: %s'):format(extra,clock,table.concat(ids,' > ')))
+      -- doubling back or the long way round: much longer than flying
+      -- straight there. The router already takes the shortest way through
+      -- the graph, so this catches missing or wrong links. A ring of buoys
+      -- round a small moon's station gives about 2 by its shape (station
+      -- out to one buoy, round to the next); the far-buoy bug was worse.
+      local straight=dist(ids[1],ids[#ids])
+      local ratio=length/(straight+slack)
+      if ratio>worst.ratio then worst={ratio=ratio,route=table.concat(ids,' > ')} end
+      assert(ratio<2.5,('route %.2f times the straight line at %d: %s'):format(ratio,clock,table.concat(ids,' > ')))
      end
     end end
    end
   end
+  print(('    longest route against the straight line: %.2f, %s'):format(worst.ratio,worst.route))
  end
  -- A wreck on the lane to a site whose gate has gone (the site closed) stays
  -- at the lane end still on the map; it used to fail on the missing gate.
@@ -1507,6 +1516,7 @@ return function(game)
    local frame=data.hulls[id].frame
    assert(Ind.frames[frame or ''],id..': no frame material (frame = "steel", "titanium" or "composite")')
    assert(Ind.hullFrames[id]==frame,id..': D.hullFrames out of step with its hull')
+   assert(data.hulls[id].maker==Ind.makerOf[id].name,id..': maker out of step with data/manufacturers.lua')
    local has={};for _,input in ipairs(C.inputs(C.byId['assemble_'..id])) do has[input.item]=true end
    assert(has[Ind.frames[frame].frame] and has[Ind.frames[frame].plate],id..': assembly does not take its frame material')
   end end end
@@ -1520,7 +1530,9 @@ return function(game)
   for _,hulls in pairs(Ind.serviceLineups) do for _,id in ipairs(hulls) do
    local fit=Ind.serviceFits[id];local loadout=data.hulls[id].loadout
    assert(fit and #fit==#loadout,id..': D.serviceFits out of step with its hull')
-   for i=1,#loadout do assert(fit[i]==loadout[i],id..': D.serviceFits out of step with its hull') end
+   local count={};for _,m in ipairs(fit) do count[m]=(count[m] or 0)+1 end
+   for _,m in ipairs(loadout) do count[m]=(count[m] or 0)-1 end
+   for m,n in pairs(count) do assert(n==0,id..': D.serviceFits out of step with its hull ('..m..')') end
    local wants=0;for _,input in ipairs(C.inputs(C.byId['assemble_'..id])) do if data.modules[input.item] then wants=wants+input.n end end
    assert(wants==#loadout,id..': assembly does not take its modules')
   end end

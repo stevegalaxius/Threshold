@@ -110,86 +110,51 @@ D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=2,excludeProducers=t
 D.recipes[#D.recipes+1]={id='make_nanite_paste',item='nanite_paste',batch=8,cap=48,group='ammunition',
  inputs={{item='electronics',n=1},{item='siloxanes',n=1}}}
 -- Finished ships are typed outputs delivered to dealer inventory, not cargo.
--- Factory lineups: each maker's assembly hall builds its own three hulls.
--- Frame material per hull: the frame item its assembly takes, and the
--- plate its parts are cut from. Each hull says its material in its own
--- file (frame = "titanium"; tests/fast.lua keeps D.hullFrames in step).
+-- Ship assembly. Who builds which hull, and where, is data/manufacturers.lua;
+-- the lineups, recipes and assembly halls below are worked out from it and
+-- from each hull's own file.
+-- Frame materials: the frame item a hull's assembly takes, and the plate
+-- its parts are cut from. Each hull says its material in its own file
+-- (frame = "titanium").
 D.frames={
  steel={frame='hull_frame',plate='steel_plate'},
  titanium={frame='titanium_frame',plate='titanium_plate'},
  composite={frame='composite_frame',plate='composites'},
 }
 D.frameItems={hull_frame=true,titanium_frame=true,composite_frame=true}
-D.hullFrames={
- mack_mustang='steel',mack_burro='steel',mack_longhorn='steel',
- ferrous_pony='steel',ferrous_mule='steel',ferrous_bison='steel',ferrous_bison_carrier='steel',
- brute_anvil='steel',brute_nautilus='steel',
- redfu_crane='steel',redfu_pelican='steel',redfu_gila='steel',
- amw_sprint='titanium',amw_sprint_fat='titanium',amw_wayfarer='titanium',amw_wayfarer_fat='titanium',
- intaki_wisp='titanium',intaki_praetor='titanium',intaki_archangel='titanium',
- estates_whisper='titanium',estates_rapier='titanium',estates_bastion='titanium',
- diwan_cherubim='composite',diwan_seraph='composite',
-}
--- Hull frames per ship (also its assembly time), roughly one per 25k of
--- list price.
-D.lineups={
- mack={'mack_mustang','mack_burro','mack_longhorn'},
- ferrous={'ferrous_pony','ferrous_mule','ferrous_bison','ferrous_bison_carrier'},
- brute={'brute_anvil','brute_nautilus'},
- amw={'amw_sprint','amw_sprint_fat','amw_wayfarer','amw_wayfarer_fat'},
- redfu={'redfu_crane','redfu_pelican','redfu_gila'},
- intaki={'intaki_wisp','intaki_praetor','intaki_archangel'},
-}
-D.assemblyFrames={mack_mustang=2,mack_burro=2,mack_longhorn=3,ferrous_pony=1,ferrous_mule=2,ferrous_bison=3,ferrous_bison_carrier=3,
- brute_anvil=2,brute_nautilus=3,intaki_wisp=1,intaki_praetor=3,intaki_archangel=4,
- amw_sprint=1,amw_sprint_fat=1,amw_wayfarer=2,amw_wayfarer_fat=2,redfu_crane=1,redfu_pelican=2,redfu_gila=3}
--- Parts per ship beyond its frames: two electronics per 5k of list price,
--- one steel plate per 50 mass (generated from data/ships).
-D.assemblyParts={mack_mustang={electronics=13,steel=7},
- mack_burro={electronics=20,steel=12},
- mack_longhorn={electronics=29,steel=16},
- ferrous_pony={electronics=9,steel=3},
- ferrous_mule={electronics=20,steel=9},
- ferrous_bison={electronics=28,steel=18},
- ferrous_bison_carrier={electronics=30,steel=16},
- brute_anvil={electronics=16,steel=5},
- brute_nautilus={electronics=29,steel=16},
- amw_sprint={electronics=11,steel=2},
- amw_sprint_fat={electronics=11,steel=2},
- amw_wayfarer={electronics=17,steel=4},
- amw_wayfarer_fat={electronics=17,steel=5},
- redfu_crane={electronics=8,steel=4},
- redfu_pelican={electronics=16,steel=9},
- redfu_gila={electronics=25,steel=17},
- intaki_wisp={electronics=12,steel=2},
- intaki_praetor={electronics=22,steel=7},
- intaki_archangel={electronics=38,steel=16}}
--- Military yards: each faction's own service hulls, built for its police
--- and couriers (src/npc_ship_supply.lua takes them off the yard's lot).
--- Kept apart from D.lineups so they never reach a public dealer or an
--- ordinary buyer.
-D.serviceLineups={
- estates={'estates_whisper','estates_rapier','estates_bastion'},
- diwan={'diwan_cherubim','diwan_seraph'},
-}
-D.assemblyFrames.estates_whisper,D.assemblyFrames.estates_rapier,D.assemblyFrames.estates_bastion=1,2,4
-D.assemblyFrames.diwan_cherubim,D.assemblyFrames.diwan_seraph=2,4
-D.assemblyParts.estates_whisper={electronics=12,steel=1}
-D.assemblyParts.estates_rapier={electronics=16,steel=6}
-D.assemblyParts.estates_bastion={electronics=38,steel=15}
-D.assemblyParts.diwan_cherubim={electronics=25,steel=6}
-D.assemblyParts.diwan_seraph={electronics=36,steel=9}
--- A military yard fits its hulls from modules it buys in, not ones it
--- makes up: each service hull's stock loadout (data/ships/<hull>.lua, kept
--- in step by tests/fast.lua) is an input of its assembly, so freight
--- brings the yard its guns, engines, reactors and computers.
-D.serviceFits={
- estates_whisper={'missile_s_base','flit_engine','ember_reactor','flare_pod','nav_computer'},
- estates_rapier={'artillery_l_base','gun_s_base','gun_s_base','mule_engine','kiln_reactor','tug_beam','nav_computer'},
- estates_bastion={'artillery_l_base','artillery_l_base','gun_m_base','gun_m_base','gun_m_base','gun_m_base','cinder_drive','forge_reactor','nav_computer','fire_computer'},
- diwan_cherubim={'gun_m_base','gun_m_base','missile_l_base','mule_engine','kiln_reactor','tug_beam','nav_computer'},
- diwan_seraph={'gun_l_base','missile_l_base','missile_l_base','flit_engine','flit_engine','kiln_reactor','tug_beam','nav_computer'},
-}
+-- (src/data.lua also runs every data file in its sandbox, which has no
+-- require; that pass only defines content, so it skips the yards.)
+D.manufacturers=require and require('data.manufacturers') or {}
+-- A hull file is a plain `hull { ... }` call; read the few fields assembly
+-- needs without loading the whole catalogue (this file loads before it).
+local function readHull(id)
+ local path='data/ships/'..id..'.lua'
+ local text
+ if love and love.filesystem then text=love.filesystem.read(path)
+ else local f=io.open(path,'r');if f then text=f:read('*a');f:close() end end
+ assert(text,'data/manufacturers.lua: no hull file '..path)
+ local def;local chunk=assert(loadstring(text,'@'..path))
+ setfenv(chunk,{hull=function(d) def=d end});chunk()
+ return def
+end
+D.lineups,D.serviceLineups,D.hullFrames,D.serviceFits={},{},{},{}
+D.assemblyFrames,D.assemblyParts,D.makerOf={},{},{}
+for _,m in ipairs(D.manufacturers) do
+ local list={};(m.service and D.serviceLineups or D.lineups)[m.id]=list
+ for i,hull in ipairs(m.hulls) do
+  list[i]=hull;D.makerOf[hull]=m
+  local def=readHull(hull);local o=(m.assembly or {})[hull] or {}
+  D.hullFrames[hull]=def.frame or 'steel'
+  -- Hull frames per ship (also its assembly time): about one per 25k of
+  -- price. Parts: two electronics per 5k of price, one plate per 50 mass.
+  D.assemblyFrames[hull]=o.frames or math.max(1,math.floor(def.price/25000+.5))
+  D.assemblyParts[hull]={electronics=o.electronics or math.ceil(def.price/2500-1e-9),steel=o.plates or math.ceil(def.mass/50-1e-9)}
+  -- A military yard fits its hulls from modules it buys in: each service
+  -- hull's stock loadout is an input of its assembly, so freight brings
+  -- the yard its guns, engines, reactors and computers.
+  if m.service then D.serviceFits[hull]=def.loadout end
+ end
+end
 -- Police pilots are issued a Deep Scanner on top (src/npc_ship_supply.lua
 -- swaps it in for a utility module); the yard keeps this many on its
 -- shelf for that (src/reserves.lua).
@@ -249,7 +214,7 @@ D.recipes[#D.recipes+1]={id='make_superconducting_coils',group='coils',item='sup
  inputs={{item='heavy_metals',n=2},{item='electronics',n=1}}}
 D.recipes[#D.recipes+1]={id='make_thermal_ceramics',group='ceramics',item='thermal_ceramics',opening=0,cap=64,
  inputs={{item='silicon',n=2},{item='industrial_acids',n=1},{item='alkalines',n=.5}}}
--- Plastics and siloxanes (docs/economy/supply-chain-plan.md). Abaddon
+-- Plastics and siloxanes. Abaddon
 -- cracks Titan's hydrocarbons into plastics; UAE-7 makes a smaller line
 -- from skimmed hydrogen. Siloxanes take silicon, hydrocarbons and a little
 -- alkali catalyst.
@@ -267,28 +232,38 @@ D.recipes[#D.recipes+1]={id='make_actuators',group='actuators',item='actuators',
  inputs={{item='steel_plate',n=1},{item='superconducting_coils',n=.5},{item='industrial_plastics',n=1}}}
 -- Inputs per module, from its mass and list price the way ship parts are:
 -- one steel plate per 4 t, one electronics per 2,500 CR, and an hour of
--- works time per 10,000 CR (half an hour at least).
---   { module, mass, price [, coils, ceramics, deuterium, electronics] }
-D.moduleLines={
- launchers={maker='Gilgal Arsenal',modules={{'missile_s_base',3,4000},{'missile_m_base',8,11000},{'missile_l_base',18,26000}}},
- guns={maker='Zhongke Ordnance',modules={{'gun_s_base',4,2200},{'gun_m_base',10,6500},{'gun_l_base',24,15000},
-  {'artillery_s_base',6,3400},{'artillery_m_base',16,9000},{'artillery_l_base',34,24000}}},
- bays={maker='Ashgrove Foundry',modules={{'drone_s_base',6,7000},{'drone_m_base',14,18000},{'drone_l_base',30,40000}}},
- lasers={maker='Loki Optics',modules={{'beam_s_base',6,6000},{'beam_m_base',14,16000},{'beam_l_base',32,42000},
-  {'pulse_s_base',5,5200},{'pulse_m_base',12,14000},{'pulse_l_base',30,38000}}},
- drills={maker='Ceres Concern',modules={{'drill_s_base',6,3500},{'drill_m_base',14,9000},{'drill_l_base',34,24000}}},
- engines={modules={{'flit_engine',6,3000,1,1},{'mule_engine',16,9000,2,2},{'cinder_drive',40,26000,4,4}}},
- reactors={modules={{'ember_reactor',5,2700,1,1,1},{'kiln_reactor',14,8000,2,2,1},{'forge_reactor',32,21000,4,4,1}}},
- -- computers and utility gear, built by the Estates at Ashgrove Drone
- -- Foundry (Mercury) from Luna's electronics and coils: police yards and outfitters buy these. Fixed inputs here:
- -- 2 electronics each, and coils in the scanner and the tug beam.
- utility={maker='Estates Military',modules={{'nav_computer',1,2500,nil,nil,nil,2},{'fire_computer',1,6000,nil,nil,nil,2},
-  {'scanner',1,4500,1,nil,nil,2},{'tug_beam',3,3500,1,nil,nil,2},{'flare_pod',2,3000,nil,nil,nil,2},
-  {'armor_repairer',3,8000,nil,nil,nil,2}}},
- -- Leave room to accumulate an ordinary freight pickup.
- avionics={cap=12,modules={{'guidance_computer',2,7000},{'drone_uplink',3,9000}}},
- pods={cap=12,modules={{'hold_pod_s',2,1200,nil,nil,nil,0},{'climate_pod_s',3,4500,nil,1,nil,2}}},
-}
+-- works time per 10,000 CR (half an hour at least). Which lines exist and
+-- what each builds is data/manufacturers.lua (modules); mass and price come
+-- from the module's own definition.
+local moduleDefs
+local function readModule(id)
+ if not moduleDefs then
+  moduleDefs={}
+  local env=setmetatable({module=function(d) moduleDefs[d.id]=d end},{__index=function() return function() end end})
+  local files={'data/modules.lua'}
+  if love and love.filesystem then
+   for _,f in ipairs(love.filesystem.getDirectoryItems('data/modules')) do if f:match('%.lua$') then files[#files+1]='data/modules/'..f end end
+  else local p=io.popen('ls data/modules');for f in p:lines() do if f:match('%.lua$') then files[#files+1]='data/modules/'..f end end;p:close() end
+  for _,path in ipairs(files) do
+   local text
+   if love and love.filesystem then text=love.filesystem.read(path)
+   else local f=io.open(path,'r');if f then text=f:read('*a');f:close() end end
+   local chunk=assert(loadstring(assert(text,path),'@'..path));setfenv(chunk,env);chunk()
+  end
+ end
+ return assert(moduleDefs[id],'data/manufacturers.lua: no module '..id)
+end
+D.moduleLines,D.moduleLineOrder={},{}
+for _,l in ipairs(D.manufacturers.modules or {}) do
+ local list={}
+ for i,id in ipairs(l.modules) do
+  local def=readModule(id);local o=(l.inputs or {})[id] or {}
+  --   { module, mass, price [, coils, ceramics, deuterium, electronics] }
+  list[i]={id,def.mass,def.price,o.coils,o.ceramics,o.deuterium,o.electronics}
+ end
+ D.moduleLines[l.line]={maker=l.name,faction=l.faction,cap=l.cap,modules=list}
+ D.moduleLineOrder[#D.moduleLineOrder+1]=l.line
+end
 -- Each line's signature inputs, which no other line shares as a pair, so a
 -- shortage of one chain slows some modules and not all of them. One unit
 -- of each per 8 t of module, one at least, on top of steel and electronics.
@@ -299,8 +274,6 @@ D.moduleSignature={
  reactors={'superconducting_coils','composites'},utility={'siloxanes'},avionics={'siloxanes'},
  pods={'industrial_plastics','composites'},
 }
--- fixed order, so recipe lists come out the same every run
-D.moduleLineOrder={'launchers','guns','bays','lasers','drills','engines','reactors','utility','avionics','pods'}
 for _,line in ipairs(D.moduleLineOrder) do
  local def,ids=D.moduleLines[line],{}
  for i,m in ipairs(def.modules) do

@@ -2,7 +2,7 @@
 	What each faction's pilots prefer to fly and fit.
 
 	Every major faction makes one kind of weapon (data/industry.lua
-	D.moduleLines) and favors it; factions with shipyards favor their own
+	data/manufacturers.lua) and favors it; factions with shipyards favor their own
 	makers' hulls. Preference shades choices, it never forces one: a better
 	fit from elsewhere still wins.
 
@@ -11,10 +11,6 @@
 	G.prefersHull(f, hullId)  -> true when one of f's makers builds that hull
 ]]
 local G={}
--- Faction -> the module line it makes (data/industry.lua D.moduleLines).
-G.lines={diwan='launchers',zhuhai='guns',estates='bays',jove='lasers',ceres='drills'}
--- Faction -> the shipbuilders it buys from (data/industry.lua D.lineups).
-G.makers={estates={'ferrous','amw','brute'},zhuhai={'redfu','intaki'},ceres={'mack'}}
 G.refitBonus=.06   -- added to a refit trial's fit per preferred module it brings in
 G.hullWeight=2     -- arrival weight multiplier for a preferred maker's hull
 
@@ -22,14 +18,15 @@ local moduleSets,hullSets
 local function build()
  local D=require('data.industry')
  moduleSets,hullSets={},{}
- for faction,line in pairs(G.lines) do
-  local set={};moduleSets[faction]=set
-  for _,m in ipairs((D.moduleLines[line] or {}).modules or {}) do set[m[1]]=true end
- end
- for faction,makers in pairs(G.makers) do
-  local set={};hullSets[faction]=set
-  for _,maker in ipairs(makers) do for _,hull in ipairs(D.lineups[maker] or {}) do set[hull]=true end end
- end
+ for _,l in ipairs(D.manufacturers.modules or {}) do if l.faction then
+  local set=moduleSets[l.faction] or {};moduleSets[l.faction]=set
+  for _,id in ipairs(l.modules) do set[id]=true end
+ end end
+ -- a faction prefers the public hulls of its own makers (data/manufacturers.lua)
+ for _,m in ipairs(D.manufacturers) do if not m.service then
+  local set=hullSets[m.faction] or {};hullSets[m.faction]=set
+  for _,hull in ipairs(m.hulls) do set[hull]=true end
+ end end
 end
 function G.faction(r) return r and r.affiliation or nil end
 function G.prefersModule(faction,id)
