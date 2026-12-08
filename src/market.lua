@@ -399,7 +399,7 @@ function Game:completeTrade(st, trade)
 		-- (no room on the shelf: it's sold on straight away)
 		-- (a stack with tagged units keeps them on the shelf, so buying it
 		-- back doesn't launder them)
-		if (s.id=='steel_plate' or require('src.markets').items[s.id]) and not s.inner and Tags.tagged(s)==0 then Stock.add(u,st,s.id,s.n)
+		if (s.id=='steel_plate' or require('src.markets').items[s.id]) and not s.inner and require('src.cargo_tags').tagged(s)==0 then Stock.add(u,st,s.id,s.n)
 		elseif not ShipEntry.item(s.id) then Hold.placeStack(mk.hold, { id = s.id, n = s.n, inner = s.inner, wear = s.wear, origin = s.origin, resale = u.clock + T.resaleTime }) end
 	end
 	for _, g in ipairs(trade.grids) do

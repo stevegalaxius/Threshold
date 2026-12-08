@@ -9,8 +9,6 @@
 	them (flavour only). Taking spends clean units first, a market buys only
 	the units it will take, and the mouseover lists every part.
 
-	  cartel      bought at a cartel station. A power hostile to the cartel
-	              won't buy it (the embargo: src/reputation.lua).
 	  stolen      taken from a ship you robbed or a wreck you made (tag.faction:
 	              whose it was). That faction's markets won't buy it.
 	  contracted  freight carried under a contract (tag.contract): not yours
@@ -18,7 +16,7 @@
 	Fences (uses.fence) buy anything, no questions asked.
 ]]
 local Tags={}
-local NAMES={cartel='Brand goods',stolen='Stolen',contracted='Contracted'}
+local NAMES={stolen='Stolen',contracted='Contracted'}
 
 function Tags.key(t)
  if not (t and t.kind) then return '' end
@@ -50,13 +48,12 @@ end
 -- without colour too. Cartel: amber diamond; stolen: red triangle;
 -- contracted: blue circle.
 local SYMBOLS={
- cartel={shape='diamond',color={1,.68,.18}},
  stolen={shape='triangle',color={.95,.28,.24}},
  contracted={shape='circle',color={.35,.68,1}},
 }
 function Tags.symbol(t) return t and t.kind and SYMBOLS[t.kind] or nil end
 -- The symbol for a stack's corner: its most restricted part.
-local ORDER={stolen=1,cartel=2,contracted=3}
+local ORDER={stolen=1,contracted=2}
 function Tags.stackSymbol(s)
  local best
  for _,p in pairs(s and s.origin and s.origin.parts or {}) do
@@ -80,16 +77,11 @@ function Tags.makerAt(stationKey,item)
  return def and def.maker or nil
 end
 
--- The tag goods bought at this station carry, if any: a restriction (the
--- cartel's), and who made them.
+-- The tag goods bought at this station carry: who made them. (Goods
+-- bought at the cartel's stations carry no mark of it.)
 function Tags.boughtAt(stationKey,item)
  local maker=Tags.makerAt(stationKey,item)
- local t=maker and {makers={[maker]=true}} or nil
- local Rep=require('src.reputation');local L=require('src.locations')
- if item and Rep.CONTRABAND[item] then return t end -- drugs are illegal by kind already
- if require('src.dark').isFence(stationKey) then return t end
- if Rep.ofNode(L.canonical(stationKey))==Rep.CARTEL then t=t or {};t.kind='cartel' end
- return t
+ return maker and {makers={[maker]=true}} or nil
 end
 
 -- The tag for goods taken from NPC record r, or nil if it has no faction.
@@ -254,9 +246,7 @@ function Tags.refusal(u,stationKey,t)
  if require('src.dark').isFence(stationKey) then return nil end
  local Rep=require('src.reputation');local L=require('src.locations')
  local owner=Rep.ofNode(L.canonical(stationKey))
- if t.kind=='cartel' then
-  if owner and owner~=Rep.CARTEL and Rep.stance(owner,Rep.CARTEL,u)=='hostile' then return 'BRAND GOODS: SELL AT A FENCE' end
- elseif t.kind=='stolen' then
+ if t.kind=='stolen' then
   if owner and owner==t.faction then return 'STOLEN FROM THIS FACTION: SELL AT A FENCE' end
  elseif t.kind=='contracted' then
   return 'CONTRACTED CARGO IS NOT YOURS TO SELL'

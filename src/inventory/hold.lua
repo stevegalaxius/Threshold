@@ -22,7 +22,7 @@
 	rules (husks, storage, shelves) take anything anywhere.
 
 	A stack keeps its origin as counts (stack.origin, src/cargo_tags.lua):
-	how many of its units are stolen, Brand or contracted, and who made
+	how many of its units are stolen or contracted, and who made
 	them. Stacks of one item merge whatever their origin, and taking spends
 	clean units first, so an ordinary sale never spends tagged goods.
 
