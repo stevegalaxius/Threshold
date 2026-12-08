@@ -542,13 +542,16 @@ function Game:prewakeScene(scene, fx, fy)
 	for id, r in pairs(u.npcs or {}) do
 		if not self.alifeOnline[id] and not self:sideOwns(id) and
 			(r.area == scene.fieldId or ALife.laneDirection(scene, r) or ALife.spaceDirection(scene, r)
-			 or CT.sample(scene, r, clock)) then
+			 or CT.sample(scene, r, clock) or CT.aboardSample(scene, r, clock)) then
 			ALife.advance(r, clock, u, scene)
 			local x, y
 			-- (ships out in a system space on a cycler leg too: seen from
 			-- aboard a passing hull, flying in to board it)
 			local sample = ALife.laneSample(scene, r, clock) or ALife.spaceSample(scene, r, clock)
 				or CT.sample(scene, r, clock)
+				-- (and ships riding a hull, docked at its station: seen from
+				-- out in the space it's passing, not only once you're aboard)
+				or CT.aboardSample(scene, r, clock)
 			if sample then x, y = sample.x, sample.y
 			elseif r.area == scene.fieldId and r.state ~= "dead" and r.state ~= "escaped" then
 				x, y = ALife.point(r, clock)

@@ -357,6 +357,90 @@ end
 
 local function viewAhead(game) return game:viewReach() + T.laneStageAhead end
 
+-- A passing cycler's hull is solid out in the space too. Its real
+-- station lives in the hull's own map (a side scene here, in its own
+-- physics world), so out here a stand-in of the same shape rides the pass:
+-- a kinematic body with the station's colliding parts, moved to where the
+-- hull is and turned with the clock (Cyclers.angle) each step. Ships that
+-- haven't matched speed bump off it instead of flying through the hull;
+-- ones that have cross into the hull's map at its bubble's edge, long
+-- before they reach it. It isn't in game.entities: it's never drawn,
+-- reaped or saved, only collided with.
+local function makeHull(game, id)
+	local def = require("src.locations").stationDefinition("station:" .. id)
+	local body = love.physics.newBody(game.world, 0, 0, "kinematic")
+	body:setSleepingAllowed(false)
+	local e = { kind = "station", invulnerable = true, id = game:nextId(), body = body, def = def,
+		name = Fields[id].name, locationId = "station:" .. id, cyclerHull = id, radius = def.radius }
+	for _, part in ipairs(def.parts or {}) do
+		if part.collide ~= false and not part.rotor then
+			for _, t in ipairs(part.tris) do
+				local a2 = math.abs((t[3] - t[1]) * (t[6] - t[2]) - (t[5] - t[1]) * (t[4] - t[2]))
+				if a2 > 4 then
+					local f = love.physics.newFixture(body, love.physics.newPolygonShape(t))
+					f:setFriction(0.5)
+					f:setRestitution(0.1)
+					f:setUserData(e)
+				end
+			end
+		end
+	end
+	body:setUserData(e)
+	return { e = e, world = game.world }
+end
+
+local function dropHull(h)
+	if h.e.body and not h.e.body:isDestroyed() then h.e.body:destroy() end
+	h.e.removed = true
+end
+
+function Game:updateCyclerHulls()
+	local hulls = self.cyclerHulls
+	if not self.space or not self.universe then
+		if hulls then
+			for _, h in pairs(hulls) do if h.world == self.world then dropHull(h) end end
+			self.cyclerHulls = nil
+		end
+		return
+	end
+	hulls = hulls or {}
+	self.cyclerHulls = hulls
+	local clock = self.universe.clock
+	local here = {}
+	for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
+		if Fields[id].cycler then
+			local x, y, vx, vy = Cyclers.at(id, clock)
+			if x then
+				here[id] = true
+				local h = hulls[id]
+				if h and (h.world ~= self.world or h.e.body:isDestroyed()) then h = nil end
+				if not h then
+					h = makeHull(self, id)
+					hulls[id] = h
+				end
+				local cx, cy = Fields.bodyCenter(id, clock)
+				local b = h.e.body
+				b:setTransform(cx, cy, Cyclers.angle(clock))
+				b:setLinearVelocity(vx, vy)
+				b:setAngularVelocity(T.cyclerSpin)
+				-- solid only through the slow boarding stretch: falling
+				-- round the planet and flung out it's going thousands of
+				-- px/s, and would run down whatever it crosses unseen
+				local L, hn = Cyclers.hullOf(id)
+				local w0, w1 = Cyclers.window(Cyclers.state(L, hn, clock))
+				local slow = clock >= w0 and clock <= w1
+				if b:isActive() ~= slow then b:setActive(slow) end
+			end
+		end
+	end
+	for id, h in pairs(hulls) do
+		if not here[id] then
+			if h.world == self.world then dropHull(h) end
+			hulls[id] = nil
+		end
+	end
+end
+
 -- Each step: notice when you cross a bubble's edge (the crossing itself
 -- runs after the step: Game:crossSpace).
 function Game:updateSystemSpace(dt)

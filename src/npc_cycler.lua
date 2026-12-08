@@ -106,6 +106,28 @@ function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 local function viaCorridor(planet,ax,ay,bx,by,R,outward)
  local foot=Cyclers.laneFoot(planet)
  if not foot then return around(ax,ay,bx,by,R) end
+ -- From one side of the belt to the other (off a hull above it, on to a
+ -- stop or a hull below): round the planet close in would be through the
+ -- thick of the rock, so out of the corridor on this side, round outside
+ -- the belt, and in down the corridor on the far side.
+ local sa,sb=ay>=0 and 1 or -1,by>=0 and 1 or -1
+ if sa~=sb then
+  local band=Fields.ringBands(planet)[1]
+  local Ro=max(foot,(band and band[2] or 0)+T.cyclerLaneClear)
+  local pts={ax,ay,0,sa*foot}
+  -- (round whichever way the two ends lean, east or west)
+  local lean=(ax+bx)<0 and -1 or 1
+  pts[#pts+1]=0;pts[#pts+1]=sa*Ro
+  local n=8
+  for i=1,n-1 do
+   local a=math.pi/2*sa-lean*sa*math.pi*i/n
+   pts[#pts+1]=cos(a)*Ro*1.02;pts[#pts+1]=sin(a)*Ro*1.02
+  end
+  pts[#pts+1]=0;pts[#pts+1]=sb*Ro
+  pts[#pts+1]=0;pts[#pts+1]=sb*foot
+  pts[#pts+1]=bx;pts[#pts+1]=by
+  return pts
+ end
  local far=outward and by or ay
  local side=far>=0 and 1 or -1
  local base=Fields[planet].radius+T.cyclerStopClear
@@ -201,7 +223,10 @@ function CT.mergePoint(m,t)
  local Tm=m.tm-m.ta
  local u=max(0,min(Tm,t-m.ta))
  local a=m.v/max(.01,Tm)
- local tau=m.tA+a*u*u/2/m.v
+ -- (cyclerMergeLead ahead of the hull, not on it: the ship meets the
+ -- hull's bubble with their speeds matched and crosses into its map there,
+ -- well clear of the hull itself, which is solid out here)
+ local tau=m.tA+a*u*u/2/m.v+T.cyclerMergeLead/m.v
  local x,y,vx,vy=Cyclers.passPoint(Lp,m.hull,min(tau,st.depart),st)
  local s=max(1,sqrt(vx*vx+vy*vy))
  local tx,ty=vx/s,vy/s
@@ -316,11 +341,20 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
    local _,off=Cyclers.window(st);off=off-1
   segs[#segs+1]={kind='ride',planet=planet,to=st.planet,loop=leg.loop,hull=leg.hull,depart=leg.depart,t0=m.tm,t1=off}
   planet,t=st.planet,off
-  x,y=Cyclers.passPoint(Lp,leg.hull,off,st)
+  local hvx,hvy
+  x,y,hvx,hvy=Cyclers.passPoint(Lp,leg.hull,off,st)
   if planet==to then
    -- (to the stop the route goes on from, when it names one)
    local sx,sy
    if toId and L.byId[toId] then sx,sy=L.position(toId,off) else sx,sy=CT.stop(to,off,x,y) end
+   -- off the hull to its side, the stop's side, cyclerMergeLead out: the
+   -- hull is solid in the space, so the way in can't start inside it
+   local hv=sqrt(hvx*hvx+hvy*hvy)
+   if hv>1 then
+    local nx,ny=-hvy/hv,hvx/hv
+    if nx*(sx-x)+ny*(sy-y)<0 then nx,ny=-nx,-ny end
+    x,y=x+nx*T.cyclerMergeLead,y+ny*T.cyclerMergeLead
+   end
    way=clearOfBodies(viaCorridor(to,x,y,sx,sy,Fields[to].radius+T.cyclerStopClear,false),to,off,speed)
    segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+length(way)/speed,pts=way,home=true}
    return segs
@@ -539,7 +573,28 @@ end
 -- it's aboard).
 function CT.sample(game,r,clock)
  local p=r and r.state=='transit' and r.transit and r.transit.kind=='cycler' and CT.point(r,clock)
- if p and not p.aboard and game.space and p.planet==game.space.system then return p end
+ if p and not p.aboard and game.space and p.planet==game.space.system then return CT.clearOfHull(game,p,clock) end
+end
+-- A ship woken out in the space never inside a passing hull, which is
+-- solid there (Game:updateCyclerHulls): one whose plan has it on the hull
+-- (a plan made before the hulls were solid starts the way in at the
+-- hull's middle) is moved out to the hull's side, cyclerMergeLead out.
+function CT.clearOfHull(game,p,clock)
+ for _,id in ipairs(Cyclers.passing(game.space.system,clock)) do
+  local hx,hy,hvx,hvy=Cyclers.at(id,clock)
+  if hx then
+   hx,hy=Fields.bodyCenter(id,clock)
+   local dx,dy=p.x-hx,p.y-hy
+   local R=(L.stationDefinition('station:'..id).radius or 1500)+T.cyclerHullClear
+   if dx*dx+dy*dy<R*R then
+    local hv=max(1,sqrt(hvx*hvx+hvy*hvy))
+    local nx,ny=-hvy/hv,hvx/hv
+    if nx*dx+ny*dy<0 then nx,ny=-nx,-ny end
+    p.x,p.y=hx+nx*T.cyclerMergeLead,hy+ny*T.cyclerMergeLead
+   end
+  end
+ end
+ return p
 end
 -- The ride a record is on aboard this game's hull map (its station is
 -- where it is), if any.
@@ -600,7 +655,7 @@ end
 -- way out, then the merge (CT.mergePoint: where the plan has it and how
 -- fast, pulled back to that when it's off), then with the hull until it's
 -- aboard; or along its way in to the stop at the far end.
-function CT.steer(game,e)
+local function steer(game,e)
  local r=e.alifeRecord
  local s,i,plan=CT.here(game,r)
  if not s then return end
@@ -629,15 +684,63 @@ function CT.steer(game,e)
   tx,ty,tvx,tvy=CT.mergePoint(m,clock)
   cap=T.cyclerBoardSpeed*.5
  else
-  -- past the meet and not aboard yet: with the hull, closing in
+  -- past the meet and not aboard yet: with the hull, closing in on the
+  -- spot ahead of it where the merge ends (never the hull itself)
   tx,ty,tvx,tvy=Cyclers.at(Cyclers.fieldId(m.loop,m.hull),clock)
   if not tx then return end
+  local hv=math.sqrt(tvx*tvx+tvy*tvy)
+  if hv>1 then tx,ty=tx+tvx/hv*T.cyclerMergeLead,ty+tvy/hv*T.cyclerMergeLead end
   cap=T.cyclerBoardSpeed*.5
  end
  local dx,dy=tx-x,ty-y
  local d=math.sqrt(dx*dx+dy*dy)
+ -- (well off the merge, a ship woken late or knocked aside: it closes at
+ -- up to its own speed, easing in, rather than falling ever further behind)
+ if d>T.cyclerMergeSlack then cap=math.max(cap,math.min(speed,(d-T.cyclerMergeSlack)*.5)) end
  local pull=math.min(cap,d*.8)
  return tvx+(d>1 and dx/d*pull or 0),tvy+(d>1 and dy/d*pull or 0)
+end
+-- Keeping clear of a passing hull, which is solid out in the space
+-- (Game:updateCyclerHulls): if the way it wants to go would take it into
+-- a hull within the next few seconds (in the hull's frame: a ship just off
+-- one, braking for the stop, would have it run it down), it slides off
+-- to the side of the hull's track instead.
+local function clearOfHulls(game,e,vx,vy,own)
+ local hulls=game.cyclerHulls
+ if not hulls or not vx then return vx,vy end
+ local x,y=e.body:getPosition()
+ for id,h in pairs(hulls) do
+  local b=h.e.body
+  if id~=own and not b:isDestroyed() and b:isActive() then
+   local hx,hy=b:getPosition()
+   local hvx,hvy=b:getLinearVelocity()
+   local px,py=x-hx,y-hy
+   local wx,wy=vx-hvx,vy-hvy
+   local R=(h.e.radius or 1500)+T.cyclerHullClear
+   local w2=wx*wx+wy*wy
+   local t=w2>1 and math.max(0,math.min(T.cyclerHullLook,-(px*wx+py*wy)/w2)) or 0
+   local cx,cy=px+wx*t,py+wy*t
+   if cx*cx+cy*cy<R*R then
+    -- out from the hull, square to the way it's closing
+    local nx,ny=cx,cy
+    local n=math.sqrt(nx*nx+ny*ny)
+    if n<1 then nx,ny=-wy,wx;n=math.max(1,math.sqrt(w2)) end
+    vx,vy=vx+nx/n*T.cyclerHullDodge,vy+ny/n*T.cyclerHullDodge
+   end
+  end
+ end
+ return vx,vy
+end
+function CT.steer(game,e)
+ local vx,vy=steer(game,e)
+ -- (not from its own hull while merging: the merge keeps its own distance
+ -- ahead of it, closing as it matches speed, which reads as a collision
+ -- course a few seconds out)
+ local s=CT.here(game,e.alifeRecord)
+ local own
+ if s and s.kind=='merge' then own=Cyclers.fieldId(s.m.loop,s.m.hull)
+ elseif s and s.kind=='ride' then own=Cyclers.fieldId(s.loop,s.hull) end
+ return clearOfHulls(game,e,vx,vy,own)
 end
 -- Each check of a ship on a cycler leg: 'flying' (on its way),
 -- 'boarded' (aboard its hull: the ship goes, the record rides on),

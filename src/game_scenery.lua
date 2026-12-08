@@ -147,6 +147,12 @@ function Game:updateRotors()
 		end
 	end
 	for _, e in ipairs(self.entities) do
+		-- a station turned by the clock (a cycler's hull): its angle comes
+		-- from the clock, so every map that shows it agrees
+		if e.clockSpin and not e.removed then
+			e.body:setAngle((e.clockSpin * clock) % (pi * 2))
+			e.body:setAngularVelocity(e.clockSpin)
+		end
 		if e.rotors and not e.removed then
 			local b = e.body
 			local a, av = b:getAngle(), b:getAngularVelocity()

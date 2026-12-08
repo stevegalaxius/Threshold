@@ -661,6 +661,9 @@ function Cyclers.hullOf(id)
 	if m then return m.loop, m.hull end
 end
 function Cyclers.isHull(id) return loops().maps[id] ~= nil end
+-- A hull's angle at clock t: it turns at T.cyclerSpin from the clock, the
+-- same in its own map and in the space it's passing.
+function Cyclers.angle(t) return (T.cyclerSpin * (t or Cyclers.clock)) % (2 * pi) end
 
 -- Where a hull map is at clock t: x, y, vx, vy in the system space of the
 -- planet it's passing, and that planet; nil while it's riding.
@@ -715,7 +718,13 @@ local function hullField(L, h)
 		mix = { rock = 1 },
 		build = function(game)
 			local Locations = require("src.locations")
-			for _, sid in ipairs(f.stationIds) do Locations.spawnStation(game, sid) end
+			for _, sid in ipairs(f.stationIds) do
+				-- the hull turns with the clock (Game:updateRotors), so its
+				-- stand-in out in the space (Game:updateCyclerHulls) turns
+				-- with it
+				local st = Locations.spawnStation(game, sid)
+				if st then st.clockSpin = T.cyclerSpin end
+			end
 		end,
 		-- (Fields.configureLocations hands a hull map to this)
 		configure = function()
@@ -727,7 +736,7 @@ local function hullField(L, h)
 			local wheel = def.wheel
 			f.locations = { {
 				id = sid, area = id, name = f.name, kind = "station", motion = { type = "fixed", x = 0, y = 0 },
-				spin = 0.03, wheel = wheel, layout = def.layout or "shipyard_cruciform",
+				spin = T.cyclerSpin, wheel = wheel, layout = def.layout or "shipyard_cruciform",
 				marketId = W.defaults.marketId, services = {}, food = { use = 0 }, uses = {}, cycler = true,
 			} }
 			W.connect(f)
