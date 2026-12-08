@@ -129,7 +129,10 @@ offline plan (the cycler fly-out included).
   matched, so the ship crosses into the hull's map well clear of the
   station. Getting off, the way in starts that far to the hull's side
   (the stop's side), and a ship undocking aboard crosses out into the space
-  only once it's `T.cyclerHullClear` past the station. On a cycler leg an
+  only once it's `T.cyclerHullClear` past the station. In a belt, a way
+  from one side of the band to the other (off a hull above it, on to a
+  stop or a hull below) goes up its own corridor, round outside the belt,
+  and down the far corridor, never round the planet through the rock. On a cycler leg an
   NPC whose way would run into a hull in the next `T.cyclerHullLook` s
   slides off sideways (`CT.steer`).
 - **Aboard during a pass** the planet's space stays loaded the whole pass

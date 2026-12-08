@@ -106,6 +106,28 @@ function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 local function viaCorridor(planet,ax,ay,bx,by,R,outward)
  local foot=Cyclers.laneFoot(planet)
  if not foot then return around(ax,ay,bx,by,R) end
+ -- From one side of the belt to the other (off a hull above it, on to a
+ -- stop or a hull below): round the planet close in would be through the
+ -- thick of the rock, so out of the corridor on this side, round outside
+ -- the belt, and in down the corridor on the far side.
+ local sa,sb=ay>=0 and 1 or -1,by>=0 and 1 or -1
+ if sa~=sb then
+  local band=Fields.ringBands(planet)[1]
+  local Ro=max(foot,(band and band[2] or 0)+T.cyclerLaneClear)
+  local pts={ax,ay,0,sa*foot}
+  -- (round whichever way the two ends lean, east or west)
+  local lean=(ax+bx)<0 and -1 or 1
+  pts[#pts+1]=0;pts[#pts+1]=sa*Ro
+  local n=8
+  for i=1,n-1 do
+   local a=math.pi/2*sa-lean*sa*math.pi*i/n
+   pts[#pts+1]=cos(a)*Ro*1.02;pts[#pts+1]=sin(a)*Ro*1.02
+  end
+  pts[#pts+1]=0;pts[#pts+1]=sb*Ro
+  pts[#pts+1]=0;pts[#pts+1]=sb*foot
+  pts[#pts+1]=bx;pts[#pts+1]=by
+  return pts
+ end
  local far=outward and by or ay
  local side=far>=0 and 1 or -1
  local base=Fields[planet].radius+T.cyclerStopClear
