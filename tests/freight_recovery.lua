@@ -16,6 +16,8 @@ return function()
   local destination=phase=='pickup' and source or target
   local station=game:locationEntity(destination) or Locations.spawnStation(game,destination)
   station.docks={station.dock}
+  -- (no outside berths: with the runway busy a ship would take one instead of queuing)
+  station.def=setmetatable({berths={}},{__index=station.def})
   local x,y=station.body:getPosition()
   local e=Ship.new(game,{hull='intaki_wisp',x=x+2000,y=y,grid=true})
   local offer=Tasks.post(u,{kind='transport',source=source,target=target,item='steel_plate',amount=3,order=true,stocked=true})
