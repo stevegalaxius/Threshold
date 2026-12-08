@@ -7,11 +7,11 @@ registry. Each folder holds the docs for one system; the system map in
 
 | Folder | What's in it |
 |---|---|
-| [economy/](economy/) | Stock, prices, the economy model, fuel and freight capacity balance, the supply chain rework plan |
+| [economy/](economy/) | Stock, prices, the economy model, fuel and freight capacity balance |
 | [industry/](industry/) | Recipes, manufacturing, mining, ammunition and electronics chains |
 | [npc/](npc/) | A-Life design, NPC jobs and actions, passengers, used ships |
 | [world/](world/) | Setting and lore, factions, the cartel, drug crises, wildcat sites, notables, world state, and open space and cyclers |
-| [player/](player/) | Player-facing systems: contracts, docked interactions (design) |
+| [player/](player/) | Player-facing systems: contracts |
 | [tools/](tools/) | In-game tools such as the icon builder, and the MCP debug bridge |
 
 A new doc goes in the folder of its system. If none fits, add a folder and a row here.

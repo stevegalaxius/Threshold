@@ -249,7 +249,7 @@ D.recipes[#D.recipes+1]={id='make_superconducting_coils',group='coils',item='sup
  inputs={{item='heavy_metals',n=2},{item='electronics',n=1}}}
 D.recipes[#D.recipes+1]={id='make_thermal_ceramics',group='ceramics',item='thermal_ceramics',opening=0,cap=64,
  inputs={{item='silicon',n=2},{item='industrial_acids',n=1},{item='alkalines',n=.5}}}
--- Plastics and siloxanes (docs/economy/supply-chain-plan.md). Abaddon
+-- Plastics and siloxanes. Abaddon
 -- cracks Titan's hydrocarbons into plastics; UAE-7 makes a smaller line
 -- from skimmed hydrogen. Siloxanes take silicon, hydrocarbons and a little
 -- alkali catalyst.

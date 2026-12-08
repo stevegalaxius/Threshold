@@ -73,7 +73,7 @@ Each manufacturing dealer installs its own assembly facility (Red Furnace has `r
 
 Scheduled recipe carries and selected work save with the facility; ship outputs save with dealer inventory. Full lots and missing/reserved inputs discard blocked whole-batch time. Each assembly facility has two processing units/hour; a hull's time in units equals its weight in `data/industry.lua`, so a light hull takes one hour and a heavy one several, before food penalties and supply limits. Both sales-lot capacity and suitable physical parking bound output. The shared dealer parking planner applies the normal grid, doorway, berth-size and station-hull clearance checks, including at remote stations. `D.dealerParking` reserves the bottom 25% of hangar rows and the two largest berths for guests. Ships receive saved bay/berth assignments at production; the planner also accounts for docked NPCs and live docked ships. If the selected hull cannot fit, assembly can choose another supported hull that can. If none fits, frame orders and production stop. Timed restocking and opening dealer inventory obey the same commercial-space limits.
 
-[manufacturing-outputs.md](../industry/manufacturing-outputs.md) is the generated complete output and installation catalogue. Regenerate it with `love . --industrycatalogue > docs/industry/manufacturing-outputs.md`.
+`love . --industrycatalogue` prints the complete output and installation catalogue from the current data.
 
 ## In-game production explanations
 
@@ -91,7 +91,17 @@ F6's freight/population panel also shows arrival deferrals, including the absenc
 
 ## Supply chain layout
 
-Which station makes which good, and why there, is in [supply-chain-plan.md](../economy/supply-chain-plan.md): one major supplier and one or two minor ones per good at roughly 50 / 30 / 20 of capacity, surface industry on the logistics hubs (`surface=true`), and a pair of signature inputs per module line (`D.moduleSignature` in `data/industry.lua`). The installed capacities are in [manufacturing-outputs.md](manufacturing-outputs.md).
+The rules for where a good is made:
+
+1. **Roles by region.** Earth and Luna are the high-tech centre. Mars is heavy industry, Mercury the smaller second. Titan is the Diwan's chemical moon. Jupiter and Uranus supply feedstock from their atmospheres.
+2. **One major supplier and one or two minor ones**, at roughly 50 / 30 / 20 of capacity, so losing the major slows a chain without stopping it.
+3. **Broad names over new items.** A good is added only when no existing one can stand in for it.
+4. **Every good has a legal sink.**
+5. **Logistics hubs stand for surface industry** (`surface=true`): a body's surface works ship to orbit and sell through its logistics station.
+6. **Shipyards build only ships.**
+7. **Each module line is built at one works**, with a pair of signature inputs (`D.moduleSignature` in `data/industry.lua`).
+
+The installed capacities come from `love . --industrycatalogue`.
 
 ## Fuel and canisters
 
