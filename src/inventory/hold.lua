@@ -21,9 +21,10 @@
 	everything else tries the ordinary grids first. Holds without the
 	rules (husks, storage, shelves) take anything anywhere.
 
-	A stack can carry an origin tag (stack.tag, src/cargo_tags.lua): it
-	merges only with stacks tagged the same, and taking prefers untagged
-	stacks, so an untagged sale never spends tagged goods first.
+	A stack keeps its origin as counts (stack.origin, src/cargo_tags.lua):
+	how many of its units are stolen or contracted, and who made
+	them. Stacks of one item merge whatever their origin, and taking spends
+	clean units first, so an ordinary sale never spends tagged goods.
 
 	A stack can carry a hold of its own (stack.inner): a loaded cargo
 	container. Those are never split up or rebuilt from counts; sorting and
@@ -36,9 +37,7 @@ local Shapes = require("src.inventory.shapes")
 local Hold = {}
 
 local min = math.min
-local function tagKey(t) if not t then return '' end return t.kind..':'..(t.faction or '')..':'..tostring(t.contract or '') end
-local function copyTag(t) return t and { kind = t.kind, faction = t.faction, contract = t.contract } or nil end
-Hold.tagKey = tagKey
+local Tags = require("src.cargo_tags")
 
 function Hold.new(layout, climateRules)
 	local h = { grids = {}, climateRules = climateRules or nil }
@@ -75,12 +74,12 @@ local function gridsFor(h, id)
 	return plain
 end
 
--- untagged: count only stacks with no origin tag
+-- untagged: count only clean units (no origin tag)
 function Hold.count(h, id, untagged)
 	local n = 0
 	for _, g in ipairs(h.grids) do
 		for _, s in ipairs(g.stacks) do
-			if s.id == id and not (untagged and s.tag) then n = n + s.n end
+			if s.id == id then n = n + (untagged and Tags.clean(s) or s.n) end
 		end
 	end
 	return n
@@ -167,8 +166,8 @@ local function split(h)
 	local carried, counts = {}, {}
 	for _, g in ipairs(h.grids) do
 		for _, s in ipairs(g.stacks) do
-			-- (tagged stacks move whole, like loaded containers, so the tag stays)
-			if s.inner or s.tag then table.insert(carried, s) else counts[s.id] = (counts[s.id] or 0) + s.n end
+			-- (stacks with an origin move whole, like loaded containers, so it stays)
+			if s.inner or s.origin then table.insert(carried, s) else counts[s.id] = (counts[s.id] or 0) + s.n end
 		end
 	end
 	return carried, counts
@@ -176,17 +175,28 @@ end
 
 -- Add up to n of an item; returns how many went in.
 -- opts.random: scatter stacks; opts.pristine: merge only into unmarked stacks;
--- opts.tag: the origin tag the goods carry (they merge only with the same tag).
+-- opts.tag: the origin tag the goods carry (src/cargo_tags.lua). They merge
+-- into any stack of the item, which counts them as that origin.
+-- opts.origin: an origin for all n at once, as counts (a moved stack).
+local function originPart(opts, k, n)
+	if opts and opts.origin then
+		-- (a share of a counted origin: clean units go in first)
+		local tmp = { n = n, origin = Tags.copyOrigin(opts.origin) }
+		local o = Tags.takeFrom(tmp, k, nil)
+		opts.origin = tmp.origin
+		return o
+	end
+	return Tags.originOf(opts and opts.tag, k)
+end
 function Hold.add(h, id, n, opts)
 	if n <= 0 then return 0 end
 	local w, ht, cap = Shapes.of(id)
 	local left = n
-	local tag = opts and opts.tag
-	local key = tagKey(tag)
 	for _, g in ipairs(gridsFor(h, id)) do
 		for _, s in ipairs(g.stacks) do
-			if s.id == id and s.n < cap and tagKey(s.tag) == key and (not (opts and opts.pristine) or not (s.stolen or s.resale or s.wear or s.inner)) then
+			if s.id == id and s.n < cap and not s.inner and (not (opts and opts.pristine) or not (s.stolen or s.resale or s.wear or s.inner)) then
 				local k = min(cap - s.n, left)
+				s.origin = Tags.combine(s.origin, originPart(opts, k, left))
 				s.n, left = s.n + k, left - k
 				if left == 0 then return n end
 			end
@@ -197,53 +207,60 @@ function Hold.add(h, id, n, opts)
 		local g, x, y, fw, fh, rot = findSpot(h, w, ht, rand, id)
 		if not g then break end
 		local k = min(cap, left)
-		Grid.place(g, { id = id, n = k, x = x, y = y, w = fw, h = fh, rot = rot, tag = copyTag(tag) })
+		Grid.place(g, { id = id, n = k, x = x, y = y, w = fw, h = fh, rot = rot, origin = originPart(opts, k, left) })
 		left = left - k
 	end
 	return n - left
 end
 
--- Take up to n of an item, smallest stacks first; returns how many.
--- tag: take only stacks with this origin tag (false: only untagged ones);
--- nil takes untagged stacks before tagged ones.
+-- Take up to n of an item, smallest stacks first; returns how many, and
+-- the origin of what was taken (src/cargo_tags.lua).
+-- tag: take only units with this origin tag (false: only clean ones);
+-- nil takes clean units before tagged ones.
 function Hold.take(h, id, n, tag)
 	local list = {}
 	for _, g in ipairs(h.grids) do
 		for _, s in ipairs(g.stacks) do
-			if s.id == id and (tag == nil or (tag == false and not s.tag) or (tag and tagKey(s.tag) == tagKey(tag))) then table.insert(list, { g = g, s = s }) end
+			if s.id == id and (tag == nil or Tags.count(s, tag) > 0) then table.insert(list, { g = g, s = s }) end
 		end
 	end
-	-- smallest first, untagged before tagged, and loaded containers last of all
+	-- smallest first, loaded containers last of all
 	table.sort(list, function(a, b)
 		if (a.s.inner ~= nil) ~= (b.s.inner ~= nil) then return b.s.inner ~= nil end
-		if (a.s.tag ~= nil) ~= (b.s.tag ~= nil) then return b.s.tag ~= nil end
 		if (a.s.wear or 0) ~= (b.s.wear or 0) then return (a.s.wear or 0) < (b.s.wear or 0) end
 		return a.s.n < b.s.n
 	end)
-	local left = n
-	for _, e in ipairs(list) do
-		if left <= 0 then break end
-		local k = min(e.s.n, left)
-		e.s.n, left = e.s.n - k, left - k
-		if e.s.n <= 0 then Grid.remove(e.g, e.s) end
+	local left, taken = n, nil
+	-- (with no tag asked for, every clean unit goes before any tagged one)
+	for pass = 1, tag == nil and 2 or 1 do
+		local only = tag
+		if tag == nil and pass == 1 then only = false end
+		for _, e in ipairs(list) do
+			if left <= 0 then break end
+			if e.s.n > 0 then
+				local o, k = Tags.takeFrom(e.s, min(left, Tags.count(e.s, only) + ((tag == nil and pass == 2) and Tags.tagged(e.s) or 0)), only)
+				taken = Tags.combine(taken, o)
+				e.s.n, left = e.s.n - k, left - k
+				if e.s.n <= 0 then Grid.remove(e.g, e.s) end
+			end
+		end
 	end
-	return n - left
+	return n - left, taken
 end
 
--- Change the origin tag on up to n of an item (from: tag to match, false
--- for untagged; to: the new tag, or nil to clear it). Returns how many.
+-- Change the origin tag on up to n of an item in place (from: tag to
+-- match, false for clean units; to: the new tag, or nil to clear it).
+-- Returns how many.
 function Hold.retag(h, id, n, from, to)
-	local have = 0
+	local done = 0
 	for _, g in ipairs(h.grids) do for _, s in ipairs(g.stacks) do
-		if s.id == id and not s.inner and ((from == false and not s.tag) or (from and tagKey(s.tag) == tagKey(from))) then have = have + s.n end
+		if s.id == id and not s.inner and done < n then
+			local _, k = Tags.takeFrom(s, min(n - done, Tags.count(s, from or false)), from or false)
+			s.origin = Tags.combine(s.origin, Tags.originOf(to, k))
+			done = done + k
+		end
 	end end
-	n = min(n, have)
-	if n <= 0 then return 0 end
-	local got = Hold.take(h, id, n, from)
-	local put = Hold.add(h, id, got, { tag = to })
-	-- (no room in the new arrangement: put the rest back as it was)
-	if put < got then Hold.add(h, id, got - put, { tag = from or nil }) end
-	return put
+	return done
 end
 
 -- Packing order for filling a hold from counts: biggest footprints first
@@ -300,7 +317,7 @@ function Hold.clone(h)
 		local cg = Grid.new(g.w, g.h, g.name)
 		cg.key, cg.climate = g.key, g.climate
 		for _, s in ipairs(g.stacks) do
-			Grid.place(cg, { id = s.id, n = s.n, x = s.x, y = s.y, w = s.w, h = s.h, rot = s.rot, inner = s.inner, resale = s.resale, wear = s.wear, stolen = s.stolen, tag = s.tag })
+			Grid.place(cg, { id = s.id, n = s.n, x = s.x, y = s.y, w = s.w, h = s.h, rot = s.rot, inner = s.inner, resale = s.resale, wear = s.wear, stolen = s.stolen, origin = Tags.copyOrigin(s.origin) })
 		end
 		table.insert(c.grids, cg)
 	end
@@ -354,7 +371,7 @@ function Hold.relayout(h, layout)
 		for _, s in ipairs(o.stacks) do
 			-- (a loaded container that no longer fits anywhere is counted as
 			-- an empty one in the overflow)
-			if not ((s.inner or s.tag) and Hold.placeStack(nh, s)) then moved[s.id] = (moved[s.id] or 0) + s.n end
+			if not ((s.inner or s.origin) and Hold.placeStack(nh, s)) then moved[s.id] = (moved[s.id] or 0) + s.n end
 		end
 	end
 	return nh, Hold.fill(nh, moved)
@@ -401,7 +418,7 @@ function Hold.serialize(h)
 		local sg = { key = g.key, name = g.name, w = g.w, h = g.h, climate = g.climate, stacks = {} }
 		for _, s in ipairs(g.stacks) do
 			table.insert(sg.stacks, { id = s.id, n = s.n, x = s.x, y = s.y, w = s.w, h = s.h, rot = s.rot or nil,
-				inner = s.inner and Hold.serialize(s.inner) or nil, resale = s.resale, wear = s.wear, stolen = s.stolen, tag = copyTag(s.tag) })
+				inner = s.inner and Hold.serialize(s.inner) or nil, resale = s.resale, wear = s.wear, stolen = s.stolen, origin = Tags.copyOrigin(s.origin) })
 		end
 		table.insert(out.grids, sg)
 	end
@@ -417,7 +434,9 @@ function Hold.deserialize(t, known)
 		for _, s in ipairs(sg.stacks or {}) do
 			if not known or known(s.id) then
 				local st = { id = s.id, n = s.n, x = s.x, y = s.y, w = s.w, h = s.h, rot = s.rot or false,
-					inner = s.inner and Hold.deserialize(s.inner, known) or nil, resale = s.resale, wear = s.wear, stolen = s.stolen, tag = copyTag(s.tag) }
+					inner = s.inner and Hold.deserialize(s.inner, known) or nil, resale = s.resale, wear = s.wear, stolen = s.stolen,
+					-- (a stack saved with one tag counts all its units as that origin)
+					origin = s.origin and Tags.copyOrigin(s.origin) or Tags.originOf(s.tag, s.n) }
 				-- an item whose shape changed since the save (bigger modules)
 				-- is packed again once everything else is in
 				local w, ht = Shapes.of(s.id)

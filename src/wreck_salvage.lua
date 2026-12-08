@@ -35,6 +35,6 @@ function W.survivors(n,drilled,roll)
 end
 function W.scatter(game,x,y,stack,safe)
  local n=W.survivors(stack.n,safe)
- if n>0 then game:spawnPickup(x,y,stack.id,n,stack.inner,stack.tag) end
+ if n>0 then game:spawnPickup(x,y,stack.id,n,stack.inner,require('src.cargo_tags').dominant(stack.origin)) end
 end
 return W
