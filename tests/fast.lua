@@ -688,9 +688,6 @@ return function(game)
   for _,area in ipairs(Fields.list) do
    local f=Fields[area];local graph=G.build(area);local open=G.fresh(area)
    for clock=0,1800,300 do
-    -- (a stop in the middle, a little moon's surface station, has no real
-    -- bearing: links by angle can't judge it: B-062)
-    local function middle(id) local x,y=G.position(graph,id,clock);return x*x+y*y<(f.radius*.1)^2 end
     for _,a in ipairs(f.locations) do for _,b in ipairs(f.locations) do
      -- (cycler stops ring the planet; a trip from one only ever runs to a
      -- station, so stop-to-stop or stop-to-gate pairs aren't real routes)
@@ -698,13 +695,11 @@ return function(game)
      if a~=b and (a.accessOf or a.id)~=(b.accessOf or b.id) and a.kind~='mining_site' and b.kind~='mining_site' and not (a.cycler and b.kind~='station') and not (b.cycler and a.kind~='station') then
       local r=assert(G.route(graph,a.id,b.id,clock,600),'no route '..a.id..' -> '..b.id)
       local ids={r.start};for _,leg in ipairs(r.legs) do ids[#ids+1]=leg.edge.to end
-      local centred=false
       for i=2,#ids do
        local k=L.get(ids[i]).kind
        assert(i==#ids or (k~='moon_gate' and k~='driver' and k~='mining_site') or r.through,'route passes through '..ids[i]..': '..table.concat(ids,' > '))
       end
-      for _,id in ipairs(ids) do if middle(id) then centred=true end end
-      if not centred then
+      do
        local keep=T.directLinkAngle;T.directLinkAngle=2*math.pi
        local best=G.route(open,a.id,b.id,clock,600)
        T.directLinkAngle=keep
