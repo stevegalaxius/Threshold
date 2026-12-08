@@ -28,7 +28,7 @@ function R.lanes()
 	local ids = {}
 	for id in pairs(data.stations) do ids[#ids + 1] = id end
 	table.sort(ids)
-	local checked, blocked = 0, {}
+	local checked, blocked, missed = 0, {}, {}
 	for _, id in ipairs(ids) do
 		local st = game:spawnStation(id, 0, 0, 0, false, nil)
 		st.body:setAngularVelocity(0)
@@ -43,15 +43,38 @@ function R.lanes()
 			for i in ipairs(st.def.berths or {}) do
 				if game:mooringFits(st, i, hull) then
 					checked = checked + 1
-					if not DA.laneFor(game, e, st, i) then blocked[#blocked + 1] = ("%s berth %d (%s)"):format(id, i, hull) end
+					local fx, fy, ex, ey = DA.laneFor(game, e, st, i)
+					if not fx then blocked[#blocked + 1] = ("%s berth %d (%s)"):format(id, i, hull)
+					elseif hull == HULLS[1] and st.dock then
+						-- The player, sitting still on that lane between the start
+						-- of the last straight and the pad, is caught at every
+						-- station alike (for that berth, or a twin beside it
+						-- sharing the lane). Only the nearest free berth used to
+						-- be tried, so it worked or not by where the pads sat.
+						local p = Ship.new(game, { hull = hull, x = 0, y = 0, angle = 0 })
+						p.isPlayer = true
+						game.player = p
+						game.entities[#game.entities + 1] = p
+						p.body:setPosition(st.body:getWorldPoint((fx + ex) / 2, (fy + ey) / 2))
+						p.berthCheckAt = nil
+						local caught = DA.playerBerth(game, p)
+						if not caught then
+							missed[#missed + 1] = ("%s berth %d"):format(id, i)
+						end
+						game:remove(p)
+						game.player = nil
+					end
 				end
 			end
 			game:remove(e)
 		end
 		game:remove(st)
+		-- (each layout is spawned at the same spot: leave none behind)
+		for _, b in ipairs(game.world:getBodies()) do b:destroy() end
 	end
 	game.world:destroy()
 	assert(#blocked == 0, "no clear way in (a berth's heading must point out into open space): " .. table.concat(blocked, ", "))
+	assert(#missed == 0, "the player on a berth's lane was not caught for it: " .. table.concat(missed, ", "))
 	print(("ok  dock routes: %d berth and dock lanes clear in %d layouts"):format(checked, #ids))
 end
 

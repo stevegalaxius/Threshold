@@ -426,9 +426,15 @@ function G.playerBerth(game, p)
 			local sx, sy = st.body:getPosition()
 			local radius = require("src.ai").hullRadius(st) + 750
 			if (x-sx)^2 + (y-sy)^2 < radius^2 then
-				local berth = game:freeBerth(st, p)
-				local pose = berth and game:berthPose(st, berth, p.hull.id)
-				if pose and game:tryBerthTractor(p, st, st.dock, berth, pose) then return true end
+				-- Every free berth that fits, nearest first: the player is
+				-- caught on whichever lane they're actually flying down. Only
+				-- the nearest was tried, so a berth worked when it happened to
+				-- be the nearest to the ship and not when a pad on the far side
+				-- of a wall (the next row, a pier's other face) was nearer.
+				for _, berth in ipairs(game:freeBerths(st, p)) do
+					local pose = game:berthPose(st, berth, p.hull.id)
+					if pose and game:tryBerthTractor(p, st, st.dock, berth, pose) then return true end
+				end
 			end
 		end
 	end
@@ -639,12 +645,12 @@ end
 
 local function wrapAngle(a) return (a + pi) % (2 * pi) - pi end
 
--- The nearest free berth at the station that the ship fits on, or nil (no berths,
--- all taken, or all too small). Without one, the ship must fit the interior
+-- The free berths at the station that the ship fits on, nearest first (empty:
+-- no berths, all taken, or all too small). Without one, the ship must fit the interior
 -- or docking is refused; no overflow positions are generated.
-function Game:freeBerth(st, e)
+function Game:freeBerths(st, e)
 	local berths = st.def and st.def.berths
-	if not berths or #berths == 0 then return nil end
+	if not berths or #berths == 0 then return {} end
 	local taken = {}
 	for _, o in ipairs(self.entities) do
 		local ods = o ~= e and not o.dead and not o.removed and o.dockState
@@ -661,14 +667,19 @@ function Game:freeBerth(st, e)
 		if slot and slot.berth then taken[slot.berth]=true end
 	end
 	local x, y = st.body:getLocalPoint(e.body:getPosition())
-	local best, distance = nil, math.huge
+	local list, distance = {}, {}
 	for i, b in ipairs(berths) do
   if not taken[i] and self:mooringFits(st,i,e.hull.id,e) then
-			local d = (b.x - x)^2 + (b.y - y)^2
-			if d < distance then best, distance = i, d end
+			list[#list + 1], distance[i] = i, (b.x - x)^2 + (b.y - y)^2
 		end
 	end
-	return best
+	table.sort(list, function(a, b) return distance[a] < distance[b] end)
+	return list
+end
+
+-- The nearest free berth that fits (see Game:freeBerths), or nil.
+function Game:freeBerth(st, e)
+	return self:freeBerths(st, e)[1]
 end
 
 -- Berths are exterior anchors; a ship without one may only enter a dock
