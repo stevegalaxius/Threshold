@@ -26,7 +26,7 @@ Between and beyond them: the Brand, three companies, a neutral port, and a lot o
 
 **The Brand** is the fifth faction: a cartel with territory but no planet. It holds freeports on the margins and lives off the powers' habits and their pirates.
 
-**Secondary powers** are companies or ports that own one body each. They have police and a voice, but no navy worth the name, and they live off contracts with the powers.
+**Secondary powers** are companies or ports with a body or two each. They have a voice but no navy, and they live off contracts with the powers. Only Ceres Concern and Providence field police; Bowman's and Black Hexagon's space is policed by nobody.
 
 | Faction | Kind | Holds | Runs | Stance to the Brand |
 |---|---|---|---|---|
@@ -37,8 +37,7 @@ Between and beyond them: the Brand, three companies, a neutral port, and a lot o
 | The Brand | cartel | the Shoals, Antichthon, Cordelia Drift (Uranus), Milliways (Pluto) | Pluto run | n/a |
 | Ceres Concern | company | Ceres, and Quarry Ore Depot (Quarry, Providence) | none | neutral |
 | Bowman Atmospherics | company | Uranus, Titania | Bowman charter | hostile |
-| Red Meridian | family firm | Neptune's space and Triton | none | neutral |
-| Black Hexagon | warehouse and debt holder | Triton Logistics (Triton, Neptune) | none | neutral |
+| Black Hexagon | warehouse and debt holder; Red Meridian is its shipbuilding ward, a lore name under the same umbrella | Neptune's space and Triton | none | neutral |
 | Providence | neutral port | the Providence area, Lumen Fabrication (Providence) included | Ring loop | neutral |
 
 A Brand-hostile faction embargoes its stations and its patrols shoot its crews on sight. Ambivalent and neutral factions trade with it like anyone else.
@@ -210,7 +209,7 @@ Written the same way as the powers, but shorter.
 
 **The idea.** A family business that was always going to pay off next decade.
 
-**How it works.** The Harland family founded Red Meridian at Triton alongside Black Hexagon, as the industrial half of the same venture: Black Hexagon would store, the Harlands would build. Black Hexagon prospered; the Harlands never did. Red Meridian lays composite hull frames, slowly and expensively, and sells them to anyone who will wait. It has never turned a real profit and has never been popular, and it survives because Black Hexagon keeps buying its debt, its stock and its surplus. It keeps one patrol, because that is what it can afford.
+**How it works.** The Harland family founded Red Meridian at Triton alongside Black Hexagon, as the industrial half of the same venture: Black Hexagon would store, the Harlands would build. Black Hexagon prospered; the Harlands never did. Red Meridian lays composite hull frames, slowly and expensively, and sells them to anyone who will wait. It has never turned a real profit and has never been popular, and it survives because Black Hexagon keeps buying its debt, its stock and its surplus.
 
 **The lie.** The family talks as if Red Meridian is an independent house of builders with a long tradition. It is Black Hexagon's ward, kept because owning a shipbuilder nobody watches is useful.
 
