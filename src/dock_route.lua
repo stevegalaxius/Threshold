@@ -337,6 +337,38 @@ function R.around(st, radius, sx, sy, tx, ty, out)
 	return bx, by
 end
 
+-- How far it is to fly from (sx, sy) to each grid cell, round the station's
+-- shape (one Dijkstra over the grid). Returns a function giving the cost to
+-- a point in the station's frame, in px (nil: no way there).
+function R.distances(st, radius, sx, sy)
+	local g = grid(st, radius)
+	local a = cellOf(g, sx, sy)
+	a = a and g.free[a] and a or nearestFree(g, sx, sy)
+	local cost, heap = {}, {}
+	if a then cost[a] = 0; push(heap, a, 0) end
+	local done = {}
+	while #heap > 0 do
+		local k = pop(heap)
+		if not done[k] then
+			done[k] = true
+			local i, j = k % g.w, floor(k / g.w)
+			for _, s in ipairs(steps) do
+				local ii, jj = i + s[1], j + s[2]
+				local n = jj * g.w + ii
+				if ii >= 0 and jj >= 0 and ii < g.w and jj < g.h and g.free[n] and not done[n]
+					and (s[1] == 0 or s[2] == 0 or g.free[j * g.w + ii] and g.free[jj * g.w + i]) then
+					local c = cost[k] + ((s[1] ~= 0 and s[2] ~= 0) and 1.4142 or 1)
+					if not cost[n] or c < cost[n] then cost[n] = c; push(heap, n, c) end
+				end
+			end
+		end
+	end
+	return function(x, y)
+		local k = nearestFree(g, x, y)
+		return k and cost[k] and cost[k] * R.cell
+	end
+end
+
 -- Is the straight from a to b clear for a ship needing `radius` (station
 -- frame)? Used to keep the steering's look-ahead from cutting a corner.
 function R.sight(st, radius, ax, ay, bx, by)

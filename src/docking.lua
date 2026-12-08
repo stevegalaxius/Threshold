@@ -359,15 +359,43 @@ end
 -- Where this ship parks: inside (fits the doorway and the hangar) or on a
 -- free exterior berth that fits it (nil: the door anyway, and the station
 -- turns it away at the door as it always has).
-local function parking(game, e, st, d)
+-- Of the free berths that fit, the one quickest to fly to round the
+-- station's shape (not the nearest as the crow flies: from behind
+-- Providence's closed back that was the deepest berth in the bay, the
+-- longest way round of all), skipping any with no clear way in.
+local function bestBerth(game, e, st, d, any)
+	local list = game:freeBerths(st, e)
+	if any or #list <= 1 then return list[1] end
+	local radius = routeRoom(e)
+	local sx, sy = st.body:getLocalPoint(e.body:getPosition())
+	local far = Route.distances(st, radius, sx, sy)
+	local best, bestCost
+	for _, i in ipairs(list) do
+		local fx, fy, ex, ey = G.laneFor(game, e, st, i, d)
+		if fx then
+			local c = far(fx, fy)
+			if c and (not bestCost or c < bestCost) then best, bestCost = i, c end
+		end
+	end
+	return best or list[1]
+end
+
+-- (any: only whether it's a berth, not which: the queue asks every tick)
+local function parking(game, e, st, d, any)
 	-- a cycler's station: ships ride out on its piers' berths
 	local place = st.locationId and require("src.locations").byId[st.locationId]
 	if place and place.cycler then
-		local berth = game:freeBerth(st, e)
+		local berth = bestBerth(game, e, st, d, any)
 		if berth then return berth end
 	end
-	if game:fitsDock(e, d) and game:hangarFit(st, e.hull.id, e) then return nil end
-	return game:freeBerth(st, e)
+	-- The hangar when the runway is free; with the runway in use a ship
+	-- that would only queue for it takes a free berth outside instead, so a
+	-- station with open berths docks many at once, not one per runway.
+	if game:fitsDock(e, d) and game:hangarFit(st, e.hull.id, e) then
+		if not require("src.queue").dockBusy(game, st, d, e) then return nil end
+		return bestBerth(game, e, st, d, any)
+	end
+	return bestBerth(game, e, st, d, any)
 end
 
 -- Is this ship making for an exterior berth rather than the door? A berth
@@ -375,7 +403,7 @@ end
 function G.berthBound(game, e, st, d)
 	local ap = e.dockApproach
 	if ap and ap.stop == st then return ap.berth ~= nil end
-	return parking(game, e, st, d or st.dock) ~= nil
+	return parking(game, e, st, d or st.dock, true) ~= nil
 end
 
 -- Plan (or keep) the route for e to its stop's dock. Rebuilt from where the
@@ -428,6 +456,25 @@ function G.steer(game, e, stop, d, brake)
 	local final = s >= ap.pts.final - 50
 	local want = sqrt(G.endSpeed ^ 2 + 2 * brake * 0.45 * remaining)
 	want = min(want, final and G.finalSpeed or G.arcSpeed)
+	-- Brake for the bends ahead as for the end: a sharp turn is taken at
+	-- the arrival speed, a gentle one nearer full speed. Without it a heavy
+	-- hull swept into Providence's bay at full arc speed, overshot the turn
+	-- for its berth by a ship's length and swung back and forth across it.
+	for i = 2, #ap.pts - 1 do
+		local p = ap.pts[i]
+		if p.s > s then
+			if p.s - s > 2500 then break end
+			local a, b = ap.pts[i - 1], ap.pts[i + 1]
+			local ax, ay = p[1] - a[1], p[2] - a[2]
+			local bx, by = b[1] - p[1], b[2] - p[2]
+			local la, lb = sqrt(ax * ax + ay * ay), sqrt(bx * bx + by * by)
+			if la > 1 and lb > 1 then
+				local cosT = (ax * bx + ay * by) / (la * lb)
+				local corner = G.endSpeed + (G.arcSpeed - G.endSpeed) * max(0, cosT)
+				want = min(want, sqrt(corner ^ 2 + 2 * brake * 0.45 * (p.s - s)))
+			end
+		end
+	end
 	-- well off the line: slow so it can get back on it
 	if off > 300 then want = min(want, max(120, G.arcSpeed * 300 / off)) end
 	local wx, wy = game.dockWorld(st, side, tx, ty, d)
