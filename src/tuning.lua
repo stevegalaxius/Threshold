@@ -327,7 +327,6 @@ T.aiSlideCorrect, T.aiSlideRelease = 80, 30
 T.npcDecisionInterval,T.npcControlInterval,T.npcCombatInterval=1,.2,.1
 T.npcCruiseInterval=1
 T.npcCrowdLook,T.npcCrowdMargin=2,800  -- replan at the combat rate when something solid is within 2 cruise replans of travel (+800px)
-T.npcStationClearance=250  -- px beyond a station hull (plus the ship's half length) that traffic routes around
 T.dockApproachRange=2500  -- inside hull radius + half length + this, an NPC flies its planned dock route (src/docking.lua)
 T.npcDockCone,T.npcDockMarker=.35,700  -- dock approach: lined-up cone width per px out; marker distance beyond the hull
 T.aiBoostCruise, T.aiBoostStopMargin = 3, 1800

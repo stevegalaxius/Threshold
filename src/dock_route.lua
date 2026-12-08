@@ -23,6 +23,8 @@ R.cell = 80          -- grid cell size (px)
 R.pad = 1400         -- how far the grid reaches past the hull
 R.margin = 50        -- clearance kept from the hull beyond the ship's own reach
 R.bucket = 40        -- clearances are rounded up to this, to share grids
+R.roomy = 400        -- room beyond a ship's own clearance that counts as open space
+R.tightCost = 3      -- extra cost per cell of flying through a hemmed-in cell (0..1 tight)
 
 -- Distance from a point to a convex polygon (0 inside).
 local function polyDistance(poly, x, y)
@@ -102,11 +104,16 @@ local function grid(st, radius)
 	local x0, y0 = list.x1 - R.pad, list.y1 - R.pad
 	local w = math.ceil((list.x2 - list.x1 + 2 * R.pad) / c)
 	local h = math.ceil((list.y2 - list.y1 + 2 * R.pad) / c)
-	g = { x0 = x0, y0 = y0, w = w, h = h, radius = radius, free = {}, list = list }
+	g = { x0 = x0, y0 = y0, w = w, h = h, radius = radius, free = {}, tight = {}, list = list }
 	for j = 0, h - 1 do
 		for i = 0, w - 1 do
 			local x, y = x0 + (i + .5) * c, y0 + (j + .5) * c
-			g.free[j * w + i] = clearance(list, x, y, radius + 1) > radius
+			local room = clearance(list, x, y, radius + R.roomy + 1)
+			g.free[j * w + i] = room > radius
+			-- how hemmed in the cell is (0: open space): paths keep to the
+			-- middle of a gap rather than skimming the wall, where a ship
+			-- must crawl (AI.stationSpeedCap) and a nudge puts it on the hull
+			g.tight[j * w + i] = max(0, 1 - (room - radius) / R.roomy)
 		end
 	end
 	st.routeGrids[radius] = g
@@ -125,7 +132,13 @@ end
 
 -- Clear for this ship all the way from a to b (checked against the real
 -- shapes, not the grid, so a pulled-taut corner keeps its room).
-local function lineClear(g, ax, ay, bx, by, room)
+-- fromShip: a starts at the ship itself, which may already be nearer the
+-- hull than `room` (just off a berth, nudged by traffic). Then a way that
+-- never takes it nearer than it already is counts as clear: otherwise
+-- nothing was in sight from there, and the ship turned back for the nearest
+-- roomy spot behind it and dithered.
+local function lineClear(g, ax, ay, bx, by, room, fromShip)
+	if fromShip then room = min(room, clearance(g.list, ax, ay, room + 1) - 5) end
 	local len = sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
 	local n = max(1, math.ceil(len / (R.cell * .5)))
 	for k = 0, n do
@@ -212,7 +225,7 @@ local function astar(g, a, b)
 				-- (a diagonal step needs both sides open, or it cuts a corner)
 				if ii >= 0 and jj >= 0 and ii < g.w and jj < g.h and g.free[n] and not closed[n]
 					and (s[1] == 0 or s[2] == 0 or g.free[j * g.w + ii] and g.free[jj * g.w + i]) then
-					local c = cost[k] + ((s[1] ~= 0 and s[2] ~= 0) and 1.4142 or 1)
+					local c = cost[k] + ((s[1] ~= 0 and s[2] ~= 0) and 1.4142 or 1) * (1 + R.tightCost * g.tight[n])
 					if not cost[n] or c < cost[n] then
 						cost[n], from[n] = c, k
 						local nx, ny = centre(g, n)
@@ -292,10 +305,42 @@ function R.path(st, radius, width, sx, sy, fx, fy, ex, ey)
 	return pts, finalIndex
 end
 
+-- Going past or away from a station (not docking): from (sx, sy) towards
+-- (tx, ty), both in the station's frame, the point to make for now. The
+-- straight is taken where it's clear; otherwise a path round the real shape
+-- out to where the straight leaves the station's reach (`out` from its
+-- centre). nil: the straight is clear, nothing to do.
+function R.around(st, radius, sx, sy, tx, ty, out)
+	local g = grid(st, radius)
+	-- clip the leg to the station's reach: past it there's nothing to hit
+	local dx, dy = tx - sx, ty - sy
+	local len = sqrt(dx * dx + dy * dy)
+	if len < 1 then return nil end
+	local ux, uy = dx / len, dy / len
+	local b = sx * ux + sy * uy
+	local c = sx * sx + sy * sy - out * out
+	local exit = len
+	if c < 0 then exit = min(len, -b + sqrt(b * b - c)) end
+	local gx, gy = sx + ux * exit, sy + uy * exit
+	if lineClear(g, sx, sy, gx, gy, radius, true) then return nil end
+	local a = cellOf(g, sx, sy)
+	a = a and g.free[a] and a or nearestFree(g, sx, sy)
+	local goal = nearestFree(g, gx, gy)
+	local cells = a and goal and astar(g, a, goal)
+	if not cells then return nil end
+	-- the furthest point along the way still in a straight line from here
+	local bx, by = centre(g, cells[1])
+	for i = #cells, 1, -1 do
+		local cx, cy = centre(g, cells[i])
+		if lineClear(g, sx, sy, cx, cy, radius, true) then bx, by = cx, cy; break end
+	end
+	return bx, by
+end
+
 -- Is the straight from a to b clear for a ship needing `radius` (station
 -- frame)? Used to keep the steering's look-ahead from cutting a corner.
 function R.sight(st, radius, ax, ay, bx, by)
-	return lineClear(grid(st, radius), ax, ay, bx, by, radius)
+	return lineClear(grid(st, radius), ax, ay, bx, by, radius, true)
 end
 
 return R

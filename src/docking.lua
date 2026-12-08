@@ -250,6 +250,47 @@ function G.laneFor(game, e, st, index, d)
 	return G.lane(game, e, st, 1, d, berthGoal(game, e, st, 1, d, bd))
 end
 
+-- A ship going past or away from stations (not docking at `docking`): the
+-- point to make for instead of (hx, hy) when a station's real shape is in
+-- the way, and that station; with no point when the straight past a station
+-- is clear (it's still accounted for: the steering needn't shy from it). A cached aim is kept
+-- for half a second so the A* runs a couple of times a second, not every tick.
+function G.around(game, e, x, y, hx, hy, docking)
+	local c = e.aroundCache
+	if c and game.time < c.until_ then
+		if not c.st then return nil end
+		if not c.st.removed then
+			if not c.lx then return nil, nil, c.st end
+			local wx, wy = c.st.body:getWorldPoint(c.lx, c.ly)
+			if (wx - x) ^ 2 + (wy - y) ^ 2 > 150 ^ 2 then return wx, wy, c.st end
+		end
+	end
+	e.aroundCache = nil
+	local AI = require("src.ai")
+	local radius = routeRoom(e)
+	for _, st in ipairs(game.entities) do
+		if st.kind == "station" and st ~= docking and not st.city and not st.removed and st.body then
+			local cx, cy = st.body:getPosition()
+			local out = AI.hullRadius(st) + radius + 200
+			-- (only a station within reach of the leg)
+			local dx, dy = hx - x, hy - y
+			local l2 = max(1, dx * dx + dy * dy)
+			local t = max(0, min(1, ((cx - x) * dx + (cy - y) * dy) / l2))
+			if (x + dx * t - cx) ^ 2 + (y + dy * t - cy) ^ 2 < out * out then
+				local sx, sy = st.body:getLocalPoint(x, y)
+				local tx, ty = st.body:getLocalPoint(hx, hy)
+				local lx, ly = Route.around(st, radius, sx, sy, tx, ty, out)
+				e.aroundCache = { st = st, lx = lx, ly = ly, until_ = game.time + .5 }
+				-- (clear straight: no new aim, but the station is accounted for)
+				if not lx then return nil, nil, st end
+				local wx, wy = st.body:getWorldPoint(lx, ly)
+				return wx, wy, st
+			end
+		end
+	end
+	e.aroundCache = { until_ = game.time + .5 }
+end
+
 -- A path, in the dock's frame, from (sx, sy) to the door (goal nil) or an
 -- exterior berth (goal from berthGoal), round the station's real shape
 -- (src/dock_route.lua). Points are {x, y}; s is cumulative length; .final

@@ -280,78 +280,6 @@ local function hullRadius(st)
 	return r
 end
 
--- Go round a station rather than through it. A ship whose straight line to
--- where it's going (a stop beyond the station, or a runway on the station's
--- far side) crosses the station's hull aims at a point on a circle clear of
--- the hull instead, a step at a time round towards its target's bearing.
--- Docking traders came in from behind and flew into the hull at speed;
--- passing traffic cut across stations the same way.
-local function aroundStations(game, e, x, y, hx, hy, docking)
-	local margin = (e.halfLength or 100) + T.npcStationClearance
-	for _, st in ipairs(game.entities) do
-		if st.kind == "station" and st ~= docking and not st.city and not st.removed and st.body then
-			local cx, cy = st.body:getPosition()
-			local R = hullRadius(st) + margin
-			local dx, dy = hx - x, hy - y
-			local len2 = dx * dx + dy * dy
-			if len2 > 1 and (cx - x) ^ 2 + (cy - y) ^ 2 < (sqrt(len2) + R) ^ 2 then
-				local t = max(0, min(1, ((cx - x) * dx + (cy - y) * dy) / len2))
-				local px, py = x + dx * t, y + dy * t
-				local ds = sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
-				-- crosses the hull's circle part-way along (a ship already inside it
-				-- is steered back out round it too)
-				if (px - cx) ^ 2 + (py - cy) ^ 2 < R * R and t > 0 and t < 1 and ds > R * 0.9 then
-					local a0 = atan2(y - cy, x - cx)
-					local a1 = atan2(hy - cy, hx - cx)
-					local gap = Nav.orbitTurn(a1 - a0, e.bypassStation == st and e.bypassTurn)
-					e.bypassStation, e.bypassTurn = st, gap
-					if math.abs(gap) > 0.15 then
-						local a = a0 + (gap > 0 and 1 or -1) * min(math.abs(gap), 0.5)
-						local rr = max(R * 1.1, ds)
-						return cx + cos(a) * rr, cy + sin(a) * rr, true
-					end
-				end
-			end
-		end
-	end
-	return hx, hy, false
-end
-AI.aroundStations = aroundStations
-
--- A ship in a dock's runway corridor, inside the hull's circle, of a station
--- it isn't docking at (just undocked, or passing through): the way out is
--- the way in, straight down the axis to the marker. Providence's dock
--- sits deep in its horseshoe, and a hauler heading off from there for a far
--- stop turned across the inside of the horseshoe and rammed its walls.
-local function outOfRunway(game, e, x, y, docking)
-	for _, st in ipairs(game.entities) do
-		if st.kind == "station" and st ~= docking and not st.city and not st.removed and st.body and (st.docks or st.dock) then
-			local cx, cy = st.body:getPosition()
-			local R = hullRadius(st)
-			if (x - cx) ^ 2 + (y - cy) ^ 2 < R * R then
-				local lx, ly = st.body:getLocalPoint(x, y)
-				for _, d in ipairs(st.docks or { st.dock }) do
-					local a = d.a or 0
-					local c, s = cos(a), sin(a)
-					local rx, ry = lx * c + ly * s - (d.xc or 0), -lx * s + ly * c - (d.yc or 0)
-					local px, py
-					if rx > d.x2 - 50 and math.abs(ry) < max(d.hw * 1.5, (rx - d.x2) * T.npcDockCone) then
-						px = max(d.x2 + d.runway * 1.5, R + (e.halfLength or 100) + T.npcDockMarker)
-					elseif e.bayExit == st then
-						-- just off a berth round the inside of the bay: out to the
-						-- middle of the bay first, onto the dock's axis
-						px = max(rx, d.x2 + d.runway) + 300
-					end
-					if px then
-						px, py = px + (d.xc or 0), d.yc or 0
-						return st.body:getWorldPoint(px * c - py * s, px * s + py * c)
-					end
-				end
-			elseif e.bayExit == st then e.bayExit = nil end
-		end
-	end
-end
-AI.outOfRunway = outOfRunway
 AI.hullRadius = hullRadius
 
 -- How fast a ship flying its own errands (salvage, work, holding) may go
@@ -363,6 +291,14 @@ function AI.stationSpeedCap(game, e, x, y)
 		if st.kind == "station" and not st.removed and st.body and not st.city then
 			local sx, sy = st.body:getPosition()
 			local gap = sqrt((x - sx) ^ 2 + (y - sy) ^ 2) - hullRadius(st) - (e.halfLength or 100)
+			-- Inside the hull's circle (a bay, between arms) the circle says
+			-- "touching" however much room there is, and a ship leaving
+			-- Providence's bay crawled at the floor speed for twenty seconds:
+			-- measure the gap to the real shape instead.
+			if gap < 1500 then
+				local lx, ly = st.body:getLocalPoint(x, y)
+				gap = require("src.dock_route").clearance(st, lx, ly, gap + hullRadius(st) + 1600) - (e.halfLength or 100)
+			end
 			if gap < 1500 then cap = min(cap, 120 + 0.4 * max(0, gap)) end
 			if gap < nearGap then near, nearGap = st, gap end
 		end
@@ -599,8 +535,19 @@ local function trade(game, e, dt)
 		-- place, its own included. (It used to skip this, and one whose place
 		-- was on the far side flew straight through the hull to reach it.)
 		if queued then docking = nil end
-		local ox, oy = outOfRunway(game, e, x, y, docking)
-		if ox then hx, hy = ox, oy else hx, hy = aroundStations(game, e, x, y, hx, hy, docking) end
+		-- Round any station in the way along its real shape (src/dock_route.lua):
+		-- out of a bay, off a berth, past a hull. The circle rules this
+		-- replaced (outOfRunway, aroundStations) knew nothing of a ship
+		-- already inside the circle, and one undocked in Providence's bay
+		-- dithered between them and the local detour for twenty seconds.
+		e.passingStation = nil
+		-- (just off a berth in a bay: held from re-docking until it's out)
+		if e.bayExit and (e.bayExit.removed or (x - e.bayExit.body:getX()) ^ 2 + (y - e.bayExit.body:getY()) ^ 2 > hullRadius(e.bayExit) ^ 2) then e.bayExit = nil end
+		if not (approach and approach.routed) then
+			local px, py, st = require("src.docking").around(game, e, x, y, hx, hy, docking)
+			if px then hx, hy = px, py end
+			e.passingStation = st
+		end
 		if w and not stop.city and not stop.surfaceMine then
 			local rx,ry=x-w.x,y-w.y;local r=sqrt(rx*rx+ry*ry)
 			local safe=w.radius+min(T.surfacePullRange,w.radius*.5)+500
@@ -712,7 +659,7 @@ local function trade(game, e, dt)
 		-- already accounted for: steering round it as well set the two at
 		-- odds near a pad (the route in, avoidance out) and the ship
 		-- jiggled off the berth for ever. Other ships are still avoided.
-		local ignore=approach and approach.routed and stop or nil
+		local ignore=approach and approach.routed and stop or e.passingStation
 		local wx,wy,detour=Nav.waypoint(game,e,hx,hy,{allowSurface=allowSurface,ignore=ignore})
 		-- for the A-Life overlay: where it is actually steering, and for which stop
 		e.navAim={x=wx,y=wy,stop=stop.locationId,sx=sx,sy=sy}
