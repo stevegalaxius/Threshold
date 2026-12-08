@@ -917,14 +917,6 @@ local function designWindow(E, Editor)
 		Slab.Button("?", { W = 18, H = 18, Tooltip = "Just a label, shown in the hangar as 'maker, class'." })
 		Slab.Text("maker"); Slab.SameLine()
 		textField(E, "yard_maker", E.stat("maker"), function(t) d.stats.maker = t end, 150)
-		-- the makers already in the game, to pick from (typing a new one still works)
-		local makers, seen = {}, {}
-		for _, h in pairs(data.hulls) do if h.maker and not seen[h.maker] then seen[h.maker] = true; makers[#makers + 1] = h.maker end end
-		table.sort(makers)
-		local mopts = {}
-		for _, m in ipairs(makers) do mopts[#mopts + 1] = { label = m, value = m } end
-		Slab.SameLine()
-		combo("yard_maker_pick", "pick", mopts, function(v) E.pushUndo(); d.stats.maker = v end, 60)
 		-- frame material (data/industry.lua D.frames): which frame and plate
 		-- its assembly takes, so which shortages stall its yard
 		Slab.Button("?", { W = 18, H = 18, Tooltip = "What the hull is built on. Its yard takes this frame and cuts its parts from the same material,\nso a shortage of it stalls the yard: steel (cheap, everywhere), titanium (the Estates and Zhuhai)\nor composite (the Diwan and Red Meridian). Assembly recipes read data/industry.lua D.hullFrames." })
