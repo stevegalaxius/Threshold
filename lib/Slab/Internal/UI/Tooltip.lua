@@ -51,8 +51,11 @@ function Tooltip.Begin(Tip)
 		return
 	end
 
+	-- Expire only when a whole frame went by without the tip being asked
+	-- for: a fixed 25 ms reset it on every frame slower than 40 fps, so
+	-- in a busy game the tip closed as soon as it opened.
 	local Elapsed = love.timer.getTime() - LastDisplayTime
-	if Elapsed > TooltipExpireTime then
+	if Elapsed > math.max(TooltipExpireTime, love.timer.getDelta() * 2.5) then
 		AccumDisplayTime = 0.0
 		Alpha = 0.0
 		ResetSize = true
