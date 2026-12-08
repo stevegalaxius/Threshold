@@ -160,7 +160,7 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 
 **Dealing with them.** The Brand keeps every deal to the letter. Its debts are collected in full, by whatever means it takes. A pilot who owes the Brand is coerced under threat of violence, not taxes. The Estates, the Diwan and Bowman are at war with it and won't trade with its stations; Zhuhai and Jove do business with it quietly. Carrying its product into a power's space is smuggling.
 
-**Economics.** _To write._ Makes: contraband (one category in play; stims, opioids and moss are flavour, not separate goods) at Cinder Works (the Shoals) and Antichthon Gardens (Antichthon), and ammunition. Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none; pirate loot goes through fences. How it pays for itself: _to write_.
+**Economics.** _To write._ Makes: amphetamines and fentanyl at Cinder Works (the Shoals), moss at Antichthon Gardens (Antichthon), ammunition. Needs: medical supplies, nitrates, alkalines, acids, fertilizer. Sells to / buys from: _to write_. Merchant house: none; pirate loot goes through fences. How it pays for itself: _to write_.
 
 **Voice.** Proprietary. Its terms aren't up for discussion. It talks about people, ships and places as things it owns or doesn't own yet, and it is quietly sure that everything ends up under its mark sooner or later.
 
@@ -250,7 +250,7 @@ Order only, until a calendar is chosen:
 | Zhuhai and Jove tolerate it | Ambivalent stance |
 | The four powers ban the drugs | `T.drugBan`, plus any faction hostile to the Brand |
 | Jove's police don't buy scanners | `T.policeNoScanner` |
-| The Brand sells where crews are overworked, food is short, or things are quiet | Contraband, one category of goods; drug types are flavour only |
+| Stims, opioids and moss sell where crews are overworked, food is short, or things are quiet | Drug crises (`docs/world/drug-crises.md`) |
 | Each power has a paper that repeats its belief | Outlets and their editors (`data/outlets.lua`, `docs/world/notables.md`) |
 | Hostile powers shoot on sight | Hostile patrols fire on crews in their own space |
 
