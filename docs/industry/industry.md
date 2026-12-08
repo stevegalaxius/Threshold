@@ -112,4 +112,18 @@ Producers store 6,000 empty canisters and 4,000 fuel. Fuel service stations keep
 
 A manufacturing dealership declares `assembly="<name>_assembly"` (for example `redfu_assembly` at Red Furnace Shipyard (Mars)), naming an installed facility. Each hull's recipe takes hull frames and processing units by its weight in `data/industry.lua` (a Crane takes one of each, a Gila three). Assembly runs in the economy update, whether or not anyone is watching, and requests frames only for the next selected ship. Full lots, or lots with no suitable parking, request none. A built ship gets a real bay or berth, keeping the guest hangar strip and the two largest guest berths free. Non-manufacturing dealerships keep their timed replenishment.
 
-Hull frames start only at installations whose type declares `openingOutputs={hull_frame=2}`. Heaven-Ladder (Mars) rolls steel and makes the frames that the Mars yards consume.
+Hull frames start only at installations whose type declares `openingOutputs`. Heaven-Ladder (Mars) rolls steel and makes the frames that the Mars yards consume.
+
+### Frame materials
+
+Every hull is built on one of three frame materials (`D.frames` in `data/industry.lua`), so a shortage of one stalls only the yards that build on it:
+
+| Material | Frame item | Made from | Parts plate | Frame works |
+|---|---|---|---|---|
+| steel | `hull_frame` | 5 steel plate | steel plate | `shipworks`: Terminator Station (Mercury), Heaven-Ladder (Mars), Ceres Quarry Depot (Ceres), Quarry Ore Depot (the Belt) |
+| titanium | `titanium_frame` | 3 titanium plate, 1 steel plate | titanium plate | `titanium_shipworks`: Terminator Station (Mercury), Heaven-Ladder (Mars), Ezion-Geber (Saturn) |
+| composite | `composite_frame` | 3 composites, 1 siloxanes | composites | `composite_shipworks`: Ezion-Geber (Saturn), Triton Logistics (Triton, Neptune) |
+
+A hull's assembly takes its material's frame, and its parts plates (`D.assemblyParts[...].steel`) in that material too. Each hull says its material in its own file (`frame = "titanium"`, set in the ship builder); `D.hullFrames` repeats it for the recipes and `tests/fast.lua` keeps the two in step. Steel: Ferrous, Red Furnace, MACK, Brute, Briggs. Titanium: Angelmaschinenwerft, Intaki, Estates Military. Composite: the Diwan's service hulls.
+
+Titanium ore comes only from station extraction (`titanium_mine`: Terminator Station (Mercury), Thule Prime (Luna), The Star-Breaking Mine (Phobos, Mars)); nobody mines it from rock. `titanium_refinery` at Terminator Station (Mercury) and Heaven-Ladder (Mars) turns three ore into a plate.

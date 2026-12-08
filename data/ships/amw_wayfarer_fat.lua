@@ -8,12 +8,12 @@ hull {
 	hold = 75,
 	loadout = { "missile_s_base", "mule_engine", "kiln_reactor", "hold_pod_s", "hold_pod_s", "tug_beam", "nav_computer" },
 	maker = "Angelmaschinenwerft",
+	frame = "titanium",
 	description = "The Sperrig cut of the Wayfarer trades a little agility for more armour and hold.",
 	mass = 245,
 	mount = "gimbal",
 	paints = { "Sage", "Forest", "Cobalt", "Khaki", "Taupe" },
 	price = 42000,
-	ramSpeed = 190,
 	retroThrust = 790,
 	sideThrust = 760,
 	slots = {

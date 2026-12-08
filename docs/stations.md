@@ -6,7 +6,7 @@ Do not edit by hand except the Notes column, which the script keeps. After chang
 
 When naming a station anywhere, give its location too, as in the index below: "Saturn Logistics (Saturn)".
 
-70 stations.
+71 stations.
 
 ## Index
 
@@ -28,7 +28,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 - **Europa, Jupiter**: Conamara Station, Pwyll Station, Europa Customs
 - **Ganymede, Jupiter**: Galileo Regio, Uruk Station, Ganymede Customs, Ganymede Canister Works, Ganymede Outfitting Works
 - **Callisto, Jupiter**: Valhalla Port, Asgard Station, Callisto Customs
-- **Saturn**: Zebulun's Bounty, Shiloh, Saturn Logistics, Diwan Military Yards
+- **Saturn**: Zebulun's Bounty, Shiloh, Saturn Logistics, Diwan Military Yards, Ezion-Geber
 - **Enceladus, Saturn**: Sinai Deep, Rephidim
 - **Titan, Saturn**: Ephraim's Bounty, Abaddon, Gilgal Arsenal
 - **Uranus**: UAE-4, UAE-7, Uranian Logistics
@@ -44,7 +44,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Terminator Station | `station:mercury_1` | The Estates | market, shipyard, hangar | actuator works, roll steel, shipworks, water | estates_palace |  |
+| Terminator Station | `station:mercury_1` | The Estates | market, shipyard, hangar | actuator works, roll steel, shipworks, titanium mine, titanium refinery, titanium shipworks, water | estates_palace |  |
 | Haephestus Logistics | `station:mercury_2` | The Estates | market, shipyard, hangar | logistics hub; ceramic works, silicon refinery, siloxane works, water | customs_1 |  |
 | Brute Industries Shipyard | `station:mercury_3` | The Estates | market, shipyard, hangar, repair | brute assembly, engines works, water | shipyard_1 |  |
 | Ashgrove Drone Foundry | `station:mercury_4` | The Estates | market, hangar, repair | bays works, drones, utility works, water | estates_manor |  |
@@ -76,7 +76,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Thule Prime | `station:luna_1` | The Estates | market, shipyard, hangar | coil works, electronics, silicon refinery, water | estates_palace |  |
+| Thule Prime | `station:luna_1` | The Estates | market, shipyard, hangar | coil works, electronics, silicon refinery, titanium mine, water | estates_palace |  |
 | The Apollo Heritage Foundation | `station:luna_2` | The Estates | market, shipyard, hangar | composite works, water | estates_palace |  |
 | Tranquility Commons | `station:luna_3` | The Estates | market, hangar | homes for 3000; water | estates_quadrangle |  |
 | Kepler Avionics Works | `station:luna_4` | The Estates | market, hangar | guidance works, uplink works, water | utility_exchange |  |
@@ -96,7 +96,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| The Star-Breaking Mine | `station:phobos_1` | Zhuhai | market, hangar, repair | water | zhuhai_strip_mine |  |
+| The Star-Breaking Mine | `station:phobos_1` | Zhuhai | market, hangar, repair | titanium mine, water | zhuhai_strip_mine |  |
 
 ### Deimos, Mars
 
@@ -208,6 +208,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Shiloh | `station:saturn_2` | The Diwan | market, hangar, repair | homes for 3000; water | diwan_quarter |  |
 | Saturn Logistics | `station:saturn_3` | The Diwan | market, hangar, repair | logistics hub; skim hydrogen, water | customs_1 |  |
 | Diwan Military Yards | `station:saturn_4` | The Diwan | market, hangar, repair | diwan assembly, water | diwan_works |  |
+| Ezion-Geber | `station:saturn_5` | The Diwan | market, hangar, repair | composite shipworks, titanium shipworks, water | diwan_works |  |
 
 ### Enceladus, Saturn
 
@@ -252,8 +253,8 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Neptune's Bounty | `station:triton_1` |  | market, hangar, repair | water |  |  |
-| Triton Logistics | `station:triton_3` |  | market, hangar, repair | logistics hub; extract hydrocarbons, water | customs_1 |  |
+| Neptune's Bounty | `station:triton_1` | Red Meridian | market, hangar, repair | water |  |  |
+| Triton Logistics | `station:triton_3` | Red Meridian | market, hangar, repair | logistics hub; composite shipworks, composite works, extract hydrocarbons, water | customs_1 |  |
 
 ## Pluto
 

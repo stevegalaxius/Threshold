@@ -85,7 +85,11 @@ ammo { id = "drone_l", name = "Drone L",  maker = "Nova Syndicate", family = "dr
 -- Cut from a wreck's hull with a drill: a fixed amount per hull (Game.wreckSteel).
 -- A finished ship hull frame from a manufacturer's shipworks (data/industry.lua);
 -- its dealer rolls frames out as new ships (src/dealers.lua).
-salvage { id = "hull_frame", name = "Hull frame", volume = 16, mass = 20, price = 2400, w = 4, h = 4, stack = 1 }
+salvage { id = "hull_frame", name = "Steel hull frame", volume = 16, mass = 20, price = 2400, w = 4, h = 4, stack = 1 }
+-- The other two frame materials (data/industry.lua D.frames): titanium from
+-- the Estates and Zhuhai, composite from the Diwan and Red Meridian.
+salvage { id = "titanium_frame", name = "Titanium hull frame", volume = 16, mass = 14, price = 4200, w = 4, h = 4, stack = 1 }
+salvage { id = "composite_frame", name = "Composite hull frame", volume = 16, mass = 10, price = 3600, w = 4, h = 4, stack = 1 }
 -- A commodity: stations spend it on armor repairs at the dock, 100 armor a
 -- plate (src/repair_materials.lua). Cut from wrecks, made from steel.
 salvage { id = "steel_plate",  name = "Steel plates", volume = 0.25, mass = 0.5, price = 180, w = 1, h = 1, stack = 4 }
@@ -117,6 +121,10 @@ salvage { id = "iron_ore",  name = "Iron ore",  volume = 0.25, mass = 0.3, price
 salvage { id = "water_ice", name = "Water ice", volume = 0.25, mass = 0.22, price = 40, w = 1, h = 1, stack = 4 }
 -- Rare ore: from a vein in a big rock, or a crystal frozen in big ice
 -- (src/rock_chips.lua).
+-- Titanium: extracted at stations on Mercury, Luna and Mars, never mined
+-- from rock, and refined to plate for titanium frames and hulls.
+salvage { id = "titanium_ore", name = "Titanium ore", description = "Ilmenite concentrate from the Estates' and Zhuhai's titanium works.", volume = 0.25, mass = 0.5, price = 90, w = 1, h = 1, stack = 4 }
+salvage { id = "titanium_plate", name = "Titanium plate", description = "Rolled titanium. Light, stiff and dear; the Estates' yards and Intaki build on it.", volume = 0.25, mass = 0.3, price = 420, w = 1, h = 1, stack = 4 }
 salvage { id = "gold_ore", name = "Gold ore", volume = 0.25, mass = 0.5, price = 220, w = 1, h = 1, stack = 4 }
 salvage { id = "cryo_crystal", name = "Cryo crystal", volume = 0.25, mass = 0.2, price = 180, w = 1, h = 1, stack = 4 }
 

@@ -10,12 +10,12 @@ hull {
 	compartments = { { kind = "climate", 4, 2, name = "Climate hold", comfort = 1 } },
 	loadout = { "missile_s_base", "mule_engine", "kiln_reactor", "hold_pod_s", "hold_pod_s", "tug_beam", "nav_computer" },
 	maker = "Angelmaschinenwerft",
+	frame = "titanium",
 	description = "A nimble mid-size luxury cruiser from Angelmaschinenwerft, built to travel in comfort and still dance.",
 	mass = 200,
 	mount = "gimbal",
 	paints = { "Sage", "Forest", "Cobalt", "Khaki", "Taupe" },
 	price = 42000,
-	ramSpeed = 190,
 	retroThrust = 790,
 	sideThrust = 760,
 	slots = {

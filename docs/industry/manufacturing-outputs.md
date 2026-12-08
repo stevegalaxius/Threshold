@@ -8,42 +8,46 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 
 | Recipe | Inputs per batch | Outputs per batch | Processing time | Storage limit |
 |---|---|---|---:|---|
-| `assemble_amw_sprint` | 1 Hull frame, 11 Electronics, 2 Steel plates | 1 Sprint Sport → dealer inventory | 1 | Available dealer parking and lot limit |
-| `assemble_amw_sprint_fat` | 1 Hull frame, 11 Electronics, 2 Steel plates | 1 Sprint Sperrig → dealer inventory | 1 | Available dealer parking and lot limit |
-| `assemble_amw_wayfarer` | 2 Hull frame, 17 Electronics, 4 Steel plates | 1 Wayfarer Sport → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_amw_wayfarer_fat` | 2 Hull frame, 17 Electronics, 5 Steel plates | 1 Wayfarer Sperrig → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_brute_anvil` | 2 Hull frame, 16 Electronics, 5 Steel plates | 1 Anvil → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_brute_nautilus` | 3 Hull frame, 29 Electronics, 16 Steel plates | 1 Nautilus → dealer inventory | 3 | Available dealer parking and lot limit |
-| `assemble_diwan_cherubim` | 2 Hull frame, 25 Electronics, 6 Steel plates, 2 Gun M, 1 Missile Rack L, 1 Mule Engine, 1 Kiln Reactor, 1 Tug Beam, 1 Nav Computer | 1 Cherubim → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_diwan_seraph` | 4 Hull frame, 36 Electronics, 9 Steel plates, 1 Gun L, 2 Missile Rack L, 2 Flit Engine, 1 Kiln Reactor, 1 Tug Beam, 1 Nav Computer | 1 Seraph → dealer inventory | 4 | Available dealer parking and lot limit |
-| `assemble_estates_bastion` | 4 Hull frame, 38 Electronics, 15 Steel plates, 2 Artillery L, 4 Gun M, 1 Cinder Drive, 1 Forge Reactor, 1 Nav Computer, 1 Ordnance Computer | 1 Bastion → dealer inventory | 4 | Available dealer parking and lot limit |
-| `assemble_estates_rapier` | 2 Hull frame, 16 Electronics, 6 Steel plates, 1 Artillery L, 2 Gun S, 1 Mule Engine, 1 Kiln Reactor, 1 Tug Beam, 1 Nav Computer | 1 Rapier → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_estates_whisper` | 1 Hull frame, 12 Electronics, 1 Steel plates, 1 Missile Rack S, 1 Flit Engine, 1 Ember Reactor, 1 Flare Pod, 1 Nav Computer | 1 Whisper → dealer inventory | 1 | Available dealer parking and lot limit |
-| `assemble_ferrous_bison` | 3 Hull frame, 28 Electronics, 18 Steel plates | 1 Bison → dealer inventory | 3 | Available dealer parking and lot limit |
-| `assemble_ferrous_bison_carrier` | 3 Hull frame, 30 Electronics, 16 Steel plates | 1 Bison Carrier → dealer inventory | 3 | Available dealer parking and lot limit |
-| `assemble_ferrous_mule` | 2 Hull frame, 20 Electronics, 9 Steel plates | 1 Mule → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_ferrous_pony` | 1 Hull frame, 9 Electronics, 3 Steel plates | 1 Pony → dealer inventory | 1 | Available dealer parking and lot limit |
-| `assemble_hull_frames` | 4 Steel plates, 1 Composites | 1 Hull frame | 1 | 36 Hull frame |
-| `assemble_intaki_archangel` | 4 Hull frame, 38 Electronics, 16 Steel plates | 1 Archangel → dealer inventory | 4 | Available dealer parking and lot limit |
-| `assemble_intaki_praetor` | 3 Hull frame, 22 Electronics, 7 Steel plates | 1 Praetor → dealer inventory | 3 | Available dealer parking and lot limit |
-| `assemble_intaki_wisp` | 1 Hull frame, 12 Electronics, 2 Steel plates | 1 Wisp → dealer inventory | 1 | Available dealer parking and lot limit |
-| `assemble_mack_burro` | 2 Hull frame, 20 Electronics, 12 Steel plates | 1 Burro → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_mack_longhorn` | 3 Hull frame, 29 Electronics, 16 Steel plates | 1 Longhorn → dealer inventory | 3 | Available dealer parking and lot limit |
-| `assemble_mack_mustang` | 2 Hull frame, 13 Electronics, 7 Steel plates | 1 Mustang → dealer inventory | 2 | Available dealer parking and lot limit |
-| `assemble_redfu_crane` | 1 Hull frame, 8 Electronics, 4 Steel plates | 1 Crane → dealer inventory | 1 | Available dealer parking and lot limit |
-| `assemble_redfu_gila` | 3 Hull frame, 25 Electronics, 17 Steel plates | 1 Gila → dealer inventory | 3 | Available dealer parking and lot limit |
-| `assemble_redfu_pelican` | 2 Hull frame, 16 Electronics, 9 Steel plates | 1 Pelican → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_amw_sprint` | 1 Titanium hull frame, 11 Electronics, 2 Titanium plate | 1 Sprint Sport → dealer inventory | 1 | Available dealer parking and lot limit |
+| `assemble_amw_sprint_fat` | 1 Titanium hull frame, 11 Electronics, 2 Titanium plate | 1 Sprint Sperrig → dealer inventory | 1 | Available dealer parking and lot limit |
+| `assemble_amw_wayfarer` | 2 Titanium hull frame, 17 Electronics, 4 Titanium plate | 1 Wayfarer Sport → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_amw_wayfarer_fat` | 2 Titanium hull frame, 17 Electronics, 5 Titanium plate | 1 Wayfarer Sperrig → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_brute_anvil` | 2 Steel hull frame, 16 Electronics, 5 Steel plates | 1 Anvil → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_brute_nautilus` | 3 Steel hull frame, 29 Electronics, 16 Steel plates | 1 Nautilus → dealer inventory | 3 | Available dealer parking and lot limit |
+| `assemble_composite_frames` | 3 Composites, 1 Siloxanes | 1 Composite hull frame | 1 | 24 Composite hull frame |
+| `assemble_diwan_cherubim` | 2 Composite hull frame, 25 Electronics, 6 Composites, 2 Gun M, 1 Missile Rack L, 1 Mule Engine, 1 Kiln Reactor, 1 Tug Beam, 1 Nav Computer | 1 Cherubim → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_diwan_seraph` | 4 Composite hull frame, 36 Electronics, 9 Composites, 1 Gun L, 2 Missile Rack L, 2 Flit Engine, 1 Kiln Reactor, 1 Tug Beam, 1 Nav Computer | 1 Seraph → dealer inventory | 4 | Available dealer parking and lot limit |
+| `assemble_estates_bastion` | 4 Titanium hull frame, 38 Electronics, 15 Titanium plate, 2 Artillery L, 4 Gun M, 1 Cinder Drive, 1 Forge Reactor, 1 Nav Computer, 1 Ordnance Computer | 1 Bastion → dealer inventory | 4 | Available dealer parking and lot limit |
+| `assemble_estates_rapier` | 2 Titanium hull frame, 16 Electronics, 6 Titanium plate, 1 Artillery L, 2 Gun S, 1 Mule Engine, 1 Kiln Reactor, 1 Tug Beam, 1 Nav Computer | 1 Rapier → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_estates_whisper` | 1 Titanium hull frame, 12 Electronics, 1 Titanium plate, 1 Missile Rack S, 1 Flit Engine, 1 Ember Reactor, 1 Flare Pod, 1 Nav Computer | 1 Whisper → dealer inventory | 1 | Available dealer parking and lot limit |
+| `assemble_ferrous_bison` | 3 Steel hull frame, 28 Electronics, 18 Steel plates | 1 Bison → dealer inventory | 3 | Available dealer parking and lot limit |
+| `assemble_ferrous_bison_carrier` | 3 Steel hull frame, 30 Electronics, 16 Steel plates | 1 Bison Carrier → dealer inventory | 3 | Available dealer parking and lot limit |
+| `assemble_ferrous_mule` | 2 Steel hull frame, 20 Electronics, 9 Steel plates | 1 Mule → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_ferrous_pony` | 1 Steel hull frame, 9 Electronics, 3 Steel plates | 1 Pony → dealer inventory | 1 | Available dealer parking and lot limit |
+| `assemble_hull_frames` | 5 Steel plates | 1 Steel hull frame | 1 | 36 Steel hull frame |
+| `assemble_intaki_archangel` | 4 Titanium hull frame, 38 Electronics, 16 Titanium plate | 1 Archangel → dealer inventory | 4 | Available dealer parking and lot limit |
+| `assemble_intaki_praetor` | 3 Titanium hull frame, 22 Electronics, 7 Titanium plate | 1 Praetor → dealer inventory | 3 | Available dealer parking and lot limit |
+| `assemble_intaki_wisp` | 1 Titanium hull frame, 12 Electronics, 2 Titanium plate | 1 Wisp → dealer inventory | 1 | Available dealer parking and lot limit |
+| `assemble_mack_burro` | 2 Steel hull frame, 20 Electronics, 12 Steel plates | 1 Burro → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_mack_longhorn` | 3 Steel hull frame, 29 Electronics, 16 Steel plates | 1 Longhorn → dealer inventory | 3 | Available dealer parking and lot limit |
+| `assemble_mack_mustang` | 2 Steel hull frame, 13 Electronics, 7 Steel plates | 1 Mustang → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_redfu_crane` | 1 Steel hull frame, 8 Electronics, 4 Steel plates | 1 Crane → dealer inventory | 1 | Available dealer parking and lot limit |
+| `assemble_redfu_gila` | 3 Steel hull frame, 25 Electronics, 17 Steel plates | 1 Gila → dealer inventory | 3 | Available dealer parking and lot limit |
+| `assemble_redfu_pelican` | 2 Steel hull frame, 16 Electronics, 9 Steel plates | 1 Pelican → dealer inventory | 2 | Available dealer parking and lot limit |
+| `assemble_titanium_frames` | 3 Titanium plate, 1 Steel plates | 1 Titanium hull frame | 1 | 24 Titanium hull frame |
 | `crack_ice` | 1 Water ice, 1 Empty canister | 1 Deuterium canister | 1 | 4000 Deuterium canister |
 | `cut_ice` | Local extraction | 1 Water ice | 1 | 1600 Water ice |
 | `extract_heavy_metals` | Local extraction | 1 Heavy metals | 1 | 192 Heavy metals |
 | `extract_hydrocarbons` | Local extraction | 1 Hydrocarbons | 1 | 480 Hydrocarbons |
 | `extract_iron_ore` | Local extraction | 1 Iron ore | 1 | 480 Iron ore |
+| `extract_titanium_ore` | Local extraction | 1 Titanium ore | 1 | 240 Titanium ore |
 | `grow_food` | 0.05 Fertilizer | 1 Food crate | 1 | 4000 Food crate |
 | `grow_moss` | 1 Fertilizer, 1 Water tank | 4 Cannabinoid moss | 1 | 40 Cannabinoid moss |
 | `make_actuators` | 1 Steel plates, 0.5 Superconducting coils, 1 Industrial plastics | 2 Actuators | 1 | 128 Actuators |
 | `make_airburst_m` | 1 Steel plates, 3 Explosives | 100 Airburst Rounds M | 1 | 800 Airburst Rounds M |
 | `make_airburst_s` | 1 Steel plates, 3 Explosives | 200 Airburst Rounds S | 1 | 1600 Airburst Rounds S |
 | `make_amphetamines` | 1 Nitrates, 1 Alkalines, 1 Medical supplies | 8 Amphetamines | 1 | 40 Amphetamines |
+| `make_armor_repairer` | 1 Steel plates, 2 Electronics, 1 Siloxanes | 1 Armor Repairer | 0.8 | 4 Armor Repairer |
 | `make_artillery_l_base` | 9 Steel plates, 10 Electronics, 4 Actuators, 4 Heavy metals | 1 Artillery L | 2.4 | 4 Artillery L |
 | `make_artillery_m_base` | 4 Steel plates, 4 Electronics, 2 Actuators, 2 Heavy metals | 1 Artillery M | 0.9 | 4 Artillery M |
 | `make_artillery_s_base` | 2 Steel plates, 1 Electronics, 1 Actuators, 1 Heavy metals | 1 Artillery S | 0.5 | 4 Artillery S |
@@ -87,6 +91,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | `make_missile_s` | 1 Steel plates, 1 Explosives, 1 Electronics | 40 Missile S | 1 | 320 Missile S |
 | `make_missile_s_base` | 1 Steel plates, 2 Electronics, 1 Composites, 1 Explosives | 1 Missile Rack S | 0.5 | 4 Missile Rack S |
 | `make_mule_engine` | 4 Steel plates, 2 Superconducting coils, 4 Thermal ceramics, 2 Heavy metals | 1 Mule Engine | 0.9 | 4 Mule Engine |
+| `make_nanite_paste` | 1 Electronics, 1 Siloxanes | 8 Nanite paste | 1 | 48 Nanite paste |
 | `make_nav_computer` | 1 Steel plates, 2 Electronics, 1 Siloxanes | 1 Nav Computer | 0.5 | 4 Nav Computer |
 | `make_patch_kit` | 1 Steel plates, 1 Siloxanes | 8 Hull patch kit | 1 | 64 Hull patch kit |
 | `make_plastics` | 1 Hydrocarbons | 1 Industrial plastics | 1 | 256 Industrial plastics |
@@ -119,6 +124,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | `pump_water` | Local extraction | 1 Water tank | 1 | 1200 Water tank |
 | `receive_surface_food` | Local extraction | 1 Food crate | 1 | 8000 Food crate |
 | `refine_silicon` | Local extraction | 1 Silicon | 1 | 192 Silicon |
+| `refine_titanium` | 3 Titanium ore | 1 Titanium plate | 2 | 240 Titanium plate |
 | `roll_steel` | 2 Iron ore | 1 Steel plates | 1 | 1200 Steel plates |
 | `skim_ammonia` | Local extraction | 1 Nitrates | 1 | 960 Nitrates |
 | `skim_deuterium` | 1 Empty canister | 1 Deuterium canister | 1 | 4000 Deuterium canister |
@@ -130,8 +136,8 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 
 | Location | Installation | Policy | Capacity/hour | Recipes |
 |---|---|---|---:|---|
-| Antichthon Gardens (`station:antichthon_1`) | `farm` | adaptive | 240 | grow_food |
-| Antichthon Gardens (`station:antichthon_1`) | `moss_beds` | profit | 12 | grow_moss |
+| Antichthon Gardens (`station:antichthon_1`) | `farm` | adaptive | 300 | grow_food |
+| Antichthon Gardens (`station:antichthon_1`) | `moss_beds` | profit | 24 | grow_moss |
 | Antichthon Gardens (`station:antichthon_1`) | `water` | fixed | -16 | use_water |
 | Ceres Dock (`station:belt_1`) | `drills_works` | profit | 2 | make_drill_s_base, make_drill_m_base, make_drill_l_base |
 | Ceres Dock (`station:belt_1`) | `ice_wells` | adaptive | 900 | cut_ice |
@@ -140,7 +146,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Ceres Dock (`station:belt_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Ceres Dock (`station:belt_1`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Ceres Dock (`station:belt_1`) | `water` | fixed | -16 | use_water |
-| Ceres Dock (`station:belt_1`) | `water_melter` | adaptive | 320 | melt_water |
+| Ceres Dock (`station:belt_1`) | `water_melter` | adaptive | 400 | melt_water |
 | MACK Industrial Works (`station:belt_2`) | `mack_assembly` | orders | 2 | assemble_mack_mustang, assemble_mack_burro, assemble_mack_longhorn |
 | MACK Industrial Works (`station:belt_2`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | MACK Industrial Works (`station:belt_2`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
@@ -152,7 +158,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Ceres Logistics (`station:belt_3`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Ceres Logistics (`station:belt_3`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Ceres Logistics (`station:belt_3`) | `water` | fixed | -16 | use_water |
-| Valhalla Port (`station:callisto_1`) | `farm` | adaptive | 640 | grow_food |
+| Valhalla Port (`station:callisto_1`) | `farm` | adaptive | 800 | grow_food |
 | Valhalla Port (`station:callisto_1`) | `use_amphetamines` | adaptive | -4 | use_amphetamines |
 | Valhalla Port (`station:callisto_1`) | `use_fentanyl` | adaptive | -18 | use_fentanyl |
 | Valhalla Port (`station:callisto_1`) | `use_moss` | adaptive | -8 | use_moss |
@@ -226,13 +232,13 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Conamara Station (`station:europa_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Conamara Station (`station:europa_1`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Conamara Station (`station:europa_1`) | `water` | fixed | -16 | use_water |
-| Conamara Station (`station:europa_1`) | `water_wells` | adaptive | 360 | pump_water |
+| Conamara Station (`station:europa_1`) | `water_wells` | adaptive | 450 | pump_water |
 | Pwyll Station (`station:europa_2`) | `ice_wells` | adaptive | 600 | cut_ice |
 | Pwyll Station (`station:europa_2`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Pwyll Station (`station:europa_2`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Pwyll Station (`station:europa_2`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Pwyll Station (`station:europa_2`) | `water` | fixed | -16 | use_water |
-| Pwyll Station (`station:europa_2`) | `water_melter` | adaptive | 300 | melt_water |
+| Pwyll Station (`station:europa_2`) | `water_melter` | adaptive | 380 | melt_water |
 | Europa Customs (`station:europa_3`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Europa Customs (`station:europa_3`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Europa Customs (`station:europa_3`) | `use_moss` | adaptive | -0.32 | use_moss |
@@ -279,7 +285,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Io Customs (`station:io_3`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Io Customs (`station:io_3`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Io Customs (`station:io_3`) | `water` | fixed | -16 | use_water |
-| Olympus (`station:jupiter_1`) | `skim_ammonia` | adaptive | 70 | skim_ammonia |
+| Olympus (`station:jupiter_1`) | `skim_ammonia` | adaptive | 90 | skim_ammonia |
 | Olympus (`station:jupiter_1`) | `skim_deuterium` | adaptive | 4800 | skim_deuterium |
 | Olympus (`station:jupiter_1`) | `skim_gases` | adaptive | 5 | skim_gases |
 | Olympus (`station:jupiter_1`) | `skim_hydrogen` | adaptive | 20 | skim_hydrogen |
@@ -296,6 +302,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Thule Prime (`station:luna_1`) | `coil_works` | profit | 12 | make_superconducting_coils |
 | Thule Prime (`station:luna_1`) | `electronics` | profit | 18 | make_electronics |
 | Thule Prime (`station:luna_1`) | `silicon_refinery` | fixed | 88 | refine_silicon |
+| Thule Prime (`station:luna_1`) | `titanium_mine` | fixed | 30 | extract_titanium_ore |
 | Thule Prime (`station:luna_1`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Thule Prime (`station:luna_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Thule Prime (`station:luna_1`) | `use_moss` | adaptive | -0.32 | use_moss |
@@ -326,14 +333,16 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Zhongke Intelligent Manufacturing (`station:mars_2`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Zhongke Intelligent Manufacturing (`station:mars_2`) | `water` | fixed | -16 | use_water |
 | Heaven-Ladder (`station:mars_3`) | `ammo_airburst` | profit | 24 | make_airburst_s, make_airburst_m |
-| Heaven-Ladder (`station:mars_3`) | `ammo_patch` | profit | 24 | make_patch_kit |
+| Heaven-Ladder (`station:mars_3`) | `ammo_patch` | profit | 24 | make_patch_kit, make_nanite_paste |
 | Heaven-Ladder (`station:mars_3`) | `ammo_shells` | profit | 24 | make_shell_s, make_shell_m, make_shell_l |
 | Heaven-Ladder (`station:mars_3`) | `ammo_shot` | profit | 24 | make_shot_s, make_shot_m, make_shot_l |
 | Heaven-Ladder (`station:mars_3`) | `ammo_solid` | profit | 24 | make_rounds_s, make_rounds_m |
-| Heaven-Ladder (`station:mars_3`) | `guns_works` | profit | 2 | make_gun_s_base, make_gun_m_base, make_gun_l_base, make_artillery_s_base, make_artillery_m_base, make_artillery_l_base |
+| Heaven-Ladder (`station:mars_3`) | `guns_works` | profit | 3 | make_gun_s_base, make_gun_m_base, make_gun_l_base, make_artillery_s_base, make_artillery_m_base, make_artillery_l_base |
 | Heaven-Ladder (`station:mars_3`) | `press_canisters` | adaptive | 10000 | press_canisters |
 | Heaven-Ladder (`station:mars_3`) | `roll_steel` | adaptive | 480 | roll_steel |
-| Heaven-Ladder (`station:mars_3`) | `shipworks` | fixed | 10 | assemble_hull_frames |
+| Heaven-Ladder (`station:mars_3`) | `shipworks` | fixed | 7 | assemble_hull_frames |
+| Heaven-Ladder (`station:mars_3`) | `titanium_refinery` | profit | 34 | refine_titanium |
+| Heaven-Ladder (`station:mars_3`) | `titanium_shipworks` | fixed | 3 | assemble_titanium_frames |
 | Heaven-Ladder (`station:mars_3`) | `water` | fixed | -16 | use_water |
 | Zhuhai Logistics (`station:mars_4`) | `actuator_works` | profit | 12 | make_actuators |
 | Zhuhai Logistics (`station:mars_4`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
@@ -346,7 +355,10 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Hakka Tulou Habitat (`station:mars_5`) | `water` | fixed | -16 | use_water |
 | Terminator Station (`station:mercury_1`) | `actuator_works` | profit | 7 | make_actuators |
 | Terminator Station (`station:mercury_1`) | `roll_steel` | adaptive | 288 | roll_steel |
-| Terminator Station (`station:mercury_1`) | `shipworks` | fixed | 6 | assemble_hull_frames |
+| Terminator Station (`station:mercury_1`) | `shipworks` | fixed | 2 | assemble_hull_frames |
+| Terminator Station (`station:mercury_1`) | `titanium_mine` | fixed | 45 | extract_titanium_ore |
+| Terminator Station (`station:mercury_1`) | `titanium_refinery` | profit | 40 | refine_titanium |
+| Terminator Station (`station:mercury_1`) | `titanium_shipworks` | fixed | 4 | assemble_titanium_frames |
 | Terminator Station (`station:mercury_1`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Terminator Station (`station:mercury_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Terminator Station (`station:mercury_1`) | `use_moss` | adaptive | -0.32 | use_moss |
@@ -359,7 +371,7 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Haephestus Logistics (`station:mercury_2`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Haephestus Logistics (`station:mercury_2`) | `water` | fixed | -16 | use_water |
 | Brute Industries Shipyard (`station:mercury_3`) | `brute_assembly` | orders | 2 | assemble_brute_anvil, assemble_brute_nautilus |
-| Brute Industries Shipyard (`station:mercury_3`) | `engines_works` | profit | 1 | make_flit_engine, make_mule_engine, make_cinder_drive |
+| Brute Industries Shipyard (`station:mercury_3`) | `engines_works` | profit | 2 | make_flit_engine, make_mule_engine, make_cinder_drive |
 | Brute Industries Shipyard (`station:mercury_3`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Brute Industries Shipyard (`station:mercury_3`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Brute Industries Shipyard (`station:mercury_3`) | `use_moss` | adaptive | -0.32 | use_moss |
@@ -369,12 +381,13 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Ashgrove Drone Foundry (`station:mercury_4`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Ashgrove Drone Foundry (`station:mercury_4`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Ashgrove Drone Foundry (`station:mercury_4`) | `use_moss` | adaptive | -0.32 | use_moss |
-| Ashgrove Drone Foundry (`station:mercury_4`) | `utility_works` | profit | 2 | make_nav_computer, make_fire_computer, make_scanner, make_tug_beam, make_flare_pod |
+| Ashgrove Drone Foundry (`station:mercury_4`) | `utility_works` | profit | 2 | make_nav_computer, make_fire_computer, make_scanner, make_tug_beam, make_flare_pod, make_armor_repairer |
 | Ashgrove Drone Foundry (`station:mercury_4`) | `water` | fixed | -16 | use_water |
 | Daybreak Commons (`station:mercury_5`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Daybreak Commons (`station:mercury_5`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Daybreak Commons (`station:mercury_5`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Daybreak Commons (`station:mercury_5`) | `water` | fixed | -16 | use_water |
+| The Star-Breaking Mine (`station:phobos_1`) | `titanium_mine` | fixed | 30 | extract_titanium_ore |
 | The Star-Breaking Mine (`station:phobos_1`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | The Star-Breaking Mine (`station:phobos_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | The Star-Breaking Mine (`station:phobos_1`) | `use_moss` | adaptive | -0.32 | use_moss |
@@ -416,18 +429,24 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Diwan Military Yards (`station:saturn_4`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Diwan Military Yards (`station:saturn_4`) | `use_moss` | adaptive | -0.32 | use_moss |
 | Diwan Military Yards (`station:saturn_4`) | `water` | fixed | -16 | use_water |
+| Ezion-Geber (`station:saturn_5`) | `composite_shipworks` | fixed | 4 | assemble_composite_frames |
+| Ezion-Geber (`station:saturn_5`) | `titanium_shipworks` | fixed | 1 | assemble_titanium_frames |
+| Ezion-Geber (`station:saturn_5`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
+| Ezion-Geber (`station:saturn_5`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
+| Ezion-Geber (`station:saturn_5`) | `use_moss` | adaptive | -0.32 | use_moss |
+| Ezion-Geber (`station:saturn_5`) | `water` | fixed | -16 | use_water |
 | Slag Harbor (`station:shoals_1`) | `plastic_works` | profit | 16 | make_plastics |
 | Slag Harbor (`station:shoals_1`) | `press_canisters` | adaptive | 800 | press_canisters |
 | Slag Harbor (`station:shoals_1`) | `roll_steel` | adaptive | 120 | roll_steel |
 | Slag Harbor (`station:shoals_1`) | `water` | fixed | -16 | use_water |
-| Slag Harbor (`station:shoals_1`) | `water_melter` | adaptive | 240 | melt_water |
+| Slag Harbor (`station:shoals_1`) | `water_melter` | adaptive | 300 | melt_water |
 | Cinder Works (`station:shoals_2`) | `ammo_airburst` | profit | 12 | make_airburst_s, make_airburst_m |
-| Cinder Works (`station:shoals_2`) | `ammo_patch` | profit | 12 | make_patch_kit |
+| Cinder Works (`station:shoals_2`) | `ammo_patch` | profit | 12 | make_patch_kit, make_nanite_paste |
 | Cinder Works (`station:shoals_2`) | `ammo_shells` | profit | 12 | make_shell_s, make_shell_m, make_shell_l |
 | Cinder Works (`station:shoals_2`) | `ammo_shot` | profit | 12 | make_shot_s, make_shot_m, make_shot_l |
 | Cinder Works (`station:shoals_2`) | `ammo_solid` | profit | 12 | make_rounds_s, make_rounds_m |
 | Cinder Works (`station:shoals_2`) | `chemicals_explosives` | profit | 64 | make_explosives |
-| Cinder Works (`station:shoals_2`) | `drug_lab` | profit | 20 | make_amphetamines, make_fentanyl |
+| Cinder Works (`station:shoals_2`) | `drug_lab` | profit | 36 | make_amphetamines, make_fentanyl |
 | Cinder Works (`station:shoals_2`) | `water` | fixed | -16 | use_water |
 | Shoals Freeport (`station:shoals_3`) | `water` | fixed | -16 | use_water |
 | Ephraim's Bounty (`station:titan_1`) | `extract_hydrocarbons` | adaptive | 25 | extract_hydrocarbons |
@@ -466,6 +485,8 @@ Capacities below are rated processing units per game hour. Recipes in one instal
 | Neptune's Bounty (`station:triton_1`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |
 | Neptune's Bounty (`station:triton_1`) | `use_moss` | adaptive | -4 | use_moss |
 | Neptune's Bounty (`station:triton_1`) | `water` | fixed | -16 | use_water |
+| Triton Logistics (`station:triton_3`) | `composite_shipworks` | fixed | 2 | assemble_composite_frames |
+| Triton Logistics (`station:triton_3`) | `composite_works` | profit | 6 | make_composites |
 | Triton Logistics (`station:triton_3`) | `extract_hydrocarbons` | adaptive | 10 | extract_hydrocarbons |
 | Triton Logistics (`station:triton_3`) | `use_amphetamines` | adaptive | -0.64 | use_amphetamines |
 | Triton Logistics (`station:triton_3`) | `use_fentanyl` | adaptive | -0.64 | use_fentanyl |

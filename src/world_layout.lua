@@ -11,7 +11,7 @@ W.stations = {
 	-- itself; small moons go through their customs depot instead), so every cross-system trade goes hub to hub.
 	-- surface=true marks a facility down on the planet or moon.
 	mercury = {
-		{ id = "station:mercury_1", facilities={roll_steel={capacity=288},shipworks={capacity=6},actuator_works={capacity=7}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, name = "Terminator Station", layout = "estates_palace" },
+		{ id = "station:mercury_1", facilities={roll_steel={capacity=288},shipworks={capacity=2},titanium_shipworks={capacity=4},titanium_mine={capacity=45,surface=true},titanium_refinery={capacity=40},actuator_works={capacity=7}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, name = "Terminator Station", layout = "estates_palace" },
 		{ id = "station:mercury_2", facilities={ceramic_works={capacity=6},silicon_refinery={capacity=53,surface=true},siloxane_works={capacity=7,surface=true}}, marketId = "market:mercury_2", services = { "market", "shipyard", "hangar" }, spin = -0.05, phase = 1.82, name = "Haephestus Logistics", layout = "customs_1", hub = true  },
 		{ id = "station:mercury_3", facilities={engines_works={capacity=2},brute_assembly={capacity=2}}, marketId = "market:mercury_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 2.86, name = "Brute Industries Shipyard", layout = "shipyard_1" },
 		{ id = "station:mercury_4", facilities={bays_works={capacity=2},utility_works={capacity=2},drones={capacity=8}}, marketId = "market:mercury_4", services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.70, name = "Ashgrove Drone Foundry", layout = "estates_manor" },
@@ -45,7 +45,7 @@ W.stations = {
 	},
 	
 	luna = {
-		{ id = "station:luna_1", facilities={silicon_refinery={capacity=88,surface=true},electronics={capacity=18},coil_works={capacity=12}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:luna_1", name = "Thule Prime", layout = "estates_palace"   },
+		{ id = "station:luna_1", facilities={titanium_mine={capacity=30,surface=true},silicon_refinery={capacity=88,surface=true},electronics={capacity=18},coil_works={capacity=12}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:luna_1", name = "Thule Prime", layout = "estates_palace"   },
 		{ id = "station:luna_2", facilities={composite_works={capacity=14}}, services = { "market", "shipyard", "hangar" }, marketId = "market:luna_2", spin = -0.05, phase = 2.3415926535897933, name = "The Apollo Heritage Foundation", layout = "estates_palace"   },
 		-- residential (src/passengers.lua): housing only, no industry or ship sales
 		{ id = "station:luna_3", marketId = "market:luna_3", services = { "market", "hangar" }, spin = 0.04, phase = 4.7, name = "Tranquility Commons", layout = "estates_quadrangle",
@@ -77,7 +77,7 @@ W.stations = {
 			{ to = "station:luna_3", kind = "visit", weight = 1 } } } },
 	},
 	phobos = {
-		{ id = "station:phobos_1", marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "The Star-Breaking Mine", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
+		{ id = "station:phobos_1", facilities={titanium_mine={capacity=30,surface=true}}, marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "The Star-Breaking Mine", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
 	},
 	deimos = {
 		{ id = "station:deimos_1", marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "The Moon-Swallowing Yard", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
@@ -134,6 +134,8 @@ W.stations = {
 		{ id = "station:saturn_3", facilities={skim_hydrogen={capacity=20,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:saturn_3", name = "Saturn Logistics", layout = "customs_1", hub = true },
 		-- the Diwan's military yards
 		{ id = "station:saturn_4", orbit = 2, uses = { military = true }, facilities={diwan_assembly={capacity=2}}, marketId = "market:saturn_4", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 0.9, name = "Diwan Military Yards", layout = "diwan_works" },
+		-- The Diwan's frame yard: composite frames, and a few titanium ones.
+		{ id = "station:saturn_5", orbit = 2, facilities={composite_shipworks={capacity=4},titanium_shipworks={capacity=1}}, marketId = "market:saturn_5", services = { "market", "hangar", "repair" }, spin = -0.03, phase = 4.0, name = "Ezion-Geber", layout = "diwan_works" },
 	},
 	enceladus = {
 		{ id = "station:enceladus_1", facilities={alkali_works={capacity=24,surface=true},ice_wells={capacity=600,surface=true},water_wells={capacity=320,surface=true},water_melter={capacity=260}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:enceladus_1", name = "Sinai Deep" , layout = "diwan_hall"   },
@@ -154,7 +156,7 @@ W.stations = {
 		},
 	triton = {
 		{ id = "station:triton_1", uses = { fence = true }, facilities={use_moss={capacity=-4}}, services = { "market", "hangar", "repair" }, marketId = "market:triton_1", spin = -0.05, phase = 2.3415926535897933, name = "Neptune's Bounty"   },
-		{ id = "station:triton_3", facilities={extract_hydrocarbons={capacity=10,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = -0.8, marketId = "market:triton_3", name = "Triton Logistics", layout = "customs_1", hub = true },
+		{ id = "station:triton_3", facilities={extract_hydrocarbons={capacity=10,surface=true},composite_works={capacity=6},composite_shipworks={capacity=2}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = -0.8, marketId = "market:triton_3", name = "Triton Logistics", layout = "customs_1", hub = true },
 	
 	},
 	-- Milliways moved off Pluto onto its own grid, a bubble in Pluto's
@@ -217,7 +219,7 @@ W.defaults={marketId='market:general',waterUse=16,foodUse=32,foodReserveHours=4,
  -- opts it out. The cartel's own areas don't buy their product.
  drugUse={use_amphetamines=.02,use_fentanyl=.02,use_moss=.01},
  drugFreeAreas={milliways=true,shoals=true,antichthon=true,cordelia=true,station=true}}
-W.specials={heavenLadder={area='mars',id='station:mars_3',name='Heaven-Ladder',marketId='market:mars_3',food={use=96},facilities={ammo_solid={type='ammunition',name='Solid rounds line',recipes={'make_rounds_s','make_rounds_m'},capacity=24},ammo_airburst={type='ammunition',name='Airburst rounds line',recipes={'make_airburst_s','make_airburst_m'},capacity=24},ammo_shells={type='ammunition',name='Shell line',recipes={'make_shell_s','make_shell_m','make_shell_l'},capacity=24},ammo_shot={type='ammunition',name='Shot line',recipes={'make_shot_s','make_shot_m','make_shot_l'},capacity=24},ammo_patch={type='ammunition',name='Patch kit line',recipes={'make_patch_kit','make_nanite_paste'},capacity=24},guns_works={capacity=3},press_canisters={capacity=10000},roll_steel={capacity=480},shipworks={capacity=10}},
+W.specials={heavenLadder={area='mars',id='station:mars_3',name='Heaven-Ladder',marketId='market:mars_3',food={use=96},facilities={ammo_solid={type='ammunition',name='Solid rounds line',recipes={'make_rounds_s','make_rounds_m'},capacity=24},ammo_airburst={type='ammunition',name='Airburst rounds line',recipes={'make_airburst_s','make_airburst_m'},capacity=24},ammo_shells={type='ammunition',name='Shell line',recipes={'make_shell_s','make_shell_m','make_shell_l'},capacity=24},ammo_shot={type='ammunition',name='Shot line',recipes={'make_shot_s','make_shot_m','make_shot_l'},capacity=24},ammo_patch={type='ammunition',name='Patch kit line',recipes={'make_patch_kit','make_nanite_paste'},capacity=24},guns_works={capacity=3},press_canisters={capacity=10000},roll_steel={capacity=480},shipworks={capacity=7},titanium_shipworks={capacity=3},titanium_refinery={capacity=34}},
  access={'station:mars_3','access:mars_3_2','access:mars_3_3','access:mars_3_4'}}}
 
 -- Every rotating region declares its actual buoy placements here. Optional
@@ -312,10 +314,11 @@ W.navigation={
   {id='trade_buoy_a', phase=-.8+math.pi/2},
   {id='trade_buoy_b', phase=-.8+math.pi/2+math.pi},
  }},
+ -- Red Meridian keeps a single patrol: all it can afford.
  triton={buoys={
   {id='trade_buoy_a', phase=-.8+math.pi/2},
   {id='trade_buoy_b', phase=-.8+math.pi/2+math.pi},
- }},
+ }, population={patrol=1}},
 }
 
 -- Placement operations change this definition; WorldAuthoring applies/reloads it.

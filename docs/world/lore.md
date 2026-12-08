@@ -137,6 +137,21 @@ The secondary factions are written the same way as the powers, but shorter.
 
 - "Your contract has been reviewed. Please collect your belongings from company hangar by the end of the rotation."
 
+### Red Meridian (Triton)
+
+**The idea.** A family business that was always going to pay off next decade.
+
+**How it works.** The Harland family founded Red Meridian at Triton alongside Black Hexagon, as the industrial half of the same venture: Black Hexagon would store, the Harlands would build. Black Hexagon prospered; the Harlands never did. Red Meridian lays composite hull frames, slowly and expensively, and sells them to anyone who will wait. It has never turned a real profit and has never been popular, and it survives because Black Hexagon keeps buying its debt, its stock and its surplus. It keeps one patrol, because that is what it can afford.
+
+**The lie.** The family talks as if Red Meridian is an independent house of builders with a long tradition. It is Black Hexagon's ward, kept because owning a shipbuilder nobody watches is useful.
+
+**Dealing with them.** Polite, proud and short of money. They take any order and deliver it late.
+
+**Voice.** Old money that ran out. Dignified, a little wounded, always about to turn the corner.
+
+- "Our frames are laid by hand, the way they always have been. Delivery is estimated."
+- "The family thanks you for your patience, and for your deposit."
+
 ## Places
 
 **Providence (the Belt).** The busiest port in the system, built by the Estates and Zhuhai as a gesture of reconciliation. It is run by a commission whose votes are shared out each year by how much cargo each power moved through the port. The founders still hold seats, but the Diwan and Jove ship far more through Providence, so they hold most of the votes. Every power keeps an embassy there, and because nobody can be attacked on Providence, it's where the powers' leaders meet, and where they spy on each other.

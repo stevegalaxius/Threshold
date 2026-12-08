@@ -9,6 +9,7 @@ hull {
 	hold = 261,
 	loadout = { "pulse_m_base", "drone_l_base", "drone_l_base", "mule_engine", "mule_engine", "forge_reactor", "hold_pod_s", "hold_pod_s", "nav_computer" },
 	maker = "Red Furnace",
+	frame = "steel",
 	description = "Red Furnace's heavy ore hauler, slow to turn but armoured and drone-defended.",
 	mass = 845,
 	mount = "gimbal",

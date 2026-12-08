@@ -33,6 +33,7 @@ SLAB_FILE_PATH = SLAB_FILE_PATH == nil and "" or SLAB_FILE_PATH
 local StatsData = {}
 local PrevStatsData = {}
 
+local Tooltip = require(SLAB_PATH .. '.Internal.UI.Tooltip')
 local Button = require(SLAB_PATH .. '.Internal.UI.Button')
 local CheckBox = require(SLAB_PATH .. '.Internal.UI.CheckBox')
 local ColorPicker = require(SLAB_PATH .. '.Internal.UI.ColorPicker')
@@ -412,6 +413,7 @@ function Slab.Update(dt)
 	Mouse.Update()
 	Keyboard.Update()
 	Input.Update(dt)
+	Tooltip.NewFrame()
 	DrawCommands.Reset()
 	Window.Reset()
 	LayoutManager.Validate()

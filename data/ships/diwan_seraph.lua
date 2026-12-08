@@ -9,12 +9,12 @@ hull {
 	hold = 175,
 	loadout = { "gun_l_base", "missile_l_base", "missile_l_base", "flit_engine", "flit_engine", "kiln_reactor", "tug_beam", "nav_computer" },
 	maker = "Angelmaschinenwerft",
+	frame = "composite",
 	description = "Diwan police destroyer, built by Angelmaschinenwerft.",
 	mass = 425,
 	mount = "turret",
 	paints = { "Bone", "Ash", "Charcoal", "Old Gold", "Champagne" },
 	price = 91000,
-	ramSpeed = 200,
 	retroThrust = 950,
 	sideThrust = 830,
 	slots = {

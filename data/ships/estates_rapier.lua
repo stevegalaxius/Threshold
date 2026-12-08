@@ -9,12 +9,12 @@ hull {
 	hold = 60,
 	loadout = { "artillery_l_base", "gun_s_base", "gun_s_base", "mule_engine", "kiln_reactor", "tug_beam", "nav_computer" },
 	maker = "Estates Military",
+	frame = "titanium",
 	turnResponse = 0.8,
 	mass = 275,
 	mount = "fixed",
 	paints = { "Charcoal" },
 	price = 39500,
-	ramSpeed = 240,
 	retroThrust = 520,
 	sideThrust = 540,
 	slots = {

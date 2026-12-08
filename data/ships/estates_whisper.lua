@@ -9,11 +9,11 @@ hull {
 	hold = 20,
 	loadout = { "missile_s_base", "flit_engine", "ember_reactor", "flare_pod", "nav_computer" },
 	maker = "Estates Military",
+	frame = "titanium",
 	mass = 60,
 	mount = "fixed",
 	paints = { "Charcoal" },
 	price = 29000,
-	ramSpeed = 160,
 	retroThrust = 450,
 	sideThrust = 460,
 	slots = {

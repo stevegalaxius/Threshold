@@ -9,6 +9,7 @@ hull {
 	hold = 110,
 	loadout = { "drill_s_base", "drill_s_base", "flit_engine", "ember_reactor", "hold_pod_s", "hold_pod_s", "nav_computer" },
 	maker = "Red Furnace",
+	frame = "steel",
 	description = "Red Furnace's entry-level mining tender: two drills, a modest hold and not much else.",
 	mass = 195,
 	mount = "gimbal",

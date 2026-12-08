@@ -8,6 +8,7 @@ hull {
 	hold = 24,
 	loadout = { "beam_s_base", "gun_s_base", "flit_engine", "flit_engine", "ember_reactor", false, "nav_computer" },
 	maker = "Intaki",
+	frame = "titanium",
 	turnSpeed = 260,
 	spoolTime = 0.06,
 	description = "Intaki's twin-engine light fighter, fast and lightly armoured.",

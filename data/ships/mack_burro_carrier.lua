@@ -14,6 +14,7 @@ hull {
 	holdGrid = { 3, 5 },
 	loadout = { false, "mule_engine", "mule_engine", "forge_reactor", "hold_pod_s", "hold_pod_s", "nav_computer" },
 	maker = "MACK",
+	frame = "steel",
 	mass = 220,
 	mount = "turret",
 	paints = { "Terracotta", "Olive Drab", "Forest", "Champagne", "Signal", "Tanker", "Cargo Blue" },

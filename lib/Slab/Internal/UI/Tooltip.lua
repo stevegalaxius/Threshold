@@ -42,17 +42,27 @@ local LastDisplayTime = 0.0
 local AccumDisplayTime = 0.0
 local TooltipTime = 0.75
 local TooltipExpireTime = 0.025
+local Frame = 0
+local LastDisplayFrame = -10
 local Alpha = 0.0
 local OffsetY = 0.0
 local ResetSize = false
+
+-- Slab.Update counts frames for the expiry above.
+function Tooltip.NewFrame()
+	Frame = Frame + 1
+end
 
 function Tooltip.Begin(Tip)
 	if Tip == nil or Tip == "" then
 		return
 	end
 
-	local Elapsed = love.timer.getTime() - LastDisplayTime
-	if Elapsed > TooltipExpireTime then
+	-- Expire only when a whole frame went by without the tip being asked
+	-- for. It used to expire 25 ms after the last request, so any hitch
+	-- in the game's update (a slow frame, a GC pause) closed the tip as
+	-- soon as it opened and started its delay over.
+	if Frame - LastDisplayFrame > 1 then
 		AccumDisplayTime = 0.0
 		Alpha = 0.0
 		ResetSize = true
@@ -61,6 +71,7 @@ function Tooltip.Begin(Tip)
 	local DeltaTime = love.timer.getDelta()
 	AccumDisplayTime = AccumDisplayTime + DeltaTime
 	LastDisplayTime = love.timer.getTime()
+	LastDisplayFrame = Frame
 
 	if AccumDisplayTime > TooltipTime then
 		local X, Y = Mouse.Position()
