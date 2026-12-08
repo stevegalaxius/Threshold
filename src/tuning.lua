@@ -243,6 +243,9 @@ T.cyclerTransfer = 60
 -- (with cyclerMergeSide, under cyclerMapRadius - spaceHandoff) but clear of
 -- the hull, which is solid in the space.
 T.cyclerMergeLead = 4000
+-- A merging ship more than cyclerMergeSlack px off its merge point closes on
+-- it faster than the gentle boarding pull (src/npc_cycler.lua CT.steer).
+T.cyclerMergeSlack = 1500
 -- An NPC on a cycler leg whose way would take it within cyclerHullClear px
 -- of a hull's edge in the next cyclerHullLook s slides off sideways at up
 -- to cyclerHullDodge px/s more (src/npc_cycler.lua).

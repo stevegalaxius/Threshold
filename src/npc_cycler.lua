@@ -551,7 +551,28 @@ end
 -- it's aboard).
 function CT.sample(game,r,clock)
  local p=r and r.state=='transit' and r.transit and r.transit.kind=='cycler' and CT.point(r,clock)
- if p and not p.aboard and game.space and p.planet==game.space.system then return p end
+ if p and not p.aboard and game.space and p.planet==game.space.system then return CT.clearOfHull(game,p,clock) end
+end
+-- A ship woken out in the space never inside a passing hull, which is
+-- solid there (Game:updateCyclerHulls): one whose plan has it on the hull
+-- (a plan made before the hulls were solid starts the way in at the
+-- hull's middle) is moved out to the hull's side, cyclerMergeLead out.
+function CT.clearOfHull(game,p,clock)
+ for _,id in ipairs(Cyclers.passing(game.space.system,clock)) do
+  local hx,hy,hvx,hvy=Cyclers.at(id,clock)
+  if hx then
+   hx,hy=Fields.bodyCenter(id,clock)
+   local dx,dy=p.x-hx,p.y-hy
+   local R=(L.stationDefinition('station:'..id).radius or 1500)+T.cyclerHullClear
+   if dx*dx+dy*dy<R*R then
+    local hv=max(1,sqrt(hvx*hvx+hvy*hvy))
+    local nx,ny=-hvy/hv,hvx/hv
+    if nx*dx+ny*dy<0 then nx,ny=-nx,-ny end
+    p.x,p.y=hx+nx*T.cyclerMergeLead,hy+ny*T.cyclerMergeLead
+   end
+  end
+ end
+ return p
 end
 -- The ride a record is on aboard this game's hull map (its station is
 -- where it is), if any.
@@ -651,6 +672,9 @@ local function steer(game,e)
  end
  local dx,dy=tx-x,ty-y
  local d=math.sqrt(dx*dx+dy*dy)
+ -- (well off the merge, a ship woken late or knocked aside: it closes at
+ -- up to its own speed, easing in, rather than falling ever further behind)
+ if d>T.cyclerMergeSlack then cap=math.max(cap,math.min(speed,(d-T.cyclerMergeSlack)*.5)) end
  local pull=math.min(cap,d*.8)
  return tvx+(d>1 and dx/d*pull or 0),tvy+(d>1 and dy/d*pull or 0)
 end
@@ -686,7 +710,13 @@ local function clearOfHulls(game,e,vx,vy)
  return vx,vy
 end
 function CT.steer(game,e)
- return clearOfHulls(game,e,steer(game,e))
+ local vx,vy=steer(game,e)
+ -- (not while merging: the merge keeps its own distance ahead of the
+ -- hull, closing on it as it matches speed, which reads as a collision
+ -- course a few seconds out)
+ local s=CT.here(game,e.alifeRecord)
+ if s and (s.kind=='merge' or s.kind=='ride') then return vx,vy end
+ return clearOfHulls(game,e,vx,vy)
 end
 -- Each check of a ship on a cycler leg: 'flying' (on its way),
 -- 'boarded' (aboard its hull: the ship goes, the record rides on),
