@@ -50,6 +50,20 @@ function Q.chokepoint(r,index)
   return
  end
  if place.kind=='station' and require('src.npc').docksAt(r,id,Q.universe) then
+  -- A ship that will park on an exterior berth has its own way in and
+  -- never waits for a runway: the offline twin of the live line, which
+  -- leaves berth-bound ships out (liveLine below). Offline there are no
+  -- free-berth counts to read, so this goes by the hull: one too wide for
+  -- every doorway, or any ship at a cycler, makes for a berth.
+  local okDef,sdef=pcall(L.stationDefinition,id)
+  if okDef and sdef and sdef.berths and #sdef.berths>0 and r.ship then
+   local hull=require('src.data').hulls[r.ship.hull]
+   local width=0
+   if hull then for i=2,#hull.shape,2 do width=math.max(width,math.abs(hull.shape[i])) end end
+   local door=false
+   for _,d in ipairs(sdef.docks or {}) do if width+10<=(d.hw or 0) then door=true end end
+   if place.cycler or not door then return end
+  end
   local key=id
   if Q.docks[key] then return key,'dock',Q.docks[key] end
   -- Access points are separate physical dock queues.
