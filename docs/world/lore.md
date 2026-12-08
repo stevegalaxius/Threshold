@@ -18,11 +18,65 @@ Humanity filled the solar system slowly and then stopped. No faster than light, 
 
 Four powers sit in a long equilibrium of mutual interdependency. None can make everything it needs, each holds something the others can't do without, and none can afford a war that would stop the cyclers. Each runs on a belief that can't be disproved and a paper that repeats it daily.
 
-Between and beyond them: two companies, a cartel, a neutral port, and a lot of people working for whoever's paying this week.
+Between and beyond them: the Brand, three companies, a neutral port, and a lot of people working for whoever's paying this week.
 
-## The five powers
+## How the system is organised
 
-Each power is written the same way: **the idea** everything hangs off, **how it works** as one connected argument, **the lie** where the idea and reality part, **dealing with them** as an outsider, and **voice**.
+**Four powers** each hold a planet and its moons, a navy, a paper, a merchant house and a share of the cycler loops. None can make everything it needs.
+
+**The Brand** is the fifth faction: a cartel with territory but no planet. It holds freeports on the margins and lives off the powers' habits and their pirates.
+
+**Secondary powers** are companies or ports that own one body each. They have police and a voice, but no navy worth the name, and they live off contracts with the powers.
+
+| Faction | Kind | Holds | Runs | Stance to the Brand |
+|---|---|---|---|---|
+| The Estates | power (Houses, a Chancery) | Earth, Luna, Venus, Mercury | Estates loop | hostile |
+| Zhuhai | power (state conglomerate, the Mandate) | Mars, Phobos, Deimos | Zhuhai works loop | ambivalent |
+| Jove | power (federation of station-states, the Accord) | Jupiter and the Galileans | Jovian loop, Accord outer run | ambivalent |
+| The Diwan | power (dynasty, the Trust holds reserves) | Saturn, Titan, Enceladus | Garden run, Trust run | hostile |
+| The Brand | cartel | the Shoals, Antichthon, Cordelia Drift (Uranus), Milliways (Pluto) | Pluto run | n/a |
+| Ceres Concern | company | Ceres and the Providence belt | none | neutral |
+| Bowman Atmospherics | company | Uranus, Titania | Bowman charter | hostile |
+| Red Meridian | family firm | Triton (Neptune) | none | neutral |
+| Providence | neutral port | Providence station only | Ring loop | neutral |
+
+A Brand-hostile faction embargoes its stations and its patrols shoot its crews on sight. Ambivalent and neutral factions trade with it like anyone else.
+
+## The cyclers
+
+**What they are.** There are no private interplanetary drives. A cycler is a huge wheel of a station on a fixed loop of planets that it rides one way forever without stopping. Nine loops run (`data/cyclers.lua`); each belongs to a faction, which names it and decides what it is for.
+
+**How they move.** At each stop a hull makes one pass through the planet's space: it drifts in slowly from the edge on the bearing of the planet it came from (the boarding window, 60 to 90 s), falls toward the planet faster and faster, is flung round the far side, and leaves toward its next stop. In a belt system (Ceres, Providence, the Shoals) it arcs above or below the rock instead. Then it rides deep space to the next stop: about 1 to 6 minutes, longer the further apart the planets are at that moment. Busy loops run several hulls spaced evenly, so a stop sees one every 6 to 10 minutes; the Pluto run has a single hull.
+
+**How you ride one.**
+
+1. Check the Cyclers tab at any station: the next departures on each loop, where each goes and when it gets in.
+2. Fly out into system space. The passing hull is a wheel on the screen, on the compass strip and on the system map with its pass dotted.
+3. Catch it during the slow drift and match its speed. Then you cross into its map and are carried along. Too fast and you bounce off the hull.
+4. Dock at one of its berths (it has no hangar, no market and no services yet), or just stay inside its map. You stay with it through the ride.
+5. At your stop, undock and fly out into that planet's space while it passes. Change loops at any stop to reach anywhere; the longest trip, Ceres to Pluto, is under two hours.
+
+NPCs ride the same hulls on the same schedule, online or offline, so a hull arriving brings traders, haulers and raiders with it.
+
+**Why they matter.** The cyclers are the setting's spine. Every good and every person between planets rides a power's loop, on its timetable, so owning a loop is owning a trade route, and stopping the cyclers would starve everyone. That is the equilibrium. For the player, the timetable is the rhythm of the game: you plan trades round departures, and a missed hull costs ten minutes.
+
+| Loop | Owner | Stops |
+|---|---|---|
+| Estates loop | Estates | Earth, Venus, Mercury, Antichthon |
+| Ring loop | Providence | Earth, Mars, Providence |
+| Bowman charter | Bowman | Earth, Providence, Uranus |
+| Zhuhai works loop | Zhuhai | Mars, Ceres, the Shoals, Jupiter |
+| Jovian loop | Jove | Jupiter, Mars, Providence |
+| Garden run | Diwan | Venus, Saturn, Providence |
+| Trust run | Diwan | Saturn, Neptune, Providence |
+| Accord outer run | Jove | Jupiter, Neptune, Uranus |
+| Pluto run | the Brand | Uranus, Pluto, Neptune |
+
+Mechanics and code: [cyclers.md](cyclers.md).
+
+## The four powers and the Brand
+
+Each power is written the same way: **the idea** everything hangs off, **how it works**, **the lie** where the idea and reality part, **dealing with them** as an outsider, **economics**, and **voice**.
 
 ### The Estates (Earth, Venus, Mercury, Luna)
 
@@ -33,6 +87,8 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 **The lie.** The Estates are the oldest power and, in real terms, the poorest. The Houses are deep in debt to Jove and the Diwan, and they keep borrowing because their lenders believe they're still rich. Venus is quietly starting to rot and no House will admit it, because admitting it would cost them everything.
 
 **Dealing with them.** You're a guest. Guests are welcome, as long as they follow the rules and expectations, but every single thing you do is under the watchful eye of people ready to stab you in the back. Your standing with the Estates depends on what people say about you. They ban the cartel's drugs and won't trade with the cartel at all: the drug labs run on medicine bought out from under the Garden, and the Estates take that personally. Their police scan thoroughly.
+
+**Economics.** _To write._ Makes: ships and avionics (Mercury, Venus, Earth yards), electronics, medicine, titanium, food. Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Venusian Esteem, at Venus Logistics (Venus). How it pays for itself: _to write_.
 
 **Voice.** The Estates sniff and snoop. Warm, attentive, faintly appalled. Condescending by default, always gossiping, and happy to ruin you when it's worth their while.
 
@@ -50,6 +106,8 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 
 **Dealing with them.** You're a suspect who hasn't been charged yet. The drugs are illegal on paper and tolerated in practice; Zhuhai neither embargoes the cartel nor trusts it. When production is pushed hard, the stims flow, and the paper goes looking for someone to blame. It may be you.
 
+**Economics.** _To write._ Makes: hulls, steel, guns and ammunition on the Heaven-Ladder (Mars), titanium (Phobos). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Zhuhai Mandate Trading, at Zhuhai Logistics (Mars). How it pays for itself: _to write_.
+
 **Voice.** Zhuhai accuses. Urgent, collective, slogan-heavy, always mid-campaign. Officials always say "we" and always expect thanks.
 
 - "The Mandate thanks you for your contribution to the steel quota."
@@ -65,6 +123,8 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 **The lie.** Jove believes its system is fair because it's priced, and anything priced is fair. It holds together because trading with someone is cheaper than fighting them. The Diwan was once part of the Accord and left after a tariff war over its exports; Jove still doesn't understand why they left.
 
 **Dealing with them.** You're a customer. Jove tolerates the cartel: a customer is a customer, and customers pay duty. The drugs are illegal mostly for the fine, and its police don't even buy scanners. What Jove does not tolerate is arrears. Miss a payment and your impoundment is printed as an advertisement for someone to buy it.
+
+**Economics.** _To write._ Makes: fuel and gases (Olympus, Jupiter), acids and ceramics (Io), water and alkalines (Europa), fertilizer and fittings (Ganymede), food (Callisto). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none yet. How it pays for itself: _to write_.
 
 **Voice.** A salesman. Greed is said out loud and treated as a virtue; everything is a deal, and every deal comes with fees.
 
@@ -82,13 +142,15 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 
 **Dealing with them.** You're a sojourner. You may buy, at their price. The Diwan bans the cartel's drugs and won't trade with the cartel: the cartel's brine and chemistry are smuggled off its moons, which its paper calls theft from the faithful. Its patrols shoot enemies on sight.
 
+**Economics.** _To write._ Makes: nitrates, hydrocarbons, explosives, fertilizer, plastics, missiles (Titan), brine and siloxanes (Enceladus). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Hyrum & Cohen, at Saturn Logistics (Saturn). How it pays for itself: _to write_.
+
 **Voice.** Smug, spiteful, superior, and wounded about it. The Diwan never apologises and holds grudges. Officials speak in formal, archaic language.
 
 - "The Diwan extends to the sojourner the courtesy owed to strangers. It is noted that this courtesy is rarely returned."
 - "Nitrate prices reflect the burden of the faithful."
 - Its paper publishes in two languages for a reason, the public face is a cultivated image to manipulate in favor of its internal policies.
 
-### The Brand (Milliways)
+### The Brand (the Shoals, Antichthon, Cordelia Drift, Milliways)
 
 **The idea.** Everything the Brand owns carries its mark: its goods, its ships, its stations and its people.
 
@@ -96,16 +158,18 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 
 **The lie.** The Brand calls itself a company, not a state, and certainly not a crime syndicate. It has never declared war on anyone because it's at war with everyone. It profits from the powers' worst habits while actively feeding into them.
 
-**Dealing with them.** The Brand keeps every deal to the letter. Its debts are collected in full, by whatever means it takes. A pilot who owes the Brand is coerced under threat of violence, not taxes. The Estates and the Diwan are at war with it and won't trade with its stations; Zhuhai and Jove do business with it quietly. Carrying its product into a power's space is smuggling.
+**Dealing with them.** The Brand keeps every deal to the letter. Its debts are collected in full, by whatever means it takes. A pilot who owes the Brand is coerced under threat of violence, not taxes. The Estates, the Diwan and Bowman are at war with it and won't trade with its stations; Zhuhai and Jove do business with it quietly. Carrying its product into a power's space is smuggling.
+
+**Economics.** _To write._ Makes: amphetamines and fentanyl at Cinder Works (the Shoals), moss at Antichthon Gardens (Antichthon), ammunition. Needs: medical supplies, nitrates, alkalines, acids, fertilizer. Sells to / buys from: _to write_. Merchant house: none; pirate loot goes through fences. How it pays for itself: _to write_.
 
 **Voice.** Proprietary. Its terms aren't up for discussion. It talks about people, ships and places as things it owns or doesn't own yet, and it is quietly sure that everything ends up under its mark sooner or later.
 
 - "You're carrying our product. That makes you our responsibility."
 - "Raiders hit your convoy? They wouldn't have, under our mark."
 
-## The others
+## The secondary powers
 
-The secondary factions are written the same way as the powers, but shorter.
+Written the same way as the powers, but shorter.
 
 ### The Concern (Ceres)
 
@@ -116,6 +180,8 @@ The secondary factions are written the same way as the powers, but shorter.
 **The lie.** The Concern presents itself as the neutral company that keeps the Belt working, but It has a direct financial interest in things falling apart.
 
 **Dealing with them.** The easiest employer in the system for a newcomer. The Concern is always hiring and has the most work right after something goes wrong. It pays well, but slowly.
+
+**Economics.** _To write._ Makes: ice, water, metal, explosives, drills and reactors (Ceres). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none. How it pays for itself: _to write_.
 
 **Voice.** Everyone's most loyal partner. The Concern is a patriot for whoever it's talking to: it borrows each power's slogans and values, flatters its cause, and means every word, to every side, at the same time.
 
@@ -133,11 +199,13 @@ The secondary factions are written the same way as the powers, but shorter.
 
 **Dealing with them.** Bowman deals with outsiders because it has to and doesn't hide that it disapproves of them. It follows procedure exactly, checks every figure twice, and expects you to do the same. It wants nothing to do with the Brand's product and considers anyone who carries it a bad influence.
 
+**Economics.** _To write._ Makes: gases, fuel, plastics, engines (Uranus), nitrates, explosives, fertilizer (Titania). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none. How it pays for itself: _to write_.
+
 **Voice.** Wholesome and paternal. Bowman talks to you like a well-meaning headmaster: it wants what's best for you, has already decided what that is, and is disappointed when you disagree.
 
 - "Your contract has been reviewed. Please collect your belongings from company hangar by the end of the rotation."
 
-### Red Meridian (Triton)
+### Red Meridian (Triton, Neptune)
 
 **The idea.** A family business that was always going to pay off next decade.
 
@@ -146,6 +214,8 @@ The secondary factions are written the same way as the powers, but shorter.
 **The lie.** The family talks as if Red Meridian is an independent house of builders with a long tradition. It is Black Hexagon's ward, kept because owning a shipbuilder nobody watches is useful.
 
 **Dealing with them.** Polite, proud and short of money. They take any order and deliver it late.
+
+**Economics.** _To write._ Makes: composite hull frames, hydrocarbons (Triton). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Black Hexagon Group, at Triton Logistics (Triton, Neptune). How it pays for itself: _to write_.
 
 **Voice.** Old money that ran out. Dignified, a little wounded, always about to turn the corner.
 
@@ -156,7 +226,7 @@ The secondary factions are written the same way as the powers, but shorter.
 
 **Providence (the Belt).** The busiest port in the system, built by the Estates and Zhuhai as a gesture of reconciliation. It is run by a commission whose votes are shared out each year by how much cargo each power moved through the port. The founders still hold seats, but the Diwan and Jove ship far more through Providence, so they hold most of the votes. Every power keeps an embassy there, and because nobody can be attacked on Providence, it's where the powers' leaders meet, and where they spy on each other.
 
-**Black Hexagon (Triton).** A distant cold storage warehouse and slush fund. Black Hexagon buys whatever is cheap anywhere in the system, stores it in Triton's cold warehouses, and sells only when somewhere runs short, at crisis prices. It also buys up debt, including loans the Estates' Houses owe to Jove and the Diwan, which gives it quiet leverage over the oldest power in the system. Its owners are mysterious and make themselves scarce.
+**Black Hexagon (Triton, Neptune).** A distant cold storage warehouse and slush fund. Black Hexagon buys whatever is cheap anywhere in the system, stores it in Triton's cold warehouses, and sells only when somewhere runs short, at crisis prices. It also buys up debt, including loans the Estates' Houses owe to Jove and the Diwan, which gives it quiet leverage over the oldest power in the system. Its owners are mysterious and make themselves scarce.
 
 ## Timeline
 
@@ -176,9 +246,9 @@ Order only, until a calendar is chosen:
 | --- | --- |
 | The equilibrium is dependency | One major and one or two minor suppliers per good; losing one slows a chain but doesn't stop it |
 | Whoever owns a loop owns the timetable | Each cycler loop has an owner faction (`data/cyclers.lua`) |
-| Estates and Diwan won't deal with the cartel | Hostile stance and embargo (`Rep.STANCE`) |
+| Estates, Diwan and Bowman won't deal with the cartel | Hostile stance and embargo (`Rep.STANCE`) |
 | Zhuhai and Jove tolerate it | Ambivalent stance |
-| Everyone bans the drugs | `T.drugBan` |
+| The four powers ban the drugs | `T.drugBan`, plus any faction hostile to the Brand |
 | Jove's police don't buy scanners | `T.policeNoScanner` |
 | Stims, opioids and moss sell where crews are overworked, food is short, or things are quiet | Drug crises (`docs/world/drug-crises.md`) |
 | Each power has a paper that repeats its belief | Outlets and their editors (`data/outlets.lua`, `docs/world/notables.md`) |
@@ -186,4 +256,4 @@ Order only, until a calendar is chosen:
 
 ## Placeholders in the game
 
-Station, ship, company and person names currently in the game are placeholders. They live in `docs/stations.md` and `data/notables.lua`, not here. One known clash to fix: the Estates' merchant house is also called a Trust, like the Diwan's reserve.
+Station, ship, company and person names in the game are placeholders. They live in `docs/stations.md` and `data/notables.lua`, not here.
