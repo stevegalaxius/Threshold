@@ -120,15 +120,17 @@ local function tidy(o)
  if not (o.parts or o.makers) then return nil end
  return o
 end
+-- (the old Brand goods tag is gone: units saved with it come back clean)
 function Tags.copyOrigin(o)
  if not o then return nil end
  local c={makers=copyMakers(o.makers)}
- if o.parts then c.parts={};for k,p in pairs(o.parts) do c.parts[k]={kind=p.kind,faction=p.faction,contract=p.contract,n=p.n} end end
+ if o.parts then c.parts={};for k,p in pairs(o.parts) do if p.kind~='cartel' then c.parts[k]={kind=p.kind,faction=p.faction,contract=p.contract,n=p.n} end end end
  return tidy(c)
 end
 -- The origin of n units carrying tag t (nil: clean, no maker).
 function Tags.originOf(t,n)
  if not t then return nil end
+ if t.kind=='cartel' then t={makers=t.makers} end
  local o={makers=copyMakers(t.makers)}
  if t.kind and n>0 then o.parts={[Tags.key(t)]={kind=t.kind,faction=t.faction,contract=t.contract,n=n}} end
  return tidy(o)
