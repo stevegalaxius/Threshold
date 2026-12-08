@@ -103,6 +103,8 @@ return function(game)
    f:close()
    assert(require('tools.station_doc').current(),'docs/stations.md is out of date: run luajit tools/station_doc.lua')
    print('ok  station registry up to date')
+   assert(require('tools.manufacturers_doc').current(),'docs/manufacturers.md is out of date: run luajit tools/manufacturers_doc.lua')
+   print('ok  manufacturer overview up to date')
   else print('skip station registry: run from the repo root to check it') end
  end
 
@@ -1507,6 +1509,7 @@ return function(game)
    local frame=data.hulls[id].frame
    assert(Ind.frames[frame or ''],id..': no frame material (frame = "steel", "titanium" or "composite")')
    assert(Ind.hullFrames[id]==frame,id..': D.hullFrames out of step with its hull')
+   assert(data.hulls[id].maker==Ind.makerOf[id].name,id..': maker out of step with data/manufacturers.lua')
    local has={};for _,input in ipairs(C.inputs(C.byId['assemble_'..id])) do has[input.item]=true end
    assert(has[Ind.frames[frame].frame] and has[Ind.frames[frame].plate],id..': assembly does not take its frame material')
   end end end
@@ -1520,7 +1523,9 @@ return function(game)
   for _,hulls in pairs(Ind.serviceLineups) do for _,id in ipairs(hulls) do
    local fit=Ind.serviceFits[id];local loadout=data.hulls[id].loadout
    assert(fit and #fit==#loadout,id..': D.serviceFits out of step with its hull')
-   for i=1,#loadout do assert(fit[i]==loadout[i],id..': D.serviceFits out of step with its hull') end
+   local count={};for _,m in ipairs(fit) do count[m]=(count[m] or 0)+1 end
+   for _,m in ipairs(loadout) do count[m]=(count[m] or 0)-1 end
+   for m,n in pairs(count) do assert(n==0,id..': D.serviceFits out of step with its hull ('..m..')') end
    local wants=0;for _,input in ipairs(C.inputs(C.byId['assemble_'..id])) do if data.modules[input.item] then wants=wants+input.n end end
    assert(wants==#loadout,id..': assembly does not take its modules')
   end end

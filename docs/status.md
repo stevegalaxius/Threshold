@@ -46,6 +46,7 @@ Last checked against `main`: 2026-12-08.
 - Merchant houses and fences that sell what raiders bring in (`src/merchants.lua`, `src/dark.lua`).
 - Module factories by faction, with heavy metals, coils and ceramics for engines and reactors. Utility pods still restock on a timer.
 - Supply chain: major and minor suppliers per good at about 50 / 30 / 20, surface industry on the logistics hubs, signature inputs per module line ([industry.md](industry/industry.md#supply-chain-layout)).
+- Ship makers in one table (`data/manufacturers.lua`, overview in [manufacturers.md](manufacturers.md)): yards, dealer lineups, assembly recipes and police fleets are derived from it.
 - Ships built on steel, titanium or composite frames, made by different powers, so one shortage stalls only some yards ([industry.md](industry/industry.md#frame-materials)).
 - One price-driven economy: every good's price floats with local stock, makers make what they sell, and freight goes wherever the spread pays; logistics hubs anchor their system's prices. The Brand's freeports warehouse contraband (`T.depotStock`); white hubs never stock it (`src/economy.lua` isDepot).
 - Soak log per-station output and use, and report views for supply splits, use, lanes, balance, prices, the economy model and several-seed comparisons (`tools/soaklog/report.py`, [economy-model.md](economy/economy-model.md)).

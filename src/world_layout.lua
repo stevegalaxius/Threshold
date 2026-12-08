@@ -13,7 +13,7 @@ W.stations = {
 	mercury = {
 		{ id = "station:mercury_1", facilities={roll_steel={capacity=288},shipworks={capacity=2},titanium_shipworks={capacity=4},titanium_mine={capacity=45,surface=true},titanium_refinery={capacity=40},actuator_works={capacity=7}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, name = "Terminator Station", layout = "estates_palace" },
 		{ id = "station:mercury_2", facilities={ceramic_works={capacity=6},silicon_refinery={capacity=53,surface=true},siloxane_works={capacity=7,surface=true}}, marketId = "market:mercury_2", services = { "market", "shipyard", "hangar" }, spin = -0.05, phase = 1.82, name = "Haephestus Logistics", layout = "customs_1", hub = true  },
-		{ id = "station:mercury_3", facilities={engines_works={capacity=2},brute_assembly={capacity=2}}, marketId = "market:mercury_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 2.86, name = "Brute Industries Shipyard", layout = "shipyard_1" },
+		{ id = "station:mercury_3", facilities={engines_works={capacity=2}}, marketId = "market:mercury_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 2.86, name = "Brute Industries Shipyard", layout = "shipyard_1" },
 		{ id = "station:mercury_4", facilities={bays_works={capacity=2},utility_works={capacity=2},drones={capacity=8}}, marketId = "market:mercury_4", services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.70, name = "Ashgrove Drone Foundry", layout = "estates_manor" },
 		{ id = "station:mercury_5", marketId = "market:mercury_5", services = { "market", "hangar" }, spin = 0.04, phase = -0.01, name = "Daybreak Commons", layout = "estates_chandelier",
 		  residential = { population = 3000, homes = 4, routes = {
@@ -29,7 +29,7 @@ W.stations = {
 			{ to = "station:venus_3", kind = "work", weight = 1 },
 			{ to = "station:venus_4", kind = "work", weight = 2 } } } },
 		{ id = "station:venus_2", food = {use=64}, facilities={burn_hydrogen={capacity=-120},terraform_water={name="Terraforming water intake",capacity=-480},farm={capacity=640}}, marketId = "market:venus_2", services = { "market", "hangar" }, spin = -0.05, phase = 2.3415926535897933, name = "Cloudline Station", layout = "estates_palace"   },
-		{ id = "station:venus_3", facilities={amw_assembly={capacity=2}}, marketId = "market:venus_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 4.7, name = "Angelmaschinenwerft Atelier", layout = "shipyard_1" },
+		{ id = "station:venus_3", marketId = "market:venus_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 4.7, name = "Angelmaschinenwerft Atelier", layout = "shipyard_1" },
 		{ id = "station:venus_4", orbit = 2, facilities={acid_works={capacity=44,surface=true}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 1.0, marketId = "market:venus_4", name = "Venus Logistics", layout = "customs_1", hub = true },
 	},
 	earth = {
@@ -39,9 +39,9 @@ W.stations = {
 			{ to = "station:earth_1", kind = "work", weight = 4 },
 			{ to = "station:earth_3", kind = "work", weight = 3 },
 			{ to = "station:earth_5", kind = "work", weight = 1 } } } },
-		{ id = "station:earth_3", facilities={ferrous_assembly={capacity=2}}, marketId = "market:earth_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 3.3887902047863905, name = "Ferrous Collective Shipyard", layout = "shipyard_1" },
-		-- the Estates' military yards: builds its police and courier hulls (data/industry.lua serviceLineups)
-		{ id = "station:earth_5", orbit = 2, uses = { military = true }, facilities={estates_assembly={capacity=2}}, marketId = "market:earth_5", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 2.35, name = "Estates Naval Yards", layout = "shipyard_2" },
+		{ id = "station:earth_3", marketId = "market:earth_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 3.3887902047863905, name = "Ferrous Collective Shipyard", layout = "shipyard_1" },
+		-- the Estates' military yards: builds its police and courier hulls (data/manufacturers.lua)
+		{ id = "station:earth_5", orbit = 2, uses = { military = true }, marketId = "market:earth_5", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 2.35, name = "Estates Naval Yards", layout = "shipyard_2" },
 	},
 	
 	luna = {
@@ -61,8 +61,8 @@ W.stations = {
 		  } },
 	},
 	mars = {
-		{ id = "station:mars_1", facilities={redfu_assembly={capacity=2}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, layout = "shipyard_1", marketId = "market:mars_1", name = "Red Furnace Shipyard" },
-		{ id = "station:mars_2", facilities={intaki_assembly={capacity=2}}, services = { "market", "shipyard", "hangar", "repair" }, marketId = "market:mars_2", spin = -0.05, phase = 2.3415926535897933, layout = "shipyard_1",   name = "Zhongke Intelligent Manufacturing" },
+		{ id = "station:mars_1", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, layout = "shipyard_1", marketId = "market:mars_1", name = "Red Furnace Shipyard" },
+		{ id = "station:mars_2", services = { "market", "shipyard", "hangar", "repair" }, marketId = "market:mars_2", spin = -0.05, phase = 2.3415926535897933, layout = "shipyard_1",   name = "Zhongke Intelligent Manufacturing" },
 		-- Zhuhai's logistics hub: Mars's production is on the Heaven-Ladder,
 		-- the two orbital stations are shipyards, and freight meets here
 		{ id = "station:mars_4", facilities={actuator_works={capacity=12,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:mars_4", name = "Zhuhai Logistics", layout = "customs_1", hub = true },
@@ -85,7 +85,7 @@ W.stations = {
 	
 	belt = {
 		{ id = "station:belt_1", facilities={ice_wells={capacity=900,surface=true},drills_works={capacity=2},reactors_works={capacity=1},water_melter={capacity=400}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:belt_1", name = "Ceres Dock" },
-		{ id = "station:belt_2", facilities={mack_assembly={capacity=2}}, services = { "market", "shipyard", "hangar" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:belt_2", name = "MACK Industrial Works", layout = "shipyard_2" },
+		{ id = "station:belt_2", services = { "market", "shipyard", "hangar" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:belt_2", name = "MACK Industrial Works", layout = "shipyard_2" },
 		{ id = "station:belt_3", facilities={chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=192,surface=true},actuator_works={capacity=5,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:belt_3", name = "Ceres Logistics", layout = "customs_1", hub = true },
 	},
 	jupiter = {
@@ -133,7 +133,7 @@ W.stations = {
 		-- Atmospheric collectors deliver Saturn's hydrogen to the logistics hub.
 		{ id = "station:saturn_3", facilities={skim_hydrogen={capacity=20,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:saturn_3", name = "Saturn Logistics", layout = "customs_1", hub = true },
 		-- the Diwan's military yards
-		{ id = "station:saturn_4", orbit = 2, uses = { military = true }, facilities={diwan_assembly={capacity=2}}, marketId = "market:saturn_4", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 0.9, name = "Diwan Military Yards", layout = "diwan_works" },
+		{ id = "station:saturn_4", orbit = 2, uses = { military = true }, marketId = "market:saturn_4", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 0.9, name = "Diwan Military Yards", layout = "diwan_works" },
 		-- The Diwan's frame yard: composite frames, and a few titanium ones.
 		{ id = "station:saturn_5", orbit = 2, facilities={composite_shipworks={capacity=4},titanium_shipworks={capacity=1}}, marketId = "market:saturn_5", services = { "market", "hangar", "repair" }, spin = -0.03, phase = 4.0, name = "Ezion-Geber", layout = "diwan_works" },
 	},
@@ -484,7 +484,16 @@ local function takesDrugs(entry,area)
   if not entry.facilities[id] and food*per>0 then entry.facilities[id]={capacity=-food*per} end
  end
 end
+-- Each manufacturer's assembly hall sits at its yard (data/manufacturers.lua).
+local function installYards()
+ for _,m in ipairs(require('data.manufacturers')) do
+  local entry=W.find(m.yard) or error('data/manufacturers.lua: no yard station '..tostring(m.yard))
+  entry.facilities=entry.facilities or {}
+  entry.facilities[m.id..'_assembly']={capacity=m.capacity}
+ end
+end
 function W.applyDefaults()
+ installYards()
  for area,entries in pairs(W.stations) do for _,entry in ipairs(entries) do drinks(entry);takesDrugs(entry,area) end end
  for _,entry in pairs(W.specials) do if entry.id then drinks(entry);takesDrugs(entry) end end
 end

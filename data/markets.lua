@@ -102,7 +102,7 @@ market { id = "market:ganymede_3", station = "Ganymede Customs", sells = {
 market { id = "market:callisto_3", station = "Callisto Customs", sells = {
 	{ "rounds_m", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
 } }
-market { id = "market:mars_1", station = "Red Furnace Shipyard", dealer = { name = "Red Furnace Shipyard", hulls = { "redfu_crane", "redfu_pelican", "redfu_gila" }, lots = 6, assembly = "redfu_assembly", markup = 0.90, trims = { "stripped", "stock" } }, sells = {
+market { id = "market:mars_1", station = "Red Furnace Shipyard", dealer = { name = "Red Furnace Shipyard", lots = 6, markup = 0.90, trims = { "stripped", "stock" } }, sells = {
 	{ "mule_engine", 1 },
 } }
 market { id = "market:mars_3", station = "Heaven-Ladder", sells = {
@@ -110,7 +110,7 @@ market { id = "market:mars_3", station = "Heaven-Ladder", sells = {
 	{ "artillery_s_base", 0 }, { "artillery_m_base", 0 }, { "artillery_l_base", 0 },
 	{ "iron_ore", 4 }, { "water_ice", 4 },
 } }
-market { id = "market:mars_2", station = "Zhongke Intelligent Manufacturing", dealer = { name = "Zhongke Intaki Atelier", hulls = { "intaki_wisp", "intaki_praetor", "intaki_archangel" }, lots = 5, assembly = "intaki_assembly", markup = 1.2, trims = { "stock" } }, sells = {   -- missiles and drones
+market { id = "market:mars_2", station = "Zhongke Intelligent Manufacturing", dealer = { name = "Zhongke Intaki Atelier", lots = 5, markup = 1.2, trims = { "stock" } }, sells = {   -- missiles and drones
 	{ "missile_s", 4 }, { "missile_m", 3 }, { "missile_s_base", 2 }, { "missile_m_base", 1 },
 	{ "drone_s", 2 }, { "drone_m", 1 }, { "drone_s_base", 1 }, { "drone_m_base", 1 }, { "tug_beam", 1 }, { "flare_pod", 1 }, { "flare", 6 }, { "scanner", 1 }, { "armor_repairer", 1 }, { "nanite_paste", 8 },
 } }
@@ -251,27 +251,27 @@ market { id = "market:belt_1", station = "Ceres Dock", sells = {   -- ice and wa
 	{ "deuterium_canister", 6 }, { "empty_canister", 2 }, { "water_ice", 2 },
 	{ "rounds_s", 4 }, { "drill_s_base", 1 },
 } }
-market { id = "market:belt_2", station = "MACK Industrial Works", dealer = { name = "MACK Industrial Works", hulls = { "mack_mustang", "mack_burro", "mack_longhorn" }, lots = 7, assembly = "mack_assembly", markup = 0.95 }, sells = {   -- belt freight forwarder
+market { id = "market:belt_2", station = "MACK Industrial Works", dealer = { name = "MACK Industrial Works", lots = 7, markup = 0.95 }, sells = {   -- belt freight forwarder
 	{ "iron_ore", 4 }, { "cargo_container", 4 }, { "hold_pod_s", 2 }, { "mule_engine", 1 },
 } }
 
-market { id = "market:venus_3", station = "Angelmaschinenwerft Atelier", dealer = { name = "Angelmaschinenwerft Atelier", hulls = { "amw_sprint", "amw_sprint_fat", "amw_wayfarer", "amw_wayfarer_fat" }, lots = 5, assembly = "amw_assembly", markup = 1.25, trims = { "stock" } }, sells = {
+market { id = "market:venus_3", station = "Angelmaschinenwerft Atelier", dealer = { name = "Angelmaschinenwerft Atelier", lots = 5, markup = 1.25, trims = { "stock" } }, sells = {
  { "nav_computer", 1 }, { "flare_pod", 1 },
 } }
-market { id = "market:mercury_3", station = "Brute Industries Shipyard", dealer = { name = "Brute Industries Works", hulls = { "brute_anvil", "brute_nautilus" }, lots = 6, assembly = "brute_assembly", markup = 0.95 }, sells = {
+market { id = "market:mercury_3", station = "Brute Industries Shipyard", dealer = { name = "Brute Industries Works", lots = 6, markup = 0.95 }, sells = {
  { "cargo_container", 2 }, { "nav_computer", 1 },
 } }
 
 -- Military yards: service = the faction whose police and couriers draw
 -- their ships from this lot. Nobody else can buy from it.
-market { id = "market:earth_5", station = "Estates Naval Yards", dealer = { name = "Estates Naval Yards", hulls = { "estates_whisper", "estates_rapier", "estates_bastion" }, lots = 8, assembly = "estates_assembly", service = "estates" }, sells = {
+market { id = "market:earth_5", station = "Estates Naval Yards", dealer = { name = "Estates Naval Yards", lots = 8 }, sells = {
  { "cargo_container", 2 }, { "nav_computer", 1 },
 } }
-market { id = "market:saturn_4", station = "Diwan Military Yards", dealer = { name = "Diwan Military Yards", hulls = { "diwan_cherubim", "diwan_seraph" }, lots = 8, assembly = "diwan_assembly", service = "diwan" }, sells = {
+market { id = "market:saturn_4", station = "Diwan Military Yards", dealer = { name = "Diwan Military Yards", lots = 8 }, sells = {
  { "cargo_container", 2 }, { "nav_computer", 1 },
 } }
 
-market { id = "market:earth_3", station = "Ferrous Collective Shipyard", dealer = { name = "Ferrous Collective Works", hulls = { "ferrous_pony", "ferrous_mule", "ferrous_bison", "ferrous_bison_carrier" }, lots = 7, assembly = "ferrous_assembly" }, sells = {
+market { id = "market:earth_3", station = "Ferrous Collective Shipyard", dealer = { name = "Ferrous Collective Works", lots = 7 }, sells = {
  { "cargo_container", 2 }, { "nav_computer", 1 },
 } }
 

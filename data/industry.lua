@@ -110,86 +110,51 @@ D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=2,excludeProducers=t
 D.recipes[#D.recipes+1]={id='make_nanite_paste',item='nanite_paste',batch=8,cap=48,group='ammunition',
  inputs={{item='electronics',n=1},{item='siloxanes',n=1}}}
 -- Finished ships are typed outputs delivered to dealer inventory, not cargo.
--- Factory lineups: each maker's assembly hall builds its own three hulls.
--- Frame material per hull: the frame item its assembly takes, and the
--- plate its parts are cut from. Each hull says its material in its own
--- file (frame = "titanium"; tests/fast.lua keeps D.hullFrames in step).
+-- Ship assembly. Who builds which hull, and where, is data/manufacturers.lua;
+-- the lineups, recipes and assembly halls below are worked out from it and
+-- from each hull's own file.
+-- Frame materials: the frame item a hull's assembly takes, and the plate
+-- its parts are cut from. Each hull says its material in its own file
+-- (frame = "titanium").
 D.frames={
  steel={frame='hull_frame',plate='steel_plate'},
  titanium={frame='titanium_frame',plate='titanium_plate'},
  composite={frame='composite_frame',plate='composites'},
 }
 D.frameItems={hull_frame=true,titanium_frame=true,composite_frame=true}
-D.hullFrames={
- mack_mustang='steel',mack_burro='steel',mack_longhorn='steel',
- ferrous_pony='steel',ferrous_mule='steel',ferrous_bison='steel',ferrous_bison_carrier='steel',
- brute_anvil='steel',brute_nautilus='steel',
- redfu_crane='steel',redfu_pelican='steel',redfu_gila='steel',
- amw_sprint='titanium',amw_sprint_fat='titanium',amw_wayfarer='titanium',amw_wayfarer_fat='titanium',
- intaki_wisp='titanium',intaki_praetor='titanium',intaki_archangel='titanium',
- estates_whisper='titanium',estates_rapier='titanium',estates_bastion='titanium',
- diwan_cherubim='composite',diwan_seraph='composite',
-}
--- Hull frames per ship (also its assembly time), roughly one per 25k of
--- list price.
-D.lineups={
- mack={'mack_mustang','mack_burro','mack_longhorn'},
- ferrous={'ferrous_pony','ferrous_mule','ferrous_bison','ferrous_bison_carrier'},
- brute={'brute_anvil','brute_nautilus'},
- amw={'amw_sprint','amw_sprint_fat','amw_wayfarer','amw_wayfarer_fat'},
- redfu={'redfu_crane','redfu_pelican','redfu_gila'},
- intaki={'intaki_wisp','intaki_praetor','intaki_archangel'},
-}
-D.assemblyFrames={mack_mustang=2,mack_burro=2,mack_longhorn=3,ferrous_pony=1,ferrous_mule=2,ferrous_bison=3,ferrous_bison_carrier=3,
- brute_anvil=2,brute_nautilus=3,intaki_wisp=1,intaki_praetor=3,intaki_archangel=4,
- amw_sprint=1,amw_sprint_fat=1,amw_wayfarer=2,amw_wayfarer_fat=2,redfu_crane=1,redfu_pelican=2,redfu_gila=3}
--- Parts per ship beyond its frames: two electronics per 5k of list price,
--- one steel plate per 50 mass (generated from data/ships).
-D.assemblyParts={mack_mustang={electronics=13,steel=7},
- mack_burro={electronics=20,steel=12},
- mack_longhorn={electronics=29,steel=16},
- ferrous_pony={electronics=9,steel=3},
- ferrous_mule={electronics=20,steel=9},
- ferrous_bison={electronics=28,steel=18},
- ferrous_bison_carrier={electronics=30,steel=16},
- brute_anvil={electronics=16,steel=5},
- brute_nautilus={electronics=29,steel=16},
- amw_sprint={electronics=11,steel=2},
- amw_sprint_fat={electronics=11,steel=2},
- amw_wayfarer={electronics=17,steel=4},
- amw_wayfarer_fat={electronics=17,steel=5},
- redfu_crane={electronics=8,steel=4},
- redfu_pelican={electronics=16,steel=9},
- redfu_gila={electronics=25,steel=17},
- intaki_wisp={electronics=12,steel=2},
- intaki_praetor={electronics=22,steel=7},
- intaki_archangel={electronics=38,steel=16}}
--- Military yards: each faction's own service hulls, built for its police
--- and couriers (src/npc_ship_supply.lua takes them off the yard's lot).
--- Kept apart from D.lineups so they never reach a public dealer or an
--- ordinary buyer.
-D.serviceLineups={
- estates={'estates_whisper','estates_rapier','estates_bastion'},
- diwan={'diwan_cherubim','diwan_seraph'},
-}
-D.assemblyFrames.estates_whisper,D.assemblyFrames.estates_rapier,D.assemblyFrames.estates_bastion=1,2,4
-D.assemblyFrames.diwan_cherubim,D.assemblyFrames.diwan_seraph=2,4
-D.assemblyParts.estates_whisper={electronics=12,steel=1}
-D.assemblyParts.estates_rapier={electronics=16,steel=6}
-D.assemblyParts.estates_bastion={electronics=38,steel=15}
-D.assemblyParts.diwan_cherubim={electronics=25,steel=6}
-D.assemblyParts.diwan_seraph={electronics=36,steel=9}
--- A military yard fits its hulls from modules it buys in, not ones it
--- makes up: each service hull's stock loadout (data/ships/<hull>.lua, kept
--- in step by tests/fast.lua) is an input of its assembly, so freight
--- brings the yard its guns, engines, reactors and computers.
-D.serviceFits={
- estates_whisper={'missile_s_base','flit_engine','ember_reactor','flare_pod','nav_computer'},
- estates_rapier={'artillery_l_base','gun_s_base','gun_s_base','mule_engine','kiln_reactor','tug_beam','nav_computer'},
- estates_bastion={'artillery_l_base','artillery_l_base','gun_m_base','gun_m_base','gun_m_base','gun_m_base','cinder_drive','forge_reactor','nav_computer','fire_computer'},
- diwan_cherubim={'gun_m_base','gun_m_base','missile_l_base','mule_engine','kiln_reactor','tug_beam','nav_computer'},
- diwan_seraph={'gun_l_base','missile_l_base','missile_l_base','flit_engine','flit_engine','kiln_reactor','tug_beam','nav_computer'},
-}
+-- (src/data.lua also runs every data file in its sandbox, which has no
+-- require; that pass only defines content, so it skips the yards.)
+D.manufacturers=require and require('data.manufacturers') or {}
+-- A hull file is a plain `hull { ... }` call; read the few fields assembly
+-- needs without loading the whole catalogue (this file loads before it).
+local function readHull(id)
+ local path='data/ships/'..id..'.lua'
+ local text
+ if love and love.filesystem then text=love.filesystem.read(path)
+ else local f=io.open(path,'r');if f then text=f:read('*a');f:close() end end
+ assert(text,'data/manufacturers.lua: no hull file '..path)
+ local def;local chunk=assert(loadstring(text,'@'..path))
+ setfenv(chunk,{hull=function(d) def=d end});chunk()
+ return def
+end
+D.lineups,D.serviceLineups,D.hullFrames,D.serviceFits={},{},{},{}
+D.assemblyFrames,D.assemblyParts,D.makerOf={},{},{}
+for _,m in ipairs(D.manufacturers) do
+ local list={};(m.service and D.serviceLineups or D.lineups)[m.id]=list
+ for i,hull in ipairs(m.hulls) do
+  list[i]=hull;D.makerOf[hull]=m
+  local def=readHull(hull);local o=(m.assembly or {})[hull] or {}
+  D.hullFrames[hull]=def.frame or 'steel'
+  -- Hull frames per ship (also its assembly time): about one per 25k of
+  -- price. Parts: two electronics per 5k of price, one plate per 50 mass.
+  D.assemblyFrames[hull]=o.frames or math.max(1,math.floor(def.price/25000+.5))
+  D.assemblyParts[hull]={electronics=o.electronics or math.ceil(def.price/2500-1e-9),steel=o.plates or math.ceil(def.mass/50-1e-9)}
+  -- A military yard fits its hulls from modules it buys in: each service
+  -- hull's stock loadout is an input of its assembly, so freight brings
+  -- the yard its guns, engines, reactors and computers.
+  if m.service then D.serviceFits[hull]=def.loadout end
+ end
+end
 -- Police pilots are issued a Deep Scanner on top (src/npc_ship_supply.lua
 -- swaps it in for a utility module); the yard keeps this many on its
 -- shelf for that (src/reserves.lua).
