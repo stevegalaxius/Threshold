@@ -232,28 +232,38 @@ D.recipes[#D.recipes+1]={id='make_actuators',group='actuators',item='actuators',
  inputs={{item='steel_plate',n=1},{item='superconducting_coils',n=.5},{item='industrial_plastics',n=1}}}
 -- Inputs per module, from its mass and list price the way ship parts are:
 -- one steel plate per 4 t, one electronics per 2,500 CR, and an hour of
--- works time per 10,000 CR (half an hour at least).
---   { module, mass, price [, coils, ceramics, deuterium, electronics] }
-D.moduleLines={
- launchers={maker='Gilgal Arsenal',modules={{'missile_s_base',3,4000},{'missile_m_base',8,11000},{'missile_l_base',18,26000}}},
- guns={maker='Zhongke Ordnance',modules={{'gun_s_base',4,2200},{'gun_m_base',10,6500},{'gun_l_base',24,15000},
-  {'artillery_s_base',6,3400},{'artillery_m_base',16,9000},{'artillery_l_base',34,24000}}},
- bays={maker='Ashgrove Foundry',modules={{'drone_s_base',6,7000},{'drone_m_base',14,18000},{'drone_l_base',30,40000}}},
- lasers={maker='Loki Optics',modules={{'beam_s_base',6,6000},{'beam_m_base',14,16000},{'beam_l_base',32,42000},
-  {'pulse_s_base',5,5200},{'pulse_m_base',12,14000},{'pulse_l_base',30,38000}}},
- drills={maker='Ceres Concern',modules={{'drill_s_base',6,3500},{'drill_m_base',14,9000},{'drill_l_base',34,24000}}},
- engines={modules={{'flit_engine',6,3000,1,1},{'mule_engine',16,9000,2,2},{'cinder_drive',40,26000,4,4}}},
- reactors={modules={{'ember_reactor',5,2700,1,1,1},{'kiln_reactor',14,8000,2,2,1},{'forge_reactor',32,21000,4,4,1}}},
- -- computers and utility gear, built by the Estates at Ashgrove Drone
- -- Foundry (Mercury) from Luna's electronics and coils: police yards and outfitters buy these. Fixed inputs here:
- -- 2 electronics each, and coils in the scanner and the tug beam.
- utility={maker='Estates Military',modules={{'nav_computer',1,2500,nil,nil,nil,2},{'fire_computer',1,6000,nil,nil,nil,2},
-  {'scanner',1,4500,1,nil,nil,2},{'tug_beam',3,3500,1,nil,nil,2},{'flare_pod',2,3000,nil,nil,nil,2},
-  {'armor_repairer',3,8000,nil,nil,nil,2}}},
- -- Leave room to accumulate an ordinary freight pickup.
- avionics={cap=12,modules={{'guidance_computer',2,7000},{'drone_uplink',3,9000}}},
- pods={cap=12,modules={{'hold_pod_s',2,1200,nil,nil,nil,0},{'climate_pod_s',3,4500,nil,1,nil,2}}},
-}
+-- works time per 10,000 CR (half an hour at least). Which lines exist and
+-- what each builds is data/manufacturers.lua (modules); mass and price come
+-- from the module's own definition.
+local moduleDefs
+local function readModule(id)
+ if not moduleDefs then
+  moduleDefs={}
+  local env=setmetatable({module=function(d) moduleDefs[d.id]=d end},{__index=function() return function() end end})
+  local files={'data/modules.lua'}
+  if love and love.filesystem then
+   for _,f in ipairs(love.filesystem.getDirectoryItems('data/modules')) do if f:match('%.lua$') then files[#files+1]='data/modules/'..f end end
+  else local p=io.popen('ls data/modules');for f in p:lines() do if f:match('%.lua$') then files[#files+1]='data/modules/'..f end end;p:close() end
+  for _,path in ipairs(files) do
+   local text
+   if love and love.filesystem then text=love.filesystem.read(path)
+   else local f=io.open(path,'r');if f then text=f:read('*a');f:close() end end
+   local chunk=assert(loadstring(assert(text,path),'@'..path));setfenv(chunk,env);chunk()
+  end
+ end
+ return assert(moduleDefs[id],'data/manufacturers.lua: no module '..id)
+end
+D.moduleLines,D.moduleLineOrder={},{}
+for _,l in ipairs(D.manufacturers.modules or {}) do
+ local list={}
+ for i,id in ipairs(l.modules) do
+  local def=readModule(id);local o=(l.inputs or {})[id] or {}
+  --   { module, mass, price [, coils, ceramics, deuterium, electronics] }
+  list[i]={id,def.mass,def.price,o.coils,o.ceramics,o.deuterium,o.electronics}
+ end
+ D.moduleLines[l.line]={maker=l.name,faction=l.faction,cap=l.cap,modules=list}
+ D.moduleLineOrder[#D.moduleLineOrder+1]=l.line
+end
 -- Each line's signature inputs, which no other line shares as a pair, so a
 -- shortage of one chain slows some modules and not all of them. One unit
 -- of each per 8 t of module, one at least, on top of steel and electronics.
@@ -264,8 +274,6 @@ D.moduleSignature={
  reactors={'superconducting_coils','composites'},utility={'siloxanes'},avionics={'siloxanes'},
  pods={'industrial_plastics','composites'},
 }
--- fixed order, so recipe lists come out the same every run
-D.moduleLineOrder={'launchers','guns','bays','lasers','drills','engines','reactors','utility','avionics','pods'}
 for _,line in ipairs(D.moduleLineOrder) do
  local def,ids=D.moduleLines[line],{}
  for i,m in ipairs(def.modules) do

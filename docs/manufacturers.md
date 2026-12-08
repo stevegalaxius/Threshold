@@ -31,6 +31,23 @@ Each maker builds its hulls at its yard's assembly hall, from frames of the hull
 | Diwan Military Yards | The Diwan | Diwan Military Yards (Saturn) | its own fleet | Cherubim (`diwan_cherubim`) | Diwan Frigate | composite | 62,000 |
 |  |  |  |  | Seraph (`diwan_seraph`) | Diwan Destroyer | composite | 91,000 |
 
+## Module lines
+
+Each line is built at its `<line>_works` facilities (see [stations.md](stations.md)). Engines and reactors come from more than one works and have no single maker.
+
+| Line | Maker | Faction | Modules |
+|---|---|---|---|
+| launchers | Gilgal Arsenal | The Diwan | missile_s_base, missile_m_base, missile_l_base |
+| guns | Zhongke Ordnance | Zhuhai | gun_s_base, gun_m_base, gun_l_base, artillery_s_base, artillery_m_base, artillery_l_base |
+| bays | Ashgrove Foundry | The Estates | drone_s_base, drone_m_base, drone_l_base |
+| lasers | Loki Optics | Jove | beam_s_base, beam_m_base, beam_l_base, pulse_s_base, pulse_m_base, pulse_l_base |
+| drills | Ceres Concern | Ceres Concern | drill_s_base, drill_m_base, drill_l_base |
+| engines | (several) |  | flit_engine, mule_engine, cinder_drive |
+| reactors | (several) |  | ember_reactor, kiln_reactor, forge_reactor |
+| utility | Estates Military |  | nav_computer, fire_computer, scanner, tug_beam, flare_pod, armor_repairer |
+| avionics | (several) |  | guidance_computer, drone_uplink |
+| pods | (several) |  | hold_pod_s, climate_pod_s |
+
 ## Hulls no yard builds
 
 Playable hulls in `data/ships/` that no maker lists: they fly in the editor, but nothing builds or sells them. Add one to its maker's `hulls` in `data/manufacturers.lua` to put it in the game.

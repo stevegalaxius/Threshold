@@ -1,5 +1,5 @@
 -- Writes docs/manufacturers.md: every ship maker with its faction, yard and
--- hulls, and the hulls no yard builds yet, generated from
+-- hulls, the module lines, and the hulls no yard builds yet, generated from
 -- data/manufacturers.lua and data/ships/. Run from the repo root:
 --   luajit tools/manufacturers_doc.lua          rewrite the doc
 --   luajit tools/manufacturers_doc.lua --check  exit 1 if the doc is out of date
@@ -59,6 +59,17 @@ for _, m in ipairs(D.manufacturers) do
 			first and station(m.yard) or "", first and (m.service and "its own fleet" or "dealers") or "",
 			h.name, id, h.class or "?", h.frame or "steel", money(h.price or 0))
 	end
+end
+
+out[#out + 1] = ""
+out[#out + 1] = "## Module lines"
+out[#out + 1] = ""
+out[#out + 1] = "Each line is built at its `<line>_works` facilities (see [stations.md](stations.md)). Engines and reactors come from more than one works and have no single maker."
+out[#out + 1] = ""
+out[#out + 1] = "| Line | Maker | Faction | Modules |"
+out[#out + 1] = "|---|---|---|---|"
+for _, l in ipairs(D.manufacturers.modules or {}) do
+	out[#out + 1] = ("| %s | %s | %s | %s |"):format(l.line, l.name or "(several)", l.faction and (factions[l.faction] or l.faction) or "", table.concat(l.modules, ", "))
 end
 
 out[#out + 1] = ""

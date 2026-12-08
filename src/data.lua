@@ -779,7 +779,17 @@ end
 -- serves. Each listed hull must exist and name the maker in its own file.
 local function fillYards()
 	local W = require("src.world_layout")
-	for _, m in ipairs(require("data.manufacturers")) do
+	local makers = require("data.manufacturers")
+	for _, l in ipairs(makers.modules or {}) do
+		for _, id in ipairs(l.modules) do
+			local def = data.modules[id]
+			if not def then error(("data/manufacturers.lua: %s line lists unknown module '%s'"):format(l.line, id), 0) end
+			if l.name and def.maker ~= l.name then
+				error(("%s: maker is '%s' but data/manufacturers.lua has the %s line by '%s'"):format(def.source or id, tostring(def.maker), l.line, l.name), 0)
+			end
+		end
+	end
+	for _, m in ipairs(makers) do
 		for _, id in ipairs(m.hulls) do
 			local h = data.hulls[id]
 			if not h then error(("data/manufacturers.lua: %s lists unknown hull '%s'"):format(m.id, id), 0) end

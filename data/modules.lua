@@ -175,11 +175,11 @@ module { id = "climate_pod_s", name = "Climate Pod", maker = "Ferrous Collective
 module { id = "flare_pod",  name = "Flare Pod",     maker = "Estates Military",   family = "utility", size = "any", mass = 2, powerDraw = 1, flares = true, price = 3000 }
 -- Activated from the hotbar (src/hotbar.lua, src/item_use.lua): each use
 -- burns a pot of nanite paste from the hold and knits armor back over 10 s.
-module { id = "armor_repairer", name = "Armor Repairer", maker = "Ceres Concern", family = "utility", size = "any", mass = 3, powerDraw = 1, price = 8000,
+module { id = "armor_repairer", name = "Armor Repairer", maker = "Estates Military", family = "utility", size = "any", mass = 3, powerDraw = 1, price = 8000,
 	description = "Feeds nanite paste into the armor. Bind it to the hotbar and use it in a fight.",
 	use = { label = "Repair armor", cooldown = 12, group = "armor_repairer", feed = { item = "nanite_paste", n = 1 }, power = 20,
 		effects = { { "restore", "armor", 120, over = 10 } } } }
-module { id = "tug_beam",   name = "Tug Beam",      maker = "Halcyon Arms",       family = "utility", size = "any", mass = 3, powerDraw = 2, tractorRange = 220, tractorPower = 1, price = 3500 }
+module { id = "tug_beam",   name = "Tug Beam",      maker = "Estates Military",       family = "utility", size = "any", mass = 3, powerDraw = 2, tractorRange = 220, tractorPower = 1, price = 3500 }
 
 -- Computers (src/computers.lua). Ranges are world pixels:
 -- nav: radarRange, lookahead (seconds of collision prediction).
@@ -191,8 +191,8 @@ module { id = "tug_beam",   name = "Tug Beam",      maker = "Halcyon Arms",     
 -- hold). Police inspections use it too (src/contraband.lua).
 -- drone: uplinkRange, controlLimit (largest drone control cost for direct piloting:
 -- S=1, M=2, L=4; does not replace the launching bay's capacity).
-module { id = "nav_computer",  name = "Nav Computer",      maker = "Halcyon Arms",       family = "utility", size = "any", mass = 1, powerDraw = 1, computer = "nav", radarRange = 12000, lookahead = 2, price = 2500 }
+module { id = "nav_computer",  name = "Nav Computer",      maker = "Estates Military",       family = "utility", size = "any", mass = 1, powerDraw = 1, computer = "nav", radarRange = 12000, lookahead = 2, price = 2500 }
 module { id = "fire_computer", name = "Ordnance Computer", maker = "Estates Military",   family = "utility", size = "any", mass = 1, powerDraw = 2, computer = "ordnance", radarRange = 6000, predictionTime = 4, price = 6000 }
 module { id = "guidance_computer", name = "Missile Guidance", maker = "Estates Military", family = "utility", size = "any", mass = 2, powerDraw = 2, computer = "guidance", radarRange = 4000, lockCone = 25, price = 7000 }
-module { id = "scanner",       name = "Deep Scanner",      maker = "Halcyon Arms",       family = "utility", size = "any", mass = 1, powerDraw = 2, computer = "scanner", radarRange = 3000, shipRange = 1800, scanTime = 3, depth = true, price = 4500 }
+module { id = "scanner",       name = "Deep Scanner",      maker = "Estates Military",       family = "utility", size = "any", mass = 1, powerDraw = 2, computer = "scanner", radarRange = 3000, shipRange = 1800, scanTime = 3, depth = true, price = 4500 }
 module { id = "drone_uplink",  name = "Drone Uplink",      maker = "Nova Syndicate",     family = "utility", size = "any", mass = 3, powerDraw = 3, computer = "drone", uplinkRange = 4000, controlLimit = 4, price = 9000 }
