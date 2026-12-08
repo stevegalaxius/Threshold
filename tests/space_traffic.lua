@@ -165,7 +165,7 @@ return function()
   g:alifeVisit(c.id,c,g.universe.clock,ox,oy,0,true)
   local e=assert(g.alifeOnline[c.id],'ship leaving for its cycler not woken near you')
   assert(e.alifeCycler,'woken ship is not on its cycler leg')
-  local steps,lx,ly,jump,waited=0,nil,nil,0,false
+  local steps,lx,ly,lv,jump,waited=0,nil,nil,0,0,false
   local R=Fields.jupiter.radius
   local inside=0
   while g.alifeOnline[c.id] and steps<120*600 do
@@ -176,8 +176,12 @@ return function()
    b=g.player.body
    if not e.removed and e.body and not e.body:isDestroyed() then
     local x,y=e.body:getPosition()
-    if lx then jump=math.max(jump,math.sqrt((x-lx)^2+(y-ly)^2)) end
-    lx,ly=x,y
+    -- (a step moves a ship only as far as its speed carries it: anything
+    -- past that, beyond rounding, is a jump)
+    local vx,vy=e.body:getLinearVelocity()
+    local v=math.sqrt(vx*vx+vy*vy)
+    if lx then local d=math.sqrt((x-lx)^2+(y-ly)^2);jump=math.max(jump,d-math.max(v,lv)/120) end
+    lx,ly,lv=x,y,v
     if x*x+y*y<(R-T.spaceHandoff)^2 then inside=inside+1 end
     if CT.segment(plan,g.universe.clock).kind=='merge' then waited=true end
     watch(e)
@@ -190,7 +194,7 @@ return function()
   assert(not g.alifeOnline[c.id],'ship never caught its cycler')
   assert(ride.boarded,'ship left the space without boarding its cycler: '..CT.describe(c,g.universe.clock))
   assert(g.universe.clock<ride.depart,'ship boarded after its hull left')
-  assert(jump<100,('ship jumped %.0f px in a step'):format(jump))
+  assert(jump<1,('ship jumped %.0f px past its speed in a step'):format(jump))
   assert(inside==0,'ship flew back across Jupiter\'s map on the way out')
   assert(waited,'ship never merged onto its hull\'s pass')
   assert(c.state=='transit' and CT.point(c,g.universe.clock).aboard,'boarded ship is not aboard offline')

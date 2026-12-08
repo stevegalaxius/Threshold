@@ -17,6 +17,7 @@ session. Work the sections below in order; don't start "Later" items ahead of
 - **B-010** Combat contracts on the board for the player.
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)).
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet.
+- **B-062** Routes from a little moon's buoy into its centre station (Phobos, Deimos) go round by another buoy, up to 1.6 times the best way: links are judged by bearing, and a station at the centre has none. The routing check in `tests/fast.lua` skips such routes until this is fixed (`G.neighbours` in `src/travelgraph.lua`).
 
 ## Economy balance
 

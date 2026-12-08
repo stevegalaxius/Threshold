@@ -273,9 +273,15 @@ return function()
  g.player.intent.thrust=0
  b:setPosition(-ux*(R-25000),-uy*(R-25000))
  b:setLinearVelocity(ux*1500,uy*1500)
- fly(240)
+ -- (half way, for the shorter hop into Io below)
+ fly(120)
  local cvx,cvy=b:getLinearVelocity()
+ local control2=cvx*ux+cvy*uy
+ fly(120)
+ cvx,cvy=b:getLinearVelocity()
  local control=cvx*ux+cvy*uy
+ local cx0,cy0=b:getPosition()
+ local coast=(cx0*ux+cy0*uy)+(R-25000)
  b:setPosition(ux*(R-200),uy*(R-200))
  b:setLinearVelocity(ux*1500,uy*1500)
  fly(240)
@@ -283,8 +289,15 @@ return function()
  assert(g.placeTitle and g.placeTitle.text=='Jupiter system','no place title out in space')
  local x,y=b:getPosition()
  local vx,vy=b:getLinearVelocity()
- assert(math.abs(x*ux+y*uy-(R+1800))<1500,'crossing moved the ship')
- assert(math.abs(vx*ux+vy*uy-control)<30,'crossing or open space braked the ship')
+ -- Crossing is seamless: the ship ends where the same coast inside the
+ -- map left it, to within one step of flight, and no slower, past one
+ -- step of drag. (A handoff that moves, brakes or nudges a ship shows up here.)
+ local drag=(1500-control)/240
+ local off=x*ux+y*uy-(R-200+coast)
+ assert(math.abs(off)<1500/120,('crossing moved the ship %.0f px'):format(off))
+ -- (open space may drag less than the map: never more, and never a push)
+ local along=vx*ux+vy*uy
+ assert(along>control-drag and along<=1500 and math.abs(-vx*uy+vy*ux)<drag,('crossing or open space changed the ship\'s speed by %.1f, %.1f across'):format(along-control,-vx*uy+vy*ux))
  assert(g.space.sides.jupiter and g.space.sides.jupiter.scene,'Jupiter not kept beside the space')
  assert(#g.spaceBuoys>0,'no nav buoys')
  local m2m=0
@@ -304,9 +317,11 @@ return function()
  x,y=b:getPosition()
  assert(x*x+y*y<IR*IR,'arrived outside Io\'s map')
  vx,vy=b:getLinearVelocity()
- -- (Io moves across your line at about 90 px/s: none of it shows up here)
+ -- (Io moves across your line at about 90 px/s: none of it shows up here,
+ -- past what drag took off the ship's share of it before it arrived)
  local fwd=vx*ux+vy*uy
- assert(fwd>1250 and fwd<1510 and math.abs(-vx*uy+vy*ux)<30,'arriving in Io did not keep speed relative to it')
+ local lost=math.sqrt(ivx*ivx+ivy*ivy)*(1500-control2)/1500
+ assert(fwd>control2-drag and fwd<=1500 and math.abs(-vx*uy+vy*ux)<lost+drag,('arriving in Io changed the ship\'s speed relative to it by %.1f, %.1f across'):format(fwd-control2,-vx*uy+vy*ux))
  -- A save out in space comes back as Io's frame, outside its edge.
  g:step(1/120)
  b:setPosition(-ux*(IR+5000),-uy*(IR+5000))

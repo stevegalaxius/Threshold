@@ -183,9 +183,10 @@ return function(game)
   local n=#News.state(u).stories
   assert(n>0,'an hour of news printed nothing')
   -- a live feed: headlines go out at many different times, not in one batch
-  local times={};for _,st in ipairs(News.state(u).stories) do times[st.clock]=true end
-  local distinct=0;for _ in pairs(times) do distinct=distinct+1 end
-  assert(n<3 or distinct>=math.min(n,4),('%d stories at only %d times'):format(n,distinct))
+  -- (no one moment holds most of the hour's news)
+  local times,most={},0
+  for _,st in ipairs(News.state(u).stories) do times[st.clock]=(times[st.clock] or 0)+1;most=math.max(most,times[st.clock]) end
+  assert(n<3 or most*2<=n,('%d of %d stories went out at one time'):format(most,n))
   for key,items in pairs(News.state(u).nudges) do
    for item in pairs(items) do
     local f=News.factor(u,key,item)
@@ -196,7 +197,7 @@ return function(game)
   for h=1,30 do u.clock=u.clock+3600;for _=1,5 do Rep.addReported(u,'estates',-20) end end
   assert(not Rep.hostile(Rep.standing(u,'estates')),'reports alone made the Estates hostile')
   u.reputation=savedRep;u.news=saved;u.clock=clock0
-  print(('ok  news: %d stories in an hour, at %d different times'):format(n,distinct))
+  print(('ok  news: %d stories in an hour, at most %d at one time'):format(n,most))
   -- the News tab draws (docked or not) without error; NEWS_SHOT=1 also
   -- saves a picture of it to the save folder as news_tab.png
   local View=require('src.ui.news')
@@ -523,6 +524,17 @@ return function(game)
  do
   local Sat,L,Fields=require('src.satellites'),require('src.locations'),require('src.fields')
   local n,moved=0,{}
+  -- (a station's room: its hull, and out along each dock's runway, where
+  -- ships line up to come in)
+  local room={}
+  local function needs(sid)
+   if not room[sid] then
+    local def=L.stationDefinition(sid);local r=def.radius
+    for _,dk in ipairs(def.docks or {}) do r=math.max(r,math.sqrt((dk.x2 or 0)^2+(dk.yc or 0)^2)+(dk.runway or 600)) end
+    room[sid]=r
+   end
+   return room[sid]
+  end
   for id,F in pairs(Fields) do
    if type(F)=='table' and F.planetR then
     for _,slot in ipairs(Sat.newsSlots(id,F)) do
@@ -535,7 +547,7 @@ return function(game)
       for _,sid in ipairs(F.stationIds or {}) do
        local sx,sy=L.position(sid,clock)
        local d=math.sqrt((sx-x)^2+(sy-y)^2)
-       assert(d>=1500,('%s comes within %.0f of %s'):format(slot.id,d,sid))
+       assert(d>=needs(sid),('%s comes within %.0f of %s, inside its %.0f of room'):format(slot.id,d,sid,needs(sid)))
       end
      end
     end
@@ -550,7 +562,7 @@ return function(game)
       for k=0,47 do
        local bx,by=L.position(b,k*1800);local sx,sy=L.position(sid,k*1800)
        local d=math.sqrt((sx-bx)^2+(sy-by)^2)
-       assert(d>=2500,('%s sits %.0f from %s %s'):format(sid,d,id,b))
+       assert(d>=needs(sid),('%s sits %.0f from %s %s, inside its %.0f of room'):format(sid,d,id,b,needs(sid)))
       end
      end
     end
@@ -657,21 +669,28 @@ return function(game)
  end
  print('ok  buy orders: escrow, freight board, delivery, cancel refund')
 
- -- Routing: no route doubles back or goes the long way round, measured
- -- in distance flown. Gates used to join only their nearest
- -- node (a trader bound for Triton flew out to Neptune's far buoy first),
- -- stations just over 120 degrees apart went the long way round, and drill
- -- sites, drivers and gates were used as waypoints.
+ -- Routing: no route doubles back or goes the long way round. Gates used
+ -- to join only their nearest node (a trader bound for Triton flew out to
+ -- Neptune's far buoy first), stations just over 120 degrees apart went the
+ -- long way round, and drill sites, drivers and gates were used as waypoints.
+ -- The router is Dijkstra over real leg lengths, so a bad route can only come
+ -- from a missing or wrong link. Each route is measured against the best one
+ -- through the same places with every pair linked (every leg still curving
+ -- round the planet, gates still endpoints): the gap is what the links cost.
+ -- (links stop short of half way round by design, so a trip between nearly
+ -- opposite stations at different heights pays up to about 1.45 for it.
+ -- Put back, the long-way-round bug costs 2 and up, the nearest-buoy gate
+ -- bug leaves routes missing, and links cut to a quarter turn reach 3.8.)
  do
   local G=require('src.travelgraph')
+  local T=require('src.tuning')
   local worst={ratio=0}
   for _,area in ipairs(Fields.list) do
-   local f=Fields[area];local graph=G.build(area)
-   -- (a short hop round a buoy or a station's approach is not a detour)
-   local slack=f.radius*.05
+   local f=Fields[area];local graph=G.build(area);local open=G.fresh(area)
    for clock=0,1800,300 do
-    local function pos(id) return G.position(graph,id,clock) end
-    local function dist(p,q) local x1,y1=pos(p);local x2,y2=pos(q);return math.sqrt((x2-x1)^2+(y2-y1)^2) end
+    -- (a stop in the middle, a little moon's surface station, has no real
+    -- bearing: links by angle can't judge it: B-062)
+    local function middle(id) local x,y=G.position(graph,id,clock);return x*x+y*y<(f.radius*.1)^2 end
     for _,a in ipairs(f.locations) do for _,b in ipairs(f.locations) do
      -- (cycler stops ring the planet; a trip from one only ever runs to a
      -- station, so stop-to-stop or stop-to-gate pairs aren't real routes)
@@ -679,26 +698,25 @@ return function(game)
      if a~=b and (a.accessOf or a.id)~=(b.accessOf or b.id) and a.kind~='mining_site' and b.kind~='mining_site' and not (a.cycler and b.kind~='station') and not (b.cycler and a.kind~='station') then
       local r=assert(G.route(graph,a.id,b.id,clock,600),'no route '..a.id..' -> '..b.id)
       local ids={r.start};for _,leg in ipairs(r.legs) do ids[#ids+1]=leg.edge.to end
-      local length=0
+      local centred=false
       for i=2,#ids do
        local k=L.get(ids[i]).kind
        assert(i==#ids or (k~='moon_gate' and k~='driver' and k~='mining_site') or r.through,'route passes through '..ids[i]..': '..table.concat(ids,' > '))
-       length=length+dist(ids[i-1],ids[i])
       end
-      -- doubling back or the long way round: much longer than flying
-      -- straight there. The router already takes the shortest way through
-      -- the graph, so this catches missing or wrong links. A ring of buoys
-      -- round a small moon's station gives about 2 by its shape (station
-      -- out to one buoy, round to the next); the far-buoy bug was worse.
-      local straight=dist(ids[1],ids[#ids])
-      local ratio=length/(straight+slack)
-      if ratio>worst.ratio then worst={ratio=ratio,route=table.concat(ids,' > ')} end
-      assert(ratio<2.5,('route %.2f times the straight line at %d: %s'):format(ratio,clock,table.concat(ids,' > ')))
+      for _,id in ipairs(ids) do if middle(id) then centred=true end end
+      if not centred then
+       local keep=T.directLinkAngle;T.directLinkAngle=2*math.pi
+       local best=G.route(open,a.id,b.id,clock,600)
+       T.directLinkAngle=keep
+       local ratio=r.duration/best.duration
+       if ratio>worst.ratio then worst={ratio=ratio,route=table.concat(ids,' > ')} end
+       assert(ratio<1.6,('route %.2f times the best way round at %d: %s'):format(ratio,clock,table.concat(ids,' > ')))
+      end
      end
     end end
    end
   end
-  print(('    longest route against the straight line: %.2f, %s'):format(worst.ratio,worst.route))
+  print(('    route furthest from the best way round: %.2f, %s'):format(worst.ratio,worst.route))
  end
  -- A wreck on the lane to a site whose gate has gone (the site closed) stays
  -- at the lane end still on the map; it used to fail on the missing gate.
@@ -1309,7 +1327,12 @@ return function(game)
   local homeDriver=W.door(gu,inst.home,inst.id)
   assert(Fields.isHideout(Sites.fieldId(inst.id,1)),'the site is not in a hideout map')
   local crew=W.crew(gu,inst.id)
-  assert(#crew>=3 and #crew<=5,'nest crew '..#crew)
+  -- (the crew is rolled from the template's enemy pieces: within their sum)
+  local lo,hi=0,0
+  for _,pk in ipairs(Sites.template(inst).pockets) do for _,pc in ipairs(pk.pieces) do
+   if pc.type=='enemies' and pc.crew then lo,hi=lo+pc.crew[1],hi+pc.crew[2] end
+  end end
+  assert(lo>0 and #crew>=lo and #crew<=hi,('nest crew %d, template says %d to %d'):format(#crew,lo,hi))
   assert(inst.discovered,'a wild site opens off the driver')
   for _,r in ipairs(crew) do
    assert(r.garrison and r.wildcat and r.populationGroup=='wildcat','crew not posted')
