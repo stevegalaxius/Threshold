@@ -37,10 +37,14 @@ Rep.FACTIONS = {
 	-- Hexagon and kept afloat by it: composite frames, slowly.
 	meridian  = { name = "Red Meridian" },
 	-- Providence (the belt hub across the Sun from Ceres): a neutral
-	-- exchange open to every house and owned by all of them jointly.
+	-- exchange run by a commission whose votes the powers share out by
+	-- cargo moved. Its own minor faction, answering to none of them.
 	providence = { name = "Providence" },
+	-- Black Hexagon: Triton's cold warehouses and the outer system's money.
+	-- Its own minor faction; Red Meridian is its ward and holds Neptune.
+	hexagon   = { name = "Black Hexagon" },
 }
-Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman", "meridian", "providence" }
+Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman", "meridian", "providence", "hexagon" }
 
 -- The cartel and how each major power treats it. A hostile power embargoes
 -- it (Rep.embargoed: no trade with cartel stations, no contraband in its
@@ -124,17 +128,18 @@ end
 Rep.AREAS = {
 	mercury = "estates", venus = "estates", earth = "estates", luna = "estates", station = "estates",
 	mars = "zhuhai", phobos = "zhuhai", deimos = "zhuhai",
-	belt = "ceres", ceres_quarry = "ceres", quarry = "ceres", ring = "ceres",
+	belt = "ceres", ceres_quarry = "ceres", quarry = "ceres",
+	ring = "providence",
 	jupiter = "jove", io = "jove", europa = "jove", ganymede = "jove", callisto = "jove",
 	saturn = "diwan", enceladus = "diwan", titan = "diwan",
 	uranus = "bowman", titania = "bowman",
-	triton = "meridian",
+	neptune = "meridian", triton = "meridian",
 	milliways = "milliways", shoals = "milliways", cordelia = "milliways", antichthon = "milliways",
 }
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {
 	["station:pluto_1"] = "milliways",
-	["station:ring_1"] = "providence",
+	["station:triton_3"] = "hexagon", -- Triton Logistics: Black Hexagon's warehouse
 }
 
 -- Tiers, lowest first: the first whose max the value is under.

@@ -128,7 +128,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
 | Providence | `station:ring_1` | Providence | market, shipyard, hangar, repair | homes for 5000; water | ring_horseshoe |  |
-| Lumen Fabrication | `station:ring_2` | Ceres Concern | market, hangar, repair | coil works, electronics, water | utility_exchange |  |
+| Lumen Fabrication | `station:ring_2` | Providence | market, hangar, repair | coil works, electronics, water | utility_exchange |  |
 
 ### Quarry, Providence
 
@@ -254,7 +254,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
 | Neptune's Bounty | `station:triton_1` | Red Meridian | market, hangar, repair | water |  |  |
-| Triton Logistics | `station:triton_3` | Red Meridian | market, hangar, repair | logistics hub; composite shipworks, composite works, extract hydrocarbons, water | customs_1 |  |
+| Triton Logistics | `station:triton_3` | Black Hexagon | market, hangar, repair | logistics hub; composite shipworks, composite works, extract hydrocarbons, water | customs_1 |  |
 
 ## Pluto
 
