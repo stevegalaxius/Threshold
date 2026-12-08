@@ -1720,5 +1720,12 @@ return function(game)
   end
   print('ok  live ships: found in the map beside you, with its offset; shots and aim cross the seam; nobody else reads alifeOnline')
  end
+ -- faction police: corporations without police field none; Providence does
+ do
+  local S=require('src.security');local u=game.universe
+  assert(S.policeWanted(u,'uranus')==0 and S.policeWanted(u,'triton')==0,'Bowman or Black Hexagon fielded police')
+  assert(S.policeWanted(u,'ring')>0,'Providence fields no police')
+  print(('ok  faction police: none for Bowman or Black Hexagon, %d at Providence'):format(S.policeWanted(u,'ring')))
+ end
  print('ALL TESTS PASSED')
 end

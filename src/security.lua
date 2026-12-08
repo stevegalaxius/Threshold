@@ -185,6 +185,8 @@ function S.updateSpawns(game,clock) return Population.update(game,clock) end
 policeWanted=function(u,area)
  local owner=Access.owner(area)
  if not owner or not Fields[area].alifeSecurity then return 0 end
+ local def=require('src.reputation').FACTIONS[owner]
+ if def and def.police==false then return 0 end
  local n=require('src.squads').desired(u,'police',area,owner)
  -- a leaderless faction fields fewer police for good (src/worldstate.lua);
  -- the ships it has serve on, and losses aren't replaced past the new number

@@ -253,7 +253,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|
-| Neptune's Bounty | `station:triton_1` | Red Meridian | market, hangar, repair | water |  |  |
+| Neptune's Bounty | `station:triton_1` | Black Hexagon | market, hangar, repair | water |  |  |
 | Triton Logistics | `station:triton_3` | Black Hexagon | market, hangar, repair | logistics hub; composite shipworks, composite works, extract hydrocarbons, water | customs_1 |  |
 
 ## Pluto

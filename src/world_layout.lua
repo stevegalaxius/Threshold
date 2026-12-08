@@ -248,6 +248,12 @@ W.navigation={
   {id='trade_buoy_a', phase=-.8+math.pi/2},
   {id='trade_buoy_b', phase=-.8+math.pi/2+math.pi},
  }},
+ -- Providence keeps its own police (the commission's), and patrols need
+ -- buoys; it has no planet, so they ring the hub inside the rock
+ ring={buoys={
+  {id='trade_buoy_a', phase=-.8+math.pi/2, radius=7000},
+  {id='trade_buoy_b', phase=-.8+math.pi/2+math.pi, radius=7000},
+ }},
  jupiter={buoys={
   {id='trade_buoy_a', phase=-.8+math.pi/2},
   {id='trade_buoy_b', phase=-.8+math.pi/2+1*math.pi*2/3},
