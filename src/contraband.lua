@@ -29,7 +29,8 @@ function C.state(u)
 end
 
 -- Does this power ban the drugs? (T.drugBan, or any other power hostile to
--- the cartel; never the cartel itself or unowned space.)
+-- the cartel; never the cartel itself, and not unowned space,
+-- which has no faction to ban anything.)
 function C.bans(u,faction)
  if not faction or faction==Rep.CARTEL then return false end
  return T.drugBan[faction] or Rep.stance(faction,Rep.CARTEL,u)=='hostile' or false

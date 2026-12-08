@@ -735,7 +735,8 @@ function Fields.configureLocations(area)
 		F.ladderId = F.ladderIds[1]
 	end
 
-	if F.stationTrack then
+	-- (a planetless hub such as Providence lays out buoys given a radius)
+	if F.stationTrack or type(F.navigation.buoys)=='table' then
         local specs=F.navigation.buoys
         local count=type(specs)=="table" and #specs or assert(specs,"rotating region needs a buoy definition: "..area)
         assert(count>=2,"rotating regions need at least two navigation buoys")

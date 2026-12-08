@@ -25,6 +25,8 @@
 
 local Rep = {}
 
+-- police = false: a corporation with no police of its own; its systems
+-- field no faction patrols (src/security.lua).
 Rep.FACTIONS = {
 	estates   = { name = "The Estates",    major = true },
 	zhuhai    = { name = "Zhuhai",         major = true },
@@ -32,15 +34,17 @@ Rep.FACTIONS = {
 	jove      = { name = "Jove",           major = true },
 	ceres     = { name = "Ceres Concern" },
 	milliways = { name = "The Brand" },  -- the cartel; Milliways is its freeport (Fields.milliways)
-	bowman    = { name = "Bowman Atmospherics" },
-	-- The Harland family's venture at Triton, founded alongside Black
-	-- Hexagon and kept afloat by it: composite frames, slowly.
-	meridian  = { name = "Red Meridian" },
+	bowman    = { name = "Bowman Atmospherics", police = false },
 	-- Providence (the belt hub across the Sun from Ceres): a neutral
-	-- exchange open to every house and owned by all of them jointly.
+	-- exchange run by a commission whose votes the powers share out by
+	-- cargo moved. Its own minor faction, answering to none of them.
 	providence = { name = "Providence" },
+	-- Black Hexagon: Triton's cold warehouses and the outer system's money,
+	-- holding Neptune. Red Meridian, the Harlands' composite shipworks it
+	-- keeps afloat, is a lore name under the same umbrella, not a faction.
+	hexagon   = { name = "Black Hexagon", police = false },
 }
-Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman", "meridian", "providence" }
+Rep.ORDER = { "estates", "zhuhai", "diwan", "jove", "ceres", "milliways", "bowman", "providence", "hexagon" }
 
 -- The cartel and how each major power treats it. A hostile power embargoes
 -- it (Rep.embargoed: no trade with cartel stations, no contraband in its
@@ -124,17 +128,17 @@ end
 Rep.AREAS = {
 	mercury = "estates", venus = "estates", earth = "estates", luna = "estates", station = "estates",
 	mars = "zhuhai", phobos = "zhuhai", deimos = "zhuhai",
-	belt = "ceres", ceres_quarry = "ceres", quarry = "ceres", ring = "ceres",
+	belt = "ceres", ceres_quarry = "ceres", quarry = "ceres",
+	ring = "providence",
 	jupiter = "jove", io = "jove", europa = "jove", ganymede = "jove", callisto = "jove",
 	saturn = "diwan", enceladus = "diwan", titan = "diwan",
 	uranus = "bowman", titania = "bowman",
-	triton = "meridian",
+	neptune = "hexagon", triton = "hexagon",
 	milliways = "milliways", shoals = "milliways", cordelia = "milliways", antichthon = "milliways",
 }
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {
 	["station:pluto_1"] = "milliways",
-	["station:ring_1"] = "providence",
 }
 
 -- Tiers, lowest first: the first whose max the value is under.
