@@ -282,11 +282,15 @@ end
 -- tag: the origin tag the goods carry (src/cargo_tags.lua)
 local function deliver(s, hold, storage, tag)
 	if s.inner then
-		return Hold.placeStack(hold, { id = s.id, n = s.n, inner = s.inner, tag = tag })
-			or Hold.placeStack(storage, { id = s.id, n = s.n, inner = s.inner, tag = tag })
+		local origin = require('src.cargo_tags').originOf(tag, s.n)
+		return Hold.placeStack(hold, { id = s.id, n = s.n, inner = s.inner, origin = origin })
+			or Hold.placeStack(storage, { id = s.id, n = s.n, inner = s.inner, origin = origin })
 	end
-	local k = Hold.add(hold, s.id, s.n, { tag = tag })
-	if k < s.n then k = k + Hold.add(storage, s.id, s.n - k, { tag = tag }) end
+	-- (goods off the shelf that were sold there before keep their counted
+	-- origin; fresh stock carries the station's tag)
+	local opts = s.origin and { origin = require('src.cargo_tags').copyOrigin(s.origin) } or { tag = tag }
+	local k = Hold.add(hold, s.id, s.n, opts)
+	if k < s.n then k = k + Hold.add(storage, s.id, s.n - k, opts) end
 	return k == s.n
 end
 
@@ -336,15 +340,18 @@ function Game:tradeProblem(st, trade)
 	if self.universe.credits + get < pay then return "NOT ENOUGH CREDITS" end
 	-- the station pays for what it buys out of its own account
 	if get > pay and not require('src.accounts').canPay(self.universe, Stock.key(st), get - pay) then return "THE STATION CAN'T AFFORD THAT" end
-	-- tagged goods this buyer won't take (src/cargo_tags.lua)
+	-- tagged goods this buyer won't take (src/cargo_tags.lua; the trade
+	-- grid sends them back as they go on, so this only catches a change
+	-- since, like the cartel embargo starting)
 	local Tags = require('src.cargo_tags')
 	for _, s in ipairs(selling) do
-		local why = Tags.refusal(self.universe, Stock.key(st), s.tag)
-		if why then return why end
+		local _, refused = Tags.sellable(self.universe, Stock.key(st), s)
+		local _, part = next(refused)
+		if part then return Tags.refusal(self.universe, Stock.key(st), part) end
 	end
 	local th, ts = Hold.clone(self.player.hold), Hold.clone(self:stationStorage(st))
 	for _, s in ipairs(buying) do
-		if not ShipEntry.item(s.id) and not deliver(s, th, ts, s.tag or Tags.boughtAt(Stock.key(st), s.id)) then return "NO ROOM" end
+		if not ShipEntry.item(s.id) and not deliver(s, th, ts, Tags.boughtAt(Stock.key(st), s.id)) then return "NO ROOM" end
 	end
  local wanted={};local shop=Game.marketShops(st)[self:currentShop(st)]
  for _,s in ipairs(buying) do
@@ -382,7 +389,7 @@ function Game:completeTrade(st, trade)
 	local shop = Game.marketShops(st)[shopIndex]
 	local stock = not shop.unlimited and Stock.stock(u, st, shopIndex)
  for _,s in ipairs(buying) do if not ShipEntry.item(s.id) then
-  deliver(s,p.hold,storage,s.tag or require('src.cargo_tags').boughtAt(Stock.key(st),s.id))
+  deliver(s,p.hold,storage,require('src.cargo_tags').boughtAt(Stock.key(st),s.id))
   if stock and not s.resale and not s.inner then assert(Stock.take(u,st,s.id,s.n,shopIndex)) end
   if stock and not s.resale and require('src.ammunition').byItem[s.id] then require('src.economy').consume(u,st.key,s.id,s.n) end
  end end
@@ -390,10 +397,10 @@ function Game:completeTrade(st, trade)
 	for _, s in ipairs(selling) do
 		-- resale: it can be bought back until it's sold on
 		-- (no room on the shelf: it's sold on straight away)
-		-- (a tagged stack keeps its tag on the shelf, so buying it back
-		-- doesn't launder it)
-		if (s.id=='steel_plate' or require('src.markets').items[s.id]) and not s.inner and not s.tag then Stock.add(u,st,s.id,s.n)
-		elseif not ShipEntry.item(s.id) then Hold.placeStack(mk.hold, { id = s.id, n = s.n, inner = s.inner, wear = s.wear, tag = s.tag, resale = u.clock + T.resaleTime }) end
+		-- (a stack with tagged units keeps them on the shelf, so buying it
+		-- back doesn't launder them)
+		if (s.id=='steel_plate' or require('src.markets').items[s.id]) and not s.inner and Tags.tagged(s)==0 then Stock.add(u,st,s.id,s.n)
+		elseif not ShipEntry.item(s.id) then Hold.placeStack(mk.hold, { id = s.id, n = s.n, inner = s.inner, wear = s.wear, origin = s.origin, resale = u.clock + T.resaleTime }) end
 	end
 	for _, g in ipairs(trade.grids) do
 		for i = #g.stacks, 1, -1 do Grid.remove(g, g.stacks[i]) end

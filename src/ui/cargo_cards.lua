@@ -48,7 +48,7 @@ local function drawStack(item, n, x, y, w, h, cs, alpha, tag, entry)
  -- an origin tag (src/cargo_tags.lua): a small colour-coded symbol in
  -- the top-left corner (clear of the trade marker strip), outlined in black
  -- so it reads over the art without a box behind it
- local origin=entry and entry.tag and require('src.cargo_tags').symbol(entry.tag)
+ local origin=entry and require('src.cargo_tags').stackSymbol(entry)
  if origin then
   local r=math.max(2.5,math.min(4,cs*.11))
   local cx,cy=x+r+6,y+r+4
@@ -168,8 +168,9 @@ local GOOD, BAD, FLAVOR = { 0.35, 1, 0.45 }, { 1, 0.4, 0.35 }, { 1, 0.82, 0.45 }
 -- kind and maker, one line per stat (with the change against what's fitted
 -- in green or red), flavour text, then price and what you can do.
 -- Returns w, h, draw(x, y).
--- origin: { label, color } for a stack's origin tag (src/cargo_tags.lua),
--- shown at the start of the hint line in the tag's colour
+-- origin: a stack's origin (src/cargo_tags.lua): lines = { { label, color,
+-- refused } } with a count per tag, shown above the hint in each tag's
+-- colour, and maker, who made it (in place of the item's own maker)
 local function card(item, n, hint, price, against, header, origin)
 	local W, P = 300, 12
 	local big, small, tiny = HUD.font(15), HUD.font(12), HUD.font(11)
@@ -230,11 +231,13 @@ local function card(item, n, hint, price, against, header, origin)
 		local d = (m.mass or 0) - (am.mass or 0)
 		if math.abs(d) > 1e-6 then stats[1].diff, stats[1].good = (d > 0 and "+" or "-") .. ("%g t"):format(math.abs(d)), d < 0 end
 	end
-	local h = P + (header and 16 or 0) + 20 + 4 + ((item.maker or size) and 18 or 0) + (lines and (#lines * 16 + 6) or 0)
+	local maker = origin and origin.maker or item.maker
+	local olines = origin and origin.lines or {}
+	local h = P + (header and 16 or 0) + 20 + 4 + ((maker or size) and 18 or 0) + (lines and (#lines * 16 + 6) or 0)
 		+ (#descLines > 0 and (#descLines * 15 + 8) or 0) + (#stats > 0 and 40 or 0)
 
 		+ (price and 20 or 0) + (hint and 24 or 0) + P - 4
-	if origin and not hint then h = h + 24 end
+	if #olines > 0 then h = h + #olines * 15 + 8 end
 	return W, h, function(x, y)
 		lg.setColor(0.02, 0.06, 0.09, 0.96)
 		lg.rectangle("fill", x, y, W, h, 6, 6)
@@ -258,11 +261,11 @@ local function card(item, n, hint, price, against, header, origin)
 		lg.printf(item.name .. (n and n > 1 and ("  \195\151" .. n) or ""), x + P, cy, W - P * 2 - badgeW - 6, "left")
 		cy = cy + 20
 		-- the maker under the name, in a soft blue-grey
-		if item.maker then
+		if maker then
 			lg.setFont(small); lg.setColor(0.62, 0.7, 0.82)
-			lg.printf(item.maker, x + P, cy + 1, W - P * 2 - sizeW - 6, "left")
+			lg.printf(maker, x + P, cy + 1, W - P * 2 - sizeW - 6, "left")
 		end
-		if item.maker or size then cy = cy + 18 end
+		if maker or size then cy = cy + 18 end
 		cy = cy + 4
 		if lines then
 			cy = cy + 2
@@ -306,19 +309,21 @@ local function card(item, n, hint, price, against, header, origin)
 			cy = cy + 40
 		end
 		if price then lg.setFont(small); lg.setColor(PRICE); lg.print(price, x + P, cy + 2); cy = cy + 20 end
-		if hint or origin then
+		-- what the stack holds by origin, one line per tag in its colour
+		if #olines > 0 then
+			lg.setFont(tiny)
+			for _, l in ipairs(olines) do
+				local c = l.color
+				lg.setColor(c[1], c[2], c[3], 1); lg.print(l.label, x + P, cy + 4)
+				cy = cy + 15
+			end
+			cy = cy + 8
+		end
+		if hint then
 			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.2)
 			lg.line(x + P, cy + 4, x + W - P, cy + 4)
 			lg.setFont(tiny)
-			local hx = x + P
-			if origin then
-				-- the tag's name in its symbol's colour, the rest as usual
-				local c = origin.color
-				lg.setColor(c[1], c[2], c[3], 1); lg.print(origin.label, hx, cy + 9)
-				hx = hx + tiny:getWidth(origin.label)
-			end
-			local rest = origin and origin.refused and (" this station won't buy it" .. (hint and "   " .. hint or "")) or (origin and hint and "   " .. hint) or hint
-			if rest then lg.setColor(HUD.DIM); lg.print(rest, hx, cy + 9) end
+			lg.setColor(HUD.DIM); lg.print(hint, x + P, cy + 9)
 		end
 	end
 end
