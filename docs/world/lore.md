@@ -35,10 +35,11 @@ Between and beyond them: the Brand, three companies, a neutral port, and a lot o
 | Jove | power (federation of station-states, the Accord) | Jupiter and the Galileans | Jovian loop, Accord outer run | ambivalent |
 | The Diwan | power (dynasty, the Trust holds reserves) | Saturn, Titan, Enceladus | Garden run, Trust run | hostile |
 | The Brand | cartel | the Shoals, Antichthon, Cordelia Drift (Uranus), Milliways (Pluto) | Pluto run | n/a |
-| Ceres Concern | company | Ceres and the Providence belt | none | neutral |
+| Ceres Concern | company | Ceres, and Quarry Ore Depot (Quarry, Providence) | none | neutral |
 | Bowman Atmospherics | company | Uranus, Titania | Bowman charter | hostile |
-| Red Meridian | family firm | Triton (Neptune) | none | neutral |
-| Providence | neutral port | Providence station only | Ring loop | neutral |
+| Red Meridian | family firm | Neptune's space and Triton | none | neutral |
+| Black Hexagon | warehouse and debt holder | Triton Logistics (Triton, Neptune) | none | neutral |
+| Providence | neutral port | the Providence area, Lumen Fabrication (Providence) included | Ring loop | neutral |
 
 A Brand-hostile faction embargoes its stations and its patrols shoot its crews on sight. Ambivalent and neutral factions trade with it like anyone else.
 
