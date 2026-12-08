@@ -41,5 +41,35 @@ return function()
  assert(Tags.refusal(u,'station:earth_1',stolen) and not Tags.refusal(u,'station:jupiter_1',stolen),'stolen goods refused in the wrong place')
  -- contracted cargo counts only while that contract is live
  assert(not Tags.refusal(u,'station:earth_1',{kind='contracted',contract='gone'}),'a finished contract still blocks a sale')
- print(('ok  cargo tags: mixed stacks counted, clean spent first, part sales, makers, stolen/contracted refusals'))
+ -- A sale through the trade grid (Game:completeTrade): clean steel goes
+ -- into stock and pays; a stack partly stolen from the Estates is turned
+ -- down at an Estates station, and sold elsewhere it keeps the stolen part
+ -- on the shelf so buying it back doesn't launder it.
+ do
+  local g=Game.new();g.autosaveOff=true;local u=g.universe
+  local st;for _,e in ipairs(g.entities) do if e.kind=='station' and e.key=='station:earth_1' then st=e end end
+  assert(st,'no Earth station to trade with')
+  local Stock=require('src.stockpile')
+  local function trade(n,tag)
+   local t=Hold.new({{key='sell',name='sell',w=10,h=10},{key='buy',name='buy',w=10,h=10}})
+   t.grids[1].tradeOwner,t.grids[2].tradeOwner='player','station'
+   Hold.add(t,'steel_plate',n)
+   if tag then Hold.add(t,'steel_plate',3,{tag=tag}) end
+   for _,s in ipairs(t.grids[1].stacks) do s.owner='player' end
+   return t
+  end
+  local credits,stock=u.credits,Stock.count(u,'station:earth_1','steel_plate')
+  local ok,why=g:completeTrade(st,trade(4))
+  assert(ok,'selling clean steel failed: '..tostring(why))
+  assert(u.credits>credits and Stock.count(u,'station:earth_1','steel_plate')==stock+4,'a clean sale neither paid nor stocked the station')
+  local mixed=trade(4,{kind='stolen',faction='estates'})
+  assert(g:tradeProblem(st,mixed),'an Estates station took goods stolen from the Estates')
+  local other=trade(4,{kind='stolen',faction='zhuhai'})
+  stock=Stock.count(u,'station:earth_1','steel_plate')
+  ok,why=g:completeTrade(st,other)
+  assert(ok,'selling a stack stolen from someone else failed: '..tostring(why))
+  local shelf=0;for _,gr in ipairs(g:stationMarket(st).hold.grids) do for _,s in ipairs(gr.stacks) do shelf=shelf+Tags.tagged(s) end end
+  assert(shelf==3,'the stolen part of a sold stack was laundered into stock')
+ end
+ print(('ok  cargo tags: mixed stacks counted, clean spent first, part sales, makers, trade grid sales, stolen/contracted refusals'))
 end
