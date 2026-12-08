@@ -6,7 +6,7 @@ Do not edit by hand except the Notes column, which the script keeps. After chang
 
 When naming a station anywhere, give its location too, as in the index below: "Saturn Logistics (Saturn)".
 
-71 stations.
+72 stations.
 
 ## Index
 
@@ -14,7 +14,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 - **Venus**: Hub Station, Cloudline Station, Angelmaschinenwerft Atelier, Venus Logistics
 - **Earth**: Jita Orbital Logistics, Elysium, Ferrous Collective Shipyard, Estates Naval Yards
 - **Luna, Earth**: Thule Prime, The Apollo Heritage Foundation, Tranquility Commons, Kepler Avionics Works
-- **Mars**: Red Furnace Shipyard, Zhongke Intelligent Manufacturing, Zhuhai Logistics, Hakka Tulou Habitat
+- **Mars**: Red Furnace Shipyard, Zhongke Intelligent Manufacturing, Zhuhai Logistics, Hakka Tulou Habitat, Heaven-Ladder
 - **Phobos, Mars**: The Star-Breaking Mine
 - **Deimos, Mars**: The Moon-Swallowing Yard
 - **Ceres**: Ceres Dock, MACK Industrial Works, Ceres Logistics
@@ -31,7 +31,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 - **Saturn**: Zebulun's Bounty, Shiloh, Saturn Logistics, Diwan Military Yards, Ezion-Geber
 - **Enceladus, Saturn**: Sinai Deep, Rephidim
 - **Titan, Saturn**: Ephraim's Bounty, Abaddon, Gilgal Arsenal
-- **Uranus**: UAE-4, UAE-7, Uranian Logistics
+- **Uranus**: UAE-4, UAE-7, UAE-L
 - **Titania, Uranus**: UAE-9
 - **Cordelia Drift, Uranus**: Cordelia Freeport
 - **Triton, Neptune**: Neptune's Bounty, Triton Logistics
@@ -48,7 +48,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Haephestus Logistics | `station:mercury_2` | The Estates | market, shipyard, hangar | logistics hub; ceramic works, silicon refinery, siloxane works, water | customs_1 |  |
 | Brute Industries Shipyard | `station:mercury_3` | The Estates | market, shipyard, hangar, repair | brute assembly, engines works, water | shipyard_1 |  |
 | Ashgrove Drone Foundry | `station:mercury_4` | The Estates | market, hangar, repair | bays works, drones, utility works, water | estates_manor |  |
-| Daybreak Commons | `station:mercury_5` | The Estates | market, hangar | homes for 3000; water | estates_chandelier |  |
+| Daybreak Commons | `station:mercury_5` | The Estates | market, hangar | homes for 600; water | estates_chandelier |  |
 
 ## Venus
 
@@ -91,6 +91,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Zhongke Intelligent Manufacturing | `station:mars_2` | Zhuhai | market, shipyard, hangar, repair | intaki assembly, water | shipyard_1 |  |
 | Zhuhai Logistics | `station:mars_4` | Zhuhai | market, hangar, repair | logistics hub; actuator works, water | customs_1 |  |
 | Hakka Tulou Habitat | `station:mars_5` | Zhuhai | market, hangar | homes for 4000; water | zhuhai_tulou |  |
+| Heaven-Ladder | `station:mars_3` | Zhuhai |  | ammo airburst, ammo patch, ammo shells, ammo shot, ammo solid, guns works, press canisters, roll steel, shipworks, titanium refinery, titanium shipworks, water |  |  |
 
 ### Phobos, Mars
 
@@ -233,7 +234,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 |---|---|---|---|---|---|---|
 | UAE-4 | `station:uranus_1` | Bowman Atmospherics | market, shipyard, hangar | skim ammonia, skim deuterium, skim gases, skim hydrogen, skim methane, water |  |  |
 | UAE-7 | `station:uranus_2` | Bowman Atmospherics | market, shipyard, hangar | engines works, hydrogen plastic works, skim ammonia, skim gases, water | caliphate_chemworks |  |
-| Uranian Logistics | `station:uranus_3` | Bowman Atmospherics | market, hangar, repair | logistics hub; water | customs_1 |  |
+| UAE-L | `station:uranus_3` | Bowman Atmospherics | market, hangar, repair | logistics hub; water | customs_1 |  |
 
 ### Titania, Uranus
 

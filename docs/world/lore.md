@@ -83,7 +83,7 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 
 **The idea.** Power doesn't come from money, it comes from *taste*, and taste can't be bought.
 
-**How it works.** The Estates are Old Earth's hereditary Houses: the people who control the money and the Inner System's legacy technology empire. The Houses paid to terraform Venus into a modern day Versailles - a world that stays habitable only through constant maintenance. Mercury is the fully automated industrial centre that makes the Garden possible and that nobody would be caught dead visiting. The Estates' high technology, their ships, their avionics and their medicine all come out of this arrangement: elegant, fragile and expensive to keep flying, like everything else here.
+**How it works.** The Estates are Old Earth's hereditary Houses: the people who control the money and the Inner System's legacy technology empire. The Houses paid to terraform Venus into a modern day Versailles - a world that stays habitable only through constant maintenance. Mercury is the fully automated industrial centre that makes the Garden possible: a skeleton crew of engineers in one habitat keeps the machines running, and nobody else would be caught dead visiting. The Estates' high technology, their ships, their avionics and their medicine all come out of this arrangement: elegant, fragile and expensive to keep flying, like everything else here.
 
 **The lie.** The Estates are the oldest power and, in real terms, the poorest. The Houses are deep in debt to Jove and the Diwan, and they keep borrowing because their lenders believe they're still rich. Venus is quietly starting to rot and no House will admit it, because admitting it would cost them everything.
 
@@ -119,13 +119,13 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 
 **The idea.** Jove rules no one. It was hired.
 
-**How it works.** The Accord is a federation of laissez-faire station-states sitting on the biggest resource pool in the solar system that sees no need to tap into it at all when they can just tax you instead. It manufactures on what people need - fuel and high volume commodities, because that's how you get people to visit.  Jupiter is skimmed for gases, and each Galilean moon has a trade: Io acids and ceramics, Europa water and salt, Ganymede fertilizer and fittings, Callisto food and records. Above all Jove takes a percentage of everything that passes. There's no mythology here, Olympus, Asgard, Valhalla, are brands, not beliefs.
+**How it works.** The Accord is a federation of laissez-faire station-states sitting on the biggest resource pool in the solar system that sees no need to tap into it at all when they can just tax you instead. It manufactures on what people need - fuel and high volume commodities, because that's how you get people to visit.  Jupiter is skimmed for gases, and each Galilean moon has a trade: Io acids and ceramics, Europa water and salt, Ganymede fertilizer and fittings, Callisto food. Above all Jove takes a percentage of everything that passes. There's no mythology here, Olympus, Asgard, Valhalla, are brands, not beliefs.
 
 **The lie.** Jove believes its system is fair because it's priced, and anything priced is fair. It holds together because trading with someone is cheaper than fighting them. The Diwan was once part of the Accord and left after a tariff war over its exports; Jove still doesn't understand why they left.
 
 **Dealing with them.** You're a customer. Jove tolerates the cartel: a customer is a customer, and customers pay duty. The drugs are illegal mostly for the fine, and its police don't even buy scanners. What Jove does not tolerate is arrears. Miss a payment and your impoundment is printed as an advertisement for someone to buy it.
 
-**Economics.** _To write._ Makes: fuel and gases (Olympus, Jupiter), acids and ceramics (Io), water and alkalines (Europa), fertilizer and fittings (Ganymede), food (Callisto). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none yet. How it pays for itself: _to write_.
+**Economics.** _To write._ Makes: fuel and gases (Olympus, Jupiter), acids and ceramics (Io), water and alkalines (Europa), fertilizer and fittings (Ganymede), food (Callisto). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none, by design: Jove taxes the trade instead of speculating in it. How it pays for itself: _to write_.
 
 **Voice.** A salesman. Greed is said out loud and treated as a virtue; everything is a deal, and every deal comes with fees.
 
@@ -176,13 +176,13 @@ Written the same way as the powers, but shorter.
 
 **The idea.** War profiteering, done openly and on a large scale.
 
-**How it works.** Ceres Concern sells munitions and explosives to all four powers, funds the cartels, then sells them the materials to rebuild what the cartels blew up. Its executives are a revolving door of government advisers from the four government.
+**How it works.** Ceres Concern sells explosives, the precursors of every warhead and shell in the system, to all four powers in bulk. It is the Brand's business partner, selling it chemistry and buying its haulage, then sells the powers the materials to rebuild what the Brand's pirates blew up. Its executives are a revolving door of government advisers from the four government.
 
-**The lie.** The Concern presents itself as the neutral company that keeps the Belt working, but It has a direct financial interest in things falling apart.
+**The lie.** The Concern presents itself as the neutral company that keeps the Belt working, but it has a direct financial interest in things falling apart.
 
 **Dealing with them.** The easiest employer in the system for a newcomer. The Concern is always hiring and has the most work right after something goes wrong. It pays well, but slowly.
 
-**Economics.** _To write._ Makes: ice, water, metal, explosives, drills and reactors (Ceres). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none. How it pays for itself: _to write_.
+**Economics.** _To write._ Makes: ice, water, metal, explosives, drills and reactors (Ceres). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none, by design: it sells under contract, not on speculation. How it pays for itself: _to write_.
 
 **Voice.** Everyone's most loyal partner. The Concern is a patriot for whoever it's talking to: it borrows each power's slogans and values, flatters its cause, and means every word, to every side, at the same time.
 
