@@ -318,10 +318,11 @@ end
 local function snapshot(graph,clock)
  local s=graph.snap
  if s and s.clock==clock then return s end
- s={clock=clock,x={},y={},angle={},neighbours={},length={}}
+ s={clock=clock,x={},y={},angle={},centre={},neighbours={},length={}}
  for _,id in ipairs(graph.order) do
   local x,y=G.position(graph,id,clock)
   s.x[id],s.y[id],s.angle[id]=x,y,atan2(y,x)
+  s.centre[id]=x*x+y*y<(Fields[graph.area].radius*.1)^2
  end
  if not graph.ends then
   -- (what kind of node each is never changes while the graph stands)
@@ -385,7 +386,11 @@ function G.neighbours(graph,id,clock)
  for _,edge in ipairs(links) do result[#result+1]=edge;seen[edge.to]=true end
  for _,other in ipairs(graph.order) do
   if other~=id and not seen[other] and not (ladder[id] and ladder[other]) then
-   if math.abs(delta(angle,s.angle[other]))<=T.directLinkAngle then
+   -- (a place at the centre, a little moon's surface station, has no real
+   -- bearing: a straight line from or to it never wraps round the planet,
+   -- so it is in sight of everything. Judged by bearing, Phobos and Deimos
+   -- buoys flew round another buoy to reach their station.)
+   if math.abs(delta(angle,s.angle[other]))<=T.directLinkAngle or s.centre[id] or s.centre[other] then
     result[#result+1]={from=id,to=other,direct=true}
    end
   end

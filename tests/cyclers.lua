@@ -17,13 +17,19 @@ return function()
  end
  for id in pairs(Fields.orbits) do assert(served[id],'no cycler calls at '..id) end
 
- -- The ride curve: the floor close in, Earth to Mars about a minute or
- -- two, nothing past the cap.
+ -- The ride curve: the floor close in, nothing past the cap, never shorter
+ -- for a longer ride, and no step where the tail takes over. (How long a
+ -- ride takes is tuning's to say, not this test's.)
  assert(math.abs(C.ride(0.5)-T.cyclerRideFloor)<eps)
- local em=C.ride(1.52-1)
- local emFar=C.ride(1.52+1)
- assert(em<=emFar and emFar<120,'Earth to Mars ride out of range: '..emFar)
- assert(C.ride(80)<=T.cyclerRideCap+eps and C.ride(40)>C.ride(20))
+ assert(C.ride(80)<=T.cyclerRideCap+eps)
+ local last=0
+ for au=0,T.cyclerRideCapAU+5,.05 do
+  local t=C.ride(au)
+  assert(t>=last-eps,('a ride of %.2f AU is shorter than a nearer one'):format(au))
+  last=t
+ end
+ local tail=T.cyclerRideTailAU
+ assert(math.abs(C.ride(tail+1e-4)-C.ride(tail-1e-4))<.01,'the ride curve steps where the tail takes over')
 
  -- The schedule, sampled through two Earth years for every hull.
  local year=T.yearLength
@@ -121,6 +127,7 @@ return function()
  -- the planet's map, moves smoothly, and slows to boarding speed in the
  -- middle of its stay (or flies straight past a belt stop).
  local checked,fastest,blocked,worstGap,worstAt,moved,bigTurn=0,0,0,math.huge,nil,0,0
+ local seen={}
  for _,L in ipairs(C.loops()) do
   for h=1,L.hulls do
    for k=0,79 do
@@ -151,11 +158,16 @@ return function()
      bigTurn=math.max(bigTurn,math.abs(turn))
      if m<worstGap then worstGap,worstAt=m,L.id..' at '..st.planet end
      checked=checked+1
+     seen[L.id..' at '..st.planet]=true
     end
    end
   end
  end
- assert(checked>100)
+ -- (sampled across two years, every stop of every loop has a pass checked:
+ -- a loop or stop that never shows up is a hole in the check, not a pass)
+ for _,L in ipairs(C.loops()) do
+  for _,stop in ipairs(L.stops) do assert(seen[L.id..' at '..stop],'no pass checked for '..L.id..' at '..stop) end
+ end
  assert(blocked==0,('%d cycler passes run into another bubble (worst %.0f px, %s)'):format(blocked,worstGap,tostring(worstAt)))
  print(('    cycler passes clear of moons and quarries: %d of %d moved to clear them, swung round up to %.1f rad'):format(moved,checked,bigTurn))
  print(('ok  cyclers: %d loops, %d hulls, %d passes and %d rides checked, %d pass paths (fastest %.0f px/s)'):format(#C.loops(),

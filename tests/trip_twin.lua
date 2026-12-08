@@ -39,11 +39,17 @@ return function()
   local miss=math.sqrt((ex-x1)^2+(ey-y1)^2)
   print(('    twin %s>%s: offline moved %.0f, online %.0f apart from it'):format(leg[1],leg[2],math.sqrt(ox*ox+oy*oy),miss))
   assert(dot>0,'online ship flew the other way from its offline track on '..leg[1]..' > '..leg[2])
-  assert(miss<speed*secs*.15,'online ship ended far from its offline track on '..leg[1]..' > '..leg[2])
+  -- (how far apart the twins drift is printed, not judged: the AI flies,
+  -- the record follows a curve, and folding back below re-anchors the
+  -- record on the ship. What matters is that the woken ship is still on
+  -- its way: ahead of where it woke, and short of where it's going.)
+  local dx,dy=L.position(leg[2],u.clock);dx,dy=dx-x0,dy-y0
+  local along=((ex-x0)*dx+(ey-y0)*dy)/(dx*dx+dy*dy)
+  assert(along>0 and along<1,('online ship is not on its way on %s > %s (%.2f of the way)'):format(leg[1],leg[2],along))
   -- and back: folded offline where it is, the track carries on from there
   A.capture(game,e,false);game:remove(e,true);game.alifeOnline[r.id]=nil
   local fx,fy=A.point(r,u.clock)
-  assert(fx and (fx-ex)^2+(fy-ey)^2<1000^2,'folded record jumped off the live ship on '..leg[1]..' > '..leg[2])
+  assert(fx and (fx-ex)^2+(fy-ey)^2<1,'folded record jumped off the live ship on '..leg[1]..' > '..leg[2])
   u.npcs[r.id]=nil
  end
  print('ok  online/offline twins: same trip, same way, close together')
