@@ -38,9 +38,9 @@ function A.region(u,area,item)
  local Stock,Econ=require('src.stockpile'),require('src.economy')
  local rec={count=0,target=0,short=0,stations={}}
  for _,id in ipairs(L.stations(area,'trade')) do
-  local okC,n=pcall(Stock.count,u,id,item)
-  local okT,t=pcall(Econ.target,u,id,item)
-  n=okC and n or 0;t=okT and math.floor((t or 0)+0.5) or 0
+  local n=Stock.count(u,id,item)
+  local t=Econ.target(u,id,item)
+  n=n or 0;t=math.floor((t or 0)+0.5)
   rec.count,rec.target=rec.count+n,rec.target+t
   if t>0 and n<t then rec.short=rec.short+1 end
   rec.stations[#rec.stations+1]={id=id,count=n,target=t}
@@ -63,8 +63,8 @@ function A.hulls(u)
  for _,area in ipairs(Fields.list) do
   local per={}
   for _,id in ipairs(L.stations(area)) do
-   local ok,lots=pcall(D.lots,u,id)
-   for _,lot in ipairs(ok and lots or {}) do
+   local lots=D.lots(u,id)
+   for _,lot in ipairs(lots or {}) do
     local h=per[lot.hull] or {new=0,used=0};per[lot.hull]=h
     if lot.used then h.used=h.used+1 else h.new=h.new+1 end
    end
@@ -79,13 +79,13 @@ function A.modules(u,area)
  local Stock,data=require('src.stockpile'),require('src.data')
  local out={}
  for _,id in ipairs(L.stations(area,'trade')) do
-  local ok,shops=pcall(Stock.shops,id)
-  for i,shop in ipairs(ok and shops or {}) do
+  local shops=Stock.shops(id)
+  for i,shop in ipairs(shops or {}) do
    if not shop.unlimited then
     for _,e in ipairs(shop.sells or {}) do
      local mid=e[1]
      if data.modules[mid] then
-      local okC,n=pcall(Stock.available,u,id,mid,i);n=okC and n or 0
+      local n=Stock.available(u,id,mid,i);n=n or 0
       local r=out[mid] or {count=0,stations={}};out[mid]=r
       if n>0 then r.count=r.count+n;r.stations[#r.stations+1]={id=id,count=n} end
      end
