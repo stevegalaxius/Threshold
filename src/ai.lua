@@ -500,7 +500,7 @@ local function trade(game, e, dt)
 			else
 				local wx, wy, want, nx, ny, _, active = DA.steer(game, e, stop, planned.d, brakeAccel(e))
 				sx, sy = wx, wy
-				approach = { want = want, nx = nx, ny = ny }
+				approach = { want = want, nx = nx, ny = ny, routed = not active.pts.fallback }
 				if active.crossing then
 					sx, sy = x, y
 					staging = true
@@ -708,14 +708,19 @@ local function trade(game, e, dt)
 			end
 		end
 		local allowSurface=stop.city or stop.surfaceMine and math.abs(wrap(atan2(y,x)-atan2(stop.body:getY(),stop.body:getX())))<.25
-		local wx,wy,detour=Nav.waypoint(game,e,hx,hy,{allowSurface=allowSurface})
+		-- On a route planned round the station's real shape the station is
+		-- already accounted for: steering round it as well set the two at
+		-- odds near a pad (the route in, avoidance out) and the ship
+		-- jiggled off the berth for ever. Other ships are still avoided.
+		local ignore=approach and approach.routed and stop or nil
+		local wx,wy,detour=Nav.waypoint(game,e,hx,hy,{allowSurface=allowSurface,ignore=ignore})
 		-- for the A-Life overlay: where it is actually steering, and for which stop
 		e.navAim={x=wx,y=wy,stop=stop.locationId,sx=sx,sy=sy}
 		ux,uy=norm(wx-x,wy-y)
 		local leg=sqrt((wx-x)^2+(wy-y)^2)
 		if detour then want=min(want,sqrt(60^2+brakeAccel(e)*max(0,leg-100))) end
 		local mx,my,scale,danger,clear=Nav.steer(game,e,ux,uy,want,fx0,fy0,
-			{brake=brakeAccel(e),horizon=ai.horizon,allowSurface=allowSurface,distance=leg})
+			{brake=brakeAccel(e),horizon=ai.horizon,allowSurface=allowSurface,distance=leg,ignore=ignore})
 		want=want*scale
 		-- on the last straight in it holds the heading for the door or pad
 		local facex, facey = mx, my

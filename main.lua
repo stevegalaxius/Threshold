@@ -98,7 +98,7 @@ function love.load(args)
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking" }
+	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes" }
 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
 	-- measures the service demand it uses (data/economy_baseline.lua).
 	for _, a in ipairs(args or {}) do

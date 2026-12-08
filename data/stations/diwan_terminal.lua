@@ -4,8 +4,8 @@ station {
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.64, 0.56, 0.46 },
 	berths = {
-		{ heading = 180, size = 130, x = 980, y = -450 },
-		{ heading = 180, size = 130, x = 980, y = 450 },
+		{ heading = 150, size = 130, x = 980, y = -450 },
+		{ heading = 210, size = 130, x = 980, y = 450 },
 	},
 	parts = {
 		{ name = "wall 0", shape = { 1620, 0, 1612, 159, 1493, 147, 1500, 0 }, shade = 0.75, tint = { 0.12, 0.06, -0.08 } },

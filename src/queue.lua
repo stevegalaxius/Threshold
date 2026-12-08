@@ -173,7 +173,9 @@ function Q.dockBusy(game,st,dock,e)
   if other~=e and other.kind=='ship' and not other.dead and not other.removed then
    local ds=other.dockState
    local exit=other.dockExit
-   if ds and ds.station==st and (ds.dock or st.dock)==dock and not ds.done
+   -- (a ship the beam is settling straight onto an exterior berth is on
+   -- that berth's own lane, not the runway)
+   if ds and ds.station==st and (ds.dock or st.dock)==dock and not ds.done and not ds.berth
     or exit and exit.station==st and exit.dock==dock then return true end
   end
  end
@@ -216,7 +218,12 @@ local function liveLine(game,e,stop,dock)
     local booking=q and q.key==stop.locationId and q
     local entered=booking and booking.entered or other.queueStop==stop and other.queueEntered
     if entered then reach=base+T.queueGap*(#cache.ships+4)+T.queueGap end
-    if (x-sx)^2+(y-sy)^2<=reach^2 then
+    -- A ship bound for an exterior berth has its own way in and never uses
+    -- the runway: it isn't in this line. (It was: at Providence (Providence)
+    -- three ships for the door held for ever behind one stuck on a berth.)
+    local berthBound=not driver and require('src.docking').berthBound(game,other,stop,dock)
+    if berthBound then
+    elseif (x-sx)^2+(y-sy)^2<=reach^2 then
      entered=entered or clock
      if booking then booking.entered=entered else other.queueStop,other.queueEntered=stop,entered end
      if driver or AI.approachDock(other,stop)==dock then line[#line+1]={e=other,at=entered,id=id} end

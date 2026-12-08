@@ -2,12 +2,12 @@
 station {
 	id = "estates_manor", name = "Estates manor",
 	berths = {
-		{ heading = 90, size = 200, x = 1864, y = -464 },
-		{ heading = 270, size = 200, x = 1624, y = 448 },
-		{ heading = 90, size = 200, x = 2116, y = -464 },
-		{ heading = 270, size = 200, x = 1876, y = 448 },
-		{ heading = 90, size = 200, x = 1616, y = -464 },
-		{ heading = 270, size = 200, x = 2128, y = 448 },
+		{ heading = 270, size = 200, x = 1864, y = -464 },
+		{ heading = 90, size = 200, x = 1624, y = 448 },
+		{ heading = 270, size = 200, x = 2116, y = -464 },
+		{ heading = 90, size = 200, x = 1876, y = 448 },
+		{ heading = 270, size = 200, x = 1616, y = -464 },
+		{ heading = 90, size = 200, x = 2128, y = 448 },
 	},
 	color = { 0.72, 0.72, 0.7 },
 	role = "habitat",

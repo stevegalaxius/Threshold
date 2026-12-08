@@ -33,9 +33,12 @@ local sqrt, cos, sin, atan2, pi, max, min, random = math.sqrt, math.cos, math.si
 -- or a long hull swinging its tail, hit the station before the tractor
 -- beam (which only takes over on the runway) could catch it.
 --
--- The route, worked out in the dock's own frame so it rides the station:
--- round the hull at a safe radius (hull radius + the ship's half length +
--- a margin) to a point out on the dock's axis, then straight in. The AI
+-- The route, worked out in the station's own frame so it rides the station:
+-- round the station's real shape (src/dock_route.lua: A* over a grid of its
+-- fixtures) to the start of a clear last straight, then straight in. A
+-- berth's heading is its way out, and every layout's berths are checked to
+-- have one (tests/dock_routes.lua). The circle round the hull below is
+-- only a fallback for a shape with no clear way in. The AI
 -- follows it like any other leg (src/ai.lua), slowing as it closes, and
 -- the beam catches it on the runway as before. A ship bound for an
 -- exterior berth flies to a point straight out from the pad instead, then
@@ -135,7 +138,7 @@ end
 -- point and then straight to the end point: the door (nose in) by default,
 -- or an exterior berth (goal from berthGoal). Points are {x, y}; s is
 -- cumulative length; .final is where the last straight starts.
-local function buildPath(game, e, st, side, d, sx, sy, goal)
+local function circlePath(game, e, st, side, d, sx, sy, goal)
 	local mx0, cx, cy, R = markerX(game, e, st, side, d)
 	local door = not goal
 	goal = goal or { mx = mx0, my = 0, ex = d.x2 + (e.halfLength or 100) + 40, ey = 0, ea = pi }
@@ -199,6 +202,89 @@ local function buildPath(game, e, st, side, d, sx, sy, goal)
 	return pts, s
 end
 
+local Route = require("src.dock_route")
+
+-- How much room a ship needs round it in flight, and either side of it on
+-- the last straight (where it flies lined up).
+local function routeRoom(e)
+	local radius = max(e.halfLength or 100, e.hull.radius or 0) + Route.margin
+	return radius, (e.hull.radius or 40) + 10
+end
+
+-- The end of the way in, in the station's own frame: the end point E, the
+-- way out from it, and how long the last straight must at least be.
+local function routeEnd(game, e, st, side, d, goal)
+	-- (ea is the heading held on the last straight: out from a berth, the
+	-- ship backing on or turning after; in at the door, nose first)
+	local ex, ey, ea, least, ux, uy
+	if goal then
+		ex, ey, ea = goal.ex, goal.ey, goal.ea
+		ux, uy = cos(ea), sin(ea)
+		least = (e.halfLength or 100) + 220
+	else
+		ex, ey, ea = d.x2 + (e.halfLength or 100) + 40, 0, pi
+		ux, uy = 1, 0
+		least = d.runway * 0.6 + (e.halfLength or 100)
+	end
+	local wx, wy = game.dockWorld(st, side, ex, ey, d)
+	local ox, oy = game.dockWorld(st, side, ex + ux, ey + uy, d)
+	local lx, ly = st.body:getLocalPoint(wx, wy)
+	local px, py = st.body:getLocalPoint(ox, oy)
+	return lx, ly, px - lx, py - ly, least, ea
+end
+
+-- The way in for this ship to the door or a berth, if the station's shape
+-- leaves one: the last straight's start and end in the station's frame.
+function G.lane(game, e, st, side, d, goal)
+	local radius, width = routeRoom(e)
+	local ex, ey, ux, uy, least = routeEnd(game, e, st, side, d, goal)
+	local fx, fy = Route.final(st, radius, width, ex, ey, ux, uy, least, goal and 40)
+	return fx, fy, ex, ey
+end
+
+-- The way in to berth `index` (nil: the door) at st for ship e, as G.lane.
+function G.laneFor(game, e, st, index, d)
+	d = d or st.dock
+	if not index then return G.lane(game, e, st, 1, d) end
+	local bd = game:berthPose(st, index, e.hull.id) or st.def.berths[index]
+	return G.lane(game, e, st, 1, d, berthGoal(game, e, st, 1, d, bd))
+end
+
+-- A path, in the dock's frame, from (sx, sy) to the door (goal nil) or an
+-- exterior berth (goal from berthGoal), round the station's real shape
+-- (src/dock_route.lua). Points are {x, y}; s is cumulative length; .final
+-- is where the last straight starts. A station shape with no clear way in
+-- falls back to the old circle path (tests check no layout needs it).
+local function buildPath(game, e, st, side, d, sx, sy, goal)
+	local radius, width = routeRoom(e)
+	local ex, ey, ux, uy, least, ea = routeEnd(game, e, st, side, d, goal)
+	local fx, fy = Route.final(st, radius, width, ex, ey, ux, uy, least, goal and 40)
+	local wx, wy = game.dockWorld(st, side, sx, sy, d)
+	local lx, ly = st.body:getLocalPoint(wx, wy)
+	local route, finalIndex
+	if fx then route, finalIndex = Route.path(st, radius, width, lx, ly, fx, fy, ex, ey) end
+	if not route then
+		local pts, s = circlePath(game, e, st, side, d, sx, sy, goal)
+		pts.fallback = true
+		return pts, s
+	end
+	local pts = {}
+	for i, p in ipairs(route) do
+		local px, py = st.body:getWorldPoint(p[1], p[2])
+		local dx, dy = game.dockLocal(st, side, px, py, d)
+		pts[i] = { dx, dy }
+	end
+	pts[1] = { sx, sy }
+	local s = 0
+	pts[1].s = 0
+	for i = 2, #pts do
+		s = s + sqrt((pts[i][1] - pts[i - 1][1]) ^ 2 + (pts[i][2] - pts[i - 1][2]) ^ 2)
+		pts[i].s = s
+	end
+	pts.final, pts.ea = pts[finalIndex].s, ea
+	return pts, s
+end
+
 -- Point and direction along a path at distance s.
 local function sample(pts, s)
 	for i = 2, #pts do
@@ -243,6 +329,14 @@ local function parking(game, e, st, d)
 	return game:freeBerth(st, e)
 end
 
+-- Is this ship making for an exterior berth rather than the door? A berth
+-- has its own way in, so it doesn't wait for the runway (src/queue.lua).
+function G.berthBound(game, e, st, d)
+	local ap = e.dockApproach
+	if ap and ap.stop == st then return ap.berth ~= nil end
+	return parking(game, e, st, d or st.dock) ~= nil
+end
+
 -- Plan (or keep) the route for e to its stop's dock. Rebuilt from where the
 -- ship is every couple of seconds, so a push or a detour just re-plans.
 function G.plan(game, e, stop, d)
@@ -277,6 +371,18 @@ function G.steer(game, e, stop, d, brake)
 	local speed = sqrt((vx - fx) ^ 2 + (vy - fy) ^ 2)
 	local look = max(220, min(700, speed * 0.9)) + off * 0.5
 	local tx, ty = sample(ap.pts, min(ap.len, s + look))
+	if not ap.pts.fallback then
+		-- Aim no further ahead than it can fly straight to: across the
+		-- inside of a bend the look-ahead would cut through the hull.
+		local radius = routeRoom(e)
+		local ax, ay = st.body:getLocalPoint(x, y)
+		for _ = 1, 4 do
+			local wx, wy = game.dockWorld(st, side, tx, ty, d)
+			if Route.sight(st, radius, ax, ay, st.body:getLocalPoint(wx, wy)) then break end
+			look = look * .5
+			tx, ty = sample(ap.pts, min(ap.len, s + look))
+		end
+	end
 	local remaining = max(0, ap.len - s)
 	local final = s >= ap.pts.final - 50
 	local want = sqrt(G.endSpeed ^ 2 + 2 * brake * 0.45 * remaining)
@@ -545,6 +651,10 @@ function Game:freeBerth(st, e)
 		if ods and ods.station == st and ods.berth then taken[ods.berth] = true end
 		-- (caught on the runway for a berth: held for it from the catch)
 		if ods and ods.station == st and ods.toBerth then taken[ods.toBerth.berth] = true end
+		-- (and the one another ship is already flying in to: two inbound
+		-- ships picked the same nearest berth and fought over its lane)
+		local oap = o ~= e and not o.dead and not o.removed and not o.dockState and o.dockApproach
+		if oap and oap.stop == st and oap.berth then taken[oap.berth] = true end
 	end
 	for _,rec in ipairs(self:stationRoster(st)) do
 		local slot=rec.mooring and self:stationMoorings(st)[rec.mooring]
