@@ -423,6 +423,13 @@ function Game:updateCyclerHulls()
 				b:setTransform(cx, cy, Cyclers.angle(clock))
 				b:setLinearVelocity(vx, vy)
 				b:setAngularVelocity(T.cyclerSpin)
+				-- solid only through the slow boarding stretch: falling
+				-- round the planet and flung out it's going thousands of
+				-- px/s, and would run down whatever it crosses unseen
+				local L, hn = Cyclers.hullOf(id)
+				local w0, w1 = Cyclers.window(Cyclers.state(L, hn, clock))
+				local slow = clock >= w0 and clock <= w1
+				if b:isActive() ~= slow then b:setActive(slow) end
 			end
 		end
 	end

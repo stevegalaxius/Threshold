@@ -119,7 +119,9 @@ offline plan (the cycler fly-out included).
   parts rides the pass (`Game:updateCyclerHulls`, `src/system_space.lua`):
   a kinematic body moved to the hull each step, never drawn or saved. A
   ship that hasn't matched speed bumps off the hull instead of flying
-  through it. Hulls turn at `T.cyclerSpin` from the clock
+  through it. It's solid only through the slow boarding stretch (falling
+  round the planet and flung out it would run ships down unseen), and it
+  pushes ships aside without ram damage. Hulls turn at `T.cyclerSpin` from the clock
   (`Cyclers.angle`, `clockSpin` in `Game:updateRotors`), so the hull's map
   and the stand-in agree.
 - **NPCs board at the bubble's edge, not at the hull.** The merge ends

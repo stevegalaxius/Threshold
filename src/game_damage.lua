@@ -60,7 +60,11 @@ function Game:resolveContacts()
 	self.ramCooldown = self.ramCooldown or {}
 	for key, c in pairs(self.contacts) do
 		self.contacts[key] = nil
-		if not (c.a.removed or c.b.removed) and (self.ramCooldown[key] or -1) <= self.time then
+		-- (a passing cycler's stand-in in the space, Game:updateCyclerHulls,
+		-- pushes ships aside but doesn't wreck them: a ship it runs down
+		-- often never saw it coming from another map)
+		if c.a.cyclerHull or c.b.cyclerHull then
+		elseif not (c.a.removed or c.b.removed) and (self.ramCooldown[key] or -1) <= self.time then
 			local ma, mb = c.a.body:getMass(), c.b.body:getMass()
 			if c.v > self.stats.maxImpactSpeed then self.stats.maxImpactSpeed = c.v end
 			local function hurt(o, m, dv, other)

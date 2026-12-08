@@ -66,8 +66,11 @@ function A.install(Game)
    -- off the cycler: out of the hull's map toward the planet, into the
    -- space, where its plan takes it on (CT.steer)
    e.alifeAboard=nil;e.route=nil;e.alifeEgress=true;e.intent=Ship.emptyIntent()
-   local hx,hy=Fields.bodyCenter(self.fieldId,self.universe.clock)
-   e.egressHeading=math.atan2(-hy,-hx);e.egressSpeed=e.npcCruise
+   -- (straight out from the hull's middle, not across it toward the
+   -- planet: it crosses out into the space only once clear of the hull,
+   -- clearOfHull)
+   local x,y=e.body:getPosition()
+   e.egressHeading=math.atan2(y,x);e.egressSpeed=e.npcCruise
    return
   end
   if e.serviceDeparture then

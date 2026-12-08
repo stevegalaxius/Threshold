@@ -683,13 +683,13 @@ end
 -- a hull within the next few seconds (in the hull's frame: a ship just off
 -- one, braking for the stop, would have it run it down), it slides off
 -- to the side of the hull's track instead.
-local function clearOfHulls(game,e,vx,vy)
+local function clearOfHulls(game,e,vx,vy,own)
  local hulls=game.cyclerHulls
  if not hulls or not vx then return vx,vy end
  local x,y=e.body:getPosition()
- for _,h in pairs(hulls) do
+ for id,h in pairs(hulls) do
   local b=h.e.body
-  if not b:isDestroyed() then
+  if id~=own and not b:isDestroyed() and b:isActive() then
    local hx,hy=b:getPosition()
    local hvx,hvy=b:getLinearVelocity()
    local px,py=x-hx,y-hy
@@ -711,12 +711,14 @@ local function clearOfHulls(game,e,vx,vy)
 end
 function CT.steer(game,e)
  local vx,vy=steer(game,e)
- -- (not while merging: the merge keeps its own distance ahead of the
- -- hull, closing on it as it matches speed, which reads as a collision
+ -- (not from its own hull while merging: the merge keeps its own distance
+ -- ahead of it, closing as it matches speed, which reads as a collision
  -- course a few seconds out)
  local s=CT.here(game,e.alifeRecord)
- if s and (s.kind=='merge' or s.kind=='ride') then return vx,vy end
- return clearOfHulls(game,e,vx,vy)
+ local own
+ if s and s.kind=='merge' then own=Cyclers.fieldId(s.m.loop,s.m.hull)
+ elseif s and s.kind=='ride' then own=Cyclers.fieldId(s.loop,s.hull) end
+ return clearOfHulls(game,e,vx,vy,own)
 end
 -- Each check of a ship on a cycler leg: 'flying' (on its way),
 -- 'boarded' (aboard its hull: the ship goes, the record rides on),
