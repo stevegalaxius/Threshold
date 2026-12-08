@@ -137,6 +137,7 @@ function R.arrivals(fieldId, stationId, label)
 				end
 			end
 		end
+		if os.getenv("DOCKTRACE") and step % 60 == 0 then
 			for _, s in ipairs(ships) do
 				local e, ap = s.e, s.e.dockApproach
 				if not s.docked and e.body then
@@ -168,6 +169,7 @@ function R.arrivals(fieldId, stationId, label)
 	assert(not next(heldForBerth), "a ship bound for a berth was held for the runway")
 	local last = 0
 	for _, s in ipairs(ships) do last = math.max(last, s.docked) end
+	if os.getenv("DOCKTRACE") then for _, s in ipairs(ships) do print("IN", s.id, s.e.hull.id, ("%.1f"):format(s.docked), s.e.dockState and tostring(s.e.dockState.berth or s.e.dockState.toBerth and "runway>berth" or "door")) end end
 	print(("ok  dock arrivals: %d ships in at %s within %.0fs, none jiggling"):format(#ships, label, last))
 end
 
@@ -234,6 +236,7 @@ function R.departures()
 				end
 			end
 		end
+		if os.getenv("DOCKTRACE") and math.floor(game.time * 2) ~= math.floor((game.time - dt) * 2) then
 			for _, s in ipairs(ships) do if not s.out then
 				local e = s.e
 				local lx, ly = st.body:getLocalPoint(e.body:getPosition())
