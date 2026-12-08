@@ -18,8 +18,8 @@
 	A hull's frame material comes from its own file (`frame = "titanium"`).
 	Its assembly takes frames and parts by the rule in data/industry.lua
 	(about one frame per 25k of price, two electronics per 5k, one plate per
-	50 mass); `assembly` overrides that for one hull where the numbers were
-	tuned by hand. A service hull's assembly also takes its stock loadout.
+	50 mass); `assembly = { <hull> = { frames, electronics, plates } }`
+	overrides that for one hull. A service hull's assembly also takes its stock loadout.
 
 	A hull in data/ships/ that no maker lists is a draft: it flies in the
 	editor, but no yard builds it and no dealer sells it. To put one in the
@@ -28,8 +28,7 @@
 ]]
 return {
  {id='ferrous',name='Ferrous Collective',faction='estates',yard='station:earth_3',capacity=2,
-  hulls={'ferrous_pony','ferrous_mule','ferrous_bison','ferrous_bison_carrier'},
-  assembly={ferrous_bison_carrier={electronics=30,plates=16}}},
+  hulls={'ferrous_pony','ferrous_mule','ferrous_bison','ferrous_bison_carrier'}},
  {id='amw',name='Angelmaschinenwerft',faction='estates',yard='station:venus_3',capacity=2,
   hulls={'amw_sprint','amw_sprint_fat','amw_wayfarer','amw_wayfarer_fat'}},
  {id='brute',name='Brute Industries',faction='estates',yard='station:mercury_3',capacity=2,
@@ -37,15 +36,11 @@ return {
  {id='redfu',name='Red Furnace',faction='zhuhai',yard='station:mars_1',capacity=2,
   hulls={'redfu_crane','redfu_pelican','redfu_gila'}},
  {id='intaki',name='Intaki',faction='zhuhai',yard='station:mars_2',capacity=2,
-  hulls={'intaki_wisp','intaki_praetor','intaki_archangel'},
-  assembly={intaki_praetor={frames=3}}},
+  hulls={'intaki_wisp','intaki_praetor','intaki_archangel'}},
  {id='mack',name='MACK',faction='ceres',yard='station:belt_2',capacity=2,
-  hulls={'mack_mustang','mack_burro','mack_longhorn'},
-  assembly={mack_mustang={frames=2}}},
+  hulls={'mack_mustang','mack_burro','mack_longhorn'}},
  {id='estates',name='Estates Military',faction='estates',yard='station:earth_5',capacity=2,service=true,
-  hulls={'estates_whisper','estates_rapier','estates_bastion'},
-  assembly={estates_whisper={plates=1}}},
+  hulls={'estates_whisper','estates_rapier','estates_bastion'}},
  {id='diwan',name='Diwan Military Yards',faction='diwan',yard='station:saturn_4',capacity=2,service=true,
-  hulls={'diwan_cherubim','diwan_seraph'},
-  assembly={diwan_seraph={electronics=36}}},
+  hulls={'diwan_cherubim','diwan_seraph'}},
 }
