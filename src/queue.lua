@@ -50,6 +50,20 @@ function Q.chokepoint(r,index)
   return
  end
  if place.kind=='station' and require('src.npc').docksAt(r,id,Q.universe) then
+  -- A ship that will park on an exterior berth has its own way in and
+  -- never waits for a runway: the offline twin of the live line, which
+  -- leaves berth-bound ships out (liveLine below). Offline there are no
+  -- free-berth counts to read, so this goes by the hull: one too wide for
+  -- every doorway, or any ship at a cycler, makes for a berth.
+  local okDef,sdef=pcall(L.stationDefinition,id)
+  if okDef and sdef and sdef.berths and #sdef.berths>0 and r.ship then
+   local hull=require('src.data').hulls[r.ship.hull]
+   local width=0
+   if hull then for i=2,#hull.shape,2 do width=math.max(width,math.abs(hull.shape[i])) end end
+   local door=false
+   for _,d in ipairs(sdef.docks or {}) do if width+10<=(d.hw or 0) then door=true end end
+   if place.cycler or not door then return end
+  end
   local key=id
   if Q.docks[key] then return key,'dock',Q.docks[key] end
   -- Access points are separate physical dock queues.
@@ -173,7 +187,9 @@ function Q.dockBusy(game,st,dock,e)
   if other~=e and other.kind=='ship' and not other.dead and not other.removed then
    local ds=other.dockState
    local exit=other.dockExit
-   if ds and ds.station==st and (ds.dock or st.dock)==dock and not ds.done
+   -- (a ship the beam is settling straight onto an exterior berth is on
+   -- that berth's own lane, not the runway)
+   if ds and ds.station==st and (ds.dock or st.dock)==dock and not ds.done and not ds.berth
     or exit and exit.station==st and exit.dock==dock then return true end
   end
  end
@@ -216,7 +232,12 @@ local function liveLine(game,e,stop,dock)
     local booking=q and q.key==stop.locationId and q
     local entered=booking and booking.entered or other.queueStop==stop and other.queueEntered
     if entered then reach=base+T.queueGap*(#cache.ships+4)+T.queueGap end
-    if (x-sx)^2+(y-sy)^2<=reach^2 then
+    -- A ship bound for an exterior berth has its own way in and never uses
+    -- the runway: it isn't in this line. (It was: at Providence (Providence)
+    -- three ships for the door held for ever behind one stuck on a berth.)
+    local berthBound=not driver and require('src.docking').berthBound(game,other,stop,dock)
+    if berthBound then
+    elseif (x-sx)^2+(y-sy)^2<=reach^2 then
      entered=entered or clock
      if booking then booking.entered=entered else other.queueStop,other.queueEntered=stop,entered end
      if driver or AI.approachDock(other,stop)==dock then line[#line+1]={e=other,at=entered,id=id} end

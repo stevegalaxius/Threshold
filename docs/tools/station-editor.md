@@ -16,6 +16,13 @@ stations. Data fields: `dockHeading`, `dockX`, `dockY`, `dockWidth`,
 `dockDepth`, `dockRunway`, `dockCapture` (tractor half-width), `dockWall`,
 and `dockBoth`.
 
+A berth's `heading` is its way out: the direction a ship backs off the pad,
+pointing into open space, never into the hull behind it. NPCs fly in along
+that line (`src/dock_route.lua`), and `love . --test` fails if any berth of any
+layout has no clear straight for the hulls that fit it. Providence's berths
+once all faced the wall behind them and no ship could ever reach one. A berth
+too tight for the longest hulls to turn in can take `maxLength` to keep them off.
+
 Circular map edges and transit side boundaries share one response: brake outward
 velocity, then apply the same small inward drift regardless of distance outside.
 They do not apply a distance-proportional spring force. The outer rock belt

@@ -3,15 +3,17 @@ station {
 	id = "diwan_temple", name = "Diwan temple courts", role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.9, 0.89, 0.86 },
+	-- (the berths in the cells nearest the sanctum are too tight for a long
+	-- hull to turn in: maxLength keeps those off)
 	berths = {
-		{ heading = 270, size = 120, x = -500, y = -820 },
-		{ heading = 90, size = 120, x = -500, y = 820 },
-		{ heading = 270, size = 120, x = 0, y = -820 },
-		{ heading = 90, size = 120, x = 0, y = 820 },
-		{ heading = 270, size = 120, x = 500, y = -820 },
-		{ heading = 90, size = 120, x = 500, y = 820 },
-		{ heading = 270, size = 120, x = 1000, y = -820 },
-		{ heading = 90, size = 120, x = 1000, y = 820 },
+		{ heading = 90, size = 120, x = -500, y = -820, maxLength = 260 },
+		{ heading = 270, size = 120, x = -500, y = 820, maxLength = 260 },
+		{ heading = 90, size = 120, x = 0, y = -820 },
+		{ heading = 270, size = 120, x = 0, y = 820 },
+		{ heading = 90, size = 120, x = 500, y = -820 },
+		{ heading = 270, size = 120, x = 500, y = 820 },
+		{ heading = 90, size = 120, x = 1000, y = -820 },
+		{ heading = 270, size = 120, x = 1000, y = 820 },
 	},
 	parts = {
 		{ name = "outer wall n", shape = { -1700, -1100, 1500, -1100, 1500, -1020, -1700, -1020 }, shade = 0.8, tint = { 0.02, 0.01, 0 } },

@@ -11,7 +11,7 @@ station {
 	berths = {
 		{ heading = 90, size = 120, x = -1300, y = -120 },
 		{ heading = 270, size = 120, x = -1300, y = -640 },
-		{ heading = 90, size = 120, x = 1250, y = 80 },
+		{ heading = 70, size = 120, x = 1250, y = 80 },
 		{ heading = 270, size = 120, x = 1250, y = -440 },
 	},
 	parts = {

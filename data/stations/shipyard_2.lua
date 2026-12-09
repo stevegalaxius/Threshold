@@ -1,16 +1,18 @@
 -- Made in the Shipyard (F2).
 station {
 	id = "shipyard_2", name = "Industrial Shipard",
+	-- (the two inner berths beside the yard block have no room for the
+	-- longest hulls to turn in: maxLength keeps them off)
 	berths = {
 		{ heading = 270, size = 200, x = -100, y = -868 },
 		{ heading = 270, size = 200, x = 350, y = -868 },
 		{ heading = 270, size = 200, x = 800, y = -868 },
 		{ heading = 270, size = 200, x = 1250, y = -868 },
-		{ heading = 90, size = 200, x = -100, y = -312 },
+		{ heading = 90, size = 200, x = -100, y = -312, maxLength = 320 },
 		{ heading = 90, size = 200, x = 350, y = -312 },
 		{ heading = 90, size = 200, x = 800, y = -312 },
 		{ heading = 90, size = 200, x = 1250, y = -312 },
-		{ heading = 270, size = 200, x = -100, y = 312 },
+		{ heading = 270, size = 200, x = -100, y = 312, maxLength = 320 },
 		{ heading = 270, size = 200, x = 350, y = 312 },
 		{ heading = 270, size = 200, x = 800, y = 312 },
 		{ heading = 270, size = 200, x = 1250, y = 312 },
