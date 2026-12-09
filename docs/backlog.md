@@ -55,25 +55,23 @@ rented market stalls (`src/stalls.lua`), berth rent with impounding
 (`src/berth_rent.lua`, which already treats the landlord as a field), and
 player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
-1. **Running costs (B-072).** Raise berth rent, stall rent and fuel, and add
-   storage rent, until a player who stops earning feels it within a few
-   in-game days. Do this first so every later income source is tuned against
-   real costs.
-2. **Runtime station owners.** Ownership is static today (`Rep.NODES`,
+1. **Runtime station owners.** Ownership is static today (`Rep.NODES`,
    `Rep.AREAS`). Add a saved override in the universe that `Rep.ofNode` reads
    first, so a station, or a share of one, can change hands. Nothing changes
    hands yet; this is the hook B-065, B-066 and later quests use.
-3. **Miner squads, quitting and poaching (B-071).** Give miners a squad
+2. **Miner squads, quitting and poaching (B-071).** Give miners a squad
    profile, then add wages and loyalty to squad members, so an unpaid or
    unhappy member quits and a better-paying squad can poach them. Online and
    offline alike.
-4. **Death costs (B-073).** Decide before hires exist.
-5. **Hire NPCs (B-064).** The player leads a squad under the same rules:
+3. **Death costs (B-073).** Decide before hires exist.
+4. **Hire NPCs (B-064).** The player leads a squad under the same rules:
    wages are a running cost, and hires can quit or be poached.
-6. **Part ownership (B-065).** Grow stalls into owned shopfronts, berth rent
+5. **Part ownership (B-065).** Grow stalls into owned shopfronts, berth rent
    into reserved berths, and add station shares paying dividends from the
    station's account (`src/accounts.lua`).
-7. **Whole stations (B-066)**, then **real estate (B-067)**.
+6. **Whole stations (B-066)**, then **real estate (B-067)**.
+7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
+   income sources above once they all exist, not before.
 
 - **B-071** Squads for more NPC kinds than police, miners especially, with members who can quit or be poached by another squad. Comes before B-064, so hires use the same system.
 - **B-064** Hire NPCs into your squad. Hires follow the same rules as NPC squads (`src/squads.lua`, B-071): saved records, following the leader, online and offline alike, and they can quit or be poached.
