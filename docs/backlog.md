@@ -57,7 +57,12 @@ foundations with these in mind, so later work doesn't have to undo them.
 - **B-066** Whole-station ownership. Bought outright, or won through a quest chain (some stations only that way).
 - **B-067** Real estate, commercial and residential. Includes a home where you can admire your ship collection, in the style of Test Drive Unlimited's houses.
 
+- **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
+- **B-073** Decide what death costs the player (the ship, cargo, hires, money, standing). Not designed yet; settle it before hired squadmates (B-064) exist.
+
 ### Quests and dialogue (comes last)
+
+- **B-074** NPC memory of the player: a saved log of what the player did to each NPC, their faction and the people they know (beyond per-NPC goodwill), for hails and quests to read. Start recording early, ahead of the dialogue work, so the history exists when it arrives.
 
 - **B-068** Hail and talk to NPCs one to one, tied to news (`src/news.lua`) and comms (`src/comms.lua`).
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
