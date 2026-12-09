@@ -221,6 +221,11 @@ function Game:spawnHusk(ship, x, y, a, vx, vy, w, preparedHold)
 		local rec = ship.alifeId and self.universe and self.universe.npcs and self.universe.npcs[ship.alifeId]
 		h.origin = { hull = hull.name, type = ship.def and ship.def.name, role = rec and rec.label, npc = ship.alifeId }
 	end
+	-- Your own wreck: salvage crews leave it alone until claimUntil, so
+	-- going back for it is a race against pirates, then fair game.
+	if ship.isPlayer then
+		h.origin = { hull = hull.name, player = true, claimUntil = ((self.universe and self.universe.clock) or 0) + T.wreckClaimTime }
+	end
 	local s1, s2, r = ship.spine[1], ship.spine[2], hull.radius
 	if #hull.parts > 1 then
 		self:breakablePieces(h, ship)

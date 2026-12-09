@@ -390,6 +390,10 @@ function Map.draw(game)
   if colors[e.kind] and (e.kind=='husk' or e.kind=='satellite' or e.kind=='container' or e.kind=='ship' and not e.alifeId) and e~=game.player then
    local x,y=Map.toScreen(game,ex,ey)
    lg.setColor(colors[e.kind]); lg.circle('line',x,y,2)
+   -- your own wreck: marked so you can find your way back to it
+   if e.kind=='husk' and e.origin and e.origin.player then
+    lg.setColor(HUD.GOLD or {1,.8,.3}); lg.circle('line',x,y,6); lg.print('YOUR WRECK',x+8,y-6)
+   end
   end
  end)
  require('src.ui.alife_overlay').draw(game,Map.toScreen,HUD.font(12))

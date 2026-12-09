@@ -83,7 +83,6 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
 - **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, and decide what hires lose when you die (B-064).
-- **B-077** Your own wreck stays yours for a while: mark it on the map and keep salvagers off it for a short window (pirates still come), so going back for it is a race and not a lottery.
 
 ### Quests and dialogue (comes last)
 

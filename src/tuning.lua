@@ -98,6 +98,7 @@ T.fieldContainers = 6
 
 -- The ship you're given when you start out or lose yours.
 T.starterHull = "clone_shuttle"   -- issued free on waking at a station where you have no ship parked
+T.wreckClaimTime = 900   -- game seconds your own wreck is off limits to salvage crews (pirates still loot it)
 T.cloneFee = 10000   -- CR charged each time you wake as a clone; credits may go negative (owed)
 -- Level enemies leave you alone until you come this close (or shoot them).
 T.aggroRange = 2600

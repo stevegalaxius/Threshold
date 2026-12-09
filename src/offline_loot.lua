@@ -129,7 +129,10 @@ function O.release(game,r,clock)
 end
 -- Wrecks of ships that died (not authored derelicts): a clean-up crew
 -- strips these and hauls the hull away.
-local function clearable(prof,s)
+-- The player's own wreck stays theirs until its claim runs out.
+function O.claimed(origin,clock) return origin and origin.player and (origin.claimUntil or 0)>(clock or 0) end
+local function clearable(prof,s,clock)
+ if s.record and O.claimed(s.record.origin,clock) then return false end
  return prof and prof.clears and (s.kind=='combat' or s.kind=='live' or s.kind=='objects' and s.record.kind=='husk' and s.record.origin~=nil)
 end
 -- The hold behind a source: a live husk's own (changed in place), else a copy
@@ -254,7 +257,7 @@ function O.find(ctx)
   end
   for _,e in ipairs(game.entities or {}) do
    if not e.dead and not e.removed and e.body and not e.body:isDestroyed() and e~=game.looting then
-    if e.kind=='container' and Loot.canTake(ctx.e,e) or e.kind=='husk' and prof.wrecks and (not prof.clears or e.origin) and (prof.clears or next(e.loot or {})) then
+    if e.kind=='container' and Loot.canTake(ctx.e,e) or e.kind=='husk' and prof.wrecks and (not prof.clears or e.origin and not O.claimed(e.origin,ctx.clock)) and (prof.clears or next(e.loot or {})) then
      consider({kind='live',id=e.id})
     end
    end
@@ -266,7 +269,7 @@ function O.find(ctx)
     and Actions.available(ctx,source) then
     dest=dest or recipient(r)
     if not dest then return end
-    if canTake(game,dest,source) or clearable(prof,source) and bare(game,source) then consider(source) end
+    if canTake(game,dest,source) or clearable(prof,source,game.universe.clock) and bare(game,source) then consider(source) end
    end
   end
  end
@@ -321,7 +324,7 @@ local function take(ctx,target)
   end
   if n==0 then
    n,id,moved=Loot.takeStack(dest,h)
-   if n==0 and clearable(prof,source) and not next(Hold.totals(h)) then
+   if n==0 and clearable(prof,source,game.universe.clock) and not next(Hold.totals(h)) then
     -- stripped bare: the clean-up crew drills the hull apart for its steel
     -- (the same fixed yield a live wreck gives: Game.wreckSteel)
     local hullId=source.kind=='combat' and record.ship and record.ship.hull or source.kind=='live' and record.hull.id or record.hull
