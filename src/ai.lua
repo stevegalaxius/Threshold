@@ -299,7 +299,11 @@ function AI.stationSpeedCap(game, e, x, y)
 				local lx, ly = st.body:getLocalPoint(x, y)
 				gap = require("src.dock_route").clearance(st, lx, ly, gap + hullRadius(st) + 1600) - (e.halfLength or 100)
 			end
-			if gap < 1500 then cap = min(cap, 120 + 0.4 * max(0, gap)) end
+			-- Only as slow as it takes to stop short of the hull: a flat
+			-- 120 + 0.4 px/s per px of gap had ships idling at walking pace
+			-- the whole way round a station, though they could brake in time
+			-- from several times that.
+			if gap < 1500 then cap = min(cap, sqrt(150 ^ 2 + Nav.brakeAccel(e) * max(0, gap))) end
 			if gap < nearGap then near, nearGap = st, gap end
 		end
 	end
