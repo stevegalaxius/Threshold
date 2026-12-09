@@ -590,6 +590,15 @@ local function drawReticle(game, aimX, aimY)
 	lg.line(sx, sy - 15, sx, sy - 6); lg.line(sx, sy + 6, sx, sy + 15)
 end
 
+-- The death title. It stays on screen through the fade to white and the
+-- fade back in, so it's the last thing you see before waking.
+local function drawDeadTitle(a)
+	local w, h = lg.getDimensions()
+	lg.setFont(font(40))
+	lg.setColor(WARN[1], WARN[2], WARN[3], a)
+	lg.printf("YOU ARE DEAD", 0, h * 0.36, w, "center")
+end
+
 -- Waking as a clone: the white the death screen faded to clears again.
 -- Drawn last by main.lua, over the station screens too (you wake docked).
 function HUD.drawWake(game)
@@ -598,6 +607,7 @@ function HUD.drawWake(game)
 	local w, h = lg.getDimensions()
 	lg.setColor(1, 1, 1, 1 - t / T.wakeFade)
 	lg.rectangle("fill", 0, 0, w, h)
+	drawDeadTitle(1 - t / T.wakeFade)
 end
 
 local function drawDeath(game)
@@ -606,9 +616,7 @@ local function drawDeath(game)
 	local a = min(1, (game.time - (game.deathTime or 0)) * 1.5)
 	lg.setColor(0, 0, 0, 0.45 * a)
 	lg.rectangle("fill", 0, 0, w, h)
-	lg.setFont(font(40))
-	lg.setColor(WARN[1], WARN[2], WARN[3], a)
-	lg.printf("SHIP LOST", 0, h * 0.36, w, "center")
+	drawDeadTitle(a)
 	lg.setFont(font(16))
 	lg.setColor(INK[1], INK[2], INK[3], a)
 	local home = game:homeStation()
@@ -624,6 +632,7 @@ local function drawDeath(game)
 	if game.wakeStart then
 		lg.setColor(1, 1, 1, min(1, (game.time - game.wakeStart) / T.wakeOut))
 		lg.rectangle("fill", 0, 0, w, h)
+		drawDeadTitle(a)
 	end
 end
 
