@@ -410,6 +410,7 @@ function Game:respawn()
 	else
 		self:placePlayer(rec, home and { station = home.key })
 	end
+	self.wakeTime = self.time
 	local where = home and home.name:upper() or "THE STATION"
 	self:toast(("CLONE REVIVED AT %s · %d CR%s"):format(where, T.cloneFee, owned and "" or " · SHUTTLE ISSUED"), 3)
 end

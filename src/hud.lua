@@ -590,10 +590,22 @@ local function drawReticle(game, aimX, aimY)
 	lg.line(sx, sy - 15, sx, sy - 6); lg.line(sx, sy + 6, sx, sy + 15)
 end
 
+-- Waking as a clone: the white the death screen faded to clears again.
+local function drawWake(game)
+	local t = game.wakeTime and (game.time - game.wakeTime)
+	if not t or t >= T.wakeFade then return end
+	local w, h = lg.getDimensions()
+	lg.setColor(1, 1, 1, T.deathWhite * (1 - t / T.wakeFade))
+	lg.rectangle("fill", 0, 0, w, h)
+end
+
 local function drawDeath(game)
-	if game.state ~= "dead" then return end
+	if game.state ~= "dead" then drawWake(game) return end
 	local w, h = lg.getDimensions()
 	local a = min(1, (game.time - (game.deathTime or 0)) * 1.5)
+	-- a slow, slight fade to white says "you died" before the text does
+	lg.setColor(1, 1, 1, T.deathWhite * min(1, (game.time - (game.deathTime or 0)) / T.deathFade))
+	lg.rectangle("fill", 0, 0, w, h)
 	lg.setColor(0, 0, 0, 0.45 * a)
 	lg.rectangle("fill", 0, 0, w, h)
 	lg.setFont(font(40))
