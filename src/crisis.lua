@@ -17,8 +17,7 @@
 	                    drug runs at its authored rate, climbs toward
 	                    T.mossBoomUse the longer its system has gone without
 	                    wildcats (src/wildcats.lua), and drops to
-	                    T.crisisThreatUse while they're about. A boom posts
-	                    lounge_supply runs (smaller premium, recurring),
+	                    T.crisisThreatUse while they're about. A boom
 	                    makes the news, and frees the system's patrols to
 	                    sweep for smugglers (Cr.heat). It cuts no trade:
 	                    nothing it does feeds back into wildcats or docking.

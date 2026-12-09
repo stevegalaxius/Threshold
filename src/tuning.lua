@@ -797,11 +797,9 @@ T.questDeadline=3600     -- time to finish once accepted
 T.questMaxVolume=60      -- m3 asked for in one ore contract
 T.questTick=60
 -- The player's curated freight list (src/player_contracts.lua C.curated):
--- offers of each kind (freight, passengers, ship deliveries) shown per
--- owning faction, by the player's standing tier with it. The rest of the
--- board is still there for NPCs.
-T.curatedSlots={hostile=0,wary=2,neutral=4,friendly=6,trusted=10}
-T.curatedStandingWeight=.005 -- per standing point: Trusted (50+) lifts an offer's rank by 25% or more
+-- the best-paying runs of each kind (freight, passengers, ship deliveries)
+-- it shows; runs a shipper won't trust the player with are left off first.
+T.curatedPerKind=6
 T.questStanding=2        -- giver faction standing for a finished job
 T.questFailStanding=1    -- and lost for a failed or abandoned one
 T.rescueMinAge=60        -- stranded this long before a station posts the rescue
@@ -993,9 +991,9 @@ T.mossBoomHours=.5            -- hours without wildcats before the lounges start
 T.mossBoomRamp=1.5            -- and hours more to a full boom
 T.mossBoomUse=1.6             -- moss use at a full boom, as a share of the authored rate
 T.mossBoomHeat=.6             -- police heat a full boom adds (patrols with no wildcats to chase)
-T.loungeMin=.5                -- boom before a station posts lounge_supply runs
-T.loungeHours=1               -- a run covers this many hours of boom use
-T.loungePremium=1.15          -- unit pay as a share of local price
+T.loungeMin=.5                -- boom before a moss grower posts a moss run to the station (src/crisis_quests.lua)
+T.loungeHours=1               -- a run carries this many hours of boom use
+T.loungePremium=1.15          -- the grower pays this share of the destination's price per unit
 -- what a crisis does beyond the market
 T.crisisInspectBoost=.3       -- added to T.inspectChance near a station in an outlawed crisis
 T.crisisQuestMin=.4           -- intensity before a station posts a drug_crisis delivery

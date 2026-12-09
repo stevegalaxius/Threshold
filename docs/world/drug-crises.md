@@ -24,8 +24,9 @@ While a station is in crisis it:
 - may post a **drug crisis** delivery job at a premium that grows with intensity;
 - if its power outlaws the drug, gets harder police sweeps. A delivery there is a smuggling run, off the books for standing.
 
-A moss boom posts recurring, lower-premium **lounge supply** runs, makes the
-news, and frees the system's patrols to sweep for smugglers. It ends when wildcats return.
+A moss boom doesn't make the station ask for moss. A moss grower posts a
+**moss run** instead: load its moss there and run it to the booming station
+(a smuggling run where moss is outlawed). The boom also makes the news, and frees the system's patrols to sweep for smugglers. It ends when wildcats return.
 
 Not built from the original design: police raid events on a station with heavy
 drug use (backlog B-019).

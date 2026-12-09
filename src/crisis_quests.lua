@@ -5,10 +5,15 @@
 	units, handed over at the station (Q.deliver), paid per unit at a
 	premium over the local price that grows with the crisis's intensity.
 
-	Lounge supply is moss's own: while a station's moss boom (safe skies)
-	is at T.loungeMin or more it posts a run at a smaller premium,
-	T.loungePremium, and posts the next one after its cooldown for as long
-	as the boom lasts. It's withdrawn when wildcats end the boom.
+	A moss boom is the growers' business, not the station's: moss is
+	contraband the cartel supplies. While a station's boom is at
+	T.loungeMin or more, a moss grower (a station with moss beds, in the
+	same system if there is one) posts a moss run: load its moss there
+	and run it to the booming station. The load is T.loungeHours of the
+	boom's use; the grower pays T.loungePremium of the price at the
+	destination per unit, and the destination pays the grower for the
+	moss. It's withdrawn when wildcats end the boom. Where the destination
+	outlaws moss it's a smuggling run, off the books (q.quiet).
 
 	Only while the crisis is at T.crisisQuestMin or worse.
 	In a power that outlaws the drug (Elysium (Earth), say),
@@ -69,26 +74,66 @@ Q.generators.drug_crisis={
  end,
 }
 
-Q.order[#Q.order+1]='lounge_supply'
-Q.deliveries.lounge_supply=true
+Q.order[#Q.order+1]='moss_run'
+Q.deliveries.moss_run=true
+local MOSS='cannabinoid_moss'
 local function boom(u,st)
  for _,c in ipairs(Cr.consumers()[st] or {}) do
   if Cr.AXES[c.crisis].damper then local e=Cr.get(u,st,c.item);return e and e.boom or 0,c end
  end
  return 0
 end
-Q.generators.lounge_supply={
- label='Lounge supply',layer='economy',
- keep=function(u,q) return boom(u,q.giver)>0 end,
+-- Stations with moss beds (data/industry.lua grow_moss).
+local function growers()
+ local out={}
+ for key,n in pairs((require('src.commodities').byId.grow_moss or {}).make or {}) do if n>0 then out[#out+1]=key end end
+ table.sort(out)
+ return out
+end
+-- The grower that serves a booming station: one in its system if any has
+-- moss on hand, else the one with the most.
+local function growerFor(u,dest)
+ local sys=Q.system(dest);local best,bestN,local_
+ for _,g in ipairs(growers()) do
+  local n=Stock.count(u,g,MOSS)
+  if n>=1 then
+   if Q.system(g)==sys and not local_ then local_=g end
+   if not bestN or n>bestN then best,bestN=g,n end
+  end
+ end
+ return local_ or best
+end
+Q.generators.moss_run={
+ label='Moss run',layer='economy',
+ keep=function(u,q) return boom(u,q.dest)>0 end,
+ prepare=function(u,clock,ctx)
+  -- booming stations, by the grower that serves each
+  ctx.mossRuns={}
+  for dest,list in pairs(Cr.consumers()) do
+   local b,c=boom(u,dest)
+   if c and b>=T.loungeMin then
+    local g=growerFor(u,dest)
+    if g and g~=dest then ctx.mossRuns[g]=ctx.mossRuns[g] or {};table.insert(ctx.mossRuns[g],{dest=dest,c=c}) end
+   end
+  end
+ end,
  propose=function(u,st,clock,ctx)
-  local b,c=boom(u,st)
-  if b<T.loungeMin or not c or ctx.taken[st..'|'..c.item] then return {} end
-  if require('src.reputation').embargoed(st,st,c.item) then return {} end
+  local out={}
   local Rep=require('src.reputation')
-  local need=math.max(T.crisisQuestMinAmount,math.ceil(peak(st,c.item)*Cr.useScale(u,st,c)*T.loungeHours))
-  local cap=math.max(1,math.floor(T.questMaxVolume/math.max(.001,data.items[c.item].volume)))
-  return {{kind='lounge_supply',giver=st,item=c.item,amount=math.floor(math.min(need,cap)),
-   unit=math.max(1,math.floor(require('src.markets').price(u,st,c.item)*T.loungePremium+.5)),
-   why='safe skies, full lounges',quiet=require('src.contraband').illegal(u,Rep.ofNode(st),c.item) or nil}}
+  for _,run in ipairs((ctx.mossRuns or {})[st] or {}) do
+   local dest,c=run.dest,run.c
+   if not ctx.taken['moss_run|'..dest] and not Rep.embargoed(st,dest,MOSS) then
+    local need=math.max(T.crisisQuestMinAmount,math.ceil(peak(dest,MOSS)*Cr.useScale(u,dest,c)*T.loungeHours))
+    local cap=math.max(1,math.floor(T.questMaxVolume/math.max(.001,data.items[MOSS].volume)))
+    local amount=math.floor(math.min(need,cap,Stock.count(u,st,MOSS)))
+    if amount>=1 then
+     out[#out+1]={kind='moss_run',giver=st,dest=dest,key='moss_run|'..dest,item=MOSS,amount=amount,load=true,
+      unit=math.max(1,math.floor(require('src.markets').price(u,dest,MOSS)*T.loungePremium+.5)),
+      why='safe skies, full lounges',quiet=require('src.contraband').illegal(u,Rep.ofNode(dest),MOSS) or nil}
+    end
+   end
+  end
+  table.sort(out,function(a,b) return a.dest<b.dest end)
+  return out
  end,
 }

@@ -249,6 +249,15 @@ function Q.accept(u,id,clock,game)
  if site and site.busy and site.busy(u,q) then s.offers[id]=nil;return nil,'A hauler has already taken this job' end
  local why=site and site.refuse and site.refuse(u,q)
  if why then return nil,why end
+ -- a run (q.load): the giver's goods go into your hold here, as much as fits
+ if q.load then
+  local p=game and game.player
+  local here=game and require('src.player_contracts').station(game)
+  if not p or here~=q.giver then return nil,'Dock at '..((L.byId[q.giver] or {}).name or q.giver)..' to load' end
+  local n=math.floor(math.min(q.amount,require('src.ship').canFit(p,q.item,q.amount),Stock.count(u,q.giver,q.item)))
+  if n<1 then return nil,'No room in the hold for the '..(data.items[q.item].name or q.item) end
+  Stock.take(u,q.giver,q.item,n);require('src.ship').addCargo(p,q.item,n);q.amount=n
+ end
  if q.give then
   local p=game and game.player
   if not p or require('src.ship').canFit(p,q.item,1)<1 then return nil,'No room in the hold for the '..(data.items[q.item].name or q.item) end
@@ -275,12 +284,14 @@ function Q.abandon(u,id,clock,game)
  rep().addStanding(u,rep().ofNode(q.giver),-T.questFailStanding)
  return true,'Job abandoned'
 end
--- Hand over whatever part of the delivery the player carries, at the giver.
+-- Hand over whatever part of the delivery the player carries, at the giver
+-- (or, for a run, at its destination q.dest).
 function Q.deliver(game,id,station)
  local u=game.universe;local s=Q.state(u);local q=s.active[id];local p=game.player
  if not q then return nil,'No such delivery' end
  if not Q.deliveries[q.kind] then return nil,'Not a delivery' end
- if station~=q.giver then return nil,'Dock at '..((L.byId[q.giver] or {}).name or q.giver)..' to deliver' end
+ local at=q.dest or q.giver
+ if station~=at then return nil,'Dock at '..((L.byId[at] or {}).name or at)..' to deliver' end
  local have=p.cargo[q.item] or 0
  local n=math.min(have,q.amount-q.delivered)
  if n<1 then return nil,'No '..(data.items[q.item].name or q.item)..' aboard' end
@@ -289,8 +300,14 @@ function Q.deliver(game,id,station)
   local got=Hold.take(p.hold,q.item,n);n=got or n;p.cargo=Hold.totals(p.hold)
  else p.cargo[q.item]=have-n;if p.cargo[q.item]<=0 then p.cargo[q.item]=nil end end
  Ship.updateMass(p)
- Stock.add(u,q.giver,q.item,n)
- local pay=require('src.accounts').pay(u,q.giver,n*q.unit,'quest')
+ Stock.add(u,at,q.item,n)
+ local Accounts=require('src.accounts')
+ if q.dest then
+  -- the destination buys the goods from the giver, who pays the courier
+  local value=math.floor(n*require('src.markets').price(u,q.dest,q.item)+.5)
+  Accounts.receive(u,q.giver,Accounts.pay(u,q.dest,value,'bought',q.item),'sold',q.item)
+ end
+ local pay=Accounts.pay(u,q.giver,n*q.unit,'quest')
  u.credits=u.credits+pay;q.delivered=q.delivered+n;q.paid=(q.paid or 0)+pay
  if q.delivered>=q.amount then settle(u,q,'done',u.clock,game) end
  return true,('Delivered %d: paid %d CR'):format(n,pay)

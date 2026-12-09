@@ -133,40 +133,34 @@ function C.list(game)
 end
 -- The curated freight list for one system: what the player is shown out
 -- of the whole board there. The raw board is NPC work and runs to hundreds
--- of small routine runs; the player sees only the ones they can take now,
--- best paying first, a few of each kind. How many depends on their standing
--- with the faction that owns each pickup (T.curatedSlots by tier: Wary
--- gets a couple, Trusted a long list, Hostile none), and standing also
--- tips the order toward the factions that like them. systemOf maps a
--- station id to its system. Returns the list and how many takeable offers
--- were left off it.
+-- of small routine runs; the player sees only runs their ship can take now
+-- in full, best paying first, T.curatedPerKind of each kind. A shipper
+-- hands goods worth only so much to a courier its faction doesn't trust
+-- (Transport.trustedUnits, by standing), so a run whose load is worth more
+-- than that is left off: the valuable work opens up as standing grows.
+-- systemOf maps a station id to its system. Returns the list and how many
+-- runs were left off for trust and for the count.
 local curatedCache=setmetatable({},{__mode='k'})
 function C.curated(game,sys,systemOf)
- local u=game.universe;local T=require('src.tuning');local Rep=require('src.reputation')
+ local u=game.universe;local T=require('src.tuning')
  local stamp=math.floor(u.clock)
  local cache=curatedCache[u]
- if cache and cache.stamp==stamp and cache.sys==sys and cache.ship==game.player then return cache.list,cache.hidden end
- local byKind={}
+ if cache and cache.stamp==stamp and cache.sys==sys and cache.ship==game.player then return cache.list,cache.untrusted,cache.more end
+ local byKind={};local untrusted=0
  for _,o in ipairs(C.list(game)) do
   if systemOf(o.source)==sys then
    local q=C.quote(game,o)
-   if q then
-    local f=Rep.ofNode(L.canonical(o.source))
-    local standing=f and Rep.standing(u,f) or 0
+   if q and q.limit=='standing' then untrusted=untrusted+1
+   elseif q then
     local list=byKind[o.kind] or {};byKind[o.kind]=list
-    list[#list+1]={o=o,faction=f,standing=standing,score=q.payment*(1+math.max(0,standing)*T.curatedStandingWeight)}
+    list[#list+1]={o=o,pay=q.payment}
    end
   end
  end
- local out,hidden={},0
+ local out,more={},0
  for kind,list in pairs(byKind) do
-  table.sort(list,function(a,b) return a.score>b.score or a.score==b.score and a.o.id<b.o.id end)
-  local used={}
-  for _,e in ipairs(list) do
-   local key=tostring(e.faction)
-   local cap=(T.curatedSlots[Rep.tier(e.standing).id] or 0)
-   if (used[key] or 0)<cap then used[key]=(used[key] or 0)+1;out[#out+1]=e.o else hidden=hidden+1 end
-  end
+  table.sort(list,function(a,b) return a.pay>b.pay or a.pay==b.pay and a.o.id<b.o.id end)
+  for i,e in ipairs(list) do if i<=T.curatedPerKind then out[#out+1]=e.o else more=more+1 end end
  end
  local here=C.station(game)
  table.sort(out,function(a,b)
@@ -175,8 +169,8 @@ function C.curated(game,sys,systemOf)
   local an,bn=L.byId[a.source].name or a.source,L.byId[b.source].name or b.source
   return an<bn or an==bn and a.id<b.id
  end)
- curatedCache[u]={stamp=stamp,sys=sys,ship=game.player,list=out,hidden=hidden}
- return out,hidden
+ curatedCache[u]={stamp=stamp,sys=sys,ship=game.player,list=out,untrusted=untrusted,more=more}
+ return out,untrusted,more
 end
 function C.accept(game,id)
  local here=C.station(game)

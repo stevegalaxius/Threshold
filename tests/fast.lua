@@ -1616,22 +1616,23 @@ return function(game)
   end)
   Q.order,Q.generators.t_many=order,gen;Q.state(u).offers={}
   if not ok then error(err,0) end
-  -- curated freight: ten runs out of one station, at each standing with its owner
-  local src='station:callisto_1';local f=Rep.ofNode(src);assert(f,'no owner for '..src)
+  -- curated freight: ten runs out of one station; the shipper won't trust
+  -- the player with the four most valuable, and only the best six show
+  local src='station:callisto_1'
   local fakes={};for n=1,10 do fakes[n]={id='task/t'..n,kind='transport',source=src,pay=n*100} end
   local list0,quote0=C.list,C.quote
   C.list=function() return fakes end
-  C.quote=function(_,o) return {payment=o.pay} end
-  local function at(v) Rep.addStanding(u,f,v-Rep.standing(u,f));u.clock=u.clock+1;return C.curated(g,Q.system(src),Q.system) end
+  C.quote=function(_,o) return {payment=o.pay,limit=o.pay>600 and 'standing' or nil} end
   local ok2,err2=pcall(function()
-   local list,hidden=at(-80);assert(#list==0 and hidden==10,'hostile owner still shows '..#list..' runs')
-   list,hidden=at(-30);assert(#list==T.curatedSlots.wary and hidden==10-#list,'wary shows '..#list)
-   assert(list[1].pay>=900 and list[2].pay>=900,'curated list is not the best paying runs')
-   list=at(80);assert(#list==T.curatedSlots.trusted,'trusted shows '..#list)
+   u.clock=u.clock+1
+   local list,untrusted,more=C.curated(g,Q.system(src),Q.system)
+   assert(untrusted==4,'untrusted runs shown: '..untrusted)
+   assert(#list==math.min(6,T.curatedPerKind) and more==6-#list,'curated count '..#list)
+   for _,o in ipairs(list) do assert(o.pay<=600,'a run beyond the shipper\'s trust was shown') end
   end)
-  C.list,C.quote=list0,quote0;Rep.addStanding(u,f,-Rep.standing(u,f))
+  C.list,C.quote=list0,quote0
   if not ok2 then error(err2,0) end
-  print('ok  player work: every station quest posted with its layer; freight curated by pay and standing (hostile 0, wary 2, trusted 10 of 10)')
+  print('ok  player work: every station quest posted with its layer; freight curated by trust and pay')
  end
  -- Drug crises (src/crisis.lua): a hungry station takes fentanyl at its
  -- peak, posts a crisis delivery, and settles back once fed; a wildcat in
@@ -1660,11 +1661,19 @@ return function(game)
   -- moss is steady leisure use, damped while wildcats are in the system
   local moss=C.byId.use_moss
   assert(Cr.useScale(u,key,moss)==1,'calm moss use is not its authored rate')
-  -- safe skies build a boom: more moss, a lounge run, police with time on their hands
+  -- safe skies build a boom: more moss, police with time on their hands (and
+  -- no station job: moss comes in by smuggling)
   for _=1,math.ceil((T.mossBoomHours+T.mossBoomRamp)*12)+2 do clock=clock+300;Cr.step(u,key,'wildcat_threat',0,300,clock) end
   assert(math.abs(Cr.useScale(u,key,moss)-T.mossBoomUse)<1e-9,'a long clear spell built no moss boom')
-  local run=Q.generators.lounge_supply.propose(u,key,clock,{taken={}})[1]
-  assert(run and run.item=='cannabinoid_moss' and run.amount>0,'a moss boom posted no lounge run')
+  -- and a moss grower posts the run there: its moss, loaded at the grower
+  do
+   local ctx={taken={}};Q.generators.moss_run.prepare(u,clock,ctx)
+   local run
+   for g,list in pairs(ctx.mossRuns) do for _,r in ipairs(list) do if r.dest==key then
+    require('src.stockpile').add(u,g,'cannabinoid_moss',200);run=Q.generators.moss_run.propose(u,g,clock,ctx)[1]
+   end end end
+   assert(run and run.dest==key and run.giver~=key and run.load and run.amount>0,'a moss boom posted no moss run from a grower')
+  end
   assert(Cr.heat(u,L.byId[key].area)>0,'a boom in Jovian space freed no patrols')
   local ctx2=Cr.context(u)
   local sys=Fields.moons[L.byId[key].area] and Fields.moons[L.byId[key].area].parent or L.byId[key].area
@@ -1672,7 +1681,7 @@ return function(game)
   assert(Cr.signal.wildcat_threat(u,key,ctx2)==1,'a wildcat in the system was not noticed')
   for _=1,60 do clock=clock+300;Cr.step(u,key,'wildcat_threat',1,300,clock) end
   assert(math.abs(Cr.useScale(u,key,moss)-T.crisisThreatUse)<1e-9,'wildcats did not damp moss use')
-  assert(Cr.intensity(u,key)==0 and #Q.generators.drug_crisis.propose(u,key,clock,{taken={}})==0 and not Q.generators.lounge_supply.keep(u,{giver=key}),'damped moss counted as a crisis or kept its boom')
+  assert(Cr.intensity(u,key)==0 and #Q.generators.drug_crisis.propose(u,key,clock,{taken={}})==0 and ((Cr.get(u,key,'cannabinoid_moss') or {}).boom or 0)==0,'damped moss counted as a crisis or kept its boom')
   -- Elysium (Earth) is an Estates fence: a fentanyl crisis there heats up Earth's police
   for _=1,200 do clock=clock+300;Cr.step(u,'station:earth_2','food_shortage',1,300,clock) end
   assert(Cr.heat(u,L.byId['station:earth_2'].area)>0,'an outlawed crisis added no police heat')
