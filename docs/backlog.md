@@ -51,7 +51,8 @@ foundations with these in mind, so later work doesn't have to undo them.
 
 ### Ownership (comes first)
 
-- **B-064** Hire NPCs into your squad. Hires follow the same rules as NPC squads (`src/squads.lua`): saved records, following the leader, online and offline alike. Squads have no poaching or quitting yet; if hires need it, it goes into squads for NPCs too.
+- **B-071** Squads for more NPC kinds than police, miners especially, with members who can quit or be poached by another squad. Comes before B-064, so hires use the same system.
+- **B-064** Hire NPCs into your squad. Hires follow the same rules as NPC squads (`src/squads.lua`, B-071): saved records, following the leader, online and offline alike, and they can quit or be poached.
 - **B-065** Part ownership of existing stations: own a shopfront, hold reserved berths, take dividends from a station's takings. Builds on stalls (`src/stalls.lua`) and berths (`src/berths.lua`).
 - **B-066** Whole-station ownership. Bought outright, or won through a quest chain (some stations only that way).
 - **B-067** Real estate, commercial and residential. Includes a home where you can admire your ship collection, in the style of Test Drive Unlimited's houses.
@@ -60,7 +61,12 @@ foundations with these in mind, so later work doesn't have to undo them.
 
 - **B-068** Hail and talk to NPCs one to one, tied to news (`src/news.lua`) and comms (`src/comms.lua`).
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
-- **B-070** A main plot woven into every faction, whose major outcomes change world state and can move minor stations between owners.
+- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
+  1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.
+  2. *The predicament.* The questgiver faces a real problem their own principles don't seem able to resolve, not an excuse invented to justify misconduct.
+  3. *The threshold.* The questgiver chooses a solution that violates one of those principles. They don't necessarily hide it, and may explain exactly why they think it's necessary.
+  4. *The tempest.* The player helps carry out the decision, perhaps without first understanding its implications. As it develops, the moral cost gets harder to ignore.
+  5. *The resolution.* The player sees what the decision achieved, what it cost and what alternatives there were. The questgiver's position is revealed in full, and the game delivers no verdict.
 
 ## Later
 
