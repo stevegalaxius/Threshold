@@ -97,7 +97,8 @@ T.towStiffness, T.towDamping = 15, 6
 T.fieldContainers = 6
 
 -- The ship you're given when you start out or lose yours.
-T.starterHull = "intaki_wisp"
+T.starterHull = "clone_shuttle"   -- issued free on waking at a station where you have no ship parked
+T.cloneFee = 10000   -- CR charged each time you wake as a clone; credits may go negative (owed)
 -- Level enemies leave you alone until you come this close (or shoot them).
 T.aggroRange = 2600
 -- Site ships with nothing to fight drift round their post (src/ai.lua AI.siteIdle)

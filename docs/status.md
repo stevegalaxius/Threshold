@@ -12,8 +12,9 @@ Last checked against `main`: 2026-12-08.
 ### Flight, combat and ships
 - Box2D flight with drag, side thrusters and turn response (`src/ship.lua`).
 - Guns, artillery, lasers, missiles, torpedoes and drone launchers (`data/items.lua`, `src/weapons.lua`).
-- 36 hulls (`data/ships/`), including drones and the cargo pod. Slot-matched modules (`data/modules.lua`).
+- 37 hulls (`data/ships/`), including drones and the cargo pod. Slot-matched modules (`data/modules.lua`).
 - Wrecks you can loot or drill for steel, and parts you can shoot off.
+- Death: you wake as a clone at the last station you docked at for a flat `T.cloneFee` (credits can go negative). You keep everything you own; the ship's hold and surviving modules stay in its wreck for you to recover before scavengers do. You wake in a ship you have parked there, or in a free Clone Shuttle (`data/ships/clone_shuttle.lua`) if you have none (`Game:respawn`, `src/world.lua`).
 - Patch kits as field repair (`src/item_use.lua`), with Q as the hotkey.
 
 ### World

@@ -63,7 +63,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
    profile, then add wages and loyalty to squad members, so an unpaid or
    unhappy member quits and a better-paying squad can poach them. Online and
    offline alike.
-3. **Death costs (B-073).** Decide before hires exist.
+3. **Death costs.** Done: you wake as a clone (see status). What hires
+   lose on death is still open for B-064.
 4. **Hire NPCs (B-064).** The player leads a squad under the same rules:
    wages are a running cost, and hires can quit or be poached.
 5. **Part ownership (B-065).** Grow stalls into owned shopfronts, berth rent
@@ -80,7 +81,9 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-067** Real estate, commercial and residential. Includes a home where you can admire your ship collection, in the style of Test Drive Unlimited's houses.
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
-- **B-073** Decide what death costs the player (the ship, cargo, hires, money, standing). Not designed yet; settle it before hired squadmates (B-064) exist.
+- **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
+- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, and decide what hires lose when you die (B-064).
+- **B-077** Your own wreck stays yours for a while: mark it on the map and keep salvagers off it for a short window (pirates still come), so going back for it is a race and not a lottery.
 
 ### Quests and dialogue (comes last)
 
