@@ -560,7 +560,7 @@ local function trade(game, e, dt)
 			-- Local avoidance leaves the station to the way round only while
 			-- there is one. On a clear straight it still watches the hull: a
 			-- spinning ring's spokes swing into a line that was clear, and
-			-- sweeping police slid into Ring loop that way.
+			-- sweeping police slid into Providence that way.
 			e.passingStation = px and st or nil
 		end
 		if w and not stop.city and not stop.surfaceMine then
@@ -663,7 +663,7 @@ local function trade(game, e, dt)
 			want = min(want, cap)
 			-- A way round a station turns at each of its points, close to
 			-- the hull: slow enough by the corner to make the turn. (Sweeping
-			-- police overshot the bend and slid into Ring loop's hull.)
+			-- police overshot the bend and slid into Providence's hull.)
 			if e.aroundLeg then want = min(want, sqrt(T.aiAroundCornerSpeed ^ 2 + brakeAccel(e) * 0.9 * e.aroundLeg)) end
 			if near and not staging then
 				local k = max(0, min(1, 1 - gap / 1500))
