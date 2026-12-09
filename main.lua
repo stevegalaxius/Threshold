@@ -267,6 +267,7 @@ function love.draw()
 	end
 	if game.state ~= "docked" then CommsUI.draw(game) end
 	if game.state ~= "docked" then GateWarning.draw(game) end
+	HUD.drawWake(game)
 	Pause.draw(game)
 	Debug.draw()
 end

@@ -591,8 +591,9 @@ local function drawReticle(game, aimX, aimY)
 end
 
 -- Waking as a clone: the white the death screen faded to clears again.
-local function drawWake(game)
-	local t = game.wakeTime and (game.time - game.wakeTime)
+-- Drawn last by main.lua, over the station screens too (you wake docked).
+function HUD.drawWake(game)
+	local t = game.wakeTime and (love.timer.getTime() - game.wakeTime)
 	if not t or t >= T.wakeFade then return end
 	local w, h = lg.getDimensions()
 	lg.setColor(1, 1, 1, 1 - t / T.wakeFade)
@@ -600,7 +601,7 @@ local function drawWake(game)
 end
 
 local function drawDeath(game)
-	if game.state ~= "dead" then drawWake(game) return end
+	if game.state ~= "dead" then return end
 	local w, h = lg.getDimensions()
 	local a = min(1, (game.time - (game.deathTime or 0)) * 1.5)
 	lg.setColor(0, 0, 0, 0.45 * a)
