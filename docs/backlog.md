@@ -8,8 +8,8 @@ Missing art, names and mission content are expected and not tracked.
 
 Finish the core game loop before anything else: the player and the NPCs doing
 the same work on one board, in a simulation that holds together over a long
-session. Work the sections below in order; don't start "Later" items ahead of
-"Now".
+session. Then follow **Direction** below: ownership first, quests and dialogue
+last. Don't start "Later" items ahead of "Now".
 
 ## Now: the core loop
 
@@ -29,6 +29,38 @@ Symptoms from soaks. Pick one up only with a specific proposed change, or when i
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
 - **B-048** Steel, water, silicon and heavy metals pile up slowly (a plant never runs below `E.scaleMin`); many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
 - **B-061** Drug prices sit near twice list everywhere: the Brand's drugs only reach Estates and Diwan systems by smuggling, so their hubs stay short (`C.shape` in `src/markets.lua`). Decide whether that is the intended contraband premium.
+
+## Direction
+
+Where the game is going after the core loop, in the owner's order. Build the
+foundations with these in mind, so later work doesn't have to undo them.
+
+1. **Ownership: the small-business climb.** The player grows from one ship into a
+   business: hired NPC wingmen, satellites, shares in stations and whole stations,
+   and property. This comes before quests, because quests will hand out and take
+   away the things owned here.
+2. **World state that quests can change.** Territory stays defined (each power
+   keeps its systems), but major quest outcomes change the world state, and some
+   minor stations can change hands after quest events. Ownership records must
+   allow a station's owner to change at runtime.
+3. **Hails, dialogue and quests, last.** Hail and talk to any NPC one to one,
+   with news, comms and quests tied together. Most minor quests are procedurally
+   generated from templates; a larger plot runs through every faction. This is the
+   last step because it tells its stories with the systems above, so it should not
+   start on half-built ones.
+
+### Ownership (comes first)
+
+- **B-064** Hire NPCs into your squad. Hires follow the same rules as NPC squads (`src/squads.lua`): saved records, following the leader, online and offline alike. Squads have no poaching or quitting yet; if hires need it, it goes into squads for NPCs too.
+- **B-065** Part ownership of existing stations: own a shopfront, hold reserved berths, take dividends from a station's takings. Builds on stalls (`src/stalls.lua`) and berths (`src/berths.lua`).
+- **B-066** Whole-station ownership. Bought outright, or won through a quest chain (some stations only that way).
+- **B-067** Real estate, commercial and residential. Includes a home where you can admire your ship collection, in the style of Test Drive Unlimited's houses.
+
+### Quests and dialogue (comes last)
+
+- **B-068** Hail and talk to NPCs one to one, tied to news (`src/news.lua`) and comms (`src/comms.lua`).
+- **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
+- **B-070** A main plot woven into every faction, whose major outcomes change world state and can move minor stations between owners.
 
 ## Later
 
