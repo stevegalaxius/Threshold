@@ -299,11 +299,17 @@ function AI.stationSpeedCap(game, e, x, y)
 				local lx, ly = st.body:getLocalPoint(x, y)
 				gap = require("src.dock_route").clearance(st, lx, ly, gap + hullRadius(st) + 1600) - (e.halfLength or 100)
 			end
-			-- Only as slow as it takes to stop short of the hull: a flat
-			-- 120 + 0.4 px/s per px of gap had ships idling at walking pace
-			-- the whole way round a station, though they could brake in time
-			-- from several times that.
-			if gap < 1500 then cap = min(cap, sqrt(150 ^ 2 + Nav.brakeAccel(e) * max(0, gap))) end
+			-- Only as slow as it takes to stop short of the hull (with half
+			-- its braking held back): a flat 120 + 0.4 px/s per px of gap had
+			-- ships idling at walking pace the whole way round a station.
+			-- At any range, not only inside 1,500 px: police on a sweep came
+			-- in at 1,500 px/s, met the cap 1,400 px out and could not shed
+			-- the speed in time, and hit the hull at 800.
+			-- Heading away from it, though, there's nothing to brake for.
+			local vx, vy = e.body:getLinearVelocity()
+			local svx, svy = st.body:getLinearVelocity()
+			local closing = (vx - svx) * (sx - x) + (vy - svy) * (sy - y) > 0
+			if closing or gap < 300 then cap = min(cap, sqrt(150 ^ 2 + Nav.brakeAccel(e) * max(0, gap))) end
 			if gap < nearGap then near, nearGap = st, gap end
 		end
 	end
@@ -549,8 +555,13 @@ local function trade(game, e, dt)
 		if e.bayExit and (e.bayExit.removed or (x - e.bayExit.body:getX()) ^ 2 + (y - e.bayExit.body:getY()) ^ 2 > hullRadius(e.bayExit) ^ 2) then e.bayExit = nil end
 		if not (approach and approach.routed) then
 			local px, py, st = require("src.docking").around(game, e, x, y, hx, hy, docking)
-			if px then hx, hy = px, py end
-			e.passingStation = st
+			e.aroundLeg = nil
+			if px then hx, hy = px, py; e.aroundLeg = sqrt((px - x) ^ 2 + (py - y) ^ 2) end
+			-- Local avoidance leaves the station to the way round only while
+			-- there is one. On a clear straight it still watches the hull: a
+			-- spinning ring's spokes swing into a line that was clear, and
+			-- sweeping police slid into Ring loop that way.
+			e.passingStation = px and st or nil
 		end
 		if w and not stop.city and not stop.surfaceMine then
 			local rx,ry=x-w.x,y-w.y;local r=sqrt(rx*rx+ry*ry)
@@ -650,6 +661,10 @@ local function trade(game, e, dt)
 			-- spins: a ship slow against the current was still swept into)
 			local cap, near, gap = AI.stationSpeedCap(game, e, x, y)
 			want = min(want, cap)
+			-- A way round a station turns at each of its points, close to
+			-- the hull: slow enough by the corner to make the turn. (Sweeping
+			-- police overshot the bend and slid into Ring loop's hull.)
+			if e.aroundLeg then want = min(want, sqrt(T.aiAroundCornerSpeed ^ 2 + brakeAccel(e) * 0.9 * e.aroundLeg)) end
 			if near and not staging then
 				local k = max(0, min(1, 1 - gap / 1500))
 				-- A passing ship follows the station around its orbit. Its spin

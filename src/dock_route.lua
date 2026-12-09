@@ -137,13 +137,22 @@ end
 -- never takes it nearer than it already is counts as clear: otherwise
 -- nothing was in sight from there, and the ship turned back for the nearest
 -- roomy spot behind it and dithered.
-local function lineClear(g, ax, ay, bx, by, room, fromShip)
-	if fromShip then room = min(room, clearance(g.list, ax, ay, room + 1) - 5) end
+local function lineClear(g, ax, ay, bx, by, room, fromShip, grow)
+	-- From the ship the room it has now is enough. Passing a station
+	-- (grow), that room grows back to the full room as the line gets away:
+	-- a line out of a tight spot passes and one further in fails. (A flat
+	-- "the room it has now" went negative for a ship already scraping the
+	-- hull, every line passed, the station was ignored and police on a
+	-- sweep rammed it.) A docking ship's look-ahead keeps the flat rule:
+	-- its last straight runs close to the hull on purpose.
+	local start = fromShip and clearance(g.list, ax, ay, room + 1) - 5
 	local len = sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
 	local n = max(1, math.ceil(len / (R.cell * .5)))
 	for k = 0, n do
 		local f = k / n
-		if clearance(g.list, ax + (bx - ax) * f, ay + (by - ay) * f, room + 1) <= room then return false end
+		local need = room
+		if start and start < room then need = grow and min(room, start + len * f) or start end
+		if clearance(g.list, ax + (bx - ax) * f, ay + (by - ay) * f, room + 1) <= need then return false end
 	end
 	return true
 end
@@ -322,7 +331,7 @@ function R.around(st, radius, sx, sy, tx, ty, out)
 	local exit = len
 	if c < 0 then exit = min(len, -b + sqrt(b * b - c)) end
 	local gx, gy = sx + ux * exit, sy + uy * exit
-	if lineClear(g, sx, sy, gx, gy, radius, true) then return nil end
+	if lineClear(g, sx, sy, gx, gy, radius, true, true) then return nil end
 	local a = cellOf(g, sx, sy)
 	a = a and g.free[a] and a or nearestFree(g, sx, sy)
 	local goal = nearestFree(g, gx, gy)
@@ -332,7 +341,7 @@ function R.around(st, radius, sx, sy, tx, ty, out)
 	local bx, by = centre(g, cells[1])
 	for i = #cells, 1, -1 do
 		local cx, cy = centre(g, cells[i])
-		if lineClear(g, sx, sy, cx, cy, radius, true) then bx, by = cx, cy; break end
+		if lineClear(g, sx, sy, cx, cy, radius, true, true) then bx, by = cx, cy; break end
 	end
 	return bx, by
 end
