@@ -66,8 +66,16 @@ end)
 
 local total, index, body = 0, {}, {}
 local lastRoot
+-- Specials (the Heaven-Ladder) live outside W.stations but are real stations.
+local specials = {}
+for _, sp in pairs(W.specials or {}) do
+	specials[sp.area] = specials[sp.area] or {}
+	table.insert(specials[sp.area], sp)
+end
 for _, area in ipairs(areas) do
-	local stations = W.stations[area]
+	local stations = {}
+	for _, s in ipairs(W.stations[area]) do stations[#stations + 1] = s end
+	for _, s in ipairs(specials[area] or {}) do stations[#stations + 1] = s end
 	if #stations > 0 then
 		if root(area) ~= lastRoot then
 			lastRoot = root(area)

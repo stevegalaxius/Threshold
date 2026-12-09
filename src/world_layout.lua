@@ -16,7 +16,8 @@ W.stations = {
 		{ id = "station:mercury_3", facilities={engines_works={capacity=2}}, marketId = "market:mercury_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 2.86, name = "Brute Industries Shipyard", layout = "shipyard_1" },
 		{ id = "station:mercury_4", facilities={bays_works={capacity=2},utility_works={capacity=2},drones={capacity=8}}, marketId = "market:mercury_4", services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.70, name = "Ashgrove Drone Foundry", layout = "estates_manor" },
 		{ id = "station:mercury_5", marketId = "market:mercury_5", services = { "market", "hangar" }, spin = 0.04, phase = -0.01, name = "Daybreak Commons", layout = "estates_chandelier",
-		  residential = { population = 3000, homes = 4, routes = {
+		  -- Mercury is automated: only a skeleton crew of engineers lives here
+		  residential = { population = 600, homes = 1, routes = {
 			{ to = "station:mercury_1", kind = "work", weight = 3 },
 			{ to = "station:mercury_2", kind = "work", weight = 2 },
 			{ to = "station:mercury_3", kind = "work", weight = 2 },
@@ -152,7 +153,7 @@ W.stations = {
 	uranus = {
 		{ id = "station:uranus_1", facilities={skim_deuterium={capacity=4800},skim_hydrogen={capacity=200},skim_ammonia={capacity=21},skim_methane={capacity=15},skim_gases={capacity=8}}, services = { "market", "shipyard", "hangar" }, primary = true, name = "UAE-4", marketId = "market:uranus_1", adapter = "cloud" },
 		{ id = "station:uranus_2", facilities={engines_works={capacity=1},skim_ammonia={capacity=21},skim_gases={capacity=3},hydrogen_plastic_works={capacity=24}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:uranus_2", name = "UAE-7", layout = "caliphate_chemworks" },
-		{ id = "station:uranus_3", services = { "market", "hangar", "repair" }, spin = -0.04, phase = 2.3415926535897933, marketId = "market:uranus_3", name = "Uranian Logistics", layout = "customs_1", hub = true },
+		{ id = "station:uranus_3", services = { "market", "hangar", "repair" }, spin = -0.04, phase = 2.3415926535897933, marketId = "market:uranus_3", name = "UAE-L", layout = "customs_1", hub = true },
 		},
 	triton = {
 		{ id = "station:triton_1", uses = { fence = true }, facilities={use_moss={capacity=-4}}, services = { "market", "hangar", "repair" }, marketId = "market:triton_1", spin = -0.05, phase = 2.3415926535897933, name = "Neptune's Bounty"   },

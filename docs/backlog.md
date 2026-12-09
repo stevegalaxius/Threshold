@@ -17,6 +17,7 @@ session. Work the sections below in order; don't start "Later" items ahead of
 - **B-010** Combat contracts on the board for the player.
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)).
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet.
+- **B-063** Cycler polish pass: a focused pass on how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 
 ## Economy balance
 

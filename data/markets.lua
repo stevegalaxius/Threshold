@@ -64,7 +64,7 @@ market { id = "market:belt_3", station = "Ceres Logistics", sells = {
 market { id = "market:jupiter_3", station = "Jovian Logistics", sells = {
 	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
-market { id = "market:uranus_3", station = "Uranian Logistics", sells = {
+market { id = "market:uranus_3", station = "UAE-L", sells = {
 	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 market { id = "market:mars_4", station = "Zhuhai Logistics", sells = {
