@@ -700,6 +700,19 @@ return function(game)
   assert(u.credits>c,'no dividend from a station that gained')
   A.reserve(u,k,1e5);c=u.credits;u.clock=u.clock+Stakes.DAY;u.stakesNext=nil;Stakes.tick(u)
   assert(u.credits==c,'dividend paid from a loss')
+  -- the Manage tab's Ownership pane draws, with an offer up; STAKE_SHOT=1
+  -- saves it as stake_pane.png
+  do
+   Stakes.offer(u,k,.05,'test')
+   local View=require('src.ui.stall');local p=game.player;local ds=p.dockState
+   p.dockState={station={key=k,name=L.byId[k].name}}
+   View.pane='stake'
+   local cw,ch=love.graphics.getDimensions();local canvas=love.graphics.newCanvas(cw,ch)
+   love.graphics.setCanvas(canvas);love.graphics.clear(.05,.06,.08,1)
+   View.draw(game);love.graphics.setCanvas()
+   if os.getenv('STAKE_SHOT') then canvas:newImageData():encode('png','stake_pane.png') end
+   View.pane='stall';p.dockState=ds
+  end
   u.credits,u.stalls,u.stakes,u.stakeOffers,u.stations,u.accounts,u.clock,u.stakesNext=saved.credits,saved.stalls,saved.stakes,saved.offers,saved.stations,saved.accounts,saved.clock,saved.next
   print('ok  station stakes: offered in debt, public cap, perks in proportion, dividends')
  end
