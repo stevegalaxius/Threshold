@@ -1,30 +1,33 @@
-# Setting and lore
+# Threshold: setting and lore
 
-The writing bible for Threshold: the ideas behind each power, written so news, comms, hails and quests can hang off them. It deliberately names almost nothing. Stations, ships and people in the game are placeholders that live in the game data; when this doc invents a better name, the game follows the doc.
+This is the setting bible for *Threshold*. It describes the institutions, interests and habits that generate the game's news, communications, contracts and encounters. It is not an encyclopedia and should not name every station, ship or person. Those belong in the game data. Where this document establishes a name or fact, the game should follow it.
 
-## Tone
+## Tone and writing
 
-Dry, satirical, played straight. Nobody in this setting is in on the joke: the powers believe their own copy, the papers print it with a straight face, and the joke is the distance between what they say and what the freight board shows. Keep the rough edge of a video game. The player hauls cargo and shoots people for money, and the writing can admit that without winking.
+The setting is dry, satirical and played straight. Institutions present their interests as principle; newspapers repeat the approved account; prices, shortages and wrecks tell a less flattering story. Some people know perfectly well that they are selling a fiction. Others believe their own explanations. Nobody turns to the player to explain the joke. It is still a game about hauling cargo and shooting people for money; the writing need not disguise that or wink at it.
 
-- **Say less.** One flat sentence beats a paragraph of colour.
-- **Institutions talk, people mutter.** Officials speak in their power's voice; crews, dockhands and drifters undercut it.
-- **No villains, only interests.** Every power is doing something awful for a reason it finds obvious.
-- **Never explain the setting to the player.** They're a local.
-- **The numbers are the truth.** Prices, shortages and wrecks are what's real; everything said about them is spin.
+- **Be concise.** A flat sentence is usually stronger than a paragraph of colour.
+- **Institutions speak in their own language.** Officials use the vocabulary of their power. Workers, crews and drifters have their own slang and rarely speak in slogans.
+- **Interests come before alignment.** A faction can do useful work, keep its promises and still behave appallingly. Its motives should make sense to the people benefiting from them.
+- **The player is local.** Do not explain ordinary institutions, customs or political assumptions as though the player has never encountered them.
+- **Material facts cut through the rhetoric.** Prices, inventories, delivery dates, shortages and wrecks are more reliable than official statements.
+- **Do not make every faction self-deceiving.** Some sincerely believe their public account; others use it knowingly. The important thing is that they all have reasons to keep using it.
 
 ## The premise
 
-Humanity filled the solar system slowly and then stopped. No faster than light, no aliens, no lost tech. Travel between planets is slow and scheduled: you ride the cyclers, great ships on fixed loops that never stop, and fly your own hull only inside a planet's space. Each loop belongs to a power, which sets its schedule and decides who rides it.
+Humanity spread through the solar system slowly and then stopped. There is no faster-than-light travel, no alien life and no lost technology waiting to be found. The system is settled, industrialized and interdependent, but distance still governs it.
 
-Four powers sit in a long equilibrium of mutual interdependency. None can make everything it needs, each holds something the others can't do without, and none can afford a war that would stop the cyclers. Each runs on a belief that can't be disproved and a paper that repeats it daily.
+Travel between planets is slow and scheduled. Passengers and bulk cargo travel on cyclers: large ships that follow fixed loops and do not stop. Smaller ships operate within planetary space and handle local traffic and transfers. Each loop has an owner, and that owner controls its schedule and access.
 
-Between and beyond them: the Brand, three companies, a neutral port, and a lot of people working for whoever's paying this week.
+Four states maintain a long equilibrium because none can supply everything it needs and each controls goods, infrastructure or routes the others cannot readily replace. They compete constantly, but a war that stopped the cyclers or destroyed a critical supply chain would hurt the aggressor as much as its enemies.
+
+The Brand operates outside that arrangement. It is a cartel with its own territory, commercial network and armed protection. Beyond the four states and the Brand are independent companies, neutral ports, smaller operators and people who work for whoever is paying.
 
 ## How the system is organised
 
-**Four powers** each hold a planet and its moons, a navy, a paper, a merchant house and a share of the cycler loops. None can make everything it needs.
+**Four powers** each hold a planet and its moons, a navy, a paper and a share of the cycler loops; all but Jove keep a merchant house. None can make everything it needs.
 
-**The Brand** is the fifth faction: a cartel with territory but no planet. It holds freeports on the margins and lives off the powers' habits and their pirates.
+**The Brand** is a cartel, not a fifth state: with territory but no planet. It holds freeports on the margins and lives off the powers' habits and their pirates.
 
 **Secondary powers** are companies or ports with a body or two each. They have a voice but no navy, and they live off contracts with the powers. Only Ceres Concern and Providence field police; Bowman's and Black Hexagon's space is policed by nobody.
 
@@ -76,57 +79,90 @@ Mechanics and code: [cyclers.md](cyclers.md).
 
 ## The four powers and the Brand
 
-Each power is written the same way: **the idea** everything hangs off, **how it works**, **the lie** where the idea and reality part, **dealing with them** as an outsider, **economics**, and **voice**.
+The four states are the Estates, Zhuhai, Jove and the Diwan. The Brand is not a fifth state and is not part of their equilibrium. It is a cartel whose commercial network has acquired some of the attributes of a state: territory, rules, transport, protection and the ability to enforce its agreements.
+
+Each major faction is described through the same questions. **The idea** is the principle it uses to justify itself. **How it works** explains its material basis. **Internal order** describes who holds authority and how it is exercised. **The bargain** identifies what the faction genuinely provides and what people must accept in return. **The lie** is the gap between its public account and its conduct; the faction may or may not believe its own account. **The ethical conflict** is what the faction genuinely does well, set against what it costs. **External relations** describes what it needs from other powers and what it is prepared to do to them. **Territory and protection** explains how its authority is enforced. **Dealing with them** describes the player's practical position. **Economics** is what it makes, needs and lives on (to be filled in). **Voice** guides the writing.
+
+Not every entry needs every heading in every future revision. Add a section only when it explains something distinct. Do not repeat the same fact under several headings.
 
 ### The Estates (Earth, Venus, Mercury, Luna)
 
-**The idea.** Power doesn't come from money, it comes from *taste*, and taste can't be bought.
+**The idea.** Money buys things. Taste decides what is worth having, and taste cannot be bought.
 
-**How it works.** The Estates are Old Earth's hereditary Houses: the people who control the money and the Inner System's legacy technology empire. The Houses paid to terraform Venus into a modern day Versailles - a world that stays habitable only through constant maintenance. Mercury is the fully automated industrial centre that makes the Garden possible: a skeleton crew of engineers in one habitat keeps the machines running, and nobody else would be caught dead visiting. The Estates' high technology, their ships, their avionics and their medicine all come out of this arrangement: elegant, fragile and expensive to keep flying, like everything else here.
+**How it works.** The Estates are the hereditary Houses of Old Earth and the owners of the Inner System's legacy technology empire. Their wealth is tied up in property, institutions, patents and assets whose value depends on the reputation of the Houses that control them. They paid to terraform Venus into the Garden, a cultivated world that remains habitable only through constant maintenance. Mercury is the automated industrial centre that supplies much of the Garden's material foundation, kept running by a skeleton crew of engineers in a single habitat. It is essential, unpleasant and beneath the notice of anyone who can afford not to visit. The Estates' advanced ships, avionics and medicine come out of this system: precise and capable, but expensive to maintain and dependent on specialist knowledge.
 
-**The lie.** The Estates are the oldest power and, in real terms, the poorest. The Houses are deep in debt to Jove and the Diwan, and they keep borrowing because their lenders believe they're still rich. Venus is quietly starting to rot and no House will admit it, because admitting it would cost them everything.
+**Internal order.** The Houses are hereditary and competitive, not a united aristocracy. They contend for appointments, contracts, marriages, prestige and access to the Chancery. A House name opens doors, but reputation determines which doors remain open. Technical knowledge is real and accumulated over generations; command of it is still filtered through lineage and social standing. The Houses preserve institutions that few others can operate, but their rivalry encourages waste, duplication and the concealment of failure. Experts do the work. The Houses decide who is entitled to direct it and take credit for it.
 
-**Dealing with them.** You're a guest. Guests are welcome, as long as they follow the rules and expectations, but every single thing you do is under the watchful eye of people ready to stab you in the back. Your standing with the Estates depends on what people say about you. They ban the cartel's drugs and won't trade with the cartel at all: the drug labs run on medicine bought out from under the Garden, and the Estates take that personally. Their police scan thoroughly.
+**The bargain.** The Estates maintain institutions of medicine, engineering and research that are among the best in the system. Their accumulated expertise would be impossible to reproduce elsewhere. In return, access is controlled by status, money and personal favour. The system protects rare knowledge while reserving its best benefits for people the Houses consider worthy of them.
+
+**The lie.** The Estates claim that taste, rather than money, determines worth. In practice, inheritance and wealth decide who gets to define taste. The Houses are asset-rich and cash-poor, deeply indebted to Jove and the Diwan, and still borrow against the assumption that their name is good for it. Venus is beginning to fail in ways that cannot be repaired by appearances alone. No House wants to acknowledge the scale of the problem, because their collateral is nearly entirely a confidence game.
+
+**The ethical conflict.** The Estates' social hierarchy actually works remarkably well at preserving certain kinds of expertise and infrastructure. The moral problem is that that access is restricted and the people who maintain the civilization receive very little of its benefits.
+
+**External relations.** The Estates need Zhuhai's heavy manufacturing and depend on Jove and the Diwan for credit, materials, and chemical inputs. They look down on the powers whose products keep their own institutions functioning. Their hostility to the Brand is both political and personal. Brand laboratories buy medical supplies that would otherwise go to the Garden and turn them into illicit drugs. The Houses regard this as theft from an institution they consider part of their inheritance. They will not trade with the Brand, even when doing so would be convenient.
+
+**Territory and protection.** Access is governed by status and invitation. The Estates' police use thorough scanning and formal scrutiny; House influence and private security make it difficult to tell where public authority ends and private interest begins. An outsider can be admitted, watched, favoured or excluded without being told which decision has been made.
+
+**Dealing with them.** You are a guest. A guest is welcome while useful, presentable and properly introduced. Work can improve your standing, but an association can damage it just as quickly. The Estates prohibit Brand drugs and refuse to trade with the cartel. Their police scan thoroughly.
 
 **Economics.** _To write._ Makes: ships and avionics (Mercury, Venus, Earth yards), electronics, medicine, titanium, food. Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Venusian Esteem, at Venus Logistics (Venus). How it pays for itself: _to write_.
 
-**Voice.** The Estates sniff and snoop. Warm, attentive, faintly appalled. Condescending by default, always gossiping, and happy to ruin you when it's worth their while.
+**Voice.** Attentive, warm and faintly appalled. The Estates gossip as a form of intelligence gathering. They are condescending by default and prefer to ruin someone through access, reputation or invitation rather than make an explicit threat.
 
 - "The Chancery has your application. It will be considered if none of the applicants are preferred."
-- "We heard about your last contract before you did. Such a shame."
-- Their paper is a society column: who's in favour this Season, who's been dropped, and which House won which contract.
+- "We heard about your last contract... Such a shame."
+- The Estates' paper reads like a society column: who is in favour this Season, who has been dropped, and which House secured which contract.
 
 ### Zhuhai (Mars and its moons)
 
-**The idea.** Labour is the only honest thing, and a state built on labour is the most honest state of all.
+**The idea.** Labour is the only honest thing. A state built on labour is therefore the most honest state of all.
 
-**How it works.** Zhuhai is a nationalized corporate conglomerate run by a board of directors that built the heavy industry of the solar system centuries ago. Steel, frames, big guns, and the heaviest hulls in the system. Its workers are celebrated, but little more than indentured servants - the opposite of Mercury. The poor live in the cramped and dark spokes, the rich on the sunlit tier. Ships are heavy and overbuilt. Zhuhai names things the way it builds them - grandiose and under-engineered. "Cast the mountains into the sea; boil the sea into heaven."
+**How it works.** Zhuhai is a nationalized industrial conglomerate and the system's principal source of heavy manufacturing. Its works produce steel, structural frames, large weapons and the heaviest hulls in service. The industrial system was built over centuries and is difficult to replace. Zhuhai's ships are heavy and overbuilt. Its names and slogans are grander than its engineering deserves: "Cast the mountains into the sea; boil the sea into heaven." The poor live in the cramped, dark spokes. The powerful and well-connected occupy the sunlit tier.
 
-**The lie.** A state that can't decide anything still has to explain why nothing works, so every shortage is sabotage and somebody did it. The Mandate can't agree on a crackdown on the cartel's stims, because the workers in the spokes need them to meet their quotas.
+**Internal order.** The board of directors sets the political line and production priorities. Workers are organized around quotas, skills and production needs. Their status depends on their work, but status does not give them much control over their conditions.  Some take real pride in the work and the scale of what Zhuhai builds. That pride does not make the system less coercive.
 
-**Dealing with them.** You're a suspect who hasn't been charged yet. The drugs are illegal on paper and tolerated in practice; Zhuhai neither embargoes the cartel nor trusts it. When production is pushed hard, the stims flow, and the paper goes looking for someone to blame. It may be you.
+**The bargain.** Zhuhai can build, repair and replace equipment at a scale no other power can match. Its output keeps stations, fleets and industrial chains functioning across the system. Workers receive identity, status and a claim to collective achievement. The price is that people are treated as production capacity first and citizens second. Quotas can take precedence over health and choice because the whole system is told that everyone depends on the next shipment.
+
+**The lie.** Zhuhai speaks of the dignity of labour while giving workers little control over the conditions of their labour. It explains shortages as sabotage because a failure of planning is harder to admit and easier to punish. Some sabotage is real, which makes the accusation useful even when it is false. The Mandate cannot agree on a crackdown on Brand stimulants: the drugs are illegal, but the quotas are difficult to meet without them.
+
+**The Ethical Conflict** Its production system is almost frighteningly effective when operating at full capacity, but the quotas are brutal and the working conditions are appalling. Stimulants are widespread. The workers have very little freedom.
+
+**External relations.** Zhuhai sells to powers it distrusts because its factories need orders and its economy needs markets. It needs chemical feedstocks and access to external trade. The Concern supplies munitions and reconstruction materials, including to Zhuhai's enemies. The Brand is officially disapproved of and practically useful: its stimulants circulate when production is pushed beyond what the workforce can sustain. Jove is a market and a route to customers, not an ally.
+
+**Territory and protection.** Industrial capacity is treated as a strategic asset. Works, quotas and supply routes fall under state security, and disruption is readily classified as sabotage. Officials and patrols treat an unfamiliar operator as a possible source of theft or interference before treating them as a customer. When production falls short, an investigation follows. The investigation needs someone to blame.
+
+**Dealing with them.** You are a suspect who has not been charged yet. The drugs are prohibited on paper and tolerated in practice. Zhuhai neither recognizes the Brand nor gives up the benefits of its trade. Work is plentiful when quotas are high; the paperwork tends to arrive after the cargo.
 
 **Economics.** _To write._ Makes: hulls, steel, guns and ammunition on the Heaven-Ladder (Mars), titanium (Phobos). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Zhuhai Mandate Trading, at Zhuhai Logistics (Mars). How it pays for itself: _to write_.
 
-**Voice.** Zhuhai accuses. Urgent, collective, slogan-heavy, always mid-campaign. Officials always say "we" and always expect thanks.
+**Voice.** Collective, urgent and accusatory. Officials say "we" and expect thanks. Every shipment is a contribution to history; every delay suggests hostile intent. Workers speak in their own slang, which officials do not repeat.
 
 - "The Mandate thanks you for your contribution to the steel quota."
 - "Who benefits from the shortage? We ask the question."
-- Workers mutter in slang; officials never repeat it.
 
 ### Jove, the Olympian Accord (Jupiter)
 
 **The idea.** Jove rules no one. It was hired.
 
-**How it works.** The Accord is a federation of laissez-faire station-states sitting on the biggest resource pool in the solar system that sees no need to tap into it at all when they can just tax you instead. It manufactures on what people need - fuel and high volume commodities, because that's how you get people to visit.  Jupiter is skimmed for gases, and each Galilean moon has a trade: Io acids and ceramics, Europa water and salt, Ganymede fertilizer and fittings, Callisto food. Above all Jove takes a percentage of everything that passes. There's no mythology here, Olympus, Asgard, Valhalla, are brands, not beliefs.
+**How it works.** The Olympian Accord (aka Jove) is a laissez-faire federation of station-states with a shared interest in commerce and a reluctance to surrender local authority. Jupiter contains the system's largest resource pool, but the Accord has learned that controlling the traffic can be more profitable than extracting every available resource. It produces fuel and high-volume commodities because ships need reasons to call at port. Jupiter is skimmed for gases; Io produces acids and ceramics, Europa water and salt, Ganymede fertilizer, fittings and medical supplies, and Callisto food. Above all, the Accord takes a percentage of what passes through its stations. 
 
-**The lie.** Jove believes its system is fair because it's priced, and anything priced is fair. It holds together because trading with someone is cheaper than fighting them. The Diwan was once part of the Accord and left after a tariff war over its exports; Jove still doesn't understand why they left.
+**Internal order.** Member station-states retain their own governments, assets and interests, and elect representatives to a parliament. The Accord coordinates passage, tariffs, common agreements and the arrangements that allow one station to trade with another, and its members can frequently bargain with or obstruct anything that they find disagreeable. Authority is practical and local: the station controlling the storage, resource, contract or route has the strongest say. This makes the Accord adaptable and difficult to hold responsible. A member can benefit from the Accord while blaming another member when a deal goes wrong.
 
-**Dealing with them.** You're a customer. Jove tolerates the cartel: a customer is a customer, and customers pay duty. The drugs are illegal mostly for the fine, and its police don't even buy scanners. What Jove does not tolerate is arrears. Miss a payment and your impoundment is printed as an advertisement for someone to buy it.
+**The bargain.** The Accord offers room to move. Someone without the right family, ideology or credentials can make money, start a business and buy access to services. Its markets are more open than those of the Estates or Diwan. The cost is that a person is protected only as far as their money, contract and alternatives allow. Jove treats the absence of a legal barrier as proof that a choice was free, even when the buyer has nowhere else to go.
 
-**Economics.** _To write._ Makes: fuel and gases (Olympus, Jupiter), acids and ceramics (Io), water and alkalines (Europa), fertilizer and fittings (Ganymede), food (Callisto). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none, by design: Jove taxes the trade instead of speculating in it. How it pays for itself: _to write_.
+**The lie.** Jove believes its system is fair because everything has a price, even when one party has several alternatives and the other has none. The Accord holds together because trade is cheaper than war, not because its members agree on much else. The Diwan was once a member of the Accord and seceded after a tariff dispute that distance made impossible to enforce.
 
-**Voice.** A salesman. Greed is said out loud and treated as a virtue; everything is a deal, and every deal comes with fees.
+**The Ethical Conflict** Everything is a transaction, including things that probably shouldn't be. The people who fail are left with no safety net whatsoever and are preyed upon by the predatory lower rings of Jovian society.
+
+**External relations.** Jove does business with anyone who pays. It lends to the Estates, taxes Zhuhai's trade and regards the Diwan as little more than an unresolved balance. It tolerates the Brand because the cartel brings traffic and pays duty; the Accord can deny endorsement without refusing the revenue. The Concern is another supplier competing for contracts. Jove's representatives are more interested in the next deal than in the history of the last one.
+
+**Territory and protection.** Jove's authority is strongest where it can charge for access or seize property. Its police are comparatively uninterested in intrusive scanning; they do not even buy scanners. This does not make it forgiving about arrears. A missed payment can mean impoundment, and the impoundment is advertised for resale. Enforcement is often treated as another commercial process: the debt is recorded, the asset seized and the asset sold.
+
+**Dealing with them.** You are a customer. Jove tolerates Brand drugs because the trade generates fees, though the products remain illegal on paper. A fine can be another source of revenue. What Jove does not tolerate is arrears. There is usually a price for getting out of trouble, but it may not be the price first quoted.
+
+**Economics.** _To write._ Makes: fuel and gases (Olympus, Jupiter), acids and ceramics (Io), water and alkalines (Europa), fertilizer, fittings and medical supplies (Ganymede), food (Callisto). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none, by design: Jove taxes the trade instead of speculating in it. How it pays for itself: _to write_.
+
+**Voice.** A salesman. Greed is stated plainly and treated as a virtue. Every problem is a deal; every deal has fees. Officials are friendly because friendliness is good for business, not because they owe you anything.
 
 - "What's in the hold? I might have a buyer. For a cut."
 - "The fine is two thousand. Or sell me the cargo, and there's no fine."
@@ -136,54 +172,83 @@ Each power is written the same way: **the idea** everything hangs off, **how it 
 
 **The idea.** A small, besieged, chosen people, keeping faith in a hostile wilderness, owed a birthright the rest of the system keeps trying to steal.
 
-**How it works.**  A closed dynasty organized by tribalism. The Trust holds the reserves as a sacred stewardship and sells the system just enough to keep everyone dependent that sees no moral quandary in sabotage.  Titan gives up the system's main supply of nitrates and hydrocarbons and turns them into explosives, fertilizer, plastics and missiles; Enceladus works brine and siloxanes. Nobody else makes enough of any of it, and the Diwan runs the cycler loops that carry it, so its goods reach everyone on the Diwan's timetable.
+**How it works.** The Diwan is a hereditary order organized through dynastic families and tribal affiliation. Its ruling lineages are wealthy, deeply knowledgeable and exceptionally competent. They administer a sophisticated society, preserve technical and institutional expertise, and maintain a high standard of living for those within its order. Titan supplies the system's main source of nitrates and hydrocarbons, which are used for explosives, fertilizer, plastics and missiles. Enceladus works brine and siloxanes. It sells enough to keep other powers dependent without surrendering the resources that give it leverage, and its loops carry those goods on its own timetable.
 
-**The lie.** The moons were given, not taken. Every embargo against the Diwan is persecution and every embargo it imposes is self-defence. It seceded from Jove after a tariff war and has never stopped describing that as an escape. The faith is never named and is older and stranger than its public face; it reads as vaguely Abrahamic and should stay that way.
+**Internal order.** Lineage determines political standing, access and obligation. The Diwan's internal obligations have a defined boundary. The ruling class takes responsibility for its own people and does not consider the welfare of outsiders an automatic extension of that duty. A high standard of living within the Diwan does not imply a universal ethic beyond it. The tariff war and secession from Jove were a routine political disagreement turned into an existential grievance simply because they know its useful leverage.
 
-**Dealing with them.** You're a sojourner. You may buy, at their price. The Diwan bans the cartel's drugs and won't trade with the cartel: the cartel's brine and chemistry are smuggled off its moons, which its paper calls theft from the faithful. Its patrols shoot enemies on sight.
+**The bargain.** The ruling class knows that its actions often contradict the public account and does not care, it has no difficulty with the contradiction and does not consider consistency important. This is beneficial to outsiders who want to benefit from the Diwan's material security and competent administration without the baggage of having to develop much more than a transactional professional relationship. The protection it provides is substantial, but it is not universal or ever on your terms. 
+
+**The lie.**  It pursues its interests without accepting the ethical restrictions it encourages others to observe. Every embargo against the Diwan is persecution and every embargo it imposes is self-defence. It will sabotage, embargo, manipulate and exploit when advantageous. It doesn't consider the resulting suffering its responsibility. When outsiders object, they are expected to exercise restraint. The Diwan cultivates the image of a small, chosen people under constant threat because that story is useful abroad.  The purpose of the story is to make foreign powers hesitate, while leaving them to supply the ethical restraint the Diwan does not intend to reciprocate. 
+
+**The Ethical Conflict** The Diwan's moral deficiencies are deliberate boundaries around who deserves consideration. It understands obligations, duties, loyalty, stewardship and responsibility for its citizens, It simply doesn't extend those concepts universally.
+
+**External relations.** The Diwan uses its control of essential chemical resources to make interference with its independence expensive. It restricts exports, imposes conditions and sabotages rivals when it suits its interests, while describing its own conduct as defensive. The Brand threatens the Trust's control of brine and chemistry because its products depend in part on material smuggled from Diwan moons. The Estates and other customers may resent Diwan prices, but cannot easily replace the supply. The Diwan's foreign-facing publications are carefully managed to shape how outsiders respond and to support policy at home.
+
+**Territory and protection.** The Diwan treats its moons, reserves and routes as inherited jurisdiction. Its patrols shoot enemies on sight. A sojourner may be received with formal courtesy, but that courtesy is not membership and carries no claim to the rights enjoyed by the Diwan's own people. Control of extraction sites and cyclers matters more than any foreign protest.
+
+**Dealing with them.** You are a sojourner. You may buy, at their price. The Diwan prohibits Brand drugs and refuses to trade with the cartel because its brine and chemistry are smuggled from Diwan territory, bypassing the Trust's control. Officials will offer the expected language of courtesy, but do not mistake it for an admission of obligation. When the Diwan's conduct contradicts its public position, the outsider is expected to maintain the ethical standard the Diwan has set aside.
 
 **Economics.** _To write._ Makes: nitrates, hydrocarbons, explosives, fertilizer, plastics, missiles (Titan), brine and siloxanes (Enceladus). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Hyrum & Cohen, at Saturn Logistics (Saturn). How it pays for itself: _to write_.
 
-**Voice.** Smug, spiteful, superior, and wounded about it. The Diwan never apologises and holds grudges. Officials speak in formal, archaic language.
+**Voice.** Formal, archaic and superior. In public, officials sound wounded, patient and long-suffering. In private, they are direct, administrative and untroubled by contradictions in the foreign account. The Diwan does not apologize and holds grudges.
 
 - "The Diwan extends to the sojourner the courtesy owed to strangers. It is noted that this courtesy is rarely returned."
 - "Nitrate prices reflect the burden of the faithful."
-- Its paper publishes in two languages for a reason, the public face is a cultivated image to manipulate in favor of its internal policies.
+
 
 ### The Brand (the Shoals, Antichthon, Cordelia Drift, Milliways)
 
-**The idea.** Everything the Brand owns carries its mark: its goods, its ships, its stations and its people.
+**The idea.** Everything people need can be turned into leverage that they owe you for.
 
-**How it works.** The Brand began as a trading charter for the outer system and took the charter further than any of the powers wanted. Today it is a company with its own fleet, its own territory and its own law: the freeports in the Shoals, at Cordelia, at Antichthon and past Pluto, where anyone can dock and nobody asks questions. It makes and sells stims where crews are overworked, opioids where food is short, and moss where things are quiet. The pirates of the outer system work under its protection: they raid everyone else, sell their loot through its fences, and leave Brand traffic alone.
+**How it works.** The Brand began as a trading charter for the outer system and expanded beyond the authority the charter was meant to grant, and pharmaceutical exploitation quickly became central to its identity. It is a cartel run as a business: a common name and commercial system shared by separate operators who coordinate production, supply, distribution, territory and protection. It sells stims where crews are overworked, opioids where food is short, and moss where life has become quiet and empty. It acquires laboratories and formulations, secures precursor chemicals, buys distribution rights, and enforces agreements with violence if necessary. 
 
-**The lie.** The Brand calls itself a company, not a state, and certainly not a crime syndicate. It has never declared war on anyone because it's at war with everyone. It profits from the powers' worst habits while actively feeding into them.
+**Internal order.** The Brand is a franchise, its members retain separate owners and operations but accept common rules for markets, distribution, supply and dealings with outsiders. Large operators control laboratories, precursor sources and wholesale routes. Smaller members handle retail, transport, port services, fencing and protection. Brand officers broker agreements, settle disputes, allocate access and enforce the arrangements that prevent members from undercutting one another.  A member that breaks the arrangement can lose access to suppliers, ports, buyers and protection. The cartel's unity is commercial, but it is enforced.
 
-**Dealing with them.** The Brand keeps every deal to the letter. Its debts are collected in full, by whatever means it takes. A pilot who owes the Brand is coerced under threat of violence, not taxes. The Estates, the Diwan and Bowman are at war with it and won't trade with its stations; Zhuhai and Jove do business with it quietly. Carrying its product into a power's space is smuggling.
+**The bargain.** The Brand supplies drugs reliably and maintains distribution in places that respectable institutions neglect or prohibit. Anyone can dock, and few questions are asked about a ship's origin or cargo. The ports are not lawless. The Brand enforces rules concerning property, contracts, debts, distribution and protected traffic. A ship, outlet, route or operator under their protection has a recognized place in the network and can expect the Brand to defend that interest.
+
+**Territory and protection.** The Brand holds the freeports in the Shoals, at Antichthon, at Cordelia Drift (Uranus) and at Milliways (Pluto), and runs the Pluto run cycler. The pirates of the outer system operate under Brand protection. They are not employees in uniform, they are independent operators whose interests are tied closely enough to the Brand that the cartel can direct their conduct when it needs to. They raid other traffic, sell their loot through Brand fences and leave Brand shipping alone. In return they receive buyers, safe ports, intelligence, repair facilities and access to markets unavailable to unaffiliated crews.
+
+
+**The lie.** The Brand does not need to own a person outright to treat that person as property. It can control the outlet they depend on, the route they are licensed to use, the customers they may serve, the stock they can obtain or the protection that keeps their business alive. Its products work, its contracts are explicit, and its customers are technically free to refuse. It does not pretend that its practices are respectable, it only insists that the terms were clear.
+
+**The Ethical Conflict** While it prefers to collect through access and commercial pressure, it has no qualms against using violence when those methods fail or when violence is cheaper. The Brand doesn't believe in charity, citizenship or unconditional freedom. Its protection is contractual, and its contracts are designed to be difficult to escape.
+
+**External relations.** The Estates, the Diwan and Bowman refuse to trade with the cartel, and the four states all prohibit its drugs. The Estates object to medical supplies being bought out from under the Garden and diverted into illicit production. The Diwan objects to brine and chemical feedstocks being smuggled from its moons beyond the Trust's control. The Brand treats both disputes as supply problems and both prohibitions as obstacles to be worked around. Zhuhai bans the drugs on paper and tolerates their circulation in practice. Jove does business with the Brand openly enough to collect duty and discreetly enough to deny endorsement. To the Accord, the Brand is taxable traffic; to the Brand, Jove is a market whose access has a known price. Ceres Concern is its business partner: it sells the Brand chemistry and explosives and buys its services, and neither side calls it anything but trade. Bowman wants nothing to do with it.
+
+**Dealing with them.** A pilot can work with the Brand without joining it, but access to its network should not be mistaken for independence from it. You are a customer, contractor or counterparty. The terms are explicit, the price is negotiable and the Brand expects the agreement to be honoured as written. It does not ask what you think of its business. Debts are collected through confiscation, exclusion, seizure of commercial interests or violence. 
 
 **Economics.** _To write._ Makes: amphetamines and fentanyl at Cinder Works (the Shoals), moss at Antichthon Gardens (Antichthon), ammunition. Needs: medical supplies, nitrates, alkalines, acids, fertilizer. Sells to / buys from: _to write_. Merchant house: none; pirate loot goes through fences. How it pays for itself: _to write_.
 
-**Voice.** Proprietary. Its terms aren't up for discussion. It talks about people, ships and places as things it owns or doesn't own yet, and it is quietly sure that everything ends up under its mark sooner or later.
+**Voice.** Proprietary and professional. The Brand speaks in the language of accounts, distribution, licensing, coverage, inventory and recovery. It rarely argues that its conduct is good; it argues that the terms were clear. It refers to people by their commercial relationship and treats moral objections as irrelevant to the transaction.
 
-- "You're carrying our product. That makes you our responsibility."
-- "Raiders hit your convoy? They wouldn't have, under our mark."
+- "The product is genuine. The price reflects availability."
+- "Your account is current. Your distribution agreement is not."
+- "The Brand recognizes your right to trade independently. The protected distributors do not."
+- "Your convoy is outside the protection agreement. That can be corrected."
 
-## The secondary powers
+## Independent companies and institutions
 
-Written the same way as the powers, but shorter.
+These organizations are smaller than the four states, but they are not merely local colour. Each has a source of leverage that larger powers need or cannot easily remove. They should not read like miniature governments. Describe the business or service that gives them influence, the people who control it and the terms on which others can use it.
 
 ### The Concern (Ceres)
 
-**The idea.** War profiteering, done openly and on a large scale.
+**The idea.** War is a market, and reconstruction is the second half of the same contract.
 
-**How it works.** Ceres Concern sells explosives, the precursors of every warhead and shell in the system, to all four powers in bulk. It is the Brand's business partner, selling it chemistry and buying its haulage, then sells the powers the materials to rebuild what the Brand's pirates blew up. Its executives are a revolving door of government advisers from the four government.
+**How it works.** Ceres Concern sells explosives, the precursors of every shell and warhead in the system, to all four powers in bulk. It is the Brand's business partner, not its banker: it sells the cartel chemistry and buys its services, then sells the powers the material to repair what the Brand's pirates destroy. Its executives move between private management and government advisory positions. The Concern supplies both the conflict and the recovery that follows; its accounts have no moral category for either.
 
-**The lie.** The Concern presents itself as the neutral company that keeps the Belt working, but it has a direct financial interest in things falling apart.
+**Internal order.** The Concern is organized around procurement, contracts and access to officials. Its senior staff know the purchasing systems and political language of every power, often because they have worked inside them. They do not need to agree on a customer's cause to understand what that customer can be made to buy. Commercial loyalty is more important than political alignment.
 
-**Dealing with them.** The easiest employer in the system for a newcomer. The Concern is always hiring and has the most work right after something goes wrong. It pays well, but slowly.
+**The bargain.** The Concern supplies explosives, ice, metal, replacement parts and reconstruction stock that the powers need. Its contracts keep factories working and support livelihoods across Ceres. It is reliable, which is why governments keep using it. Its business also benefits when the need for those goods does not go away.
+
+**The lie.** The Concern presents itself as the neutral supplier that keeps the Belt working. It does not need to start wars or arrange every attack. It only needs to be useful before, during and after one, and it has a direct financial interest in all three stages.
+
+**External relations.** The Concern sells to every state and does business with the Brand as an ordinary partner. It borrows the language of each customer without adopting any customer's cause. Its executives can assure one ministry of their patriotism while negotiating a contract with that ministry's enemy.
+
+**Dealing with them.** The Concern is one of the easiest employers for a newcomer to find. It is always hiring and has the most work after something goes wrong. It pays well, but slowly. Its police patrol Ceres and the quarries. Contracts are usually clear about the work and less clear about when accounts will settle.
 
 **Economics.** _To write._ Makes: ice, water, metal, explosives, drills and reactors (Ceres). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none, by design: it sells under contract, not on speculation. How it pays for itself: _to write_.
 
-**Voice.** Everyone's most loyal partner. The Concern is a patriot for whoever it's talking to: it borrows each power's slogans and values, flatters its cause, and means every word, to every side, at the same time.
+**Voice.** Everyone's most loyal partner. The Concern is a patriot for whoever it is addressing. It borrows each customer's slogans, flatters each cause and means every word in the moment it says it.
 
 - In the Estates' paper: "Proud supplier to the Estates navy." The same week, in Zhuhai's: "Proud supplier to the Mandate's defence."
 - To a Jovian buyer: "Best rates in the system, and we'll match any quote." To the Diwan: "We stand with the faithful."
@@ -193,67 +258,87 @@ Written the same way as the powers, but shorter.
 
 **The idea.** A good company makes good people, and the company decides what good means.
 
-**How it works.** Bowman Atmospherics skims gas and hydrogen from Uranus and makes a little of everything chemical. It was founded by a family who believed industry was a moral project, and the company still runs on that belief. Its stations are numbered, not named, because the founder thought names encouraged vanity. The founding families hold the shares; the crews are contractors on fixed rotations who live in Bowman's housing for as long as Bowman employs them.
+**How it works.** Bowman Atmospherics extracts gas and hydrogen from Uranus and produces a range of industrial chemicals. The Bowman family treats industry as a moral project, and still operates on that conviction. Its stations are numbered rather than named; the founder considered names an invitation to vanity. Crews work fixed rotations and live in company housing for the duration of their contracts. Bowman provides the schools, medical care and ordinary services that make life in a remote installation possible.
 
-**The lie.** Bowman says it looks after its people like a family. It does, as long as they behave: the housing, the schooling and the healthcare all end with the contract. The families call it generosity; the contractors know it's leverage.
+**Internal order.** The founding families set the company's standards. Management turns those standards into procedures for work, housing and conduct. Contractors are expected to follow them while employed. Because Bowman is employer, landlord and service provider at once, its influence extends well beyond the worksite. The arrangement can be orderly and genuinely benevolent in daily life; the terms are not negotiated between equals.
 
-**Dealing with them.** Bowman deals with outsiders because it has to and doesn't hide that it disapproves of them. It follows procedure exactly, checks every figure twice, and expects you to do the same. It wants nothing to do with the Brand's product and considers anyone who carries it a bad influence.
+**The bargain.** Bowman offers a stable and often comfortable life in a difficult place. Its housing, schooling and healthcare may be better than a contractor could arrange independently, and people can take real pride in the community. The benefits are conditional on employment and good conduct. When a contract ends, the home and services end with it.
+
+**The lie.** The company is privately owned with no upward mobility if your contract doesn't state it. Bowman says it looks after its people like a family, but some people say it resembles a cult. The families call this arrangement generosity, but the contractors know that care is also leverage. Bowman takes the absence of disorder as evidence of consent and regards departure as a rejection of good care.
+
+**External relations.** Bowman deals with outsiders because it has to and makes little effort to conceal its disapproval of them. It follows procedure, checks every figure twice and expects others to do the same. It wants nothing to do with Brand drugs and considers anyone carrying them a bad influence. Its business dealings are documented and usually courteous, even when its opinions are not.
+
+**Territory and protection.** Bowman fields no police. It does not need to claim statehood to exercise authority over its stations. Employment, housing and essential services give it control over most of the choices that matter to residents. A contractor can leave, but departure means giving up the arrangements that made life there possible.
+
+**Dealing with them.** Bowman expects correct paperwork, predictable conduct and compliance with local procedures. It is not looking for a fight, but it will not make an exception because an outsider considers a rule unreasonable.
 
 **Economics.** _To write._ Makes: gases, fuel, plastics, engines (Uranus), nitrates, explosives, fertilizer (Titania). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none. How it pays for itself: _to write_.
 
-**Voice.** Wholesome and paternal. Bowman talks to you like a well-meaning headmaster: it wants what's best for you, has already decided what that is, and is disappointed when you disagree.
+**Voice.** Wholesome and paternal. Bowman speaks like a well-meaning headmaster: it wants what is best for you, has already decided what that is and is disappointed when you disagree. Its language is calm, specific and faintly corrective.
 
-- "Your contract has been reviewed. Please collect your belongings from company hangar by the end of the rotation."
+- "Your contract has been reviewed. Please collect your belongings from the company hangar by the end of the rotation."
+- "The requested exception is not in your long-term interest. We have therefore declined it."
 
-### Red Meridian (Triton, Neptune)
+### Black Hexagon (Triton, Neptune)
 
-**The idea.** A family business that was always going to pay off next decade.
+**The idea.** Whoever holds the stock when the shortage comes names the price.
 
-**How it works.** The Harland family founded Red Meridian at Triton alongside Black Hexagon, as the industrial half of the same venture: Black Hexagon would store, the Harlands would build. Black Hexagon prospered; the Harlands never did. Red Meridian lays composite hull frames, slowly and expensively, and sells them to anyone who will wait. It has never turned a real profit and has never been popular, and it survives because Black Hexagon keeps buying its debt, its stock and its surplus.
+Red Meridian, the family's shipyard, is a lore name under Black Hexagon's umbrella, not a faction of its own. Its idea is older: a family business that was always going to pay off next decade.
 
-**The lie.** The family talks as if Red Meridian is an independent house of builders with a long tradition. It is Black Hexagon's ward, kept because owning a shipbuilder nobody watches is useful.
+**How it works.** The Harland family founded Red Meridian and Black Hexagon at Triton to try and capture the outer reaches of the solar system; mostly unsuccessfully. Black Hexagon Group prospered and Red Meridian Shipyard did not, it has never made a real profit and survives because Black Hexagon keeps it afloat.
 
-**Dealing with them.** Polite, proud and short of money. They take any order and deliver it late.
+**Internal order.** Black Hexagon is a privately owned logistics company and cold storage warehouse run without shareholder meddling. Its considerable wealth allows it to manipulate markets as a primary income source. Red Meridian's workforce is small and skilled, organized around a narrow production line that cannot be expanded or made cheap without changing the business itself. The family still bankrolls Red Meridian as a status flex and because it's immensely useful, but it's certainly not profitable.
 
-**Economics.** _To write._ Makes: composite hull frames, hydrocarbons (Triton). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Black Hexagon Group, at Triton Logistics (Triton, Neptune). How it pays for itself: _to write_.
+**The bargain.** Red Meridian produces unconventional and extremely high quality ships and Black Hexagon is a competent and financially successful enterprise ready to buy at a low price. It accepts orders a larger producer might not prioritize and offers service to customers who value unconventional methods. 
 
-**Voice.** Old money that ran out. Dignified, a little wounded, always about to turn the corner.
+**The lie.** The family presents Red Meridian as an independent house of builders. In practice they rely almost entirely on imported electronics and advanced materials because they do not have a supply chain, only a logistics network. Their shipyard is small and inefficient and the hulls are expensive. Black Hexagon hoards essential supplies during times of scarcity to sell them at maximum profit.
+
+**External relations.** Black Hexagon buys and stores across the system, then sells into shortages wherever they appear. Red Meridian sells to anyone willing to wait and can refuse few orders, and Black Hexagon invests heavily into the market of every major power. It buys debt, including what the Estates' Houses owe Jove and the Diwan, along with stock and surplus, and resells them at exorbitant prices. The shipyard produces useful science and specialist vessels that nobody else wants to or can afford to.
+
+**Dealing with them.** Black Hexagon holds Neptune's space and Triton but fields no police: nobody enforces anything out there. It is patient and opaque. It may offer a good price when a seller needs immediate cash, then become the only holder of stock when the market turns. Deposits matter; delivery estimates are aspirational.
+
+**Economics.** _To write._ Makes: composite hull frames, hydrocarbons (Triton). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Black Hexagon Group itself, warehoused at Triton Logistics (Triton, Neptune). How it pays for itself: _to write_.
+
+**Voice.** Sparse and impersonal. Black Hexagon does not boast about their leverage and Red Meridian does not boast about their capabilities.
 
 - "Our frames are laid by hand, the way they always have been. Delivery is estimated."
 - "The family thanks you for your patience, and for your deposit."
 
-## Places
 
-**Providence (the Belt).** The busiest port in the system, built by the Estates and Zhuhai as a gesture of reconciliation. It is run by a commission whose votes are shared out each year by how much cargo each power moved through the port. The founders still hold seats, but the Diwan and Jove ship far more through Providence, so they hold most of the votes. Every power keeps an embassy there, and because nobody can be attacked on Providence, it's where the powers' leaders meet, and where they spy on each other.
+### Providence (Providence)
 
-**Black Hexagon (Triton, Neptune).** A distant cold storage warehouse and slush fund. Black Hexagon buys whatever is cheap anywhere in the system, stores it in Triton's cold warehouses, and sells only when somewhere runs short, at crisis prices. It also buys up debt, including loans the Estates' Houses owe to Jove and the Diwan, which gives it quiet leverage over the oldest power in the system. Its owners are mysterious and make themselves scarce.
+**The idea.** Neutral ground is worth more to everyone than any one power's advantage.
+
+**How it works.** The busiest port in the system, on its own stretch of belt across the Sun from Ceres, was built by the Estates and Zhuhai as a gesture of reconciliation. It is governed by a commission whose votes are allocated each year by the volume of cargo each power moves through the port. The founders keep their seats, but Jove and the Diwan now move more freight through Providence and hold most of the votes. It runs the Ring loop and keeps its own police.
+
+**External relations.** Each of the four states keeps an embassy there. Its neutrality is protected by the agreement of the powers: no state can attack another there without putting the port and its trade at risk. It is where leaders meet, commercial disputes are staged as diplomacy and every embassy spies on the others. Every merchant house may buy and store stock at its exchange.
 
 ## Timeline
 
-Order only, until a calendar is chosen:
+The order is established; dates and durations are not yet fixed.
 
-1. Venus is terraformed; the Houses that paid for it become the Estates.
+1. Venus is terraformed. The Houses that financed it become the Estates.
 2. Mars declares independence and fights over the Ladder.
 3. The Jovian stations fight their wars and sign the Accord.
-4. The Diwan secedes from Jove; a tariff war settles into cold peace.
-5. The first cyclers run; the loops are divided among the powers.
-6. The Estates and Zhuhai build Providence together as a reconciliation.
-7. The Long Equilibrium, which is now.
+4. The Diwan secedes from Jove; a tariff war settles into a cold peace.
+5. The first cyclers begin running and their loops are divided among the powers.
+6. The Estates and Zhuhai build Providence as an act of reconciliation.
+7. The Long Equilibrium begins. It is the present era.
 
 ## How the lore maps to play
 
 | The lore says | The game does |
 | --- | --- |
-| The equilibrium is dependency | One major and one or two minor suppliers per good; losing one slows a chain but doesn't stop it |
-| Whoever owns a loop owns the timetable | Each cycler loop has an owner faction (`data/cyclers.lua`) |
-| Estates, Diwan and Bowman won't deal with the cartel | Hostile stance and embargo (`Rep.STANCE`) |
-| Zhuhai and Jove tolerate it | Ambivalent stance |
-| The four powers ban the drugs | `T.drugBan`, plus any faction hostile to the Brand |
-| Jove's police don't buy scanners | `T.policeNoScanner` |
-| Stims, opioids and moss sell where crews are overworked, food is short, or things are quiet | Drug crises (`docs/world/drug-crises.md`) |
-| Each power has a paper that repeats its belief | Outlets and their editors (`data/outlets.lua`, `docs/world/notables.md`) |
-| Hostile powers shoot on sight | Hostile patrols fire on crews in their own space |
+| The four-state equilibrium depends on trade | Each good has one major and one or two minor suppliers; losing one slows a chain but does not stop it |
+| A power that owns a cycler loop controls its timetable | Each loop has an owner faction (`data/cyclers.lua`) |
+| The Estates, the Diwan and Bowman refuse Brand trade | Hostile stance and embargo (`Rep.STANCE`) |
+| Zhuhai and Jove tolerate Brand trade to different degrees | Ambivalent stance |
+| Drug products are prohibited by law, but enforcement differs | `T.drugBan` and faction stance |
+| Jove's police do not use scanners | `T.policeNoScanner` |
+| Stims, opioids and moss sell where crews are overworked, food is short or life is quiet | Drug crises (`docs/world/drug-crises.md`) |
+| Each major power has a paper that repeats its public account | Outlets and editors (`data/outlets.lua`, `docs/world/notables.md`) |
+| Hostile patrols fire on crews in their own space | Hostile patrol behaviour |
 
-## Placeholders in the game
+## Names and placeholders
 
-Station, ship, company and person names in the game are placeholders. They live in `docs/stations.md` and `data/notables.lua`, not here.
+Station, ship, company and person names in the game may still be placeholders. They live in `docs/stations.md` and `data/notables.lua`, not here. Names established in this document should be treated as canon and checked against those files.
