@@ -2,8 +2,9 @@
 	Station stakes (B-065): the player buys a percentage of a station for a
 	large sum. Its perks there are in proportion to the stake:
 	  - your market stall's rent drops by your share (src/stalls.lua)
-	  - T.stakeCellsPerPercent hangar cells per percent held are yours
-	    rent-free; ships past that pay berth rent (src/berth_rent.lua)
+	  - your share of the station's interior hangar cells and of its
+	    outside berths is yours rent-free; ships past that pay berth
+	    rent (src/berth_rent.lua)
 	  - a daily dividend: your share of Stakes.payout of what the station's
 	    account gained that day (a station losing money pays nothing)
 
@@ -31,9 +32,23 @@ function Stakes.state(u) u.stakes = u.stakes or {}; return u.stakes end
 function Stakes.offers(u) u.stakeOffers = u.stakeOffers or {}; return u.stakeOffers end
 function Stakes.get(u, st) return u.stakes and u.stakes[key(st)] end
 function Stakes.held(u, st) local h = Stakes.get(u, st); return h and h.held or 0 end
--- Hangar cells your ships may use here rent-free: T.stakeCellsPerPercent
--- for each whole percent you hold.
-function Stakes.freeCells(u, st) return math.floor(Stakes.held(u, st) * 100 + 1e-6) * T.stakeCellsPerPercent end
+-- The station's own parking: its interior hangar's cells and its outside
+-- berths (its design, data/stations/).
+function Stakes.space(st)
+	local ok, def = pcall(L.stationDefinition, key(st))
+	if not ok or not def then return 0, 0 end
+	local w = def.hangar and def.hangar.w or T.hangarW
+	local h = def.hangar and def.hangar.h or T.hangarH
+	return w * h, #(def.berths or {})
+end
+-- What you may park here rent-free: your share of its hangar cells and of
+-- its outside berths, to the nearest whole one. Returns cells, berths, and the
+-- station's totals.
+function Stakes.allowance(u, st)
+	local held = Stakes.held(u, st)
+	local cells, berths = Stakes.space(st)
+	return math.floor(held * cells + 0.5), math.floor(held * berths + 0.5), cells, berths
+end
 function Stakes.offerAt(u, st) return u.stakeOffers and u.stakeOffers[key(st)] end
 
 function Stakes.forSale(st)

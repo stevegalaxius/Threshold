@@ -534,19 +534,23 @@ function View.drawStake(game, f, mx, my)
 		return
 	end
 	local held, h = Stakes.held(u, k), Stakes.get(u, k)
-	local used = 0
+	local usedCells, usedBerths = 0, 0
 	local rec = u.stations and u.stations[k]
-	for _, r in ipairs(rec and rec.hangar or {}) do used = used + Rent.footprint(r.hull) end
-	local cells = Stakes.freeCells(u, k)
-	local stats = { { pct(held), "you own" }, { pct(Stakes.cap(k)), Stakes.public(k) and "most for sale (public)" or "most for sale (private)" },
-		{ ("%d/%d"):format(math.min(used, cells), cells), "free berth cells used" }, { HUD.credits(h and h.paid or 0), "dividends paid" } }
-	for i, v in ipairs(stats) do
-		local sx = m.x + 16 + (i - 1) * 170
-		text(sx, m.y + 40, 160, v[1], 18, i == 1 and GOLD or HUD.INK)
-		text(sx, m.y + 66, 160, v[2], 11, HUD.DIM)
+	for _, r in ipairs(rec and rec.hangar or {}) do
+		if r.bay ~= nil then usedCells = usedCells + Rent.footprint(r.hull) else usedBerths = usedBerths + 1 end
 	end
-	text(m.x + 16, m.y + 100, m.w - 32, ("Each percent you hold gives you %d hangar cells here rent-free and takes a percent off your market stall's rent. Once a game day the station pays out %s of what its account gained, split by share; a station losing money pays nothing.")
-		:format(T.stakeCellsPerPercent, pct(T.stakePayout)), 13, HUD.DIM)
+	local cells, berths, allCells, allBerths = Stakes.allowance(u, k)
+	local stats = { { pct(held), "you own" }, { pct(Stakes.cap(k)), Stakes.public(k) and "most for sale (public)" or "most for sale (private)" },
+		{ ("%d/%d"):format(math.min(usedCells, cells), cells), ("free hangar cells (of %d)"):format(allCells) },
+		{ ("%d/%d"):format(math.min(usedBerths, berths), berths), ("free outside berths (of %d)"):format(allBerths) },
+		{ HUD.credits(h and h.paid or 0), "dividends paid" } }
+	for i, v in ipairs(stats) do
+		local sx = m.x + 16 + (i - 1) * 172
+		text(sx, m.y + 40, 166, v[1], 18, i == 1 and GOLD or HUD.INK)
+		text(sx, m.y + 66, 166, v[2], 11, HUD.DIM)
+	end
+	text(m.x + 16, m.y + 100, m.w - 32, ("Your share of the station's hangar and outside berths is yours rent-free, and your share comes off your market stall's rent. Once a game day the station pays out %s of what its account gained, split by share; a station losing money pays nothing.")
+		:format(pct(T.stakePayout)), 13, HUD.DIM)
 	text(m.x + 16, m.y + 160, m.w - 32, Stakes.public(k)
 		and "A busy station with a market or homes is public infrastructure: it never sells a controlling share."
 		or "A quiet station with no market and no homes: it can be bought outright.", 12, HUD.DIM)

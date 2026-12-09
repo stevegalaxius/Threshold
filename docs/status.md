@@ -38,7 +38,7 @@ Last checked against `main`: 2026-12-08.
 - Freight, passenger and ship delivery contracts on the shared board ([player-contracts.md](player/player-contracts.md)); mining, salvage and patrol stay NPC duties by design.
 - Station jobs: rescues, satellite and site jobs, ore contracts (`src/quests.lua`).
 - Reputation: standing per faction, heat per node and goodwill per NPC (`src/reputation.lua`).
-- Station stakes (B-065, no screen yet): a station whose account runs low offers a stake (10% by default) for a large sum that pays into its account; quests can put up their own offers (`Stakes.offer`). Busy public stations (a market or homes) sell at most 49% and cost more; quiet ones can be bought outright. Perks scale with the stake: your stall rent there drops by your share, you get 10 rent-free hangar cells per percent held (10% parks two or three mid-size ships), and a daily dividend of your share from the station's real gains (`src/stakes.lua`).
+- Station stakes (B-065, no screen yet): a station whose account runs low offers a stake (10% by default) for a large sum that pays into its account; quests can put up their own offers (`Stakes.offer`). Busy public stations (a market or homes) sell at most 49% and cost more; quiet ones can be bought outright. Perks scale with the stake: your stall rent there drops by your share, your share of the station's interior hangar cells and of its outside berths is rent-free, and a daily dividend of your share from the station's real gains (`src/stakes.lua`).
 
 ### Simulated economy
 - Real station stock, prices and shortages (`src/economy.lua`, `src/stockpile.lua`).

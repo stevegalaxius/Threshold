@@ -684,13 +684,21 @@ return function(game)
   local c=u.credits;u.clock=u.clock+3600;Stall.tick(u)
   assert(c-u.credits<Stall.rent and c-u.credits>0,'stall rent not cut in proportion to the stake')
   u.stalls={}
-  -- (a light freighter-sized hull: the starter ship)
-  local hull=require('src.data').npcProfiles.miner.hull
-  assert(Rent.footprint(hull)<=Stakes.freeCells(u,k),('a %d%% stake (%d cells) has no room for one %s (%d cells)'):format(Stakes.held(u,k)*100,Stakes.freeCells(u,k),hull,Rent.footprint(hull)))
-  u.stations=u.stations or {};u.stations[k]={hangar={{hull=hull}}}
+  -- berths: your share of the station's own hangar cells and outside
+  -- berths, and no more
+  local cells,berths,allCells,allBerths=Stakes.allowance(u,k)
+  assert(allCells>0 and cells==math.floor(Stakes.held(u,k)*allCells+.5),'hangar allowance is not a share of the station')
+  assert(berths==math.floor(Stakes.held(u,k)*allBerths+.5),'berth allowance is not a share of the station')
+  -- (a hull that fits in the free cells, parked inside)
+  local hull,fp
+  for id,hd in pairs(require('src.data').hulls) do
+   if hd.shape then local f=Rent.footprint(id);if f<=cells and (not fp or f>fp or f==fp and id<hull) then hull,fp=id,f end end
+  end
+  assert(hull,('a %d%% stake (%d cells) fits no hull'):format(Stakes.held(u,k)*100,cells))
+  u.stations=u.stations or {};u.stations[k]={hangar={{hull=hull,bay={x=0,y=0}}}}
   c=u.credits;u.clock=u.clock+5*3600;Rent.tick(u)
-  assert(u.credits==c,'one ship in the stake\'s free berths paid rent')
-  local fleet={};for i=1,Stakes.freeCells(u,k)+1 do fleet[i]={hull=hull} end
+  assert(u.credits==c,'one ship in the stake\'s free hangar space paid rent')
+  local fleet={};for i=1,math.floor(cells/fp)+berths+2 do fleet[i]=i%2==0 and {hull=hull,bay={x=0,y=0}} or {hull=hull} end
   u.stations[k]={hangar=fleet}
   c=u.credits;u.clock=u.clock+3600;Rent.tick(u)
   assert(u.credits<c,'a whole fleet parked rent-free on a small stake')
