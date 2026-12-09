@@ -777,6 +777,12 @@ end
 -- A manufacturer's yard dealer sells what it builds (data/manufacturers.lua):
 -- its hulls, its assembly hall, and for a military yard the faction it
 -- serves. Each listed hull must exist and name the maker in its own file.
+-- The game's own data must agree; a mod's design (the Shipyard's, say)
+-- may name another maker, which only gets a warning.
+local function makerMismatch(source, message)
+	if source and source:sub(1, 5) == "mods/" then print("[data] warning: " .. message) return end
+	error(message, 0)
+end
 local function fillYards()
 	local W = require("src.world_layout")
 	local makers = require("data.manufacturers")
@@ -785,7 +791,7 @@ local function fillYards()
 			local def = data.modules[id]
 			if not def then error(("data/manufacturers.lua: %s line lists unknown module '%s'"):format(l.line, id), 0) end
 			if l.name and def.maker ~= l.name then
-				error(("%s: maker is '%s' but data/manufacturers.lua has the %s line by '%s'"):format(def.source or id, tostring(def.maker), l.line, l.name), 0)
+				makerMismatch(def.source, ("%s: maker is '%s' but data/manufacturers.lua has the %s line by '%s'"):format(def.source or id, tostring(def.maker), l.line, l.name))
 			end
 		end
 	end
@@ -794,7 +800,7 @@ local function fillYards()
 			local h = data.hulls[id]
 			if not h then error(("data/manufacturers.lua: %s lists unknown hull '%s'"):format(m.id, id), 0) end
 			if h.maker ~= m.name then
-				error(("%s: maker is '%s' but data/manufacturers.lua has it built by '%s'"):format(h.source or id, tostring(h.maker), m.name), 0)
+				makerMismatch(h.source, ("%s: maker is '%s' but data/manufacturers.lua has it built by '%s'"):format(h.source or id, tostring(h.maker), m.name))
 			end
 		end
 		local station = W.find(m.yard)

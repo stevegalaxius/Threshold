@@ -40,7 +40,7 @@ M.exchange='station:ring_1'
 -- warehouse; reach: 'own' sells only into its faction's stations, 'any'
 -- sells anywhere (own faction first).
 M.houses={
- {id='house:triton',faction='neptune',name='Black Hexagon Group',
+ {id='house:triton',faction='hexagon',name='Black Hexagon Group',
   -- Neptune's corporation: the outer system's money. No territory to protect, so
   -- they go anywhere, buy deep and sell only into real pain.
   warehouses={'station:triton_3'},buyBelow=.7,sellAbove=1.8,lot=120,hold=600,reach='any',capital=400000},
@@ -61,7 +61,7 @@ M.byId={};for _,h in ipairs(M.houses) do M.byId[h.id]=h end
 local function factionOf(id)
  local Rep=require('src.reputation')
  local place=L.byId[id];if not place then return end
- return Rep.ofNode(id) or (place.area=='triton' or place.area=='neptune') and 'neptune' or nil
+ return Rep.ofNode(id)
 end
 local function exists(id) return L.byId[id]~=nil end
 

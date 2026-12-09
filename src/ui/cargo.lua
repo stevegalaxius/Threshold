@@ -59,6 +59,7 @@ local function loadOptions(p, i)
 end
 local Grid = require("src.inventory.grid")
 local Hold = require("src.inventory.hold")
+local Tags = require('src.cargo_tags')
 local ItemUse = require("src.item_use")
 local Shapes = require("src.inventory.shapes")
 local HullShape = require("src.hullshape")
@@ -453,12 +454,35 @@ end
 
 -- Move a whole stack into a hold; returns how many went in. A loaded
 -- container goes as itself (the same stack, so its cargo comes along).
+-- (s keeps the origin of whatever didn't fit: src/cargo_tags.lua)
 local function moveInto(hold, s)
 	if s.inner then
-		local copy = { id = s.id, n = s.n, inner = s.inner }
+		local copy = { id = s.id, n = s.n, inner = s.inner, origin = s.origin }
 		return Hold.placeStack(hold, copy) and s.n or 0
 	end
-	return Hold.add(hold, s.id, s.n)
+	local opts = { origin = Tags.copyOrigin(s.origin) }
+	local k = Hold.add(hold, s.id, s.n, opts)
+	s.origin = opts.origin
+	return k
+end
+-- Units of a stack you put up for sale that this station won't buy go
+-- straight back to your hold (or storage); the rest stays on offer.
+local function keepRefused(game, c)
+	local st = Cargo.tradeStation
+	if not (st and c.owner == "player" and c.origin) or ShipEntry.item(c.id) then return end
+	local sellable, refused = Tags.sellable(game.universe, require('src.stockpile').key(st), c)
+	if not next(refused) then return end
+	local back = { id = c.id, n = 0, owner = "player" }
+	for _, p in pairs(refused) do
+		local o, k = Tags.takeFrom(c, p.n, p)
+		back.origin = Tags.combine(back.origin, o)
+		c.n, back.n = c.n - k, back.n + k
+	end
+	if back.n > 0 then
+		sendHome(game, back)
+		local _, part = next(refused)
+		game:toast(("%d KEPT BACK: %s"):format(back.n, Tags.refusal(game.universe, require('src.stockpile').key(st), part) or "NOT BOUGHT HERE"), 1.6)
+	end
 end
 
 local function sideOf(L, hold)
@@ -484,7 +508,7 @@ function sendHome(game, s)
 	if not st then return end
 	if s.owner == "station" then
 		local shelf = game:stationMarket(st).hold
-		local c = { id = s.id, n = s.n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, tag = s.tag }
+		local c = { id = s.id, n = s.n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, origin = s.origin }
 		while not Hold.placeStack(shelf, c) do Grid.addRows(shelf.grids[1], 1) end
 		return
 	end
@@ -493,7 +517,9 @@ function sendHome(game, s)
 	if p and not p.dead and p.hold then left = left - moveInto(p.hold, s) end
 	local storage = game:stationStorage(st)
 	while left > 0 do
-		left = left - moveInto(storage, { id = s.id, n = left, inner = s.inner })
+		local rest = { id = s.id, n = left, inner = s.inner, origin = s.origin }
+		left = left - moveInto(storage, rest)
+		s.origin = rest.origin
 		if left > 0 then Grid.addRows(storage.grids[1], 1) end
 	end
 	if p and p.hold then changed({ ship = p }) end
@@ -531,10 +557,14 @@ local function toTrade(L, r, s)
 	-- the station's shelf stacks without limit: take one ordinary stack off it
 	local _, _, cap = Shapes.of(s.id)
 	local n = r.side.market and min(s.n, cap) or s.n
-	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, tag = s.tag, owner = r.side.market and "station" or "player" }
+	local origin = s.origin
+	if n < s.n then origin = Tags.takeFrom({ n = s.n, origin = Tags.copyOrigin(s.origin) }, n, nil) end
+	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, origin = origin, owner = r.side.market and "station" or "player" }
 	local grid=trade.hold.grids[c.owner=='station' and 2 or 1]
  if not Hold.placeStack({grids={grid}},c) then return false end
-	if n < s.n then s.n = s.n - n else Grid.remove(r.g, s) end
+	if n < s.n then Tags.takeFrom(s, n, nil);s.n = s.n - n else Grid.remove(r.g, s) end
+	keepRefused(game, c)
+	if c.n <= 0 then Grid.remove(grid, c) end
 	changed(r.side)
 	return true
 end
@@ -556,12 +586,12 @@ local function returnHand(game)
 	if f.stack and f.stack.n > 0 then
 		local still = false
 		for _, s in ipairs(f.grid.stacks) do if s == f.stack then still = true end end
-		if still then f.stack.n = f.stack.n + h.n; return end
+		if still then f.stack.n = f.stack.n + h.n; f.stack.origin = Tags.combine(f.stack.origin, h.origin); return end
 	end
 	local fw, fh = h.w0, h.h0
 	if Grid.isFree(f.grid, f.x, f.y, fw, fh) then
 		Grid.place(f.grid, { id = h.id, n = h.n, x = f.x, y = f.y, w = fw, h = fh, rot = h.rot0, inner = h.inner, shipRecord=h.shipRecord,
-			owner = h.side.trade and h.owner or nil, resale = h.resale, wear = h.wear, tag = h.tag })
+			owner = h.side.trade and h.owner or nil, resale = h.resale, wear = h.wear, origin = h.origin })
 		return
 	end
 	if h.side.trade or h.side.market then sendHome(game, h) return end
@@ -569,9 +599,11 @@ local function returnHand(game)
 	local left = h.n - moveInto(hold, h)
 	local p = game.player
 	if left > 0 and p and p.dockState and p.dockState.done then
-		left = left - moveInto(game:stationStorage(p.dockState.station), { id = h.id, n = left, inner = h.inner })
+		local rest = { id = h.id, n = left, inner = h.inner, origin = h.origin }
+		left = left - moveInto(game:stationStorage(p.dockState.station), rest)
+		h.origin = rest.origin
 	end
-	if left > 0 and p and not p.dead then game:eject(p, h.id, left, h.inner, h.tag) end
+	if left > 0 and p and not p.dead then game:eject(p, h.id, left, h.inner, Tags.dominant(h.origin)) end
 end
 
 local function finish(game, L)
@@ -939,10 +971,11 @@ local function menuItems(game, L, r, s, mx, my)
 		local function eject(n)
 			return function()
 				n = min(n, s.n)
+				local o = Tags.takeFrom(s, n, nil)
 				s.n = s.n - n
 				if s.n <= 0 then Grid.remove(r.g, s) end
 				changed(r.side)
-				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil, s.tag)
+				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil, Tags.dominant(o))
 			end
 		end
 		if s.n > 1 then add("Eject one", eject(1)) end
@@ -1256,7 +1289,8 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 		local hand = {
 			id = s.id, n = take, w = s.w, h = s.h, rot = s.rot, w0 = s.w, h0 = s.h, rot0 = s.rot, inner = s.inner, shipRecord=s.shipRecord,
 			dx = cx - s.x, dy = cy - s.y, side = r.side,
-			owner = r.side.market and "station" or s.owner or "player", resale = s.resale, wear = s.wear, tag = s.tag,
+			owner = r.side.market and "station" or s.owner or "player", resale = s.resale, wear = s.wear,
+			origin = take < s.n and Tags.takeFrom(s, take, nil) or s.origin,
 			from = { grid = r.g, hold = r.side.hold, x = s.x, y = s.y },
 		}
 		if take < s.n then
@@ -1290,7 +1324,7 @@ local function dropSpot(L, mx, my)
  local target = Grid.at(r.g, cx, cy)
 	local _, _, cap = Shapes.of(h.id)
 	if target and target.id == h.id and target.n < cap and not target.inner and not h.inner
-		and target.resale == h.resale and Hold.tagKey(target.tag) == Hold.tagKey(h.tag) and (not r.side.trade or target.owner == h.owner) then
+		and target.resale == h.resale and (not r.side.trade or target.owner == h.owner) then
 		return r, x, y, "merge", target
 	end
 	return r, x, y, Grid.isFree(r.g, x, y, h.w, h.h) and "place" or "blocked"
@@ -1329,17 +1363,21 @@ function Cargo.mousereleased(game, mx, my, button)
 	if how == "merge" then
 		local _, _, cap = Shapes.of(h.id)
 		local k = min(cap - target.n, h.n)
+		target.origin = Tags.combine(target.origin, (Tags.takeFrom(h, k, nil)))
 		target.n, h.n = target.n + k, h.n - k
+		if r.side.trade then keepRefused(game, target) end
 		if h.n > 0 then returnHand(game) else Cargo.hand = nil end
 		changed(r.side); changed(h.side)
 	elseif how == "place" then
 		Cargo.hand = nil
-		Grid.place(r.g, { id = h.id, n = h.n, x = x, y = y, w = h.w, h = h.h, rot = h.rot, inner = h.inner, shipRecord=h.shipRecord,
-			owner = r.side.trade and h.owner or nil, resale = (r.side.trade or r.side.market) and h.resale or nil, wear = h.wear, tag = h.tag })
+		local placed = { id = h.id, n = h.n, x = x, y = y, w = h.w, h = h.h, rot = h.rot, inner = h.inner, shipRecord=h.shipRecord,
+			owner = r.side.trade and h.owner or nil, resale = (r.side.trade or r.side.market) and h.resale or nil, wear = h.wear, origin = h.origin }
+		Grid.place(r.g, placed)
+		if r.side.trade then keepRefused(game, placed); if placed.n <= 0 then Grid.remove(r.g, placed) end end
 		changed(r.side); changed(h.side)
 	elseif not r and not overPanel(L, mx, my) and game.state ~= "docked" and h.side.ship then
 		Cargo.hand = nil
-		game:eject(h.side.ship, h.id, h.n, h.inner, h.tag)
+		game:eject(h.side.ship, h.id, h.n, h.inner, Tags.dominant(h.origin))
 		changed(h.side)
 	else
 		finish(game, L)
@@ -1954,13 +1992,16 @@ function Cargo.draw(game)
 				for id, n in pairs(Hold.totals(s.inner)) do k, m = k + n, m + data.items[id].mass * n end
 				hint2 = ("Loaded: %d items, %.1f t   Double-click to open"):format(k, m)
 			else hint2 = "Right-click: actions" end
+			-- every origin in the stack, with counts (src/cargo_tags.lua)
 			local origin
-			if s.tag then
-				local Tags = require('src.cargo_tags')
-				local sym = Tags.symbol(s.tag)
-				local why = market and r.side.station and Tags.refusal(game.universe, require('src.stockpile').key(r.side.station), s.tag)
-				origin = { label = Tags.label(s.tag), color = sym and sym.color or HUD.DIM }
-				if why then origin.label = origin.label .. ":"; origin.refused = true end
+			local lines = Tags.describe(game.universe, s, market and r.side.station and require('src.stockpile').key(r.side.station) or nil)
+			local made = Tags.makerLabel(s.origin)
+			if #lines > 0 or made then
+				origin = { lines = {}, maker = made }
+				for _, l in ipairs(lines) do
+					origin.lines[#origin.lines + 1] = { label = l.refused and (l.label .. ": " .. l.refused) or l.label,
+						color = l.symbol and l.symbol.color or HUD.DIM, refused = l.refused ~= nil }
+				end
 			end
 			if r.side.ship == game.player and ItemUse.usable(s.id) then
 				local ok, why = ItemUse.can(game, game.player, s.id)
