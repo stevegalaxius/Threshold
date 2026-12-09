@@ -335,6 +335,23 @@ return function(game)
     Squads.payroll(u,u.clock,60)
     assert(m.squad==rich.id,'better-paying crew did not poach')
    end
+   -- hires: the player leads a squad under the same rules
+   local hire
+   local hids={};for id,r in pairs(u.npcs) do if r.populationGroup=='hauler' and r.ship and r.state~='dead' and not r.squad then hids[#hids+1]=id end end
+   table.sort(hids);hire=u.npcs[hids[1]]
+   assert(hire and Squads.hire(game,hire,1000),'could not hire a hauler')
+   local hq=Squads.playerSquad(u)
+   assert(Squads.of(u,hire)==hq and hq.leader=='player','hire is not in the player squad')
+   assert(not Squads.hire(game,u.npcs[crew.leader]),'hired a crew boss away from its crew')
+   hq.playerNode,hq.playerDocked=hire.node or hire.base,false
+   local creditsBefore=u.credits;u.credits=1e6
+   Squads.payroll(u,u.clock,3600)
+   assert(u.credits<1e6 and (hire.wageEarnings or 0)>0,'hire was not paid from the player')
+   u.credits=0;hire.loyalty=.3
+   for _=1,4 do Squads.payroll(u,u.clock,3600) end
+   assert(not Squads.of(u,hire),'unpaid hire never quit')
+   assert(Squads.hire(game,hire) and Squads.dismiss(game,hire) and not hire.squad,'dismiss failed')
+   u.credits=creditsBefore
    restore()
   end
   local flags=0;for _,g in pairs(state.groups) do if g.flagship then flags=flags+1 end end

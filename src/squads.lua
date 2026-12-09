@@ -37,7 +37,15 @@ local Live=require('src.live_ships')
 	them. The same rules run whether the ships are on screen or not, since
 	they only touch records.
 
-	  squad.payer = 'faction' | 'leader';  squad.wage = credits an hour
+	  squad.payer = 'faction' | 'leader' | 'player';  squad.wage = credits an hour
+
+	The player leads one squad of hires (B-064), squad/player, under the
+	same rules: its leader is 'player', wages come out of the player's
+	credits, and a hire who goes unpaid or is offered clearly more by a
+	crew in its system quits or is poached like any member. Hires follow
+	the player's last known place (the station it is docked at, else the
+	nearest buoy or station). There is no hiring screen yet: hailing will
+	call S.hire and S.dismiss.
 ]]
 local L=require('src.locations')
 local Fields=require('src.fields')
@@ -262,7 +270,7 @@ function S.join(u,q,r)
  q.members[#q.members+1]=r.id
  r.squad=q.id;r.battlegroup=q.group
  if q.payer~='faction' then r.loyalty=r.loyalty or T.squadJoinLoyalty end
- if not q.leader or not alive(u.npcs[q.leader]) then q.leader=r.id end
+ if q.payer~='player' and (not q.leader or not alive(u.npcs[q.leader])) then q.leader=r.id end
  pace(u,q)
 end
 function S.leave(u,r)
@@ -455,6 +463,7 @@ function S.plan(c)
  if not r.squad or not u.squads then return end
  local q=S.of(u,r)
  if not q then r.squad=nil;return end
+ if q.payer=='player' then return S._hirePlan(u,r,q,L.canonical(c.node),c.clock) end
  -- crews take their work off the board like anyone else
  if S.profiles[q.kind] and S.profiles[q.kind].boardWork then return end
  local node=L.canonical(c.node)
@@ -563,6 +572,14 @@ function S.update(game,clock)
  end
  table.sort(ids)
  for _,id in ipairs(ids) do S.enlist(game,u.npcs[id],false) end
+ local hires=state.squads[S.PLAYER]
+ if hires then
+  -- (kept on the squad so offline steps without a game still know it)
+  local node,docked=S.playerNode(game)
+  if node then hires.playerNode,hires.playerDocked=node,docked end
+  local list={};for _,m in ipairs(S.members(u,hires)) do list[#list+1]=m.id end
+  hires.members=list
+ end
  if paidFor>0 then S.payroll(u,clock,paidFor) end
  local gids={};for id in pairs(state.groups) do gids[#gids+1]=id end;table.sort(gids)
  for _,gid in ipairs(gids) do
@@ -622,20 +639,99 @@ function S.update(game,clock)
  end
 end
 
+-- The player's squad ----------------------------------------------------------
+S.PLAYER='squad/player'
+function S.playerSquad(u,make)
+ local state=S.state(u)
+ local q=state.squads[S.PLAYER]
+ if not q and make then
+  q={id=S.PLAYER,kind='hire',payer='player',leader='player',size=T.hireMax,members={},goal='patrol',wage=0}
+  state.squads[S.PLAYER]=q
+ end
+ return q
+end
+function S.hires(u) local q=S.playerSquad(u);return q and S.members(u,q) or {} end
+-- Can the player hire r? (false, why) if not.
+function S.canHire(u,r)
+ if not alive(r) or not r.ship then return false,'not available' end
+ if r.flagship or S.kindOf(r)=='police' or r.wildcat then return false,'not for hire' end
+ local q=S.playerSquad(u)
+ if q and S.of(u,r)==q then return false,'already hired' end
+ if q and #S.members(u,q)>=q.size then return false,'squad full' end
+ local own=S.of(u,r)
+ if own and own.leader==r.id then return false,'leads its own crew' end
+ return true
+end
+-- Hire r at a wage (credits an hour; default T.hireWage). It leaves its
+-- crew, stops its own work and starts following the player.
+function S.hire(game,r,wage)
+ local u=game.universe or game
+ local ok,why=S.canHire(u,r)
+ if not ok then return false,why end
+ if r.squad then S.leave(u,r) end
+ if r.task then Tasks.release(u,r,'hired',u.clock or 0) end
+ local q=S.playerSquad(u,true)
+ r.hireWage=wage or T.hireWage
+ S.join(u,q,r);r.loyalty=T.squadJoinLoyalty
+ Trace.note(r,u.clock or 0,'squad','hired by the player at '..math.floor(r.hireWage)..'/h')
+ return true
+end
+function S.dismiss(game,r)
+ local u=game.universe or game
+ local q=S.playerSquad(u)
+ if not q or S.of(u,r)~=q then return false end
+ S.leave(u,r);r.hireWage=nil
+ if r.task and r.task.kind:match('^squad_') then Tasks.release(u,r,'dismissed',u.clock or 0) end
+ return true
+end
+-- Where the player is, as a node hires can fly to: its dock, else the
+-- nearest buoy or station of its map. Nil on a lane or in a side map.
+function S.playerNode(game)
+ local p=game.player
+ if not p or p.dead then return end
+ if p.dockState and p.dockState.station then
+  return require('src.stockpile').key(p.dockState.station),true
+ end
+ if not p.body or p.body:isDestroyed() or not Fields[game.fieldId or ''] then return end
+ local x,y=p.body:getPosition()
+ return L.nearest(game.fieldId,x,y,game.time),false
+end
+local function hirePlan(u,r,q,node,clock)
+ local target,docked=q.playerNode,q.playerDocked
+ if not target or not L.byId[target] then r.taskStatus='waiting for the player';return {wait=5} end
+ if L.canonical(target)==L.canonical(node) then
+  if docked and r.state~='docked' and L.get(node).kind=='station' then
+   give(u,r,'squad_follow',target,clock,true,10,'with the player')
+   return {route={node,node},wait=10,dock=true}
+  end
+  r.taskStatus='holding with the player'
+  return {wait=5}
+ end
+ give(u,r,'squad_follow',target,clock,docked,10,'following the player')
+ return planFor(u,r,node,clock)
+end
+S._hirePlan=hirePlan
+
 -- Wages and loyalty ---------------------------------------------------------
--- The leader's purse: a record's credits.
+-- Who pays a squad: a record (its leader) or the universe (the player).
 local function purse(u,q)
+ if q.payer=='player' then return u end
  local leader=u.npcs[q.leader or '']
  return leader and alive(leader) and leader or nil
 end
--- The best-paying squad of q's kind in its group with room for one more,
--- other than q.
-function S.bestOffer(u,q)
+local function wageOf(q,m) return q.payer=='player' and (m.hireWage or T.hireWage) or q.wage end
+-- The best-paying squad that would take m, other than q: one of m's own
+-- kind in its system, paid by a leader, with room for one more.
+function S.bestOffer(u,q,m)
  local g=S.group(u,q.group)
+ if not g and m then
+  local kind=S.kindOf(m);local system=S.system(m.home or m.area or '')
+  g=kind and S.state(u).groups['bg/'..kind..'/'..system]
+ end
  local best
  for _,id in ipairs(g and g.squads or {}) do
   local o=S.get(u,id)
-  if o and o~=q and o.payer==q.payer and o.wage and #S.members(u,o)<o.size and purse(u,o)
+  if o and o~=q and o.payer=='leader' and o.wage and #S.members(u,o)<o.size and purse(u,o)
    and (not best or o.wage>best.wage) then best=o end
  end
  return best
@@ -646,17 +742,19 @@ end
 -- line go to the better offer.
 function S.payroll(u,clock,dt)
  local state=S.state(u)
- local qids={};for id,q in pairs(state.squads) do if q.payer=='leader' and q.wage then qids[#qids+1]=id end end
+ local qids={};for id,q in pairs(state.squads) do if q.payer=='player' or q.payer=='leader' and q.wage then qids[#qids+1]=id end end
  table.sort(qids)
  local hours=dt/3600
  for _,qid in ipairs(qids) do
   local q=state.squads[qid]
   local boss=q and purse(u,q)
   if boss then
-   local offer=S.bestOffer(u,q)
+   local shared=q.payer~='player' and S.bestOffer(u,q)
    for _,m in ipairs(S.members(u,q)) do
     if m~=boss and m.squad==q.id then
-     local due=q.wage*hours
+     local offer=shared or q.payer=='player' and S.bestOffer(u,q,m)
+     local wage=wageOf(q,m)
+     local due=wage*hours
      local delta
      if (boss.credits or 0)>=due then
       boss.credits=boss.credits-due
@@ -666,14 +764,14 @@ function S.payroll(u,clock,dt)
       delta=-T.squadLoyaltyUnpaid*hours
       q.unpaid=(q.unpaid or 0)+due
      end
-     if offer and offer.wage>q.wage*(1+T.squadPoachMargin) then delta=delta-T.squadLoyaltyPull*hours end
+     if offer and offer.wage>wage*(1+T.squadPoachMargin) then delta=delta-T.squadLoyaltyPull*hours end
      m.loyalty=math.max(0,math.min(1,(m.loyalty or T.squadJoinLoyalty)+delta))
      if m.loyalty<=0 then
-      S.leave(u,m);m.squadFreeUntil=clock+T.squadQuitRest
+      S.leave(u,m);m.squadFreeUntil=clock+T.squadQuitRest;m.hireWage=nil
       Trace.note(m,clock,'squad','quit '..q.id..' (unpaid or underpaid)')
-     elseif offer and m.loyalty<T.squadPoachLoyalty and offer.wage>q.wage*(1+T.squadPoachMargin)
+     elseif offer and m.loyalty<T.squadPoachLoyalty and offer.wage>wage*(1+T.squadPoachMargin)
       and #S.members(u,offer)<offer.size then
-      S.leave(u,m);S.join(u,offer,m);m.loyalty=T.squadJoinLoyalty
+      S.leave(u,m);m.hireWage=nil;S.join(u,offer,m);m.loyalty=T.squadJoinLoyalty
       Trace.note(m,clock,'squad','poached from '..q.id..' by '..offer.id)
      end
     end
