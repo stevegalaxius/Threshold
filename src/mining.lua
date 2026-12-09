@@ -37,7 +37,12 @@ Tasks.register('mine',{
   for id,n in pairs(r.ship.cargo or {}) do used=used+data.items[id].volume*n end
   return (data.hulls[r.ship.hull].hold or 0)-used>=data.items[o.item].volume
  end,
- score=function(u,r,o)return r.lastMine==o.target and -1 or 0 end,
+ -- (a crew works its boss's site: src/squads.lua)
+ score=function(u,r,o)
+  local Squads=require('src.squads')
+  if r.squad and Squads.crewSite(u,r)==o.target then return 1 end
+  return r.lastMine==o.target and -1 or 0
+ end,
  prepare=function(u,r,t)
   r.base=t.source
   t.retainedCargo=(r.ship.cargo or {})[t.item] or 0
@@ -56,6 +61,7 @@ Tasks.register('mine',{
   Jobs.deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
   -- the home station buys the ore it was sent for, at its own price
   local pay=require('src.accounts').pay(u,node,math.floor(require('src.markets').price(u,node,t.item)*n*T.minerOrePay+.5),'bought',t.item)
+  pay=require('src.squads').cut(u,r,pay)
   r.credits=(r.credits or 0)+pay;r.miningEarnings=(r.miningEarnings or 0)+pay
   cargo[t.item]=(cargo[t.item] or 0)-n
   if cargo[t.item]<=0 then cargo[t.item]=nil end

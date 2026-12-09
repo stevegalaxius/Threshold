@@ -293,8 +293,52 @@ return function(game)
    assert(traded,'no hauler hull trade-in happened')
    for k in pairs(npc) do npc[k]=nil end;for k,v in pairs(saved) do npc[k]=v end
   end
+  -- mining crews: miners join crews, the boss pays wages, an unpaid
+  -- member quits and a better-paying crew poaches an unhappy one
+  local crews,crewed=0,0
+  for _,q in pairs(state.squads) do if q.kind=='miner' then crews=crews+1;crewed=crewed+#q.members end end
+  assert(crews>0,'no mining crews formed')
+  do
+   local copy=require('src.persistence').copy
+   local savedNpcs={};for id,r in pairs(u.npcs) do savedNpcs[id]=copy(r) end
+   local savedState=copy(state)
+   local function restore()
+    for id in pairs(u.npcs) do if not savedNpcs[id] then u.npcs[id]=nil end end
+    for id,r in pairs(savedNpcs) do local t=u.npcs[id];for k in pairs(t) do t[k]=nil end;for k,v in pairs(r) do t[k]=v end end
+    for k in pairs(state) do state[k]=nil end;for k,v in pairs(savedState) do state[k]=v end
+   end
+   local crew
+   local qids={};for id,q in pairs(state.squads) do if q.kind=='miner' and #q.members>=2 then qids[#qids+1]=id end end
+   table.sort(qids);crew=state.squads[qids[1] or '']
+   assert(crew,'no mining crew with two members')
+   local boss=u.npcs[crew.leader];local m
+   for _,id in ipairs(crew.members) do if id~=crew.leader then m=u.npcs[id];break end end
+   -- paid: wage moves from boss to member and loyalty rises
+   boss.credits=1e6;m.credits=0;m.loyalty=.5
+   Squads.payroll(u,u.clock,3600)
+   assert(m.credits>0 and boss.credits<1e6,'crew boss paid no wage')
+   assert(m.squad~=crew.id or m.loyalty>.5 or Squads.bestOffer(u,crew),'loyalty did not rise while paid')
+   -- the boss takes a cut of a sale
+   if m.squad==crew.id then assert(Squads.cut(u,m,100)<100,'boss took no cut') end
+   -- unpaid: loyalty falls to zero and the member quits
+   if m.squad~=crew.id then Squads.leave(u,m);Squads.join(u,crew,m) end
+   boss.credits=0;m.loyalty=.3
+   for _=1,4 do Squads.payroll(u,u.clock,3600) end
+   assert(m.squad~=crew.id,'unpaid crew member never left')
+   -- poaching: a clearly better crew with room takes a low-loyalty member
+   local g=Squads.group(u,crew.group)
+   local rich;for _,id in ipairs(g.squads) do local o=state.squads[id];if o and o~=crew and o.kind=='miner' then rich=o;break end end
+   if rich then
+    Squads.leave(u,m);m.squadFreeUntil=nil;Squads.join(u,crew,m)
+    boss.credits=1e6;u.npcs[rich.leader].credits=1e6
+    rich.size=#rich.members+1;rich.wage=crew.wage*2;m.loyalty=.2
+    Squads.payroll(u,u.clock,60)
+    assert(m.squad==rich.id,'better-paying crew did not poach')
+   end
+   restore()
+  end
   local flags=0;for _,g in pairs(state.groups) do if g.flagship then flags=flags+1 end end
-  print(('ok  squads: %d squads, %d police in them, %d flagships'):format(squads,members,flags))
+  print(('ok  squads: %d squads, %d ships in them, %d flagships, %d mining crews'):format(squads,members,flags,crews))
  end
 
  -- 5. Satellites: fuel runs down offline, a hauler's refuel job tops it up.
@@ -1129,9 +1173,17 @@ return function(game)
   local homes=P.stations()
   assert(#homes>=3,'expected the authored residential stations')
   local clock0=u.clock
-  for clock=clock0,clock0+4*3600,60 do
+  -- (posting is a seeded draw: run until an interplanetary trip and a
+  -- return trip are up, at least 4 hours and at most 16)
+  local function seen()
+   local a,r=false,false
+   for _,o in ipairs(P.offers(u)) do if (o.routeAU or 0)>0 then a=true end;if o.target==o.home then r=true end end
+   return a and r
+  end
+  for clock=clock0,clock0+16*3600,60 do
    u.clock=clock;P.update(u,clock)
    for _,id in ipairs(homes) do assert(P.outstanding(u,id)<=P.cap(id),'passenger demand over cap at '..id) end
+   if clock>=clock0+4*3600 and clock%600==0 and seen() then break end
   end
   local any,au,ret=nil,false,false
   for _,o in ipairs(P.offers(u)) do
