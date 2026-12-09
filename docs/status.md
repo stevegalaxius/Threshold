@@ -38,7 +38,7 @@ Last checked against `main`: 2026-12-08.
 - Freight, passenger and ship delivery contracts on the shared board ([player-contracts.md](player/player-contracts.md)); mining, salvage and patrol stay NPC duties by design.
 - Station jobs: rescues, satellite and site jobs, ore contracts (`src/quests.lua`).
 - Reputation: standing per faction, heat per node and goodwill per NPC (`src/reputation.lua`).
-- Part ownership (the backend of B-065): buy a rented market stall outright as a shopfront that pays no rent (Buy button on the Manage tab; closing sells it back at half), buy berth space at a station that parked ships in it use rent-free (`Rent.reserve`, `src/berth_rent.lua`), and buy station shares paid a daily dividend out of the station's real gains (`src/shares.lua`). Berths and shares have no screen yet.
+- Station stakes (B-065, no screen yet): a station whose account runs low offers a stake (10% by default) for a large sum that pays into its account; quests can put up their own offers (`Stakes.offer`). Busy public stations (a market or homes) sell at most 49% and cost more; quiet ones can be bought outright. Any stake waives your stall and berth rent there and pays a daily dividend from the station's real gains (`src/stakes.lua`).
 
 ### Simulated economy
 - Real station stock, prices and shortages (`src/economy.lua`, `src/stockpile.lua`).

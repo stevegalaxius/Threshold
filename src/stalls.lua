@@ -19,19 +19,12 @@
 	hour, from the A-Life update). If the player can't pay, the stall
 	closes: its stock goes to the player's storage at that station, and
 	nothing is lost.
-
-	A rented stall can be bought outright as a shopfront (B-065) for
-	Stall.shopfrontPrice, paid to the station's account: s.owned = true, no
-	rent is billed and it never closes for rent. Closing a shopfront sells
-	it back to the station for Stall.shopfrontResale of the price.
 ]]
 local data = require("src.data")
 local L = require("src.locations")
 local Stall = {}
 
 Stall.rent, Stall.minRep, Stall.LEDGER = 150, 15, 30
--- (about four game weeks of rent)
-Stall.shopfrontPrice, Stall.shopfrontResale = 150 * 24 * 28, 0.5
 -- A tag sets every item's price from its list price, and how keen
 -- NPCs are on it (src/npc_shopping.lua compares it with the house).
 Stall.TAGS = {
@@ -81,34 +74,11 @@ function Stall.open(u, st)
 	return s
 end
 
--- Buy the rented stall here outright.
-function Stall.canBuy(u, st)
-	local s = Stall.get(u, st)
-	if not s then return false, "Rent a stall here first" end
-	if s.owned then return false, "You already own this shopfront" end
-	if (u.credits or 0) < Stall.shopfrontPrice then return false, "Not enough credits" end
-	return true
-end
-function Stall.buy(u, st)
-	local ok, why = Stall.canBuy(u, st)
-	if not ok then return false, why end
-	local s = Stall.get(u, st)
-	u.credits = u.credits - Stall.shopfrontPrice
-	require("src.accounts").receive(u, key(st), Stall.shopfrontPrice, "sold", "shopfront")
-	s.owned, s.boughtFor = true, Stall.shopfrontPrice
-	return true
-end
-
--- Close it: the stock goes to the player's storage at the station. A
--- shopfront is sold back to the station.
+-- Close it: the stock goes to the player's storage at the station.
 function Stall.close(u, st, game)
 	local k = key(st)
 	local s = Stall.get(u, k)
 	if not s then return end
-	if s.owned then
-		local back = math.floor((s.boughtFor or Stall.shopfrontPrice) * Stall.shopfrontResale + 0.5)
-		u.credits = (u.credits or 0) + require("src.accounts").pay(u, k, back, "bought", "shopfront")
-	end
 	local storage = Stall.storage(u, k, game)
 	local Hold = require("src.inventory.hold")
 	for id, n in pairs(s.stock) do
@@ -194,7 +164,9 @@ function Stall.tick(u, game)
 	if not all or not clock then return end
 	local closing = {}
 	for k, s in pairs(all) do
-		while not s.owned and (s.paidTo or clock) <= clock do
+		-- (a stake in the station waives the rent: src/stakes.lua)
+		if require("src.stakes").perks(u, k) then s.paidTo = math.max(s.paidTo or clock, clock + 1) end
+		while (s.paidTo or clock) <= clock do
 			if (u.credits or 0) < Stall.rent then closing[#closing + 1] = k; break end
 			u.credits = u.credits - Stall.rent
 			require("src.accounts").receive(u, k, Stall.rent, "sold", "stall rent")

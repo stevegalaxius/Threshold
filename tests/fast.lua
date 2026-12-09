@@ -660,40 +660,37 @@ return function(game)
   assert(Hold.count(u.stations[k].storage,'iron_ore')==5,'closed stall lost its stock')
  end
  print('ok  market stalls: rent, stock, NPC shopping, rent lapse')
- -- Part ownership (B-065): a shopfront pays no rent, owned berth space
- -- covers a parked ship, and shares pay dividends out of real gains.
+ -- Station stakes (B-065): bought only when offered, capped on public
+ -- stations, waive stall and berth rent, and pay dividends from real gains.
  do
-  local Stall,Rent,Shares,A=require('src.stalls'),require('src.berth_rent'),require('src.shares'),require('src.accounts')
+  local Stakes,Stall,Rent,A,T=require('src.stakes'),require('src.stalls'),require('src.berth_rent'),require('src.accounts'),require('src.tuning')
   local copy=require('src.persistence').copy
   local k='station:earth_2'
-  assert(not A.factionRun(k),k..' is faction-run; pick another for the ownership test')
-  local saved={credits=u.credits,stalls=copy(u.stalls),shares=copy(u.shares),berths=copy(u.berthsOwned),
-   stations=copy(u.stations),accounts=copy(u.accounts),clock=u.clock}
-  u.credits=1e7;u.stalls={}
-  u.stalls[k]={tag='fair',stock={},paidTo=u.clock+3600,ledger={},earned=0,rentPaid=0}
-  assert(Stall.buy(u,k),'could not buy the shopfront')
-  local c=u.credits;u.clock=u.clock+5*3600;Stall.tick(u)
-  assert(u.credits==c and Stall.get(u,k),'a shopfront was billed rent')
-  -- reserved berths: one parked ship inside owned space pays nothing
+  assert(not A.factionRun(k) and Stakes.public(k),k..' should be a public, privately run station')
+  local saved={credits=u.credits,stalls=copy(u.stalls),stakes=copy(u.stakes),offers=copy(u.stakeOffers),
+   stations=copy(u.stations),accounts=copy(u.accounts),clock=u.clock,next=u.stakesNext}
+  u.credits=1e9;u.stakes={};u.stakeOffers={}
+  assert(not Stakes.buy(u,k),'bought a stake nobody offered')
+  -- a station in debt offers one
+  A.state(u)[A.of(k)]=T.stakeOfferBelow-1;u.stakesNext=nil;Stakes.tick(u)
+  assert(Stakes.offerAt(u,k),'a station in debt offered no stake')
+  assert(Stakes.buy(u,k) and Stakes.held(u,k)>0,'could not buy the offered stake')
+  assert(A.balance(u,k)>=T.stakeOfferBelow,'the sale did not pay into the station')
+  -- a public station never sells past its cap; quests can offer more
+  Stakes.offer(u,k,1,'test');assert(Stakes.offerAt(u,k).share<=T.stakePublicCap-Stakes.held(u,k)+1e-9,'public cap broken')
+  -- perks: stall and berth rent waived
+  u.stalls={};u.stalls[k]={tag='fair',stock={},paidTo=u.clock,ledger={},earned=0,rentPaid=0}
   local hull;for id,h in pairs(require('src.data').hulls) do if h.shape and (not hull or id<hull) then hull=id end end
-  u.stations=u.stations or {};u.stations[k]={hangar={{hull=hull}},storage=u.stations[k] and u.stations[k].storage}
-  local cells=Rent.footprint(hull)
-  assert(Rent.reserve(u,k,cells,false),'could not buy berth space')
-  c=u.credits;u.clock=u.clock+5*3600;Rent.tick(u)
-  assert(u.credits==c,'a ship in owned berth space paid rent')
-  u.berthsOwned={};c=u.credits;u.clock=u.clock+3*3600;Rent.tick(u)
-  assert(u.credits<c,'a ship outside owned space paid no rent')
-  -- shares: bought, a dividend from a real gain, nothing from a loss, sold
-  assert(Shares.buy(u,k,10),'could not buy shares')
-  A.receive(u,k,1e6)
-  c=u.credits;u.clock=u.clock+Shares.DAY+1;Shares.tick(u)
+  u.stations=u.stations or {};u.stations[k]={hangar={{hull=hull}}}
+  local c=u.credits;u.clock=u.clock+5*3600;Stall.tick(u);Rent.tick(u)
+  assert(u.credits==c,'a stakeholder paid rent at the station')
+  -- dividends from a gain, none from a loss
+  A.receive(u,k,1e6);c=u.credits;u.clock=u.clock+Stakes.DAY;u.stakesNext=nil;Stakes.tick(u)
   assert(u.credits>c,'no dividend from a station that gained')
-  A.reserve(u,k,1e5)
-  c=u.credits;u.clock=u.clock+Shares.DAY;Shares.tick(u)
+  A.reserve(u,k,1e5);c=u.credits;u.clock=u.clock+Stakes.DAY;u.stakesNext=nil;Stakes.tick(u)
   assert(u.credits==c,'dividend paid from a loss')
-  assert(Shares.sell(u,k,10) and Shares.held(u,k)==0,'could not sell shares')
-  u.credits,u.stalls,u.shares,u.berthsOwned,u.stations,u.accounts,u.clock=saved.credits,saved.stalls,saved.shares,saved.berths,saved.stations,saved.accounts,saved.clock
-  print('ok  part ownership: shopfront, owned berths, shares and dividends')
+  u.credits,u.stalls,u.stakes,u.stakeOffers,u.stations,u.accounts,u.clock,u.stakesNext=saved.credits,saved.stalls,saved.stakes,saved.offers,saved.stations,saved.accounts,saved.clock,saved.next
+  print('ok  station stakes: offered in debt, public cap, rent waived, dividends')
  end
  -- 5d. Shore leave: crews tire underway the same online and offline, rest
  -- at a station for a price paid to its account, and eat and drink there.

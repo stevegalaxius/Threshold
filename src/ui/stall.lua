@@ -99,7 +99,6 @@ function View.layout(game)
 		f.tags[i] = { tag = t.id, label = t.name, note = t.note, x = m.x + 16 + (i - 1) * 124, y = m.y + 100, w = 118, h = 34 }
 	end
 	f.close = { x = m.x + m.w - 150, y = m.y + 40, w = 134, h = 30 }
-	f.buy = { x = m.x + m.w - 300, y = m.y + 40, w = 142, h = 30 }
 	-- stall tiles, then hold tiles
 	local cols = math.max(1, math.floor((m.w - 32 + GAP) / (TILE + GAP)))
 	local function grid(list, counts, top, side, rows)
@@ -484,16 +483,13 @@ function View.draw(game)
 	card(m.x, m.y, m.w, m.h, "YOUR MARKET STALL")
 	-- headline numbers
 	local stats = { { HUD.credits(cr), "taken today" }, { tostring(n), n == 1 and "sale today" or "sales today" },
-		{ HUD.credits(s.earned or 0), "earned in all" }, s.owned and { "Owned", "no rent" } or { HUD.credits(Stall.rent) .. "/h", "rent" } }
+		{ HUD.credits(s.earned or 0), "earned in all" }, { HUD.credits(Stall.rent) .. "/h", "rent" } }
 	for i, v in ipairs(stats) do
 		local sx = m.x + 16 + (i - 1) * 150
 		text(sx, m.y + 36, 140, v[1], 18, i == 1 and GOLD or HUD.INK)
 		text(sx, m.y + 62, 140, v[2], 11, HUD.DIM)
 	end
-	Station.button(f.close, s.owned and "Sell shopfront" or "Close stall", false, true)
-	if not s.owned then
-		Station.button(f.buy, "Buy " .. HUD.credits(Stall.shopfrontPrice), false, Stall.canBuy(u, f.k))
-	end
+	Station.button(f.close, "Close stall", false, true)
 	for _, t in ipairs(f.tags) do Station.button(t, t.label, s.tag == t.tag, true) end
 	local tag = Stall.byTag[s.tag]
 	text(m.x + 16 + 3 * 124 + 8, m.y + 110, m.w - 420, tag and tag.note or "", 12, HUD.DIM)
@@ -549,11 +545,6 @@ function View.mousepressed(game, mx, my, button)
 		for _, t in ipairs(f.tags) do if inside(t, mx, my) then Stall.setTag(f.stall, t.tag) end end
 		if inside(f.close, mx, my) then
 			Stall.close(u, f.k, game); game:toast("STALL CLOSED: STOCK MOVED TO STORAGE", 2.5)
-			return true
-		end
-		if not f.stall.owned and inside(f.buy, mx, my) then
-			local ok, why = Stall.buy(u, f.k)
-			game:toast(ok and "SHOPFRONT BOUGHT: NO MORE RENT" or (why or ""):upper(), 2.5)
 			return true
 		end
 	end

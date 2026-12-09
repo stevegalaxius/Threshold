@@ -365,6 +365,14 @@ T.npcRepairThreshold,T.npcRepairPerSecond=.7,4
 T.stationOpeningCredits=60000 -- what a station's account opens with (src/accounts.lua)
 T.factionOpeningCredits=2000000 -- and a faction's
 T.factionFlowHours=6 -- half-life of a faction's rolling surplus/deficit (src/accounts.lua A.flow)
+-- Station stakes (src/stakes.lua)
+T.stakePublicCap = 0.49      -- most of a busy (public) station the player can own
+T.stakePercentPublic = 40000 -- credits per percent of a busy station
+T.stakePercentPrivate = 15000 -- credits per percent of a quiet one
+T.stakeOfferShare = 0.1      -- share a station in debt puts up
+T.stakeOfferBelow = 30000    -- account balance under which a station offers a stake
+T.stakeOfferDays = 7         -- game days an offer stays up
+T.stakePayout = 0.5          -- share of a day's account gain paid out as dividends
 T.stationFloor,T.factionFloor=20000,500000 -- accounts pay down to these; past them the faction, then its home economy, pays (src/accounts.lua)
 T.factionTax=.35 -- share of a station's takings paid to its faction (stations piled up money while their factions ran down at .25)
 T.residentFoodPay=1.5 -- residents pay this multiple of the food list price for what they eat (src/food.lua)

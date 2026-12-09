@@ -209,7 +209,7 @@ function A.install(Game)
    if not self.sideScene then require('src.economy').pump(self.universe) end
    if sample then sample.economy_pump=(love.timer.getTime()-started)*1000;started=love.timer.getTime() end
    -- shared background work, a little a step (src/director.lua)
-   if not self.sideScene then require('src.director').update(self.universe);require('src.satellites').tick(self.universe);require('src.stalls').tick(self.universe,self);require('src.berth_rent').tick(self.universe,self);require('src.shares').tick(self.universe) end
+   if not self.sideScene then require('src.director').update(self.universe);require('src.satellites').tick(self.universe);require('src.stalls').tick(self.universe,self);require('src.berth_rent').tick(self.universe,self);require('src.stakes').tick(self.universe) end
    if sample then sample.station_maintenance=(love.timer.getTime()-started)*1000 end
    -- the rest of this tick's chores, one a step
    if self.alifeStage then self:alifeChore(clock,false,sample) end
