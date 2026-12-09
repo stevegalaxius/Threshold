@@ -279,7 +279,16 @@ function G.around(game, e, x, y, hx, hy, docking)
 			if (x + dx * t - cx) ^ 2 + (y + dy * t - cy) ^ 2 < out * out then
 				local sx, sy = st.body:getLocalPoint(x, y)
 				local tx, ty = st.body:getLocalPoint(hx, hy)
-				local lx, ly = Route.around(st, radius, sx, sy, tx, ty, out)
+				-- Passing (not docking) it keeps well off the hull: a way
+				-- that only just cleared Providence left no room to dodge
+				-- another ship, and the dodge put it on the hull. Only where
+				-- the wide way is shut (deep in a bay) does it take the
+				-- narrow one.
+				local wide = radius + T.aiPassingRoom
+				local lx, ly = Route.around(st, wide, sx, sy, tx, ty, out + T.aiPassingRoom)
+				if not lx and not Route.sight(st, wide, sx, sy, tx, ty) then
+					lx, ly = Route.around(st, radius, sx, sy, tx, ty, out)
+				end
 				e.aroundCache = { st = st, lx = lx, ly = ly, until_ = game.time + .5 }
 				-- (clear straight: no new aim, but the station is accounted for)
 				if not lx then return nil, nil, st end

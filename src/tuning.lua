@@ -330,6 +330,7 @@ T.npcCrowdLook,T.npcCrowdMargin=2,800  -- replan at the combat rate when somethi
 T.dockApproachRange=2500  -- inside hull radius + half length + this, an NPC flies its planned dock route (src/docking.lua)
 T.npcDockCone,T.npcDockMarker=.35,700  -- dock approach: lined-up cone width per px out; marker distance beyond the hull
 T.aiBoostCruise, T.aiBoostStopMargin = 3, 1800
+T.aiPassingRoom = 300  -- extra room a ship passing (not docking at) a station keeps off its hull
 T.aiAroundCornerSpeed = 200  -- passing a station on a planned way round: speed at each bend
 T.aiStationSlowRange, T.aiStationSpeed = 5000, 450  -- dock approach: no burner inside this range, easing down to this speed by half of it
 T.patrolInspect, T.pirateLinger = 10, 60
