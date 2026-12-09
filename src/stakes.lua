@@ -1,8 +1,9 @@
 --[[
 	Station stakes (B-065): the player buys a percentage of a station for a
-	large sum, and any stake there brings its perks:
-	  - your market stall there pays no rent (src/stalls.lua)
-	  - your ships parked there pay no berth rent (src/berth_rent.lua)
+	large sum. Its perks there are in proportion to the stake:
+	  - your market stall's rent drops by your share (src/stalls.lua)
+	  - T.stakeCellsPerPercent hangar cells per percent held are yours
+	    rent-free; ships past that pay berth rent (src/berth_rent.lua)
 	  - a daily dividend: your share of Stakes.payout of what the station's
 	    account gained that day (a station losing money pays nothing)
 
@@ -30,7 +31,9 @@ function Stakes.state(u) u.stakes = u.stakes or {}; return u.stakes end
 function Stakes.offers(u) u.stakeOffers = u.stakeOffers or {}; return u.stakeOffers end
 function Stakes.get(u, st) return u.stakes and u.stakes[key(st)] end
 function Stakes.held(u, st) local h = Stakes.get(u, st); return h and h.held or 0 end
-function Stakes.perks(u, st) return Stakes.held(u, st) > 0 end
+-- Hangar cells your ships may use here rent-free: T.stakeCellsPerPercent
+-- for each whole percent you hold.
+function Stakes.freeCells(u, st) return math.floor(Stakes.held(u, st) * 100 + 1e-6) * T.stakeCellsPerPercent end
 function Stakes.offerAt(u, st) return u.stakeOffers and u.stakeOffers[key(st)] end
 
 function Stakes.forSale(st)

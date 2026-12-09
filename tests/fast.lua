@@ -678,19 +678,30 @@ return function(game)
   assert(A.balance(u,k)>=T.stakeOfferBelow,'the sale did not pay into the station')
   -- a public station never sells past its cap; quests can offer more
   Stakes.offer(u,k,1,'test');assert(Stakes.offerAt(u,k).share<=T.stakePublicCap-Stakes.held(u,k)+1e-9,'public cap broken')
-  -- perks: stall and berth rent waived
-  u.stalls={};u.stalls[k]={tag='fair',stock={},paidTo=u.clock,ledger={},earned=0,rentPaid=0}
-  local hull;for id,h in pairs(require('src.data').hulls) do if h.shape and (not hull or id<hull) then hull=id end end
+  -- perks in proportion: stall rent cut by the share, free berth cells
+  -- for one ship but not a fleet
+  u.stalls={};u.stalls[k]={tag='fair',stock={},paidTo=u.clock+1,ledger={},earned=0,rentPaid=0}
+  local c=u.credits;u.clock=u.clock+3600;Stall.tick(u)
+  assert(c-u.credits<Stall.rent and c-u.credits>0,'stall rent not cut in proportion to the stake')
+  u.stalls={}
+  -- (a light freighter-sized hull: the starter ship)
+  local hull=require('src.data').npcProfiles.miner.hull
+  assert(Rent.footprint(hull)<=Stakes.freeCells(u,k),('a %d%% stake (%d cells) has no room for one %s (%d cells)'):format(Stakes.held(u,k)*100,Stakes.freeCells(u,k),hull,Rent.footprint(hull)))
   u.stations=u.stations or {};u.stations[k]={hangar={{hull=hull}}}
-  local c=u.credits;u.clock=u.clock+5*3600;Stall.tick(u);Rent.tick(u)
-  assert(u.credits==c,'a stakeholder paid rent at the station')
+  c=u.credits;u.clock=u.clock+5*3600;Rent.tick(u)
+  assert(u.credits==c,'one ship in the stake\'s free berths paid rent')
+  local fleet={};for i=1,Stakes.freeCells(u,k)+1 do fleet[i]={hull=hull} end
+  u.stations[k]={hangar=fleet}
+  c=u.credits;u.clock=u.clock+3600;Rent.tick(u)
+  assert(u.credits<c,'a whole fleet parked rent-free on a small stake')
+  u.stations[k]=nil
   -- dividends from a gain, none from a loss
   A.receive(u,k,1e6);c=u.credits;u.clock=u.clock+Stakes.DAY;u.stakesNext=nil;Stakes.tick(u)
   assert(u.credits>c,'no dividend from a station that gained')
   A.reserve(u,k,1e5);c=u.credits;u.clock=u.clock+Stakes.DAY;u.stakesNext=nil;Stakes.tick(u)
   assert(u.credits==c,'dividend paid from a loss')
   u.credits,u.stalls,u.stakes,u.stakeOffers,u.stations,u.accounts,u.clock,u.stakesNext=saved.credits,saved.stalls,saved.stakes,saved.offers,saved.stations,saved.accounts,saved.clock,saved.next
-  print('ok  station stakes: offered in debt, public cap, rent waived, dividends')
+  print('ok  station stakes: offered in debt, public cap, perks in proportion, dividends')
  end
  -- 5d. Shore leave: crews tire underway the same online and offline, rest
  -- at a station for a price paid to its account, and eat and drink there.

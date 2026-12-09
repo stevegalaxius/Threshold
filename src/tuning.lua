@@ -372,6 +372,7 @@ T.stakePercentPrivate = 15000 -- credits per percent of a quiet one
 T.stakeOfferShare = 0.1      -- share a station in debt puts up
 T.stakeOfferBelow = 30000    -- account balance under which a station offers a stake
 T.stakeOfferDays = 7         -- game days an offer stays up
+T.stakeCellsPerPercent = 10 -- rent-free hangar cells per percent held (10% = 100 cells: two or three mid-size ships)
 T.stakePayout = 0.5          -- share of a day's account gain paid out as dividends
 T.stationFloor,T.factionFloor=20000,500000 -- accounts pay down to these; past them the faction, then its home economy, pays (src/accounts.lua)
 T.factionTax=.35 -- share of a station's takings paid to its faction (stations piled up money while their factions ran down at .25)
