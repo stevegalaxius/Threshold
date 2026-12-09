@@ -6,7 +6,7 @@ A-Life NPCs do the same work whether you watch or not. About 100k lines; `src/` 
 the logic, `data/` the content.
 
 Read this first, then `docs/status.md` (what is built), `docs/backlog.md` (what
-isn't, with `B-###` ids) and the doc for the system you are touching (map below;
+isn't, with `B-###` ids), `docs/roadmap.md` (direction and guardrails) and the doc for the system you are touching (map below;
 `docs/README.md` indexes the doc folders).
 
 ## Running and testing

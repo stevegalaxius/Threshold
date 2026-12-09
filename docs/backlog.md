@@ -11,6 +11,10 @@ the same work on one board, in a simulation that holds together over a long
 session. Work the sections below in order; don't start "Later" items ahead of
 "Now".
 
+The direction these lead to, the order of the later phases, the rules
+today's code should keep so it doesn't block them, and the open design
+questions are in [roadmap.md](roadmap.md).
+
 ## Now: the core loop
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
@@ -41,4 +45,9 @@ Content and flavour, once the core loop holds.
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
 - **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
+- **B-064** Talk cards and NPC memory of the player: who you helped, robbed or undercut, read from the event stream (after B-027).
+- **B-065** Hired ships: the player's own A-Life records working the shared board, paying rent, fuel and wages like any NPC.
+- **B-066** Player-owned production: a leased works or module line feeding the real supply chain (shape is open question 5 in the roadmap).
+- **B-067** Loans and debt between accounts (player, NPCs, factions); needed by B-049, B-054 and B-055.
+- **B-068** Write the Economics section of each faction in [lore.md](world/lore.md) (needs, trade partners, how it pays for itself) before the signature mechanics.
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.

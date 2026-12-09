@@ -1,7 +1,7 @@
 # Docs
 
 Start with [status.md](status.md) (what is built) and [backlog.md](backlog.md)
-(what isn't, with ids). [stations.md](stations.md) is the generated station
+(what isn't, with ids); [roadmap.md](roadmap.md) says where the project is heading and what code should not block. [stations.md](stations.md) is the generated station
 registry, [manufacturers.md](manufacturers.md) the generated list of ship makers. Each folder holds the docs for one system; the system map in
 `CLAUDE.md` at the repo root maps each system to its source files.
 
