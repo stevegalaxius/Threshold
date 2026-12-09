@@ -15,8 +15,6 @@ last. Don't start "Later" items ahead of "Now".
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-010** Combat contracts on the board for the player.
-- **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)).
-- **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet.
 - **B-063** Cycler polish pass: a focused pass on how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 
 ## Economy balance
@@ -51,6 +49,30 @@ foundations with these in mind, so later work doesn't have to undo them.
 
 ### Ownership (comes first)
 
+Build order. Each step is playable on its own and stands on the one before.
+Much of the groundwork exists: generic squads (`src/squads.lua`, police only),
+rented market stalls (`src/stalls.lua`), berth rent with impounding
+(`src/berth_rent.lua`, which already treats the landlord as a field), and
+player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
+
+1. **Runtime station owners.** Ownership is static today (`Rep.NODES`,
+   `Rep.AREAS`). Add a saved override in the universe that `Rep.ofNode` reads
+   first, so a station, or a share of one, can change hands. Nothing changes
+   hands yet; this is the hook B-065, B-066 and later quests use.
+2. **Miner squads, quitting and poaching (B-071).** Give miners a squad
+   profile, then add wages and loyalty to squad members, so an unpaid or
+   unhappy member quits and a better-paying squad can poach them. Online and
+   offline alike.
+3. **Death costs (B-073).** Decide before hires exist.
+4. **Hire NPCs (B-064).** The player leads a squad under the same rules:
+   wages are a running cost, and hires can quit or be poached.
+5. **Part ownership (B-065).** Grow stalls into owned shopfronts, berth rent
+   into reserved berths, and add station shares paying dividends from the
+   station's account (`src/accounts.lua`).
+6. **Whole stations (B-066)**, then **real estate (B-067)**.
+7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
+   income sources above once they all exist, not before.
+
 - **B-071** Squads for more NPC kinds than police, miners especially, with members who can quit or be poached by another squad. Comes before B-064, so hires use the same system.
 - **B-064** Hire NPCs into your squad. Hires follow the same rules as NPC squads (`src/squads.lua`, B-071): saved records, following the leader, online and offline alike, and they can quit or be poached.
 - **B-065** Part ownership of existing stations: own a shopfront, hold reserved berths, take dividends from a station's takings. Builds on stalls (`src/stalls.lua`) and berths (`src/berths.lua`).
@@ -61,6 +83,9 @@ foundations with these in mind, so later work doesn't have to undo them.
 - **B-073** Decide what death costs the player (the ship, cargo, hires, money, standing). Not designed yet; settle it before hired squadmates (B-064) exist.
 
 ### Quests and dialogue (comes last)
+
+- **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
+- **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet. Waits with B-004.
 
 - **B-074** NPC memory of the player: a saved log of what the player did to each NPC, their faction and the people they know (beyond per-NPC goodwill), for hails and quests to read. Start recording early, ahead of the dialogue work, so the history exists when it arrives.
 
