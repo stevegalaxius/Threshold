@@ -97,7 +97,10 @@ T.towStiffness, T.towDamping = 15, 6
 T.fieldContainers = 6
 
 -- The ship you're given when you start out or lose yours.
-T.starterHull = "intaki_wisp"
+T.starterHull = "clone_shuttle"   -- issued free on waking at a station where you have no ship parked
+T.wreckClaimTime = 900   -- game seconds your own wreck is off limits to salvage crews (pirates still loot it)
+T.wakeOut, T.wakeFade = 0.4, 0.4   -- waking as a clone: seconds to fade to white after pressing R, then back in (src/hud.lua)
+T.cloneFee = 10000   -- CR charged each time you wake as a clone; credits may go negative (owed)
 -- Level enemies leave you alone until you come this close (or shoot them).
 T.aggroRange = 2600
 -- Site ships with nothing to fight drift round their post (src/ai.lua AI.siteIdle)

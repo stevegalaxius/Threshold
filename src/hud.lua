@@ -590,26 +590,50 @@ local function drawReticle(game, aimX, aimY)
 	lg.line(sx, sy - 15, sx, sy - 6); lg.line(sx, sy + 6, sx, sy + 15)
 end
 
+-- The death title. It stays on screen through the fade to white and the
+-- fade back in, so it's the last thing you see before waking.
+local function drawDeadTitle(a)
+	local w, h = lg.getDimensions()
+	lg.setFont(font(40))
+	lg.setColor(WARN[1], WARN[2], WARN[3], a)
+	lg.printf("YOU ARE DEAD", 0, h * 0.36, w, "center")
+end
+
+-- Waking as a clone: the white the death screen faded to clears again.
+-- Drawn last by main.lua, over the station screens too (you wake docked).
+function HUD.drawWake(game)
+	local t = game.wakeTime and (love.timer.getTime() - game.wakeTime)
+	if not t or t >= T.wakeFade then return end
+	local w, h = lg.getDimensions()
+	lg.setColor(1, 1, 1, 1 - t / T.wakeFade)
+	lg.rectangle("fill", 0, 0, w, h)
+	drawDeadTitle(1 - t / T.wakeFade)
+end
+
 local function drawDeath(game)
 	if game.state ~= "dead" then return end
 	local w, h = lg.getDimensions()
 	local a = min(1, (game.time - (game.deathTime or 0)) * 1.5)
 	lg.setColor(0, 0, 0, 0.45 * a)
 	lg.rectangle("fill", 0, 0, w, h)
-	lg.setFont(font(40))
-	lg.setColor(WARN[1], WARN[2], WARN[3], a)
-	lg.printf("SHIP LOST", 0, h * 0.36, w, "center")
+	drawDeadTitle(a)
 	lg.setFont(font(16))
 	lg.setColor(INK[1], INK[2], INK[3], a)
 	local home = game:homeStation()
-	lg.printf(("You ejected in a pod. Hull, modules and hold are in the wreck.\nKills: %d"):format(game.kills), 0, h * 0.36 + 56, w, "center")
+	lg.printf(("Your clone will wake for %d CR. Hull, modules and hold are in the wreck: get there before scavengers do.\nKills: %d"):format(T.cloneFee, game.kills), 0, h * 0.36 + 56, w, "center")
 	if game.wreckContractNotice then
 		lg.setColor(WARN[1], WARN[2], WARN[3], a)
 		lg.printf(game.wreckContractNotice, 0, h * 0.36 + 96, w, "center")
 	end
 	lg.setColor(DIM[1], DIM[2], DIM[3], a)
-	lg.printf(home and ("Press R (or Start) to take a new ship at %s"):format(home.name) or "Press R (or Start) to launch a new ship",
+	lg.printf(home and ("Press R (or Start) to wake at %s"):format(home.name) or "Press R (or Start) to wake",
 		0, h * 0.36 + (game.wreckContractNotice and 126 or 110), w, "center")
+	-- pressed R: fading to white before waking
+	if game.wakeStart then
+		lg.setColor(1, 1, 1, min(1, (game.time - game.wakeStart) / T.wakeOut))
+		lg.rectangle("fill", 0, 0, w, h)
+		drawDeadTitle(a)
+	end
 end
 
 -- Read-only view of the player's grid hold (debug panel: Show hold grid).

@@ -53,6 +53,7 @@ Each line is built at its `<line>_works` facilities (see [stations.md](stations.
 Playable hulls in `data/ships/` that no maker lists: they fly in the editor, but nothing builds or sells them. Add one to its maker's `hulls` in `data/manufacturers.lua` to put it in the game.
 
 - Burro Carrier (`mack_burro_carrier`), Courier-class, maker "MACK"
+- Clone Shuttle (`clone_shuttle`), Shuttle, maker "Station issue"
 - Dagger (`briggs_dagger`), small, maker "Briggs MFG"
 - Longhorn carrier (`mack_longhorn_carrier`), Freighter-class, maker "MACK"
 - Mule Carrier (`ferrous_mule__carrier`), Courier-class, maker "Ferrous Collective"

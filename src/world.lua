@@ -21,8 +21,9 @@ local Sides = require("src.side_maps")
 	            (player.bay). Fly any parked ship out, and the one you came
 	            in stays parked where it was. Each record keeps its spot in
 	            rec.bay = { x, y, rot }.
-	  respawn   lose your ship and you get a starter ship docked at home
-	            (any level), or at the start if you've never docked.
+	  respawn   lose your ship and you wake as a clone docked at home (any
+	            level) for T.cloneFee, in a ship parked there or a free
+	            shuttle; at the start if you've never docked.
 	  saving    Game:saveState() is one plain table of all of the above plus
 	            your ship and where it is; Game:loadState() puts it back.
 	            src/save.lua writes and reads it. F5 saves, F9 loads, and
@@ -385,19 +386,33 @@ end
 
 -- Respawn ---------------------------------------------------------------------
 
--- After losing your ship: a starter ship, docked at the station you last
--- docked at (travelling there if it's in another level), or at the
--- level's start if you never docked anywhere.
+-- After losing your ship you wake as a clone at the station you last
+-- docked at (travelling there if it's in another level), or at the level's
+-- start if you never docked anywhere. Waking costs T.cloneFee, paid even
+-- into debt: credits can go negative and later income pays it off.
+-- Everything you own is kept; what was aboard is in the wreck, for you to
+-- fetch before scavengers do. You wake in the first ship you have parked
+-- here, or, with none, in a free station shuttle (T.starterHull).
 function Game:respawn()
 	if self.state ~= "dead" then return end
-	local rec = { hull = T.starterHull }
-	local home = self.universe.home
+	local u = self.universe
+	u.credits = (u.credits or 0) - T.cloneFee
+	local home = u.home
+	local rec, owned
+	local record = home and u.stations[home.key]
+	local Rent = require("src.berth_rent")
+	for i, parked in ipairs(record and record.hangar or {}) do
+		if Rent.owed(parked) <= 0 then rec = table.remove(record.hangar, i); owned = true; break end
+	end
+	rec = rec or { hull = T.starterHull }
 	if home and home.field ~= self.fieldId then
 		self:loadField(home.field, { player = rec, at = { station = home.key } })
 	else
 		self:placePlayer(rec, home and { station = home.key })
 	end
-	if home then self:toast(("NEW SHIP AT %s"):format(home.name:upper()), 2) end
+	self.wakeStart, self.wakeTime = nil, love.timer.getTime()
+	local where = home and home.name:upper() or "THE STATION"
+	self:toast(("CLONE REVIVED AT %s · %d CR%s"):format(where, T.cloneFee, owned and "" or " · SHUTTLE ISSUED"), 3)
 end
 
 -- Saving ----------------------------------------------------------------------
