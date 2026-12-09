@@ -43,7 +43,7 @@ end
 Q.order[#Q.order+1]='ore_delivery'
 Q.deliveries.ore_delivery=true
 Q.generators.ore_delivery={
- label='Ore contract',
+ label='Ore contract',layer='economy',
  keep=function(u,q) q.unit=unit(u,q.giver,q.item);return short(u,q.giver,q.item)>0 end,
  propose=function(u,st,clock,ctx)
   local out={}

@@ -5,6 +5,8 @@
 
 	Q.site(kind, def) registers one. def:
 	  label           board label
+	  layer           optional: which arbiter layer it speaks for
+	                  (src/quests.lua Q.LAYERS; default 'simulation')
 	  item            the item you use at the site (its `use` has a
 	                  { "quest", item = <id> } effect: src/item_use.lua)
 	  give            true: one item is put in your hold when you accept
@@ -32,7 +34,7 @@ return function(Q)
   Q.order[#Q.order+1]=kind
   local list={}
   Q.generators[kind]={
-   label=def.label,
+   label=def.label,layer=def.layer or 'simulation',
    prepare=function(u,clock)
     list={}
     for _,c in ipairs(def.candidates(u,clock)) do

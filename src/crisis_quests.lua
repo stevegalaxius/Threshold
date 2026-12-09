@@ -42,7 +42,7 @@ local WHY={
 Q.order[#Q.order+1]='drug_crisis'
 Q.deliveries.drug_crisis=true
 Q.generators.drug_crisis={
- label='Crisis supply',
+ label='Crisis supply',layer='economy',
  keep=function(u,q)
   local e=Cr.get(u,q.giver,q.item)
   if not e or not e.active or not Cr.isCrisis(e) then return false end
@@ -78,7 +78,7 @@ local function boom(u,st)
  return 0
 end
 Q.generators.lounge_supply={
- label='Lounge supply',
+ label='Lounge supply',layer='economy',
  keep=function(u,q) return boom(u,q.giver)>0 end,
  propose=function(u,st,clock,ctx)
   local b,c=boom(u,st)

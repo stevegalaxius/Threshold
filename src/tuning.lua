@@ -802,6 +802,9 @@ T.questKindMax=2         -- open offers of one kind per station
 -- hubs can't fill a station's board with refuels: src/sat_quests.lua)
 T.questKindMaxBy={sat_refuel=1,sat_launch=1}
 T.questCooldown={rescue=120,ore_delivery=300,drug_crisis=900,lounge_supply=600} -- per station, after posting that kind
+-- per station, after a layer posts there (src/quests.lua Q.LAYERS); 0 leaves
+-- just the rotation, so a layer only waits while another has something to post
+T.questLayerCooldown={director=0,simulation=0,economy=0}
 T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1,drug_crisis=1,lounge_supply=1} -- default order when the arbiter can choose; a location's questWeights overrides
 T.questStanding=2        -- giver faction standing for a finished job
 T.questFailStanding=1    -- and lost for a failed or abandoned one

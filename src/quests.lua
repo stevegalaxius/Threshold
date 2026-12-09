@@ -44,8 +44,16 @@ local function takenKey(q) return q.key or q.kind=='rescue' and 'rescue|'..q.sub
 -- Each one proposes candidate quests for a station; the arbiter below picks
 -- which get posted. keep(u,q,clock) says whether an unaccepted offer still
 -- stands; resolve(game,q,clock) settles an active one ('done'/'failed'/nil).
+-- layer says which part of the world it reads (Q.LAYERS): the arbiter
+-- rotates between layers so a board isn't five of one sort of job.
 Q.generators={}
 Q.order={'rescue'}
+-- simulation: a record or place in a bad state (a stranded ship, a dying
+--   satellite). economy: a flow gone wrong (a station short of ore, a drug
+--   crisis). director: player attention, steering the world toward a
+--   player who has been left alone (B-005); it speaks first when it fires.
+Q.LAYERS={'director','simulation','economy'}
+function Q.layer(kind) local g=Q.generators[kind];return g and g.layer or 'simulation' end
 -- Kinds settled by handing goods over at the giver (Q.deliver).
 Q.deliveries={}
 
@@ -62,7 +70,7 @@ local function rescueGiver(r,clock)
  return best
 end
 Q.generators.rescue={
- label='Rescue',
+ label='Rescue',layer='simulation',
  keep=function(u,q,clock)
   local r=(u.npcs or {})[q.subject]
   return r and r.state~='dead' and r.state~='escaped' and r.fuelStatus=='stranded'
@@ -132,23 +140,39 @@ Q.settle=settle
 
 -- Arbiter -----------------------------------------------------------------------
 -- Per station: up to T.questSlots open offers, at most T.questKindMax of one
--- kind, each kind waits its cooldown after posting there, and the kind
--- posted last at a station goes after the others when it's free to choose.
--- Weights (T.questWeights, or a location's questWeights) order the rest.
+-- kind, each kind waits its cooldown after posting there.
+-- Layers first: the director layer speaks first whenever it has something;
+-- then a layer that isn't the one that posted last here, then that one.
+-- A layer waits T.questLayerCooldown after posting at a station. Within a
+-- layer, the kind posted last at the station goes after the others, and
+-- weights (T.questWeights, or a location's questWeights) order the rest.
 local function weight(st,kind)
  local place=L.byId[st]
  return (place and place.questWeights and place.questWeights[kind]) or T.questWeights[kind] or 1
 end
+local layerRank={};for i,name in ipairs(Q.LAYERS) do layerRank[name]=i end
 local function arbitrate(u,st,clock,ctx,s)
  local cool=s.cooldown[st] or {};s.cooldown[st]=cool
+ local layerCool=s.layerCooldown[st] or {};s.layerCooldown[st]=layerCool
  local open,count=ctx.perStation[st] or 0,ctx.perKind[st] or {}
  while open<T.questSlots do
   local kinds={}
   for _,kind in ipairs(Q.order) do
-   if (count[kind] or 0)<((T.questKindMaxBy or {})[kind] or T.questKindMax) and clock>=(cool[kind] or 0) then kinds[#kinds+1]=kind end
+   if (count[kind] or 0)<((T.questKindMaxBy or {})[kind] or T.questKindMax) and clock>=(cool[kind] or 0)
+    and clock>=(layerCool[Q.layer(kind)] or 0) then kinds[#kinds+1]=kind end
+  end
+  local lastLayer=s.lastLayer[st]
+  local function rank(layer)
+   if layer=='director' then return 0 end
+   return (layer==lastLayer and 100 or 0)+(layerRank[layer] or 99)
   end
   table.sort(kinds,function(a,b)
-   local la,lb=a==s.lastKind[st],b==s.lastKind[st]
+   local ra,rb=rank(Q.layer(a)),rank(Q.layer(b))
+   if ra~=rb then return ra<rb end
+   -- (the kind posted last in its own layer, so the rotation between
+   -- layers doesn't hide it)
+   local last=s.lastInLayer[st] or {}
+   local la,lb=a==last[Q.layer(a)],b==last[Q.layer(b)]
    if la~=lb then return lb end
    local wa,wb=weight(st,a),weight(st,b)
    if wa~=wb then return wa>wb end
@@ -164,7 +188,10 @@ local function arbitrate(u,st,clock,ctx,s)
     s.offers[id]=c
     ctx.taken[takenKey(c)]=true
     open=open+1;count[kind]=(count[kind] or 0)+1
+    local layer=Q.layer(kind)
     cool[kind]=clock+(T.questCooldown[kind] or 0);s.lastKind[st]=kind
+    layerCool[layer]=clock+((T.questLayerCooldown or {})[layer] or 0);s.lastLayer[st]=layer
+    s.lastInLayer[st]=s.lastInLayer[st] or {};s.lastInLayer[st][layer]=kind
     posted=true;break
    end
   end
@@ -175,6 +202,7 @@ end
 -- Settle active quests, withdraw stale offers, then let the arbiter post.
 function Q.update(u,clock,game)
  local s=Q.state(u);s.cooldown=s.cooldown or {};s.lastKind=s.lastKind or {}
+ s.layerCooldown=s.layerCooldown or {};s.lastLayer=s.lastLayer or {};s.lastInLayer=s.lastInLayer or {}
  if clock<(s.next or 0) then return end
  s.next=clock+T.questTick
  local ctx={taken={},perStation={},perKind={},stations=stations(),stranded={}}

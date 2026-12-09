@@ -99,13 +99,19 @@ The player meets it only through instanced sites reached from the belts (`Fields
 
 Player tasks are generated from the live simulation, in the style of Call of the Zone. Nobody authors them. Every task points at real records that keep living their own lives: the escort target can be killed before you arrive, the bounty can dock somewhere else, the stranded miner can be rescued by a patrol. The task resolves against what actually happened. Quest targets get no protection, so a task fails or picks a new target when its subject is gone.
 
+**Three tiers of work.**
+
+1. **Board jobs** (`src/tasks.lua`): the rough, shared job board. It is mostly NPC work and stays under the hood. The player doesn't browse it raw. Freight, passenger and ship-delivery runs reach the player as a curated list, filtered and weighted by standing and other factors (planned).
+2. **Dynamic quests** (`src/quests.lua`): cleaner player-facing jobs made procedurally when something happens in the world: rescues, satellite jobs, ore and crisis supply, wanted-pirate hunts and wildcat site bounties (planned, B-010). Most wrap a real board job or record, and NPCs can still get there first (satellite jobs already work this way). They work only through the simulation's own levers and never spawn anything. The layers and the picker below belong to this tier.
+3. **Storyline quests** (not built): authored quests. These may spawn ships and rig the simulation to set up an interesting outcome. That power is kept for them and not used by the dynamic tiers.
+
 **Layers.** Each layer reads its own slice of world state and proposes tasks:
 
 1. **Simulation:** individual records and nodes in a bad state, such as a damaged trader with a full hold, a pirate on the same edge as a hauler, a miner out of fuel, or a fresh wreck.
 2. **Economy:** flows that are wrong, such as stock piling up at a site, a price gap nobody is closing, or a station short of something. This waits on the economy being real.
 3. **Director:** player attention. If nothing has reached the player for a while (`last_interaction_clock`), it nudges the offline simulation toward them, for example by routing a pirate at a nearby trader. It never spawns anything from nothing.
 
-**Picker.** It picks which layer speaks each cycle, so the player gets variety instead of five of the same task in a row. Each layer has its own cooldown, director events come first when they fire, and the same layer doesn't speak twice in a row unless nothing else is eligible. The cooldowns are tuning numbers in `src/tuning.lua`.
+**Picker.** It picks which layer speaks each time a station's board has a free slot, so the player gets variety instead of five of the same task in a row. Each layer has its own cooldown, director events come first when they fire, and the same layer doesn't speak twice in a row unless nothing else is eligible. The cooldowns are tuning numbers in `src/tuning.lua`.
 
 **What the simulation must provide.** These also keep later world-changing quests possible:
 
@@ -114,7 +120,7 @@ Player tasks are generated from the live simulation, in the style of Call of the
 - **Events out:** arrivals, deaths, fights and dockings are emitted on `src/events.lua` for online and offline records alike.
 - **Fight outcomes:** a `fight_log` on records says who fled, who died and what dropped, so a task can tell whether its subject survived.
 
-Status: fights, wrecks, the fight log and the event bus exist. The station-job generators are rescues, satellite and site jobs and ore contracts (`src/quests.lua`, `src/ore_quests.lua`). Shortages are not one: they post freight orders on the shared board, which the player takes like any hauler. The layers and the picker are not. (`src/arbiter.lua` is a different thing: it sets population targets.)
+Status: fights, wrecks, the fight log and the event bus exist. Every quest generator names its layer (`layer=` on the generator, `Q.LAYERS`), and the station arbiter rotates layers: the director first when it has something, then whichever layer didn't post last, with `T.questLayerCooldown` per layer and the kind rotation kept within each layer. Simulation: rescues, satellite jobs. Economy: ore contracts, crisis and lounge supply. Director: nothing yet (B-005). Shortages post freight orders on the shared board rather than quests. (`src/arbiter.lua` is a different thing: it sets population targets.)
 
 ---
 

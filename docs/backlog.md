@@ -15,7 +15,9 @@ last. Don't start "Later" items ahead of "Now".
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-010** Combat contracts on the board for the player.
-- **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)).
+- **B-004** Task generation layers: the layers and the picker are built; the simulation layer still has only rescues and satellite jobs (the design's damaged trader, pirate on a hauler's route and fresh wreck are not generators yet) ([alife-design.md](npc/alife-design.md#task-generation)).
+- **B-075** A curated player list of freight, passenger and ship-delivery jobs, weighted by standing and other factors, instead of the raw board.
+- **B-076** `tests/fast.lua` fails now and then on "no interplanetary passenger contract posted" (seen on `main` too).
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet.
 - **B-063** Cycler polish pass: a focused pass on how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 
