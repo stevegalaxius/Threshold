@@ -17,6 +17,12 @@
 	Rent.graceHours of rent, the station impounds the ship and puts it on
 	its dealer lot; whatever the sale clears beyond the debt is paid to you.
 
+	Reserved berths (B-065): the player can buy berth space at a station
+	outright, so many hangar cells inside and so many on outside moorings
+	(u.berthsOwned[key] = { inside = cells, outside = cells }). Parked ships
+	that fit in it pay no rent; the rest pay as usual. Space costs
+	Rent.reservePerCell times a cell's hourly rate, paid to the station.
+
 	The landlord is a field, not an assumption: a player-owned station
 	(not built yet) will be a landlord too, and Rent.payee is where its
 	takings will go.
@@ -27,6 +33,8 @@ local L = require("src.locations")
 local Rent = {}
 Rent.perCellInside, Rent.perCellOutside, Rent.minimum = 4, 2, 10
 Rent.graceHours = 48
+-- hours of rent a reserved cell costs to buy (about four game weeks)
+Rent.reservePerCell = 24 * 28
 local HOUR = 3600
 
 local function footprint(hullId)
@@ -74,6 +82,30 @@ function Rent.settle(u, rec)
 	return rec.lease.owed <= 0
 end
 
+-- Reserved berth space ------------------------------------------------------
+function Rent.owned(u, key)
+	return u.berthsOwned and u.berthsOwned[L.canonical(key)] or { inside = 0, outside = 0 }
+end
+function Rent.reservePrice(cells, inside)
+	return cells * (inside and Rent.perCellInside or Rent.perCellOutside) * Rent.reservePerCell
+end
+function Rent.reserve(u, key, cells, inside)
+	key = L.canonical(key)
+	local place = L.byId[key]
+	if not place or place.kind ~= "station" then return false, "Berths are only at stations" end
+	if not cells or cells < 1 then return false, "Nothing to buy" end
+	local price = Rent.reservePrice(cells, inside)
+	if (u.credits or 0) < price then return false, "Not enough credits" end
+	u.credits = u.credits - price
+	require("src.accounts").receive(u, key, price, "sold", "berths")
+	u.berthsOwned = u.berthsOwned or {}
+	local o = u.berthsOwned[key] or { inside = 0, outside = 0 }
+	u.berthsOwned[key] = o
+	local side = inside and "inside" or "outside"
+	o[side] = o[side] + cells
+	return true, price
+end
+
 -- Every hangar list in the universe with the station key it belongs to.
 local function hangars(u)
 	local out = {}
@@ -107,11 +139,22 @@ end
 function Rent.tick(u, game)
 	local clock = u.clock
 	if not clock then return end
+	local free = {}
 	for _, h in ipairs(hangars(u)) do
+		-- (owned space covers ships first come, in list order)
+		local o = free[h.key]
+		if not o then local own = Rent.owned(u, h.key); o = { inside = own.inside, outside = own.outside }; free[h.key] = o end
+		local covered = {}
+		for i, rec in ipairs(h.list) do
+			local side = rec.bay ~= nil and "inside" or "outside"
+			local fp = footprint(rec.hull)
+			if o[side] >= fp then o[side] = o[side] - fp; covered[i] = true end
+		end
 		for i = #h.list, 1, -1 do
 			local rec = h.list[i]
 			local l = Rent.lease(u, h.key, rec)
-			while l.paidTo <= clock do
+			if covered[i] then l.paidTo = math.max(l.paidTo, clock) ; l.reserved = true else l.reserved = nil end
+			while not covered[i] and l.paidTo <= clock do
 				l.paidTo = l.paidTo + HOUR
 				if (u.credits or 0) >= l.rate + (l.owed or 0) then
 					Rent.settle(u, rec)

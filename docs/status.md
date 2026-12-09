@@ -38,6 +38,7 @@ Last checked against `main`: 2026-12-08.
 - Freight, passenger and ship delivery contracts on the shared board ([player-contracts.md](player/player-contracts.md)); mining, salvage and patrol stay NPC duties by design.
 - Station jobs: rescues, satellite and site jobs, ore contracts (`src/quests.lua`).
 - Reputation: standing per faction, heat per node and goodwill per NPC (`src/reputation.lua`).
+- Part ownership (the backend of B-065): buy a rented market stall outright as a shopfront that pays no rent (Buy button on the Manage tab; closing sells it back at half), buy berth space at a station that parked ships in it use rent-free (`Rent.reserve`, `src/berth_rent.lua`), and buy station shares paid a daily dividend out of the station's real gains (`src/shares.lua`). Berths and shares have no screen yet.
 
 ### Simulated economy
 - Real station stock, prices and shortages (`src/economy.lua`, `src/stockpile.lua`).
@@ -54,6 +55,8 @@ Last checked against `main`: 2026-12-08.
 
 ### A-Life (NPCs)
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).
+- Mining crews (B-071): miners serve in crews of 2 to 4 per planet system under the generic squads (`src/squads.lua`). The boss pays each member an hourly wage and takes a cut of their ore sales; members prefer the boss's drill site. Loyalty rises while paid and falls while unpaid or while another crew pays clearly better; at zero a member quits and works alone for a while, and a low-loyalty member is poached by a better-paying crew with room. Records only, so online and offline alike.
+- Hires (the backend of B-064): `Squads.hire`/`dismiss` put an NPC in the player's squad under the same wage and loyalty rules, paid from your credits; hires follow your dock or nearest buoy. No hiring screen yet: hailing (B-068) will call it.
 - Work comes from the shared `Tasks` board, chosen by preference profile: freight, mining, salvage, patrol and raid ([npc-actions.md](npc/npc-actions.md), [alife-design.md](npc/alife-design.md)).
 - Fights between offline ships are rolled, they leave wreck records, and records keep a `fight_log` (`src/encounters.lua`, `src/simulation_history.lua`).
 - Population targets come from demand (`src/arbiter.lua`, [freight-capacity.md](economy/freight-capacity.md)).
