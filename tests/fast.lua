@@ -1591,53 +1591,47 @@ return function(game)
   assert(not PB.active(u,pirate) and not PB.death(u,pirate,'player'),'a lapsed warrant still paid')
   print(('ok  pirate bounties: wanted after a robbery, %d cr after two, paid to the killer, lapses'):format(amount))
   end
- -- Quest layers (src/quests.lua): every generator speaks for a known
- -- layer, and a station's board rotates between layers rather than filling
- -- up with one sort of job; the director layer goes first when it has one.
+ -- Player work (src/quests.lua, src/player_contracts.lua): a station posts
+ -- every station quest its generators find (no per-station cap), each
+ -- tagged with its layer; the routine board work is curated instead: only
+ -- runs the player can take, a few per owning faction, more with standing.
  do
   local g=fresh();local u=g.universe;local T=require('src.tuning')
-  local Q=require('src.quests')
+  local Q=require('src.quests');local C=require('src.player_contracts');local Rep=require('src.reputation')
   local known={};for _,name in ipairs(Q.LAYERS) do known[name]=true end
   for _,kind in ipairs(Q.order) do assert(known[Q.generators[kind].layer],'quest kind with no layer: '..kind) end
   local st='station:callisto_1'
-  local saved={order=Q.order,gens={}}
-  local function fake(kind,layer)
-   saved.gens[kind]=Q.generators[kind]
-   Q.generators[kind]={label=kind,layer=layer,keep=function() return true end,
-    propose=function(_,at,_,ctx)
-     if at~=st then return {} end
-     local n=0;for _ in pairs(ctx.taken) do n=n+1 end
-     return {{kind=kind,giver=st,item=kind..n,amount=1,unit=1}}
-    end}
-  end
-  local function board(kinds)
-   Q.order=kinds
-   local s=Q.state(u);s.offers={};s.active={};s.cooldown={};s.lastKind={};s.layerCooldown={};s.lastLayer={};s.lastInLayer={};s.next=0
-   Q.update(u,u.clock,g)
-   local list={};for _,q in pairs(s.offers) do list[#list+1]=q end
-   table.sort(list,function(a,b) return tonumber(a.id:match('%d+$'))<tonumber(b.id:match('%d+$')) end)
-   local out={};for i,q in ipairs(list) do out[i]=q.kind end
-   return table.concat(out,' ')
-  end
+  local order,gen=Q.order,Q.generators.t_many
+  Q.generators.t_many={label='test',layer='simulation',keep=function() return true end,
+   propose=function(_,at)
+    if at~=st then return {} end
+    local out={};for i=1,5 do out[i]={kind='t_many',giver=st,item='t'..i,amount=1,unit=1} end;return out
+   end}
   local ok,err=pcall(function()
-   fake('t_sim_a','simulation');fake('t_sim_b','simulation');fake('t_econ','economy');fake('t_dir','director')
-   T.questKindMaxBy.t_sim_a,T.questKindMaxBy.t_sim_b,T.questKindMaxBy.t_econ,T.questKindMaxBy.t_dir=3,3,3,1
-   -- two simulation kinds and one economy kind: simulation, economy, simulation
-   local got=board({'t_sim_a','t_sim_b','t_econ'})
-   assert(got=='t_sim_a t_econ t_sim_b','layers did not rotate: '..got)
-   -- the director speaks first, then the others take turns
-   got=board({'t_sim_a','t_econ','t_dir'})
-   assert(got=='t_dir t_sim_a t_econ','director did not go first: '..got)
-   -- one layer alone still fills the board
-   got=board({'t_sim_a'})
-   assert(got=='t_sim_a t_sim_a t_sim_a','a lone layer left slots empty: '..got)
+   Q.order={'t_many'}
+   local s=Q.state(u);s.offers={};s.next=0
+   Q.update(u,u.clock,g)
+   local n=0;for _,q in pairs(s.offers) do if q.kind=='t_many' then n=n+1;assert(q.layer=='simulation','quest posted without its layer') end end
+   assert(n==5,'station posted '..n..' of 5 quests')
   end)
-  Q.order=saved.order
-  for kind,gen in pairs(saved.gens) do Q.generators[kind]=gen end
-  for _,kind in ipairs({'t_sim_a','t_sim_b','t_econ','t_dir'}) do T.questKindMaxBy[kind]=nil end
-  local s=Q.state(u);s.offers={};s.cooldown={};s.lastKind={};s.layerCooldown={};s.lastLayer={};s.lastInLayer={}
+  Q.order,Q.generators.t_many=order,gen;Q.state(u).offers={}
   if not ok then error(err,0) end
-  print('ok  quest layers: every kind has a layer; boards rotate layers, director first')
+  -- curated freight: ten runs out of one station, at each standing with its owner
+  local src='station:callisto_1';local f=Rep.ofNode(src);assert(f,'no owner for '..src)
+  local fakes={};for n=1,10 do fakes[n]={id='task/t'..n,kind='transport',source=src,pay=n*100} end
+  local list0,quote0=C.list,C.quote
+  C.list=function() return fakes end
+  C.quote=function(_,o) return {payment=o.pay} end
+  local function at(v) Rep.addStanding(u,f,v-Rep.standing(u,f));u.clock=u.clock+1;return C.curated(g,Q.system(src),Q.system) end
+  local ok2,err2=pcall(function()
+   local list,hidden=at(-80);assert(#list==0 and hidden==10,'hostile owner still shows '..#list..' runs')
+   list,hidden=at(-30);assert(#list==T.curatedSlots.wary and hidden==10-#list,'wary shows '..#list)
+   assert(list[1].pay>=900 and list[2].pay>=900,'curated list is not the best paying runs')
+   list=at(80);assert(#list==T.curatedSlots.trusted,'trusted shows '..#list)
+  end)
+  C.list,C.quote=list0,quote0;Rep.addStanding(u,f,-Rep.standing(u,f))
+  if not ok2 then error(err2,0) end
+  print('ok  player work: every station quest posted with its layer; freight curated by pay and standing (hostile 0, wary 2, trusted 10 of 10)')
  end
  -- Drug crises (src/crisis.lua): a hungry station takes fentanyl at its
  -- peak, posts a crisis delivery, and settles back once fed; a wildcat in

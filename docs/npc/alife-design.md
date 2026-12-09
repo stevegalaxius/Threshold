@@ -101,7 +101,7 @@ Player tasks are generated from the live simulation, in the style of Call of the
 
 **Three tiers of work.**
 
-1. **Board jobs** (`src/tasks.lua`): the rough, shared job board. It is mostly NPC work and stays under the hood. The player doesn't browse it raw. Freight, passenger and ship-delivery runs reach the player as a curated list, filtered and weighted by standing and other factors (planned).
+1. **Board jobs** (`src/tasks.lua`): the rough, shared job board. It is mostly NPC work and stays under the hood. The player doesn't browse it raw. Freight, passenger and ship-delivery runs reach the player as a curated list (`C.curated` in `src/player_contracts.lua`): only runs the player's ship can take now, best paying first, and per owning faction only as many of each kind as the player's standing tier allows (`T.curatedSlots`: none when Hostile, 2 when Wary, up to 10 when Trusted). The rest stays NPC work. The Jobs tab says how many were left off.
 2. **Dynamic quests** (`src/quests.lua`): cleaner player-facing jobs made procedurally when something happens in the world: rescues, satellite jobs, ore and crisis supply, wanted-pirate hunts and wildcat site bounties (planned, B-010). Most wrap a real board job or record, and NPCs can still get there first (satellite jobs already work this way). They work only through the simulation's own levers and never spawn anything. The layers and the picker below belong to this tier.
 3. **Storyline quests** (not built): authored quests. These may spawn ships and rig the simulation to set up an interesting outcome. That power is kept for them and not used by the dynamic tiers.
 
@@ -120,7 +120,7 @@ Player tasks are generated from the live simulation, in the style of Call of the
 - **Events out:** arrivals, deaths, fights and dockings are emitted on `src/events.lua` for online and offline records alike.
 - **Fight outcomes:** a `fight_log` on records says who fled, who died and what dropped, so a task can tell whether its subject survived.
 
-Status: fights, wrecks, the fight log and the event bus exist. Every quest generator names its layer (`layer=` on the generator, `Q.LAYERS`), and the station arbiter rotates layers: the director first when it has something, then whichever layer didn't post last, with `T.questLayerCooldown` per layer and the kind rotation kept within each layer. Simulation: rescues, satellite jobs. Economy: ore contracts, crisis and lounge supply. Director: nothing yet (B-005). Shortages post freight orders on the shared board rather than quests. (`src/arbiter.lua` is a different thing: it sets population targets.)
+Status: fights, wrecks, the fight log and the event bus exist. Every station-quest generator names its layer (`layer=` on the generator, `Q.LAYERS`), and posted quests carry it. A station posts every quest its generators find, with no cap per station or per kind: each generator proposes only real cases, and the flood of routine work is held back on the curated freight list instead. Simulation: rescues, satellite jobs. Economy: ore contracts, crisis and lounge supply. Director: nothing yet (B-005). The picker described above is not built; with no cap there is nothing to pick between. (`src/arbiter.lua` is a different thing: it sets population targets.)
 
 ---
 

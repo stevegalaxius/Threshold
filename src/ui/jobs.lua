@@ -73,12 +73,12 @@ local function entries(game,f)
  end
  -- Freight
  local sys=Q.system(here)
- local freight={}
- for _,o in ipairs(Board.list(game)) do if Q.system(o.source)==sys then freight[#freight+1]=o end end
+ local freight,hidden=Board.curated(game,sys,Q.system)
  f.count=#freight
  head('freight',('%d picking up in the %s system · pickups here are held for you %ds before NPCs take them'):format(#freight,sysName,T.playerFirstLookSeconds))
  for _,o in ipairs(freight) do add('freight',{offer=o,h=104}) end
- if #freight==0 then note('freight','No unclaimed freight picks up in this system right now. NPCs use this same board.') end
+ if #freight==0 then note('freight','No freight you can take picks up in this system right now.') end
+ if hidden>0 then note('freight',('%d smaller runs left to NPC haulers · better standing with the owners shows you more'):format(hidden)) end
  -- Bounties
  local payer=f.payer
  local areas=payer and Bounty.areas(payer) or {}

@@ -791,21 +791,17 @@ T.satJobRep=15              -- standing with the owner a player needs for its sa
 T.techniciansPerSystem=1    -- faction technicians per held system with communications satellites
 -- Station jobs (src/quests.lua): player work the shared freight board
 -- can't express (rescues, satellite and site jobs, ore contracts).
-T.questSlots=3           -- open station jobs per station
 T.questMaxActive=3       -- station jobs the player can hold at once
 T.questOfferLife=1800    -- an unaccepted job is withdrawn after this
 T.questDeadline=3600     -- time to finish once accepted
 T.questMaxVolume=60      -- m3 asked for in one ore contract
 T.questTick=60
-T.questKindMax=2         -- open offers of one kind per station
--- (satellite jobs: one each per station, so a system full of relays and
--- hubs can't fill a station's board with refuels: src/sat_quests.lua)
-T.questKindMaxBy={sat_refuel=1,sat_launch=1}
-T.questCooldown={rescue=120,ore_delivery=300,drug_crisis=900,lounge_supply=600} -- per station, after posting that kind
--- per station, after a layer posts there (src/quests.lua Q.LAYERS); 0 leaves
--- just the rotation, so a layer only waits while another has something to post
-T.questLayerCooldown={director=0,simulation=0,economy=0}
-T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1,drug_crisis=1,lounge_supply=1} -- default order when the arbiter can choose; a location's questWeights overrides
+-- The player's curated freight list (src/player_contracts.lua C.curated):
+-- offers of each kind (freight, passengers, ship deliveries) shown per
+-- owning faction, by the player's standing tier with it. The rest of the
+-- board is still there for NPCs.
+T.curatedSlots={hostile=0,wary=2,neutral=4,friendly=6,trusted=10}
+T.curatedStandingWeight=.005 -- per standing point: Trusted (50+) lifts an offer's rank by 25% or more
 T.questStanding=2        -- giver faction standing for a finished job
 T.questFailStanding=1    -- and lost for a failed or abandoned one
 T.rescueMinAge=60        -- stranded this long before a station posts the rescue

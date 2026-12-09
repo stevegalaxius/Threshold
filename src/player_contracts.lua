@@ -68,7 +68,7 @@ end
 -- Can the player's ship take offer o? false and why not, if it can't.
 local function access(game,o)
  local A=require('src.npc_access');local p=game.player
- local r={ship={hull=p.hull.id,loadout=p.loadout}}
+ local r={id='player',player=true,ship={hull=p.hull.id,loadout=p.loadout}}
  local caps=A.capabilities(r)
  if A.eligible(r,o,caps) and A.eligible(r,Tasks.definitions[o.kind],caps) then return true end
  local missing,seen={},{}
@@ -130,6 +130,53 @@ function C.list(game)
   return an<bn or an==bn and a.id<b.id
  end)
  return out
+end
+-- The curated freight list for one system: what the player is shown out
+-- of the whole board there. The raw board is NPC work and runs to hundreds
+-- of small routine runs; the player sees only the ones they can take now,
+-- best paying first, a few of each kind. How many depends on their standing
+-- with the faction that owns each pickup (T.curatedSlots by tier: Wary
+-- gets a couple, Trusted a long list, Hostile none), and standing also
+-- tips the order toward the factions that like them. systemOf maps a
+-- station id to its system. Returns the list and how many takeable offers
+-- were left off it.
+local curatedCache=setmetatable({},{__mode='k'})
+function C.curated(game,sys,systemOf)
+ local u=game.universe;local T=require('src.tuning');local Rep=require('src.reputation')
+ local stamp=math.floor(u.clock)
+ local cache=curatedCache[u]
+ if cache and cache.stamp==stamp and cache.sys==sys and cache.ship==game.player then return cache.list,cache.hidden end
+ local byKind={}
+ for _,o in ipairs(C.list(game)) do
+  if systemOf(o.source)==sys then
+   local q=C.quote(game,o)
+   if q then
+    local f=Rep.ofNode(L.canonical(o.source))
+    local standing=f and Rep.standing(u,f) or 0
+    local list=byKind[o.kind] or {};byKind[o.kind]=list
+    list[#list+1]={o=o,faction=f,standing=standing,score=q.payment*(1+math.max(0,standing)*T.curatedStandingWeight)}
+   end
+  end
+ end
+ local out,hidden={},0
+ for kind,list in pairs(byKind) do
+  table.sort(list,function(a,b) return a.score>b.score or a.score==b.score and a.o.id<b.o.id end)
+  local used={}
+  for _,e in ipairs(list) do
+   local key=tostring(e.faction)
+   local cap=(T.curatedSlots[Rep.tier(e.standing).id] or 0)
+   if (used[key] or 0)<cap then used[key]=(used[key] or 0)+1;out[#out+1]=e.o else hidden=hidden+1 end
+  end
+ end
+ local here=C.station(game)
+ table.sort(out,function(a,b)
+  if (a.source==here)~=(b.source==here) then return a.source==here end
+  if a.kind~=b.kind then return a.kind<b.kind end
+  local an,bn=L.byId[a.source].name or a.source,L.byId[b.source].name or b.source
+  return an<bn or an==bn and a.id<b.id
+ end)
+ curatedCache[u]={stamp=stamp,sys=sys,ship=game.player,list=out,hidden=hidden}
+ return out,hidden
 end
 function C.accept(game,id)
  local here=C.station(game)
