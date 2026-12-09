@@ -99,7 +99,7 @@ T.fieldContainers = 6
 -- The ship you're given when you start out or lose yours.
 T.starterHull = "clone_shuttle"   -- issued free on waking at a station where you have no ship parked
 T.wreckClaimTime = 900   -- game seconds your own wreck is off limits to salvage crews (pirates still loot it)
-T.deathFade, T.deathWhite, T.wakeFade = 2.5, 0.35, 1.2   -- death screen fades to this much white; waking fades it back out (src/hud.lua)
+T.wakeOut, T.wakeFade = 0.6, 1.2   -- waking as a clone: seconds to fade to white after pressing R, then back in (src/hud.lua)
 T.cloneFee = 10000   -- CR charged each time you wake as a clone; credits may go negative (owed)
 -- Level enemies leave you alone until you come this close (or shoot them).
 T.aggroRange = 2600

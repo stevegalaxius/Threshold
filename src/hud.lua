@@ -595,7 +595,7 @@ local function drawWake(game)
 	local t = game.wakeTime and (game.time - game.wakeTime)
 	if not t or t >= T.wakeFade then return end
 	local w, h = lg.getDimensions()
-	lg.setColor(1, 1, 1, T.deathWhite * (1 - t / T.wakeFade))
+	lg.setColor(1, 1, 1, 1 - t / T.wakeFade)
 	lg.rectangle("fill", 0, 0, w, h)
 end
 
@@ -603,9 +603,6 @@ local function drawDeath(game)
 	if game.state ~= "dead" then drawWake(game) return end
 	local w, h = lg.getDimensions()
 	local a = min(1, (game.time - (game.deathTime or 0)) * 1.5)
-	-- a slow, slight fade to white says "you died" before the text does
-	lg.setColor(1, 1, 1, T.deathWhite * min(1, (game.time - (game.deathTime or 0)) / T.deathFade))
-	lg.rectangle("fill", 0, 0, w, h)
 	lg.setColor(0, 0, 0, 0.45 * a)
 	lg.rectangle("fill", 0, 0, w, h)
 	lg.setFont(font(40))
@@ -622,6 +619,11 @@ local function drawDeath(game)
 	lg.setColor(DIM[1], DIM[2], DIM[3], a)
 	lg.printf(home and ("Press R (or Start) to wake at %s"):format(home.name) or "Press R (or Start) to wake",
 		0, h * 0.36 + (game.wreckContractNotice and 126 or 110), w, "center")
+	-- pressed R: fading to white before waking
+	if game.wakeStart then
+		lg.setColor(1, 1, 1, min(1, (game.time - game.wakeStart) / T.wakeOut))
+		lg.rectangle("fill", 0, 0, w, h)
+	end
 end
 
 -- Read-only view of the player's grid hold (debug panel: Show hold grid).

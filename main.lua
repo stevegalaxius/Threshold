@@ -170,6 +170,8 @@ function love.update(dt, trace)
 		love.mouse.setVisible(true)
 		return
 	end
+	-- the fade to white after pressing R is done: wake as the clone
+	if game.state == "dead" and game.wakeStart and game.time - game.wakeStart >= T.wakeOut then game:respawn() end
 	if Pause.isOpen() then
 		love.mouse.setVisible(true)
 		return
@@ -269,8 +271,10 @@ function love.draw()
 	Debug.draw()
 end
 
+-- R on the death screen: fade to white, then wake (Game:step calls
+-- respawn once the fade is done)
 local function relaunch()
-	if game.state == "dead" then game:respawn() end
+	if game.state == "dead" then game.wakeStart = game.wakeStart or game.time end
 end
 
 function love.textinput(text)
