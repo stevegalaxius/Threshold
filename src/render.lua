@@ -259,10 +259,21 @@ local function drawAsteroid(e,time, drawX, drawY)
 		if rare and e.chip then
 			-- a rare chip is the ore itself
 			lg.setColor(rare.chip)
+		elseif e.ore and e.debris == "rock" then
+			-- iron-bearing rock: rust-toned, with a few rust flecks
+			lg.setColor((f[1] * 0.6 + 0.62 * 0.4) * s, (f[2] * 0.6 + 0.4 * 0.4) * s, (f[3] * 0.6 + 0.3 * 0.4) * s)
 		else
 			lg.setColor(f[1] * s, f[2] * s, f[3] * s)
 		end
 		lg.polygon("fill", polyB)
+		if e.ore and e.debris == "rock" and not e.chip then
+			lg.setColor(0.72 * s + 0.15, 0.4 * s + 0.08, 0.24 * s)
+			local v = e.verts
+			for i = 1, min(#v, 13), 4 do
+				local px, py = v[i] * 0.45, v[i + 1] * 0.45
+				lg.circle("fill", x + px * c - py * sn, y + px * sn + py * c, max(1.5, R * 0.07), 6)
+			end
+		end
 		if rare and not e.chip and e.core then
 			if e.opened then
 				-- cut open: the core is a gold face in the stone

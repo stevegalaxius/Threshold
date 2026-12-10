@@ -31,3 +31,7 @@ All four runs completed their requested three hours and failed the existing fuel
 The site-level tests establish update-independent emission records under the same cap/collection events. They do not establish update-independent NPC collection, navigation, service or delivery. The coarse full-world runs remain severely cadence-sensitive and are unsuitable for tuning normal-game throughput. They also omit full live physics and combat. A shared initial seed does not keep random streams identical after different decisions consume RNG; these are individual diagnostic runs, not statistical balance guarantees.
 
 Next investigation: mining work/collection timing at coarse steps, ore allocation between canisters and plates, fuel producer input coverage/export reserves, and actual fuel burn versus emergency grants. Logs are retained locally in `soak-results/mining-clock/`. No additional production tuning was applied from these results.
+
+## Belt rock and drill chunks
+
+Belt rock is now mostly barren: only `T.oreRockChance` (30%) of loose rock carries iron, drawn rust-toned with rust flecks. Barren chips crumble to dust. Ice is all water ice as before. A gold core can sit in any big rock, ore or barren, and shows nothing outside until a cut reaches it (the old veins are gone). Drill chunks are always ore, never gold, and smaller (`T.drillRockMin..Max` 24..56, about 1.3 units a chunk against 2.1); the drill interval was cut to 1.55..5 s so a drill's ore per hour is unchanged. NPC miners still work only the drills; belt mining for them is the next step.

@@ -69,6 +69,10 @@ T.chipMax = 12            -- ...but never more than this many
 T.chipLife = 180          -- seconds before a chip nobody collects fades
 T.drillOreMult = 2        -- ore from a chip a drill broke, against 1 when shot
 T.rareChance = { rock = 0.06, ice = 0.08 }   -- chance a big rock has a gold core, big ice a crystal
+-- Only some belt rock carries iron: the rest is barren stone that chips to
+-- dust, so a miner has to look for the rusty ore rocks. A gold core can sit
+-- in either kind, and shows nothing until a cut reaches it.
+T.oreRockChance = 0.3
 T.rareMinRadius = { rock = 55, ice = 30 }    -- only pieces this big carry one (ring ice runs small)
 T.rareCovetRange = 6000   -- miners go after loose rare ore this close
 -- NPCs detouring for rare ore (src/prospect.lua)
@@ -674,9 +678,13 @@ T.spaceCorridor = 3000
 
 
 -- Surface drills emit bounded batches; both online and offline mining share them.
-T.drillIntervalMin,T.drillIntervalMax,T.drillCap=2.5,8,18
+-- (faster than before the chunks shrank, so a drill still yields the same ore
+-- an hour: about 1.3 units a chunk now against 2.1)
+T.drillIntervalMin,T.drillIntervalMax,T.drillCap=1.55,5,18
 T.drillStockCap=600 -- a drill stops while its station holds this much of its ore
-T.drillRockMin,T.drillRockMax=28,100
+-- drill chunks stay small (iron or ice, never gold), so the belts are where
+-- the big ore rocks are
+T.drillRockMin,T.drillRockMax=24,56
 -- A drill fires each chunk straight out along its rail, inside a narrow
 -- cone (drillSpread, radians either side), and it brakes to a stop in the
 -- spoil field drillThrowMin..Max px past the muzzle (speed = distance x

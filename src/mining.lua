@@ -381,6 +381,7 @@ function M.materialize(game)
      e.miningId,e.hp,e.drilled=r.id,r.hp,r.drilled;e.body:setAngle(r.angle);e.body:setAngularVelocity(r.spin)
      -- site rock never carries rare ore (a fresh body may have rolled one)
      e.rare,e.core,e.veins=nil,nil,nil
+     e.ore=true -- drill chunks are always ore
      e.body:setLinearVelocity(vx,vy);e.body:setLinearDamping(M.chunkDamping(r.area))
      game.miningLive[id]={kind='rock',object=e}
     else
