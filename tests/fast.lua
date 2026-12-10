@@ -1070,7 +1070,8 @@ return function(game)
   local L=require('src.locations')
   -- The spare is the smallest other hull with a hold at least as big as the
   -- owner's ship, so the ship it leaves can take the spare's place. The
-  -- owner is the first (by id) whose home lot has room: how full a lot is
+  -- owner is the first (by id) whose home lot has room for the spare and
+  -- two of its own hulls: how full a lot is
   -- after the hour of simulation above depends on the run's random seed.
   local function spareFor(hull)
    local own=data.hulls[hull];local best
@@ -1090,6 +1091,10 @@ return function(game)
     tried=(tried and tried..', ' or '')..h
     local before=require('src.persistence').copy(n.ship)
     rec=Assets.park(u,n,h,{hull=spare,loadout=data.fitLoadout(data.hulls[spare],data.hulls[spare].loadout),cargo={}})
+    -- the lot also needs room for two of the owner's own hulls: the one
+    -- forfeited below goes up for sale on this lot, and the owner then
+    -- parks that hull again
+    if rec and #require('src.dealer_parking').plan(u,h,n.ship.hull,2,nil,true)<2 then Assets.unpark(u,n,h,rec);rec=nil end
     if rec then r,home,held,original,other=n,h,n.ship.hull,before,spare;break end
    end
   end
@@ -1306,29 +1311,33 @@ return function(game)
   local homes=P.stations()
   assert(#homes>=3,'expected the authored residential stations')
   local clock0=u.clock
-  -- (posting is a seeded draw: run until an interplanetary trip and a
-  -- return trip are up, at least 4 hours and at most 16)
-  local function seen()
-   local a,r=false,false
-   for _,o in ipairs(P.offers(u)) do if (o.routeAU or 0)>0 then a=true end;if o.target==o.home then r=true end end
-   return a and r
-  end
-  for clock=clock0,clock0+16*3600,60 do
+  -- Four hours of posting with nobody taking anything: demand stays
+  -- under each station's cap, every residential station posts a trip to
+  -- another planet, return commutes come up, and unwanted offers make way
+  -- for new ones instead of holding the board.
+  local inter,ret,seenIds,any={}, false,{},nil
+  local posted0=P.state(u).posted
+  for clock=clock0,clock0+4*3600,60 do
    u.clock=clock;P.update(u,clock)
    for _,id in ipairs(homes) do assert(P.outstanding(u,id)<=P.cap(id),'passenger demand over cap at '..id) end
-   if clock>=clock0+4*3600 and clock%600==0 and seen() then break end
-  end
-  local any,au,ret=nil,false,false
-  for _,o in ipairs(P.offers(u)) do
-   any=o
-   assert(o.party>=1 and o.party<=T.passengerMaxParty,'party size out of range')
-   assert(o.state~='available' or o.expires>u.clock-1,'expired offer still on the board')
-   if (o.routeAU or 0)>0 then au=true end
-   if o.target==o.home then ret=true end
+   for _,o in ipairs(P.offers(u)) do
+    if not seenIds[o.id] then
+     seenIds[o.id]=true;any=o
+     assert(o.party>=1 and o.party<=T.passengerMaxParty,'party size out of range')
+     assert(o.flown and o.fixed and o.fixed>0,'passenger journey not measured')
+     if o.home and (o.routeAU or 0)>0 then inter[o.home]=true;assert(P.baseFare(o)>P.baseFare({party=o.party,routeAU=0,flown=0,fixed=0}),'a trip between planets pays no more than none') end
+     if o.home and o.target==o.home then ret=true end
+    end
+    assert(o.state~='available' or o.expires>u.clock-1,'expired offer still on the board')
+   end
   end
   assert(any,'no passenger contracts posted')
-  assert(au,'no interplanetary passenger contract posted')
+  for _,id in ipairs(homes) do if not inter[id] then local m='' for _,r in ipairs(P.config(id).routes) do local rt=require('src.transport').route(id,r.to,u.clock) m=m..r.to..'='..tostring(rt and #rt)..' ' end error(m) end end
   assert(ret,'no return trips posted')
+  -- (with a full board and no takers, stale offers were replaced: posting
+  -- went on well past the stations' combined cap)
+  local capSum=0;for _,id in ipairs(homes) do capSum=capSum+P.cap(id) end
+  assert(P.state(u).posted-posted0>2*capSum,'a full board of unwanted offers stopped new posts')
   -- expiry: an hour later nothing old is left unaccepted
   local later=u.clock+T.passengerExpiry+1
   for _,o in ipairs(P.offers(u)) do if o.state=='available' then o.expires=u.clock end end

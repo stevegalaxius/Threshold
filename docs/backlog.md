@@ -27,6 +27,8 @@ Symptoms from soaks. Pick one up only with a specific proposed change, or when i
 - **B-024** Missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
 - **B-048** Steel, water, silicon and heavy metals pile up slowly (a plant never runs below `E.scaleMin`); many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
+- **B-081** Station population as a wider input: a residential station's `population` (today only its passenger demand) could also drive industrial production, food and drug consumption, and other mechanics ([passengers.md](npc/passengers.md)).
+- **B-082** Climate holds on more ships: only about 17 of some 380 NPCs have climate seats, so passenger contracts between planets often expire unclaimed. Retune once more hulls or fits carry climate space; re-run `love . --probe passengers` after.
 - **B-061** Drug prices sit near twice list everywhere: the Brand's drugs only reach Estates and Diwan systems by smuggling, so their hubs stay short (`C.shape` in `src/markets.lua`). Decide whether that is the intended contraband premium.
 
 ## Direction

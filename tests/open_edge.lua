@@ -270,6 +270,19 @@ return function()
  local ux,uy=ix/d,iy/d
  local R=g.arenaRadius
  -- (ships have drag: compare with the same coast well inside the map)
+ -- Rocks and ships are placed by the run's random seed; clear the line
+ -- the coasts below follow, so a bump can't pass for a handoff error.
+ local function onLine(x,y) return math.abs(-x*uy+y*ux)<3000 end
+ for i=#g.entities,1,-1 do
+  local e=g.entities[i]
+  if e~=g.player and e.body and not e.body:isDestroyed() and onLine(e.body:getPosition()) then g:remove(e,true) end
+ end
+ -- (a sleeping rock marked removed is dropped the next time it's looked at)
+ for _,e in ipairs(g.sleepers or {}) do
+  local x,y
+  if e.sleep and not e.sleep.still then x,y=g:sleeperPos(e) else x,y=e.body.x,e.body.y end
+  if x and onLine(x,y) then e.removed=true end
+ end
  g.player.intent.thrust=0
  b:setPosition(-ux*(R-25000),-uy*(R-25000))
  b:setLinearVelocity(ux*1500,uy*1500)
