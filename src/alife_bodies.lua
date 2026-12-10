@@ -485,17 +485,19 @@ function A.wake(game,r,crossing)
     -- on the same spot: they woke inside each other and broke each other
     -- up. Hold them in line out along the approach instead, one behind
     -- the other.
-    local x,y=e.body:getPosition()
-    local sx,sy=st.body:getPosition()
-    local dx,dy=x-sx,y-sy;local d=math.max(1,math.sqrt(dx*dx+dy*dy))
     st.overflowLine=st.overflowLine or {}
     local n=0
     for other in pairs(st.overflowLine) do
      if other.removed or other.dead or not other.body or other.body:isDestroyed() or other.dockState then st.overflowLine[other]=nil else n=n+1 end
     end
     st.overflowLine[e]=true
-    local back=math.max(T.queueStart,require('src.ai').hullRadius(st)+e.halfLength+T.npcDockMarker-d)+T.queueGap*n
-    x,y=sx+dx/d*(d+back),sy+dy/d*(d+back)
+    -- (out along the dock's own approach, the way ships fly in: a line
+    -- run straight out from the station's middle crossed its rings, and a
+    -- ring station's enclosed wheel could hold a woken ship inside it)
+    local placement=r.docking or {}
+    local dk=placement.dock or (st.docks or {})[placement.dockIndex] or st.dock
+    local back=math.max(T.queueStart,e.halfLength+T.npcDockMarker)+T.queueGap*n
+    local x,y=game.dockWorld(st,placement.side or 1,dk.x2+e.halfLength+60+back,0,dk)
     e.body:setPosition(x,y);e.body:setLinearVelocity(st.body:getLinearVelocityFromWorldPoint(x,y))
     require('src.alife_trace').note(r,game.universe.clock,'wake','no free berth at '..tostring(r.route[r.index])..', holding in line')
    end
