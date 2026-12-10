@@ -929,13 +929,18 @@ T.passengerMaxOutstanding=6
 T.passengerExpiry=1800      -- an unaccepted contract is withdrawn after this
 T.passengerMaxParty=8       -- largest party (one climate cell a passenger)
 T.passengerReturnShare=.4   -- share of workplace trips that run back home
--- Fare: per passenger, base + perAU x route AU, then a comfort premium
+-- Fare: per passenger, base + per minute of the journey + per route AU, then a comfort premium
 -- (up to passengerComfortMax at comfort 1) and a speed incentive (up to
 -- passengerSpeedMax for the fastest cruise, scaled by the share of the
 -- journey the ship's own speed actually shortens: driver legs take the same
 -- time for everyone). Both lock when the contract is accepted.
-T.passengerFareBase=60
-T.passengerFarePerAU=40
+T.passengerFareBase=80
+T.passengerFarePerMinute=10    -- per passenger per minute of the reference ship's journey
+T.passengerFarePerAU=60       -- per passenger per route AU, on top
+T.passengerFareMinutesCap=90   -- minutes counted at most (a long cycler wait isn't a windfall)
+T.passengerDockSeconds=90      -- docking at each end, counted in the journey
+T.passengerStale=900           -- at the cap, an offer unwanted this long makes way for a new one
+T.passengerPartySkew=1.4       -- party size draw: 1 is even, higher favours small parties
 T.passengerComfortMax=.4
 T.passengerSpeedMax=.25
 T.passengerDivertShare=.5  -- fare share paid when a closed destination diverts the party

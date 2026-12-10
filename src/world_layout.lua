@@ -21,14 +21,18 @@ W.stations = {
 			{ to = "station:mercury_1", kind = "work", weight = 3 },
 			{ to = "station:mercury_2", kind = "work", weight = 2 },
 			{ to = "station:mercury_3", kind = "work", weight = 2 },
-			{ to = "station:mercury_4", kind = "work", weight = 3 } } } },
+			{ to = "station:mercury_4", kind = "work", weight = 3 },
+			{ to = "station:venus_1", kind = "visit", weight = 2 },
+			{ to = "station:earth_2", kind = "visit", weight = 2 } } } },
 	},
 	venus = {
 		{ id = "station:venus_1", services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:venus_1", name = "Hub Station",
 		  residential = { population = 3000, homes = 7, routes = {
 			{ to = "station:venus_2", kind = "work", weight = 3 },
 			{ to = "station:venus_3", kind = "work", weight = 1 },
-			{ to = "station:venus_4", kind = "work", weight = 2 } } } },
+			{ to = "station:venus_4", kind = "work", weight = 2 },
+			{ to = "station:earth_2", kind = "visit", weight = 2 },
+			{ to = "station:mercury_5", kind = "visit", weight = 1 } } } },
 		{ id = "station:venus_2", food = {use=64}, facilities={burn_hydrogen={capacity=-120},terraform_water={name="Terraforming water intake",capacity=-480},farm={capacity=640}}, marketId = "market:venus_2", services = { "market", "hangar" }, spin = -0.05, phase = 2.3415926535897933, name = "Cloudline Station", layout = "estates_palace"   },
 		{ id = "station:venus_3", marketId = "market:venus_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 4.7, name = "Angelmaschinenwerft Atelier", layout = "shipyard_1" },
 		{ id = "station:venus_4", orbit = 2, facilities={acid_works={capacity=44,surface=true}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 1.0, marketId = "market:venus_4", name = "Venus Logistics", layout = "customs_1", hub = true },
@@ -39,7 +43,9 @@ W.stations = {
 		  residential = { population = 5000, homes = 8, routes = {
 			{ to = "station:earth_1", kind = "work", weight = 4 },
 			{ to = "station:earth_3", kind = "work", weight = 3 },
-			{ to = "station:earth_5", kind = "work", weight = 1 } } } },
+			{ to = "station:earth_5", kind = "work", weight = 1 },
+			{ to = "station:mars_5", kind = "visit", weight = 2 },
+			{ to = "station:venus_1", kind = "visit", weight = 2 } } } },
 		{ id = "station:earth_3", marketId = "market:earth_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 3.3887902047863905, name = "Ferrous Collective Shipyard", layout = "shipyard_1" },
 		-- the Estates' military yards: builds its police and courier hulls (data/manufacturers.lua)
 		{ id = "station:earth_5", orbit = 2, uses = { military = true }, marketId = "market:earth_5", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 2.35, name = "Estates Naval Yards", layout = "shipyard_2" },
@@ -54,7 +60,8 @@ W.stations = {
 			{ to = "station:luna_1", kind = "work", weight = 3 },
 			{ to = "station:luna_2", kind = "work", weight = 1 },
 			{ to = "station:earth_1", kind = "work", weight = 2 },
-			{ to = "station:mars_5", kind = "visit", weight = 1 } } } },
+			{ to = "station:mars_5", kind = "visit", weight = 2 },
+			{ to = "station:venus_1", kind = "visit", weight = 1 } } } },
 		{ id = "station:luna_4", name = "Kepler Avionics Works", layout = "utility_exchange",
 		  marketId = "market:luna_4", services = { "market", "hangar" }, phase = 1.55, spin = -0.03, facilities = {
 			guidance_works = { type = "avionics_works", name = "Missile guidance works", capacity = 1, recipes = { "make_guidance_computer" } },
@@ -74,8 +81,9 @@ W.stations = {
 			{ to = "station:mars_1", kind = "work", weight = 3 },
 			{ to = "station:mars_2", kind = "work", weight = 3 },
 			{ to = "station:mars_4", kind = "work", weight = 1 },
-			{ to = "station:ring_1", kind = "visit", weight = 1 },
-			{ to = "station:luna_3", kind = "visit", weight = 1 } } } },
+			{ to = "station:ring_1", kind = "visit", weight = 2 },
+			{ to = "station:luna_3", kind = "visit", weight = 2 },
+			{ to = "station:saturn_2", kind = "visit", weight = 1 } } } },
 	},
 	phobos = {
 		{ id = "station:phobos_1", facilities={titanium_mine={capacity=30,surface=true}}, marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "The Star-Breaking Mine", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
@@ -130,7 +138,9 @@ W.stations = {
 		  residential = { population = 3000, homes = 6, routes = {
 			{ to = "station:saturn_1", kind = "work", weight = 3 },
 			{ to = "station:saturn_3", kind = "work", weight = 3 },
-			{ to = "station:saturn_4", kind = "work", weight = 1 } } } },
+			{ to = "station:saturn_4", kind = "work", weight = 1 },
+			{ to = "station:mars_5", kind = "visit", weight = 2 },
+			{ to = "station:ring_1", kind = "visit", weight = 1 } } } },
 		-- Atmospheric collectors deliver Saturn's hydrogen to the logistics hub.
 		{ id = "station:saturn_3", facilities={skim_hydrogen={capacity=20,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:saturn_3", name = "Saturn Logistics", layout = "customs_1", hub = true },
 		-- the Diwan's military yards
@@ -172,7 +182,8 @@ W.stations = {
 		  -- the big ring is a town as well as a market (src/passengers.lua)
 		  residential = { population = 5000, homes = 12, routes = {
 			{ to = "station:ring_2", kind = "work", weight = 3 },
-			{ to = "station:mars_5", kind = "visit", weight = 1 } } } },
+			{ to = "station:mars_5", kind = "visit", weight = 2 },
+			{ to = "station:earth_2", kind = "visit", weight = 2 } } } },
 		-- An electronics fab off Providence: silicon and acids in, boards out.
 		{ id = "station:ring_2", position = { x = 7000, y = -2500 }, facilities={coil_works={capacity=7},electronics={capacity=12}}, services = { "market", "hangar", "repair" }, spin = 0.03, marketId = "market:ring_2", name = "Lumen Fabrication", layout = "utility_exchange" },
 	},

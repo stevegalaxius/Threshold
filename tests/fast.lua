@@ -1306,29 +1306,33 @@ return function(game)
   local homes=P.stations()
   assert(#homes>=3,'expected the authored residential stations')
   local clock0=u.clock
-  -- (posting is a seeded draw: run until an interplanetary trip and a
-  -- return trip are up, at least 4 hours and at most 16)
-  local function seen()
-   local a,r=false,false
-   for _,o in ipairs(P.offers(u)) do if (o.routeAU or 0)>0 then a=true end;if o.target==o.home then r=true end end
-   return a and r
-  end
-  for clock=clock0,clock0+16*3600,60 do
+  -- Four hours of posting with nobody taking anything: demand stays
+  -- under each station's cap, every residential station posts a trip to
+  -- another planet, return commutes come up, and unwanted offers make way
+  -- for new ones instead of holding the board.
+  local inter,ret,seenIds,any={}, false,{},nil
+  local posted0=P.state(u).posted
+  for clock=clock0,clock0+4*3600,60 do
    u.clock=clock;P.update(u,clock)
    for _,id in ipairs(homes) do assert(P.outstanding(u,id)<=P.cap(id),'passenger demand over cap at '..id) end
-   if clock>=clock0+4*3600 and clock%600==0 and seen() then break end
-  end
-  local any,au,ret=nil,false,false
-  for _,o in ipairs(P.offers(u)) do
-   any=o
-   assert(o.party>=1 and o.party<=T.passengerMaxParty,'party size out of range')
-   assert(o.state~='available' or o.expires>u.clock-1,'expired offer still on the board')
-   if (o.routeAU or 0)>0 then au=true end
-   if o.target==o.home then ret=true end
+   for _,o in ipairs(P.offers(u)) do
+    if not seenIds[o.id] then
+     seenIds[o.id]=true;any=o
+     assert(o.party>=1 and o.party<=T.passengerMaxParty,'party size out of range')
+     assert(o.flown and o.fixed and o.fixed>0,'passenger journey not measured')
+     if o.home and (o.routeAU or 0)>0 then inter[o.home]=true;assert(P.baseFare(o)>P.baseFare({party=o.party,routeAU=0,flown=0,fixed=0}),'a trip between planets pays no more than none') end
+     if o.home and o.target==o.home then ret=true end
+    end
+    assert(o.state~='available' or o.expires>u.clock-1,'expired offer still on the board')
+   end
   end
   assert(any,'no passenger contracts posted')
-  assert(au,'no interplanetary passenger contract posted')
+  for _,id in ipairs(homes) do if not inter[id] then local m='' for _,r in ipairs(P.config(id).routes) do local rt=require('src.transport').route(id,r.to,u.clock) m=m..r.to..'='..tostring(rt and #rt)..' ' end error(m) end end
   assert(ret,'no return trips posted')
+  -- (with a full board and no takers, stale offers were replaced: posting
+  -- went on well past the stations' combined cap)
+  local capSum=0;for _,id in ipairs(homes) do capSum=capSum+P.cap(id) end
+  assert(P.state(u).posted-posted0>2*capSum,'a full board of unwanted offers stopped new posts')
   -- expiry: an hour later nothing old is left unaccepted
   local later=u.clock+T.passengerExpiry+1
   for _,o in ipairs(P.offers(u)) do if o.state=='available' then o.expires=u.clock end end

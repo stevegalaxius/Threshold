@@ -105,13 +105,38 @@ local function routeAU(o,clock)
  o.routeAU=math.floor(au*100+.5)/100
  return o.routeAU
 end
--- The journey's two parts in game seconds (Transport.duration's estimate):
--- flying under the ship's own power, and riding mass drivers, which take
--- everybody the same time.
+-- The journey's two parts, measured along the route when the contract is
+-- posted: o.flown, the pixels flown under the ship's own power (local
+-- legs and moon lanes), and o.fixed, the seconds no engine can shorten
+-- (waiting for and riding a cycler, riding a mass driver's lane, docking
+-- at each end). A faster ship shortens only the flown part.
+local function measure(o,clock)
+ if o.flown then return o end
+ local N=require('src.npc')
+ local route=Transport.route(o.source,o.target,clock) or {}
+ local flown,fixed=0,2*T.passengerDockSeconds
+ for i=2,#route do
+  local a,b=L.byId[route[i-1]],L.byId[route[i]]
+  if a and b then
+   if a.area==b.area then
+    local ax,ay=L.position(a.id,clock);local bx,by=L.position(b.id,clock)
+    flown=flown+math.sqrt((ax-bx)^2+(ay-by)^2)
+   else
+    -- (the cycler is caught after the flying so far, at reference speed)
+    local lane=G.transit(a.id,b.id,clock+fixed+flown/N.referenceTravel())
+    if lane and lane.kind=='cycler' then fixed=fixed+lane.duration
+    elseif lane and lane.kind=='driver' then fixed=fixed+lane.length/math.max(1,T.laneFlow or 6000)
+    elseif lane then flown=flown+(lane.length or 0) end
+   end
+  end
+ end
+ o.flown,o.fixed=math.floor(flown+.5),math.floor(fixed+.5)
+ return o
+end
+P.measure=measure
 local function legs(o)
- local a,b=L.byId[o.source],L.byId[o.target]
- local flown=a and b and a.area==b.area and 120 or 300
- return flown,(o.routeAU or 0)*120
+ if not o.flown then measure(o,o.posted or 0) end
+ return (o.flown or 0)/require('src.npc').referenceTravel(),o.fixed or 0
 end
 -- Speed incentive share (0..1): how much faster than the reference hull
 -- this ship really travels (src/npc.lua N.travelSpeed, against the
@@ -120,17 +145,26 @@ end
 function P.speed(o,ship)
  local N=require('src.npc')
  local k=math.max(0,math.min(1,(N.travelSpeed(ship)/N.referenceTravel()-1)/T.passengerSpeedRange))
- local flown,driven=legs(o)
- return k*flown/math.max(1,flown+driven)
+ local flown,fixed=legs(o)
+ return k*flown/math.max(1,flown+fixed)
 end
 -- Expected seconds for this ship: flown legs scale with its travel speed.
 function P.journey(o,ship)
  local N=require('src.npc')
- local flown,driven=legs(o)
- return flown*N.referenceTravel()/math.max(1,N.travelSpeed(ship))+driven
+ local flown,fixed=legs(o)
+ return flown*N.referenceTravel()/math.max(1,N.travelSpeed(ship))+fixed
+end
+-- The reference ship's journey in minutes, as the fare counts it.
+function P.minutes(o)
+ local flown,fixed=legs(o)
+ return (flown+fixed)/60
 end
 function P.baseFare(o)
- return (o.party or 0)*(T.passengerFareBase+T.passengerFarePerAU*(o.routeAU or 0))*(o.fareMult or 1)
+ -- paid for the passengers' time aboard, so a long trip between planets
+ -- is worth flying (up to a cap: a long cycler wait isn't a windfall),
+ -- and for the distance, as freight is
+ local minutes=math.min(T.passengerFareMinutesCap,P.minutes(o))
+ return (o.party or 0)*(T.passengerFareBase+T.passengerFarePerMinute*minutes+T.passengerFarePerAU*(o.routeAU or 0))*(o.fareMult or 1)
 end
 -- What this ship would be paid for the contract: the base fare (party x
 -- route) with the comfort premium and speed incentive on top, each bounded.
@@ -193,7 +227,7 @@ function P.postVIP(u,n,source,target,clock)
   notable=n.id,vipName=n.name,faction=n.faction,fareMult=NT.fareMult,comfortMin=NT.comfortMin,standingMin=NT.standingMin,
   timeLimit=NT.deadline,lapseStanding=NT.lapseStanding,deadline=clock+NT.expiry+NT.deadline,
   requires={capabilities={'climate'}},posted=clock,expires=clock+NT.expiry}
- routeAU(o,clock)
+ routeAU(o,clock);measure(o,clock)
  return Tasks.post(u,o)
 end
 
@@ -206,10 +240,11 @@ local function hash(s)
  local h=0;for i=1,#s do h=(h*31+s:byte(i))%1000003 end
  return h
 end
--- Small parties are usual, large ones rare.
+-- Small parties are more usual than large ones, but a full cabin is
+-- common enough to matter.
 local function party(st)
  local x=random(st)
- return math.max(1,math.min(T.passengerMaxParty,1+math.floor(x*x*T.passengerMaxParty)))
+ return math.max(1,math.min(T.passengerMaxParty,1+math.floor(x^T.passengerPartySkew*T.passengerMaxParty)))
 end
 function P.post(u,home,clock)
  local st=P.state(u);local c=P.config(home)
@@ -228,7 +263,7 @@ function P.post(u,home,clock)
  local o={kind='passenger',source=source,target=target,home=home,purpose=route.kind or 'visit',
   party=n,item=P.item,amount=n,requires={capabilities={'climate'}},
   posted=clock,expires=clock+T.passengerExpiry}
- routeAU(o,clock)
+ routeAU(o,clock);measure(o,clock)
  o=Tasks.post(u,o)
  st.posted=st.posted+1
  return o
@@ -246,6 +281,16 @@ function P.update(u,clock)
   st.next[id]=st.next[id] or clock+T.passengerInterval*((hash(id)%1000)/1000)
   if clock>=st.next[id] then
    st.next[id]=clock+T.passengerInterval
+   -- at its cap, a contract nobody has wanted for a while makes way for a
+   -- fresh one: unwanted offers shouldn't hold the station's demand
+   if P.outstanding(u,id)>=P.cap(id) then
+    local stale
+    for _,o in pairs(Tasks.state(u).offers) do
+     if o.kind=='passenger' and o.home==id and o.state=='available' and not o.notable and clock-(o.posted or clock)>=T.passengerStale
+      and (not stale or o.posted<stale.posted or o.posted==stale.posted and o.id<stale.id) then stale=o end
+    end
+    if stale then Tasks.state(u).offers[stale.id]=nil;st.expired=st.expired+1 end
+   end
    if P.outstanding(u,id)<P.cap(id) then P.post(u,id,clock) end
   end
  end
