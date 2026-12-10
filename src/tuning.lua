@@ -64,9 +64,8 @@ T.TORQUE_PER_TURN = 1000  -- 1 point of "turn" = this much torque
 T.moduleSalvage = 0.75
 -- Rock chips and rare ore (src/rock_chips.lua).
 T.chipHp = 4              -- one more hit pops it
-T.chipPerRadius = 10      -- a rock sheds one chip per this many px of radius
-T.chipMax = 12            -- ...but never more than this many
 T.chipLife = 180          -- seconds before a chip nobody collects fades
+T.gravelLife = 25         -- ...and a barren one, which nobody wants
 T.drillOreMult = 2        -- ore from a chip a drill broke, against 1 when shot
 T.rareChance = { rock = 0.06, ice = 0.08 }   -- chance a big rock has a gold core, big ice a crystal
 -- Only some belt rock carries iron: the rest is barren stone that chips to
@@ -84,9 +83,9 @@ T.prospectOffline = 0.06  -- offline: chance per leg into a belt, for a keen shi
 T.rareCore = 0.4          -- the core's size, as a share of the rock's radius
 T.rareChipShare = 0.3     -- a chip this much core is rare ore
 T.chunkRadius = 14        -- a cut-off piece this big is a rock that chips on
-T.cutMin, T.cutMax = 0.15, 0.55   -- how deep one cut goes, as a share of radius
-T.cutStack = 0.6           -- each extra cut one hit earned deepens its single cut this much
-T.cutDeepest = 0.85         -- ...up to this share of the radius
+T.crackPerRadius = 28      -- rock breaks along one crack per this many px of radius...
+T.crackMax = 5             -- ...but never more than this many
+T.crackSpread = 0.7        -- radians a crack can turn off the line straight in from the hit
 T.wreckShotRecovery = 0.5 -- each cargo unit survives shooting a wreck; drilling preserves all
 
 -- Station storage grid, in 1 m3 cells (every station has its own).

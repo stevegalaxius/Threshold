@@ -1,10 +1,10 @@
 --[[
 	Rock chips: how loose rock and ice come apart under fire.
 
-	A rock or ice asteroid doesn't split into smaller rocks any more. Each
-	slice of weapon damage cuts a facet off the side that was hit: a flat
-	cut, a random depth, so what flies off is anything from a sliver to a
-	chunk. A piece big enough is a rock of its own and chips on in turn; a
+	Each share of weapon damage cracks the rock from where it was hit: a
+	straight crack running in through it, turned a little off the line
+	straight in, and the smaller side breaks away (a hit that earns two
+	cracks at once knocks a wedge off). A piece big enough is a rock of its own and chips on in turn; a
 	small one is a chip, the smallest unit, which pops into ore when shot
 	(plain iron or ice only to a drill, two units; rare ore to any
 	weapon, one shot or two drilled). Whatever's left when the rock's
@@ -189,11 +189,6 @@ local function spawnPiece(game, e, p, core, drilled, kick)
 	local r = sqrt(a / pi)
 	local share = core and area(core) / a or 0
 	local big = r >= T.chunkRadius
-	-- a barren sliver is only dust: a puff, no body to simulate
-	if not big and not (core and share >= T.rareChipShare) and not e.ore then
-		game:spark(wx, wy, 3 + floor(r / 3), e.line or { 0.65, 0.65, 0.7 })
-		return
-	end
 	local ok, piece = pcall(game.spawnAsteroid, game, wx, wy, max(r, 4), e.debris, shape)
 	if not ok then
 		ok, piece = pcall(game.spawnAsteroid, game, wx, wy, max(r, 4), e.debris)
@@ -211,7 +206,8 @@ local function spawnPiece(game, e, p, core, drilled, kick)
 		piece.chip = rare and e.rare or (e.ore and Ore.items[e.debris or 'rock']) or 'dust'
 		piece.rare = rare and e.rare or nil
 		piece.hp = T.chipHp
-		piece.expires = game.time + T.chipLife
+		-- barren gravel drifts a while and fades; ore waits to be collected
+		piece.expires = game.time + (piece.chip == 'dust' and T.gravelLife or T.chipLife)
 	end
 	piece.maxHp, piece.drilled = piece.hp, drilled
 	-- thrown off along the cut's outward side
@@ -249,43 +245,6 @@ local function reshape(game, e, p, core)
 	return true
 end
 
--- One cut into e from the side facing (lx, ly), its own frame.
--- Returns false when nothing's left worth keeping.
-local function cut(game, e, lx, ly, depth, drilled)
-	local d = sqrt(lx * lx + ly * ly)
-	local ux, uy
-	if d < 1e-3 then local a = random() * pi * 2; ux, uy = cos(a), sin(a) else ux, uy = lx / d, ly / d end
-	-- a little off square, so the facets don't all line up
-	local tw = (random() - 0.5) * 0.7
-	ux, uy = ux * cos(tw) - uy * sin(tw), ux * sin(tw) + uy * cos(tw)
-	local hmax = -math.huge
-	for i = 1, #e.verts, 2 do hmax = max(hmax, e.verts[i] * ux + e.verts[i + 1] * uy) end
-	local c = hmax - depth
-	local keep, off = clip(e.verts, ux, uy, c, 1), clip(e.verts, ux, uy, c, -1)
-	if not off then return true end
-	local core, coreOff = e.core, nil
-	if core then
-		coreOff = clip(core, ux, uy, c, -1)
-		core = clip(core, ux, uy, c, 1)
-		if coreOff then e.opened = true end
-	end
-	spawnPiece(game, e, off, coreOff, drilled, { ux, uy })
-	if not keep or sqrt(area(keep) / pi) < T.chunkRadius then
-		-- too little left: it goes as a last piece
-		if keep then spawnPiece(game, e, keep, core, drilled, { -ux, -uy }) end
-		return false
-	end
-	if not reshape(game, e, keep, core) then return false end
-	if e.core == nil and e.rare then e.rare = nil end
-	return true
-end
-
--- How much health one cut takes off this rock: bigger rocks take more cuts.
-local function slice(e)
-	local n = max(2, min(T.chipMax, floor(e.radius0 / T.chipPerRadius)))
-	return e.maxHp / n
-end
-
 local function localHit(e)
 	local x, y = e.body:getPosition()
 	local hx, hy = (e.hitX or x) - x, (e.hitY or y) - y
@@ -294,23 +253,65 @@ local function localHit(e)
 end
 
 -- From Game:reap, for a living rock: make the cuts its damage has earned.
+-- A crack from the hit point (lx, ly, own frame) running in through the rock,
+-- turned off the straight-in line by up to T.crackSpread. The smaller side
+-- breaks away; the bigger side stays as e. Returns false when nothing's
+-- left worth keeping.
+local function crack(game, e, lx, ly, turn, drilled)
+	local d = sqrt(lx * lx + ly * ly)
+	local ix, iy
+	if d < 1e-3 then local a = random() * pi * 2; ix, iy = cos(a), sin(a) else ix, iy = -lx / d, -ly / d end
+	ix, iy = ix * cos(turn) - iy * sin(turn), ix * sin(turn) + iy * cos(turn)
+	local nx, ny = -iy, ix                    -- the crack's normal
+	local c = lx * nx + ly * ny
+	local a, b = clip(e.verts, nx, ny, c, 1), clip(e.verts, nx, ny, c, -1)
+	if not a or not b then return true end
+	local sideA = 1
+	if area(a) < area(b) then a, b, sideA = b, a, -1 end
+	local core, coreOff = e.core, nil
+	if core then
+		coreOff = clip(core, nx, ny, c, -sideA)
+		core = clip(core, nx, ny, c, sideA)
+		if coreOff then e.opened = true end
+	end
+	-- the piece flies off away from the crack, and a little outward
+	local kx, ky = nx * -sideA - ix * 0.5, ny * -sideA - iy * 0.5
+	local kl = sqrt(kx * kx + ky * ky)
+	local p = spawnPiece(game, e, b, coreOff, drilled, { kx / kl, ky / kl })
+	if p and not p.chip then p.chipped = 0 end
+	if sqrt(area(a) / pi) < T.chunkRadius then
+		spawnPiece(game, e, a, core, drilled, { -nx * sideA, -ny * sideA })
+		return false
+	end
+	if not reshape(game, e, a, core) then return false end
+	if e.core == nil and e.rare then e.rare = nil end
+	return true
+end
+
+-- From Game:reap, for a living rock: break off what its damage has earned.
+-- Each T.crackPerRadius of radius is one crack's worth of health; a hit
+-- that earns two or more at once cracks twice from the same point, so a
+-- wedge comes away.
 function C.update(game, e)
 	if not e.maxHp or e.hp >= e.maxHp or not C.chips(e) then return end
 	e.radius0 = e.radius0 or e.radius
 	e.chipped = e.chipped or 0
-	local due = floor((e.maxHp - e.hp) / slice(e))
+	local cracks = max(2, min(T.crackMax, floor(e.radius0 / T.crackPerRadius)))
+	local due = floor((e.maxHp - e.hp) / (e.maxHp / cracks))
 	if due <= e.chipped then return end
-	if not e.lastWeapon then e.chipped = due; return end      -- worn down, not chipped
+	if not e.lastWeapon then e.chipped = due; return end      -- worn down, not broken
 	local drilled = e.lastCause == 'drill'
-	-- the cuts this damage earned go in as one cut whose depth grows with
-	-- how many there were: a light gun nibbles, a heavy hit takes a slab
-	-- (an ore rock still gives the same ore, just in fewer, bigger pieces)
-	local n = due - e.chipped
-	local lx, ly = localHit(e)
-	local depth = e.radius * min(T.cutDeepest, (T.cutMin + random() * (T.cutMax - T.cutMin)) * (1 + (n - 1) * T.cutStack))
+	local n = min(2, due - e.chipped)
 	e.chipped = due
-	if not cut(game, e, lx, ly, depth, drilled) then
-		e.spent, e.dead = true, true          -- reap clears it away
+	local lx, ly = localHit(e)
+	local side = random() < 0.5 and 1 or -1
+	for k = 1, n do
+		local turn = side * (k == 1 and 1 or -1) * (0.15 + random() * (T.crackSpread - 0.15))
+		if not crack(game, e, lx, ly, turn, drilled) then
+			e.spent, e.dead = true, true          -- reap clears it away
+			return
+		end
+		lx, ly = localHit(e)
 	end
 end
 
