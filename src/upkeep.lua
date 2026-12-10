@@ -273,10 +273,28 @@ function U.advance(r,clock,u)
    if clock<at then return true end
    r.offset,r.pose=nil,nil
    if U.isStation(r,r.route[r.index]) and not r.serviced and Access.canDock(r,r.route[r.index],u) then
-    r.state='docked';r.node=r.route[r.index];Repairs.begin(r,r.node,at,T.alifeStay,u)
+    r.node=r.route[r.index]
+    -- (a station with no place left for this hull: it waits outside for
+    -- one rather than dock on top of the ships already there, as N.arrive
+    -- does; service calls docked regardless and overfilled Ceres Dock)
+    if require('src.dock_room').room(u,r,r.node) then
+     r.state='docked';Repairs.begin(r,r.node,at,T.alifeStay,u)
+    else
+     r.state='idle';r.untilTime=at+T.serviceBerthRetry;r.taskStatus='waiting for a berth'
+    end
    elseif r.index>=#r.route then
     r.serviced=nil;U.finish(r,at);return false
    else deps.start(r,at,r.index+1) end
+  elseif r.state=='idle' and r.node and r.node==r.route[r.index] and U.isStation(r,r.node) then
+   -- waiting outside the service station for a place (above)
+   if clock<(r.untilTime or 0) then return true end
+   local at=r.untilTime or clock
+   if not Access.canDock(r,r.node,u) then r.serviced=true;r.state='travel'
+    if r.index>=#r.route then r.serviced=nil;U.finish(r,at);return false end
+    deps.start(r,at,r.index+1)
+   elseif require('src.dock_room').room(u,r,r.node) then
+    r.state='docked';r.taskStatus=nil;Repairs.begin(r,r.node,at,T.alifeStay,u)
+   else r.untilTime=at+T.serviceBerthRetry end
   elseif r.state=='docked' then
    if Access.canDock(r,r.node,u) then
     Repairs.advance(r,clock,r.node,u)

@@ -59,17 +59,31 @@ local function docked(u,id,except)
  return total,byHull
 end
 
--- Can record r dock at station `id` now? Every docked ship takes a place;
--- r's hull must also have a place of its own size left.
+-- Can record r dock at station `id` now? Each docked ship takes its share
+-- of the station: one place out of as many as there are for its hull, so a
+-- freighter at a station that holds seven of them takes a seventh. r docks
+-- if its own share still fits. (Counting every ship as one place out of
+-- the smallest hull's count let a mix of big hulls in up to that count:
+-- at Ceres Dock (Ceres), seventeen places by the smallest hull, when a
+-- dozen mid-size ships already filled every berth and the hangar, and the
+-- rest woke with nowhere to go.)
 function R.room(u,r,id)
  if not (u and r and r.ship and r.ship.hull) then return true end
- local total,byHull=docked(u,id,r)
+ local _,byHull=docked(u,id,r)
  local mine=R.capacity(id,r.ship.hull)
  if mine==math.huge then return true end
- -- the station's places, counted for the smallest hull docked or ours
- local places=mine
- for h in pairs(byHull) do places=math.max(places,R.capacity(id,h)) end
- return total<places and (byHull[r.ship.hull] or 0)<mine
+ if mine<1 then return false end
+ -- (the player's parked ships, spares and the dealer's lot take room too)
+ local rec=u.stations and u.stations[id]
+ local function count(list) for _,s in ipairs(list or {}) do if s.hull then byHull[s.hull]=(byHull[s.hull] or 0)+1 end end end
+ count(rec and rec.hangar);count(rec and rec.tenants)
+ count(u.dealers and u.dealers[id] and u.dealers[id].lots)
+ local used=0
+ for h,n in pairs(byHull) do
+  local c=R.capacity(id,h)
+  if c~=math.huge then used=used+n/math.max(1,c) end
+ end
+ return used+1/mine<=1+1e-9
 end
 -- How full station `id` is: ships there now (docked records, the
 -- player's parked ships, NPC-owned spares, the dealer's lot) against the
