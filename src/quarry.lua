@@ -136,6 +136,7 @@ Tasks.register('quarry',{
   t.target=t.source
   r.base=t.source
   t.retainedCargo=(r.ship.cargo or {})[t.item] or 0
+  r.quarrySkip=nil
   t.phase='quarry';return true
  end,
  plan=function(t,node,clock) return require('src.travelgraph').itinerary(node,t.phase=='delivery' and t.source or t.target,clock) end,
@@ -177,6 +178,7 @@ Q.oreRock=oreRock
 Actions.registerTarget('orerock',{resolve=function(ctx,t)
  local game=ctx.game
  if not ctx.e or not game then return end
+ if require('src.prospect').givenUp(ctx,'rock/'..t.id) then return {done=true,x=0,y=0} end
  for _,o in ipairs(game.entities) do
   if o.id==t.id then
    if not oreRock(o) then return {done=true,x=0,y=0} end
@@ -286,7 +288,7 @@ function Q.liveTarget(ctx)
  if best then return {kind='work',operation='collect',target={provider='resource',id=best,expected='loot'}} end
  -- then chips, then rock: big and close first
  for _,o in ipairs(game.entities) do
-  if oreRock(o) then
+  if oreRock(o) and not (ctx.r.quarrySkip or {})['rock/'..o.id] then
    local ox,oy=o.body:getPosition()
    local d=(ox-x)^2+(oy-y)^2
    if d<range2 then

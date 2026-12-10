@@ -81,6 +81,7 @@ T.prospectRange = 2500    -- how close it has to pass to notice
 T.prospectThink = 1.5     -- seconds between looks
 T.prospectStandoff = 320  -- a gun's distance from the rock it cuts
 T.prospectEager = { miner = 1, pirate = 1, trader = 0.35, patrol = 0, other = 0.35 }
+T.prospectGiveUp = 60      -- seconds at one rock before a ship gives it up
 T.prospectOffline = 0.06  -- offline: chance per leg into a belt, for a keen ship
 T.rareCore = 0.4          -- the core's size, as a share of the rock's radius
 T.rareChipShare = 0.3     -- a chip this much core is rare ore

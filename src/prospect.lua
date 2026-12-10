@@ -63,6 +63,18 @@ local function wants(ctx, key)
 	return v
 end
 
+-- Has this work action been at its target for T.prospectGiveUp seconds?
+-- Then the ship gives up on it, and won't pick it again.
+function P.givenUp(ctx, key)
+	local a, e = ctx.r.action, ctx.e
+	if not a or a.kind ~= 'work' then return false end
+	a.chaseSince = a.chaseSince or ctx.clock
+	if ctx.clock - a.chaseSince < T.prospectGiveUp then return false end
+	if e then e.prospectRolls = e.prospectRolls or {}; e.prospectRolls[key] = false end
+	ctx.r.quarrySkip = ctx.r.quarrySkip or {}; ctx.r.quarrySkip[key] = true
+	return true
+end
+
 function P.nextAction(ctx)
 	local e, game = ctx.e, ctx.game
 	if not e or not game or busy(ctx) then return end
@@ -101,6 +113,9 @@ end
 Actions.registerTarget('rock', { resolve = function(ctx, t)
 	local game = ctx.game
 	if not ctx.e or not game then return end
+	-- a rock it can't catch or crack in T.prospectGiveUp seconds it gives
+	-- up on for good (one drifting gold rock held a ship for minutes)
+	if P.givenUp(ctx, 'rock/' .. t.id) then return { done = true, x = 0, y = 0 } end
 	for _, o in ipairs(game.entities) do
 		if o.id == t.id then
 			if not rareRock(o, P.seesCores(ctx.r)) then return { done = true, x = 0, y = 0 } end
