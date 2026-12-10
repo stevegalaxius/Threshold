@@ -1980,6 +1980,7 @@ function Cargo.draw(game)
 			if market then
 				local tg = marketTag(r.side, s)
 				price = (tg.station and "Buy for " or "Sells for ") .. HUD.credits(tg.value) .. (s.inner and " (with its contents)" or "")
+					.. (not tg.station and Game.overstocked(s) and (" - overstocked here, part sells at %d%%"):format(T.glutPay * 100 + 0.5) or "")
 				if s.resale then
 					hint2 = ("Resale: sold on in %s"):format(clock(s.resale - game.universe.clock))
 				elseif tg.station and r.side.market then

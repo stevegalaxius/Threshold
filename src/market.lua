@@ -67,7 +67,23 @@ local function tradeValue(s)
  return Game.stackValue(s.id,s.n,s.inner)
 end
 function Game.buyPrice(s) local item=ShipEntry.item(s.id);return floor((item and item.price or tradeValue(s))*Game.priceFactor) end
-function Game.sellPrice(s) if ShipEntry.item(s.id) then return s.shipRecord and Game.shipSellPrice(s.shipRecord) or 0 end;return floor(tradeValue(s)*T.sellRate) end
+function Game.sellPrice(s)
+ if ShipEntry.item(s.id) then return s.shipRecord and Game.shipSellPrice(s.shipRecord) or 0 end
+ local C=require('src.markets')
+ -- a floating good pays full only for what the station still wants
+ if C.items[s.id] and not s.inner and Game.marketUniverse and Game.marketStation then
+  local u,key=Game.marketUniverse,Game.marketStation
+  return floor(C.sellQuote(u,key,s.id,s.n,C.depot(u,key,s.id))*T.sellRate)
+ end
+ return floor(tradeValue(s)*T.sellRate)
+end
+-- Is this stack more than the docked station wants (so part sells at the glut price)?
+function Game.overstocked(s)
+ local C=require('src.markets')
+ if not (C.items[s.id] and Game.marketUniverse and Game.marketStation) then return false end
+ local u,key=Game.marketUniverse,Game.marketStation
+ return C.need(u,key,s.id,C.depot(u,key,s.id))<s.n
+end
 
 function Game:credits() return self.universe.credits end
 function Game:setMarketPrices(st)

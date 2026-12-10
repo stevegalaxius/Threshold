@@ -56,6 +56,24 @@ function Q.buyer(u,r,area,item,pick)
  return pick and ok[love.math.random(#ok)] or ok[1]
 end
 
+-- Where to sell a shift's ore: the belt station that wants most of it, or
+-- with none short of it, the one nearest the ship.
+function Q.sellTo(ctx)
+ local u,r,t=ctx.u,ctx.r,ctx.r.task
+ local Access=require('src.npc_access');local M=require('src.markets')
+ local x,y=Actions.actorPosition(ctx)
+ local best,need,dist
+ for _,id in ipairs(L.stations(t.area,'trade')) do
+  if Access.canDock(r,id,u) then
+   local n=M.need(u,id,t.item,M.depot(u,id,t.item))
+   local sx,sy=L.position(id,ctx.clock)
+   local d=x and (sx-x)^2+(sy-y)^2 or 0
+   if not best or n>need or n==need and d<dist then best,need,dist=id,n,d end
+  end
+ end
+ return best
+end
+
 -- Keep T.quarryCrews jobs posted in every belt system (old buoy-based
 -- ones are dropped while nobody holds them).
 function Q.seed(u)
@@ -127,8 +145,10 @@ Tasks.register('quarry',{
   local cargo=r.ship.cargo or {}
   local n=math.max(0,carried(r,t))
   if n<=0 then Tasks.release(u,r,'no ore found',u.clock);return false end
+  -- quoted before the ore lands: the station pays full for what it still wanted
+  local quote=require('src.markets').sellQuote(u,node,t.item,n,require('src.markets').depot(u,node,t.item))
   require('src.jobs').deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
-  local pay=require('src.accounts').pay(u,node,math.floor(require('src.markets').price(u,node,t.item)*n*T.minerOrePay+.5),'bought',t.item)
+  local pay=require('src.accounts').pay(u,node,math.floor(quote*T.minerOrePay+.5),'bought',t.item)
   r.credits=(r.credits or 0)+pay;r.miningEarnings=(r.miningEarnings or 0)+pay
   r.quarryEarnings=(r.quarryEarnings or 0)+pay
   cargo[t.item]=(cargo[t.item] or 0)-n
@@ -297,6 +317,7 @@ function Q.nextAction(ctx)
  if not t.spot then pickSpot(r,t,ctx.clock) end
  if done(ctx) and not (r.action and r.action.kind=='work' and r.action.operation~='belt') then
   t.phase='delivery';t.home=nil;r.action=nil
+  t.source=Q.sellTo(ctx) or t.source
   return Q.nextAction(ctx)
  end
  if r.action and r.action.kind=='work' then return r.action end

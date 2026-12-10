@@ -47,6 +47,36 @@ function C.price(u,key,item)
  if basis and not C.items[item] then p=math.max(p,math.min(list*T.priceCrisisMax,basis*(1+T.resaleMargin))) end
  return math.floor(p*100+.5)/100
 end
+-- How much of a good a station still wants in (its target less its stock).
+-- extra: units it takes on top of its want (a mining depot's stockpile).
+function C.need(u,key,item,extra)
+ key=L.canonical(key)
+ return math.max(0,require('src.economy').target(u,key,item)+(extra or 0)-require('src.stockpile').count(u,key,item))
+end
+-- Plain ore a mining depot takes past its own want, for freight to carry
+-- on: a drill's home station, or any station in a belt system. 0 elsewhere.
+function C.depot(u,key,item)
+ local Ore=require('src.ore')
+ if item~=Ore.items.rock and item~=Ore.items.ice then return 0 end
+ key=L.canonical(key)
+ local belt=false
+ local area=L.byId[key] and L.byId[key].area
+ for _,a in ipairs(T.quarryAreas or {}) do if a==area then belt=true end end
+ if not belt then
+  for _,site in pairs(require('src.jobs').state(u).sites or {}) do if site.home and L.canonical(site.home)==key then belt=true;break end end
+ end
+ return belt and math.floor(T.mineDepotM3/require('src.data').items[item].volume) or 0
+end
+-- What a station pays to buy n of a floating good off a seller: its price
+-- for what it still wants, T.glutPay of that for the rest (a glut it has
+-- no use for). extra: units on top of its want it still takes at full
+-- price (a mining depot's stockpile for freight to draw on). Returns the
+-- pay and how many went at the full price.
+function C.sellQuote(u,key,item,n,extra)
+ local p=C.price(u,key,item)
+ local full=math.min(n,C.need(u,key,item,extra))
+ return p*full+p*T.glutPay*(n-full),full
+end
 -- Where a station sits in its system's supply chain bends its price:
 --  crisis   a shortage left unserved past T.priceCrisisHours may climb
 --           to T.priceCrisisMax instead of 2x;

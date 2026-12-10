@@ -61,9 +61,12 @@ Tasks.register('mine',{
    if t.phase=='delivery' then Tasks.release(u,r,'no ore delivered',u.clock) end
    return false
   end
+  -- the home station buys the ore it sent the crew for, whatever its stock
+  -- (the drill's own gate stops crews once its depot is full)
+  local quote=require('src.markets').price(u,node,t.item)*n
   Jobs.deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
   -- the home station buys the ore it was sent for, at its own price
-  local pay=require('src.accounts').pay(u,node,math.floor(require('src.markets').price(u,node,t.item)*n*T.minerOrePay+.5),'bought',t.item)
+  local pay=require('src.accounts').pay(u,node,math.floor(quote*T.minerOrePay+.5),'bought',t.item)
   r.credits=(r.credits or 0)+pay;r.miningEarnings=(r.miningEarnings or 0)+pay
   cargo[t.item]=(cargo[t.item] or 0)-n
   if cargo[t.item]<=0 then cargo[t.item]=nil end

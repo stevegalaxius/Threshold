@@ -53,3 +53,7 @@ Ambitious miners (ambition of at least `T.prospectorAmbition`) take **quarry** j
 | Mining pay gini | 0.23 | 0.31 |
 
 The Deep Scanner (`scanner` module) outlines hidden gold cores within its `radarRange` (`src/computers.lua`, drawn in `src/render.lua`). NPCs only spot hidden gold when they carry a scanner or are on a quarry shift (`Prospect.seesCores`). Anyone can see a core once a cut has opened it.
+
+## Selling by need
+
+`Markets.sellQuote` pays a station's full price only for what it still wants (target less stock, plus `Markets.depot`, the ore stockpile a drill's home or a belt station keeps for freight). Everything past that sells at `T.glutPay` of the price. Player sales of floating goods go through it, and so do belt prospectors. A drill crew is still paid its home's full price, because the drill's own depot gate stops crews once that depot is full. When part of a stack would sell at the glut price, the cargo screen's price line says "overstocked here". A prospector sells at the belt station that wants the most ore, or at the nearest one when none is short.
