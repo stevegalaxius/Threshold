@@ -188,7 +188,8 @@ module { id = "tug_beam",   name = "Tug Beam",      maker = "Estates Military", 
 -- scanner: radarRange (how far it reads what's inside wrecks and containers),
 -- shipRange (how far it reads another ship's hold), scanTime (seconds held
 -- on a ship to read it), depth (true: sees into containers carried in a
--- hold). Police inspections use it too (src/contraband.lua).
+-- hold). Police inspections use it too (src/contraband.lua). Within radarRange
+-- it also shows the gold hidden in rock (src/computers.lua).
 -- drone: uplinkRange, controlLimit (largest drone control cost for direct piloting:
 -- S=1, M=2, L=4; does not replace the launching bay's capacity).
 module { id = "nav_computer",  name = "Nav Computer",      maker = "Estates Military",       family = "utility", size = "any", mass = 1, powerDraw = 1, computer = "nav", radarRange = 12000, lookahead = 2, price = 2500 }

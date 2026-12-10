@@ -123,6 +123,25 @@ function Game:updateComputers(dt)
 	local p = self.player
 	if not p or p.dead then return end
 	local ship = self:pilotedShip()
+	-- a deep scanner shows the gold hidden in rock round the ship
+	-- (src/rock_chips.lua: a core shows nothing outside until cut)
+	self.coreScanAt = (self.coreScanAt or 0) - dt
+	if self.coreScanAt <= 0 then
+		self.coreScanAt = T.coreScanEvery
+		local sc = self:computer(p, "scanner")
+		local px, py = p.body:getPosition()
+		local r2 = sc and (sc.radarRange or 3000) ^ 2
+		for _, e in ipairs(self.entities) do
+			if e.core and e.kind == "asteroid" then
+				local seen = false
+				if r2 and e.body and not e.body:isDestroyed() then
+					local ex, ey = e.body:getPosition()
+					seen = (ex - px) ^ 2 + (ey - py) ^ 2 < r2
+				end
+				e.scanned = seen or nil
+			end
+		end
+	end
 	local nav=self:computer(p,"nav")
 	p.navThreat = nav and not ship.dockState
 		and Prediction.threat(self, ship, nav.lookahead or T.navLookahead, nav.radarRange or 12000) or nil

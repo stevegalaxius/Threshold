@@ -21,6 +21,7 @@ local CT=require('src.npc_cycler')
 -- shared, so each part says exactly which ones it uses)
 return function(A, shared)
 local graph, edge, arrivalLeg, bypassBuoy, dockingStop, journeyPoint = shared.graph, shared.edge, shared.arrivalLeg, shared.bypassBuoy, shared.dockingStop, shared.journeyPoint
+local start = shared.start
 
 
 local function shipRecord(e)
@@ -181,6 +182,15 @@ function A.capture(game,e,remote)
    -- back nearly finished so the offline model takes over the next leg.
    duration,p=1,.99
   end
+  -- A ship rounding a buoy it only passes on the way cuts the corner, so
+  -- it can be well off this leg and already on the next while the leg
+  -- still reads finished. Handed back on this leg, its offset had nothing
+  -- left to fade over and the dot jumped back onto the line at once: on
+  -- the next leg it goes on from where it is.
+  if known and p>=.8 and A.cornerLeg(r,g,x,y,clock,p) then
+   leg=edge(r);duration=math.max(.1,Graph.length(g,leg,clock)/r.speed)
+   p=Graph.project(g,leg,x,y,clock)
+  end
   -- Never advance a destination merely because an online ship is close to it;
   -- actual AI/docking changes routeIndex. Leave a little time for handoff.
   p=math.min(.99,p)
@@ -196,6 +206,29 @@ function A.capture(game,e,remote)
   local x,y=e.body:getPosition(); local vx,vy=e.body:getLinearVelocity()
   r.pose={x=x,y=y,a=e.body:getAngle(),vx=vx,vy=vy,w=e.body:getAngularVelocity(),clock=clock}
  else r.docking=nil end
+end
+
+-- Whether a ship captured near the end of its leg (progress p, at x,y) is
+-- closer to the next leg, past a buoy it only goes by; if so the record
+-- moves on to that leg (true). Not a buoy its job is at, nor one it stops
+-- at: those it still has to reach.
+function A.cornerLeg(r,g,x,y,clock,p)
+ local i=r.index
+ local via=L.byId[r.route[i]]
+ local nextId=r.route[i+1]
+ if not via or via.kind~='buoy' or not nextId or not g.nodes[nextId] or not g.nodes[via.id] then return false end
+ if r.service or r.encounter or r.task and (r.task.source==via.id or r.task.target==via.id)
+  or r.action and r.action.target and r.action.target.id==via.id or NPC.docksAt(r,via.id) then return false end
+ local leg=edge(r)
+ local function gap(lg,q)
+  local px,py=Graph.point(g,lg,q,clock)
+  return (px-x)^2+(py-y)^2
+ end
+ local onward={from=via.id,to=nextId}
+ local q=Graph.project(g,onward,x,y,clock)
+ if gap(onward,q)>=gap(leg,p) then return false end
+ start(r,clock,i+1)
+ return r.state=='travel'
 end
 
 -- Which side of a station a ship passing it by keeps to: the outer side
@@ -452,17 +485,19 @@ function A.wake(game,r,crossing)
     -- on the same spot: they woke inside each other and broke each other
     -- up. Hold them in line out along the approach instead, one behind
     -- the other.
-    local x,y=e.body:getPosition()
-    local sx,sy=st.body:getPosition()
-    local dx,dy=x-sx,y-sy;local d=math.max(1,math.sqrt(dx*dx+dy*dy))
     st.overflowLine=st.overflowLine or {}
     local n=0
     for other in pairs(st.overflowLine) do
      if other.removed or other.dead or not other.body or other.body:isDestroyed() or other.dockState then st.overflowLine[other]=nil else n=n+1 end
     end
     st.overflowLine[e]=true
-    local back=math.max(T.queueStart,require('src.ai').hullRadius(st)+e.halfLength+T.npcDockMarker-d)+T.queueGap*n
-    x,y=sx+dx/d*(d+back),sy+dy/d*(d+back)
+    -- (out along the dock's own approach, the way ships fly in: a line
+    -- run straight out from the station's middle crossed its rings, and a
+    -- ring station's enclosed wheel could hold a woken ship inside it)
+    local placement=r.docking or {}
+    local dk=placement.dock or (st.docks or {})[placement.dockIndex] or st.dock
+    local back=math.max(T.queueStart,e.halfLength+T.npcDockMarker)+T.queueGap*n
+    local x,y=game.dockWorld(st,placement.side or 1,dk.x2+e.halfLength+60+back,0,dk)
     e.body:setPosition(x,y);e.body:setLinearVelocity(st.body:getLinearVelocityFromWorldPoint(x,y))
     require('src.alife_trace').note(r,game.universe.clock,'wake','no free berth at '..tostring(r.route[r.index])..', holding in line')
    end

@@ -466,6 +466,20 @@ local function go(r,route,at,ctx)
    require('src.alife_trace').note(r,at,'cycler','docked until '..CT.hullName(ride.loop,ride.hull)..' is due')
    return true
   end
+ elseif r.state=='idle' and ctx.u and ctx.u.npcs and route[1]==(r.node or route[1])
+  and L.get(route[1]).kind~='station' then
+  -- the same out at a drill or a buoy (a miner done at its rock): it
+  -- stays where it is until it's time to go, rather than fly straight to
+  -- the stop and sit there for minutes with every other ship waiting
+  local CT=require('src.npc_cycler')
+  local leave,ride=CT.hold(r,route,at)
+  if leave then
+   r.node=route[1];r.untilTime=leave;r.nextDecisionAt=nil
+   r.taskStatus='waiting here until its cycler is due'
+   r.cyclerHold={loop=ride.loop,hull=ride.hull,depart=ride.depart,leave=leave}
+   require('src.alife_trace').note(r,at,'cycler','waiting here until '..CT.hullName(ride.loop,ride.hull)..' is due')
+   return true
+  end
  end
  local x,y=Actions.actorPosition(ctx)
  if not ctx.startingAction then Actions.cancel(ctx,'new route') end

@@ -225,6 +225,11 @@ function U.plan(r,clock,e,u)
  r.service={station=L.canonical(station),need=need,saved={route=copy(r.route),index=rejoin,
   idle=idle or nil,node=idle and r.node or nil,untilTime=idle and r.untilTime or nil}}
  r.route=route
+ -- the job's work in hand (cutting a rock, mining a spot) is dropped: the
+ -- job picks it up again after the stop, and the inspector shouldn't show it
+ if r.action and r.action.kind=='work' and r.action.fromJob then
+  require('src.npc_actions').cancel({u=u,r=r,e=e,clock=clock,game=e and e.alifeGame},'service stop');r.taskStatus=nil
+ end
  require('src.alife_trace').note(r,clock,'upkeep','needs '..need..' -> service visit at '..station)
  if crossing then
   -- the leg under way becomes crossing -> the node it left, picked up at the
@@ -273,10 +278,28 @@ function U.advance(r,clock,u)
    if clock<at then return true end
    r.offset,r.pose=nil,nil
    if U.isStation(r,r.route[r.index]) and not r.serviced and Access.canDock(r,r.route[r.index],u) then
-    r.state='docked';r.node=r.route[r.index];Repairs.begin(r,r.node,at,T.alifeStay,u)
+    r.node=r.route[r.index]
+    -- (a station with no place left for this hull: it waits outside for
+    -- one rather than dock on top of the ships already there, as N.arrive
+    -- does; service calls docked regardless and overfilled Ceres Dock)
+    if require('src.dock_room').room(u,r,r.node) then
+     r.state='docked';Repairs.begin(r,r.node,at,T.alifeStay,u)
+    else
+     r.state='idle';r.untilTime=at+T.serviceBerthRetry;r.taskStatus='waiting for a berth'
+    end
    elseif r.index>=#r.route then
     r.serviced=nil;U.finish(r,at);return false
    else deps.start(r,at,r.index+1) end
+  elseif r.state=='idle' and r.node and r.node==r.route[r.index] and U.isStation(r,r.node) then
+   -- waiting outside the service station for a place (above)
+   if clock<(r.untilTime or 0) then return true end
+   local at=r.untilTime or clock
+   if not Access.canDock(r,r.node,u) then r.serviced=true;r.state='travel'
+    if r.index>=#r.route then r.serviced=nil;U.finish(r,at);return false end
+    deps.start(r,at,r.index+1)
+   elseif require('src.dock_room').room(u,r,r.node) then
+    r.state='docked';r.taskStatus=nil;Repairs.begin(r,r.node,at,T.alifeStay,u)
+   else r.untilTime=at+T.serviceBerthRetry end
   elseif r.state=='docked' then
    if Access.canDock(r,r.node,u) then
     Repairs.advance(r,clock,r.node,u)

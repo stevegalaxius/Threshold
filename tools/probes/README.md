@@ -17,6 +17,7 @@ mining, economy, arbiter, population) for N game hours, then print a summary.
 | `freight` | 6 h | The freight board over time: offers open, reserved and available, how fast NPCs claim orders, how many expire or are withdrawn | Tuning freight capacity, order sizes or listing times |
 | `passengers` | 3 h | Fares posted, delivered and expired; carriers; residents per residential station | Changing passengers, residential stations or berths |
 | `quests` | 3 h | Open delivery and rescue quests every half hour, and ships stranded without fuel | Changing quest generators or the fuel economy |
+| `miners` | 6 h | What NPC miners spend their time on (working rocks, waiting at a drill, other jobs), how mining pay spreads (median, p90, gini) and how many drills sit full | Changing miner AI, drills or ore pay |
 | `shortage` | 3 h | Every station shortage: how old it is, whether supply is in flight, has no supplier, or is stale; the top items short | Any economy change that might starve a station |
 | `dock` | 3 min | How NPCs dock and launch on the starting map: docks completed, station contacts above the ram grace, NPC deaths against stations. Also `love . --dockprobe [minutes]` | Changing station layouts, dock geometry or approach AI |
 | `player_dock` | short | Puts the player on each Earth station's runway and flies it at the door. Also `love . --playerdock` | Changing docking capture or runways |

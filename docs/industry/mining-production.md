@@ -31,3 +31,29 @@ All four runs completed their requested three hours and failed the existing fuel
 The site-level tests establish update-independent emission records under the same cap/collection events. They do not establish update-independent NPC collection, navigation, service or delivery. The coarse full-world runs remain severely cadence-sensitive and are unsuitable for tuning normal-game throughput. They also omit full live physics and combat. A shared initial seed does not keep random streams identical after different decisions consume RNG; these are individual diagnostic runs, not statistical balance guarantees.
 
 Next investigation: mining work/collection timing at coarse steps, ore allocation between canisters and plates, fuel producer input coverage/export reserves, and actual fuel burn versus emergency grants. Logs are retained locally in `soak-results/mining-clock/`. No additional production tuning was applied from these results.
+
+## Belt rock and drill chunks
+
+Belt rock is now mostly barren: only `T.oreRockChance` (30%) of loose rock carries iron, drawn rust-toned with rust flecks. Barren chips crumble to dust. Ice is all water ice as before. A gold core can sit in any big rock, ore or barren, and shows nothing outside until a cut reaches it (the old veins are gone). Drill chunks are always ore, never gold, and smaller (`T.drillRockMin..Max` 24..56, about 1.3 units a chunk against 2.1); the drill interval was cut to 1.55..5 s so a drill's ore per hour is unchanged. NPC miners still work only the drills; belt mining for them is the next step.
+
+## Miners: drills and belt prospecting
+
+A drill takes one more crew only while `T.mineChunksPerCrew` chunks per crew are waiting there. A miner that has found nothing for `T.minerIdleReturn` seconds goes home, even with an empty hold, and picks up other work.
+
+Ambitious miners (ambition of at least `T.prospectorAmbition`) take **quarry** jobs (`src/quarry.lua`). `T.quarryCrews` jobs stay open in each belt system in `T.quarryAreas` (Ceres's belt and Providence). For each shift the miner picks a belt station paying within `T.quarryPriceSpread` of the best price. It undocks there, flies out to its own random spot in the rock band and works it. Rock near the player has physics bodies, so a crew there cuts real rock. Anywhere else, and offline, it earns `T.quarryRate` ore a second plus the occasional rare find. Flying out and back are actions, so a ship that wakes up is where its record said it was. The shift ends with a full hold or after `T.quarryShift`.
+
+`love . --probe miners` reports where miners spend their time and how the pay is spread. Fresh world, 6 h, seed random:
+
+| | Before | After |
+|---|---:|---:|
+| Waiting at a drill | 47% | 13% |
+| Working drill rock | 16% | 14% |
+| Prospecting belts | — | 17% |
+| Ore paid to miners | 574k cr | 639k cr (165k from belts) |
+| Mining pay gini | 0.23 | 0.31 |
+
+The Deep Scanner (`scanner` module) outlines hidden gold cores within its `radarRange` (`src/computers.lua`, drawn in `src/render.lua`). NPCs only spot hidden gold when they carry a scanner or are on a quarry shift (`Prospect.seesCores`). Anyone can see a core once a cut has opened it.
+
+## Selling by need
+
+`Markets.sellQuote` pays a station's floating price in full for any good it uses (target above 0), since that price already falls as its shelf fills. For a good it has no use for, it pays full price only up to `Markets.depot`, the ore stockpile a drill's home or a belt station keeps for freight. Everything past that sells at `T.glutPayMax` (50%) of the price where the station merely has no want for it, falling to `T.glutPay` (30%) as its stock runs `T.glutDepthM3` past its want. Player sales of floating goods go through it, and so do belt prospectors. A drill crew is still paid its home's full price, because the drill's own depot gate stops crews once that depot is full. When a stack would fetch less than full price, the cargo screen's price line shows the share it gets, for example "81 cr (47%)". A prospector sells at the belt station that wants the most ore, or at the nearest one when none is short.

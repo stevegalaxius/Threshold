@@ -21,7 +21,7 @@ Where other systems hook in (one call each; change the three files above, not th
 | Where | What it does with cyclers |
 |---|---|
 | `src/travelgraph.lua` | Route edges between two planets' cycler stops, timed by `Cyclers.trip`. |
-| `src/npc.lua` | An NPC waits docked until its hull is due (`CT.hold`). |
+| `src/npc.lua` | An NPC waits docked until its hull is due (`CT.hold`); one idle out at a drill or a buoy waits there the same way. Ships that do wait at the stop spread out round it (`CT.waitPoint`). |
 | `src/alife_bodies.lua` | Waking: a record on a cycler leg gets a body in the space (`CT.sample`) or aboard (`CT.aboardSample`). |
 | `src/alife_game.lua` | Each step: `CT.check` says flying, boarded or arrived, and the ship crosses into the hull's map or the planet's. |
 | `src/transit.lua` | Which neighbouring map a crossing ship goes to (`trafficNeighbour`). |

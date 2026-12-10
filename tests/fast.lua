@@ -1119,6 +1119,11 @@ return function(game)
   Rent.tickTenants(u)
   assert(#Assets.ships(u,r)==0 and #Assets.tenants(u,home)==0,'unpaid NPC spare not forfeited')
   -- the owner dies: its spare goes too
+  -- (the forfeited spare went onto the dealer's lot; a lot that was nearly
+  -- full, which depends on the run, has no place left for another spare,
+  -- so it's sold off first)
+  local lots=u.dealers and u.dealers[home] and u.dealers[home].lots
+  if lots and #lots>0 then table.remove(lots) end
   local again=Assets.park(u,r,home,{hull=held,loadout=r.ship.loadout,cargo={}})
   assert(again,'no room to park the second spare')
   local state=r.state;r.state='dead'

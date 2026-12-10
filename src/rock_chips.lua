@@ -10,9 +10,13 @@
 	weapon, one shot or two drilled). Whatever's left when the rock's
 	health runs out is cut in two a last time.
 
+	Ore and stone: ice is all water ice, but only some rock carries iron
+	(T.oreRockChance; drawn rust-streaked). The rest is barren stone whose
+	chips crumble to dust, so iron has to be looked for.
+
 	Rare ore: now and then a big rock holds a gold core, or big ice a
-	crystal. Ice is clear, so its crystal shows from the start; a rock shows
-	only a vein running in toward its core, until a cut reaches it. From
+	crystal. Ice is clear, so its crystal shows from the start; a rock,
+	barren or not, shows nothing at all until a cut reaches the core. From
 	then on the core is a gold face in the rock, and every cut through it
 	throws off gold. Cut away the stone round it and what's left is the
 	motherlode. A piece that is mostly core is rare ore; a chunk with a bit
@@ -122,8 +126,8 @@ C.inside = inside
 
 ---------------------------------------------------------------- rare ore
 
--- Put a core of rare ore in e (rock: a hidden gold core with veins running
--- in to it; ice: a crystal seen through it).
+-- Put a core of rare ore in e (rock: a gold core with no sign outside;
+-- ice: a crystal seen through it).
 function C.giveCore(e, rare)
 	local R = e.radius
 	local ox, oy = (random() - 0.5) * R * 0.3, (random() - 0.5) * R * 0.3
@@ -137,27 +141,12 @@ function C.giveCore(e, rare)
 	end
 	if not love.math.isConvex(core) then core = { ox + R * 0.3, oy, ox, oy + R * 0.3, ox - R * 0.3, oy, ox, oy - R * 0.3 } end
 	e.rare, e.core, e.veins = rare, core, nil
-	if e.debris ~= 'ice' then
-		e.veins = {}
-		local a0 = random() * pi * 2
-		for k = 1, 3 do
-			local a = a0 + k * pi * 2 / 3 + (random() - 0.5) * 0.8
-			local line = { ox, oy }
-			local steps = 4
-			for s = 1, steps do
-				local d = R * (T.rareCore * 0.6 + (0.85 - T.rareCore * 0.6) * s / steps)
-				a = a + (random() - 0.5) * 0.5
-				line[#line + 1] = ox + cos(a) * d
-				line[#line + 1] = oy + sin(a) * d
-			end
-			e.veins[k] = line
-		end
-	end
 end
 
 -- On spawn: roll for a gold core (rock) or a crystal (ice) in a big piece.
 function C.seed(e)
 	if not C.chips(e) then return end
+	if (e.debris or 'rock') == 'rock' then e.ore = random() < T.oreRockChance else e.ore = true end
 	local rare = Ore.rare[e.debris or 'rock']
 	local kind = e.debris or 'rock'
 	if not rare or e.radius < T.rareMinRadius[kind] or random() >= T.rareChance[kind] then return end
@@ -206,14 +195,15 @@ local function spawnPiece(game, e, p, core, drilled, kick)
 		if not ok then return end
 	end
 	piece.body:setAngle(ang)
-	piece.shade = e.shade
+	piece.shade, piece.ore = e.shade, e.ore
 	if big then
 		piece.radius = reach(shape)
 		piece.hp = toughness(piece, r)
 		if core and share > 0.02 then piece.rare, piece.core, piece.opened = e.rare, cap(shift(core, cx, cy)), true end
 	else
 		local rare = core and share >= T.rareChipShare
-		piece.chip = rare and e.rare or Ore.items[e.debris or 'rock']
+		-- a barren chip is 'dust': it breaks to nothing
+		piece.chip = rare and e.rare or (e.ore and Ore.items[e.debris or 'rock']) or 'dust'
 		piece.rare = rare and e.rare or nil
 		piece.hp = T.chipHp
 		piece.expires = game.time + T.chipLife
@@ -323,7 +313,7 @@ function C.breakRock(game, e, x, y, vx, vy)
 	if e.chip then
 		-- only a drill recovers plain iron or ice; guns get just the rare ore
 		local drilled = e.drilled or e.drillHit
-		if (e.lastWeapon or e.lastCause == nil) and (drilled or e.rare) then
+		if (e.lastWeapon or e.lastCause == nil) and (drilled or e.rare) and e.chip ~= 'dust' then
 			game:spawnPickup(x, y, e.chip, drilled and T.drillOreMult or 1)
 		end
 		return true
