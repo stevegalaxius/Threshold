@@ -189,6 +189,11 @@ local function spawnPiece(game, e, p, core, drilled, kick)
 	local r = sqrt(a / pi)
 	local share = core and area(core) / a or 0
 	local big = r >= T.chunkRadius
+	-- a barren sliver is only dust: a puff, no body to simulate
+	if not big and not (core and share >= T.rareChipShare) and not e.ore then
+		game:spark(wx, wy, 3 + floor(r / 3), e.line or { 0.65, 0.65, 0.7 })
+		return
+	end
 	local ok, piece = pcall(game.spawnAsteroid, game, wx, wy, max(r, 4), e.debris, shape)
 	if not ok then
 		ok, piece = pcall(game.spawnAsteroid, game, wx, wy, max(r, 4), e.debris)
@@ -297,15 +302,16 @@ function C.update(game, e)
 	if due <= e.chipped then return end
 	if not e.lastWeapon then e.chipped = due; return end      -- worn down, not chipped
 	local drilled = e.lastCause == 'drill'
-	for _ = e.chipped + 1, due do
-		local lx, ly = localHit(e)
-		local depth = e.radius * (T.cutMin + random() * (T.cutMax - T.cutMin))
-		if not cut(game, e, lx, ly, depth, drilled) then
-			e.spent, e.dead = true, true          -- reap clears it away
-			return
-		end
-	end
+	-- the cuts this damage earned go in as one cut whose depth grows with
+	-- how many there were: a light gun nibbles, a heavy hit takes a slab
+	-- (an ore rock still gives the same ore, just in fewer, bigger pieces)
+	local n = due - e.chipped
+	local lx, ly = localHit(e)
+	local depth = e.radius * min(T.cutDeepest, (T.cutMin + random() * (T.cutMax - T.cutMin)) * (1 + (n - 1) * T.cutStack))
 	e.chipped = due
+	if not cut(game, e, lx, ly, depth, drilled) then
+		e.spent, e.dead = true, true          -- reap clears it away
+	end
 end
 
 -- From Game:breakAsteroid. Returns true when it handled the break.
