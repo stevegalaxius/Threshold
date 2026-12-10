@@ -243,6 +243,7 @@ function Game:loadField(id, opts)
 	self.player, self.playerHusk, self.deathX, self.deathY = nil, nil, nil, nil
 	self.wreckContractNotice = nil
 	self.fieldId = id
+	self.alifeDueIds = nil -- (the last map's: src/alife_game.lua)
 	self.field = assert(Fields[id], "unknown field " .. tostring(id))
 	-- arriving on a dark grid puts it on your charts (src/dark.lua)
 	if self.field.dark and self.universe and not self.preview then require("src.dark").discover(self.universe, id) end

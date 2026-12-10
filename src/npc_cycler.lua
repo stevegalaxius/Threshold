@@ -426,13 +426,13 @@ function CT.start(r,lane,clock,prefer)
  end
 end
 
--- How long a ship docked at a station, about to fly a route that leaves
--- by a cycler stop, should stay docked: until it's time to go and meet its
--- hull, rather than wait out in space. Returns the time to leave, or nil
--- to go now.
+-- How long a ship docked at a station (or idle out at a drill or a buoy),
+-- about to fly a route that leaves by a cycler stop, should stay where it
+-- is: until it's time to go and meet its hull, rather than wait out at the
+-- stop. Returns the time to leave, or nil to go now.
 function CT.hold(r,route,at)
  local first=route and L.byId[route[1]]
- if not first or first.kind~='station' then return end
+ if not first or first.cycler then return end
  local k
  for i=1,#route-1 do
   local a,b=L.byId[route[i]],L.byId[route[i+1]]
@@ -463,6 +463,28 @@ end
 
 -- Where a record on a cycler leg is at clock: {planet, x, y, vx, vy, seg}
 -- in that planet's space, or nil while it's riding between stops.
+-- Where a ship waiting out a wait segment holds. Every ship waiting at a
+-- stop had the same spot, so they sat in one heap on top of each other
+-- (Ceres's cycler stop, with miners waiting minutes there): each eases out
+-- to a place of its own round the spot (by id, so offline and online
+-- agree), and back in to it before flying on, so the ways in and out still
+-- start and end at the spot itself.
+function CT.waitPoint(r,s,clock)
+ local id=tostring(r and r.id or '')
+ local n=0
+ for i=1,#id do n=n+id:byte(i)*i*7 end
+ local a=n*2.399963;local d=T.cyclerWaitSpread*(.35+.65*((n*.618034)%1))
+ local ease=max(1,min(T.cyclerWaitEase,(s.t1-s.t0)*.5))
+ local into,outOf=clock-s.t0,s.t1-clock
+ local f,df=1,0
+ if into<ease then f,df=max(0,into)/ease,1/ease
+ elseif outOf<ease then f,df=max(0,outOf)/ease,-1/ease end
+ -- (smoothstep: no kick at either end)
+ local g,dg=f*f*(3-2*f),6*f*(1-f)*df
+ local ox,oy=math.cos(a)*d,math.sin(a)*d
+ return s.x+ox*g,s.y+oy*g,ox*dg,oy*dg
+end
+
 function CT.point(r,clock)
  local plan=CT.of(r)
  if not plan then return end
@@ -474,7 +496,8 @@ function CT.point(r,clock)
   local v=f<1 and len/max(.01,s.t1-s.t0) or 0
   return {planet=s.planet,x=x,y=y,vx=ux*v,vy=uy*v,heading=atan2(uy,ux),seg=s}
  elseif s.kind=='wait' then
-  return {planet=s.planet,x=s.x,y=s.y,vx=0,vy=0,heading=0,seg=s}
+  local x,y,vx,vy=CT.waitPoint(r,s,clock)
+  return {planet=s.planet,x=x,y=y,vx=vx,vy=vy,heading=0,seg=s}
  elseif s.kind=='merge' then
   local x,y,vx,vy,tx,ty=CT.mergePoint(s.m,clock)
   return {planet=s.planet,x=x,y=y,vx=vx,vy=vy,heading=atan2(ty,tx),seg=s}
@@ -670,7 +693,8 @@ local function steer(game,e)
  if s.kind=='wait' then
   -- holding where it is until it's time to fly out (drifting back to
   -- the spot if pushed)
-  local dx,dy=s.x-x,s.y-y
+  local wx,wy=CT.waitPoint(r,s,clock)
+  local dx,dy=wx-x,wy-y
   local d=math.sqrt(dx*dx+dy*dy)
   if d<200 then return 0,0 end
   local v=math.min(speed,d*.5)
