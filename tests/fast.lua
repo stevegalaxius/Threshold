@@ -293,11 +293,10 @@ return function(game)
    assert(traded,'no hauler hull trade-in happened')
    for k in pairs(npc) do npc[k]=nil end;for k,v in pairs(saved) do npc[k]=v end
   end
-  -- mining crews: miners join crews, the boss pays wages, an unpaid
-  -- member quits and a better-paying crew poaches an unhappy one
-  local crews,crewed=0,0
-  for _,q in pairs(state.squads) do if q.kind=='miner' then crews=crews+1;crewed=crewed+#q.members end end
-  assert(crews>0,'no mining crews formed')
+  -- mining crews: an ambitious miner with money founds one, crew-minded
+  -- miners sign on, the boss pays wages, an unpaid member quits and a
+  -- better-paying crew poaches an unhappy one
+  local crews=0
   do
    local copy=require('src.persistence').copy
    local savedNpcs={};for id,r in pairs(u.npcs) do savedNpcs[id]=copy(r) end
@@ -307,10 +306,26 @@ return function(game)
     for id,r in pairs(savedNpcs) do local t=u.npcs[id];for k in pairs(t) do t[k]=nil end;for k,v in pairs(r) do t[k]=v end end
     for k in pairs(state) do state[k]=nil end;for k,v in pairs(savedState) do state[k]=v end
    end
-   local crew
-   local qids={};for id,q in pairs(state.squads) do if q.kind=='miner' and #q.members>=2 then qids[#qids+1]=id end end
-   table.sort(qids);crew=state.squads[qids[1] or '']
-   assert(crew,'no mining crew with two members')
+   local Pers=require('src.personality')
+   -- (a fresh world's miners start too poor to found anything)
+   for _,q in pairs(state.squads) do assert(q.kind~='miner','a crew formed before anyone could afford one') end
+   local miners={};for id,r in pairs(u.npcs) do if r.populationGroup=='miner' and r.state~='dead' and not r.wildcat and not r.squad then miners[#miners+1]=r end end
+   table.sort(miners,function(a,b) return a.id<b.id end)
+   local system=Squads.system(miners[1].home or miners[1].area)
+   local founders,joiners={},{}
+   for _,r in ipairs(miners) do
+    if Pers.ensure(r).ambition>=T.crewFounderAmbition then founders[#founders+1]=r
+    elseif Squads.crewMinded(r) then joiners[#joiners+1]=r end
+   end
+   assert(#founders>=2 and #joiners>=3,'not enough ambitious and crew-minded miners to test with')
+   for _,r in ipairs({founders[1],founders[2],joiners[1],joiners[2],joiners[3]}) do r.home=miners[1].home;r.area=miners[1].area end
+   local poor=Squads.crewUp(game,founders[1])
+   assert(not poor,'a miner founded a crew without the money')
+   founders[1].credits=1e6
+   local crew=Squads.crewUp(game,founders[1])
+   assert(crew and crew.leader==founders[1].id,'a rich ambitious miner founded no crew')
+   assert(Squads.crewUp(game,joiners[1])==crew,'a crew-minded miner did not sign on')
+   crews=crews+1
    local boss=u.npcs[crew.leader];local m
    for _,id in ipairs(crew.members) do if id~=crew.leader then m=u.npcs[id];break end end
    -- paid: wage moves from boss to member and loyalty rises
@@ -326,14 +341,46 @@ return function(game)
    for _=1,4 do Squads.payroll(u,u.clock,3600) end
    assert(m.squad~=crew.id,'unpaid crew member never left')
    -- poaching: a clearly better crew with room takes a low-loyalty member
-   local g=Squads.group(u,crew.group)
-   local rich;for _,id in ipairs(g.squads) do local o=state.squads[id];if o and o~=crew and o.kind=='miner' then rich=o;break end end
-   if rich then
+   founders[2].credits=1e6
+   local rich=Squads.crewUp(game,founders[2])
+   assert(rich,'second founder founded no crew')
+   do
     Squads.leave(u,m);m.squadFreeUntil=nil;Squads.join(u,crew,m)
     boss.credits=1e6;u.npcs[rich.leader].credits=1e6
     rich.size=#rich.members+1;rich.wage=crew.wage*2;m.loyalty=.2
     Squads.payroll(u,u.clock,60)
     assert(m.squad==rich.id,'better-paying crew did not poach')
+   end
+   -- joining is a roll against independence: loners stay out
+   local loners,minded=0,0
+   for _,r in pairs(u.npcs) do
+    if r.state~='dead' and (r.populationGroup=='miner' or r.populationGroup=='hunter') and not r.wildcat then
+     if Squads.crewMinded(r) then minded=minded+1 else loners=loners+1
+      assert(not (r.squad and Squads.of(u,r) and Squads.of(u,r).payer=='leader'),r.id..' is a loner but in a crew') end
+    end
+   end
+   assert(loners>0 and minded>0,('crew roll gave %d loners, %d joiners'):format(loners,minded))
+   -- a member takes the same job as its boss: another mine job at the
+   -- boss's drill site
+   assert(Squads.crewUp(game,joiners[2])==crew or Squads.of(u,joiners[2]),'second joiner found no crew')
+   do
+    local Tasks=require('src.tasks');local byTarget={}
+    for _,o in pairs(Tasks.state(u).offers) do
+     if o.kind=='mine' and o.state=='available' then byTarget[o.target]=(byTarget[o.target] or 0)+1 end
+    end
+    local target,src
+    local ts={};for t,n in pairs(byTarget) do if n>=1 then ts[#ts+1]=t end end;table.sort(ts)
+    for _,t in ipairs(ts) do for _,o in pairs(Tasks.state(u).offers) do if o.kind=='mine' and o.target==t and o.state=='available' then target,src=t,o.source end end;if target then break end end
+    local mm;for _,id in ipairs(crew.members) do if id~=crew.leader and u.npcs[id].squad==crew.id then mm=u.npcs[id];break end end
+    assert(target and mm,'no mine job or crew member for the same-job check')
+    do
+     local bt,mt,mn,ms=boss.task,mm.task,mm.node,mm.state
+     boss.task={kind='mine',target=target,source=src}
+     mm.task=nil;mm.node=src;mm.state='docked'
+     mm.ship.cargo={};mm.ship.hold=nil
+     Squads._crewPlan({node=src,clock=u.clock},u,mm,crew)
+     assert(mm.task and mm.task.kind=='mine' and mm.task.target==target,'crew member did not take a job at the boss\'s site')
+    end
    end
    -- hires: the player leads a squad under the same rules
    local hire
@@ -342,7 +389,7 @@ return function(game)
    assert(hire and Squads.hire(game,hire,1000),'could not hire a hauler')
    local hq=Squads.playerSquad(u)
    assert(Squads.of(u,hire)==hq and hq.leader=='player','hire is not in the player squad')
-   assert(not Squads.hire(game,u.npcs[crew.leader]),'hired a crew boss away from its crew')
+   assert(not Squads.hire(game,founders[2]),'hired a crew boss away from its crew')
    hq.playerNode,hq.playerDocked=hire.node or hire.base,false
    local creditsBefore=u.credits;u.credits=1e6
    Squads.payroll(u,u.clock,3600)
@@ -355,7 +402,7 @@ return function(game)
    restore()
   end
   local flags=0;for _,g in pairs(state.groups) do if g.flagship then flags=flags+1 end end
-  print(('ok  squads: %d squads, %d ships in them, %d flagships, %d mining crews'):format(squads,members,flags,crews))
+  print(('ok  squads: %d squads, %d ships in them, %d flagships; crews found, hire, pay, quit and poach'):format(squads,members,flags))
  end
 
  -- 5. Satellites: fuel runs down offline, a hauler's refuel job tops it up.

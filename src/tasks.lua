@@ -217,7 +217,9 @@ local function freightShortlist(u,r,station,clock,offers,index,capabilities)
  return shortlist
 end
 
-function Tasks.choose(u,r,station,clock)
+-- only(o): optional filter, an offer must pass it to be considered (a
+-- crew member taking work beside its boss: src/squads.lua).
+function Tasks.choose(u,r,station,clock,only)
  if not Tasks.resolve(u,r) then return end
  if r.task then return r.task end
  -- an exhausted crew takes nothing new until it has had shore leave
@@ -231,7 +233,8 @@ function Tasks.choose(u,r,station,clock)
  if freight and Access.eligible(r,freight,capabilities) and (Work.weight(r,'transport') or 1)>0 then
   for _,entry in ipairs(freightShortlist(u,r,station,clock,offers,index,capabilities)) do
    local o=entry.o
-   if freight.eligible(u,r,o,station,clock) then
+   if only and not only(o) then
+   elseif freight.eligible(u,r,o,station,clock) then
     -- a hauler too broke to trade needs paid work, wherever it is posted:
     -- it leans hard towards freight (a pickup leg) over salvaging in place
     if ranks.transport==nil then
@@ -248,7 +251,7 @@ function Tasks.choose(u,r,station,clock)
    local def=Tasks.definitions[kind]
    if def and Access.eligible(r,def,capabilities) and (Work.weight(r,kind) or 1)>0 then
     for id,o in pairs(bucket) do
-     if available(u,offers,id,o,clock)
+     if available(u,offers,id,o,clock) and (not only or only(o))
       and Access.eligible(r,o,capabilities,u) and def.eligible(u,r,o,station,clock) then
       if ranks[kind]==nil then ranks[kind]=Work.rank(r,kind) end
       list[#list+1]={o=o,preference=ranks[kind],risk=Access.jobRisk(r,station,o,u),v=def.score and def.score(u,r,o,station,clock) or 0}

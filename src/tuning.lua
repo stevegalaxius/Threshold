@@ -348,8 +348,12 @@ T.squadRegroupTries = 3      -- waits before it goes back out under strength
 T.squadHitMemory = 8         -- s a hit on a live ship counts as 'under attack'
 T.flagshipRebuild = 1800     -- s before a lost flagship is replaced
 T.couriersPerSystem = 1      -- faction couriers per owned planet with a service fleet
-T.minerCrewsPerSystem = 3    -- mining crews a planet system keeps (src/squads.lua)
 T.minerCrewWage = 900        -- credits an hour a crew boss pays each member (each crew 0.8x to 1.2x this)
+T.hunterCrewWage = 1500      -- credits an hour a hunter boss pays each member (each crew 0.8x to 1.2x)
+T.crewFounderAmbition = 0.7  -- ambition from which a captain founds a crew of its own
+T.crewFounderCredits = 20000 -- credits it needs to found one (a busy miner has this in a few hours)
+T.crewHireHours = 6          -- hours of a member's wage a boss must have to take one on
+T.crewIndependence = 1       -- weight of independence in the roll to join crews: a ship joins if its roll >= independence x this
 T.squadBossCut = 0.25        -- share of a crew member's ore pay that goes to its boss
 T.squadJoinLoyalty = 0.6     -- loyalty a new member starts with (0..1)
 T.squadLoyaltyPaid = 0.05    -- loyalty gained per hour paid
