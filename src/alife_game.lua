@@ -158,7 +158,10 @@ function A.install(Game)
    -- (a record the map ahead has woken is that map's: src/transit.lua)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
     local localArea=r.area==self.fieldId and not self.lane
-    if localArea or A.laneDirection(self,r) or A.spaceDirection(self,r) or CT.sample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
+    -- (one coming in through a gate is this map's too: visited only every
+    -- remote tick, it turned up seconds of flight inside the boundary)
+    local inbound=r.state=='transit' and r.transit and r.transit.to==self.fieldId and not self.lane
+    if localArea or inbound or A.laneDirection(self,r) or A.spaceDirection(self,r) or CT.sample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
     local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or CT.sample(self,r,clock) or CT.aboardSample(self,r,clock)
@@ -173,6 +176,40 @@ function A.install(Game)
      if (x-px)^2+(y-py)^2<threshold^2 then A.wake(self,r) end
     end
    end
+ end
+ -- When a record of this map is next due to change leg, set off or come in
+ -- (nil: nothing on a clock).
+ local function dueAt(r)
+  if r.state=='travel' or r.state=='transit' then
+   local q=r.queue
+   return q and q.ready>(r.arrive or 0) and q.ready or r.arrive
+  elseif r.state=='docked' or r.state=='idle' then return NPC.readyAt(r) end
+ end
+ -- Records of this map that are due are visited on the step they fall due,
+ -- not when the sweep next comes round to them. Left to the sweep, a ship
+ -- sat at the end of its leg (or in its berth) for up to a tick and then,
+ -- its events replayed at their own times, its dot jumped a tick's flight
+ -- along: a kilometre or two at every buoy, station and departure, and
+ -- several from a gate, whose arrivals were only visited every remote tick.
+ function Game:alifeDueStep(clock)
+  local ids=self.alifeDueIds
+  if not ids or self.lane then return end
+  local records=self.universe.npcs or {}
+  local skip=self.alifeDueSkip
+  local px,py
+  if self.player and not self.player.dead and self.player.body and not self.player.body:isDestroyed() then px,py=self.player.body:getPosition() end
+  for i=1,#ids do
+   local id=ids[i];local r=records[id]
+   if r and not self.alifeOnline[id] then
+    local due=dueAt(r)
+    if due and clock>=due and skip[id]~=due then
+     self:alifeVisit(id,r,clock,px,py,self.alifeRemoteSlot or 0,false)
+     -- (still due after the visit, held up by something off the clock:
+     -- left to the sweep rather than visited again every step)
+     if not self.alifeOnline[id] and dueAt(r)==due then skip[id]=due end
+    end
+   end
+  end
  end
  function Game:alifeSweepStep(count)
   local sweep=self.alifeSweep
@@ -204,6 +241,7 @@ function A.install(Game)
   if not force and clock<(self.alifeNext or 0) then
    local started=sample and love.timer.getTime()
    if self.alifeSweep then self:alifeSweepStep(self.alifeSweep.per) end
+   self:alifeDueStep(clock)
    if sample then sample.npc_sweep=(love.timer.getTime()-started)*1000;started=love.timer.getTime() end
    -- the economy's minute update, a piece a step (src/economy.lua)
    if not self.sideScene then require('src.economy').pump(self.universe) end
@@ -413,6 +451,13 @@ function A.install(Game)
   end
   local ids={}
   for id in pairs(records) do ids[#ids+1]=id end
+  -- (this map's records, and those coming in, for alifeDueStep)
+  local due={}
+  for _,id in ipairs(ids) do
+   local r=records[id]
+   if r.area==self.fieldId or r.state=='transit' and r.transit and r.transit.to==self.fieldId then due[#due+1]=id end
+  end
+  self.alifeDueIds,self.alifeDueSkip=due,{}
   self.alifeRemoteSlot=(self.alifeRemoteSlot or 0)+1
   -- Leave room in the tick for slices interrupted by the time budget.
   local per=math.max(1,math.ceil(#ids*T.alifeSweepStep/(T.alifeLocalTick*.75)))

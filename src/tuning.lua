@@ -262,6 +262,10 @@ T.cyclerHoldMargin = 20
 -- hull flies to the planet's cycler stop and waits there, not out where it
 -- got off (src/npc_cycler.lua).
 T.cyclerTransferWait = 45
+-- Ships waiting at a cycler stop spread out round it, up to this far, easing
+-- out and back over this long (src/npc_cycler.lua CT.waitPoint).
+T.cyclerWaitSpread = 1200
+T.cyclerWaitEase = 8
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).

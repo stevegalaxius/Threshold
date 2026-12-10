@@ -15,6 +15,7 @@ last. Don't start "Later" items ahead of "Now".
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-010** Combat contracts on the board for the player.
+- **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler drops a wave of ships at once.
 - **B-063** Cycler polish pass: a focused pass on how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 
 ## Economy balance
