@@ -1,7 +1,9 @@
 -- The Manage tab: your business at this station on one screen.
 --   panes   Market stall, Buy orders, Industry (production lines, where
 --           the station has any: src/ui/industry.lua) and Services (food,
---           water and shore leave: src/ui/services.lua)
+--           water and shore leave: src/ui/services.lua) and Ownership
+--           (your stake in the station and any stake it's selling:
+--           src/stakes.lua)
 --   left    This station (its standing toward you, what that unlocks,
 --           whether it's home), your ships and storage here, and your
 --           satellites wherever they are
@@ -73,6 +75,7 @@ function View.layout(game)
 	local ids = { { "stall", "Market stall" }, { "orders", "Buy orders" }, { "deliveries", "Ship deliveries" } }
 	if require("src.ui.industry").has(st) then ids[#ids + 1] = { "industry", "Industry" } end
 	if require("src.ui.services").has(st) then ids[#ids + 1] = { "services", "Services" } end
+	ids[#ids + 1] = { "stake", "Ownership" }
 	f.panes = {}
 	local step=math.min(140,math.floor((w-352)/#ids))
  for i,p in ipairs(ids) do
@@ -83,6 +86,11 @@ function View.layout(game)
 	if not offered then View.pane = "stall" end
 	f.main = { x = x + 352, y = y + 40, w = w - 352, h = h - 40 }
 	if View.pane == "industry" or View.pane == "services" then f.view = View.pane; return f end
+	if View.pane == "stake" then
+		f.stake = true
+		f.buyStake = { x = f.main.x + 24, y = f.main.y + 284, w = 220, h = 40 }
+		return f
+	end
 	f.stall = k and Stall.get(u, k)
 	local m = f.main
 	if View.pane=='orders' or View.pane=='deliveries' then
@@ -458,6 +466,7 @@ function View.draw(game)
  if f.deliveries then drawShipOrders(game,f,mx,my);return end
  if f.orders then drawOrders(game,f,mx,my);return end
 	local m = f.main
+	if f.stake then View.drawStake(game, f, mx, my); return end
 	if f.view then
 		require(f.view == "industry" and "src.ui.industry" or "src.ui.services").draw(game, mx, my, m.x, m.y, m.w, m.h)
 		return
@@ -514,6 +523,48 @@ function View.draw(game)
 	if #s.ledger == 0 then text(m.x + 16, f.ledgerTop + 24, m.w - 32, "Nothing sold yet. NPCs browse when they dock here.", 12, HUD.DIM) end
 end
 
+-- The Ownership pane: what you hold here and what the station is selling.
+function View.drawStake(game, f, mx, my)
+	local Stakes, Rent, T = require("src.stakes"), require("src.berth_rent"), require("src.tuning")
+	local u, m, k = game.universe, f.main, f.k
+	local pct = function(x) return ("%d%%"):format(math.floor(x * 100 + 0.5)) end
+	card(m.x, m.y, m.w, 230, "YOUR STAKE IN " .. ((f.st and f.st.name or "THIS STATION"):upper()))
+	if not k or not Stakes.forSale(k) then
+		text(m.x + 24, m.y + 44, m.w - 48, "This station is run straight off its faction's books. It doesn't sell stakes.", 14, HUD.DIM)
+		return
+	end
+	local held, h = Stakes.held(u, k), Stakes.get(u, k)
+	local usedCells, usedBerths = 0, 0
+	local rec = u.stations and u.stations[k]
+	for _, r in ipairs(rec and rec.hangar or {}) do
+		if r.bay ~= nil then usedCells = usedCells + Rent.footprint(r.hull) else usedBerths = usedBerths + 1 end
+	end
+	local cells, berths, allCells, allBerths = Stakes.allowance(u, k)
+	local stats = { { pct(held), "you own" }, { pct(Stakes.cap(k)), Stakes.public(k) and "most for sale (public)" or "most for sale (private)" },
+		{ ("%d/%d"):format(math.min(usedCells, cells), cells), ("free hangar cells (of %d)"):format(allCells) },
+		{ ("%d/%d"):format(math.min(usedBerths, berths), berths), ("free outside berths (of %d)"):format(allBerths) },
+		{ HUD.credits(h and h.paid or 0), "dividends paid" } }
+	for i, v in ipairs(stats) do
+		local sx = m.x + 16 + (i - 1) * 172
+		text(sx, m.y + 40, 166, v[1], 18, i == 1 and GOLD or HUD.INK)
+		text(sx, m.y + 66, 166, v[2], 11, HUD.DIM)
+	end
+	text(m.x + 16, m.y + 100, m.w - 32, ("Your share of the station's hangar and outside berths is yours rent-free, and your share comes off your market stall's rent. Once a game day the station pays out %s of what its account gained, split by share; a station losing money pays nothing.")
+		:format(pct(T.stakePayout)), 13, HUD.DIM)
+	text(m.x + 16, m.y + 160, m.w - 32, Stakes.public(k)
+		and "A busy station with a market or homes is public infrastructure: it never sells a controlling share."
+		or "A quiet station with no market and no homes: it can be bought outright.", 12, HUD.DIM)
+	local o = Stakes.offerAt(u, k)
+	card(m.x, m.y + 244, m.w, 120, "FOR SALE")
+	if not o then
+		text(m.x + 24, m.y + 284, m.w - 48, "Nothing for sale right now. A station sells a stake when its account runs low, or as part of an event.", 13, HUD.DIM)
+		return
+	end
+	local hours = math.max(0, math.floor((o.expires - (u.clock or 0)) / 3600))
+	text(m.x + 260, m.y + 290, m.w - 280, ("%s of the station for %s (%s). Offer ends in %d h."):format(pct(o.share), HUD.credits(o.price), o.reason, hours), 14, HUD.INK)
+	Station.button(f.buyStake, "Buy " .. pct(o.share), inside(f.buyStake, mx, my), Stakes.canBuy(u, k))
+end
+
 function View.mousepressed(game, mx, my, button)
 	local f = View.layout(game)
 	local u = game.universe
@@ -533,6 +584,13 @@ function View.mousepressed(game, mx, my, button)
 	end
 	if f.deliveries then return button~=1 or deliveryClick(game,f,mx,my) end
  if f.orders then return View.ordersClick(game, f, mx, my, button) end
+	if f.stake then
+		if button == 1 and f.k and inside(f.buyStake, mx, my) then
+			local ok, o = require("src.stakes").buy(u, f.k)
+			game:toast(ok and ("BOUGHT %d%% OF THIS STATION"):format(math.floor(o.share * 100 + 0.5)) or (o or ""):upper(), 2.5)
+		end
+		return true
+	end
 	if f.view then return true end
 	if not f.stall then
 		if button == 1 and inside(f.rent, mx, my) then

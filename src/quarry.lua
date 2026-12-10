@@ -149,6 +149,7 @@ Tasks.register('quarry',{
   local quote=require('src.markets').sellQuote(u,node,t.item,n,require('src.markets').depot(u,node,t.item))
   require('src.jobs').deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
   local pay=require('src.accounts').pay(u,node,math.floor(quote*T.minerOrePay+.5),'bought',t.item)
+  pay=require('src.squads').cut(u,r,pay)
   r.credits=(r.credits or 0)+pay;r.miningEarnings=(r.miningEarnings or 0)+pay
   r.quarryEarnings=(r.quarryEarnings or 0)+pay
   cargo[t.item]=(cargo[t.item] or 0)-n

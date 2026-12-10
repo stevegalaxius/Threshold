@@ -34,7 +34,11 @@ Tasks.register('mine',{
   for _,other in pairs(Tasks.state(u).offers) do
    if other.kind=='mine' and other.target==o.target and other.owner then crews=crews+1 end
   end
-  if waiting<crews*T.mineChunksPerCrew then return false end
+  -- (a crew member joining its boss at the same drill is never turned away)
+  local sq=r.squad and require('src.squads').of(u,r)
+  local boss=sq and sq.leader and sq.leader~=r.id and u.npcs[sq.leader]
+  local withBoss=boss and boss.task and boss.task.kind=='mine' and boss.task.target==o.target
+  if waiting<crews*T.mineChunksPerCrew and not withBoss then return false end
   -- mining follows demand: while the home station already holds
   -- T.mineDepotM3 of this ore beyond its own target, nobody digs more, and
   -- miners take other work until freight draws the pile down
@@ -45,7 +49,12 @@ Tasks.register('mine',{
   for id,n in pairs(r.ship.cargo or {}) do used=used+data.items[id].volume*n end
   return (data.hulls[r.ship.hull].hold or 0)-used>=data.items[o.item].volume
  end,
- score=function(u,r,o)return r.lastMine==o.target and -1 or 0 end,
+ -- (a crew works its boss's site: src/squads.lua)
+ score=function(u,r,o)
+  local Squads=require('src.squads')
+  if r.squad and Squads.crewSite(u,r)==o.target then return 1 end
+  return r.lastMine==o.target and -1 or 0
+ end,
  prepare=function(u,r,t)
   r.base=t.source
   t.retainedCargo=(r.ship.cargo or {})[t.item] or 0
@@ -67,6 +76,7 @@ Tasks.register('mine',{
   Jobs.deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
   -- the home station buys the ore it was sent for, at its own price
   local pay=require('src.accounts').pay(u,node,math.floor(quote*T.minerOrePay+.5),'bought',t.item)
+  pay=require('src.squads').cut(u,r,pay)
   r.credits=(r.credits or 0)+pay;r.miningEarnings=(r.miningEarnings or 0)+pay
   cargo[t.item]=(cargo[t.item] or 0)-n
   if cargo[t.item]<=0 then cargo[t.item]=nil end
