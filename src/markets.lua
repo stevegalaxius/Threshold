@@ -67,13 +67,17 @@ function C.depot(u,key,item)
  end
  return belt and math.floor(T.mineDepotM3/require('src.data').items[item].volume) or 0
 end
--- What a station pays to buy n of a floating good off a seller: its price
--- for what it still wants, less for the rest (a glut it has
+-- What a station pays to buy n of a floating good off a seller. A good it
+-- uses goes at its (floating) price. One it has no use for: full price only
+-- up to extra (a mining depot's ore pile), less for the rest (a glut it has
 -- no use for). extra: units on top of its want it still takes at full
 -- price (a mining depot's stockpile for freight to draw on). Returns the
 -- pay and how many went at the full price.
 function C.sellQuote(u,key,item,n,extra)
  local p=C.price(u,key,item)
+ -- a good the station uses: its floating price already falls with a full
+ -- shelf (stockPrice), so no glut cut on top
+ if require('src.economy').target(u,L.canonical(key),item)>0 then return p*n,n end
  local full=math.min(n,C.need(u,key,item,extra))
  local glut=n-full
  if glut<=0 then return p*n,full end
