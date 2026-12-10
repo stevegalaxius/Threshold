@@ -1070,7 +1070,8 @@ return function(game)
   local L=require('src.locations')
   -- The spare is the smallest other hull with a hold at least as big as the
   -- owner's ship, so the ship it leaves can take the spare's place. The
-  -- owner is the first (by id) whose home lot has room: how full a lot is
+  -- owner is the first (by id) whose home lot has room for the spare and
+  -- two of its own hulls: how full a lot is
   -- after the hour of simulation above depends on the run's random seed.
   local function spareFor(hull)
    local own=data.hulls[hull];local best
@@ -1090,6 +1091,10 @@ return function(game)
     tried=(tried and tried..', ' or '')..h
     local before=require('src.persistence').copy(n.ship)
     rec=Assets.park(u,n,h,{hull=spare,loadout=data.fitLoadout(data.hulls[spare],data.hulls[spare].loadout),cargo={}})
+    -- the lot also needs room for two of the owner's own hulls: the one
+    -- forfeited below goes up for sale on this lot, and the owner then
+    -- parks that hull again
+    if rec and #require('src.dealer_parking').plan(u,h,n.ship.hull,2,nil,true)<2 then Assets.unpark(u,n,h,rec);rec=nil end
     if rec then r,home,held,original,other=n,h,n.ship.hull,before,spare;break end
    end
   end
