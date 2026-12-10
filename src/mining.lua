@@ -187,6 +187,7 @@ function M.seed(game)
    end
   end
  end
+ require('src.quarry').seed(u)
 end
 function M.position(resource,clock) return require('src.loose').position(resource,clock) end
 -- Drilled rocks only; loose items use the shared model in src/loose.lua.
@@ -577,4 +578,5 @@ Population.register('miner',{
 })
 local work=Tasks.definitions.mine
 work.nextAction=M.nextAction
+require('src.quarry')
 return M

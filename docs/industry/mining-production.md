@@ -35,3 +35,19 @@ Next investigation: mining work/collection timing at coarse steps, ore allocatio
 ## Belt rock and drill chunks
 
 Belt rock is now mostly barren: only `T.oreRockChance` (30%) of loose rock carries iron, drawn rust-toned with rust flecks. Barren chips crumble to dust. Ice is all water ice as before. A gold core can sit in any big rock, ore or barren, and shows nothing outside until a cut reaches it (the old veins are gone). Drill chunks are always ore, never gold, and smaller (`T.drillRockMin..Max` 24..56, about 1.3 units a chunk against 2.1); the drill interval was cut to 1.55..5 s so a drill's ore per hour is unchanged. NPC miners still work only the drills; belt mining for them is the next step.
+
+## Miners: drills and belt prospecting
+
+A drill takes one more crew only while `T.mineChunksPerCrew` chunks per crew are waiting there. A miner that has found nothing for `T.minerIdleReturn` seconds goes home, even with an empty hold, and picks up other work.
+
+Ambitious miners (ambition of at least `T.prospectorAmbition`) take **quarry** jobs (`src/quarry.lua`). These are posted at the trade buoys in `T.quarryAreas` (the Ceres belt and Providence). When the player is nearby, the miner cuts live ore rock round its buoy: loose ore first, then ore chips, then the biggest nearby rock. When nobody is watching, it yields `T.quarryRate` ore a second plus the occasional rare find. Each shift ends with a full hold, after `T.quarryShift`, or after a stretch with nothing to cut. The miner then sells to whichever trade station in the belt pays the most.
+
+`love . --probe miners` reports where miners spend their time and how the pay is spread. Fresh world, 6 h, seed random:
+
+| | Before | After |
+|---|---:|---:|
+| Waiting at a drill | 47% | 13% |
+| Working drill rock | 16% | 14% |
+| Prospecting belts | — | 17% |
+| Ore paid to miners | 574k cr | 604k cr (92k from belts) |
+| Mining pay gini | 0.23 | 0.26 |

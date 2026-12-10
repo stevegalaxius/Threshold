@@ -25,6 +25,10 @@ return function(game)
      if t.phase=='delivery' then k='mine: hauling home'
      elseif r.node==t.target and r.state=='idle' then k=(r.action and r.action.kind=='work') and 'mine: working rocks' or 'mine: waiting at drill'
      else k='mine: travelling' end
+    elseif t.kind=='quarry' then
+     if t.phase=='delivery' then k='quarry: going to sell'
+     elseif r.node==t.target and r.state=='idle' then k='quarry: prospecting'
+     else k='quarry: travelling' end
     else k='other: '..t.kind end
     doing[k]=(doing[k] or 0)+1;samples=samples+1
    end end
@@ -41,6 +45,8 @@ return function(game)
  table.sort(gains);table.sort(mined)
  local function q(t,p) return #t>0 and t[math.max(1,math.ceil(#t*p))] or 0 end
  local function gini(t) local s,w=0,0;for i,v in ipairs(t) do s=s+v;w=w+i*v end;if s<=0 then return 0 end;return (2*w)/(#t*s)-(#t+1)/#t end
+ local qe,qo=0,0;for _,o in pairs(Tasks.state(u).offers) do if o.kind=="quarry" then qo=qo+1 end end;for id in pairs(startCredits) do local r=u.npcs[id];if r then qe=qe+(r.quarryEarnings or 0) end end
+ print(('of it from belt prospecting %d cr'):format(qe)..(" (quarry offers %d)"):format(qo))
  local paid=0;for _,v in ipairs(mined) do paid=paid+v end
  print(('miners %d over %d h, paid for ore in total %d cr'):format(n,hours,paid))
  print(('credit change   min %d  p25 %d  median %d  p75 %d  p90 %d  max %d'):format(q(gains,0),q(gains,.25),q(gains,.5),q(gains,.75),q(gains,.9),q(gains,1)))

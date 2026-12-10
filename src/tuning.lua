@@ -701,7 +701,15 @@ T.mineDepotM3=600
 -- a miner fills its hold before heading home, unless the drill has had no
 -- rock for it this long (src/mining.lua)
 T.minerIdleReturn=120
-T.mineChunksPerCrew=4 -- a drill takes one more crew only while this many chunks a crew wait there
+T.mineChunksPerCrew=4
+-- Belt prospecting (src/quarry.lua): ambitious miners cut wild belt rock
+T.quarryAreas={'belt','ring'}  -- Ceres's belt and Providence's
+T.quarryCrewsPerBuoy=3
+T.prospectorAmbition=.6     -- miners this ambitious or more go prospecting
+T.quarryRange=7000          -- how far from its buoy a prospector looks for rock
+T.quarryShift=1800          -- seconds out before it goes to sell
+T.quarryRate=.08            -- offline: ore units a second of work
+T.quarryRarePerHour=.4      -- offline: rare finds an hour of work -- a drill takes one more crew only while this many chunks a crew wait there
 T.miningOrbitDamping=1.1
 T.miningScan=.5
 
