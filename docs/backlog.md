@@ -6,29 +6,51 @@ Missing art, names and mission content are expected and not tracked.
 
 ## Goal
 
-Finish the core game loop before anything else: the player and the NPCs doing
-the same work on one board, in a simulation that holds together over a long
-session. Then follow **Direction** below: ownership first, quests and dialogue
-last. Don't start "Later" items ahead of "Now".
+The core loop (the player and the NPCs doing the same work on one board, in a
+simulation that holds together over a long session) is in place. Now follow
+**Direction** below: ownership first, quests and dialogue last. Work on one
+**Now** item at a time; bugs and balance items are picked up when they show in
+play, not as the plan. New ids take the next free number after the highest one
+used anywhere in this file (B-083 now), checked against `main` just before merging.
 
-## Now: the core loop
+## Now: ownership
+
+One direction at a time. The core loop holds well enough to build on, so the
+focus is the ownership climb (build order under **Direction**). Much of the
+backend exists; what's missing is the runtime owner hook and the screens that
+let the player actually use crews, hires and stakes.
+
+- **B-083** Runtime station owners: a saved override in the universe that `Rep.ofNode` reads before `Rep.NODES`/`Rep.AREAS`, so a station, or a controlling share of one, can change hands. Step 1 of the build order; B-065, B-066 and faction quests (B-070) stand on it.
+- **B-064** Hire NPCs into your squad. The backend is built (`Squads.hire`/`dismiss`, see status); what's left is a way to hire in play (a hiring board in station services until hails exist, B-068) and deciding what hires lose when you die.
+- **B-065** Part ownership of existing stations. Stakes are built (`src/stakes.lua`, see status) with no screen; next is a stake pane in station services, then owned shopfronts (from stalls) and reserved berths.
+
+## Bugs
+
+Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
-- **B-010** Combat contracts on the board for the player.
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler drops a wave of ships at once.
-- **B-063** Cycler polish pass: a focused pass on how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 
 ## Economy balance
 
-Symptoms from soaks. Pick one up only with a specific proposed change, or when it shows as a real problem in play.
+Symptoms from soaks. Pick one up only with a specific proposed change, or when it shows as a real problem in play. Run the `threshold-economy-check` skill before and after.
 
+Trade and freight:
 - **B-021** NPC trade runs get rejected: most aged runs are dropped because the target is already stocked (519 per board refresh on a 12-hour seed 1 soak). Start there.
 - **B-022** NPC haulers go broke: most runs carry about 6 m3 (4% of the bay), so fuel costs more than freight pays. Bigger loads or multi-stop runs are the next lever. Miners also go broke late in long runs.
 - **B-024** Missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
+- **B-079** Show the player which stations want a good they're carrying (the market only shows when the docked one pays a dump price).
+
+Mining and production:
+- **B-080** Early-game miner pay: in the first two hours of a fresh world most miners earn nothing until drills and depots get going.
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
 - **B-048** Steel, water, silicon and heavy metals pile up slowly (a plant never runs below `E.scaleMin`); many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
-- **B-081** Station population as a wider input: a residential station's `population` (today only its passenger demand) could also drive industrial production, food and drug consumption, and other mechanics ([passengers.md](npc/passengers.md)).
+
+Passengers and population:
 - **B-082** Climate holds on more ships: only about 17 of some 380 NPCs have climate seats, so passenger contracts between planets often expire unclaimed. Retune once more hulls or fits carry climate space; re-run `love . --probe passengers` after.
+- **B-081** Station population as a wider input: a residential station's `population` (today only its passenger demand) could also drive industrial production, food and drug consumption, and other mechanics ([passengers.md](npc/passengers.md)).
+
+Contraband:
 - **B-061** Drug prices sit near twice list everywhere: the Brand's drugs only reach Estates and Diwan systems by smuggling, so their hubs stay short (`C.shape` in `src/markets.lua`). Decide whether that is the intended contraband premium.
 
 ## Direction
@@ -58,33 +80,23 @@ rented market stalls (`src/stalls.lua`), berth rent with impounding
 (`src/berth_rent.lua`, which already treats the landlord as a field), and
 player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
-1. **Runtime station owners.** Ownership is static today (`Rep.NODES`,
-   `Rep.AREAS`). Add a saved override in the universe that `Rep.ofNode` reads
-   first, so a station, or a share of one, can change hands. Nothing changes
-   hands yet; this is the hook B-065, B-066 and later quests use.
-2. **Miner squads, quitting and poaching (B-071).** Give miners a squad
-   profile, then add wages and loyalty to squad members, so an unpaid or
-   unhappy member quits and a better-paying squad can poach them. Online and
-   offline alike.
-3. **Death costs.** Done: you wake as a clone (see status). What hires
-   lose on death is still open for B-064.
-4. **Hire NPCs (B-064).** The player leads a squad under the same rules:
-   wages are a running cost, and hires can quit or be poached.
-5. **Part ownership (B-065).** Grow stalls into owned shopfronts, berth rent
-   into reserved berths, and add station shares paying dividends from the
-   station's account (`src/accounts.lua`).
+1. **Runtime station owners (B-083).** Ownership is static today (`Rep.NODES`,
+   `Rep.AREAS`). Open.
+2. **Crews, quitting and poaching (B-071).** Done (see status).
+3. **Death costs.** Done: you wake as a clone (see status).
+4. **Hire NPCs (B-064).** Backend done; needs a way to hire in play.
+5. **Part ownership (B-065).** Stakes backend done; needs its screen, then
+   shopfronts and reserved berths.
 6. **Whole stations (B-066)**, then **real estate (B-067)**.
 7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
    income sources above once they all exist, not before.
 
-- **B-064** Hire NPCs into your squad. Hires follow the same rules as NPC squads (`src/squads.lua`, B-071): saved records, following the leader, online and offline alike, and they can quit or be poached.
-- **B-065** Part ownership of existing stations: own a shopfront, hold reserved berths, take dividends from a station's takings. Builds on stalls (`src/stalls.lua`) and berths (`src/berths.lua`).
 - **B-066** Whole-station ownership. Bought outright, or won through a quest chain (some stations only that way).
 - **B-067** Real estate, commercial and residential. Includes a home where you can admire your ship collection, in the style of Test Drive Unlimited's houses.
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
-- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, and decide what hires lose when you die (B-064).
+- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (B-064).
 
 ### Quests and dialogue (comes last)
 
@@ -104,8 +116,10 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 ## Later
 
-Content and flavour, once the core loop holds.
+Content and flavour, after ownership.
 
+- **B-010** Combat contracts on the board for the player.
+- **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.
 - **B-032** Cyclers: life aboard (markets, bars, jobs), hull collisions, speed tuning ([cyclers.md](world/cyclers.md)).
 - **B-034** Per-faction berth rent, so Jove charges more and impounds sooner. The design is in the project's `notes/designs/berth-rent.md`.
@@ -113,6 +127,4 @@ Content and flavour, once the core loop holds.
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
 - **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
-- **B-079** Show the player which stations want a good they're carrying (the market only shows when the docked one pays a dump price).
-- **B-080** Early-game miner pay: in the first two hours of a fresh world most miners earn nothing until drills and depots get going.
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.
