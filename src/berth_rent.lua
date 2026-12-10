@@ -107,10 +107,28 @@ end
 function Rent.tick(u, game)
 	local clock = u.clock
 	if not clock then return end
+	local free = {}
 	for _, h in ipairs(hangars(u)) do
+		-- a stake in the station gives you its share of the station's
+		-- hangar cells and outside berths rent-free (src/stakes.lua); ships
+		-- fill it in list order, the rest pay
+		local room = free[h.key]
+		if not room then
+			local cells, berths = require("src.stakes").allowance(u, h.key)
+			room = { cells = cells, berths = berths }
+		end
+		local covered = {}
+		for i, rec in ipairs(h.list) do
+			if rec.bay ~= nil then
+				local fp = footprint(rec.hull)
+				if room.cells >= fp then room.cells = room.cells - fp; covered[i] = true end
+			elseif room.berths >= 1 then room.berths = room.berths - 1; covered[i] = true end
+		end
+		free[h.key] = room
 		for i = #h.list, 1, -1 do
 			local rec = h.list[i]
 			local l = Rent.lease(u, h.key, rec)
+			if covered[i] then l.paidTo = math.max(l.paidTo, clock + 1) end
 			while l.paidTo <= clock do
 				l.paidTo = l.paidTo + HOUR
 				if (u.credits or 0) >= l.rate + (l.owed or 0) then

@@ -293,8 +293,116 @@ return function(game)
    assert(traded,'no hauler hull trade-in happened')
    for k in pairs(npc) do npc[k]=nil end;for k,v in pairs(saved) do npc[k]=v end
   end
+  -- mining crews: an ambitious miner with money founds one, crew-minded
+  -- miners sign on, the boss pays wages, an unpaid member quits and a
+  -- better-paying crew poaches an unhappy one
+  local crews=0
+  do
+   local copy=require('src.persistence').copy
+   local savedNpcs={};for id,r in pairs(u.npcs) do savedNpcs[id]=copy(r) end
+   local savedState=copy(state)
+   local function restore()
+    for id in pairs(u.npcs) do if not savedNpcs[id] then u.npcs[id]=nil end end
+    for id,r in pairs(savedNpcs) do local t=u.npcs[id];for k in pairs(t) do t[k]=nil end;for k,v in pairs(r) do t[k]=v end end
+    for k in pairs(state) do state[k]=nil end;for k,v in pairs(savedState) do state[k]=v end
+   end
+   local Pers=require('src.personality')
+   -- (a fresh world's miners start too poor to found anything)
+   for _,q in pairs(state.squads) do assert(q.kind~='miner','a crew formed before anyone could afford one') end
+   local miners={};for id,r in pairs(u.npcs) do if r.populationGroup=='miner' and r.state~='dead' and not r.wildcat and not r.squad then miners[#miners+1]=r end end
+   table.sort(miners,function(a,b) return a.id<b.id end)
+   local system=Squads.system(miners[1].home or miners[1].area)
+   local founders,joiners={},{}
+   for _,r in ipairs(miners) do
+    if Pers.ensure(r).ambition>=T.crewFounderAmbition then founders[#founders+1]=r
+    elseif Squads.crewMinded(r) then joiners[#joiners+1]=r end
+   end
+   assert(#founders>=2 and #joiners>=3,'not enough ambitious and crew-minded miners to test with')
+   for _,r in ipairs({founders[1],founders[2],joiners[1],joiners[2],joiners[3]}) do r.home=miners[1].home;r.area=miners[1].area end
+   local poor=Squads.crewUp(game,founders[1])
+   assert(not poor,'a miner founded a crew without the money')
+   founders[1].credits=1e6
+   local crew=Squads.crewUp(game,founders[1])
+   assert(crew and crew.leader==founders[1].id,'a rich ambitious miner founded no crew')
+   assert(Squads.crewUp(game,joiners[1])==crew,'a crew-minded miner did not sign on')
+   crews=crews+1
+   local boss=u.npcs[crew.leader];local m
+   for _,id in ipairs(crew.members) do if id~=crew.leader then m=u.npcs[id];break end end
+   -- paid: wage moves from boss to member and loyalty rises
+   boss.credits=1e6;m.credits=0;m.loyalty=.5
+   Squads.payroll(u,u.clock,3600)
+   assert(m.credits>0 and boss.credits<1e6,'crew boss paid no wage')
+   assert(m.squad~=crew.id or m.loyalty>.5 or Squads.bestOffer(u,crew),'loyalty did not rise while paid')
+   -- the boss takes a cut of a sale
+   if m.squad==crew.id then assert(Squads.cut(u,m,100)<100,'boss took no cut') end
+   -- unpaid: loyalty falls to zero and the member quits
+   if m.squad~=crew.id then Squads.leave(u,m);Squads.join(u,crew,m) end
+   boss.credits=0;m.loyalty=.3
+   for _=1,4 do Squads.payroll(u,u.clock,3600) end
+   assert(m.squad~=crew.id,'unpaid crew member never left')
+   -- poaching: a clearly better crew with room takes a low-loyalty member
+   founders[2].credits=1e6
+   local rich=Squads.crewUp(game,founders[2])
+   assert(rich,'second founder founded no crew')
+   do
+    Squads.leave(u,m);m.squadFreeUntil=nil;Squads.join(u,crew,m)
+    boss.credits=1e6;u.npcs[rich.leader].credits=1e6
+    rich.size=#rich.members+1;rich.wage=crew.wage*2;m.loyalty=.2
+    Squads.payroll(u,u.clock,60)
+    assert(m.squad==rich.id,'better-paying crew did not poach')
+   end
+   -- joining is a roll against independence: loners stay out
+   local loners,minded=0,0
+   for _,r in pairs(u.npcs) do
+    if r.state~='dead' and (r.populationGroup=='miner' or r.populationGroup=='hunter') and not r.wildcat then
+     if Squads.crewMinded(r) then minded=minded+1 else loners=loners+1
+      assert(not (r.squad and Squads.of(u,r) and Squads.of(u,r).payer=='leader'),r.id..' is a loner but in a crew') end
+    end
+   end
+   assert(loners>0 and minded>0,('crew roll gave %d loners, %d joiners'):format(loners,minded))
+   -- a member takes the same job as its boss: another mine job at the
+   -- boss's drill site
+   assert(Squads.crewUp(game,joiners[2])==crew or Squads.of(u,joiners[2]),'second joiner found no crew')
+   do
+    local Tasks=require('src.tasks');local byTarget={}
+    for _,o in pairs(Tasks.state(u).offers) do
+     if o.kind=='mine' and o.state=='available' then byTarget[o.target]=(byTarget[o.target] or 0)+1 end
+    end
+    local target,src
+    local ts={};for t,n in pairs(byTarget) do if n>=1 then ts[#ts+1]=t end end;table.sort(ts)
+    for _,t in ipairs(ts) do for _,o in pairs(Tasks.state(u).offers) do if o.kind=='mine' and o.target==t and o.state=='available' then target,src=t,o.source end end;if target then break end end
+    local mm;for _,id in ipairs(crew.members) do if id~=crew.leader and u.npcs[id].squad==crew.id then mm=u.npcs[id];break end end
+    assert(target and mm,'no mine job or crew member for the same-job check')
+    do
+     local bt,mt,mn,ms=boss.task,mm.task,mm.node,mm.state
+     boss.task={kind='mine',target=target,source=src}
+     mm.task=nil;mm.node=src;mm.state='docked'
+     mm.ship.cargo={};mm.ship.hold=nil
+     Squads._crewPlan({node=src,clock=u.clock},u,mm,crew)
+     assert(mm.task and mm.task.kind=='mine' and mm.task.target==target,'crew member did not take a job at the boss\'s site')
+    end
+   end
+   -- hires: the player leads a squad under the same rules
+   local hire
+   local hids={};for id,r in pairs(u.npcs) do if r.populationGroup=='hauler' and r.ship and r.state~='dead' and not r.squad then hids[#hids+1]=id end end
+   table.sort(hids);hire=u.npcs[hids[1]]
+   assert(hire and Squads.hire(game,hire,1000),'could not hire a hauler')
+   local hq=Squads.playerSquad(u)
+   assert(Squads.of(u,hire)==hq and hq.leader=='player','hire is not in the player squad')
+   assert(not Squads.hire(game,founders[2]),'hired a crew boss away from its crew')
+   hq.playerNode,hq.playerDocked=hire.node or hire.base,false
+   local creditsBefore=u.credits;u.credits=1e6
+   Squads.payroll(u,u.clock,3600)
+   assert(u.credits<1e6 and (hire.wageEarnings or 0)>0,'hire was not paid from the player')
+   u.credits=0;hire.loyalty=.3
+   for _=1,4 do Squads.payroll(u,u.clock,3600) end
+   assert(not Squads.of(u,hire),'unpaid hire never quit')
+   assert(Squads.hire(game,hire) and Squads.dismiss(game,hire) and not hire.squad,'dismiss failed')
+   u.credits=creditsBefore
+   restore()
+  end
   local flags=0;for _,g in pairs(state.groups) do if g.flagship then flags=flags+1 end end
-  print(('ok  squads: %d squads, %d police in them, %d flagships'):format(squads,members,flags))
+  print(('ok  squads: %d squads, %d ships in them, %d flagships; crews found, hire, pay, quit and poach'):format(squads,members,flags))
  end
 
  -- 5. Satellites: fuel runs down offline, a hauler's refuel job tops it up.
@@ -599,6 +707,70 @@ return function(game)
   assert(Hold.count(u.stations[k].storage,'iron_ore')==5,'closed stall lost its stock')
  end
  print('ok  market stalls: rent, stock, NPC shopping, rent lapse')
+ -- Station stakes (B-065): bought only when offered, capped on public
+ -- stations, waive stall and berth rent, and pay dividends from real gains.
+ do
+  local Stakes,Stall,Rent,A,T=require('src.stakes'),require('src.stalls'),require('src.berth_rent'),require('src.accounts'),require('src.tuning')
+  local copy=require('src.persistence').copy
+  local k='station:earth_2'
+  assert(not A.factionRun(k) and Stakes.public(k),k..' should be a public, privately run station')
+  local saved={credits=u.credits,stalls=copy(u.stalls),stakes=copy(u.stakes),offers=copy(u.stakeOffers),
+   stations=copy(u.stations),accounts=copy(u.accounts),clock=u.clock,next=u.stakesNext}
+  u.credits=1e9;u.stakes={};u.stakeOffers={}
+  assert(not Stakes.buy(u,k),'bought a stake nobody offered')
+  -- a station in debt offers one
+  A.state(u)[A.of(k)]=T.stakeOfferBelow-1;u.stakesNext=nil;Stakes.tick(u)
+  assert(Stakes.offerAt(u,k),'a station in debt offered no stake')
+  assert(Stakes.buy(u,k) and Stakes.held(u,k)>0,'could not buy the offered stake')
+  assert(A.balance(u,k)>=T.stakeOfferBelow,'the sale did not pay into the station')
+  -- a public station never sells past its cap; quests can offer more
+  Stakes.offer(u,k,1,'test');assert(Stakes.offerAt(u,k).share<=T.stakePublicCap-Stakes.held(u,k)+1e-9,'public cap broken')
+  -- perks in proportion: stall rent cut by the share, free berth cells
+  -- for one ship but not a fleet
+  u.stalls={};u.stalls[k]={tag='fair',stock={},paidTo=u.clock+1,ledger={},earned=0,rentPaid=0}
+  local c=u.credits;u.clock=u.clock+3600;Stall.tick(u)
+  assert(c-u.credits<Stall.rent and c-u.credits>0,'stall rent not cut in proportion to the stake')
+  u.stalls={}
+  -- berths: your share of the station's own hangar cells and outside
+  -- berths, and no more
+  local cells,berths,allCells,allBerths=Stakes.allowance(u,k)
+  assert(allCells>0 and cells==math.floor(Stakes.held(u,k)*allCells+.5),'hangar allowance is not a share of the station')
+  assert(berths==math.floor(Stakes.held(u,k)*allBerths+.5),'berth allowance is not a share of the station')
+  -- (a hull that fits in the free cells, parked inside)
+  local hull,fp
+  for id,hd in pairs(require('src.data').hulls) do
+   if hd.shape then local f=Rent.footprint(id);if f<=cells and (not fp or f>fp or f==fp and id<hull) then hull,fp=id,f end end
+  end
+  assert(hull,('a %d%% stake (%d cells) fits no hull'):format(Stakes.held(u,k)*100,cells))
+  u.stations=u.stations or {};u.stations[k]={hangar={{hull=hull,bay={x=0,y=0}}}}
+  c=u.credits;u.clock=u.clock+5*3600;Rent.tick(u)
+  assert(u.credits==c,'one ship in the stake\'s free hangar space paid rent')
+  local fleet={};for i=1,math.floor(cells/fp)+berths+2 do fleet[i]=i%2==0 and {hull=hull,bay={x=0,y=0}} or {hull=hull} end
+  u.stations[k]={hangar=fleet}
+  c=u.credits;u.clock=u.clock+3600;Rent.tick(u)
+  assert(u.credits<c,'a whole fleet parked rent-free on a small stake')
+  u.stations[k]=nil
+  -- dividends from a gain, none from a loss
+  A.receive(u,k,1e6);c=u.credits;u.clock=u.clock+Stakes.DAY;u.stakesNext=nil;Stakes.tick(u)
+  assert(u.credits>c,'no dividend from a station that gained')
+  A.reserve(u,k,1e5);c=u.credits;u.clock=u.clock+Stakes.DAY;u.stakesNext=nil;Stakes.tick(u)
+  assert(u.credits==c,'dividend paid from a loss')
+  -- the Manage tab's Ownership pane draws, with an offer up; STAKE_SHOT=1
+  -- saves it as stake_pane.png
+  do
+   Stakes.offer(u,k,.05,'test')
+   local View=require('src.ui.stall');local p=game.player;local ds=p.dockState
+   p.dockState={station={key=k,name=L.byId[k].name}}
+   View.pane='stake'
+   local cw,ch=love.graphics.getDimensions();local canvas=love.graphics.newCanvas(cw,ch)
+   love.graphics.setCanvas(canvas);love.graphics.clear(.05,.06,.08,1)
+   View.draw(game);love.graphics.setCanvas()
+   if os.getenv('STAKE_SHOT') then canvas:newImageData():encode('png','stake_pane.png') end
+   View.pane='stall';p.dockState=ds
+  end
+  u.credits,u.stalls,u.stakes,u.stakeOffers,u.stations,u.accounts,u.clock,u.stakesNext=saved.credits,saved.stalls,saved.stakes,saved.offers,saved.stations,saved.accounts,saved.clock,saved.next
+  print('ok  station stakes: offered in debt, public cap, perks in proportion, dividends')
+ end
  -- 5d. Shore leave: crews tire underway the same online and offline, rest
  -- at a station for a price paid to its account, and eat and drink there.
  do
@@ -1129,9 +1301,17 @@ return function(game)
   local homes=P.stations()
   assert(#homes>=3,'expected the authored residential stations')
   local clock0=u.clock
-  for clock=clock0,clock0+4*3600,60 do
+  -- (posting is a seeded draw: run until an interplanetary trip and a
+  -- return trip are up, at least 4 hours and at most 16)
+  local function seen()
+   local a,r=false,false
+   for _,o in ipairs(P.offers(u)) do if (o.routeAU or 0)>0 then a=true end;if o.target==o.home then r=true end end
+   return a and r
+  end
+  for clock=clock0,clock0+16*3600,60 do
    u.clock=clock;P.update(u,clock)
    for _,id in ipairs(homes) do assert(P.outstanding(u,id)<=P.cap(id),'passenger demand over cap at '..id) end
+   if clock>=clock0+4*3600 and clock%600==0 and seen() then break end
   end
   local any,au,ret=nil,false,false
   for _,o in ipairs(P.offers(u)) do

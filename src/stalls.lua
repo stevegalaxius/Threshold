@@ -164,11 +164,13 @@ function Stall.tick(u, game)
 	if not all or not clock then return end
 	local closing = {}
 	for k, s in pairs(all) do
+		-- (a stake in the station takes its share off the rent: src/stakes.lua)
+		local rent = math.floor(Stall.rent * (1 - require("src.stakes").held(u, k)) + 0.5)
 		while (s.paidTo or clock) <= clock do
-			if (u.credits or 0) < Stall.rent then closing[#closing + 1] = k; break end
-			u.credits = u.credits - Stall.rent
-			require("src.accounts").receive(u, k, Stall.rent, "sold", "stall rent")
-			s.rentPaid = (s.rentPaid or 0) + Stall.rent
+			if (u.credits or 0) < rent then closing[#closing + 1] = k; break end
+			u.credits = u.credits - rent
+			require("src.accounts").receive(u, k, rent, "sold", "stall rent")
+			s.rentPaid = (s.rentPaid or 0) + rent
 			s.paidTo = (s.paidTo or clock) + 3600
 		end
 	end

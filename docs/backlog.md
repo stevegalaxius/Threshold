@@ -74,7 +74,6 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
    income sources above once they all exist, not before.
 
-- **B-071** Squads for more NPC kinds than police, miners especially, with members who can quit or be poached by another squad. Comes before B-064, so hires use the same system.
 - **B-064** Hire NPCs into your squad. Hires follow the same rules as NPC squads (`src/squads.lua`, B-071): saved records, following the leader, online and offline alike, and they can quit or be poached.
 - **B-065** Part ownership of existing stations: own a shopfront, hold reserved berths, take dividends from a station's takings. Builds on stalls (`src/stalls.lua`) and berths (`src/berths.lua`).
 - **B-066** Whole-station ownership. Bought outright, or won through a quest chain (some stations only that way).
