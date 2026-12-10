@@ -40,7 +40,7 @@ Belt rock is now mostly barren: only `T.oreRockChance` (30%) of loose rock carri
 
 A drill takes one more crew only while `T.mineChunksPerCrew` chunks per crew are waiting there. A miner that has found nothing for `T.minerIdleReturn` seconds goes home, even with an empty hold, and picks up other work.
 
-Ambitious miners (ambition of at least `T.prospectorAmbition`) take **quarry** jobs (`src/quarry.lua`). These are posted at the trade buoys in `T.quarryAreas` (the Ceres belt and Providence). When the player is nearby, the miner cuts live ore rock round its buoy: loose ore first, then ore chips, then the biggest nearby rock. When nobody is watching, it yields `T.quarryRate` ore a second plus the occasional rare find. Each shift ends with a full hold, after `T.quarryShift`, or after a stretch with nothing to cut. The miner then sells to whichever trade station in the belt pays the most.
+Ambitious miners (ambition of at least `T.prospectorAmbition`) take **quarry** jobs (`src/quarry.lua`). `T.quarryCrews` jobs stay open in each belt system in `T.quarryAreas` (Ceres's belt and Providence). For each shift the miner picks a belt station paying within `T.quarryPriceSpread` of the best price. It undocks there, flies out to its own random spot in the rock band and works it. Rock near the player has physics bodies, so a crew there cuts real rock. Anywhere else, and offline, it earns `T.quarryRate` ore a second plus the occasional rare find. Flying out and back are actions, so a ship that wakes up is where its record said it was. The shift ends with a full hold or after `T.quarryShift`.
 
 `love . --probe miners` reports where miners spend their time and how the pay is spread. Fresh world, 6 h, seed random:
 
@@ -49,7 +49,7 @@ Ambitious miners (ambition of at least `T.prospectorAmbition`) take **quarry** j
 | Waiting at a drill | 47% | 13% |
 | Working drill rock | 16% | 14% |
 | Prospecting belts | — | 17% |
-| Ore paid to miners | 574k cr | 604k cr (92k from belts) |
-| Mining pay gini | 0.23 | 0.26 |
+| Ore paid to miners | 574k cr | 639k cr (165k from belts) |
+| Mining pay gini | 0.23 | 0.31 |
 
 The Deep Scanner (`scanner` module) outlines hidden gold cores within its `radarRange` (`src/computers.lua`, drawn in `src/render.lua`). NPCs only spot hidden gold when they carry a scanner or are on a quarry shift (`Prospect.seesCores`). Anyone can see a core once a cut has opened it.

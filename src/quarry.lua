@@ -2,23 +2,21 @@
 	Belt prospecting ('quarry' board work): ambitious miners leave the drills
 	to cut ore out of the wild belt rock themselves.
 
-	A quarry job sends a miner to a trade buoy out in a belt system
-	(T.quarryAreas). Only miners with ambition of T.prospectorAmbition or more
-	take it; the rest stay on the drills (src/mining.lua).
+	Only miners with ambition of T.prospectorAmbition or more take it; the
+	rest stay on the drills (src/mining.lua). T.quarryCrews jobs stay open in
+	each belt system (T.quarryAreas).
 
-	Online it works the live belt round the buoy: loose ore first, then ore
-	chips, then whole ore rock, the biggest close ones first (a gold core it
-	cuts into is a windfall; rare ore is sold too). Drills, not guns: only
-	a drill gets plain ore out of a chip (src/rock_chips.lua).
-
-	Offline there's no live rock, so the same shift yields ore at
-	T.quarryRate units a second of work, and now and then a unit of rare
-	ore (T.quarryRarePerHour).
-
-	Online, where no rock round it is awake (rock only has a body near the
-	player), it works the sleeping belt at the offline rate. A shift ends
-	with a full hold or after T.quarryShift seconds. The ore goes to whichever
-	trade station in the belt pays most for it, at T.minerOrePay of its price.
+	A shift: the crew picks a station in the belt to sell to (any paying
+	near the best), undocks there, flies out to a spot of its own in the
+	belt's rock band and works it. Where rock round it is awake (near the
+	player) it cuts it for real: loose ore first, then ore chips, then the
+	biggest close rock; a drill, since only a drill gets plain ore out of a
+	chip (src/rock_chips.lua). Elsewhere, and offline, the same work is a
+	rate: T.quarryRate ore a second and now and then rare ore
+	(T.quarryRarePerHour). Flying out and back are actions, so the offline
+	track and a woken ship agree. The shift ends with a full hold or after
+	T.quarryShift seconds; it flies back and sells at T.minerOrePay of the
+	station's price.
 ]]
 local L,T=require('src.locations'),require('src.tuning')
 local data=require('src.data')
@@ -38,36 +36,44 @@ function Q.item(area)
  return (m.ice or 0)>(m.rock or 0) and Ore.items.ice or Ore.items.rock
 end
 
-function Q.buoys(area)
- local list={}
- for id,l in pairs(L.byId) do if l.area==area and l.kind=='buoy' then list[#list+1]=id end end
- table.sort(list)
- return list
-end
 
--- The station in the belt that pays most for the ore (and lets this ship dock).
-function Q.buyer(u,r,area,item)
+-- A station in the belt to sell to (and fly out from): any that pays
+-- within T.quarryPriceSpread of the best, picked at random, so the crews
+-- don't all crowd the one best buyer.
+function Q.buyer(u,r,area,item,pick)
  local Access=require('src.npc_access')
- local best,price
+ local list,best={},0
  for _,id in ipairs(L.stations(area,'trade')) do
   if Access.canDock(r,id,u) then
    local p=require('src.markets').price(u,id,item) or 0
-   if not best or p>price or p==price and id<best then best,price=id,p end
+   list[#list+1]={id=id,p=p};best=math.max(best,p)
   end
  end
- return best,price
+ table.sort(list,function(a,b) return a.id<b.id end)
+ local ok={}
+ for _,s in ipairs(list) do if s.p>=best*(1-T.quarryPriceSpread) then ok[#ok+1]=s.id end end
+ if #ok==0 then return end
+ return pick and ok[love.math.random(#ok)] or ok[1]
 end
 
--- Keep T.quarryCrewsPerBuoy jobs posted at every buoy in the belt systems.
+-- Keep T.quarryCrews jobs posted in every belt system (old buoy-based
+-- ones are dropped while nobody holds them).
 function Q.seed(u)
  local offers=Tasks.state(u).offers
+ for id,o in pairs(offers) do
+  if o.kind=='quarry' and not o.owner and L.byId[o.target] and L.byId[o.target].kind~='station' then offers[id]=nil end
+ end
+ -- crews already on a buoy-based job (older saves) work from their buyer
+ for _,r in pairs(u.npcs or {}) do
+  local t=r.task
+  if t and t.kind=='quarry' and L.byId[t.target] and L.byId[t.target].kind~='station' then t.target=t.source end
+ end
  for _,area in ipairs(T.quarryAreas) do
-  for _,buoy in ipairs(Q.buoys(area)) do
-   local count=0
-   for _,o in pairs(offers) do if o.kind=='quarry' and o.target==buoy then count=count+1 end end
-   for _=count+1,T.quarryCrewsPerBuoy do
-    Tasks.post(u,{kind='quarry',source=buoy,target=buoy,area=area,item=Q.item(area),cooldown=0})
-   end
+  local station=L.station(area,'trade')
+  local count=0
+  for _,o in pairs(offers) do if o.kind=='quarry' and o.area==area then count=count+1 end end
+  for _=count+1,station and T.quarryCrews or 0 do
+   Tasks.post(u,{kind='quarry',source=station,target=station,area=area,item=Q.item(area),cooldown=0})
   end
  end
 end
@@ -108,7 +114,8 @@ Tasks.register('quarry',{
  -- a keen prospector would rather cut its own rock than queue at a drill
  score=function() return 1 end,
  prepare=function(u,r,t)
-  t.source=Q.buyer(u,r,t.area,t.item) or t.source
+  t.source=Q.buyer(u,r,t.area,t.item,true) or t.source
+  t.target=t.source
   r.base=t.source
   t.retainedCargo=(r.ship.cargo or {})[t.item] or 0
   t.phase='quarry';return true
@@ -183,43 +190,68 @@ Actions.registerOperation('quarry',{
  missing=function() return 'done' end,
 })
 
-local function goSell(ctx)
- local r=ctx.r;r.task.phase='delivery';r.task.idleSince=nil
- return require('src.npc').travel(ctx.game,r,r.task.source,ctx.clock)
-end
-
--- Each crew waits and works at its own spot in the belt, not parked on the
--- buoy with every other crew (woken there, they all overlapped: a thousand
--- contacts a step, and they scattered as you came near).
-local function spotOf(r)
- local t=r.task
- if not t.spot then
-  local id=tostring(r.id or '');local n=0
-  for i=1,#id do n=n+id:byte(i)*i*7 end
-  local a=n*2.399963;local d=T.quarryRange*(.25+.5*((n*.618034)%1))
-  t.spot={x=math.cos(a)*d,y=math.sin(a)*d}
- end
+-- Where in the belt a crew works this shift: a point in the field's rock
+-- band (or, a field with no band, its rocky middle), picked once a shift.
+local function pickSpot(r,t,clock)
+ local f=require('src.fields')[t.area] or {}
+ local lo,hi
+ if f.belt then lo,hi=f.belt[1],f.belt[2] else lo,hi=(f.radius or 20000)*.3,(f.radius or 20000)*.8 end
+ local a=love.math.random()*math.pi*2
+ local d=lo+(hi-lo)*love.math.random()
+ t.spot={x=math.cos(a)*d,y=math.sin(a)*d}
  return t.spot
 end
-Actions.registerTarget('quarryspot',{resolve=function(ctx,t)
- local r=ctx.u.npcs[t.id];if not r or not r.task or r.task.kind~='quarry' then return end
- local x,y=L.position(r.task.target,ctx.clock);local vx,vy=L.velocity(r.task.target,ctx.clock)
- local s=spotOf(r)
- return {x=x+s.x,y=y+s.y,vx=vx,vy=vy}
+Actions.registerTarget('beltspot',{resolve=function(ctx,t)
+ local r=ctx.u.npcs[t.id];local s=r and r.task and r.task.kind=='quarry' and r.task.spot
+ if not s then return end
+ return {x=s.x,y=s.y,vx=0,vy=0}
 end})
 
-local function hold(r,clock)
- -- offline the record sits at its spot (where its ship wakes)
- local sp=spotOf(r);r.offset={x=sp.x,y=sp.y}
- return {kind='hold',key='quarry-wait/'..r.resourceScanAt,target={provider='quarryspot',id=r.id},untilTime=r.resourceScanAt}
+-- Work the belt at the spot. Offline (and online with no awake rock in
+-- reach: rock only has a body near the player) that's the rate; online
+-- with live rock round it, nextAction picks the rock to cut instead.
+local function rate(ctx,dt)
+ local r,t=ctx.r,ctx.r.task
+ t.yieldCarry=(t.yieldCarry or 0)+dt*T.quarryRate
+ local n=math.floor(t.yieldCarry)
+ if n>0 then t.yieldCarry=t.yieldCarry-n;add(r,t.item,n,ctx.e) end
+ if love.math.random()<dt/3600*T.quarryRarePerHour then
+  local m=mix(t.area)
+  local rare=Ore.rare[(m.ice or 0)>(m.rock or 0) and 'ice' or 'rock']
+  if Operations.room(r,rare)>0 then add(r,rare,1,ctx.e) end
+ end
+ r.taskStatus='prospecting'
 end
+local function done(ctx)
+ local t=ctx.r.task
+ local full=(ctx.e and require('src.ship').canFit(ctx.e,t.item,1) or Operations.room(ctx.r,t.item))<=0
+ return full or ctx.clock>=(t.shiftEnd or math.huge)
+end
+Actions.registerOperation('belt',{
+ distance=function() return 0 end,
+ maxStep=60,
+ offline=function(ctx,target,dt)
+  rate(ctx,dt)
+  return done(ctx) and 'done' or 'running'
+ end,
+ online=function(ctx,target,dt)
+  if done(ctx) then return 'done' end
+  -- live rock to cut: hand back to nextAction to pick it
+  if ctx.clock>=(ctx.r.resourceScanAt or 0) then
+   ctx.r.resourceScanAt=ctx.clock+T.miningScan
+   if Q.liveTarget(ctx) then return 'done' end
+  end
+  rate(ctx,dt)
+  return 'running'
+ end,
+})
 
 -- Online: the best thing to cut or collect near the ship, or nil.
-local function liveTarget(ctx)
+function Q.liveTarget(ctx)
  local e,game,t=ctx.e,ctx.game,ctx.r.task
  local x,y=e.body:getPosition()
  local range2=T.quarryRange^2
- local best,bestScore,spec
+ local best,bestScore
  -- loose ore first: it's already cut
  for id,rec in pairs(require('src.jobs').state(ctx.u).resources) do
   if rec.kind=='loot' and not rec.site and rec.area==ctx.r.area and (rec.count or 0)>0 and (rec.item==t.item or Ore.isRare(rec.item)) then
@@ -245,35 +277,35 @@ local function liveTarget(ctx)
  if best then return {kind='work',operation='quarry',target={provider='orerock',id=best.id}} end
 end
 
+-- A shift: undock at the buyer, fly out to a spot in the belt, work there
+-- (cutting live rock when it's awake round the ship), fly back and dock.
 function Q.nextAction(ctx)
  local r,t=ctx.r,ctx.r.task
- if t.phase=='delivery' or r.state~='idle' or r.node~=t.target then return end
+ if r.state~='idle' or r.node~=t.target then return end
+ if t.phase=='delivery' then
+  -- back alongside the station first (an approach, so the offline track
+  -- and the woken ship agree), then in to dock
+  if r.action and r.action.kind=='approach' then return r.action end
+  if not t.home then
+   t.home=true
+   return {kind='approach',target={provider='location',id=t.source}}
+  end
+  require('src.npc').travel(ctx.game,r,t.source,ctx.clock)
+  return
+ end
  t.shiftEnd=t.shiftEnd or ctx.clock+T.quarryShift
- local full=(ctx.e and require('src.ship').canFit(ctx.e,t.item,1) or Operations.room(r,t.item))<=0
- if full or ctx.clock>=t.shiftEnd then goSell(ctx);return end
+ if not t.spot then pickSpot(r,t,ctx.clock) end
+ if done(ctx) and not (r.action and r.action.kind=='work' and r.action.operation~='belt') then
+  t.phase='delivery';t.home=nil;r.action=nil
+  return Q.nextAction(ctx)
+ end
  if r.action and r.action.kind=='work' then return r.action end
- if ctx.clock<(r.resourceScanAt or 0) then return hold(r,ctx.clock) end
- local last=r.quarryWorkedAt or ctx.clock
- r.resourceScanAt=ctx.clock+T.miningScan
- if ctx.e then
-  local spec=liveTarget(ctx)
+ if ctx.e and ctx.clock>=(r.resourceScanAt or 0) then
+  r.resourceScanAt=ctx.clock+T.miningScan
+  local spec=Q.liveTarget(ctx)
   if spec then return spec end
-  -- no awake rock in reach: the belt round it is asleep (rock only has a
-  -- body near the player), so it works that rock the offline way
  end
- -- offline: the shift's work as a rate, the occasional rare find
- local dt=math.max(0,math.min(ctx.clock-last,T.miningScan*4))
- r.quarryWorkedAt=ctx.clock
- t.yieldCarry=(t.yieldCarry or 0)+dt*T.quarryRate
- local n=math.floor(t.yieldCarry)
- if n>0 then t.yieldCarry=t.yieldCarry-n;add(r,t.item,n,ctx.e) end
- if love.math.random()<dt/3600*T.quarryRarePerHour then
-  local m=mix(t.area)
-  local rare=Ore.rare[(m.ice or 0)>(m.rock or 0) and 'ice' or 'rock']
-  if Operations.room(r,rare)>0 then add(r,rare,1,ctx.e) end
- end
- r.taskStatus='cutting ore'
- return hold(r,ctx.clock)
+ return {kind='work',operation='belt',target={provider='beltspot',id=r.id}}
 end
 Tasks.definitions.quarry.nextAction=Q.nextAction
 

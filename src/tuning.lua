@@ -705,11 +705,12 @@ T.minerIdleReturn=120
 T.mineChunksPerCrew=4
 -- Belt prospecting (src/quarry.lua): ambitious miners cut wild belt rock
 T.quarryAreas={'belt','ring'}  -- Ceres's belt and Providence's
-T.quarryCrewsPerBuoy=3
+T.quarryCrews=6             -- prospecting jobs open in each belt system
+T.quarryPriceSpread=.15     -- a crew sells at any belt station paying within this of the best
 T.prospectorAmbition=.6     -- miners this ambitious or more go prospecting
-T.quarryRange=7000          -- how far from its buoy a prospector looks for rock
+T.quarryRange=7000          -- how far round itself a prospector looks for live rock
 T.quarryShift=1800          -- seconds out before it goes to sell
-T.quarryRate=.08            -- offline: ore units a second of work
+T.quarryRate=.03            -- offline: ore units a second of work
 T.quarryRarePerHour=.4      -- offline: rare finds an hour of work -- a drill takes one more crew only while this many chunks a crew wait there
 T.miningOrbitDamping=1.1
 T.miningScan=.5
