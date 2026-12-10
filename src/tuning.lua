@@ -701,6 +701,7 @@ T.mineDepotM3=600
 -- a miner fills its hold before heading home, unless the drill has had no
 -- rock for it this long (src/mining.lua)
 T.minerIdleReturn=120
+T.mineChunksPerCrew=4 -- a drill takes one more crew only while this many chunks a crew wait there
 T.miningOrbitDamping=1.1
 T.miningScan=.5
 

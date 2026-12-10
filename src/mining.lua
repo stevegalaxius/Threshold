@@ -27,6 +27,14 @@ Tasks.register('mine',{
  localPickup=true,
  eligible=function(u,r,o,node)
   if o.source~=node or not M.state(u).sites[o.target] then return false end
+  -- only while the drill has chunks waiting for one more crew: crews
+  -- already out there get the first T.mineChunksPerCrew each
+  local waiting,crews=0,1
+  for _,res in pairs(M.state(u).resources) do if res.site==o.target then waiting=waiting+1 end end
+  for _,other in pairs(Tasks.state(u).offers) do
+   if other.kind=='mine' and other.target==o.target and other.owner then crews=crews+1 end
+  end
+  if waiting<crews*T.mineChunksPerCrew then return false end
   -- mining follows demand: while the home station already holds
   -- T.mineDepotM3 of this ore beyond its own target, nobody digs more, and
   -- miners take other work until freight draws the pile down
@@ -451,9 +459,11 @@ function M.nextAction(ctx)
  local cargo=ctx.e and ctx.e.cargo or r.ship.cargo
  local free=ctx.e and Ship.canFit(ctx.e,t.item,1) or Operations.room(r,t.item)
  -- a miner heads home with a full hold, or with what it has once the
- -- drill has had nothing for it for T.minerIdleReturn seconds
+ -- drill has had nothing for it for T.minerIdleReturn seconds. Empty-handed
+ -- it goes home too (the job ends there, and it takes other work) rather
+ -- than waiting on a dry drill: crews used to spend half their time so.
  local carried=(cargo[t.item] or 0)-(t.retainedCargo or 0)
- if free<=0 or carried>0 and t.idleSince and ctx.clock-t.idleSince>=T.minerIdleReturn then
+ if free<=0 or t.idleSince and ctx.clock-t.idleSince>=T.minerIdleReturn then
   t.idleSince=nil
   M.returnHome(ctx.game,r);return
  end
