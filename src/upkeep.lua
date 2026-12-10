@@ -225,6 +225,11 @@ function U.plan(r,clock,e,u)
  r.service={station=L.canonical(station),need=need,saved={route=copy(r.route),index=rejoin,
   idle=idle or nil,node=idle and r.node or nil,untilTime=idle and r.untilTime or nil}}
  r.route=route
+ -- the job's work in hand (cutting a rock, mining a spot) is dropped: the
+ -- job picks it up again after the stop, and the inspector shouldn't show it
+ if r.action and r.action.kind=='work' and r.action.fromJob then
+  require('src.npc_actions').cancel({u=u,r=r,e=e,clock=clock,game=e and e.alifeGame},'service stop');r.taskStatus=nil
+ end
  require('src.alife_trace').note(r,clock,'upkeep','needs '..need..' -> service visit at '..station)
  if crossing then
   -- the leg under way becomes crossing -> the node it left, picked up at the

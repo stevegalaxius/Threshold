@@ -27,6 +27,18 @@ Tasks.register('mine',{
  localPickup=true,
  eligible=function(u,r,o,node)
   if o.source~=node or not M.state(u).sites[o.target] then return false end
+  -- only while the drill has chunks waiting for one more crew: crews
+  -- already out there get the first T.mineChunksPerCrew each
+  local waiting,crews=0,1
+  for _,res in pairs(M.state(u).resources) do if res.site==o.target then waiting=waiting+1 end end
+  for _,other in pairs(Tasks.state(u).offers) do
+   if other.kind=='mine' and other.target==o.target and other.owner then crews=crews+1 end
+  end
+  -- (a crew member joining its boss at the same drill is never turned away)
+  local sq=r.squad and require('src.squads').of(u,r)
+  local boss=sq and sq.leader and sq.leader~=r.id and u.npcs[sq.leader]
+  local withBoss=boss and boss.task and boss.task.kind=='mine' and boss.task.target==o.target
+  if waiting<crews*T.mineChunksPerCrew and not withBoss then return false end
   -- mining follows demand: while the home station already holds
   -- T.mineDepotM3 of this ore beyond its own target, nobody digs more, and
   -- miners take other work until freight draws the pile down
@@ -58,9 +70,12 @@ Tasks.register('mine',{
    if t.phase=='delivery' then Tasks.release(u,r,'no ore delivered',u.clock) end
    return false
   end
+  -- the home station buys the ore it sent the crew for, whatever its stock
+  -- (the drill's own gate stops crews once its depot is full)
+  local quote=require('src.markets').price(u,node,t.item)*n
   Jobs.deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
   -- the home station buys the ore it was sent for, at its own price
-  local pay=require('src.accounts').pay(u,node,math.floor(require('src.markets').price(u,node,t.item)*n*T.minerOrePay+.5),'bought',t.item)
+  local pay=require('src.accounts').pay(u,node,math.floor(quote*T.minerOrePay+.5),'bought',t.item)
   pay=require('src.squads').cut(u,r,pay)
   r.credits=(r.credits or 0)+pay;r.miningEarnings=(r.miningEarnings or 0)+pay
   cargo[t.item]=(cargo[t.item] or 0)-n
@@ -185,6 +200,7 @@ function M.seed(game)
    end
   end
  end
+ require('src.quarry').seed(u)
 end
 function M.position(resource,clock) return require('src.loose').position(resource,clock) end
 -- Drilled rocks only; loose items use the shared model in src/loose.lua.
@@ -387,6 +403,7 @@ function M.materialize(game)
      e.miningId,e.hp,e.drilled=r.id,r.hp,r.drilled;e.body:setAngle(r.angle);e.body:setAngularVelocity(r.spin)
      -- site rock never carries rare ore (a fresh body may have rolled one)
      e.rare,e.core,e.veins=nil,nil,nil
+     e.ore=true -- drill chunks are always ore
      e.body:setLinearVelocity(vx,vy);e.body:setLinearDamping(M.chunkDamping(r.area))
      game.miningLive[id]={kind='rock',object=e}
     else
@@ -456,9 +473,11 @@ function M.nextAction(ctx)
  local cargo=ctx.e and ctx.e.cargo or r.ship.cargo
  local free=ctx.e and Ship.canFit(ctx.e,t.item,1) or Operations.room(r,t.item)
  -- a miner heads home with a full hold, or with what it has once the
- -- drill has had nothing for it for T.minerIdleReturn seconds
+ -- drill has had nothing for it for T.minerIdleReturn seconds. Empty-handed
+ -- it goes home too (the job ends there, and it takes other work) rather
+ -- than waiting on a dry drill: crews used to spend half their time so.
  local carried=(cargo[t.item] or 0)-(t.retainedCargo or 0)
- if free<=0 or carried>0 and t.idleSince and ctx.clock-t.idleSince>=T.minerIdleReturn then
+ if free<=0 or t.idleSince and ctx.clock-t.idleSince>=T.minerIdleReturn then
   t.idleSince=nil
   M.returnHome(ctx.game,r);return
  end
@@ -572,4 +591,5 @@ Population.register('miner',{
 })
 local work=Tasks.definitions.mine
 work.nextAction=M.nextAction
+require('src.quarry')
 return M

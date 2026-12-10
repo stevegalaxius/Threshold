@@ -69,6 +69,11 @@ T.chipMax = 12            -- ...but never more than this many
 T.chipLife = 180          -- seconds before a chip nobody collects fades
 T.drillOreMult = 2        -- ore from a chip a drill broke, against 1 when shot
 T.rareChance = { rock = 0.06, ice = 0.08 }   -- chance a big rock has a gold core, big ice a crystal
+-- Only some belt rock carries iron: the rest is barren stone that chips to
+-- dust, so a miner has to look for the rusty ore rocks. A gold core can sit
+-- in either kind, and shows nothing until a cut reaches it.
+T.oreRockChance = 0.3
+T.coreScanEvery = 0.5      -- seconds between deep-scanner sweeps for hidden gold
 T.rareMinRadius = { rock = 55, ice = 30 }    -- only pieces this big carry one (ring ice runs small)
 T.rareCovetRange = 6000   -- miners go after loose rare ore this close
 -- NPCs detouring for rare ore (src/prospect.lua)
@@ -76,6 +81,7 @@ T.prospectRange = 2500    -- how close it has to pass to notice
 T.prospectThink = 1.5     -- seconds between looks
 T.prospectStandoff = 320  -- a gun's distance from the rock it cuts
 T.prospectEager = { miner = 1, pirate = 1, trader = 0.35, patrol = 0, other = 0.35 }
+T.prospectGiveUp = 60      -- seconds at one rock before a ship gives it up
 T.prospectOffline = 0.06  -- offline: chance per leg into a belt, for a keen ship
 T.rareCore = 0.4          -- the core's size, as a share of the rock's radius
 T.rareChipShare = 0.3     -- a chip this much core is rare ore
@@ -698,9 +704,13 @@ T.spaceCorridor = 3000
 
 
 -- Surface drills emit bounded batches; both online and offline mining share them.
-T.drillIntervalMin,T.drillIntervalMax,T.drillCap=2.5,8,18
+-- (faster than before the chunks shrank, so a drill still yields the same ore
+-- an hour: about 1.3 units a chunk now against 2.1)
+T.drillIntervalMin,T.drillIntervalMax,T.drillCap=1.55,5,18
 T.drillStockCap=600 -- a drill stops while its station holds this much of its ore
-T.drillRockMin,T.drillRockMax=28,100
+-- drill chunks stay small (iron or ice, never gold), so the belts are where
+-- the big ore rocks are
+T.drillRockMin,T.drillRockMax=24,56
 -- A drill fires each chunk straight out along its rail, inside a narrow
 -- cone (drillSpread, radians either side), and it brakes to a stop in the
 -- spoil field drillThrowMin..Max px past the muzzle (speed = distance x
@@ -717,6 +727,16 @@ T.mineDepotM3=600
 -- a miner fills its hold before heading home, unless the drill has had no
 -- rock for it this long (src/mining.lua)
 T.minerIdleReturn=120
+T.mineChunksPerCrew=4
+-- Belt prospecting (src/quarry.lua): ambitious miners cut wild belt rock
+T.quarryAreas={'belt','ring'}  -- Ceres's belt and Providence's
+T.quarryCrews=6             -- prospecting jobs open in each belt system
+T.quarryPriceSpread=.15     -- a crew sells at any belt station paying within this of the best
+T.prospectorAmbition=.6     -- miners this ambitious or more go prospecting
+T.quarryRange=7000          -- how far round itself a prospector looks for live rock
+T.quarryShift=1800          -- seconds out before it goes to sell
+T.quarryRate=.03            -- offline: ore units a second of work
+T.quarryRarePerHour=.4      -- offline: rare finds an hour of work -- a drill takes one more crew only while this many chunks a crew wait there
 T.miningOrbitDamping=1.1
 T.miningScan=.5
 
@@ -878,6 +898,9 @@ T.wreckBountyPerSteel=40   -- plus this per steel plate in the hull
 T.oreQuestPremium=1.3       -- ore contracts (src/ore_quests.lua) pay this multiple of the station's price
 T.oreQuestMin=5            -- and are only posted for at least this many units short
 T.oreQuestReserve=40       -- ore a drill home always wants on hand, even one that ships it all on
+T.glutPayMax=.5            -- share of its price a station pays for goods it has no want for (src/markets.lua sellQuote)...
+T.glutPay=.3               -- ...falling to this the further its stock already runs past its want
+T.glutDepthM3=1200         -- (this much surplus already held is as low as it goes)
 T.minerOrePay=.6           -- share of the station's ore price an NPC miner is paid on delivery (src/mining.lua)
 
 -- Playable area: every planet map's open space (edge, belts, rings,

@@ -110,4 +110,6 @@ Content and flavour, once the core loop holds.
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
 - **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
+- **B-079** Show the player which stations want a good they're carrying (the market only shows when the docked one pays a dump price).
+- **B-080** Early-game miner pay: in the first two hours of a fresh world most miners earn nothing until drills and depots get going.
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.

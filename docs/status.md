@@ -45,6 +45,7 @@ Last checked against `main`: 2026-12-08.
 - Real station stock, prices and shortages (`src/economy.lua`, `src/stockpile.lua`).
 - Industry chains with adaptive output ([industry.md](industry/industry.md)).
 - Mining against finite resources ([mining-production.md](industry/mining-production.md)).
+- Belt rock: only some carries iron (rust-toned), gold cores are hidden until cut, and a Deep Scanner outlines them. Drill chunks are small and gold-free. Stations pay full price for what they want and 50 to 30% for goods they have no use for; the cargo screen shows the share ([mining-production.md](industry/mining-production.md)).
 - Ammunition, electronics and fuel supply ([ammunition-economy.md](industry/ammunition-economy.md), [electronics-economy.md](industry/electronics-economy.md), [fuel and canisters](industry/industry.md#fuel-and-canisters)).
 - Merchant houses and fences that sell what raiders bring in (`src/merchants.lua`, `src/dark.lua`).
 - Module factories by faction, with heavy metals, coils and ceramics for engines and reactors. Utility pods still restock on a timer.
@@ -58,6 +59,7 @@ Last checked against `main`: 2026-12-08.
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).
 - Crews (B-071): miners and bounty hunters can form crews under the generic squads (`src/squads.lua`). Crews form organically: an ambitious captain (ambition at least `T.crewFounderAmbition`) with `T.crewFounderCredits` founds one, and captains who rolled as crew-minded against their independence trait sign on with the best-paying crew in their system whose boss can afford them; loners never join. The boss takes jobs off the board and members take the same job at the same place (another mine job at the boss's drill site), or fly with the boss as escorts where there is only the one job (a site bounty). The boss pays an hourly wage, settled hour by hour over long offline steps, and takes a cut of members' ore pay. Loyalty rises while paid and falls while unpaid or while another crew pays clearly better; at zero a member quits, and a low-loyalty member is poached. A boss alone with no money gives the crew up. `love . --probe crews` reports how many form.
 - Hires (the backend of B-064): `Squads.hire`/`dismiss` put an NPC in the player's squad under the same wage and loyalty rules, paid from your credits; hires follow your dock or nearest buoy. No hiring screen yet: hailing (B-068) will call it.
+- Miners leave dry drills for other work; ambitious ones prospect Ceres's belt and Providence (`src/quarry.lua`), selling where ore is wanted. `love . --probe miners` reports their time and pay ([mining-production.md](industry/mining-production.md)).
 - Work comes from the shared `Tasks` board, chosen by preference profile: freight, mining, salvage, patrol and raid ([npc-actions.md](npc/npc-actions.md), [alife-design.md](npc/alife-design.md)).
 - Fights between offline ships are rolled, they leave wreck records, and records keep a `fight_log` (`src/encounters.lua`, `src/simulation_history.lua`).
 - Population targets come from demand (`src/arbiter.lua`, [freight-capacity.md](economy/freight-capacity.md)).
