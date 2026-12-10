@@ -20,7 +20,8 @@
 
 	Rep.STANCE supplies starting relationships between factions. A universe
 	can override a pair through Rep.setStance. Territory and station ownership
-	are authored in Rep.AREAS and Rep.NODES.
+	are authored in Rep.AREAS and Rep.NODES; a universe can move a station
+	to another owner at runtime (Rep.setOwner, B-083).
 ]]
 
 local Rep = {}
@@ -196,12 +197,42 @@ function Rep.areaOf(nodeId)
 	return type(nodeId) == "string" and nodeId:match("^%a+:(.-)_%d+$") or nil
 end
 
--- The faction that owns a node (or nil for unowned / loner space).
-function Rep.ofNode(nodeId)
+-- The owner as authored (Rep.NODES, then the area's power), before any
+-- runtime change.
+function Rep.authoredOwner(nodeId)
 	local n = Rep.NODES[nodeId]
 	if n ~= nil then return n or nil end
 	local a = Rep.areaOf(nodeId)
 	return a and Rep.AREAS[a] or nil
+end
+-- Runtime owners (B-083): a universe can move a station to another faction
+-- or leave it unowned, after a quest outcome or a sale. They live in
+-- u.stationOwners[node] = faction id, or false for unowned, and are saved
+-- with the universe. Most callers have no universe at hand, so Rep.ofNode
+-- falls back to the game's current one (Rep.listen).
+local function current(u) return u or (Rep.game and Rep.game.universe) end
+-- The faction that owns a node (or nil for unowned / loner space).
+function Rep.ofNode(nodeId, u)
+	u = current(u)
+	local o = u and u.stationOwners and u.stationOwners[nodeId]
+	if o ~= nil then return o or nil end
+	return Rep.authoredOwner(nodeId)
+end
+-- Hand a station to a faction (nil or false: nobody). Setting it back to
+-- its authored owner clears the override, so saves only carry real changes.
+-- Emits "station_owner_changed" (u, node, new, old) when the owner moves.
+function Rep.setOwner(u, nodeId, faction)
+	assert(u, "Rep.setOwner needs a universe")
+	if faction and not Rep.FACTIONS[faction] then return false, "unknown faction " .. tostring(faction) end
+	local old = Rep.ofNode(nodeId, u)
+	local new = faction or nil
+	if old == new then return true end
+	u.stationOwners = u.stationOwners or {}
+	if new == Rep.authoredOwner(nodeId) then u.stationOwners[nodeId] = nil
+	else u.stationOwners[nodeId] = new or false end
+	if next(u.stationOwners) == nil then u.stationOwners = nil end
+	require("src.events").emit("station_owner_changed", u, nodeId, new, old)
+	return true
 end
 function Rep.ofArea(area) return area and Rep.AREAS[area] or nil end
 

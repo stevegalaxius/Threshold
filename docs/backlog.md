@@ -11,18 +11,16 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-083 now), checked against `main` just before merging.
+used anywhere in this file (B-084 now), checked against `main` just before merging.
 
 ## Now: ownership
 
 One direction at a time. The core loop holds well enough to build on, so the
 focus is the ownership climb (build order under **Direction**). Much of the
-backend exists; what's missing is the runtime owner hook and the screens that
-let the player actually use crews, hires and stakes.
+backend exists; what's missing is what owning lets you do, and a way to hire.
 
-- **B-083** Runtime station owners: a saved override in the universe that `Rep.ofNode` reads before `Rep.NODES`/`Rep.AREAS`, so a station, or a controlling share of one, can change hands. Step 1 of the build order; B-065, B-066 and faction quests (B-070) stand on it.
 - **B-064** Hire NPCs into your squad. The backend is built (`Squads.hire`/`dismiss`, see status); what's left is a way to hire in play (a hiring board in station services until hails exist, B-068) and deciding what hires lose when you die.
-- **B-065** Part ownership of existing stations. Stakes are built (`src/stakes.lua`, see status) with no screen; next is a stake pane in station services, then owned shopfronts (from stalls) and reserved berths.
+- **B-065** Part ownership: stakes are built with their Ownership pane (Manage tab). What's open is what a controlling share (`Stakes.controls`) lets you decide at the station: prices, who may dock, what its plants make. That leads into whole stations (B-066).
 
 ## Bugs
 
@@ -80,13 +78,12 @@ rented market stalls (`src/stalls.lua`), berth rent with impounding
 (`src/berth_rent.lua`, which already treats the landlord as a field), and
 player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
-1. **Runtime station owners (B-083).** Ownership is static today (`Rep.NODES`,
-   `Rep.AREAS`). Open.
+1. **Runtime station owners (B-083).** Done (see status).
 2. **Crews, quitting and poaching (B-071).** Done (see status).
 3. **Death costs.** Done: you wake as a clone (see status).
 4. **Hire NPCs (B-064).** Backend done; needs a way to hire in play.
-5. **Part ownership (B-065).** Stakes backend done; needs its screen, then
-   shopfronts and reserved berths.
+5. **Part ownership (B-065).** Stakes and their pane are done; what control
+   gives you is open.
 6. **Whole stations (B-066)**, then **real estate (B-067)**.
 7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
    income sources above once they all exist, not before.

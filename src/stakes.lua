@@ -49,6 +49,9 @@ function Stakes.allowance(u, st)
 	local cells, berths = Stakes.space(st)
 	return math.floor(held * cells + 0.5), math.floor(held * berths + 0.5), cells, berths
 end
+-- More than half: the station's decisions are yours. Only a quiet station
+-- (cap 1) can get here; its faction stays its flag (Rep.ofNode).
+function Stakes.controls(u, st) return Stakes.held(u, st) > 0.5 end
 function Stakes.offerAt(u, st) return u.stakeOffers and u.stakeOffers[key(st)] end
 
 function Stakes.forSale(st)

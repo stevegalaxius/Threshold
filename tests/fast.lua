@@ -707,6 +707,21 @@ return function(game)
   assert(Hold.count(u.stations[k].storage,'iron_ore')==5,'closed stall lost its stock')
  end
  print('ok  market stalls: rent, stock, NPC shopping, rent lapse')
+ -- Runtime station owners (B-083): a saved override wins over the authored owner.
+ do
+  local Rep=require('src.reputation')
+  local k='station:earth_1';local was=Rep.ofNode(k,u);local other
+  for f in pairs(Rep.FACTIONS) do if f~=was then other=other and (f<other and f or other) or f end end
+  local seen;local Ev=require('src.events');local fn=function(_,n,new) seen=n..'>'..tostring(new) end;Ev.on('station_owner_changed',fn)
+  assert(Rep.setOwner(u,k,other) and Rep.ofNode(k,u)==other,'owner override not read')
+  assert(seen==k..'>'..other,'no owner change event')
+  assert(not Rep.setOwner(u,k,'nobody_faction'),'took an unknown faction')
+  assert(Rep.setOwner(u,k,false) and Rep.ofNode(k,u)==nil,'could not leave a station unowned')
+  assert(Rep.setOwner(u,k,was) and Rep.ofNode(k,u)==was and u.stationOwners==nil,'restoring the authored owner left an override')
+  Ev.off('station_owner_changed',fn)
+ end
+ print('ok  runtime station owners')
+
  -- Station stakes (B-065): bought only when offered, capped on public
  -- stations, waive stall and berth rent, and pay dividends from real gains.
  do
