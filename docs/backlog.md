@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-084 now), checked against `main` just before merging.
+used anywhere in this file (B-085 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -20,7 +20,8 @@ focus is the ownership climb (build order under **Direction**). Much of the
 backend exists; what's missing is what owning lets you do, and a way to hire.
 
 - **B-064** Hire NPCs into your squad. The backend is built (`Squads.hire`/`dismiss`, see status); what's left is a way to hire in play (a hiring board in station services until hails exist, B-068) and deciding what hires lose when you die.
-- **B-065** Part ownership: stakes are built with their Ownership pane (Manage tab). What's open is what a controlling share (`Stakes.controls`) lets you decide at the station: prices, who may dock, what its plants make. That leads into whole stations (B-066).
+- **B-084** What each station can make: a per-station list of the industry it's able to run, from its design and body (a smelter can't become a farm). Today facilities are fixed per station and there's no such list. Needed before B-065's last step.
+- **B-065** Setting a station's industry: once you own a whole station (`Stakes.ownsAll`), choose what it runs from its B-084 list. Major powers' stations sell at most 49%, so only minor and independent stations can get there.
 
 ## Bugs
 
@@ -82,8 +83,9 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 2. **Crews, quitting and poaching (B-071).** Done (see status).
 3. **Death costs.** Done: you wake as a clone (see status).
 4. **Hire NPCs (B-064).** Backend done; needs a way to hire in play.
-5. **Part ownership (B-065).** Stakes and their pane are done; what control
-   gives you is open.
+5. **Part ownership (B-065).** Stakes, their pane and the 49% cap on major
+   powers' stations are done; setting industry on a station you own outright
+   waits on B-084.
 6. **Whole stations (B-066)**, then **real estate (B-067)**.
 7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
    income sources above once they all exist, not before.

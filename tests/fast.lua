@@ -719,8 +719,19 @@ return function(game)
   assert(Rep.setOwner(u,k,false) and Rep.ofNode(k,u)==nil,'could not leave a station unowned')
   assert(Rep.setOwner(u,k,was) and Rep.ofNode(k,u)==was and u.stationOwners==nil,'restoring the authored owner left an override')
   Ev.off('station_owner_changed',fn)
+  -- a major power's station never sells past the public cap, even a quiet one
+  local Stakes,T=require('src.stakes'),require('src.tuning')
+  local quiet
+  for id,pl in pairs(require('src.locations').byId) do
+   if pl.kind=='station' and not pl.accessOf and Stakes.forSale(id) and not Stakes.public(id) and Stakes.majorPower(id,u) and (not quiet or id<quiet) then quiet=id end
+  end
+  if quiet then
+   assert(Stakes.cap(quiet,u)<=T.stakePublicCap,quiet..' sells a major-power station outright')
+   local f=Rep.ofNode(quiet,u);Rep.setOwner(u,quiet,false)
+   assert(Stakes.cap(quiet,u)==1,'an unowned quiet station should sell outright');Rep.setOwner(u,quiet,f)
+  end
  end
- print('ok  runtime station owners')
+ print('ok  runtime station owners; major powers sell minority stakes only')
 
  -- Station stakes (B-065): bought only when offered, capped on public
  -- stations, waive stall and berth rent, and pay dividends from real gains.
