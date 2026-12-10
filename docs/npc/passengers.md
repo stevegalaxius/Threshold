@@ -41,4 +41,4 @@ Ships living at a residential station park in its berths, like at any other home
 
 F6 shows the passenger status (parked at residential home, waiting for a home berth, travelling to pickup, carrying N passengers), the locked fare, and why an NPC can't take the nearest passenger contract.
 
-Measure: `love . --probe passengers` (posted, delivered, expired, fares, residents per station). Few NPC hulls have climate seats yet (B-078), so many trips between planets still expire unclaimed.
+Measure: `love . --probe passengers` (posted, delivered, expired, fares, residents per station). Few NPC hulls have climate seats yet (B-082), so many trips between planets still expire unclaimed.
