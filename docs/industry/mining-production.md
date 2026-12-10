@@ -51,3 +51,5 @@ Ambitious miners (ambition of at least `T.prospectorAmbition`) take **quarry** j
 | Prospecting belts | — | 17% |
 | Ore paid to miners | 574k cr | 604k cr (92k from belts) |
 | Mining pay gini | 0.23 | 0.26 |
+
+The Deep Scanner (`scanner` module) outlines hidden gold cores within its `radarRange` (`src/computers.lua`, drawn in `src/render.lua`). NPCs only spot hidden gold when they carry a scanner or are on a quarry shift (`Prospect.seesCores`). Anyone can see a core once a cut has opened it.

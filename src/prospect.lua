@@ -37,9 +37,21 @@ local function busy(ctx)
 end
 
 -- Is this live thing worth prospecting (and how to work it)?
-local function rareRock(o)
+local function rareRock(o, sees)
 	return o.kind == 'asteroid' and not o.dead and not o.removed and not o.miningId
-		and (o.core and o.rare or o.chip and o.rare) and o.body and not o.body:isDestroyed()
+		and (o.core and o.rare and (sees or require('src.rock_chips').exposed(o)) or o.chip and o.rare)
+		and o.body and not o.body:isDestroyed()
+end
+
+-- Hidden gold shows only to a deep scanner, or to a miner out prospecting
+-- (it looks over every rock it passes).
+function P.seesCores(r)
+	if r.task and r.task.kind == 'quarry' then return true end
+	for _, id in pairs(r.ship and r.ship.loadout or {}) do
+		local m = id and data.modules[id]
+		if m and m.computer == 'scanner' then return true end
+	end
+	return false
 end
 
 -- Has this ship already decided about this target? Decide once, by keenness.
@@ -72,8 +84,9 @@ function P.nextAction(ctx)
 	end
 	if spec then return spec end
 	if not require('src.wreck_salvage').weapon(e) then return end
+	local sees = P.seesCores(ctx.r)
 	for _, o in ipairs(game.entities) do
-		if rareRock(o) then
+		if rareRock(o, sees) then
 			local ox, oy = o.body:getPosition()
 			local d = (ox - x) ^ 2 + (oy - y) ^ 2
 			if d < bestD and require('src.ship').canFit(e, o.rare, 1) > 0 and wants(ctx, 'rock/' .. o.id) then
@@ -90,7 +103,7 @@ Actions.registerTarget('rock', { resolve = function(ctx, t)
 	if not ctx.e or not game then return end
 	for _, o in ipairs(game.entities) do
 		if o.id == t.id then
-			if not rareRock(o) then return { done = true, x = 0, y = 0 } end
+			if not rareRock(o, P.seesCores(ctx.r)) then return { done = true, x = 0, y = 0 } end
 			local x, y = o.body:getPosition()
 			local vx, vy = o.body:getLinearVelocity()
 			return { entity = o, x = x, y = y, vx = vx, vy = vy, radius = o.radius }
@@ -122,13 +135,13 @@ Actions.registerOperation('prospect', {
 	end,
 	online = function(ctx, target)
 		local e, rock = ctx.e, target.entity
-		if not rock or not rareRock(rock) then return 'done' end
+		if not rock or not rareRock(rock, P.seesCores(ctx.r)) then return 'done' end
 		local x, y = e.body:getPosition()
 		local angle = e.body:getAngle()
 		local diff = (math.atan2(target.y - y, target.x - x) - angle + math.pi) % (2 * math.pi) - math.pi
 		local hit = ctx.game:raycast(x + math.cos(angle) * e.halfLength, y + math.sin(angle) * e.halfLength, target.x, target.y, e)
 		e.intent.aimX, e.intent.aimY = target.x, target.y
-		e.intent.firePrimary = math.abs(diff) < 0.18 and (not hit or hit.entity == rock or rareRock(hit.entity))
+		e.intent.firePrimary = math.abs(diff) < 0.18 and (not hit or hit.entity == rock or rareRock(hit.entity, true))
 		e.intent.targetDist = nil
 		ctx.r.taskStatus = 'prospecting'
 		return 'running'

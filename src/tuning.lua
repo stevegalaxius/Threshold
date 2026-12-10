@@ -73,6 +73,7 @@ T.rareChance = { rock = 0.06, ice = 0.08 }   -- chance a big rock has a gold cor
 -- dust, so a miner has to look for the rusty ore rocks. A gold core can sit
 -- in either kind, and shows nothing until a cut reaches it.
 T.oreRockChance = 0.3
+T.coreScanEvery = 0.5      -- seconds between deep-scanner sweeps for hidden gold
 T.rareMinRadius = { rock = 55, ice = 30 }    -- only pieces this big carry one (ring ice runs small)
 T.rareCovetRange = 6000   -- miners go after loose rare ore this close
 -- NPCs detouring for rare ore (src/prospect.lua)

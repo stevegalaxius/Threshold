@@ -276,6 +276,13 @@ local function drawAsteroid(e,time, drawX, drawY)
 				lg.setLineWidth(outline(1.5))
 				lg.polygon("line", polyA)
 			end
+			if not e.opened and e.scanned then
+				-- a deep scanner's read of the gold inside: a faint outline
+				place(e.core)
+				lg.setColor(rare.line[1], rare.line[2], rare.line[3], 0.55)
+				lg.setLineWidth(outline(1.5))
+				lg.polygon("line", polyA)
+			end
 			-- veins running in toward it (where the stone is still there)
 			local v, inside = e.verts, RockChips.inside
 			lg.setColor(rare.line)
