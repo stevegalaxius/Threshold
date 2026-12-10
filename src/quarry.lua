@@ -15,8 +15,9 @@
 	T.quarryRate units a second of work, and now and then a unit of rare
 	ore (T.quarryRarePerHour).
 
-	A shift ends with a full hold, after T.quarryShift seconds, or after
-	T.minerIdleReturn seconds with nothing to cut. The ore goes to whichever
+	Online, where no rock round it is awake (rock only has a body near the
+	player), it works the sleeping belt at the offline rate. A shift ends
+	with a full hold or after T.quarryShift seconds. The ore goes to whichever
 	trade station in the belt pays most for it, at T.minerOrePay of its price.
 ]]
 local L,T=require('src.locations'),require('src.tuning')
@@ -76,7 +77,8 @@ local function carried(r,t)
  return (cargo[t.item] or 0)-(t.retainedCargo or 0)
 end
 
-local function add(r,item,n)
+local function add(r,item,n,e)
+ if e then return require('src.ship').addCargo(e,item,n) end -- awake: the live hold
  if r.ship.hold then
   local h=Hold.deserialize(r.ship.hold);n=Hold.add(h,item,n)
   r.ship.hold=Hold.serialize(h);r.ship.cargo=Hold.totals(h)
@@ -186,8 +188,30 @@ local function goSell(ctx)
  return require('src.npc').travel(ctx.game,r,r.task.source,ctx.clock)
 end
 
+-- Each crew waits and works at its own spot in the belt, not parked on the
+-- buoy with every other crew (woken there, they all overlapped: a thousand
+-- contacts a step, and they scattered as you came near).
+local function spotOf(r)
+ local t=r.task
+ if not t.spot then
+  local id=tostring(r.id or '');local n=0
+  for i=1,#id do n=n+id:byte(i)*i*7 end
+  local a=n*2.399963;local d=T.quarryRange*(.25+.5*((n*.618034)%1))
+  t.spot={x=math.cos(a)*d,y=math.sin(a)*d}
+ end
+ return t.spot
+end
+Actions.registerTarget('quarryspot',{resolve=function(ctx,t)
+ local r=ctx.u.npcs[t.id];if not r or not r.task or r.task.kind~='quarry' then return end
+ local x,y=L.position(r.task.target,ctx.clock);local vx,vy=L.velocity(r.task.target,ctx.clock)
+ local s=spotOf(r)
+ return {x=x+s.x,y=y+s.y,vx=vx,vy=vy}
+end})
+
 local function hold(r,clock)
- return {kind='hold',key='quarry-wait/'..r.resourceScanAt,target={provider='location',id=r.task.target},untilTime=r.resourceScanAt}
+ -- offline the record sits at its spot (where its ship wakes)
+ local sp=spotOf(r);r.offset={x=sp.x,y=sp.y}
+ return {kind='hold',key='quarry-wait/'..r.resourceScanAt,target={provider='quarryspot',id=r.id},untilTime=r.resourceScanAt}
 end
 
 -- Online: the best thing to cut or collect near the ship, or nil.
@@ -226,28 +250,27 @@ function Q.nextAction(ctx)
  if t.phase=='delivery' or r.state~='idle' or r.node~=t.target then return end
  t.shiftEnd=t.shiftEnd or ctx.clock+T.quarryShift
  local full=(ctx.e and require('src.ship').canFit(ctx.e,t.item,1) or Operations.room(r,t.item))<=0
- local idle=t.idleSince and ctx.clock-t.idleSince>=T.minerIdleReturn
- if full or ctx.clock>=t.shiftEnd or idle then goSell(ctx);return end
+ if full or ctx.clock>=t.shiftEnd then goSell(ctx);return end
  if r.action and r.action.kind=='work' then return r.action end
  if ctx.clock<(r.resourceScanAt or 0) then return hold(r,ctx.clock) end
  local last=r.quarryWorkedAt or ctx.clock
  r.resourceScanAt=ctx.clock+T.miningScan
  if ctx.e then
   local spec=liveTarget(ctx)
-  if spec then t.idleSince=nil;return spec end
-  t.idleSince=t.idleSince or ctx.clock
-  return hold(r,ctx.clock)
+  if spec then return spec end
+  -- no awake rock in reach: the belt round it is asleep (rock only has a
+  -- body near the player), so it works that rock the offline way
  end
  -- offline: the shift's work as a rate, the occasional rare find
  local dt=math.max(0,math.min(ctx.clock-last,T.miningScan*4))
  r.quarryWorkedAt=ctx.clock
  t.yieldCarry=(t.yieldCarry or 0)+dt*T.quarryRate
  local n=math.floor(t.yieldCarry)
- if n>0 then t.yieldCarry=t.yieldCarry-n;add(r,t.item,n) end
+ if n>0 then t.yieldCarry=t.yieldCarry-n;add(r,t.item,n,ctx.e) end
  if love.math.random()<dt/3600*T.quarryRarePerHour then
   local m=mix(t.area)
   local rare=Ore.rare[(m.ice or 0)>(m.rock or 0) and 'ice' or 'rock']
-  if Operations.room(r,rare)>0 then add(r,rare,1) end
+  if Operations.room(r,rare)>0 then add(r,rare,1,ctx.e) end
  end
  r.taskStatus='cutting ore'
  return hold(r,ctx.clock)
