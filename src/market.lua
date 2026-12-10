@@ -77,12 +77,15 @@ function Game.sellPrice(s)
  end
  return floor(tradeValue(s)*T.sellRate)
 end
--- Is this stack more than the docked station wants (so part sells at the glut price)?
-function Game.overstocked(s)
+-- What share of the full price this stack fetches at the docked station
+-- (under 1 where it wants less than the stack), or nil.
+function Game.sellShare(s)
  local C=require('src.markets')
- if not (C.items[s.id] and Game.marketUniverse and Game.marketStation) then return false end
+ if not (C.items[s.id] and not s.inner and Game.marketUniverse and Game.marketStation) or s.n<=0 then return end
  local u,key=Game.marketUniverse,Game.marketStation
- return C.need(u,key,s.id,C.depot(u,key,s.id))<s.n
+ local p=C.price(u,key,s.id)*s.n
+ if p<=0 then return end
+ return C.sellQuote(u,key,s.id,s.n,C.depot(u,key,s.id))/p
 end
 
 function Game:credits() return self.universe.credits end

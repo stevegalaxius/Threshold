@@ -897,7 +897,9 @@ T.wreckBountyPerSteel=40   -- plus this per steel plate in the hull
 T.oreQuestPremium=1.3       -- ore contracts (src/ore_quests.lua) pay this multiple of the station's price
 T.oreQuestMin=5            -- and are only posted for at least this many units short
 T.oreQuestReserve=40       -- ore a drill home always wants on hand, even one that ships it all on
-T.glutPay=.3               -- share of its price a station pays for goods beyond what it wants (src/markets.lua sellQuote)
+T.glutPayMax=.5            -- share of its price a station pays for goods it has no want for (src/markets.lua sellQuote)...
+T.glutPay=.3               -- ...falling to this the further its stock already runs past its want
+T.glutDepthM3=1200         -- (this much surplus already held is as low as it goes)
 T.minerOrePay=.6           -- share of the station's ore price an NPC miner is paid on delivery (src/mining.lua)
 
 -- Playable area: every planet map's open space (edge, belts, rings,
