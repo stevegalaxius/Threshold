@@ -148,7 +148,7 @@ function A.repairMoonRoutes(game)
      end
      r.route,r.index=route,index
      if x then
-      local duration=math.max(.1,Graph.length(graph(r.area),edge(r),clock)/r.speed)
+      local duration=math.max(.1,Graph.length(graph(r.area),edge(r),clock)/A.legSpeed(r,edge(r),clock))
       local p=math.min(.99,Graph.project(graph(r.area),edge(r),x,y,clock))
       r.depart=clock-p*duration; r.arrive=r.depart+duration
       local bx,by=journeyPoint(r,p,clock)
@@ -173,7 +173,11 @@ function A.trackPoint(r,clock)
  local ax,ay=require('src.npc_actions').position(r,clock)
  if ax then return ax,ay end
  if r.state=='transit' then return nil end
- if r.state=='docked' then return L.position(r.route[r.index],clock) end
+ if r.state=='docked' then
+  -- (at its own berth, where it will be when it wakes)
+  if r.node==r.route[r.index] and L.get(r.node).kind=='station' then return require('src.dock_room').berthPoint(r.node,r.dockBerth,clock) end
+  return L.position(r.route[r.index],clock)
+ end
  if r.state=='idle' then
   local x,y=L.inspectionPosition(r.route[r.index],clock)
   return x+(r.offset and r.offset.x or 0),y+(r.offset and r.offset.y or 0)

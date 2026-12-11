@@ -64,6 +64,16 @@ local function progress(r,clock)
 end
 -- Recheck a transit buoy at departure. Orbiting nodes may have moved
 -- substantially since a multi-region itinerary was drawn up.
+-- How fast a record flies a leg in its area: its speed, slowed by the rock
+-- along the way (src/rock_pace.lua), as its ship is when woken.
+local function legSpeed(r,leg,clock,area)
+ area=area or r.area
+ local a,b=L.byId[leg.from],L.byId[leg.to]
+ if not T.rockPaceOn or not (area and a and b and a.area==area and b.area==area) then return r.speed end
+ local ax,ay=L.position(leg.from,clock);local bx,by=L.position(leg.to,clock)
+ return require('src.rock_pace').leg(area,r.ship,r.speed,ax,ay,bx,by)
+end
+A.legSpeed=legSpeed
 local function bypassBuoy(r,index,clock)
  local route=r.route
  if not route or index<2 or index~=#route-1 or r.service or r.encounter then return false end
@@ -143,6 +153,7 @@ end
 local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
  r.arrivalLeg,r.driverArrival,r.cyclerHold,r.legTurn=nil,nil,nil,nil
+ r.waitingBerth=nil;r.dockBerth=nil;r.dockPlaced=nil
  r.dockSupplies=nil
  r.nextDecisionAt=nil
  if r.state~='transit' then bypassBuoy(r,index,clock) end
@@ -171,7 +182,7 @@ local function start(r,clock,index,entryX,entryY)
   -- just off a mass driver's lane: wakes come in along its rail (below)
   r.driverArrival=(inbound and from.kind=='driver') and clock or nil
   r.state='travel'; r.area=to.area; r.transit=nil
-  r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/r.speed)
+  r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/legSpeed(r,leg,clock))
  end
  r.offset,r.pose,r.docking,r.savedOnline=nil,nil,nil,nil
  if r.driverArrival then
@@ -271,6 +282,9 @@ function A.createTrader(game,area,i,group)
  return r
 end
 
+local function N_beginDocked(r,station,clock,u)
+ NPC.beginDocked(r,station,clock,u,0)
+end
 function A.seed(game)
  local u=game.universe
  require('src.supplies').universe=u
@@ -313,20 +327,28 @@ function A.seed(game)
     local elapsed=(r.arrive-r.depart)*i/(want+1)
     r.depart,r.arrive=r.depart-elapsed,r.arrive-elapsed
     if r.taskWorker then -- start docked, where work is handed out
-     r.route=copy(f.traderRoute);r.onRoundTrip=nil;r.tripDestination=nil;r.tripRoute=nil
-     local stations=L.stations(area,'trade')
-     local station=stations[(i-1)%#stations+1]
-     -- start docked where there's a place for the hull, else waiting
-     -- outside the station it was given
+     -- At its home station if that has a place for the hull, else at any
+     -- station here that does (not just the trade ones: the belt has one,
+     -- Ceres Dock, and every hauler in the belt started there, overfilling
+     -- it). With no place anywhere it stays out on the leg it was started
+     -- on, flying, rather than waiting outside a full station.
      local Room=require('src.dock_room')
+     local stations=L.stations(area)
+     local station
+     if r.homeStation and L.byId[r.homeStation] and L.byId[r.homeStation].area==area
+      and NPC.docksAt(r,r.homeStation,u) and Room.room(u,r,r.homeStation) then station=r.homeStation end
      for k=0,#stations-1 do
+      if station then break end
       local s=stations[(i-1+k)%#stations+1]
-      if Room.room(u,r,s) then station=s;break end
+      if NPC.docksAt(r,s,u) and Room.room(u,r,s) then station=s end
      end
-     for index,id in ipairs(r.route) do if id==station then r.index=index;break end end
-     if Room.room(u,r,station) then r.state='docked'
-     else r.state='idle';r.node=station;r.route={station,station};r.index=1 end
-     r.untilTime=u.clock+i*2
+     if station then
+      r.onRoundTrip=nil;r.tripDestination=nil;r.tripRoute=nil
+      r.route={station,station};r.index=1;r.node=station
+      r.offset,r.pose=nil,nil
+      N_beginDocked(r,station,u.clock,u)
+      r.untilTime=u.clock+i*2
+     end
     end
    end
   end
@@ -457,7 +479,7 @@ Population.register('technician',{
 })
 -- A-Life's other parts, by subject (each file says what it holds). shared
 -- carries the local helpers they use; a part can add its own for the next.
-local shared={graph=graph,edge=edge,legClock=legClock,progress=progress,arrivalLeg=arrivalLeg,bypassBuoy=bypassBuoy,dockingStop=dockingStop,start=start,takeLocalApproach=takeLocalApproach}
+local shared={legSpeed=legSpeed,graph=graph,edge=edge,legClock=legClock,progress=progress,arrivalLeg=arrivalLeg,bypassBuoy=bypassBuoy,dockingStop=dockingStop,start=start,takeLocalApproach=takeLocalApproach}
 require('src.alife_place')(A,shared)
 require('src.alife_bodies')(A,shared)
 require('src.alife_game')(A,shared)

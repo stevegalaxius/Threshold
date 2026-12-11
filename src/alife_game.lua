@@ -158,6 +158,7 @@ function A.install(Game)
    -- (a record the map ahead has woken is that map's: src/transit.lua)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
     local localArea=r.area==self.fieldId and not self.lane
+    if localArea then require('src.dock_room').place(self.universe,r) end
     -- (one coming in through a gate is this map's too: visited only every
     -- remote tick, it turned up seconds of flight inside the boundary)
     local inbound=r.state=='transit' and r.transit and r.transit.to==self.fieldId and not self.lane
@@ -237,6 +238,8 @@ function A.install(Game)
   if self.preview then return end
   self.alifeActiveArea=self.fieldId
   self.alifeOnline=self.alifeOnline or {}
+  -- (this map's rock, for how fast records here fly through it)
+  if self.rockPaceBuilt~=self.fieldId then self.rockPaceBuilt=self.fieldId;require('src.rock_pace').build(self) end
   local clock=self.universe.clock
   if not force and clock<(self.alifeNext or 0) then
    local started=sample and love.timer.getTime()

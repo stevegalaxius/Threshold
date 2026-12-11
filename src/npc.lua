@@ -411,7 +411,8 @@ end
 function N.beginDocked(r,node,at,u,minimum)
  if not Access.canStop(r,node,u) then return false end
  require('src.crew_fatigue').settle(r,at)
- r.state='docked';r.node=node;r.area=L.get(node).area;r.nextDecisionAt=nil;r.waitingHomeBerth=nil;r.dockedAt=at
+ r.state='docked';r.node=node;r.area=L.get(node).area;r.nextDecisionAt=nil;r.waitingHomeBerth=nil;r.waitingBerth=nil;r.dockedAt=at
+ if L.get(node).kind=='station' then r.dockBerth=require('src.dock_room').offlineBerth(u,r,node);r.dockPlaced=true end
  require('src.prospect').sell(u,r,node)
  require('src.transport').sellOwned(u,r,node)
  Repairs.begin(r,node,at,minimum or visitStay(r,node),u)
@@ -435,6 +436,7 @@ function N.arrive(r,node,at,u,game)
   if not r.task and r.homeStation==node then r.taskStatus='idle at home' end
  else
   r.state='idle';r.untilTime=at+stay
+  if L.get(node).kind=='station' then require('src.dock_room').holdOutside(u,r,node,at) end
   if allowed and not r.task and r.homeStation==node then r.waitingHomeBerth=true;r.taskStatus='waiting for home parking' end
  end
  if r.action and (r.action.kind=='travel' or r.action.kind=='dock') then

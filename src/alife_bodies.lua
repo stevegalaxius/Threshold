@@ -161,6 +161,7 @@ function A.capture(game,e,remote)
   r.docking={}
   for k,v in pairs(ds) do if type(v)~='table' and type(v)~='userdata' then r.docking[k]=v end end
   r.docking.mooring=copy(ds.mooring)
+  r.dockBerth=ds.berth;r.dockPlaced=true
  elseif r.state~='idle' then
   r.state='travel'
   local x,y=e.body:getPosition()
@@ -175,7 +176,7 @@ function A.capture(game,e,remote)
   local known=g.nodes[leg.from] and g.nodes[leg.to]
   if known then
    local a=arrivalLeg(r)
-   duration=math.max(.1,Graph.length(g,leg,clock,a)/r.speed)
+   duration=math.max(.1,Graph.length(g,leg,clock,a)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock,a)
   else
    -- No local graph holds this leg (a stale cross-region route); hand it
@@ -188,7 +189,7 @@ function A.capture(game,e,remote)
   -- left to fade over and the dot jumped back onto the line at once: on
   -- the next leg it goes on from where it is.
   if known and p>=.8 and A.cornerLeg(r,g,x,y,clock,p) then
-   leg=edge(r);duration=math.max(.1,Graph.length(g,leg,clock)/r.speed)
+   leg=edge(r);duration=math.max(.1,Graph.length(g,leg,clock)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock)
   end
   -- Never advance a destination merely because an online ship is close to it;
@@ -316,11 +317,27 @@ function A.refreshBuoy(r,index,clock,x,y)
  local sx,sy=L.position(r.route[index-1],clock)
  if (x-sx)^2+(y-sy)^2>T.queueStart^2*4 or not bypassBuoy(r,index,clock) then return false end
  r.index,r.depart=index,clock
- r.arrive=clock+math.max(.1,Graph.length(graph(r.area),edge(r),clock)/r.speed)
+ r.arrive=clock+math.max(.1,Graph.length(graph(r.area),edge(r),clock)/A.legSpeed(r,edge(r),clock))
  local dx,dy=A.spread(r)
  r.offset={x=x-sx-dx,y=y-sy-dy,progress=0}
  require('src.queue').leg(r)
  return true
+end
+
+-- A ship waiting outside a full station for a service berth (src/upkeep.lua)
+-- is only ever moved on by the offline loop: woken, it hung about outside
+-- for good. It wakes on the last moment of its leg in instead, where it is,
+-- so the live ship queues for the station's docks like any other arrival.
+function A.rejoinBerthLine(r,clock)
+ if r.state~='idle' or not r.service or not r.node or r.route[r.index]~=r.node
+  or L.get(r.node).kind~='station' then return end
+ local x,y=A.point(r,clock)
+ r.state='travel';r.waitingBerth=nil;r.taskStatus=nil
+ r.depart,r.arrive=clock-60,clock+.6
+ r.offset=nil
+ local p=(clock-r.depart)/(r.arrive-r.depart)
+ local bx,by=A.point(r,clock)
+ if x and bx then r.offset={x=x-bx,y=y-by,progress=p} end
 end
 
 local function bindRoute(game,e,r)
@@ -374,6 +391,13 @@ A.bindRoute=bindRoute
 
 function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
+ A.rejoinBerthLine(r,game.universe.clock)
+ require('src.dock_room').place(game.universe,r)
+ -- (idle at a station with no spot of its own outside it, from an older
+ -- save or any path that missed one: never at the station's middle)
+ if r.state=='idle' and r.node and r.route[r.index]==r.node and L.get(r.node).kind=='station' and not r.offset then
+  require('src.dock_room').holdOutside(game.universe,r,r.node,game.universe.clock)
+ end
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
  local aboard=CT.aboardSample(game,r,game.universe.clock)
@@ -479,7 +503,9 @@ function A.wake(game,r,crossing)
  if r.state=='docked' then
   local st=game:locationEntity(r.route[r.index],p.x,p.y)
   if st and st.kind=='station' and st.def then
-   if game:dockInstantly(e,st,r.docking)==false then
+   -- (into the berth it took offline, if that's still free: src/dock_room.lua)
+   local placement=r.docking or (r.dockBerth and {berth=r.dockBerth}) or nil
+   if game:dockInstantly(e,st,placement)==false then
     -- More ships are docked here offline than the station has free berths
     -- for them. dockInstantly leaves each at the dock's entrance, every one
     -- on the same spot: they woke inside each other and broke each other
@@ -624,6 +650,22 @@ function A.wake(game,r,crossing)
   end
  end
 
+ -- The offline track runs straight through stations (it knows nothing of
+ -- their shape), so a ship can load in a few px off a hull at full travel
+ -- speed with no time to turn: after a teleport into Ceres one met Ceres
+ -- Dock's pier at 730 px/s a twentieth of a second after it appeared.
+ -- Wake it no faster, against the station, than it could stop in time.
+ if not e.dockState and not exact and not e.driverProtected then
+  local x,y=e.body:getPosition()
+  local AI=require('src.ai')
+  local cap,near=AI.stationSpeedCap(game,e,x,y)
+  if near and cap<math.huge then
+   local svx,svy=near.body:getLinearVelocityFromWorldPoint(x,y)
+   local vx,vy=e.body:getLinearVelocity()
+   local rx,ry=vx-svx,vy-svy;local v=math.sqrt(rx*rx+ry*ry)
+   if v>cap then e.body:setLinearVelocity(svx+rx/v*cap,svy+ry/v*cap) end
+  end
+ end
  game.alifeOnline[r.id]=e
  if r.warpUntil and game.universe.clock<r.warpUntil then
   local x,y=e.body:getPosition()

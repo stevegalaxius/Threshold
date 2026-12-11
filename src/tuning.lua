@@ -275,6 +275,23 @@ T.cyclerWaitEase = 8
 -- A ship come for service to a station with no place for it waits outside
 -- and asks again this often (src/upkeep.lua).
 T.serviceBerthRetry = 15
+-- ...and gives up on that station after this long, going on its way.
+T.serviceBerthGiveUp = 180
+-- NPCs slow down in dense rock (src/rock_pace.lua) to a speed they can
+-- still dodge at: reacting (React, longer for a hull that turns to steer)
+-- then braking within Room of the open run between rocks of radius RockR.
+-- Cover is the share of the area that's rock: online within Look of the
+-- ship, offline from the map's rock by distance from the planet in rings
+-- Bin wide. Rocks over BigRock are obstacles to steer round, not field.
+-- (off until turn-helm hulls can carry out a dodge: slowing alone didn't
+-- stop the hits, and it slows every trade route through the belt)
+T.rockPaceOn = true
+T.rockReactTurn, T.rockReactStrafe = 1.2, .5
+T.rockPaceRockR, T.rockPaceRoom = 60, .15
+T.rockPaceLook, T.rockPaceBin, T.rockPaceBigRock = 2500, 1000, 300
+-- Offline pace in a map follows how fast its live ships really fly there,
+-- averaged over about this many samples (src/rock_pace.lua P.observe).
+T.rockPaceSamples = 400
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).
@@ -340,6 +357,9 @@ T.aiSteerEvery, T.aiClearance = 0.2, 12
 -- error across its route it turns its engines onto the error (px/s), and
 -- goes back to facing the route once the error is under the release.
 T.aiSlideCorrect, T.aiSlideRelease = 80, 30
+-- Avoidance holds a ship to a speed it can stop from within this share of
+-- the open run ahead (src/local_navigation.lua).
+T.aiStopRoom = .6
 T.npcDecisionInterval,T.npcControlInterval,T.npcCombatInterval=1,.2,.1
 T.npcCruiseInterval=1
 T.npcCrowdLook,T.npcCrowdMargin=2,800  -- replan at the combat rate when something solid is within 2 cruise replans of travel (+800px)
@@ -348,6 +368,7 @@ T.npcDockCone,T.npcDockMarker=.35,700  -- dock approach: lined-up cone width per
 T.aiBoostCruise, T.aiBoostStopMargin = 3, 1800
 T.aiPassingRoom = 300  -- extra room a ship passing (not docking at) a station keeps off its hull
 T.aiAroundCornerSpeed = 200  -- passing a station on a planned way round: speed at each bend
+T.aiPassBlindSpeed = 250    -- faster than this past a station, local avoidance watches its hull as well as the way round
 T.aiStationSlowRange, T.aiStationSpeed = 5000, 450  -- dock approach: no burner inside this range, easing down to this speed by half of it
 T.patrolInspect, T.pirateLinger = 10, 60
 T.patrolDockEvery,T.patrolDockStay,T.patrolStandOff=3,45,450
@@ -709,6 +730,7 @@ T.spaceObjectHandoff = 200
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
+T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000
 

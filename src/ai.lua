@@ -159,9 +159,19 @@ function AI.driveVelocity(e, wvx, wvy, mx, my, throttle)
 		if e.aiSliding then
 			local ex,ey=(wvx-vx)/err,(wvy-vy)/err
 			local s=e.stats
-			if s.retroThrust>=s.thrust*.5 and ex*mx+ey*my<0 or s.thrust<=0 then ex,ey=-ex,-ey end
+			-- Main engine or retros, whichever end already points nearer the
+			-- change, kept until the other is clearly nearer. Chosen by the
+			-- route instead, every replan of a dodge (the route heading swings
+			-- as it goes round a rock) flipped the hull end for end: it spent
+			-- the dodge turning with its engines off and hit the rock it saw.
+			local retro=s.retroThrust>=s.thrust*.5 or s.thrust<=0
+			local toward=ex*nx+ey*ny
+			if not retro then e.aiSlideBack=nil
+			elseif e.aiSlideBack then e.aiSlideBack=toward<.3 or nil
+			else e.aiSlideBack=toward<-.3 or nil end
+			if e.aiSlideBack or s.thrust<=0 then ex,ey=-ex,-ey end
 			fx,fy=ex,ey
-		end
+		else e.aiSlideBack=nil end
 		local facing=AI.faceDirection(e,fx,fy)
 		it.thrust=facing>.6 and (sx*nx+sy*ny)*throttle or 0
 	else
@@ -285,7 +295,7 @@ AI.hullRadius = hullRadius
 -- How fast a ship flying its own errands (salvage, work, holding) may go
 -- this close to a station: a crawl right at the hull, rising with the gap.
 -- Salvagers chasing a wreck beside a station hit its hull at 800-1,000 px/s.
-function AI.stationSpeedCap(game, e, x, y)
+function AI.stationSpeedCap(game, e, x, y, aheadOnly)
 	local cap, near, nearGap = math.huge, nil, math.huge
 	for _, st in ipairs(game.entities) do
 		if st.kind == "station" and not st.removed and st.body and not st.city then
@@ -309,6 +319,30 @@ function AI.stationSpeedCap(game, e, x, y)
 			local vx, vy = e.body:getLinearVelocity()
 			local svx, svy = st.body:getLinearVelocity()
 			local closing = (vx - svx) * (sx - x) + (vy - svy) * (sy - y) > 0
+			-- Heading for the middle is not the only way in: a ship sliding
+			-- past (or round, on its way by) meets an arm or a ring side-on,
+			-- and police sweeping past Ceres Dock hit it at 570 px/s with the
+			-- middle never ahead. So look where its motion carries it over
+			-- the time it takes to react and half its stop, and brake for the
+			-- nearest hull along that.
+			local aheadHit = false
+			if gap < 1500 then
+				local rvx, rvy = st.body:getLinearVelocityFromWorldPoint(x, y)
+				rvx, rvy = vx - rvx, vy - rvy
+				local v = sqrt(rvx * rvx + rvy * rvy)
+				if v > 150 then
+					local react = T.aiSteerEvery + (e.hull and e.hull.helm == "turn" and T.rockReactTurn or T.rockReactStrafe)
+					local reach = (e.halfLength or 100)
+					for _, t in ipairs({ react * .5, react, react + v / max(1, Nav.brakeAccel(e)) * .5 }) do
+						local lx, ly = st.body:getLocalPoint(x + rvx * t, y + rvy * t)
+						local ahead = require("src.dock_route").clearance(st, lx, ly, gap + reach + 1) - reach
+						if ahead < gap then gap, closing, aheadHit = max(0, ahead), true, true end
+					end
+				end
+			end
+			-- (on a planned way in the route hugs the hull by design: brake
+			-- only when its motion, not its place, is taking it into it)
+			if aheadOnly and not (aheadHit and gap < 60) then closing, gap = false, 1e9 end
 			if closing or gap < 300 then cap = min(cap, sqrt(150 ^ 2 + Nav.brakeAccel(e) * max(0, gap))) end
 			if gap < nearGap then near, nearGap = st, gap end
 		end
@@ -651,10 +685,24 @@ local function trade(game, e, dt)
 			cruise=max(cruise,min(cruise*T.aiBoostCruise,top*.85))
 			want=min(cruise,sqrt(pass*pass+2*sb*.6*max(0,d-150)))
 		end
+		-- In dense rock it slows to the pace its offline record keeps there
+		-- (src/rock_pace.lua): at full cruise it can't turn away in time.
+		local rec = e.alifeId and game.universe.npcs[e.alifeId]
+		if T.rockPaceOn and rec and rec.ship then
+			local RP = require("src.rock_pace")
+			want = min(want, RP.here(game, e, rec.ship))
+			-- (how fast it's really going, for its offline twins' pace)
+			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
+		end
 		if approach then
 			-- on its planned way in: the route sets the pace, and it's clear
 			-- of the hull by construction
 			want, boosting = approach.want, false
+			-- ...unless it has slid off it and is carrying into the hull: a
+			-- heavy turn-helm hull overshot a bend round Ceres Dock at 450
+			-- px/s. Not on the last straight, which ends at the hull.
+			local ap = e.dockApproach
+			if not (ap and ap.final) then want = min(want, (AI.stationSpeedCap(game, e, x, y, true))) end
 		else
 			-- slow right down near any station hull, whatever the errand,
 			-- measured against that station's own motion (it orbits and
@@ -678,7 +726,17 @@ local function trade(game, e, dt)
 		-- already accounted for: steering round it as well set the two at
 		-- odds near a pad (the route in, avoidance out) and the ship
 		-- jiggled off the berth for ever. Other ships are still avoided.
-		local ignore=approach and approach.routed and stop or e.passingStation
+		-- A ship going round a station leaves the hull to that way round,
+		-- but only while slow enough to follow it: at speed it overshoots a
+		-- bend, and with avoidance blind to the hull nothing caught it
+		-- (sweeping police met Ceres Dock's pier at 570 px/s that way).
+		local passing=e.passingStation
+		if passing and passing.body then
+			local vx,vy=e.body:getLinearVelocity()
+			local svx,svy=passing.body:getLinearVelocityFromWorldPoint(x,y)
+			if (vx-svx)^2+(vy-svy)^2>T.aiPassBlindSpeed^2 then passing=nil end
+		end
+		local ignore=approach and approach.routed and stop or passing
 		local wx,wy,detour=Nav.waypoint(game,e,hx,hy,{allowSurface=allowSurface,ignore=ignore})
 		-- for the A-Life overlay: where it is actually steering, and for which stop
 		e.navAim={x=wx,y=wy,stop=stop.locationId,sx=sx,sy=sy}

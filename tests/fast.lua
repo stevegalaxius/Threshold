@@ -1940,6 +1940,53 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   end
   print('ok  live ships: found in the map beside you, with its offset; shots and aim cross the seam; nobody else reads alifeOnline')
  end
+ -- Docked and waiting twins: a ship docked offline is drawn where it wakes
+ -- (its berth, or the hangar door), and one waiting outside a full station
+ -- for a service berth is drawn outside it and wakes as an arrival, clear
+ -- of the hull, rather than inside it with nothing to move it on.
+ do
+  local A,Live,R=require('src.alife'),require('src.live_ships'),require('src.dock_room')
+  local g=fresh();g:loadField('belt');run(g,1)
+  local u=g.universe
+  g.player.body:setPosition(1e6,1e6)
+  local ids={};for id in pairs(u.npcs) do ids[#ids+1]=id end;table.sort(ids)
+  local checked=0
+  for _,id in ipairs(ids) do
+   local r=u.npcs[id]
+   if r.state=='docked' and r.node and L.get(r.node).area=='belt' and L.get(r.node).kind=='station' and not Live.here(g,id) and not r.docking then
+    local x,y=A.point(r,u.clock)
+    A.wake(g,r)
+    local e=Live.here(g,id)
+    if e and e.dockState then
+     local ex,ey=e.body:getPosition()
+     local d=math.sqrt((ex-x)^2+(ey-y)^2)
+     assert(d<50,('%s docked offline at %s is drawn %d from where it wakes (berth %s, woke in %s)'):format(id,r.node,d,tostring(r.dockBerth),tostring(e.dockState.berth or 'the hangar')))
+     checked=checked+1
+    end
+   end
+   if checked>=4 then break end
+  end
+  assert(checked>0,'no ship docked offline in the belt to check')
+  -- the waiting twin
+  local r
+  for _,id in ipairs(ids) do local o=u.npcs[id];if o.state~='dead' and not Live.here(g,id) and o.ship then r=o;break end end
+  local id='station:belt_2'
+  r.state='idle';r.area='belt';r.node=id;r.route={'belt/trade_buoy_a',id};r.index=2
+  r.service={station=id,berthWaitSince=u.clock};r.untilTime=u.clock+60;r.action=nil;r.task=nil
+  R.holdOutside(u,r,id,u.clock)
+  local x,y=A.point(r,u.clock);local sx,sy=L.position(id,u.clock)
+  local ok,def=pcall(L.stationDefinition,id)
+  local reach=0;for _,b in ipairs(def.berths or {}) do reach=math.max(reach,math.sqrt(b.x*b.x+b.y*b.y)) end
+  assert(math.sqrt((x-sx)^2+(y-sy)^2)>reach,'a ship waiting for a berth is drawn inside the station')
+  A.wake(g,r)
+  local e=Live.here(g,r.id)
+  assert(e and r.state=='travel','a ship waiting for a berth did not wake as an arrival: '..tostring(r.state))
+  local ex,ey=e.body:getPosition()
+  for _,o in ipairs(g.entities) do if o.kind=='station' and o.body then for _,f in ipairs(o.body:getFixtures()) do
+   assert(f:isSensor() or not f:testPoint(ex,ey),'a ship waiting for a berth woke inside '..tostring(o.locationId))
+  end end end
+  print(('ok  docked twins: %d docked ships drawn where they wake; a berth wait outside the station, woken as an arrival'):format(checked))
+ end
  -- faction police: corporations without police field none; Providence does
  do
   local S=require('src.security');local u=game.universe

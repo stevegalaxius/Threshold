@@ -103,4 +103,97 @@ function R.occupancy(u,id)
  end
  return total,places
 end
+-- How far out from a station's middle its berths and docks reach.
+local reach={}
+local function stationReach(id)
+ if reach[id] then return reach[id] end
+ local ok,def=pcall(L.stationDefinition,id)
+ local d=def and def.radius or 0
+ if ok and def then
+  for _,b in ipairs(def.berths or {}) do d=math.max(d,math.sqrt(b.x*b.x+b.y*b.y)) end
+  for _,k in ipairs(def.docks or {def.dock}) do if k then d=math.max(d,math.abs(k.x2 or 0)+math.abs(k.xc or 0)) end end
+ end
+ reach[id]=d
+ return d
+end
+-- A ship with no place at station `id` waits outside it: its own spot on a
+-- ring clear of the station, on the side away from the planet. It used to
+-- wait at the station's middle, so on waking it came up inside the hull,
+-- and a crowd of them (MACK Industrial Works, Ceres) smashed each other up.
+function R.holdOutside(u,r,id,clock)
+ local n=0
+ for _,o in pairs(u and u.npcs or {}) do
+  if o~=r and o.waitingBerth==id and o.state=='idle' then n=n+1 end
+ end
+ local x,y=L.position(id,clock)
+ local base=math.atan2(y,x)
+ local ring=math.floor(n/10)
+ local k=n%10
+ local a=base+(k%2==0 and 1 or -1)*math.ceil(k/2)*.3
+ local d=stationReach(id)+T.queueStart*.5+ring*T.queueGap
+ r.offset={x=math.cos(a)*d,y=math.sin(a)*d,progress=1}
+ r.waitingBerth=id
+end
+-- The berth (index into the station's berths) record r takes docking at
+-- station `id` offline, or nil when it goes in the hangar, as a woken ship
+-- does (Game:dockInstantly: the hangar if it fits the doorway, else the
+-- first free berth it fits). Offline the docked ship used to be drawn at
+-- the station's middle and only found its berth on waking, a jump across
+-- the station, so it takes its berth now and is drawn there (R.berthPoint).
+function R.offlineBerth(u,r,id)
+ local hull=r.ship and data.hulls[r.ship.hull]
+ local ok,def=pcall(L.stationDefinition,id)
+ if not hull or not ok or not def or not def.berths or #def.berths==0 then return nil end
+ local length,width=dimensions(hull)
+ local doorway=false
+ for _,d in ipairs(def.docks or {def.dock}) do if d and width/2+10<=(d.hw or 0) then doorway=true end end
+ if L.byId[id] and L.byId[id].cycler then doorway=false end
+ local taken,inHangar={},0
+ for _,o in pairs(u and u.npcs or {}) do
+  if o~=r and o.state=='docked' and o.node==id then
+   if o.dockBerth then taken[o.dockBerth]=true else inHangar=inHangar+1 end
+  end
+ end
+ -- (the hangar while it has room, as on waking: its room is the station's
+ -- places for this hull less its berths)
+ if doorway then
+  local berths=0
+  for _,b in ipairs(def.berths) do
+   if length<=(b.maxLength or b.size*T.berthShipScale*2) and width<=(b.maxWidth or b.size*T.berthShipScale*1.1) then berths=berths+1 end
+  end
+  if inHangar<R.capacity(id,r.ship.hull)-berths then return nil end
+ end
+ for i,b in ipairs(def.berths) do
+  local bl=b.maxLength or b.size*T.berthShipScale*2
+  local bw=b.maxWidth or b.size*T.berthShipScale*1.1
+  if not taken[i] and length<=bl and width<=bw then return i end
+ end
+end
+-- Where a record docked offline at station `id` is: at berth i, or with
+-- no berth in the hangar, which a woken ship is put in at the middle of the
+-- station's dock (Game:dockInstantly).
+function R.berthPoint(id,i,clock)
+ local ok,def=pcall(L.stationDefinition,id)
+ local x,y=L.position(id,clock)
+ if not ok or not def then return x,y end
+ local lx,ly
+ local b=i and def.berths and def.berths[i]
+ if b then lx,ly=b.x,b.y
+ else
+  local d=(def.docks and def.docks[1]) or def.dock
+  if not d then return x,y end
+  local da=d.a or 0
+  local rx,ry=(d.x1+d.x2)/2+(d.xc or 0),(d.yc or 0)
+  lx,ly=rx*math.cos(da)-ry*math.sin(da),rx*math.sin(da)+ry*math.cos(da)
+ end
+ local a=L.heading(id,clock)
+ local c,s=math.cos(a),math.sin(a)
+ return x+lx*c-ly*s,y+lx*s+ly*c
+end
+-- Give a record docked at a station without a place (docked before places
+-- were kept: seeded so, or from an older save) its berth or the hangar.
+function R.place(u,r)
+ if r.state~='docked' or r.dockPlaced or not r.node or not L.byId[r.node] or L.byId[r.node].kind~='station' then return end
+ r.dockBerth=R.offlineBerth(u,r,r.node);r.dockPlaced=true
+end
 return R

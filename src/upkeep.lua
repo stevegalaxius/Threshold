@@ -286,6 +286,8 @@ function U.advance(r,clock,u)
      r.state='docked';Repairs.begin(r,r.node,at,T.alifeStay,u)
     else
      r.state='idle';r.untilTime=at+T.serviceBerthRetry;r.taskStatus='waiting for a berth'
+     r.service.berthWaitSince=at
+     require('src.dock_room').holdOutside(u,r,r.node,at)
     end
    elseif r.index>=#r.route then
     r.serviced=nil;U.finish(r,at);return false
@@ -294,11 +296,14 @@ function U.advance(r,clock,u)
    -- waiting outside the service station for a place (above)
    if clock<(r.untilTime or 0) then return true end
    local at=r.untilTime or clock
-   if not Access.canDock(r,r.node,u) then r.serviced=true;r.state='travel'
+   -- (no place for long, or none allowed: on without the service here;
+   -- the need stays and is planned again from wherever it goes next)
+   if not Access.canDock(r,r.node,u) or at-(r.service.berthWaitSince or at)>=T.serviceBerthGiveUp then
+    r.serviced=true;r.state='travel';r.waitingBerth=nil;r.taskStatus=nil
     if r.index>=#r.route then r.serviced=nil;U.finish(r,at);return false end
     deps.start(r,at,r.index+1)
    elseif require('src.dock_room').room(u,r,r.node) then
-    r.state='docked';r.taskStatus=nil;Repairs.begin(r,r.node,at,T.alifeStay,u)
+    r.state='docked';r.taskStatus=nil;r.offset=nil;r.waitingBerth=nil;Repairs.begin(r,r.node,at,T.alifeStay,u)
    else r.untilTime=at+T.serviceBerthRetry end
   elseif r.state=='docked' then
    if Access.canDock(r,r.node,u) then

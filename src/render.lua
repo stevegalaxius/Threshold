@@ -991,6 +991,7 @@ local function drawSystemSpace(game, overlay)
 	if prop and not (data.wrecks[prop] and data.wrecks[prop].kind == "prop") then prop = nil end
 	local lr = max(5, 3 * Common.screenPx)
 	for _, b in ipairs(game.spaceBuoys or {}) do
+	if not b.hidden then
 		for _, arm in ipairs(b.arms or {}) do
 			local ax, ay = cos(arm.a), sin(arm.a)
 			-- a short, dim row: just enough to read as a chain
@@ -1007,6 +1008,7 @@ local function drawSystemSpace(game, overlay)
 		b.body = b.body or { getPosition = function() return b.x, b.y end, getAngle = function() return b.a end }
 		b.propId = prop
 		drawBuoy(game, b)
+	end
 	end
 end
 
