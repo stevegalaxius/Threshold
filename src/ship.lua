@@ -23,7 +23,8 @@ local Ship = {}
 -- its starting mode, and X (or a left-stick click) switches it
 -- (e.helmMode). NPCs always fly strafe helm, so their dodges and route
 -- corrections can push sideways; heavy hulls stay heavy through mass, slow
--- turning, engine spool and weak side jets.
+-- turning and engine spool. The game remembers the choice per hull
+-- (universe.helmModes, saved; set on the player in Game:spawnPlayer).
 function Ship.turnHelm(e)
 	return e.isPlayer and (e.helmMode or e.hull.helm) == "turn" or false
 end
@@ -149,7 +150,6 @@ function Ship.record(e)
 		hull = e.hull.id, loadout = copy(e.loadout), triggers = copy(e.triggers or {}), hotbar = e.hotbar and copy(e.hotbar) or nil, loads = copy(e.loads or {}), hold = e.hold, cargo = not e.hold and copy(e.cargo) or nil,
 		fuelCharge=e.fuelCharge, fuelInitialized=e.fuelInitialized, power=e.power,
 		repairOrder=e.repairOrder and copy(e.repairOrder) or nil,
-		helmMode=e.helmMode,
 		armor = e.armor, color = e.color and copy(e.color) or nil,
 		carried = e.carried and next(e.carried) and e.carried or nil,   -- ships on its berths (src/berths.lua)
 	}

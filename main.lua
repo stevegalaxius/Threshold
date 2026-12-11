@@ -285,7 +285,10 @@ end
 -- Switch the player's helm between strafe (nose on the aim, A/D strafe) and
 -- turn (A/D turn the hull, the mouse aims only the turrets).
 local function toggleHelm()
-	local mode = require("src.ship").toggleHelm(game.player)
+	local p = game.player
+	local mode = require("src.ship").toggleHelm(p)
+	game.universe.helmModes = game.universe.helmModes or {}
+	game.universe.helmModes[p.hull.id] = mode
 	game:toast(mode == "turn" and "HELM: TURN (A/D TURN, MOUSE AIMS TURRETS)" or "HELM: STRAFE", 1.5)
 end
 
