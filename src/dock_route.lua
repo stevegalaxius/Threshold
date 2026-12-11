@@ -75,6 +75,53 @@ local function shapes(st)
 			end
 		end
 	end
+	-- Rotors turn on bodies of their own, so the loop above never saw them:
+	-- Ceres Dock's whole wheel (960 px across the core) is one, and routes
+	-- round the "real shape" ran straight through it while local avoidance
+	-- left the station to them. Take each as the disc it sweeps, unless it
+	-- sweeps over a berth or the dock (a crane swinging over the pads is
+	-- meant to be docked under, as are MACK Industrial Works' cranes).
+	for _, r in ipairs(st.rotors or {}) do
+		local reach = 0
+		for _, f in ipairs(r.body:getFixtures()) do
+			if not f:isSensor() then
+				local shape = f:getShape()
+				if shape:getType() == "circle" then
+					local cx, cy = shape:getPoint()
+					reach = max(reach, sqrt(cx * cx + cy * cy) + shape:getRadius())
+				elseif shape:getType() == "polygon" then
+					local pts = { shape:getPoints() }
+					for i = 1, #pts, 2 do reach = max(reach, sqrt(pts[i] ^ 2 + pts[i + 1] ^ 2)) end
+				end
+			end
+		end
+		local over = false
+		local def = st.def or {}
+		for _, b in ipairs(def.berths or {}) do
+			if (b.x - r.x) ^ 2 + (b.y - r.y) ^ 2 < (reach + 200) ^ 2 then over = true end
+		end
+		for _, d in ipairs(st.docks or { st.dock }) do
+			local cx, cy, a = d.xc or 0, d.yc or 0, d.a or 0
+			for _, along in ipairs({ 0, d.x1 or 0, d.x2 or 0 }) do
+				-- (the dock's frame, as docking.lua's dockWorld: along its
+				-- axis, shifted xc along and yc across, then turned by a)
+				local rx, ry = along + cx, cy
+				local px, py = rx * math.cos(a) - ry * math.sin(a), rx * math.sin(a) + ry * math.cos(a)
+				if (px - r.x) ^ 2 + (py - r.y) ^ 2 < reach * reach then over = true end
+			end
+		end
+		if reach > 0 and not over then
+			local poly, rr = {}, reach * 1.03
+			for k = 0, 15 do
+				local a = k * math.pi / 8
+				poly[#poly + 1], poly[#poly + 2] = r.x + math.cos(a) * rr, r.y + math.sin(a) * rr
+			end
+			local b = { poly = poly, x1 = r.x - rr, y1 = r.y - rr, x2 = r.x + rr, y2 = r.y + rr }
+			list[#list + 1] = b
+			list.x1, list.y1 = min(list.x1, b.x1), min(list.y1, b.y1)
+			list.x2, list.y2 = max(list.x2, b.x2), max(list.y2, b.y2)
+		end
+	end
 	st.routeShapes = list
 	return list
 end

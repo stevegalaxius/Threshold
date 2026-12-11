@@ -650,6 +650,22 @@ function A.wake(game,r,crossing)
   end
  end
 
+ -- The offline track runs straight through stations (it knows nothing of
+ -- their shape), so a ship can load in a few px off a hull at full travel
+ -- speed with no time to turn: after a teleport into Ceres one met Ceres
+ -- Dock's pier at 730 px/s a twentieth of a second after it appeared.
+ -- Wake it no faster, against the station, than it could stop in time.
+ if not e.dockState and not exact and not e.driverProtected then
+  local x,y=e.body:getPosition()
+  local AI=require('src.ai')
+  local cap,near=AI.stationSpeedCap(game,e,x,y)
+  if near and cap<math.huge then
+   local svx,svy=near.body:getLinearVelocityFromWorldPoint(x,y)
+   local vx,vy=e.body:getLinearVelocity()
+   local rx,ry=vx-svx,vy-svy;local v=math.sqrt(rx*rx+ry*ry)
+   if v>cap then e.body:setLinearVelocity(svx+rx/v*cap,svy+ry/v*cap) end
+  end
+ end
  game.alifeOnline[r.id]=e
  if r.warpUntil and game.universe.clock<r.warpUntil then
   local x,y=e.body:getPosition()
