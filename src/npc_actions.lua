@@ -183,7 +183,7 @@ function A.step(ctx)
  return status~='delegate'
 end
 -- One approach/hold controller, used by every interaction and idle action.
-function A.move(ctx,target,stand,keepDistance,sight)
+function A.move(ctx,target,stand,keepDistance,sight,holdHeading)
  local e,AI=ctx.e,ctx.AI
  local x,y=e.body:getPosition();local dx,dy=target.x-x,target.y-y
  local d=math.sqrt(dx*dx+dy*dy);local ux,uy=dx/math.max(1,d),dy/math.max(1,d)
@@ -203,7 +203,15 @@ function A.move(ctx,target,stand,keepDistance,sight)
  local mx,my,scale=Nav.steer(ctx.game,e,rx/leg,ry/leg,want,target.vx or 0,target.vy or 0,
   {ignore=target.entity,brake=Nav.brakeAccel(e),distance=leg})
  AI.driveVelocity(e,(target.vx or 0)+mx*want*scale,(target.vy or 0)+my*want*scale,mx,my,e.def.ai.throttle)
- e.intent.aimX,e.intent.aimY=target.x,target.y
+ -- Where the nose points. Waiting at a spot (holdHeading) it keeps its
+ -- heading and strafes; on a short hop it already faces the work; on a
+ -- long one it looks where it's going. A miner cycling drill, collect and
+ -- a waiting spot behind it otherwise turned end for end every few
+ -- seconds, which on a slow-turning hull looked like a spin in place.
+ if holdHeading then
+  local a=e.body:getAngle();e.intent.aimX,e.intent.aimY=x+math.cos(a)*300,y+math.sin(a)*300
+ elseif d<=stand+T.npcFaceWorkWithin then e.intent.aimX,e.intent.aimY=target.x,target.y
+ else e.intent.aimX,e.intent.aimY=x+mx*300,y+my*300 end
  return d<=stand+25
 end
 local function freezeRoute(r,elapsed)
@@ -290,7 +298,7 @@ A.register('hold',{update=function(ctx,a)
   local phase=(tonumber(ctx.r.id:match('%d+$')) or 1)*2.3999632297
   local spacing=(ctx.e.halfLength or 60)+120
   if not target.station then target.x,target.y=target.x+math.cos(phase)*spacing,target.y+math.sin(phase)*spacing end
-  A.move(ctx,target,0,true)
+  A.move(ctx,target,0,true,nil,true)
  end
  return 'running'
 end})
