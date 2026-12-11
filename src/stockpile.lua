@@ -32,13 +32,12 @@ function S.definition(st)
 end
 
 -- A station's storefronts: first the Quartermaster, which shelves what
--- every station trades (fuel, food, steel, chemicals, munitions, patch
--- kits, flares and anything its industry makes or uses), then any
+-- every station trades (fuel, food, steel, chemicals, patch kits and anything its industry makes or uses), then any
 -- storefronts its market data writes by category (shops = { ... }), each
 -- with its own description. A market with a plain sells list has just the
 -- Quartermaster, stocking that list too. Bare markets (satellites) keep
 -- exactly what they list.
-S.QUARTERMASTER={name='Quartermaster',description='Fuel, provisions, munitions and repair supplies.'}
+S.QUARTERMASTER={name='Quartermaster',description='Fuel, provisions and repair supplies.'}
 function S.shops(st)
  local mk=S.definition(st);local cacheKey=S.key(st) or mk
  if S.shopCache[cacheKey] then return S.shopCache[cacheKey] end
@@ -51,21 +50,47 @@ function S.shops(st)
   shops[#shops+1]=shop
   for _,e in ipairs(shop.sells or {}) do listed[e[1]]=true end
  end
- local function shelve(item,n) if item and not listed[item] then listed[item]=true;sells[#sells+1]={item,n or 0} end end
+ -- Munitions never go on the Quartermaster: they have their own Armory
+ -- storefront, last (so older shop indices keep their place), at full
+ -- markets and at stations that list or make munitions themselves.
+ local Ammo=require('src.ammunition');local key=S.key(st)
+ local armory={id='armory',name='Armory',description='Rounds, shells, missiles, torpedoes, drones and flare charges.',sells={}}
+ local function shelve(item,n)
+  if not item or listed[item] then return end
+  listed[item]=true
+  if Ammo.byItem[item] or item=='flare' then armory.sells[#armory.sells+1]={item,n or 0}
+  else sells[#sells+1]={item,n or 0} end
+ end
  local function shelveShop(shop) for _,e in ipairs(shop.sells or {}) do shelve(e[1],e[2]) end end
- if mk and not mk.shops then shelveShop({sells=mk.sells}) end
+ -- the default general store's rounds don't make an armory: only a
+ -- station's own catalogue does
+ local general=data.markets['market:general']
+ if mk and not mk.shops then
+  for _,e in ipairs(mk.sells or {}) do
+   if not (general and mk.sells==general.sells and (Ammo.byItem[e[1]] or e[1]=='flare')) then shelve(e[1],e[2]) end
+  end
+ end
+ local full=key and require('src.station_services').fullMarket(key)
+ local makesAmmo=false
+ if key then for _,id in ipairs(Ammo.products) do if require('src.commodities').makes(key,id) then makesAmmo=true end end end
  shelve(require('src.reactor_fuel').item(),10)
  shelveShop(require('src.food').shop())
  shelveShop(require('src.repair_materials').shop())
  shelveShop(require('data.industry').shops.chemicals)
- shelveShop(require('src.ammunition').shop())
+ if full or makesAmmo or not key then shelveShop(Ammo.shop()) end
  -- any new industry good gets a real shelf without changing market code
+ -- (munitions only where there's an armory)
  for _,recipe in ipairs(require('src.commodities').list) do
   if recipe.storefront~=false then
-   for _,output in ipairs(require('src.commodities').outputs(recipe)) do shelve(output.item) end
-   for _,input in ipairs(require('src.commodities').inputs(recipe)) do shelve(input.item) end
+   for _,output in ipairs(require('src.commodities').outputs(recipe)) do
+    if not Ammo.byItem[output.item] or full or makesAmmo then shelve(output.item) end
+   end
+   for _,input in ipairs(require('src.commodities').inputs(recipe)) do
+    if not Ammo.byItem[input.item] or full or makesAmmo then shelve(input.item) end
+   end
   end
  end
+ if #armory.sells>0 then shops[#shops+1]=armory end
  S.shopCache[cacheKey]=shops
  return shops
 end

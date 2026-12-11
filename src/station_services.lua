@@ -11,9 +11,9 @@ end
 -- A full market: you can sell it anything, it has every storefront its
 -- market data writes, and you can rent a stall there. Stations with homes,
 -- logistics hubs and freeports (place.fullMarket) have one. Everywhere else
--- the Market tab is just the Quartermaster: it sells its own shelves and
--- buys only what it shelves (fuel, provisions, munitions, repair supplies
--- and the goods its industry makes or uses), never arbitrary loot.
+-- the Market tab is just the Quartermaster (and an Armory where it deals
+-- in munitions): it buys only fuel, provisions, repair supplies, its own
+-- catalogue and the goods its industry makes or uses, never arbitrary loot.
 function S.fullMarket(key)
  local L=require('src.locations');local place=L.byId[L.canonical(key)]
  if not place or place.kind~='station' then return false end
@@ -30,11 +30,16 @@ function S.buys(key,id)
  key=require('src.locations').canonical(key)
  if not basics then
   basics={[require('src.reactor_fuel').item()]=true}
-  for _,shop in ipairs({require('src.food').shop(),require('src.repair_materials').shop(),require('data.industry').shops.chemicals,require('src.ammunition').shop()}) do
+  for _,shop in ipairs({require('src.food').shop(),require('src.repair_materials').shop(),require('data.industry').shops.chemicals}) do
    for _,e in ipairs(shop.sells or {}) do basics[e[1]]=true end
   end
  end
- if basics[id] or id=='flare' then return true end
+ if basics[id] then return true end
+ -- munitions only where it keeps an Armory
+ if require('src.ammunition').byItem[id] or id=='flare' then
+  for _,shop in ipairs(require('src.stockpile').shops(key)) do if shop.id=='armory' and listed(shop,id) then return true end end
+  return false
+ end
  -- its own catalogue (data/markets.lua)
  local mk=require('src.stockpile').definition(key)
  if mk then
