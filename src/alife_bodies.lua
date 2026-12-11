@@ -161,6 +161,7 @@ function A.capture(game,e,remote)
   r.docking={}
   for k,v in pairs(ds) do if type(v)~='table' and type(v)~='userdata' then r.docking[k]=v end end
   r.docking.mooring=copy(ds.mooring)
+  r.dockBerth=ds.berth;r.dockPlaced=true
  elseif r.state~='idle' then
   r.state='travel'
   local x,y=e.body:getPosition()
@@ -391,6 +392,7 @@ A.bindRoute=bindRoute
 function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  A.rejoinBerthLine(r,game.universe.clock)
+ require('src.dock_room').place(game.universe,r)
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
  local aboard=CT.aboardSample(game,r,game.universe.clock)
@@ -496,7 +498,9 @@ function A.wake(game,r,crossing)
  if r.state=='docked' then
   local st=game:locationEntity(r.route[r.index],p.x,p.y)
   if st and st.kind=='station' and st.def then
-   if game:dockInstantly(e,st,r.docking)==false then
+   -- (into the berth it took offline, if that's still free: src/dock_room.lua)
+   local placement=r.docking or (r.dockBerth and {berth=r.dockBerth}) or nil
+   if game:dockInstantly(e,st,placement)==false then
     -- More ships are docked here offline than the station has free berths
     -- for them. dockInstantly leaves each at the dock's entrance, every one
     -- on the same spot: they woke inside each other and broke each other

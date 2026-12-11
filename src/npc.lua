@@ -412,6 +412,7 @@ function N.beginDocked(r,node,at,u,minimum)
  if not Access.canStop(r,node,u) then return false end
  require('src.crew_fatigue').settle(r,at)
  r.state='docked';r.node=node;r.area=L.get(node).area;r.nextDecisionAt=nil;r.waitingHomeBerth=nil;r.waitingBerth=nil;r.dockedAt=at
+ if L.get(node).kind=='station' then r.dockBerth=require('src.dock_room').offlineBerth(u,r,node);r.dockPlaced=true end
  require('src.prospect').sell(u,r,node)
  require('src.transport').sellOwned(u,r,node)
  Repairs.begin(r,node,at,minimum or visitStay(r,node),u)

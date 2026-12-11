@@ -140,7 +140,10 @@ function Game:dockInstantly(e, st, placement)
  end
  if previous then e.body:setPosition(st.body:getWorldPoint(previous.x,previous.y)) end
  if wantsBerth then
-  berth=self:freeBerth(st,e)
+  -- (the berth it asked for, while that's free; else the first free one)
+  local free=self:freeBerths(st,e)
+  berth=free[1]
+  for _,b in ipairs(free) do if b==placement.berth then berth=b;break end end
   if not berth then
    -- Old overflow assignments are not valid parking. Leave the ship at
    -- the station entrance, under player control, rather than restoring them.

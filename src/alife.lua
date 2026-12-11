@@ -143,7 +143,7 @@ end
 local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
  r.arrivalLeg,r.driverArrival,r.cyclerHold,r.legTurn=nil,nil,nil,nil
- r.waitingBerth=nil
+ r.waitingBerth=nil;r.dockBerth=nil;r.dockPlaced=nil
  r.dockSupplies=nil
  r.nextDecisionAt=nil
  if r.state~='transit' then bypassBuoy(r,index,clock) end

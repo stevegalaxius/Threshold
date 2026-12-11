@@ -173,7 +173,11 @@ function A.trackPoint(r,clock)
  local ax,ay=require('src.npc_actions').position(r,clock)
  if ax then return ax,ay end
  if r.state=='transit' then return nil end
- if r.state=='docked' then return L.position(r.route[r.index],clock) end
+ if r.state=='docked' then
+  -- (at its own berth, where it will be when it wakes)
+  if r.node==r.route[r.index] and L.get(r.node).kind=='station' then return require('src.dock_room').berthPoint(r.node,r.dockBerth,clock) end
+  return L.position(r.route[r.index],clock)
+ end
  if r.state=='idle' then
   local x,y=L.inspectionPosition(r.route[r.index],clock)
   return x+(r.offset and r.offset.x or 0),y+(r.offset and r.offset.y or 0)
