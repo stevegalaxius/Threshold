@@ -119,11 +119,27 @@ function Save.exists(slot)
 	return love.filesystem.getInfo(fileName(slot)) ~= nil
 end
 
--- The most recently written of the player's saves (F5's "quick" and the
--- "auto" save), or nil if there are none.
+-- The player's saves: the autosave (docking, quitting), F5's quick save and
+-- three slots written from the pause menu. The main menu lists these.
+Save.SLOTS = {
+	{ id = "auto", label = "Autosave" },
+	{ id = "quick", label = "Quick save" },
+	{ id = "slot1", label = "Slot 1" },
+	{ id = "slot2", label = "Slot 2" },
+	{ id = "slot3", label = "Slot 3" },
+}
+
+-- When a slot was last written (os.time seconds), or nil when it's empty.
+function Save.modtime(slot)
+	local info = love.filesystem.getInfo(fileName(slot))
+	return info and (info.modtime or 0) or nil
+end
+
+-- The most recently written of the player's saves, or nil if there are none.
 function Save.newest()
 	local best, bestT
-	for _, slot in ipairs({ "quick", "auto" }) do
+	for _, s in ipairs(Save.SLOTS) do
+		local slot = s.id
 		local info = love.filesystem.getInfo(fileName(slot))
 		if info and (not bestT or (info.modtime or 0) > bestT) then best, bestT = slot, info.modtime or 0 end
 	end

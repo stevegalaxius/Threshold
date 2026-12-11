@@ -13,6 +13,7 @@ local INK = { .86, .9, 1 }
 local SKY = { .02, .03, .06 }
 
 local state, t, loader
+local lift = 0              -- how far above centre the word starts (the menu raises it)
 local canvas, cx, cy, bar   -- the word, the crossbar's centre and thickness in it
 
 -- Finds the second H's crossbar by reading the rendered word back.
@@ -51,8 +52,33 @@ end
 
 function Intro.start(load)
 	state, t, loader = "zoom", 0, load
-	prepare()
+	lift = Intro.lift()
+	if not canvas then prepare() end
 end
+
+-- The main menu shows the word raised to leave room for its buttons; the
+-- zoom eases it back to the middle as it dives.
+function Intro.lift() return love.graphics.getHeight() * .27 end
+
+-- The word at rest, where the zoom starts: the main menu's title, so
+-- picking New Game or a save dives straight in from it.
+function Intro.drawTitle()
+	if not canvas then prepare() end
+	local w, h = love.graphics.getDimensions()
+	local fit = w * .8 / canvas:getWidth()
+	love.graphics.setColor(INK)
+	love.graphics.draw(canvas, w / 2, h / 2 - Intro.lift(), 0, fit, fit, canvas:getWidth() / 2, canvas:getHeight() / 2)
+	love.graphics.setColor(1, 1, 1)
+end
+
+-- Where the title's lower edge sits on screen, for laying out under it.
+function Intro.titleBottom()
+	if not canvas then prepare() end
+	local w, h = love.graphics.getDimensions()
+	return h / 2 - Intro.lift() + canvas:getHeight() / 2 * (w * .8 / canvas:getWidth()) * .8
+end
+
+Intro.SKY = SKY
 
 -- true while the intro owns the screen and input (the game isn't up yet).
 function Intro.blocking() return state == "zoom" or state == "load" end
@@ -99,7 +125,7 @@ function Intro.draw()
 	local fx = canvas:getWidth() / 2 + (cx - canvas:getWidth() / 2) * math.min(1, e * 1.6)
 	local fy = canvas:getHeight() / 2 + (cy - canvas:getHeight() / 2) * math.min(1, e * 1.6)
 	love.graphics.push()
-	love.graphics.translate(w / 2, h / 2)
+	love.graphics.translate(w / 2, h / 2 - lift * (1 - e))
 	love.graphics.rotate(-math.pi / 2 * e)
 	love.graphics.scale(scale)
 	love.graphics.setColor(INK)

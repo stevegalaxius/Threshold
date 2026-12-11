@@ -31,6 +31,7 @@ local Traffic=require("src.ui.npc_traffic")
 local Pause = require("src.ui.pause")
 local Editor = require("src.editor")
 local Intro = require("src.ui.intro")
+local MainMenu = require("src.ui.mainmenu")
 
 local STEP = 1 / 120
 local accumulator = 0
@@ -62,21 +63,24 @@ function love.load(args)
 			end
 		end
 	end
-	-- A plain launch shows the title intro and does the slow start-up
-	-- (content, universe, save) behind its zoom; test runs load straight away.
+	-- A plain launch opens the main menu under the THRESHOLD title. Picking
+	-- a game runs the intro's zoom, and the slow start-up (content, universe,
+	-- save) happens behind it; test runs load straight away.
 	local plain = true
 	for _, a in ipairs(args or {}) do
 		if a:match("^%-%-") then plain = false end
 	end
 	if plain then
-		love.mouse.setVisible(false)
-		Intro.start(function()
-			data.load()
-			Debug.init()
-			game = Game.new()
-			require("src.worker").start()   -- the background thread (not for test runs: they stay on one)
-			if require("src.save").newest() then game:loadFrom() end
-			game.resetClock = true
+		require("src.settings").load()
+		MainMenu.open(function(slot)
+			Intro.start(function()
+				data.load()
+				Debug.init()
+				game = Game.new()
+				require("src.worker").start()   -- the background thread (not for test runs: they stay on one)
+				if slot then game:loadFrom(slot) end
+				game.resetClock = true
+			end)
 		end)
 		return
 	end
@@ -351,11 +355,12 @@ function love.wheelmoved(x, y)
 	if y > 0 then game.camera:zoomBy(1.1) elseif y < 0 then game.camera:zoomBy(1 / 1.1) end
 end
 
--- While the title intro is up there's no game yet: it gets the screen and
--- input to itself, then fades out over the first frames of play.
+-- While the main menu or the title intro is up there's no game yet: they
+-- get the screen and input to themselves, then the intro's doors open on play.
 do
 	local update, draw = love.update, love.draw
 	function love.update(dt)
+		if MainMenu.isOpen() then return end
 		if Intro.blocking() then Intro.update(math.min(dt, 1 / 15)) return end
 		local trace = PerfSnap.profiling and PerfSnap.beginUpdate(dt)
 		update(dt, trace)
@@ -363,13 +368,18 @@ do
 		if trace then trace.update = (love.timer.getTime() - trace.start) * 1000 end
 	end
 	function love.draw()
+		if MainMenu.isOpen() then MainMenu.draw() return end
 		if Intro.blocking() then Intro.draw() return end
 		draw()
 		Intro.draw()
 	end
+	local menu = { keypressed = MainMenu.keypressed, mousepressed = function(x, y, b) MainMenu.mousepressed(x, y, b) end }
 	for _, name in ipairs({ "textinput", "keypressed", "gamepadpressed", "mousepressed", "mousereleased", "wheelmoved" }) do
 		local f = love[name]
-		love[name] = function(...) if not Intro.blocking() then return f(...) end end
+		love[name] = function(...)
+			if MainMenu.isOpen() then if menu[name] then menu[name](...) end return end
+			if not Intro.blocking() then return f(...) end
+		end
 	end
 end
 
