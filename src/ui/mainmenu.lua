@@ -11,6 +11,7 @@ local Intro = require("src.ui.intro")
 local List = require("src.ui.menu_list")
 local Save = require("src.save")
 local HUD = require("src.hud")
+local Scene = require("src.ui.menu_scene")
 
 local MainMenu = {}
 local list, starter
@@ -51,6 +52,8 @@ end
 
 function MainMenu.draw()
 	love.graphics.clear(Intro.SKY)
+	Scene.update(love.timer.getDelta())
+	Scene.draw()
 	Intro.drawTitle()
 	local x, y = origin()
 	list:draw(x, y, WIDTH)
