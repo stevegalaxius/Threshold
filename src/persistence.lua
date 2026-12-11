@@ -105,6 +105,7 @@ function P.previewPositions(game)
 end
 
 local function record(game, e)
+	-- (P.record, below, for maps that hand an object to one another)
 	local body = e.body
 	local x, y = body:getPosition()
 	local vx, vy = body:getLinearVelocity()
@@ -142,9 +143,17 @@ local function record(game, e)
 	return r
 end
 
+-- An object as a plain record (and whether it's one that's kept).
+function P.record(game, e) return record(game, e) end
+P.selected = selected
+
+-- System spaces (src/system_space.lua) keep what's out in them too: the
+-- wrecks and bases out between the bubbles. Lanes keep nothing.
+function P.keeps(field) return field and (not field.transit or field.space) and true or false end
+
 function P.install(Game)
 	function Game:captureArea()
-		if not self.field or self.field.transit then return end
+		if not P.keeps(self.field) then return end
 		local snapshot = { version = 1, capturedAt = self.universe.clock, objects = {}, pickups = {} }
 		for _, e in ipairs(self.entities) do
 			if selected(e) and not e.dead and not e.removed then
@@ -230,48 +239,55 @@ function P.install(Game)
 		end
 		self.pickups = {}
 		for _, saved in ipairs(snapshot.objects or {}) do
-			local r = advanced(self, saved, math.max(0, self.universe.clock - snapshot.capturedAt))
-			local e
-			local hold = r.hold and Hold.deserialize(r.hold, known)
-			if r.kind == "ship" then
-				local s = r.ship or {}
-				if data.hulls[s.hull] then
-					local ship = require("src.ship").new(self, { hull = s.hull, loadout = s.loadout, triggers = s.triggers, hotbar = s.hotbar, loads = s.loads,
-						cargo = s.cargo, hold = s.hold and Hold.deserialize(s.hold, known), armor = s.armor, color = s.color,
-						fuelCharge = s.fuelCharge, fuelInitialized = s.fuelInitialized, power = s.power,
-						x = r.x, y = r.y, angle = r.angle })
-					ship.unpiloted, ship.repairOrder, ship.persistenceId = true, s.repairOrder, r.id
-					ship.body:setLinearVelocity(r.vx, r.vy)
-					ship.body:setAngularVelocity(r.spin or 0)
-					table.insert(self.entities, ship)
-					self:stepOutOfStations(ship)
-				end
-			elseif r.kind == "container" and known(r.item) then
-				e = self:spawnContainer(r.x, r.y, r.item, false, hold)
-			-- (a satellite is built like a wreck: saves from before it had its own
-			-- kind say "husk" and carry sat)
-			elseif r.kind == "husk" or r.kind == "satellite" then
-				local hull = (r.source == "wreck" and data.wrecks or data.hulls)[r.hull]
-				if hull then e = self:restoreHusk(r, hull, hold) end
-			end
-			if e then
-				e.persistenceId, e.hp = r.id, r.hp
-				e.historyWreckId=r.historyWreckId
-				if r.steel then e.steel = r.steel end
-				e.drilled = r.drilled
-				e.sat = r.sat
-				if r.sat then e.kind = "satellite" end
-				local b = e.body
-				b:setMassData(unpack(r.mass))
-				b:setPosition(r.x, r.y)
-				b:setAngle(r.angle)
-				b:setLinearVelocity(r.vx, r.vy)
-				b:setAngularVelocity(r.spin)
-				b:setLinearDamping(r.linearDamping)
-				b:setAngularDamping(r.angularDamping)
-				self:stepOutOfStations(e)
-			end
+			self:restoreObject(advanced(self, saved, math.max(0, self.universe.clock - snapshot.capturedAt)))
 		end
+	end
+
+	-- One saved object (P.record's shape) built into this map. Returns its
+	-- entity, or nil when it can't be (an unknown hull or item).
+	function Game:restoreObject(r)
+		local e
+		local hold = r.hold and Hold.deserialize(r.hold, known)
+		if r.kind == "ship" then
+			local s = r.ship or {}
+			if data.hulls[s.hull] then
+				local ship = require("src.ship").new(self, { hull = s.hull, loadout = s.loadout, triggers = s.triggers, hotbar = s.hotbar, loads = s.loads,
+					cargo = s.cargo, hold = s.hold and Hold.deserialize(s.hold, known), armor = s.armor, color = s.color,
+					fuelCharge = s.fuelCharge, fuelInitialized = s.fuelInitialized, power = s.power,
+					x = r.x, y = r.y, angle = r.angle })
+				ship.unpiloted, ship.repairOrder, ship.persistenceId = true, s.repairOrder, r.id
+				ship.body:setLinearVelocity(r.vx, r.vy)
+				ship.body:setAngularVelocity(r.spin or 0)
+				table.insert(self.entities, ship)
+				self:stepOutOfStations(ship)
+				return ship
+			end
+		elseif r.kind == "container" and known(r.item) then
+			e = self:spawnContainer(r.x, r.y, r.item, false, hold)
+		-- (a satellite is built like a wreck: saves from before it had its own
+		-- kind say "husk" and carry sat)
+		elseif r.kind == "husk" or r.kind == "satellite" then
+			local hull = (r.source == "wreck" and data.wrecks or data.hulls)[r.hull]
+			if hull then e = self:restoreHusk(r, hull, hold) end
+		end
+		if e then
+			e.persistenceId, e.hp = r.id, r.hp
+			e.historyWreckId=r.historyWreckId
+			if r.steel then e.steel = r.steel end
+			e.drilled = r.drilled
+			e.sat = r.sat
+			if r.sat then e.kind = "satellite" end
+			local b = e.body
+			b:setMassData(unpack(r.mass))
+			b:setPosition(r.x, r.y)
+			b:setAngle(r.angle)
+			b:setLinearVelocity(r.vx, r.vy)
+			b:setAngularVelocity(r.spin)
+			b:setLinearDamping(r.linearDamping)
+			b:setAngularDamping(r.angularDamping)
+			self:stepOutOfStations(e)
+		end
+		return e
 	end
 end
 

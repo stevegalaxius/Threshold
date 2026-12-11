@@ -590,8 +590,8 @@ Fields.triton = planetField({ name = "Triton", R = 3200, depth = 15000, parent =
 
 -- The transit lane: built from game.trip (see Game:launchTrip).
 -- Each planet's system space (src/system_space.lua): the open space its
--- moons' maps sit in, never saved (its rock and buoys are laid the same
--- every visit).
+-- moons' maps sit in (its rock and buoys are laid the same
+-- every visit; only the wrecks and bases out in it are saved).
 for planet, sys in pairs(T.systemSpace) do
 	Fields["space_" .. planet] = { name = Fields[planet].name .. " space", spawn = { 0, 0 }, radius = sys.radius,
 		transit = true, space = planet, build = function(game) game:buildSystemSpace(planet) end }

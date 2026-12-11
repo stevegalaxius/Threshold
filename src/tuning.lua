@@ -703,10 +703,9 @@ T.spaceMapStretch = 1.6
 -- how far past a map's edge you cross into space, or inside it you cross
 -- back (px; either way, so you never flicker at the line)
 T.spaceHandoff = 600
--- A map's wrecks and forward bases out at or past its edge pull you into
--- that map once you're this near their hulls (px), and keep you there
--- until you're spaceHandoff further off, so you can bump, dock and salvage.
-T.spaceEdgeReach = 400
+-- A wreck or base goes from a map into the system space once it's this
+-- far (px) past the map's edge, and back in once it's this far inside.
+T.spaceObjectHandoff = 200
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000

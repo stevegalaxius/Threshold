@@ -129,7 +129,7 @@ function Game:releaseScene(forget)
 	if self.released then return end
 	self.released = true
 	if not forget then
-		if self.field and not self.field.transit and self.universe then self:captureArea() end
+		if self.field and require("src.persistence").keeps(self.field) and self.universe then self:captureArea() end
 		Mining.unload(self)
 		for id, e in pairs(self.alifeOnline or {}) do
 			ALife.capture(self, e, true)
@@ -670,6 +670,7 @@ function Game:frame(dt, aimX, aimY)
 	self:updateStaging()
 	self:updateLaneStage()
 	self:updateSpaceStaging()
+	self:exchangeEdgeObjects()
 	for j = #self.toasts, 1, -1 do
 		local t = self.toasts[j]
 		t.t = t.t + dt

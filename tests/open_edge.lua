@@ -344,27 +344,34 @@ return function()
  local state=g:saveState()
  assert(state.field=='io' and state.player.at.x*state.player.at.x+state.player.at.y*state.player.at.y>IR*IR,'space save not written in Io\'s frame')
  print('ok  system space: out of Jupiter, '..#g.spaceBuoys..' buoys ('..m2m..' moon to moon), into Io and out, saved in Io\'s frame')
- -- A wreck that drifted out past Jupiter's edge is in Jupiter's own
- -- physics world: from the space you'd fly through it, so coming up on it
- -- puts you in Jupiter's map, and you stay there while you're near it.
+ -- A wreck that drifts out past a map's edge goes into the system space
+ -- (its own physics world, so the space's ships and rock hit it), is kept
+ -- in the space's saved area, and drifts back into the map the same way.
  do
   local wg=Game.new({field='jupiter',preview=true});wg.autosaveOff=true
   local WR=wg.arenaRadius
-  local hx,hy=-(WR+2500),0
-  local husk=assert(wg:spawnHusk(wg.player,hx,hy,0,0,0,0),'no husk')
+  local husk=assert(wg:spawnHusk(wg.player,-(WR+2000),0,0,0,0,0),'no husk')
   local pb=wg.player.body
-  pb:setPosition(hx+200,0);pb:setLinearVelocity(0,0)
-  wg.pendingSpace=nil;wg:updateSystemSpace(1/120)
-  assert(wg.pendingSpace==nil,'left Jupiter\'s map beside a wreck past its edge')
-  pb:setPosition(0,WR+3000)
-  wg:updateSystemSpace(1/120)
-  assert(wg.pendingSpace=='out','did not leave Jupiter\'s map far from the wreck')
-  wg.pendingSpace=nil;wg:updateSpaceStaging();wg:crossSpace('out')
-  assert(wg.fieldId=='space_jupiter','did not cross out into Jupiter space')
-  local cx,cy=Fields.bodyCenter('jupiter',wg.universe.clock)
-  wg.player.body:setPosition(cx+hx+300,cy+hy)
-  wg.pendingSpace=nil;wg:updateSystemSpace(1/120)
-  assert(wg.pendingSpace=='jupiter','not pulled into Jupiter\'s map by its wreck out past the edge')
-  print('ok  system space: a wreck past a map\'s edge pulls you into its map, and keeps you there')
+  pb:setPosition(-(WR-500),3000);pb:setLinearVelocity(0,0)
+  for _=1,400 do wg:updateSpaceStaging();if wg.spaceTrail then break end end
+  local t=assert(wg.spaceTrail,'no space built at Jupiter\'s edge')
+  wg:exchangeEdgeObjects()
+  assert(husk.removed,'the wreck past the edge stayed in Jupiter\'s map')
+  local moved
+  for _,e in ipairs(t.scene.entities) do if e.kind=='husk' and e.persistenceId==husk.persistenceId then moved=e end end
+  moved=moved or t.scene.entities[#t.scene.entities]
+  assert(moved and moved.kind=='husk' and moved.body:getWorld()==t.scene.world,'the wreck did not go into the space')
+  local mx,my=moved.body:getPosition()
+  assert(math.abs(mx+t.x+(WR+2000))<1 and math.abs(my+t.y)<1,'the wreck moved crossing over')
+  local snap=t.scene:captureArea()
+  assert(snap and #snap.objects>=1,'the space did not keep its wreck')
+  -- and back in
+  local cx,cy=-t.x,-t.y
+  moved.body:setPosition(cx-(WR-1000),cy)
+  wg:exchangeEdgeObjects()
+  assert(moved.removed,'the wreck drifting into Jupiter stayed in the space')
+  local back=wg.entities[#wg.entities]
+  assert(back.kind=='husk' and back.body:getWorld()==wg.world,'the wreck did not come back into Jupiter\'s map')
+  print('ok  system space: a wreck past a map\'s edge goes into the space, is kept there, and drifts back in')
  end
 end
