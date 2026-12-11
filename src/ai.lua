@@ -159,9 +159,19 @@ function AI.driveVelocity(e, wvx, wvy, mx, my, throttle)
 		if e.aiSliding then
 			local ex,ey=(wvx-vx)/err,(wvy-vy)/err
 			local s=e.stats
-			if s.retroThrust>=s.thrust*.5 and ex*mx+ey*my<0 or s.thrust<=0 then ex,ey=-ex,-ey end
+			-- Main engine or retros, whichever end already points nearer the
+			-- change, kept until the other is clearly nearer. Chosen by the
+			-- route instead, every replan of a dodge (the route heading swings
+			-- as it goes round a rock) flipped the hull end for end: it spent
+			-- the dodge turning with its engines off and hit the rock it saw.
+			local retro=s.retroThrust>=s.thrust*.5 or s.thrust<=0
+			local toward=ex*nx+ey*ny
+			if not retro then e.aiSlideBack=nil
+			elseif e.aiSlideBack then e.aiSlideBack=toward<.3 or nil
+			else e.aiSlideBack=toward<-.3 or nil end
+			if e.aiSlideBack or s.thrust<=0 then ex,ey=-ex,-ey end
 			fx,fy=ex,ey
-		end
+		else e.aiSlideBack=nil end
 		local facing=AI.faceDirection(e,fx,fy)
 		it.thrust=facing>.6 and (sx*nx+sy*ny)*throttle or 0
 	else
@@ -654,7 +664,12 @@ local function trade(game, e, dt)
 		-- In dense rock it slows to the pace its offline record keeps there
 		-- (src/rock_pace.lua): at full cruise it can't turn away in time.
 		local rec = e.alifeId and game.universe.npcs[e.alifeId]
-		if T.rockPaceOn and rec and rec.ship then want = min(want, require("src.rock_pace").here(game, e, rec.ship)) end
+		if T.rockPaceOn and rec and rec.ship then
+			local RP = require("src.rock_pace")
+			want = min(want, RP.here(game, e, rec.ship))
+			-- (how fast it's really going, for its offline twins' pace)
+			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
+		end
 		if approach then
 			-- on its planned way in: the route sets the pace, and it's clear
 			-- of the hull by construction

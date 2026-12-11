@@ -85,7 +85,23 @@ end
 -- How fast a record flies a straight leg: the speed that gives the same
 -- time as flying each stretch at its own safe speed (or its own speed,
 -- where that's slower).
+local observed = {}   -- area -> share of its own speed live ships fly at
+-- A live ship travelling in `area` flew at `share` of its record's speed:
+-- folded into a slow average, so offline records there keep the pace the
+-- live ones actually do (rock, avoidance, slowing for stops and all).
+function P.observe(area, share)
+ if not area or not share or share ~= share then return end
+ share = math.max(.05, math.min(1.2, share))
+ local o = observed[area]
+ if not o then observed[area] = { share = share, n = 1 }; return end
+ o.n = math.min(o.n + 1, T.rockPaceSamples)
+ o.share = o.share + (share - o.share) / o.n
+end
+function P.share(area) local o = observed[area]; return o and o.n >= 20 and o.share or nil end
+
 function P.leg(area, ship, speed, ax, ay, bx, by)
+ local seen = P.share(area)
+ if seen then return speed * seen end
  if not profiles[area] then return speed end
  local n, slow = 8, 0
  for i = 1, n do

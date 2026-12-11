@@ -285,10 +285,13 @@ T.serviceBerthGiveUp = 180
 -- Bin wide. Rocks over BigRock are obstacles to steer round, not field.
 -- (off until turn-helm hulls can carry out a dodge: slowing alone didn't
 -- stop the hits, and it slows every trade route through the belt)
-T.rockPaceOn = false
+T.rockPaceOn = true
 T.rockReactTurn, T.rockReactStrafe = 1.2, .5
 T.rockPaceRockR, T.rockPaceRoom = 60, .15
 T.rockPaceLook, T.rockPaceBin, T.rockPaceBigRock = 2500, 1000, 300
+-- Offline pace in a map follows how fast its live ships really fly there,
+-- averaged over about this many samples (src/rock_pace.lua P.observe).
+T.rockPaceSamples = 400
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).
@@ -354,6 +357,9 @@ T.aiSteerEvery, T.aiClearance = 0.2, 12
 -- error across its route it turns its engines onto the error (px/s), and
 -- goes back to facing the route once the error is under the release.
 T.aiSlideCorrect, T.aiSlideRelease = 80, 30
+-- Avoidance holds a ship to a speed it can stop from within this share of
+-- the open run ahead (src/local_navigation.lua).
+T.aiStopRoom = .6
 T.npcDecisionInterval,T.npcControlInterval,T.npcCombatInterval=1,.2,.1
 T.npcCruiseInterval=1
 T.npcCrowdLook,T.npcCrowdMargin=2,800  -- replan at the combat rate when something solid is within 2 cruise replans of travel (+800px)

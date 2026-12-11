@@ -387,7 +387,8 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
  local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity()
  local speed=sqrt((vx-flowX)^2+(vy-flowY)^2)
  local brake=max(1,options.brake or 100)
- local horizon=min(15,max(options.horizon or 4.5,speed/brake+T.aiSteerEvery))
+ -- (far enough to see what it would take the whole stop to miss)
+ local horizon=min(15,max(options.horizon or 4.5,speed/brake*1.5+T.aiSteerEvery+.5))
  local reach=min(18000,(max(want,speed)+sqrt(vx*vx+vy*vy)+400)*horizon+e.halfLength)
  local geometry=obstacles(game,e,reach,options.ignore,options.allowSurface)
  local a=e.body:getAngle();local c,s=cos(a),sin(a)
@@ -491,6 +492,47 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
   return time
  end
  local current=freeTime(vx,vy,nil,true)
+ -- A heading is only clear if the ship can get onto it from the velocity it
+ -- has: it carries on as it is while it swings its nose round (a hull that
+ -- turns to steer has no side thrust), then eases over to the new velocity
+ -- at what its engines give. Judged as if the new velocity came at once, a
+ -- heading past a rock read clear while the ship's own momentum still
+ -- carried it into the rock: avoidance saw every hit coming, picked a clear
+ -- way, and hit anyway.
+ local perf=e.stats and require('src.ship').performance(e)
+ local turnHelm=perf and e.hull.helm=='turn'
+ local accel=perf and max(1,turnHelm and perf.accel or max(perf.accel,perf.sideAccel)) or math.huge
+ local turnRate=perf and max(.1,math.rad(perf.turnSpeed)) or math.huge
+ local function shift(dx,dy)
+  x,y=x+dx,y+dy;minx,maxx,miny,maxy=minx+dx,maxx+dx,miny+dy,maxy+dy
+ end
+ local function reachTime(tvx,tvy,ahead)
+  local dvx,dvy=tvx-vx,tvy-vy
+  local dv=sqrt(dvx*dvx+dvy*dvy)
+  if dv<20 then return freeTime(tvx,tvy,ahead) end
+  local swing=0
+  if turnHelm then
+   -- (it pushes along the change, or backs along it on its retros)
+   local need=abs(wrap(math.atan2(dvy,dvx)-a))
+   if e.stats.retroThrust>=e.stats.thrust*.5 then need=min(need,pi-need) end
+   swing=need/turnRate
+  end
+  local segments={{vx,vy,min(ahead,swing)},{(vx+tvx)/2,(vy+tvy)/2,dv/accel},{tvx,tvy,math.huge}}
+  local t,sx,sy=0,0,0
+  for _,seg in ipairs(segments) do
+   local span=min(seg[3],ahead-t)
+   if span>1e-3 then
+    if sx~=0 or sy~=0 then shift(sx,sy) end
+    local hit=freeTime(seg[1],seg[2],span)
+    if sx~=0 or sy~=0 then shift(-sx,-sy) end
+    if hit<span then return t+hit end
+    sx,sy=sx+seg[1]*span,sy+seg[2]*span
+    t=t+span
+   end
+   if t>=ahead then break end
+  end
+  return ahead
+ end
  local best,bestScore
  local side=old and old.side or 1
  for _,turn in ipairs(ANGLES) do
@@ -502,7 +544,7 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
   if not best or 4+2*cos(turn)+preference>bestScore then
    local dx,dy=cos(heading),sin(heading)
    local ahead=options.distance and min(horizon,max(.25,options.distance/max(1,want))) or horizon
-   local time=freeTime(flowX+dx*want,flowY+dy*want,ahead)
+   local time=reachTime(flowX+dx*want,flowY+dy*want,ahead)
    local fraction=time/ahead
    local clear=time>=ahead
    local score=(clear and 4+2*cos(turn) or -3+3*fraction+.5*cos(turn))+preference
@@ -516,9 +558,15 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
  best.danger=1-current/horizon
  best.scale=best.clear and 1 or max(.15,min(.65,best.fraction*.8))
  if current<horizon and speed>100 then
-  -- Leave room to shed the velocity we actually have before contact.
-  local brakeTime=speed/brake+T.aiSteerEvery
-  best.scale=min(best.scale,max(.15,current/brakeTime))
+  -- Leave room to shed the velocity we actually have before contact: no
+  -- faster than it can stop from, reacting first, inside the open run
+  -- ahead on its present course. (The old share of the time to contact
+  -- over the time to stop still let a hauler hold 800 px/s two seconds
+  -- from a rock it needed four to stop for.)
+  local run=current*speed
+  local react=T.aiSteerEvery+(e.hull.helm=='turn' and .3 or 0)
+  local safe=max(0,brake*(-react+sqrt(react*react+2*run*T.aiStopRoom/brake)))
+  best.scale=min(best.scale,max(.1,safe/max(1,want)))
  end
  -- Ships waking together must not all redo avoidance on the same tick.
  -- Give each one a stable phase, keeping the existing maximum refresh age.
