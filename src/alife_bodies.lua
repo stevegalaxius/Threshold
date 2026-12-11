@@ -323,6 +323,22 @@ function A.refreshBuoy(r,index,clock,x,y)
  return true
 end
 
+-- A ship waiting outside a full station for a service berth (src/upkeep.lua)
+-- is only ever moved on by the offline loop: woken, it hung about outside
+-- for good. It wakes on the last moment of its leg in instead, where it is,
+-- so the live ship queues for the station's docks like any other arrival.
+function A.rejoinBerthLine(r,clock)
+ if r.state~='idle' or not r.service or not r.node or r.route[r.index]~=r.node
+  or L.get(r.node).kind~='station' then return end
+ local x,y=A.point(r,clock)
+ r.state='travel';r.waitingBerth=nil;r.taskStatus=nil
+ r.depart,r.arrive=clock-60,clock+.6
+ r.offset=nil
+ local p=(clock-r.depart)/(r.arrive-r.depart)
+ local bx,by=A.point(r,clock)
+ if x and bx then r.offset={x=x-bx,y=y-by,progress=p} end
+end
+
 local function bindRoute(game,e,r)
  A.refreshBuoy(r,r.index,game.universe.clock,e.body:getPosition())
  require('src.queue').invalidate(game)
@@ -374,6 +390,7 @@ A.bindRoute=bindRoute
 
 function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
+ A.rejoinBerthLine(r,game.universe.clock)
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
  local aboard=CT.aboardSample(game,r,game.universe.clock)

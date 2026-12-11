@@ -275,6 +275,8 @@ T.cyclerWaitEase = 8
 -- A ship come for service to a station with no place for it waits outside
 -- and asks again this often (src/upkeep.lua).
 T.serviceBerthRetry = 15
+-- ...and gives up on that station after this long, going on its way.
+T.serviceBerthGiveUp = 180
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).

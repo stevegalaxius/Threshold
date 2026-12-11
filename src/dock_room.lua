@@ -103,4 +103,35 @@ function R.occupancy(u,id)
  end
  return total,places
 end
+-- How far out from a station's middle its berths and docks reach.
+local reach={}
+local function stationReach(id)
+ if reach[id] then return reach[id] end
+ local ok,def=pcall(L.stationDefinition,id)
+ local d=def and def.radius or 0
+ if ok and def then
+  for _,b in ipairs(def.berths or {}) do d=math.max(d,math.sqrt(b.x*b.x+b.y*b.y)) end
+  for _,k in ipairs(def.docks or {def.dock}) do if k then d=math.max(d,math.abs(k.x2 or 0)+math.abs(k.xc or 0)) end end
+ end
+ reach[id]=d
+ return d
+end
+-- A ship with no place at station `id` waits outside it: its own spot on a
+-- ring clear of the station, on the side away from the planet. It used to
+-- wait at the station's middle, so on waking it came up inside the hull,
+-- and a crowd of them (MACK Industrial Works, Ceres) smashed each other up.
+function R.holdOutside(u,r,id,clock)
+ local n=0
+ for _,o in pairs(u and u.npcs or {}) do
+  if o~=r and o.waitingBerth==id and o.state=='idle' then n=n+1 end
+ end
+ local x,y=L.position(id,clock)
+ local base=math.atan2(y,x)
+ local ring=math.floor(n/10)
+ local k=n%10
+ local a=base+(k%2==0 and 1 or -1)*math.ceil(k/2)*.3
+ local d=stationReach(id)+T.queueStart*.5+ring*T.queueGap
+ r.offset={x=math.cos(a)*d,y=math.sin(a)*d,progress=1}
+ r.waitingBerth=id
+end
 return R
