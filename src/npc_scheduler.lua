@@ -37,8 +37,13 @@ local function crowded(game,e)
  end)
  return hit
 end
+local function hasTurret(e)
+ for _,w in ipairs(e.weapons or {}) do if w.mount=='turret' then return true end end
+ return false
+end
 local function actuate(game,e,dt,AI)
  local control=e.aiVelocity
+ e.intent.faceX,e.intent.faceY=nil,nil
  if control then
   if control.combat then AI.driveCombatVelocity(e,control.x,control.y,control.throttle)
   else AI.driveVelocity(e,control.x,control.y,control.mx,control.my,control.throttle) end
@@ -63,6 +68,13 @@ local function actuate(game,e,dt,AI)
   local speed=slot and slot.ammo and require('src.data').items[slot.ammo].shot.speed or 3000
   local lead=distance/speed*ai.accuracy
   local it=e.intent
+  -- A trader shooting back with turrets keeps its nose on its route: the
+  -- turrets swing on their own, and turning the hull to every target spun
+  -- heavy haulers in place between shots.
+  if e.aiAimTrade and hasTurret(e) then
+   local a=e.body:getAngle()
+   it.faceX,it.faceY=e.routeAimX or x+math.cos(a)*300,e.routeAimY or y+math.sin(a)*300
+  end
   it.aimX=tx+(tvx-vx)*lead+(e.aiAimJitter and e.jitterX or 0)
   it.aimY=ty+(tvy-vy)*lead+(e.aiAimJitter and e.jitterY or 0)
   it.targetDist=distance

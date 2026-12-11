@@ -484,7 +484,7 @@ function Ship.fly(e, dt)
 
 	local x,y=b:getPosition()
 	local turning = Ship.turnHelm(e) and (it.strafe or 0)~=0
-		or not Ship.turnHelm(e) and abs(wrapAngle(atan2(it.aimY-y,it.aimX-x)-b:getAngle()))>.01
+		or not Ship.turnHelm(e) and abs(wrapAngle(atan2((it.faceY or it.aimY)-y,(it.faceX or it.aimX)-x)-b:getAngle()))>.01
 		or abs(b:getAngularVelocity())>.01
 	local thrusting = (it.thrust or 0)~=0 or (not Ship.turnHelm(e) and (it.strafe or 0)~=0) or it.boost or e.spool>.001
 	-- The drive load follows the throttle: an NPC's small steering corrections
@@ -594,7 +594,9 @@ function Ship.fly(e, dt)
 		targetW = steer * cap
 	else
 		local x, y = b:getPosition()
-		local diff = wrapAngle(atan2(it.aimY - y, it.aimX - x) - a)
+		-- faceX/faceY, when set, point the nose apart from the guns' aim
+		-- (an NPC firing turrets off its route)
+		local diff = wrapAngle(atan2((it.faceY or it.aimY) - y, (it.faceX or it.aimX) - x) - a)
 		local brake = sqrt(2 * 0.8 * maxTorque / inertia * abs(diff))
 		targetW = min(cap, abs(diff) * T.aimGain, brake) * (diff < 0 and -1 or 1)
 	end
