@@ -77,6 +77,7 @@ Last checked against `main`: 2026-12-08.
 ### Other built pieces
 - Hotbar on keys 1 to 0 (`src/hotbar.lua`); usable utility modules with a `feed` item (`src/item_use.lua`), such as the Armor Repairer.
 - A shared UI kit (`src/ui/kit.lua`).
+- Main menu (`src/ui/mainmenu.lua`): the THRESHOLD title over Continue, New Game, Load Game, Settings and Quit; picking a game runs the intro zoom. Save slots (autosave, quick save, slots 1 to 3) are listed with their times; the pause menu saves to and loads from them. A backdrop of rocks and satellites orbiting a planetoid (`src/ui/menu_scene.lua`, decoration only). Settings (fullscreen, VSync, HUD help) live in `settings.lua` in the save folder (`src/settings.lua`). Menu lists are shared in `src/ui/menu_list.lua`.
 - Pirates and wildcats who rob a ship where a station keeps the law are wanted there and carry a bounty (`src/pirate_bounty.lua`).
 - Station grudges read the saved aggression ring, so they survive saves and match offscreen fights.
 - `Save.upgrade` refuses older saves; saved facility state for a facility that moved or changed is dropped on load (`I.prune`).

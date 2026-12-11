@@ -3,42 +3,53 @@
 	it; Esc again, or Resume, carries on. Nothing moves while it's up.
 
 	  1  Resume
-	  2  Save           (the F5 quick save)
-	  3  Load           (the newest save, like F9)
-	  4  Quit           (saves on the way out, like closing the window)
+	  2  Save game      (pick a slot: the quick save or slots 1-3)
+	  3  Load game      (any save, the autosave too)
+	  4  Settings       (the same page as the main menu's)
+	  5  Quit           (saves on the way out, like closing the window)
 ]]
 
 local HUD = require("src.hud")
 local Cargo = require("src.ui.cargo")
+local List = require("src.ui.menu_list")
 
 local Pause = { open = false }
 
 local lg = love.graphics
+local list
 
-local inside = require("src.ui.kit").inside
+local function note() return Pause.note or "Esc to go back" end
 
-local BUTTONS = {
-	{ label = "Resume", run = function(game) Pause.toggle(game) end },
-	{ label = "Save", run = function(game)
-		Cargo.clearTrade(game)
-		Pause.note = game:saveTo("quick") and "Game saved" or "Save failed"
-	end },
-	{ label = "Load last save", run = function(game)
-		Cargo.close(game)
-		if game:loadFrom() then Pause.open = false else Pause.note = "Couldn't load a save" end
-	end },
-	{ label = "Quit to desktop", run = function() love.event.quit() end },
-}
+local function root(game)
+	return function()
+		return { title = "PAUSED", note = Pause.note or "Esc to resume", items = {
+			{ label = "Resume", run = function() Pause.toggle(game) end },
+			{ label = "Save game", run = function()
+				Pause.note = nil
+				return List.slots("SAVE GAME", true, function(slot)
+					Cargo.clearTrade(game)
+					Pause.note = game:saveTo(slot) and "Game saved" or "Save failed"
+				end, note)
+			end },
+			{ label = "Load game", run = function()
+				Pause.note = nil
+				return List.slots("LOAD GAME", false, function(slot)
+					Cargo.close(game)
+					if game:loadFrom(slot) then Pause.open = false else Pause.note = "Couldn't load that save" end
+				end, note)
+			end },
+			{ label = "Settings", run = function() return List.settings end },
+			{ label = "Quit to desktop", run = function() love.event.quit() end },
+		} }
+	end
+end
+
+local WIDTH = 360
 
 local function layout()
 	local w, h = lg.getDimensions()
-	local pw, ph = 320, 90 + #BUTTONS * 56
-	local x, y = (w - pw) / 2, (h - ph) / 2
-	local L = { x = x, y = y, w = pw, h = ph, buttons = {} }
-	for i, b in ipairs(BUTTONS) do
-		L.buttons[i] = { x = x + 30, y = y + 70 + (i - 1) * 56, w = pw - 60, h = 44, b = b, key = tostring(i) }
-	end
-	return L
+	local ph = 110 + list:height()
+	return (w - WIDTH) / 2, (h - ph) / 2, ph
 end
 
 function Pause.isOpen() return Pause.open end
@@ -47,6 +58,7 @@ function Pause.isOpen() return Pause.open end
 -- screen still relaunches, see main.lua.)
 function Pause.toggle(game)
 	Pause.open, Pause.note = not Pause.open, nil
+	if Pause.open then list = List.new(root(game)) end
 end
 
 function Pause.draw(game)
@@ -54,39 +66,23 @@ function Pause.draw(game)
 	local w, h = lg.getDimensions()
 	lg.setColor(0, 0, 0, 0.55)
 	lg.rectangle("fill", 0, 0, w, h)
-	local L = layout()
-	local mx, my = love.mouse.getPosition()
-	HUD.panel(L.x, L.y, L.w, L.h)
-	lg.setFont(HUD.font(20))
-	lg.setColor(HUD.AQUA)
-	lg.printf("PAUSED", L.x, L.y + 22, L.w, "center")
-	for _, r in ipairs(L.buttons) do
-		lg.setColor(0, 0, 0, inside(r, mx, my) and 0.55 or 0.3)
-		lg.rectangle("fill", r.x, r.y, r.w, r.h, 6, 6)
-		lg.setColor(HUD.INK)
-		lg.setFont(HUD.font(14))
-		lg.printf(("%s  %s"):format(r.key, r.b.label), r.x, r.y + 13, r.w, "center")
-	end
-	lg.setFont(HUD.font(11))
-	lg.setColor(HUD.DIM)
-	lg.printf(Pause.note or "Esc to resume", L.x, L.y + L.h - 22, L.w, "center")
+	local x, y, ph = layout()
+	HUD.panel(x - 30, y, WIDTH + 60, ph)
+	list:draw(x, y + 64, WIDTH)
 end
 
 function Pause.keypressed(game, key)
 	if not Pause.open then return false end
-	if key == "escape" then Pause.toggle(game) return true end
-	for _, r in ipairs(layout().buttons) do
-		if key == r.key then r.b.run(game) return true end
-	end
+	if (key == "escape" or key == "backspace") and list:depth() == 1 then Pause.toggle(game) return true end
+	list:keypressed(key)
 	return true
 end
 
 function Pause.mousepressed(game, mx, my, button)
 	if not Pause.open then return false end
 	if button ~= 1 then return true end
-	for _, r in ipairs(layout().buttons) do
-		if inside(r, mx, my) then r.b.run(game) return true end
-	end
+	local x, y = layout()
+	list:mousepressed(x, y + 64, WIDTH, mx, my)
 	return true
 end
 
