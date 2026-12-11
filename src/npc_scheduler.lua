@@ -50,7 +50,7 @@ local function actuate(game,e,dt,AI)
  if e.recoveryWeapon and wreck and not wreck.dead and not wreck.removed then
   local x,y=e.body:getPosition();local tx,ty=wreck.body:getWorldPoint(e.recoveryLocalX or 0,e.recoveryLocalY or 0)
   e.intent.aimX,e.intent.aimY=tx,ty
-  if e.hull.helm=='turn' then
+  if require('src.ship').turnHelm(e) then
    AI.faceDirection(e,tx-x,ty-y)
   end
  end

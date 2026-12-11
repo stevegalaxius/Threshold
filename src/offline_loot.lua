@@ -393,7 +393,7 @@ local function recoverLive(ctx,target,dt,a)
  local x,y=e.body:getPosition();local angle=e.body:getAngle()
  local bearing=math.atan2(target.y-y,target.x-x)
  e.intent.aimX,e.intent.aimY=target.x,target.y
- if e.hull.helm=='turn' then
+ if Ship.turnHelm(e) then
   ctx.AI.faceDirection(e,target.x-x,target.y-y)
  end
  local diff=(bearing-angle-(weapon.aim or 0)+math.pi)%(2*math.pi)-math.pi

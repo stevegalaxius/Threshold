@@ -27,7 +27,7 @@ local function handlingOf(ship)
  if h then return h[1], h[2], h[3] end
  local s = require('src.stats').compute(hull, ship.loadout or hull.loadout)
  local m = math.max(1, (s.mass or 1) * T.massScale)
- local turn = hull.helm == 'turn'
+ local turn = false -- NPCs always fly strafe helm (Ship.turnHelm)
  local force = math.max((s.retroThrust or 0) * T.sideScale, turn and 0 or (s.sideThrust or 0) * T.sideScale, (s.thrust or 0) * .5)
  local brake = math.max(30, force * T.FORCE_PER_KN * T.thrustScale / m)
  h = { brake, turn and T.rockReactTurn or T.rockReactStrafe, hull.radius or 60 }

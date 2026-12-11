@@ -398,7 +398,7 @@ local HELP = {
 	"tap E open wreck/container   hold E tow",
 	"Tab cargo hold   M local map",
 	"T / Shift+T pick a nav destination",
-	"Shift afterburner",
+	"Shift afterburner   X switch helm (strafe / turn)",
 	"wheel zoom   F1 debug panel",
 	"fly into a mass driver to travel   F1 debug travel   F2 shipyard",
 	"F5 save   F9 load (docking autosaves)",

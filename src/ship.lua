@@ -18,6 +18,21 @@ local Paint = require("src.paint")
 
 local Ship = {}
 
+-- Helm mode. Only the player flies with helm = "turn" (A/D turn the hull and
+-- the mouse aims just the turrets), and only by choice: the hull's helm is
+-- its starting mode, and X (or a left-stick click) switches it
+-- (e.helmMode). NPCs always fly strafe helm, so their dodges and route
+-- corrections can push sideways; heavy hulls stay heavy through mass, slow
+-- turning, engine spool and weak side jets.
+function Ship.turnHelm(e)
+	return e.isPlayer and (e.helmMode or e.hull.helm) == "turn" or false
+end
+
+function Ship.toggleHelm(e)
+	e.helmMode = Ship.turnHelm(e) and "strafe" or "turn"
+	return e.helmMode
+end
+
 local sqrt, atan2, cos, sin, abs, max, min, pi, rad = math.sqrt, math.atan2, math.cos, math.sin, math.abs, math.max, math.min, math.pi, math.rad
 
 local function copy(t)
@@ -134,6 +149,7 @@ function Ship.record(e)
 		hull = e.hull.id, loadout = copy(e.loadout), triggers = copy(e.triggers or {}), hotbar = e.hotbar and copy(e.hotbar) or nil, loads = copy(e.loads or {}), hold = e.hold, cargo = not e.hold and copy(e.cargo) or nil,
 		fuelCharge=e.fuelCharge, fuelInitialized=e.fuelInitialized, power=e.power,
 		repairOrder=e.repairOrder and copy(e.repairOrder) or nil,
+		helmMode=e.helmMode,
 		armor = e.armor, color = e.color and copy(e.color) or nil,
 		carried = e.carried and next(e.carried) and e.carried or nil,   -- ships on its berths (src/berths.lua)
 	}
@@ -454,7 +470,7 @@ function Ship.turnLimits(e,powered)
  local cap=min(T.maxTurnRate,ag.rate)
  local fit=ag.stockTurn>0 and e.stats.turn/ag.stockTurn or 1
  local torque=spinInertia(e.hull,e.stats.mass)*ag.rate/ag.response*fit*T.turnScale*powered
- if e.hull.helm=='turn' and aux>0 then
+ if Ship.turnHelm(e) and aux>0 then
   local jet=aux*T.FORCE_PER_KN*T.thrustScale*powered*e.hull.radius
   cap=cap*(1+min(.5,.5*jet/max(torque,1)))
   torque=torque+jet
@@ -467,14 +483,14 @@ function Ship.fly(e, dt)
 	local b, s, it = e.body, e.stats, e.intent
 
 	local x,y=b:getPosition()
-	local turning = e.hull.helm == "turn" and (it.strafe or 0)~=0
-		or e.hull.helm ~= "turn" and abs(wrapAngle(atan2(it.aimY-y,it.aimX-x)-b:getAngle()))>.01
+	local turning = Ship.turnHelm(e) and (it.strafe or 0)~=0
+		or not Ship.turnHelm(e) and abs(wrapAngle(atan2(it.aimY-y,it.aimX-x)-b:getAngle()))>.01
 		or abs(b:getAngularVelocity())>.01
-	local thrusting = (it.thrust or 0)~=0 or (e.hull.helm ~= "turn" and (it.strafe or 0)~=0) or it.boost or e.spool>.001
+	local thrusting = (it.thrust or 0)~=0 or (not Ship.turnHelm(e) and (it.strafe or 0)~=0) or it.boost or e.spool>.001
 	-- The drive load follows the throttle: an NPC's small steering corrections
 	-- cost what they push, not a full burn (the player's keys are all-or-nothing,
 	-- so this is still 1 for them). Turning alone is a light load.
-	local throttle = it.boost and 1 or min(1, max(abs(it.thrust or 0), e.hull.helm ~= "turn" and abs(it.strafe or 0) or 0, e.spool or 0))
+	local throttle = it.boost and 1 or min(1, max(abs(it.thrust or 0), not Ship.turnHelm(e) and abs(it.strafe or 0) or 0, e.spool or 0))
 	local moving = thrusting and max(throttle, turning and T.turnDrain or 0) or turning and T.turnDrain or false
 	local powered=Fuel.step(e,s,dt,moving)
 	if e.massDirty then Ship.updateMass(e) end
@@ -486,7 +502,7 @@ function Ship.fly(e, dt)
 	local fwd = max(-1, min(1, it.thrust or 0))
 	local side = max(-1, min(1, it.strafe or 0))
 	local steer = 0
-	if e.hull.helm == "turn" then steer, side = side, 0 end
+	if Ship.turnHelm(e) then steer, side = side, 0 end
 
 	-- Full boost spends only the charge above the reserve floor. Once on
 	-- reserve, holding boost keeps the reduced output and preserves that
@@ -494,7 +510,7 @@ function Ship.fly(e, dt)
 	local burner = powered>0 and it.boost and s.thrust > 0
 		-- the lane's buff replaces it, except on turn-helm hulls (manual
 		-- bearing), which need the extra push to get anywhere on the road
-		and (not e.laneBuff or e.laneFrame or e.hull.helm == "turn")
+		and (not e.laneBuff or e.laneFrame or Ship.turnHelm(e))
 	local reserve = s.powerCap * T.boostRelight
 	if not burner and e.power > reserve then e.burnerLocked = false end
 	if burner then
@@ -541,7 +557,7 @@ function Ship.fly(e, dt)
 	e.foreBurn = jets > engine and max(0, fwd) * powered or 0
 	e.retroBurn = retro > 0 and max(0, -fwd) * powered or 0
 	e.sideBurn = aux > 0 and side * powered or 0
-	e.turnBurn = (aux > 0 and e.hull.helm == "turn") and steer * powered or 0
+	e.turnBurn = (aux > 0 and Ship.turnHelm(e)) and steer * powered or 0
 
 	-- Quadratic drag gives a natural top speed (no hard cap):
 	-- top speed = sqrt(thrust / drag). Drag is measured against the space
@@ -574,7 +590,7 @@ function Ship.fly(e, dt)
 	local inertia = b:getInertia()
 	local maxTorque,cap=Ship.turnLimits(e,powered)
 	local targetW
-	if e.hull.helm == "turn" then
+	if Ship.turnHelm(e) then
 		targetW = steer * cap
 	else
 		local x, y = b:getPosition()
@@ -603,7 +619,7 @@ function Ship.performance(e)
 	local thrust = max(e.stats.thrust, e.stats.sideThrust * T.sideScale) * T.FORCE_PER_KN * T.thrustScale
 	local k = e.hull.drag * T.dragScale
 	local aux = e.stats.sideThrust * T.FORCE_PER_KN * T.thrustScale * T.sideScale
-	local turnHelm = e.hull.helm == "turn"
+	local turnHelm = Ship.turnHelm(e)
 	local torque, cap = Ship.turnLimits(e)
 	return {
 		mass = m,
