@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-086 now), checked against `main` just before merging.
+used anywhere in this file (B-087 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -20,6 +20,7 @@ focus is the ownership climb (build order under **Direction**). Much of the
 backend exists; what's missing is what owning lets you do, and a way to hire.
 
 - **B-064** Hire NPCs into your squad. The backend is built (`Squads.hire`/`dismiss`, see status); what's left is a way to hire in play (a hiring board in station services until hails exist, B-068) and deciding what hires lose when you die.
+- **B-086** NPC buy orders, and munitions not stocked everywhere. The Armory storefront (`src/stockpile.lua`) is a stopgap and not the intended design: NPCs should place buy orders like the player (`src/buy_orders.lua`) to get ammo delivered to their base, so stations don't all stock every kind. The open problem is a gameplay inconsistency between what the player and NPCs can buy where. Comes back after the NPC pathing fixes.
 - **B-085** More minor stations around the world: small trading posts and freeports with no industry and no homes, so they can be bought outright. Places to look: deeper in planetary space where wildcats spawn, and spots that would take pressure off busy stations' NPC traffic.
 - **B-084** What each station can make: a per-station list of the industry it's able to run, from its design and body (a smelter can't become a farm). Today facilities are fixed per station and there's no such list. Needed before B-065's last step.
 - **B-065** Setting a station's industry: once you own a whole station (`Stakes.ownsAll`), choose what it runs from its B-084 list. Only stations with no industry and no homes sell outright (freeports today; more with B-085).
