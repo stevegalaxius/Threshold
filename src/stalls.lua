@@ -55,7 +55,7 @@ function Stall.canRent(u, st)
 	local k = key(st)
 	local place = L.byId[k]
 	if not place or place.kind ~= "station" then return false, "Stalls are only in station markets" end
-	if not L.stationServices(k).market then return false, "This station has no market" end
+	if not L.stationServices(k).market or not require("src.station_services").fullMarket(k) then return false, "Only a full market rents stalls" end
 	if Stall.get(u, k) then return false, "You already rent a stall here" end
 	local Rep = require("src.reputation")
 	if Rep.stationAttitude(u, k) < Stall.minRep then return false, "The market won't rent to you (need Friendly standing)" end

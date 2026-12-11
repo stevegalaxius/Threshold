@@ -14,10 +14,11 @@
 	can put up an offer anywhere with Stakes.offer. Faction-run stations
 	(A.factionRun) never sell.
 
-	Most stations are public infrastructure: busy ones (a market, or homes)
-	sell at most T.stakePublicCap of themselves, cost more and, being busy,
-	pay more. A quiet station can be bought outright for private use; a
-	data field place.stakeCap overrides the rule for one station.
+	Strategic stations (any industry, or homes) sell at most
+	T.stakePublicCap of themselves, cost more and, being busy, pay more:
+	their faction won't let the player decide what they make. A station
+	with neither (a freeport) can be bought outright; a data field
+	place.stakeCap overrides the rule for one station. Cyclers never sell.
 
 	  u.stakes = { [station key] = { held = 0..1, paidTo, mark, paid, cost } }
 	  u.stakeOffers = { [station key] = { share, price, reason, expires } }
@@ -49,23 +50,35 @@ function Stakes.allowance(u, st)
 	local cells, berths = Stakes.space(st)
 	return math.floor(held * cells + 0.5), math.floor(held * berths + 0.5), cells, berths
 end
+-- The whole station: only then may you decide what it makes (industry is
+-- set by its sole owner). Only a station with no industry and no homes can
+-- get here; its faction stays its flag (Rep.ofNode).
+function Stakes.ownsAll(u, st) return Stakes.held(u, st) >= 0.995 end
 function Stakes.offerAt(u, st) return u.stakeOffers and u.stakeOffers[key(st)] end
 
 function Stakes.forSale(st)
 	local k = key(st)
 	local place = L.byId[k]
-	return place ~= nil and place.kind == "station" and not A.factionRun(k)
+	return place ~= nil and place.kind == "station" and not place.cycler and not A.factionRun(k)
 end
-function Stakes.public(st)
-	local k = key(st)
-	local place = L.byId[k]
-	return place ~= nil and (place.residential ~= nil or L.stationServices(k).market == true)
+-- Strategic: the station makes something (any facility with output) or
+-- has homes. Its faction won't let it go: at most T.stakePublicCap. A
+-- station with neither, a freeport or a bare trading post, sells outright.
+function Stakes.strategic(st)
+	local place = L.byId[key(st)]
+	if not place then return false end
+	if place.residential ~= nil then return true end
+	for _, f in pairs(place.facilities or {}) do
+		if (f.capacity or 0) > 0 then return true end
+	end
+	return false
 end
+Stakes.public = Stakes.strategic
 -- The most of this station anyone outside its owners may hold.
 function Stakes.cap(st)
 	local place = L.byId[key(st)]
 	if place and place.stakeCap then return place.stakeCap end
-	return Stakes.public(st) and T.stakePublicCap or 1
+	return Stakes.strategic(st) and T.stakePublicCap or 1
 end
 -- What a whole percent costs here.
 function Stakes.pricePerPercent(st)

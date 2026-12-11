@@ -525,7 +525,7 @@ end
 
 -- The Ownership pane: what you hold here and what the station is selling.
 function View.drawStake(game, f, mx, my)
-	local Stakes, Rent, T = require("src.stakes"), require("src.berth_rent"), require("src.tuning")
+	local Stakes, Rent, T, Rep = require("src.stakes"), require("src.berth_rent"), require("src.tuning"), require("src.reputation")
 	local u, m, k = game.universe, f.main, f.k
 	local pct = function(x) return ("%d%%"):format(math.floor(x * 100 + 0.5)) end
 	card(m.x, m.y, m.w, 230, "YOUR STAKE IN " .. ((f.st and f.st.name or "THIS STATION"):upper()))
@@ -540,7 +540,7 @@ function View.drawStake(game, f, mx, my)
 		if r.bay ~= nil then usedCells = usedCells + Rent.footprint(r.hull) else usedBerths = usedBerths + 1 end
 	end
 	local cells, berths, allCells, allBerths = Stakes.allowance(u, k)
-	local stats = { { pct(held), "you own" }, { pct(Stakes.cap(k)), Stakes.public(k) and "most for sale (public)" or "most for sale (private)" },
+	local stats = { { pct(held), "you own" }, { pct(Stakes.cap(k)), Stakes.strategic(k) and "most for sale (strategic)" or "most for sale (whole)" },
 		{ ("%d/%d"):format(math.min(usedCells, cells), cells), ("free hangar cells (of %d)"):format(allCells) },
 		{ ("%d/%d"):format(math.min(usedBerths, berths), berths), ("free outside berths (of %d)"):format(allBerths) },
 		{ HUD.credits(h and h.paid or 0), "dividends paid" } }
@@ -551,9 +551,11 @@ function View.drawStake(game, f, mx, my)
 	end
 	text(m.x + 16, m.y + 100, m.w - 32, ("Your share of the station's hangar and outside berths is yours rent-free, and your share comes off your market stall's rent. Once a game day the station pays out %s of what its account gained, split by share; a station losing money pays nothing.")
 		:format(pct(T.stakePayout)), 13, HUD.DIM)
-	text(m.x + 16, m.y + 160, m.w - 32, Stakes.public(k)
-		and "A busy station with a market or homes is public infrastructure: it never sells a controlling share."
-		or "A quiet station with no market and no homes: it can be bought outright.", 12, HUD.DIM)
+	text(m.x + 16, m.y + 160, m.w - 32, Stakes.ownsAll(u, k)
+		and ("You own the whole station. It still flies the %s flag."):format(Rep.FACTIONS[Rep.ofNode(k, u)] and Rep.FACTIONS[Rep.ofNode(k, u)].name or "independent")
+		or Stakes.strategic(k)
+		and "Its industry or homes make it strategic: its faction never sells a controlling share."
+		or "No industry and no homes: it can be bought outright.", 12, HUD.DIM)
 	local o = Stakes.offerAt(u, k)
 	card(m.x, m.y + 244, m.w, 120, "FOR SALE")
 	if not o then

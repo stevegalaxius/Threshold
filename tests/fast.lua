@@ -707,6 +707,31 @@ return function(game)
   assert(Hold.count(u.stations[k].storage,'iron_ore')==5,'closed stall lost its stock')
  end
  print('ok  market stalls: rent, stock, NPC shopping, rent lapse')
+ -- Runtime station owners (B-083): a saved override wins over the authored owner.
+ do
+  local Rep=require('src.reputation')
+  local k='station:earth_1';local was=Rep.ofNode(k,u);local other
+  for f in pairs(Rep.FACTIONS) do if f~=was then other=other and (f<other and f or other) or f end end
+  local seen;local Ev=require('src.events');local fn=function(_,n,new) seen=n..'>'..tostring(new) end;Ev.on('station_owner_changed',fn)
+  assert(Rep.setOwner(u,k,other) and Rep.ofNode(k,u)==other,'owner override not read')
+  assert(seen==k..'>'..other,'no owner change event')
+  assert(not Rep.setOwner(u,k,'nobody_faction'),'took an unknown faction')
+  assert(Rep.setOwner(u,k,false) and Rep.ofNode(k,u)==nil,'could not leave a station unowned')
+  assert(Rep.setOwner(u,k,was) and Rep.ofNode(k,u)==was and u.stationOwners==nil,'restoring the authored owner left an override')
+  Ev.off('station_owner_changed',fn)
+ end
+ -- Who sells what (stakes) and who has a full market (quartermaster only elsewhere)
+ do
+  local Stakes,T,Sv=require('src.stakes'),require('src.tuning'),require('src.station_services')
+  assert(Stakes.cap('station:shoals_3')==1 and not Stakes.strategic('station:shoals_3'),'a freeport should sell outright')
+  assert(Stakes.cap('station:io_1')<=T.stakePublicCap,'an industrial station sold outright')
+  assert(not Stakes.forSale('station:cyc_ring_1'),'a cycler is for sale')
+  assert(Sv.fullMarket('station:shoals_3') and Sv.fullMarket('station:earth_2') and not Sv.fullMarket('station:io_1'),'full markets wrong')
+  assert(Sv.buys('station:io_1',require('src.reactor_fuel').item()) and not Sv.buys('station:io_1','beam_l_base'),'quartermaster buys wrong')
+  assert(not require('src.stalls').canRent(u,'station:io_1'),'rented a stall without a full market')
+ end
+print('ok  runtime station owners; stakes by strategic value; quartermasters')
+
  -- Station stakes (B-065): bought only when offered, capped on public
  -- stations, waive stall and berth rent, and pay dividends from real gains.
  do

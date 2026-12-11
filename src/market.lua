@@ -363,6 +363,10 @@ function Game:tradeProblem(st, trade)
 	-- grid sends them back as they go on, so this only catches a change
 	-- since, like the cartel embargo starting)
 	local Tags = require('src.cargo_tags')
+	local Services = require('src.station_services')
+	for _, s in ipairs(selling) do
+		if not ShipEntry.item(s.id) and not Services.buys(Stock.key(st), s.id) then return "NO MARKET HERE: THE QUARTERMASTER WON'T BUY THAT" end
+	end
 	for _, s in ipairs(selling) do
 		local _, refused = Tags.sellable(self.universe, Stock.key(st), s)
 		local _, part = next(refused)
