@@ -198,6 +198,39 @@ function HullShape.draw(hull, col, fill, line, lineWidth, only, ox, oy)
 	if ox then lg.pop() end
 end
 
+-- Where a ray from x,y along dx,dy last leaves the hull's outline (hull
+-- parts only), so jet puffs sit on the real edge; nil if it misses. Cached
+-- per hull and ray.
+function HullShape.edge(hull, x, y, dx, dy)
+	local cache = hull.edgeCache or {}
+	hull.edgeCache = cache
+	local key = x .. "," .. y .. "," .. dx .. "," .. dy
+	local hit = cache[key]
+	if hit == nil then
+		local best = -1
+		for _, part in ipairs(hull.parts or {}) do
+			if part.layer == nil or part.layer == "hull" then
+				local p, n = part.shape, #part.shape
+				local jx, jy = p[n - 1], p[n]
+				for k = 1, n, 2 do
+					local ix, iy = p[k], p[k + 1]
+					local ex, ey = ix - jx, iy - jy
+					local den = dx * ey - dy * ex
+					if den ~= 0 then
+						local t = ((jx - x) * ey - (jy - y) * ex) / den
+						local u = ((jx - x) * dy - (jy - y) * dx) / den
+						if t >= 0 and u >= 0 and u <= 1 and t > best then best = t end
+					end
+					jx, jy = ix, iy
+				end
+			end
+		end
+		hit = best >= 0 and best or false
+		cache[key] = hit
+	end
+	if hit then return x + dx * hit, y + dy * hit end
+end
+
 -- Is x,y inside a part's outline?
 function HullShape.contains(part, x, y)
 	local s = part.shape

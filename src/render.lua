@@ -847,25 +847,32 @@ local function drawShip(game, e)
 		lg.setColor(1, 0.6, 0.25, 0.75)
 		lg.polygon("fill", px + qx, py + qy, px - qx, py - qy, px + dx * len, py + dy * len)
 	end
+	-- A jet sits where its line of push leaves the hull's outline, so it
+	-- looks attached whatever the shape; the old fixed spot if the line
+	-- misses the hull. ax,ay is where the line starts inside the hull.
+	local function jet(px, py, ax, ay, dx, dy, k)
+		local ex, ey = HullShape.edge(hull, ax, ay, dx, dy)
+		puff(ex or px, ey or py, dx, dy, k)
+	end
 	if math.abs(e.sideBurn) > 0.05 then
 		local s = e.sideBurn > 0 and -1 or 1          -- pushing right fires the left-side jets
 		local k = math.abs(e.sideBurn)
-		puff(e.noseX * 0.4, s * R * 0.75, 0, s, k)
-		puff(e.tailX * 0.5, s * R * 0.75, 0, s, k)
+		jet(e.noseX * 0.4, s * R * 0.75, e.noseX * 0.4, 0, 0, s, k)
+		jet(e.tailX * 0.5, s * R * 0.75, e.tailX * 0.5, 0, 0, s, k)
 	end
 	if math.abs(e.turnBurn or 0) > 0.05 then      -- jets helping a big hull turn
 		local s = e.turnBurn > 0 and -1 or 1
 		local k = math.abs(e.turnBurn)
-		puff(e.noseX * 0.6, s * R * 0.75, 0, s, k)
-		puff(e.tailX * 0.6, -s * R * 0.75, 0, -s, k)
+		jet(e.noseX * 0.6, s * R * 0.75, e.noseX * 0.6, 0, 0, s, k)
+		jet(e.tailX * 0.6, -s * R * 0.75, e.tailX * 0.6, 0, 0, -s, k)
 	end
 	if (e.foreBurn or 0) > 0.05 then                 -- jets standing in for the engine
-		puff(e.tailX * 0.8, -R * 0.3, -1, 0, e.foreBurn)
-		puff(e.tailX * 0.8, R * 0.3, -1, 0, e.foreBurn)
+		jet(e.tailX * 0.8, -R * 0.3, 0, -R * 0.1, -1, 0, e.foreBurn)
+		jet(e.tailX * 0.8, R * 0.3, 0, R * 0.1, -1, 0, e.foreBurn)
 	end
 	if e.retroBurn > 0.05 then
-		puff(e.noseX * 0.6, -R * 0.35, 1, 0, e.retroBurn)
-		puff(e.noseX * 0.6, R * 0.35, 1, 0, e.retroBurn)
+		jet(e.noseX * 0.6, -R * 0.35, 0, -R * 0.1, 1, 0, e.retroBurn)
+		jet(e.noseX * 0.6, R * 0.35, 0, R * 0.1, 1, 0, e.retroBurn)
 	end
 
 	-- Weapon barrels, each rotated to where its mount points it (slot.aim).
