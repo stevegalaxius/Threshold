@@ -727,6 +727,7 @@ T.spaceHandoff = 600
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
+T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000
 

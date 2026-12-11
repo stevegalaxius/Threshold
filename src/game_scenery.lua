@@ -398,10 +398,15 @@ function Game:spawnLaneBuoys()
 	for _, side in ipairs({ 1, -1 }) do
 		local a = side * pi / 2
 		for k = 0, count do
-			local arms = { { ra = a, a = a } }
-			if k > 0 then arms[#arms + 1] = { ra = a + pi, a = a + pi } end
+			-- The first two buoys each way sit among the hub's orbiting
+			-- stations and only cluttered them: they're still where the chain
+			-- starts, but unseen, and the next one's lights reach only outward.
+			local shown = k >= T.laneBuoysHidden
+			local arms = shown and { { ra = a, a = a } } or {}
+			if k > T.laneBuoysHidden then arms[#arms + 1] = { ra = a + pi, a = a + pi } end
 			self.spaceBuoys[#self.spaceBuoys + 1] = { x = 0, y = side * (s0 + (R - s0) * k / count), a = a, ra = a,
-				rx = 0, ry = side * (s0 + (R - s0) * k / count), k = k, arms = arms, from = id, to = id .. ":cyclers" }
+				rx = 0, ry = side * (s0 + (R - s0) * k / count), k = k, arms = arms, from = id, to = id .. ":cyclers",
+				hidden = not shown or nil }
 		end
 	end
 end
