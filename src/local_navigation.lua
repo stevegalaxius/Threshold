@@ -500,7 +500,7 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
  -- carried it into the rock: avoidance saw every hit coming, picked a clear
  -- way, and hit anyway.
  local perf=e.stats and require('src.ship').performance(e)
- local turnHelm=perf and e.hull.helm=='turn'
+ local turnHelm=perf and require('src.ship').turnHelm(e)
  local accel=perf and max(1,turnHelm and perf.accel or max(perf.accel,perf.sideAccel)) or math.huge
  local turnRate=perf and max(.1,math.rad(perf.turnSpeed)) or math.huge
  local function shift(dx,dy)
@@ -564,7 +564,7 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
   -- over the time to stop still let a hauler hold 800 px/s two seconds
   -- from a rock it needed four to stop for.)
   local run=current*speed
-  local react=T.aiSteerEvery+(e.hull.helm=='turn' and .3 or 0)
+  local react=T.aiSteerEvery+(require('src.ship').turnHelm(e) and .3 or 0)
   local safe=max(0,brake*(-react+sqrt(react*react+2*run*T.aiStopRoom/brake)))
   best.scale=min(best.scale,max(.1,safe/max(1,want)))
  end
@@ -580,7 +580,7 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
 end
 function Nav.brakeAccel(e)
  local s=e.stats
- local side=e.hull.helm~='turn' and s.sideThrust*T.sideScale or 0
+ local side=not require('src.ship').turnHelm(e) and s.sideThrust*T.sideScale or 0
  local force=max(s.retroThrust*T.sideScale,side,s.thrust*.5)*T.FORCE_PER_KN*T.thrustScale
  local buff=e.laneBuff and 1+(T.laneThrust-1)*e.laneBuff or 1
  return max(1,force*buff/e.body:getMass())

@@ -317,6 +317,7 @@ function Game:spawnPlayer(hullId, loadout, cargo)
 		x = sx, y = sy, angle = -pi / 2, color = rec.color, grid = true })
 	p.isPlayer = true
 	p.repairOrder=rec.repairOrder
+	p.helmMode=self.universe and self.universe.helmModes and self.universe.helmModes[p.hull.id]
 	if rec.carried then p.carried=rec.carried;Ship.updateMass(p) end
 	table.insert(self.entities, p)
 	self.player = p

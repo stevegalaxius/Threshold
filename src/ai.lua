@@ -141,7 +141,7 @@ function AI.driveVelocity(e, wvx, wvy, mx, my, throttle)
 	local sx, sy, err = steerVelocity(wvx, wvy, vx, vy)
 	local a = e.body:getAngle()
 	local nx, ny = cos(a), sin(a)
-	if e.hull.helm == "turn" then
+	if Ship.turnHelm(e) then
 		-- Keep the nose on the route while retro thrust handles braking.
 		-- A small velocity error must not reverse the requested heading.
 		-- But a turn-helm hull has no side thrust: velocity across its nose
@@ -331,7 +331,7 @@ function AI.stationSpeedCap(game, e, x, y, aheadOnly)
 				rvx, rvy = vx - rvx, vy - rvy
 				local v = sqrt(rvx * rvx + rvy * rvy)
 				if v > 150 then
-					local react = T.aiSteerEvery + (e.hull and e.hull.helm == "turn" and T.rockReactTurn or T.rockReactStrafe)
+					local react = T.aiSteerEvery + (e.hull and Ship.turnHelm(e) and T.rockReactTurn or T.rockReactStrafe)
 					local reach = (e.halfLength or 100)
 					for _, t in ipairs({ react * .5, react, react + v / max(1, Nav.brakeAccel(e)) * .5 }) do
 						local lx, ly = st.body:getLocalPoint(x + rvx * t, y + rvy * t)
@@ -767,7 +767,7 @@ local function trade(game, e, dt)
 		e.burstClock = ((e.burstClock or 0) + (e.aiControlDT or dt)) % (burstOn + burstOff)
 		it.firePrimary = dist < ai.range and e.burstClock < burstOn
 		it.targetDist = dist
-	elseif e.hull.helm ~= "turn" and e.routeAimX then
+	elseif not Ship.turnHelm(e) and e.routeAimX then
 		it.aimX, it.aimY = e.routeAimX, e.routeAimY
 		it.targetDist = nil
 	else

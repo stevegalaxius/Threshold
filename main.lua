@@ -282,6 +282,16 @@ function love.textinput(text)
  Cargo.textinput(game,text)
 end
 
+-- Switch the player's helm between strafe (nose on the aim, A/D strafe) and
+-- turn (A/D turn the hull, the mouse aims only the turrets).
+local function toggleHelm()
+	local p = game.player
+	local mode = require("src.ship").toggleHelm(p)
+	game.universe.helmModes = game.universe.helmModes or {}
+	game.universe.helmModes[p.hull.id] = mode
+	game:toast(mode == "turn" and "HELM: TURN (A/D TURN, MOUSE AIMS TURRETS)" or "HELM: STRAFE", 1.5)
+end
+
 function love.keypressed(key)
 	if key == "f1" then Debug.toggle(); return end
 	if key == "f6" then Debug.toggleALife(); return end
@@ -304,6 +314,7 @@ function love.keypressed(key)
 	elseif key == "t" then HUD.cycleNav(love.keyboard.isDown("lshift", "rshift") and -1 or 1)
 	elseif key == "r" then relaunch()
 	elseif key == "g" then game:toggleDroneControl()
+	elseif key == "x" and game.player and not game.player.dead then toggleHelm()
 	elseif key == "q" and game.player and not game.player.dead then
 		local ok, why = require("src.item_use").quick(game, game.player, "repair")
 		if not ok and why then game:toast(why, 1.5) end
@@ -319,6 +330,7 @@ function love.gamepadpressed(_, button)
 	if game.state == "docked" and button == "a" then game:undock(); return end
 	if button == "start" then relaunch()
 	elseif button == "back" then Debug.toggle()
+	elseif button == "leftstick" and game.player and not game.player.dead then toggleHelm()
 	end
 end
 

@@ -357,6 +357,9 @@ T.aiSteerEvery, T.aiClearance = 0.2, 12
 -- error across its route it turns its engines onto the error (px/s), and
 -- goes back to facing the route once the error is under the release.
 T.aiSlideCorrect, T.aiSlideRelease = 80, 30
+-- An NPC moving to work faces the target once within this far of its
+-- standoff, and its route before that (src/npc_actions.lua A.move).
+T.npcFaceWorkWithin = 1500
 -- Avoidance holds a ship to a speed it can stop from within this share of
 -- the open run ahead (src/local_navigation.lua).
 T.aiStopRoom = .6

@@ -537,7 +537,7 @@ function Game:saveState()
 		tasks = Persistence.copy(u.tasks), quests = Persistence.copy(u.quests), jobs = Persistence.copy(u.jobs), npcs = Persistence.copy(u.npcs), npcAreas = Persistence.copy(u.npcAreas), nextNpcId = u.nextNpcId, queues = Persistence.copy(u.queues), satellites = Persistence.copy(u.satellites),
 		nextLooseId = u.nextLooseId, merchants = Persistence.copy(u.merchants), industry = Persistence.copy(u.industry),
 		arbiter = Persistence.copy(u.arbiter), fleetSeeded = Persistence.copy(u.fleetSeeded), satWearAt = u.satWearAt, squads = Persistence.copy(u.squads), accounts = Persistence.copy(u.accounts), wreckBounty = Persistence.copy(u.wreckBounty), madeAt = Persistence.copy(u.madeAt),
-		news = Persistence.copy(u.news), notifications = Persistence.copy(u.notifications),
+		helmModes = Persistence.copy(u.helmModes), news = Persistence.copy(u.news), notifications = Persistence.copy(u.notifications),
 		comms = Persistence.copy(u.comms), contraband = Persistence.copy(u.contraband), blockade = Persistence.copy(u.blockade),
 		worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
 		wreckContractNotice = self.state == "dead" and self.wreckContractNotice or nil }
@@ -652,6 +652,7 @@ function Game:loadState(state)
 	end
 	self.universe.home = state.home
 	self.universe.credits = state.credits or T.startCredits
+	self.universe.helmModes = Persistence.copy(state.helmModes or {})
 	self.universe.clock = state.clock or 0
 	self.kills = state.kills or 0
 	self.universe.sites = Persistence.copy(state.sites or {})

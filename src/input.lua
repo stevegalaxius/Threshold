@@ -3,12 +3,12 @@
 	whichever you touched last is the one that aims.
 
 	Thrust is relative to where the ship points, which is at your aim, except
-	on a battleship (helm = "turn"), where A/D turn the hull and the mouse
-	only aims the turrets.
+	in turn helm (X to switch; heavy hulls start in it), where A/D turn the
+	hull and the mouse only aims the turrets.
 
 	Keyboard/mouse                 Gamepad
 	  W / S     main engine / retro  left stick up/down
-	  A / D     side thrusters (battleship: turn)  left stick left/right
+	  A / D     side thrusters (turn helm: turn)  left stick left/right
 	  mouse     aim                  right stick    aim
 	  left btn  primary weapons      right trigger  primary weapons
 	  right btn secondary weapons    left trigger   secondary weapons
@@ -18,6 +18,7 @@
 	  E (tap)   open the wreck or container under the cursor;
 	            holding it on a container tows it
 	  Shift     afterburner          A              afterburner
+	  X         switch helm          left stick click
 	  1 to 0    hotbar: use the item or module on that key (src/hotbar.lua)
 ]]
 

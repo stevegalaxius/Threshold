@@ -29,6 +29,7 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 
 Fix when they show in play; they don't set the direction.
 
+- **B-088** Mining drill chunks spawn on top of ships. A drilled chunk (`src/mining.lua`, around the chunk spawn near line 401) can appear overlapping a nearby ship; Box2D's position solver then spins the ship like a top (seen: a Nautilus miner at Ring Quarry turning once every ~0.6 s while its own angular velocity read a normal 1.2 rad/s). The clear-spot check seems skipped for chunks or uses the wrong radius. Wants a rework of how the drill places chunks.
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler drops a wave of ships at once.
 

@@ -492,7 +492,7 @@ function G.steer(game, e, stop, d, brake)
 		local h = ap.pts.ea
 		-- a hull that steers with side thrust backs onto a berth facing out;
 		-- one that can only turn keeps its nose on the way in
-		if ap.berth and e.hull.helm == "turn" then h = h + pi end
+		if ap.berth and Ship.turnHelm(e) then h = h + pi end
 		local a = (d.a or 0) + (side < 0 and pi or 0)
 		nx, ny = st.body:getWorldVector(cos(h + a), sin(h + a))
 	end
