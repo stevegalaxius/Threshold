@@ -393,6 +393,11 @@ function A.wake(game,r,crossing)
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  A.rejoinBerthLine(r,game.universe.clock)
  require('src.dock_room').place(game.universe,r)
+ -- (idle at a station with no spot of its own outside it, from an older
+ -- save or any path that missed one: never at the station's middle)
+ if r.state=='idle' and r.node and r.route[r.index]==r.node and L.get(r.node).kind=='station' and not r.offset then
+  require('src.dock_room').holdOutside(game.universe,r,r.node,game.universe.clock)
+ end
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
  local aboard=CT.aboardSample(game,r,game.universe.clock)

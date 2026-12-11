@@ -282,6 +282,9 @@ function A.createTrader(game,area,i,group)
  return r
 end
 
+local function N_beginDocked(r,station,clock,u)
+ NPC.beginDocked(r,station,clock,u,0)
+end
 function A.seed(game)
  local u=game.universe
  require('src.supplies').universe=u
@@ -324,20 +327,28 @@ function A.seed(game)
     local elapsed=(r.arrive-r.depart)*i/(want+1)
     r.depart,r.arrive=r.depart-elapsed,r.arrive-elapsed
     if r.taskWorker then -- start docked, where work is handed out
-     r.route=copy(f.traderRoute);r.onRoundTrip=nil;r.tripDestination=nil;r.tripRoute=nil
-     local stations=L.stations(area,'trade')
-     local station=stations[(i-1)%#stations+1]
-     -- start docked where there's a place for the hull, else waiting
-     -- outside the station it was given
+     -- At its home station if that has a place for the hull, else at any
+     -- station here that does (not just the trade ones: the belt has one,
+     -- Ceres Dock, and every hauler in the belt started there, overfilling
+     -- it). With no place anywhere it stays out on the leg it was started
+     -- on, flying, rather than waiting outside a full station.
      local Room=require('src.dock_room')
+     local stations=L.stations(area)
+     local station
+     if r.homeStation and L.byId[r.homeStation] and L.byId[r.homeStation].area==area
+      and NPC.docksAt(r,r.homeStation,u) and Room.room(u,r,r.homeStation) then station=r.homeStation end
      for k=0,#stations-1 do
+      if station then break end
       local s=stations[(i-1+k)%#stations+1]
-      if Room.room(u,r,s) then station=s;break end
+      if NPC.docksAt(r,s,u) and Room.room(u,r,s) then station=s end
      end
-     for index,id in ipairs(r.route) do if id==station then r.index=index;break end end
-     if Room.room(u,r,station) then r.state='docked'
-     else r.state='idle';r.node=station;r.route={station,station};r.index=1 end
-     r.untilTime=u.clock+i*2
+     if station then
+      r.onRoundTrip=nil;r.tripDestination=nil;r.tripRoute=nil
+      r.route={station,station};r.index=1;r.node=station
+      r.offset,r.pose=nil,nil
+      N_beginDocked(r,station,u.clock,u)
+      r.untilTime=u.clock+i*2
+     end
     end
    end
   end
