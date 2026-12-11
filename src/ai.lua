@@ -651,6 +651,10 @@ local function trade(game, e, dt)
 			cruise=max(cruise,min(cruise*T.aiBoostCruise,top*.85))
 			want=min(cruise,sqrt(pass*pass+2*sb*.6*max(0,d-150)))
 		end
+		-- In dense rock it slows to the pace its offline record keeps there
+		-- (src/rock_pace.lua): at full cruise it can't turn away in time.
+		local rec = e.alifeId and game.universe.npcs[e.alifeId]
+		if T.rockPaceOn and rec and rec.ship then want = min(want, require("src.rock_pace").here(game, e, rec.ship)) end
 		if approach then
 			-- on its planned way in: the route sets the pace, and it's clear
 			-- of the hull by construction

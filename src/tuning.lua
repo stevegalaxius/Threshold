@@ -277,6 +277,18 @@ T.cyclerWaitEase = 8
 T.serviceBerthRetry = 15
 -- ...and gives up on that station after this long, going on its way.
 T.serviceBerthGiveUp = 180
+-- NPCs slow down in dense rock (src/rock_pace.lua) to a speed they can
+-- still dodge at: reacting (React, longer for a hull that turns to steer)
+-- then braking within Room of the open run between rocks of radius RockR.
+-- Cover is the share of the area that's rock: online within Look of the
+-- ship, offline from the map's rock by distance from the planet in rings
+-- Bin wide. Rocks over BigRock are obstacles to steer round, not field.
+-- (off until turn-helm hulls can carry out a dodge: slowing alone didn't
+-- stop the hits, and it slows every trade route through the belt)
+T.rockPaceOn = false
+T.rockReactTurn, T.rockReactStrafe = 1.2, .5
+T.rockPaceRockR, T.rockPaceRoom = 60, .15
+T.rockPaceLook, T.rockPaceBin, T.rockPaceBigRock = 2500, 1000, 300
 -- Flying between a planet's cycler stop (on its map's edge) and a hull's
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).

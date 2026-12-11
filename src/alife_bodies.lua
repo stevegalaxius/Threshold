@@ -176,7 +176,7 @@ function A.capture(game,e,remote)
   local known=g.nodes[leg.from] and g.nodes[leg.to]
   if known then
    local a=arrivalLeg(r)
-   duration=math.max(.1,Graph.length(g,leg,clock,a)/r.speed)
+   duration=math.max(.1,Graph.length(g,leg,clock,a)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock,a)
   else
    -- No local graph holds this leg (a stale cross-region route); hand it
@@ -189,7 +189,7 @@ function A.capture(game,e,remote)
   -- left to fade over and the dot jumped back onto the line at once: on
   -- the next leg it goes on from where it is.
   if known and p>=.8 and A.cornerLeg(r,g,x,y,clock,p) then
-   leg=edge(r);duration=math.max(.1,Graph.length(g,leg,clock)/r.speed)
+   leg=edge(r);duration=math.max(.1,Graph.length(g,leg,clock)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock)
   end
   -- Never advance a destination merely because an online ship is close to it;
@@ -317,7 +317,7 @@ function A.refreshBuoy(r,index,clock,x,y)
  local sx,sy=L.position(r.route[index-1],clock)
  if (x-sx)^2+(y-sy)^2>T.queueStart^2*4 or not bypassBuoy(r,index,clock) then return false end
  r.index,r.depart=index,clock
- r.arrive=clock+math.max(.1,Graph.length(graph(r.area),edge(r),clock)/r.speed)
+ r.arrive=clock+math.max(.1,Graph.length(graph(r.area),edge(r),clock)/A.legSpeed(r,edge(r),clock))
  local dx,dy=A.spread(r)
  r.offset={x=x-sx-dx,y=y-sy-dy,progress=0}
  require('src.queue').leg(r)

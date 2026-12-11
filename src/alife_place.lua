@@ -148,7 +148,7 @@ function A.repairMoonRoutes(game)
      end
      r.route,r.index=route,index
      if x then
-      local duration=math.max(.1,Graph.length(graph(r.area),edge(r),clock)/r.speed)
+      local duration=math.max(.1,Graph.length(graph(r.area),edge(r),clock)/A.legSpeed(r,edge(r),clock))
       local p=math.min(.99,Graph.project(graph(r.area),edge(r),x,y,clock))
       r.depart=clock-p*duration; r.arrive=r.depart+duration
       local bx,by=journeyPoint(r,p,clock)

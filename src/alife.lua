@@ -64,6 +64,16 @@ local function progress(r,clock)
 end
 -- Recheck a transit buoy at departure. Orbiting nodes may have moved
 -- substantially since a multi-region itinerary was drawn up.
+-- How fast a record flies a leg in its area: its speed, slowed by the rock
+-- along the way (src/rock_pace.lua), as its ship is when woken.
+local function legSpeed(r,leg,clock,area)
+ area=area or r.area
+ local a,b=L.byId[leg.from],L.byId[leg.to]
+ if not T.rockPaceOn or not (area and a and b and a.area==area and b.area==area) then return r.speed end
+ local ax,ay=L.position(leg.from,clock);local bx,by=L.position(leg.to,clock)
+ return require('src.rock_pace').leg(area,r.ship,r.speed,ax,ay,bx,by)
+end
+A.legSpeed=legSpeed
 local function bypassBuoy(r,index,clock)
  local route=r.route
  if not route or index<2 or index~=#route-1 or r.service or r.encounter then return false end
@@ -172,7 +182,7 @@ local function start(r,clock,index,entryX,entryY)
   -- just off a mass driver's lane: wakes come in along its rail (below)
   r.driverArrival=(inbound and from.kind=='driver') and clock or nil
   r.state='travel'; r.area=to.area; r.transit=nil
-  r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/r.speed)
+  r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/legSpeed(r,leg,clock))
  end
  r.offset,r.pose,r.docking,r.savedOnline=nil,nil,nil,nil
  if r.driverArrival then
@@ -458,7 +468,7 @@ Population.register('technician',{
 })
 -- A-Life's other parts, by subject (each file says what it holds). shared
 -- carries the local helpers they use; a part can add its own for the next.
-local shared={graph=graph,edge=edge,legClock=legClock,progress=progress,arrivalLeg=arrivalLeg,bypassBuoy=bypassBuoy,dockingStop=dockingStop,start=start,takeLocalApproach=takeLocalApproach}
+local shared={legSpeed=legSpeed,graph=graph,edge=edge,legClock=legClock,progress=progress,arrivalLeg=arrivalLeg,bypassBuoy=bypassBuoy,dockingStop=dockingStop,start=start,takeLocalApproach=takeLocalApproach}
 require('src.alife_place')(A,shared)
 require('src.alife_bodies')(A,shared)
 require('src.alife_game')(A,shared)

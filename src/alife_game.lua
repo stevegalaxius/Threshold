@@ -238,6 +238,8 @@ function A.install(Game)
   if self.preview then return end
   self.alifeActiveArea=self.fieldId
   self.alifeOnline=self.alifeOnline or {}
+  -- (this map's rock, for how fast records here fly through it)
+  if self.rockPaceBuilt~=self.fieldId then self.rockPaceBuilt=self.fieldId;require('src.rock_pace').build(self) end
   local clock=self.universe.clock
   if not force and clock<(self.alifeNext or 0) then
    local started=sample and love.timer.getTime()
