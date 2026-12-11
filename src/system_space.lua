@@ -13,7 +13,7 @@
 	  in space     self.space.sides[id]: the bubbles near you
 
 	The space itself is a transit field (Fields["space_<planet>"]): nothing
-	in it is saved, and its rock and nav buoys are laid the same every visit
+	in it is saved but its wrecks and bases, and its rock and nav buoys are laid the same every visit
 	from a fixed seed. A save made out in space is written as the nearest
 	bubble's map with you outside its edge, which puts you back out here on
 	load.
@@ -461,6 +461,87 @@ function Game:updateSystemSpace(dt)
 	elseif Fields.openEdge(self.fieldId) then
 		-- (on the way out to a cartel grid's gate, the lane takes you)
 		if x * x + y * y > (self.arenaRadius + T.spaceHandoff) ^ 2 and not self:onMoonRoad(x, y) then self.pendingSpace = "out" end
+	end
+end
+
+-- Wrecks, containers, loose hulls and bases belong to whichever map
+-- they're in: one that drifts out past a bubble's edge goes into the
+-- space, and one in the space that drifts into a bubble goes into its map.
+-- Each map has its own physics world, so a thing left in the wrong one is
+-- seen and shot (Live.each) but nothing bumps into it, it can't be docked
+-- with or salvaged, and the other map's rock goes through it. The space
+-- keeps them in its saved area like any map (src/persistence.lua).
+local P = require("src.persistence")
+
+-- Something mid-handling stays put: towed, docked at, or held by a tractor.
+local function busyObject(scene, e)
+	for _, o in ipairs(scene.entities) do
+		if o.towTarget == e then return true end
+		local ds = o.dockState
+		if ds and ds.station == e then return true end
+	end
+	return false
+end
+
+-- Move e from map `from` to map `to`. (ox, oy) is where `to`'s origin
+-- sits in `from`'s coordinates and (ovx, ovy) how fast `to`'s frame moves.
+local function moveObject(from, to, toId, e, ox, oy, ovx, ovy)
+	local r = P.record(from, e)
+	r.x, r.y, r.vx, r.vy, r.orbit = r.x - ox, r.y - oy, r.vx - ovx, r.vy - ovy, nil
+	from:remove(e, true)
+	-- a base keeps its record's map, held where it now is
+	local sat = r.sat and require("src.satellites").get(from.universe, r.sat)
+	if sat then
+		sat.field, sat.fixed, sat.x, sat.y = toId, true, r.x, r.y
+		sat.anchor, sat.buoy = nil, nil
+	end
+	local moved = to:restoreObject(r)
+	if moved and sat then require("src.satellites").adopt(moved, sat) end
+	return moved
+end
+
+-- Hand over what has crossed between the space and one bubble. `space`
+-- and `bubble` are the two maps, the bubble's centre at (cx, cy) in the
+-- space and moving at (vx, vy); `bubbleId` its field id.
+local function exchange(space, bubble, bubbleId, cx, cy, vx, vy)
+	if space.released or bubble.released then return end
+	local R = Fields[bubbleId].radius
+	local out2, in2 = (R + T.spaceObjectHandoff) ^ 2, (R - T.spaceObjectHandoff) ^ 2
+	local spaceId = "space_" .. space.space.system
+	for i = #bubble.entities, 1, -1 do
+		local e = bubble.entities[i]
+		if e and P.selected(e) and not e.dead and not e.removed and e.body and not e.body:isDestroyed() then
+			local x, y = e.body:getPosition()
+			if x * x + y * y > out2 and not busyObject(bubble, e) then
+				moveObject(bubble, space, spaceId, e, -cx, -cy, -vx, -vy)
+			end
+		end
+	end
+	for i = #space.entities, 1, -1 do
+		local e = space.entities[i]
+		if e and P.selected(e) and not e.dead and not e.removed and e.body and not e.body:isDestroyed() then
+			local x, y = e.body:getPosition()
+			if (x - cx) ^ 2 + (y - cy) ^ 2 < in2 and not busyObject(space, e) then
+				moveObject(space, bubble, bubbleId, e, cx, cy, vx, vy)
+			end
+		end
+	end
+end
+
+function Game:exchangeEdgeObjects()
+	if self.sideScene or not self.universe then return end
+	local clock = self.universe.clock
+	if self.space then
+		for id, side in pairs(self.space.sides) do
+			if side.scene and Fields[id] then
+				local vx, vy = Fields.bodyVelocity(id, clock)
+				exchange(self, side.scene, id, side.x, side.y, vx, vy)
+			end
+		end
+	elseif self.spaceTrail and self.spaceTrail.scene and self.spaceTrail.scene.space then
+		local t = self.spaceTrail
+		local vx, vy = Fields.bodyVelocity(self.fieldId, clock)
+		exchange(t.scene, self, self.fieldId, -t.x, -t.y, vx, vy)
 	end
 end
 

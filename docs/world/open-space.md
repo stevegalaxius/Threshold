@@ -125,6 +125,13 @@ Jupiter.
   these maps.
   - Fly `T.spaceHandoff` px past a map's edge and you cross into the space.
   - Fly that far inside a bubble's edge and you cross into its map.
+  - Wrecks, containers, loose hulls and satellites or forward bases go
+    with where they are: one `T.spaceObjectHandoff` px past a map's edge
+    moves into the space's physics world, and one that far inside a
+    bubble moves into its map (`Game:exchangeEdgeObjects`), so ships and
+    rock on either side collide with them. A base keeps its record, now
+    held fixed in its new map. The space saves them in its own area
+    (`universe.areas["space_<planet>"]`, src/persistence.lua) like any map.
   - Either way it's the same seamless handoff as the lanes: your ship,
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.
@@ -166,7 +173,7 @@ Jupiter.
 - **Rock.** There's sparse loose rock across the space
   (`T.spaceDebris`), laid from a fixed seed, clear of the bubbles. The
   moons sweep their orbits: sleeping rock a bubble comes over is
-  removed. The space is never saved.
+  removed. The space keeps only its wrecks and bases in a save.
 - **Saves.** A save made out in space is written as the nearest bubble's
   map, with you outside its edge, which puts you straight back out in
   the space on load.
