@@ -692,6 +692,8 @@ function Fields.configureLocations(area)
         place.residential=entry.residential
         -- a moon's customs: the one way its goods leave and arrive
         place.customs=entry.customs
+        -- a freeport's full market and any stake cap set by hand (src/station_services.lua, src/stakes.lua)
+        place.fullMarket,place.stakeCap=entry.fullMarket,entry.stakeCap
         place.primary,place.uses=entry.primary,{trade=true,mining=true,patrol=true}
         for purpose,enabled in pairs(entry.uses or {}) do place.uses[purpose]=enabled end
     end

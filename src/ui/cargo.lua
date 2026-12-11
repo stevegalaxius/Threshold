@@ -469,7 +469,16 @@ end
 -- straight back to your hold (or storage); the rest stays on offer.
 local function keepRefused(game, c)
 	local st = Cargo.tradeStation
-	if not (st and c.owner == "player" and c.origin) or ShipEntry.item(c.id) then return end
+	if not (st and c.owner == "player") or ShipEntry.item(c.id) then return end
+	-- a station with only a quartermaster won't take goods it has no shelf for
+	if not require('src.station_services').buys(require('src.stockpile').key(st), c.id) then
+		local back = { id = c.id, n = c.n, inner = c.inner, origin = c.origin, wear = c.wear, owner = "player" }
+		c.n = 0
+		sendHome(game, back)
+		game:toast("NO MARKET HERE: THE QUARTERMASTER WON'T BUY THAT", 1.6)
+		return
+	end
+	if not c.origin then return end
 	local sellable, refused = Tags.sellable(game.universe, require('src.stockpile').key(st), c)
 	if not next(refused) then return end
 	local back = { id = c.id, n = 0, owner = "player" }

@@ -7,4 +7,47 @@ function S.get(def,place)
  for _,id in ipairs(place and place.services or def and def.services or {'market','shipyard','hangar'}) do set[id]=true end
  return set
 end
+
+-- A full market: you can sell it anything, it has every storefront its
+-- market data writes, and you can rent a stall there. Stations with homes,
+-- logistics hubs and freeports (place.fullMarket) have one. Everywhere else
+-- the Market tab is just the Quartermaster: it sells its own shelves and
+-- buys only what it shelves (fuel, provisions, munitions, repair supplies
+-- and the goods its industry makes or uses), never arbitrary loot.
+function S.fullMarket(key)
+ local L=require('src.locations');local place=L.byId[L.canonical(key)]
+ if not place or place.kind~='station' then return false end
+ if place.fullMarket~=nil then return place.fullMarket end
+ return place.residential~=nil or place.hub==true
+end
+-- Will this station buy this item from you? Commodities it has no use for
+-- still go at its need price (src/markets.lua); this only turns away goods
+-- a quartermaster has no shelf for.
+local basics
+local function listed(shop,id) for _,e in ipairs(shop and shop.sells or {}) do if e[1]==id then return true end end end
+function S.buys(key,id)
+ if S.fullMarket(key) then return true end
+ key=require('src.locations').canonical(key)
+ if not basics then
+  basics={[require('src.reactor_fuel').item()]=true}
+  for _,shop in ipairs({require('src.food').shop(),require('src.repair_materials').shop(),require('data.industry').shops.chemicals,require('src.ammunition').shop()}) do
+   for _,e in ipairs(shop.sells or {}) do basics[e[1]]=true end
+  end
+ end
+ if basics[id] or id=='flare' then return true end
+ -- its own catalogue (data/markets.lua)
+ local mk=require('src.stockpile').definition(key)
+ if mk then
+  if listed(mk,id) then return true end
+  for _,shop in ipairs(mk.shops or {}) do if listed(shop,id) then return true end end
+ end
+ -- what its industry makes or uses
+ local C=require('src.commodities')
+ if C.makes(key,id) then return true end
+ for _,c in ipairs(C.list) do
+  if c.item==id and (c.use[key] or 0)>0 then return true end
+  if (c.make[key] or 0)>0 then for _,input in ipairs(C.inputs(c)) do if input.item==id then return true end end end
+ end
+ return false
+end
 return S

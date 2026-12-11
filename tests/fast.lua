@@ -719,19 +719,18 @@ return function(game)
   assert(Rep.setOwner(u,k,false) and Rep.ofNode(k,u)==nil,'could not leave a station unowned')
   assert(Rep.setOwner(u,k,was) and Rep.ofNode(k,u)==was and u.stationOwners==nil,'restoring the authored owner left an override')
   Ev.off('station_owner_changed',fn)
-  -- a major power's station never sells past the public cap, even a quiet one
-  local Stakes,T=require('src.stakes'),require('src.tuning')
-  local quiet
-  for id,pl in pairs(require('src.locations').byId) do
-   if pl.kind=='station' and not pl.accessOf and Stakes.forSale(id) and not Stakes.public(id) and Stakes.majorPower(id,u) and (not quiet or id<quiet) then quiet=id end
-  end
-  if quiet then
-   assert(Stakes.cap(quiet,u)<=T.stakePublicCap,quiet..' sells a major-power station outright')
-   local f=Rep.ofNode(quiet,u);Rep.setOwner(u,quiet,false)
-   assert(Stakes.cap(quiet,u)==1,'an unowned quiet station should sell outright');Rep.setOwner(u,quiet,f)
-  end
  end
- print('ok  runtime station owners; major powers sell minority stakes only')
+ -- Who sells what (stakes) and who has a full market (quartermaster only elsewhere)
+ do
+  local Stakes,T,Sv=require('src.stakes'),require('src.tuning'),require('src.station_services')
+  assert(Stakes.cap('station:shoals_3')==1 and not Stakes.strategic('station:shoals_3'),'a freeport should sell outright')
+  assert(Stakes.cap('station:io_1')<=T.stakePublicCap,'an industrial station sold outright')
+  assert(not Stakes.forSale('station:cyc_ring_1'),'a cycler is for sale')
+  assert(Sv.fullMarket('station:shoals_3') and Sv.fullMarket('station:earth_2') and not Sv.fullMarket('station:io_1'),'full markets wrong')
+  assert(Sv.buys('station:io_1',require('src.reactor_fuel').item()) and not Sv.buys('station:io_1','beam_l_base'),'quartermaster buys wrong')
+  assert(not require('src.stalls').canRent(u,'station:io_1'),'rented a stall without a full market')
+ end
+print('ok  runtime station owners; stakes by strategic value; quartermasters')
 
  -- Station stakes (B-065): bought only when offered, capped on public
  -- stations, waive stall and berth rent, and pay dividends from real gains.
