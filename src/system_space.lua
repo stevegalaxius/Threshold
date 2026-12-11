@@ -441,6 +441,28 @@ function Game:updateCyclerHulls()
 	end
 end
 
+-- Solid things of a map that sit out at or past its edge: a forward base
+-- or satellite on a high orbit, a wreck that drifted out. Their bodies are
+-- in that map's own physics world, so from the space (a different world)
+-- shots reach them (Live.each) but nothing bumps them and you can't dock,
+-- tow or salvage. So you stay in, or cross into, the map whose things
+-- you're near: true when (x, y) in `scene`'s coordinates is within `pad`
+-- of one of them.
+local function nearEdgeThing(scene, x, y, pad)
+	local edge = (scene.arenaRadius or 0) - T.spaceHandoff
+	for _, e in ipairs(scene.entities or {}) do
+		if not e.removed and not e.dead and e.body and not e.body:isDestroyed()
+			and (e.kind == "husk" or e.kind == "wreck" or e.kind == "container" or (e.kind == "station" and e.sat)) then
+			local ex, ey = e.body:getPosition()
+			local r = (e.radius or 0) + pad
+			if (x - ex) ^ 2 + (y - ey) ^ 2 < r * r and ex * ex + ey * ey > (edge - (e.radius or 0) - pad) ^ 2 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- Each step: notice when you cross a bubble's edge (the crossing itself
 -- runs after the step: Game:crossSpace).
 function Game:updateSystemSpace(dt)
@@ -457,10 +479,19 @@ function Game:updateSystemSpace(dt)
 				self.pendingSpace = id
 				return
 			end
+			-- (or you're coming up on one of its things out at the edge)
+			local side = self.space.sides[id]
+			if side and side.scene and not side.scene.released
+				and (not Fields[id].cycler or Cyclers.boardable(id, clock, p.body:getLinearVelocity()))
+				and nearEdgeThing(side.scene, x - cx, y - cy, T.spaceEdgeReach) then
+				self.pendingSpace = id
+				return
+			end
 		end
 	elseif Fields.openEdge(self.fieldId) then
 		-- (on the way out to a cartel grid's gate, the lane takes you)
-		if x * x + y * y > (self.arenaRadius + T.spaceHandoff) ^ 2 and not self:onMoonRoad(x, y) then self.pendingSpace = "out" end
+		if x * x + y * y > (self.arenaRadius + T.spaceHandoff) ^ 2 and not self:onMoonRoad(x, y)
+			and not nearEdgeThing(self, x, y, T.spaceEdgeReach + T.spaceHandoff) then self.pendingSpace = "out" end
 	end
 end
 

@@ -125,6 +125,11 @@ Jupiter.
   these maps.
   - Fly `T.spaceHandoff` px past a map's edge and you cross into the space.
   - Fly that far inside a bubble's edge and you cross into its map.
+  - A map's wrecks and satellites or forward bases out near or past its
+    edge live in that map's physics world, so from the space they could
+    only be shot. Coming within `T.spaceEdgeReach` px of one crosses you
+    into its map, and you don't cross out while you're near one, so they
+    collide and can be docked, towed and salvaged.
   - Either way it's the same seamless handoff as the lanes: your ship,
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.

@@ -344,4 +344,27 @@ return function()
  local state=g:saveState()
  assert(state.field=='io' and state.player.at.x*state.player.at.x+state.player.at.y*state.player.at.y>IR*IR,'space save not written in Io\'s frame')
  print('ok  system space: out of Jupiter, '..#g.spaceBuoys..' buoys ('..m2m..' moon to moon), into Io and out, saved in Io\'s frame')
+ -- A wreck that drifted out past Jupiter's edge is in Jupiter's own
+ -- physics world: from the space you'd fly through it, so coming up on it
+ -- puts you in Jupiter's map, and you stay there while you're near it.
+ do
+  local wg=Game.new({field='jupiter',preview=true});wg.autosaveOff=true
+  local WR=wg.arenaRadius
+  local hx,hy=-(WR+2500),0
+  local husk=assert(wg:spawnHusk(wg.player,hx,hy,0,0,0,0),'no husk')
+  local pb=wg.player.body
+  pb:setPosition(hx+200,0);pb:setLinearVelocity(0,0)
+  wg.pendingSpace=nil;wg:updateSystemSpace(1/120)
+  assert(wg.pendingSpace==nil,'left Jupiter\'s map beside a wreck past its edge')
+  pb:setPosition(0,WR+3000)
+  wg:updateSystemSpace(1/120)
+  assert(wg.pendingSpace=='out','did not leave Jupiter\'s map far from the wreck')
+  wg.pendingSpace=nil;wg:updateSpaceStaging();wg:crossSpace('out')
+  assert(wg.fieldId=='space_jupiter','did not cross out into Jupiter space')
+  local cx,cy=Fields.bodyCenter('jupiter',wg.universe.clock)
+  wg.player.body:setPosition(cx+hx+300,cy+hy)
+  wg.pendingSpace=nil;wg:updateSystemSpace(1/120)
+  assert(wg.pendingSpace=='jupiter','not pulled into Jupiter\'s map by its wreck out past the edge')
+  print('ok  system space: a wreck past a map\'s edge pulls you into its map, and keeps you there')
+ end
 end
