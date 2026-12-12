@@ -1314,7 +1314,9 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   for _,s in pairs(u.satellites) do
    if s.kind=='fob' and Sat.npcOwned(s) and not s.lost then
     count[s.field]=(count[s.field] or 0)+1
-    if T.npcBaseCaps.frontier[s.field] then frontier=frontier+1 else civil=civil+1 end
+    -- (one out in a system space counts by the planet it's round)
+    local home=Fields[s.field].space or s.field
+    if T.npcBaseCaps.frontier[home] then frontier=frontier+1 else civil=civil+1 end
     local x,y=Sat.slotPoint(u,s,u.clock)
     for _,sid in ipairs(Fields[s.field].stationIds or {}) do
      local sx,sy=L.position(sid,u.clock)
@@ -1323,12 +1325,15 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
     assert(Sat.faction(s)==nil,'an NPC base answers to a faction')
    end
   end
-  for area,n in pairs(count) do assert(n<=Assets.baseCap(area),'too many NPC bases in '..area) end
+  for area,n in pairs(count) do assert(n<=(Fields[area].space and T.npcBaseSpaceCap or Assets.baseCap(area)),'too many NPC bases in '..area) end
   assert(frontier>0,'no NPC bases out past civilized space')
   local areas,with,list=0,0,{}
   for area in pairs(T.npcBaseCaps.frontier) do
-   if Fields[area] then areas=areas+1;if (count[area] or 0)>0 then with=with+1 end;list[#list+1]=area..'='..(count[area] or 0) end
+   local planet=Fields[area] and Fields.systemOf(area)
+   local out=planet and count['space_'..planet] or 0
+   if Fields[area] then areas=areas+1;if (count[area] or 0)+out>0 then with=with+1 end;list[#list+1]=area..'='..(count[area] or 0) end
   end
+  for f,n in pairs(count) do if Fields[f].space then list[#list+1]=f..'='..n end end
   table.sort(list)
   print('    npc bases: '..table.concat(list,' '))
   assert(with>=areas*0.75,('only %d of %d frontier areas have NPC bases'):format(with,areas))

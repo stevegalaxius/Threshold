@@ -505,10 +505,14 @@ end
 -- planet and the base turns with them (r.wheel, Sat.slotPoint), so being
 -- clear of each map and buoy chain where they are now keeps it clear.
 function Sat.badSpaceSpot(game, x, y)
+	return Sat.spaceSpotWhy(game.universe, game.field.space, x, y) or tooNearSat(game, x, y)
+end
+-- The same with no map loaded (an NPC putting its base up): the bases
+-- already out there are kept apart by their records instead.
+function Sat.spaceSpotWhy(universe, planet, x, y, gap)
 	local Fields = require("src.fields")
-	local planet = game.field.space
 	local sys = T.systemSpace[planet]
-	local clock = game.universe.clock or 0
+	local clock = universe.clock or 0
 	local d = math.sqrt(x * x + y * y)
 	local pad = T.fobSpaceClear
 	if d < Fields[planet].radius + pad then return "Too close to " .. Fields[planet].name .. ": move further out" end
@@ -530,7 +534,15 @@ function Sat.badSpaceSpot(game, x, y)
 			return "On a buoy chain: move off the traffic lane"
 		end
 	end
-	return tooNearSat(game, x, y)
+	if gap then
+		for _, r in pairs(store(universe)) do
+			local F = Fields[r.field]
+			if not r.lost and F and F.space == planet then
+				local sx, sy = Sat.slotPoint(universe, r, clock)
+				if sx and (sx - x) ^ 2 + (sy - y) ^ 2 < gap ^ 2 then return "Too close to another satellite" end
+			end
+		end
+	end
 end
 
 -- Put one up where the player's ship is. Returns its record.
