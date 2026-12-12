@@ -133,9 +133,13 @@ Jupiter.
     held fixed in its new map. The space saves them in its own area
     (`universe.areas["space_<planet>"]`, src/persistence.lua) like any map.
   - You can also put a forward base up out in the space (`Sat.deploy`).
-    It's held at a spot that turns with the moons (`r.wheel`,
-    `Sat.slotPoint`), clear of every map and buoy chain
-    (`Sat.badSpaceSpot`), and it doesn't deorbit when it runs dry.
+    It gets a small map of its own (`Fields.basePocketField`), a bubble
+    in the space like a wildcat hideout: it turns with the moons, is
+    linked to its planet only, and is on the travel graph, so ships and
+    deliveries can be routed out to it (`Sites.syncHideouts` lists both).
+    It must be put up clear of every map and buoy chain
+    (`Sat.badSpaceSpot`), and it doesn't deorbit when it runs dry. A lost
+    base's map goes once nobody is in it or beside it (`u.deadPockets`).
   - Either way it's the same seamless handoff as the lanes: your ship,
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.

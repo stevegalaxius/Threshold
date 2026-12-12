@@ -681,19 +681,29 @@ return function(game)
   p.body:setPosition(spot[1],spot[2]);p.body:setLinearVelocity(0,0)
   for _,r in ipairs(Sat.fobs(u)) do Sat.markLost(u,r) end
   local r=assert(Sat.deploy(game,p,'fob'),select(2,Sat.canDeploy(game,p,'fob')))
-  assert(r.fixed and r.wheel and Sat.inSpace(r.field),'base out in the space not held in place')
+  -- it gets a small map of its own out there, on the travel graph, so
+  -- deliveries can be routed out to it
+  assert(r.pocket and Fields[r.field] and Fields[r.field].basePocket and Sat.inSpace(r.field),'base out in the space has no map of its own')
+  local bx,by=Fields.bodyCenter(r.field,u.clock)
+  assert((bx-spot[1])^2+(by-spot[2])^2<2000^2,'base\'s map not where it was put up')
+  local target=assert(require('src.ship_delivery').fobTarget(u,r.id),'no route out to a base in the space')
+  local G=require('src.travelgraph');local L=require('src.locations')
+  assert(G.plan(L.station('jupiter','trade'),target,u.clock),'no route from Jupiter out to the base')
+  -- (and you're in it, with the base there, once you cross in)
+  for _=1,240 do game:step(1/120);if game.pendingSpace then local to=game.pendingSpace;game.pendingSpace=nil;game:crossSpace(to) end end
   local e
   for _,x in ipairs(game.entities) do if x.sat==r.id then e=x end end
-  assert(e,'no base spawned out in the space')
-  -- it turns with the moons, so it keeps its distance from Io
-  local function gap(c) local bx,by=Sat.slotPoint(u,r,c);local mx,my=Fields.bodyCenter('io',c);return math.sqrt((bx-mx)^2+(by-my)^2) end
-  assert(math.abs(gap(u.clock)-gap(u.clock+3000))<1,'base out in the space drifts against the moons')
+  assert(game.fieldId==r.field and e,'not in the base\'s map, or no base there: '..game.fieldId)
   -- dry, it doesn't fall out of an orbit it never had
   r.fuel,r.fuelAt,r.dryAt=0,u.clock-Sat.deorbit*2,u.clock-Sat.deorbit*2
   u.satCheckAt=nil;Sat.tick(u)
   assert(not r.lost,'a dry base out in the space deorbited')
+  -- lost, its map goes once you've left it
+  local pocket=r.field
   Sat.markLost(u,r)
   game:loadField('earth');run(game,1)
+  require('src.sites').tick(game,u.clock)
+  assert(not Fields[pocket],'a lost base\'s map stayed in the space')
  end
  -- buoy satellites never sit in a station's orbit: over a day of clock,
  -- each news satellite keeps clear of every station on its map

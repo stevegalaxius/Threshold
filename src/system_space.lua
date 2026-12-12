@@ -493,7 +493,7 @@ local function moveObject(from, to, toId, e, ox, oy, ovx, ovy)
 	local sat = r.sat and require("src.satellites").get(from.universe, r.sat)
 	if sat then
 		sat.field, sat.fixed, sat.x, sat.y = toId, true, r.x, r.y
-		sat.anchor, sat.buoy, sat.wheel = nil, nil, nil
+		sat.anchor, sat.buoy = nil, nil
 	end
 	local moved = to:restoreObject(r)
 	if moved and sat then require("src.satellites").adopt(moved, sat) end

@@ -30,8 +30,12 @@ local TILE, GAP = 74, 8
 local text = require("src.ui.kit").text
 local inside = require("src.ui.kit").inside
 local function itemName(id) return data.items[id] and data.items[id].name or id end
+-- The docked station and its node. At one of your forward bases (kind
+-- "fob", src/satellites.lua) the node is the one deliveries to it are
+-- routed to (src/ship_delivery.lua SD.fobTarget), nil when none reaches it.
 local function here(game)
 	local st = game.player and game.player.dockState and game.player.dockState.station
+	if st and st.fob then return st, require("src.ship_delivery").fobTarget(game.universe, st.sat) end
 	return st, st and L.canonical(st.key or st.locationId)
 end
 local function ago(u, at)
@@ -76,6 +80,8 @@ function View.layout(game)
 	if require("src.ui.industry").has(st) then ids[#ids + 1] = { "industry", "Industry" } end
 	if require("src.ui.services").has(st) then ids[#ids + 1] = { "services", "Services" } end
 	ids[#ids + 1] = { "stake", "Ownership" }
+	-- (a forward base of yours: only what can be sent out to it)
+	if st and st.fob then ids = { { "deliveries", "Ship deliveries" } }; f.fob = st.sat end
 	f.panes = {}
 	local step=math.min(140,math.floor((w-352)/#ids))
  for i,p in ipairs(ids) do
@@ -83,7 +89,7 @@ function View.layout(game)
  end
 	local offered = false
 	for _, p in ipairs(f.panes) do if p.id == View.pane then offered = true end end
-	if not offered then View.pane = "stall" end
+	if not offered then View.pane = f.panes[1].id end
 	f.main = { x = x + 352, y = y + 40, w = w - 352, h = h - 40 }
 	if View.pane == "industry" or View.pane == "services" then f.view = View.pane; return f end
 	if View.pane == "stake" then
@@ -211,6 +217,7 @@ local Tasks=require('src.tasks')
 local function reservedParking(u,order)
  local offer=Tasks.state(u).offers[order.id]
  local parking=offer and offer.parking
+ if order.fob then return 'Goes on a free mooring' end
  if not parking then return end
  return parking.mooring and ('Berth %d reserved'):format(parking.mooring) or 'Hangar bay reserved'
 end
@@ -218,8 +225,21 @@ end
 function View.deliveryLayout(game,f)
  local m,u=f.main,game.universe
  f.deliveries=true
- local orders=ShipDelivery.playerOrders(u,f.k)
- local options=cached('ships|'..f.k,u.clock,function() return ShipDelivery.catalogue(u,f.k,u.clock) end)
+ local orders,options
+ if f.fob then
+  -- (to a forward base: the orders for it, and every offer marked for it,
+  -- so the hauler goes on out to its mooring; none when no route reaches it)
+  orders=ShipDelivery.fobOrders(u,f.fob)
+  options={}
+  if f.k then
+   for _,o in ipairs(cached('ships|'..f.k,u.clock,function() return ShipDelivery.catalogue(u,f.k,u.clock) end)) do
+    local q={};for k,v in pairs(o) do q[k]=v end;q.fob=f.fob;options[#options+1]=q
+   end
+  end
+ else
+  orders=ShipDelivery.playerOrders(u,f.k)
+  options=cached('ships|'..f.k,u.clock,function() return ShipDelivery.catalogue(u,f.k,u.clock) end)
+ end
  local listW=math.min(300,math.floor(m.w*.26))
  local ordersW=math.min(274,math.floor(m.w*.25))
  f.shipList={x=m.x,y=m.y,w=listW,h=m.h}
@@ -357,7 +377,8 @@ end
 local function drawShipOrders(game,f,mx,my)
  local list,detail=f.shipList,f.shipDetail
  card(list.x,list.y,list.w,list.h,'Ships available for delivery')
- card(detail.x,detail.y,detail.w,detail.h,'Delivery to '..(L.byId[f.k].name or f.k))
+ local dest=f.fob and f.st.name or (L.byId[f.k] and L.byId[f.k].name or f.k)
+ card(detail.x,detail.y,detail.w,detail.h,'Delivery to '..tostring(dest))
  for _,row in ipairs(f.shipRows) do
   local o=row.offer
   local selected=f.shipQuote==o
@@ -370,7 +391,7 @@ local function drawShipOrders(game,f,mx,my)
   text(row.x+59,row.y+5,row.w-67,hull.name,14,selected and GOLD or HUD.INK)
   text(row.x+59,row.y+23,row.w-67,HUD.credits(o.price+o.fee),12,HUD.DIM)
  end
- if #f.shipRows==0 then text(list.x+14,list.y+43,list.w-28,'No reachable ships available for delivery.',14,HUD.DIM) end
+ if #f.shipRows==0 then text(list.x+14,list.y+43,list.w-28,f.fob and not f.k and 'No route out to this base: no deliveries.' or 'No reachable ships available for delivery.',14,HUD.DIM) end
  local x,y,w=detail.x+14,detail.y+40,detail.w-28
  local orders=f.shipOrders
  card(orders.x,orders.y,orders.w,orders.h,'Your deliveries')

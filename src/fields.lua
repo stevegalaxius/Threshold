@@ -932,8 +932,25 @@ function Fields.hideoutField(id, planet, siteId, name)
 	}
 	return f
 end
+-- A forward base's own map out in a system space (src/satellites.lua
+-- Sat.deploy): small, empty but for the base at its middle. It sits in the
+-- space like a hideout (on the wheel, linked to its planet only), so it's
+-- on the travel graph and haulers can be routed out to it.
+local BASE_R = 6000 * T.mapScale
+Fields.basePocketRadius = BASE_R
+function Fields.basePocketField(id, planet, name)
+	return {
+		basePocket = true, parent = planet,
+		name = name or (Fields[planet].name .. " forward base"),
+		spawn = { 0, BASE_R * 0.5 },
+		radius = BASE_R,
+		mix = MIX.belt,
+		build = function() end,
+	}
+end
 -- Put exactly these hideouts in their spaces: list is { {id, planet, a, d,
--- siteId, name}, ... }. The ones not in it go. Each area touched gets its
+-- siteId, name, kind}, ... }; kind "base" is a forward base's map
+-- (Fields.basePocketField) instead of a wildcat site's. The ones not in it go. Each area touched gets its
 -- places rebuilt and a navigation version named after the hideouts in it,
 -- so the route thread (src/worker_jobs.lua), given the same list, agrees.
 function Fields.setHideouts(list)
@@ -957,8 +974,10 @@ function Fields.setHideouts(list)
 	for _, h in ipairs(list) do
 		local id, planet, a, d = h[1], h[2], h[3], h[4]
 		if not Fields[id] and T.systemSpace[planet] then
-			Fields[id] = Fields.hideoutField(id, planet, h[5], h[6])
-			Fields.moons[id] = { parent = planet, period = 1, phase = a, gap = d, hideout = true, color = { 0.85, 0.5, 0.3 } }
+			local base = h[7] == "base"
+			Fields[id] = base and Fields.basePocketField(id, planet, h[6]) or Fields.hideoutField(id, planet, h[5], h[6])
+			Fields.moons[id] = { parent = planet, period = 1, phase = a, gap = d, hideout = true, base = base or nil,
+				color = base and { 0.55, 0.8, 0.95 } or { 0.85, 0.5, 0.3 } }
 			T.systemSpace[planet].orbits[id] = d
 			Fields.hideouts[planet] = Fields.hideouts[planet] or {}
 			table.insert(Fields.hideouts[planet], id)
@@ -967,7 +986,7 @@ function Fields.setHideouts(list)
 			L.rebuild(id)
 			-- (named after where it is: a cached graph of a hideout of the
 			-- same id somewhere else, in another universe, is never reused)
-			Fields[id].navigationVersion = ("hideout@%.6f@%.1f"):format(a, d)
+			Fields[id].navigationVersion = ("%s@%.6f@%.1f"):format(base and "base" or "hideout", a, d)
 		end
 	end
 	for planet in pairs(touched) do
