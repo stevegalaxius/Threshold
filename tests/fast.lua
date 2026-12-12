@@ -645,6 +645,56 @@ return function(game)
   Sat.markLost(u,r);assert(not u.satellites[r.id] and #Sat.mine(u)==Sat.playerCap-1,'lost satellite not cleared')
   for _,x in ipairs(Sat.mine(u)) do Sat.markLost(u,x) end
  end
+ -- forward bases: kept clear of the stations in a map, and put up out in
+ -- system space too (clear of the maps and chains, turning with the moons,
+ -- with no orbit to decay), each place with its own cap
+ do
+  local T=require('src.tuning')
+  game:loadField('earth');run(game,1)
+  local p,w=game.player,game.well
+  p.dockState=nil;game.state='playing'
+  local Rep=require('src.reputation');Rep.addStanding(u,Rep.ofArea('earth'),300)
+  local st
+  for _,e in ipairs(game.entities) do if e.kind=='station' and not e.removed then st=e;break end end
+  local sx,sy=st.body:getPosition()
+  assert(Sat.badOrbit(game,sx+st.radius+500,sy,'fob'),'a forward base allowed right beside a station')
+  -- (out across Jupiter's edge into its space)
+  game:loadField('jupiter');run(game,1)
+  p=game.player;p.dockState=nil;game.state='playing';p.intent.thrust=0
+  local R0=game.arenaRadius+T.spaceHandoff+500
+  p.body:setPosition(0,-R0);p.body:setLinearVelocity(0,0)
+  for _=1,4 do game:step(1/120);if game.pendingSpace then local to=game.pendingSpace;game.pendingSpace=nil;game:crossSpace(to) end end
+  assert(game.fieldId=='space_jupiter','not out in Jupiter space: '..game.fieldId)
+  p=game.player;p.dockState=nil;game.state='playing'
+  local ok,why=Sat.canDeploy(game,p,'passive')
+  assert(not ok and why:match('orbit'),'a satellite put up in system space: '..tostring(why))
+  -- (a spot well out past the moons, off every chain)
+  local Fields=require('src.fields')
+  local spot
+  for a=0,6.2,0.1 do
+   local d=T.systemSpace.jupiter.orbits.callisto+Fields.callisto.radius+T.fobSpaceClear+3000
+   if not Sat.badSpaceSpot(game,math.cos(a)*d,math.sin(a)*d) then spot={math.cos(a)*d,math.sin(a)*d};break end
+  end
+  assert(spot,'no room for a forward base anywhere past Callisto')
+  local ix,iy=Fields.bodyCenter('io',u.clock)
+  assert(Sat.badSpaceSpot(game,ix,iy),'a forward base allowed inside Io\'s map')
+  p.body:setPosition(spot[1],spot[2]);p.body:setLinearVelocity(0,0)
+  for _,r in ipairs(Sat.fobs(u)) do Sat.markLost(u,r) end
+  local r=assert(Sat.deploy(game,p,'fob'),select(2,Sat.canDeploy(game,p,'fob')))
+  assert(r.fixed and r.wheel and Sat.inSpace(r.field),'base out in the space not held in place')
+  local e
+  for _,x in ipairs(game.entities) do if x.sat==r.id then e=x end end
+  assert(e,'no base spawned out in the space')
+  -- it turns with the moons, so it keeps its distance from Io
+  local function gap(c) local bx,by=Sat.slotPoint(u,r,c);local mx,my=Fields.bodyCenter('io',c);return math.sqrt((bx-mx)^2+(by-my)^2) end
+  assert(math.abs(gap(u.clock)-gap(u.clock+3000))<1,'base out in the space drifts against the moons')
+  -- dry, it doesn't fall out of an orbit it never had
+  r.fuel,r.fuelAt,r.dryAt=0,u.clock-Sat.deorbit*2,u.clock-Sat.deorbit*2
+  u.satCheckAt=nil;Sat.tick(u)
+  assert(not r.lost,'a dry base out in the space deorbited')
+  Sat.markLost(u,r)
+  game:loadField('earth');run(game,1)
+ end
  -- buoy satellites never sit in a station's orbit: over a day of clock,
  -- each news satellite keeps clear of every station on its map
  do

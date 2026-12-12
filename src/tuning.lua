@@ -730,6 +730,13 @@ T.spaceHandoff = 600
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200
+-- Forward bases (src/satellites.lua Sat.badOrbit, Sat.badSpaceSpot): one
+-- put up in a map keeps this far (px) past any station's hull, so bases
+-- don't crowd the stations' own space; one out in system space keeps this
+-- far clear of the planet's map and of the ring each moon's map sweeps.
+-- The player may have T.fobSpaceCap bases out in system space on top of
+-- Sat.fobCap in orbit.
+T.fobStationClear, T.fobSpaceClear, T.fobSpaceCap = 8000, 4000, 2
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
