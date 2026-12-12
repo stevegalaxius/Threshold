@@ -112,7 +112,9 @@ end
 
 local function payment(o, clock)
 	Transport().quote(o, clock)
-	return math.floor((o.price or 50000) * T.shipDeliveryRate + (o.routeAU or 0) * T.shipDeliveryPerAU)
+	-- (out to a forward base in system space: a flat charge on top, src/tuning.lua)
+	local to = L.byId[o.target]
+	return math.floor((o.price or 50000) * T.shipDeliveryRate + (o.routeAU or 0) * T.shipDeliveryPerAU + (to and to.sat and T.fobShipFee or 0))
 end
 
 SD.payment=payment
@@ -132,6 +134,9 @@ end
 function SD.fobTarget(u,fobId)
  local r=require('src.satellites').get(u,fobId)
  if not r or r.lost then return nil end
+ -- (out in a system space: its own node, src/satellites.lua Sat.node)
+ local Sat=require('src.satellites')
+ if Sat.inSpace(r.field) then return Sat.node(r) end
  local _,here=require('src.sat_jobs').places(r.field)
  return here
 end
@@ -285,6 +290,7 @@ function SD.catalogue(u,target,clock)
     if route then
      local offer={kind='ship_delivery',source=source,target=target,hull=lot.hull,lot=lot.id,price=lot.price,placed=clock}
      offer.fee=payment(offer,clock)
+     offer.eta=Transport().eta(source,target,clock)
      local old=cheapest[lot.hull]
      if not old or offer.price+offer.fee<old.price+old.fee then cheapest[lot.hull]=offer end
     end

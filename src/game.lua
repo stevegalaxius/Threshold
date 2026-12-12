@@ -267,6 +267,10 @@ function Game:loadField(id, opts)
 		scene.alifeOnline = {}
 		self.world:setCallbacks(function(...) self:beginContact(...) end)
 		scene.released = true
+		-- (a map built ahead as a side scene was a preview, which puts up
+		-- no satellites: one put up since it was last saved, such as a
+		-- forward base's own new map, goes up now)
+		require("src.satellites").populate(self)
 	else
 		self.restoringArea = self.universe.areas and self.universe.areas[id]
 		self.field.build(self)

@@ -24,6 +24,13 @@ function J.hideouts(list)
 	return true
 end
 
+-- The forward bases out in the system spaces (Fields.setBaseNodes), sent
+-- whenever they change, so the route thread's maps have their nodes too.
+function J.baseNodes(list)
+	require("src.fields").setBaseNodes(list)
+	return true
+end
+
 -- A way round scenery for one ship (src/local_navigation.lua): the search
 -- over a grid of points between it and where it's going. `flat` is the
 -- obstacles as numbers (src/pathsearch.lua packs and unpacks them).

@@ -490,6 +490,9 @@ T.npcBaseSeedWindow=7200 -- s after the start that seeding goes on, as later cre
 T.npcBaseOffMin=4000     -- a base sits this far off a node of its field ...
 T.npcBaseOffMax=7000     -- ... at most this far
 T.npcBaseClear=3000      -- and at least this far from every station and buoy there
+T.npcBaseSpaceShare=.5   -- of the bases NPCs put up, how many go out in the system space round the map
+T.npcBaseSpaceCap=3      -- NPC bases out in one system space at most
+T.npcBaseSpaceGap=6000   -- and that far apart from every other satellite out there
 T.npcBaseStay=20         -- s on its base's berth for a hull swap
 T.npcPlanLife=2700     -- s an NPC's base errand job (src/npc_assets.lua) may take before it's dropped
 T.npcDeliveryWait=1800 -- s an NPC's spare waits for a hauler before the order is called off
@@ -730,6 +733,22 @@ T.spaceHandoff = 600
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200
+-- Forward bases (src/satellites.lua Sat.badOrbit, Sat.badSpaceSpot): one
+-- put up in a map keeps this far (px) past any station's hull, so bases
+-- don't crowd the stations' own space; one out in system space keeps this
+-- far clear of the planet's map and of the ring each moon's map sweeps.
+-- The player may have T.fobSpaceCap bases out in system space on top of
+-- Sat.fobCap in orbit.
+T.fobStationClear, T.fobSpaceClear, T.fobSpaceCap = 8000, 4000, 2
+-- A base out in the space that's been towed this far (px) and come to
+-- rest takes its travel-graph node with it (src/satellites.lua Sat.syncNodes).
+T.fobNodeMove = 1500
+-- Deliveries out to a base in system space (its node, src/fields.lua
+-- Fields.setBaseNodes) pay for the run out past the planet's map: every
+-- T.fobPxPerAU px of it counts as an AU of route in the freight quote
+-- (src/transport.lua) and the ship-delivery fee (src/ship_delivery.lua),
+-- on top of a flat out-of-the-way charge per m3 of goods or per hull.
+T.fobPxPerAU, T.fobFreightPerM3, T.fobShipFee = 100000, 15, 2500
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000

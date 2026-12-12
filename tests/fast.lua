@@ -645,6 +645,132 @@ return function(game)
   Sat.markLost(u,r);assert(not u.satellites[r.id] and #Sat.mine(u)==Sat.playerCap-1,'lost satellite not cleared')
   for _,x in ipairs(Sat.mine(u)) do Sat.markLost(u,x) end
  end
+ -- forward bases: kept clear of the stations in a map, and put up out in
+ -- system space too (turning with the moons, clear of their maps), each
+ -- place with its own cap, and each base out there a travel-graph node
+ do
+  local T=require('src.tuning')
+  game:loadField('earth');run(game,1)
+  local p,w=game.player,game.well
+  p.dockState=nil;game.state='playing'
+  local Rep=require('src.reputation');Rep.addStanding(u,Rep.ofArea('earth'),300)
+  local st
+  for _,e in ipairs(game.entities) do if e.kind=='station' and not e.removed then st=e;break end end
+  local sx,sy=st.body:getPosition()
+  assert(Sat.badOrbit(game,sx+st.radius+500,sy,'fob'),'a forward base allowed right beside a station')
+  -- (out across Jupiter's edge into its space)
+  game:loadField('jupiter');run(game,1)
+  p=game.player;p.dockState=nil;game.state='playing';p.intent.thrust=0
+  local R0=game.arenaRadius+T.spaceHandoff+500
+  p.body:setPosition(0,-R0);p.body:setLinearVelocity(0,0)
+  for _=1,4 do game:step(1/120);if game.pendingSpace then local to=game.pendingSpace;game.pendingSpace=nil;game:crossSpace(to) end end
+  assert(game.fieldId=='space_jupiter','not out in Jupiter space: '..game.fieldId)
+  p=game.player;p.dockState=nil;game.state='playing'
+  local ok,why=Sat.canDeploy(game,p,'passive')
+  assert(not ok and why:match('orbit'),'a satellite put up in system space: '..tostring(why))
+  -- (a spot well out past the moons)
+  local Fields=require('src.fields')
+  local spot
+  for a=0,6.2,0.1 do
+   local d=T.systemSpace.jupiter.orbits.callisto+Fields.callisto.radius+T.fobSpaceClear+3000
+   if not Sat.badSpaceSpot(game,math.cos(a)*d,math.sin(a)*d) then spot={math.cos(a)*d,math.sin(a)*d};break end
+  end
+  assert(spot,'no room for a forward base anywhere past Callisto')
+  local ix,iy=Fields.bodyCenter('io',u.clock)
+  assert(Sat.badSpaceSpot(game,ix,iy),'a forward base allowed inside Io\'s map')
+  p.body:setPosition(spot[1],spot[2]);p.body:setLinearVelocity(0,0)
+  for _,r in ipairs(Sat.fobs(u)) do Sat.markLost(u,r) end
+  local r=assert(Sat.deploy(game,p,'fob'),select(2,Sat.canDeploy(game,p,'fob')))
+  -- it's held where it was put, with a node of Jupiter's map there, so
+  -- deliveries and refuels route out to it
+  assert(r.fixed and Sat.inSpace(r.field),'base out in the space not held in place')
+  local e
+  for _,x in ipairs(game.entities) do if x.sat==r.id then e=x end end
+  assert(e,'no base spawned out in the space')
+  local G=require('src.travelgraph');local L=require('src.locations')
+  local target=assert(require('src.ship_delivery').fobTarget(u,r.id),'no route out to a base in the space')
+  local nx,ny=L.position(target,u.clock)
+  local sx,sy=Sat.slotPoint(u,r,u.clock)
+  assert(L.byId[target].area=='jupiter' and (nx-sx)^2+(ny-sy)^2<1,'base\'s node not where the base is')
+  -- it turns with the moons, node and all, keeping its distance from Io
+  local function gap(c) local bx,by=Sat.slotPoint(u,r,c);local mx,my=Fields.bodyCenter('io',c);return math.sqrt((bx-mx)^2+(by-my)^2) end
+  assert(math.abs(gap(u.clock)-gap(u.clock+3000))<1,'base out in the space drifts against the moons')
+  local qx,qy=L.position(target,u.clock+3000);local px,py=Sat.slotPoint(u,r,u.clock+3000)
+  assert((qx-px)^2+(qy-py)^2<1,'base\'s node doesn\'t turn with it')
+  -- deliveries out there pay for the run out past Jupiter's map
+  do
+   local Tr=require('src.transport');local item='water'
+   for id in pairs(require('src.data').items) do if require('src.data').items[id].volume then item=id;break end end
+   local near={source=L.station('jupiter','trade'),target=L.stations('jupiter')[2] or L.station('jupiter','trade'),item=item,amount=1,placed=u.clock}
+   local far={source=near.source,target=target,item=item,amount=1,placed=u.clock}
+   Tr.quote(near,u.clock,u);Tr.quote(far,u.clock,u)
+   assert(far.routeAU>2 and Tr.payment(far)>Tr.payment(near),'freight out to the base costs no more than across Jupiter: '..Tr.payment(far)..' vs '..Tr.payment(near))
+  end
+  local route=assert(G.plan(L.station('io','trade'),target,u.clock),'no route from Io out to the base')
+  assert(route[#route]==target,'route out to the base ends elsewhere')
+  -- a Jupiter ship holding at the base wakes out here in the space, and
+  -- flying back inside Jupiter's map it leaves the space
+  do
+   local rec
+   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not game.alifeOnline[q.id] then rec=q;break end end
+   if rec then
+    rec.state,rec.node,rec.route,rec.index,rec.action,rec.queue,rec.docking='idle',target,{target},1,nil,nil,nil
+    rec.readyAt=u.clock+600
+    -- (where the record has it holding, off the node)
+    local bx,by=require('src.alife').point(rec,u.clock)
+    assert(require('src.alife').pastEdge(rec,u.clock),'a ship at the base not counted out past Jupiter\'s map')
+    game.player.body:setPosition(bx+300,by)
+    game:updateALife(true)
+    local woke=game.alifeOnline[rec.id]
+    assert(woke and not woke.removed,'a ship at the base not woken out in the space')
+    woke.body:setPosition(0,Fields.jupiter.radius-T.spaceHandoff-200)
+    game:updateTrafficBodies(u.clock,bx,by)
+    assert(not game.alifeOnline[rec.id],'a ship back inside Jupiter\'s map kept in the space')
+    game.alifeBaseRec=rec
+   else print('    (no idle Jupiter ship for the base wake check)') end
+  end
+  -- towed and let go, that's its place, and its node follows it
+  game.player.towTarget=e;game:step(1/120)
+  local ex,ey=e.body:getPosition()
+  e.body:setPosition(ex+5000,ey);e.body:setLinearVelocity(0,0)
+  game:step(1/120);game.player.towTarget=nil;game:step(1/120)
+  local mx,my=L.position(require('src.ship_delivery').fobTarget(u,r.id),u.clock)
+  local bx,by=e.body:getPosition()
+  assert((mx-bx)^2+(my-by)^2<200^2,'base\'s node stayed behind when it was towed')
+  -- goods can be ordered out to it too, into its locker, with a rough
+  -- delivery estimate
+  do
+   local B=require('src.buy_orders');local Tr=require('src.transport')
+   local item=B.catalogue(u,target,u.clock)[1]
+   assert(item,'nothing to order out to the base')
+   u.credits=1e7
+   local o=assert(B.place(u,item,1,nil,'storage',u.clock,r.id))
+   local t=require('src.tasks').state(u).offers[o.taskId]
+   assert(o.target==target and t and t.fob==r.id,'buy order not routed out to the base')
+   assert(Tr.eta(o.source,target,u.clock),'no delivery estimate out to the base')
+   B.delivered(u,o.id,target,item,1,u.clock)
+   local got=require('src.inventory.hold').totals(require('src.stalls').storage(u,'sat:'..r.id))[item]
+   assert(got==1,'goods not put in the base\'s locker')
+   assert(Tr.etaText(600)=='about 10 min' and Tr.etaText(3*3600)=='about 3 h','delivery estimate text')
+   -- a low base burns a canister from its locker rather than posting a job
+   local H=require('src.inventory.hold')
+   local lk=require('src.stalls').storage(u,'sat:'..r.id)
+   H.add(lk,'deuterium_canister',1)
+   r.fuel,r.fuelAt=0.1,u.clock
+   assert(Sat.selfRefuel(u,r) and r.fuel==1 and H.count(lk,'deuterium_canister')==0,'base did not refuel from its locker')
+   assert(not Sat.selfRefuel(u,r),'base refuelled from an empty locker')
+  end
+  -- dry long enough, it's lost like one that came out of orbit, and its
+  -- node goes
+  local id=r.id
+  r.fuel,r.fuelAt,r.dryAt=0,u.clock-Sat.deorbit*2,u.clock-Sat.deorbit*2
+  game:step(1/120)
+  assert(not u.satellites[id],'a dry base out in the space lasted for ever')
+  assert(not L.byId[Fields.baseNodeId('jupiter',id)],'a lost base\'s node stayed')
+  local left=game.alifeBaseRec
+  if left then assert(left.node~=Fields.baseNodeId('jupiter',id),'a ship left at a lost base\'s node');game.alifeBaseRec=nil end
+  game:loadField('earth');run(game,1)
+ end
  -- buoy satellites never sit in a station's orbit: over a day of clock,
  -- each news satellite keeps clear of every station on its map
  do
@@ -1188,7 +1314,9 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   for _,s in pairs(u.satellites) do
    if s.kind=='fob' and Sat.npcOwned(s) and not s.lost then
     count[s.field]=(count[s.field] or 0)+1
-    if T.npcBaseCaps.frontier[s.field] then frontier=frontier+1 else civil=civil+1 end
+    -- (one out in a system space counts by the planet it's round)
+    local home=Fields[s.field].space or s.field
+    if T.npcBaseCaps.frontier[home] then frontier=frontier+1 else civil=civil+1 end
     local x,y=Sat.slotPoint(u,s,u.clock)
     for _,sid in ipairs(Fields[s.field].stationIds or {}) do
      local sx,sy=L.position(sid,u.clock)
@@ -1197,12 +1325,15 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
     assert(Sat.faction(s)==nil,'an NPC base answers to a faction')
    end
   end
-  for area,n in pairs(count) do assert(n<=Assets.baseCap(area),'too many NPC bases in '..area) end
+  for area,n in pairs(count) do assert(n<=(Fields[area].space and T.npcBaseSpaceCap or Assets.baseCap(area)),'too many NPC bases in '..area) end
   assert(frontier>0,'no NPC bases out past civilized space')
   local areas,with,list=0,0,{}
   for area in pairs(T.npcBaseCaps.frontier) do
-   if Fields[area] then areas=areas+1;if (count[area] or 0)>0 then with=with+1 end;list[#list+1]=area..'='..(count[area] or 0) end
+   local planet=Fields[area] and Fields.systemOf(area)
+   local out=planet and count['space_'..planet] or 0
+   if Fields[area] then areas=areas+1;if (count[area] or 0)+out>0 then with=with+1 end;list[#list+1]=area..'='..(count[area] or 0) end
   end
+  for f,n in pairs(count) do if Fields[f].space then list[#list+1]=f..'='..n end end
   table.sort(list)
   print('    npc bases: '..table.concat(list,' '))
   assert(with>=areas*0.75,('only %d of %d frontier areas have NPC bases'):format(with,areas))

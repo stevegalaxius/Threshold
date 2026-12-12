@@ -132,6 +132,23 @@ Jupiter.
     rock on either side collide with them. A base keeps its record, now
     held fixed in its new map. The space saves them in its own area
     (`universe.areas["space_<planet>"]`, src/persistence.lua) like any map.
+  - You can also put a forward base up out in the space (`Sat.deploy`).
+    It turns with the moons, holding its place on the wheel on its own
+    thrusters while fuelled (`r.wheel`, `Sat.toWheel`), so it can go
+    anywhere clear of the maps and buoy chains where they are now,
+    a moon's orbit included (`Sat.badSpaceSpot`). It's a travel-graph
+    node of the planet's own map (`Fields.setBaseNodes`, `Sat.syncNodes`),
+    orbiting at the moons' rate: the planet sits at the space's origin,
+    so a point out there is a point in that map past its edge. Deliveries, buy
+    orders and refuels route to the node like to any other (online and
+    offline), then fly out to the base's berth. The run out past the planet's
+    map counts in the freight and ship-delivery fees (every
+    `T.fobPxPerAU` px as an AU of route), plus a flat out-of-the-way
+    charge (`T.fobFreightPerM3`, `T.fobShipFee`). Towed and let go, that's its
+    place, and the node follows once it's `T.fobNodeMove` from the old one; lost, the node goes. Dry,
+    it's lost after `Sat.deorbit` like one in orbit. The route thread gets
+    the same list (`baseNodes` in `src/worker_jobs.lua`). Check with
+    `love . --probe fob`.
   - Either way it's the same seamless handoff as the lanes: your ship,
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.

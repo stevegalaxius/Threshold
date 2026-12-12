@@ -299,6 +299,7 @@ function Sites.tick(game, clock)
 	local u = game.universe
 	if game.preview or game.sideScene then return end
 	Sites.bindHideouts(u)
+	require("src.satellites").bindNodes(u)
 	if clock >= (u.sitePruneNext or 0) then
 		u.sitePruneNext = clock + 30
 		Sites.prune(u, game.fieldId, game)

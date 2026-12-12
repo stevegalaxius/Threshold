@@ -159,16 +159,21 @@ function A.install(Game)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
     local localArea=r.area==self.fieldId and not self.lane
     if localArea then require('src.dock_room').place(self.universe,r) end
+    -- (one of this planet's out past its map, at a base in the space)
+    local outside=self.space and self.space.system==r.area
     -- (one coming in through a gate is this map's too: visited only every
     -- remote tick, it turned up seconds of flight inside the boundary)
     local inbound=r.state=='transit' and r.transit and r.transit.to==self.fieldId and not self.lane
-    if localArea or inbound or A.laneDirection(self,r) or A.spaceDirection(self,r) or CT.sample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
+    if localArea or outside and A.pastEdge(r,clock) or inbound or A.laneDirection(self,r) or A.spaceDirection(self,r) or CT.sample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
     local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or CT.sample(self,r,clock) or CT.aboardSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
     localArea=r.area==self.fieldId and not self.lane
-    if px and (egress or lane or localArea and r.state~='dead' and r.state~='escaped' and r.state~='transit') then
+    -- out past the map's edge it wakes in the space, not here
+    local out=outside and A.pastEdge(r,clock)
+    if localArea and T.systemSpace[self.fieldId] and A.pastEdge(r,clock) then localArea=false end
+    if px and (egress or lane or (localArea or out) and r.state~='dead' and r.state~='escaped' and r.state~='transit') then
      local x,y
      if egress then x,y=egress.x,egress.y elseif lane then x,y=lane.x,lane.y else x,y=A.point(r,clock) end
      local threshold=r.savedOnline and r.pose and math.abs(r.pose.clock-clock)<.001 and T.alifeFar or T.alifeNear
@@ -288,6 +293,17 @@ function A.install(Game)
   game:remove(e,true)
   A.wake(target,r,pose)
  end
+ -- A ship of a planet's crossing its map's edge, on a leg to or from a
+ -- forward base out in the system space (A.pastEdge): out of the map past
+ -- its edge, back into it a little inside (so it doesn't flicker across).
+ local function baseCrossing(game,e,r,x,y)
+  if e.alifeEgress or e.alifeSpace or e.alifeCycler or e.alifeLane or r.state=='transit' then return end
+  local F=Fields[r.area]
+  if not F or not F.radius or not T.systemSpace[r.area] then return end
+  local d2=x*x+y*y
+  if game.space then return game.space.system==r.area and d2<(F.radius-T.spaceHandoff)^2 end
+  return game.fieldId==r.area and not game.lane and d2>F.radius^2
+ end
  function Game:updateTrafficBodies(clock,px,py)
   local records=self.universe.npcs or {}
   local unload={}
@@ -374,6 +390,15 @@ function A.install(Game)
    elseif target then
     A.capture(self,e,true)
     cross(self,target,e,records[id],dx,dy)
+   elseif x and not e.dead and records[id] and baseCrossing(self,e,records[id],x,y) then
+    -- out past the planet map's edge to a forward base, or back in: into
+    -- the map beside us if it's live, else on as a record
+    local r=records[id]
+    A.capture(self,e,true)
+    local into=self.space and r.area or 'space_'..r.area
+    local scene,ddx,ddy=self:trafficNeighbour(into)
+    if scene then cross(self,scene,e,r,ddx,ddy)
+    else self:remove(e,true);self.alifeOnline[id]=nil end
    elseif e.alifeEgress and e.driverProtected and A.shotBlocked(self,e) then
     -- A driver shot whose bearing points back across the map: the ghosted
     -- ship would coast straight into the planet (and die on it). Cut it to

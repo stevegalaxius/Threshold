@@ -97,7 +97,7 @@ local function offer(u, o, n, source, clock)
 	local Transport = require("src.transport")
 	return Tasks.post(u, Transport.quote({ kind = "transport", source = source, target = o.target, item = o.item, amount = n,
 		stocked = true, order = true, layoutScope = B.scope, priority = 1, urgency = 1, cooldown = 30, placed = clock,
-		npcClaimAt = clock, playerOrder = o.id }, clock, u))
+		npcClaimAt = clock, playerOrder = o.id, fob = o.fob }, clock, u))
 end
 
 -- The price of n of item to target from source, per unit: list price plus
@@ -110,9 +110,16 @@ function B.quote(u, item, n, source, target, clock)
 	return math.ceil((goods + freight) / n), goods, freight
 end
 
--- Place an order. Returns the order, or nil and why.
-function B.place(u, item, n, target, deliver, clock)
+-- Place an order. Returns the order, or nil and why. fob: one of the
+-- player's forward bases (src/satellites.lua) to deliver into instead, its
+-- locker; target is then the node deliveries to it are routed to.
+function B.place(u, item, n, target, deliver, clock, fob)
 	clock = clock or u.clock or 0
+	if fob then
+		target = require("src.ship_delivery").fobTarget(u, fob)
+		if not target then return nil, "No route out to this base" end
+		deliver = "storage"
+	end
 	if #B.open(u) >= B.max then return nil, ("You have %d orders open already"):format(B.max) end
 	if not data.items[item] or n <= 0 then return nil, "Nothing to order" end
 	if deliver == "stall" and not require("src.stalls").get(u, target) then return nil, "You have no stall here" end
@@ -124,7 +131,7 @@ function B.place(u, item, n, target, deliver, clock)
 	local s = state(u)
 	s.next = s.next + 1
 	local o = { id = "buy/" .. s.next, item = item, amount = n, delivered = 0, target = target, deliver = deliver or "storage",
-		source = src.id, unit = unit, placed = clock }
+		source = src.id, unit = unit, placed = clock, fob = fob }
 	u.credits = u.credits - unit * n
 	-- the goods are bought from the source station; the freight goes to the
 	-- target station, which pays the hauler on delivery (src/transport.lua)
@@ -170,7 +177,8 @@ end
 -- board if it carried only part.
 function B.delivered(u, id, station, item, n, clock)
 	local o = B.get(u, id)
-	local key = L.canonical(station)
+	-- (out to a forward base: into its locker, the storage you see docked there)
+	local key = o and o.fob and ("sat:" .. o.fob) or L.canonical(station)
 	if o and o.deliver == "stall" and require("src.stalls").get(u, key) then
 		local s = require("src.stalls").get(u, key)
 		s.stock[item] = (s.stock[item] or 0) + n
