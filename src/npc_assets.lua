@@ -392,6 +392,21 @@ function A.baseSpot(u,area)
   if ok then return anchor,ox,oy,dr end
  end
 end
+-- A spot for a base out in planet's system space, anywhere a player could
+-- put one (Sat.spaceSpotWhy), kept well apart from the others out there.
+-- x, y on the moons' wheel (clock 0), or nil.
+function A.spaceBaseSpot(u,planet)
+ local Fields,Sat=require('src.fields'),require('src.satellites')
+ local sys=T.systemSpace[planet];local F=Fields[planet]
+ if not sys or not F or not Fields['space_'..planet] then return end
+ local lo,hi=F.radius+T.fobSpaceClear,sys.radius-T.fobSpaceClear
+ if hi<=lo then return end
+ for _=1,24 do
+  local a=rng(u)*math.pi*2;local d=lo+rng(u)*(hi-lo)
+  local x,y=math.cos(a)*d,math.sin(a)*d
+  if not Sat.spaceSpotWhy(u,planet,x,y,T.npcBaseSpaceGap) then return Sat.toWheel(planet,x,y,u.clock or 0) end
+ end
+end
 local function baseName(r)
  local p=r.workProfile
  if p=='industrial' then return 'Mining camp' end
@@ -414,16 +429,31 @@ function A.allowedIn(u,r,area)
  return crew~=nil and (crew==f or Rep.stance(f,crew,u)=='friendly')
 end
 function A.deployBase(u,r,area,clock)
- if A.base(u,r) or A.basesIn(u,area)>=A.baseCap(area) or not A.allowedIn(u,r,area) then return end
- local anchor,ox,oy,dr=A.baseSpot(u,area)
- if not anchor then return end
+ if A.base(u,r) or not A.allowedIn(u,r,area) then return end
  local Sat=require('src.satellites')
+ -- out in the system space round area's planet, as often as not (like
+ -- the player's own; with a node of its own there, Sat.syncNodes), or off
+ -- a node inside the map
+ local planet=require('src.fields').systemOf(area)
+ local space=planet and 'space_'..planet
+ local wx,wy
+ if space and require('src.fields')[space] and rng(u)<T.npcBaseSpaceShare and A.basesIn(u,space)<T.npcBaseSpaceCap then
+  wx,wy=A.spaceBaseSpot(u,planet)
+ end
+ local anchor,ox,oy,dr
+ if not wx then
+  if A.basesIn(u,area)>=A.baseCap(area) then return end
+  anchor,ox,oy,dr=A.baseSpot(u,area)
+  if not anchor then return end
+ end
  u.satSeq=(u.satSeq or 0)+1
  local id=('npc_base_%d'):format(u.satSeq)
  local s={id=id,field=area,kind='fob',design=Sat.kinds.fob.design,owner=r.id,placed=true,
   name=('%s %d'):format(baseName(r),u.satSeq),anchor=anchor,ox=ox,oy=oy,dr=dr,fuel=1,fuelAt=clock or u.clock or 0}
+ if wx then s.field,s.fixed,s.wheel,s.x,s.y=space,true,true,wx,wy end
  u.satellites=u.satellites or {}
  u.satellites[id]=s
+ if wx then Sat.syncNodes(u) end
  local ledger=A.ledger(r);ledger.bases=ledger.bases or {}
  ledger.bases[#ledger.bases+1]=id
  require('src.stockpile').record(u,'sat:'..id)
@@ -459,7 +489,9 @@ function A.baseVisit(ctx)
  if r.state~='idle' or not r.area or not r.stuckSince or clock-r.stuckSince<T.npcSwapIdle then return false end
  if (r.baseVisitAt or 0)>clock then return false end
  local s=A.base(u,r)
- if not s or s.field~=r.area then return false end
+ -- (its base in this map, or out in the system space round it)
+ local F=s and require('src.fields')[s.field]
+ if not s or s.field~=r.area and not (F and F.space and require('src.fields').systemOf(r.area)==F.space) then return false end
  r.baseVisitAt=clock+T.npcAssetCheck
  local spares=A.tenants(u,'sat:'..s.id)
  local now=A.workFor(u,r,r.ship,clock)

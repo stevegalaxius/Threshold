@@ -106,6 +106,14 @@ function Transport.quote(t,clock,u)
    if (a.kind=='driver' and b.kind=='driver' or a.cycler and b.cycler) and a.area~=b.area then
     au=au+Fields.distance(a.area,b.area,clock)
    end
+   -- out to a forward base in system space: the run past the planet's map
+   -- (T.fobPxPerAU), since its node is in that map and counts no AU
+   for _,p in ipairs({a,b}) do
+    if p.sat then
+     local x,y=L.position(p.id,clock)
+     au=au+math.max(0,math.sqrt(x*x+y*y)-(Fields[p.area].radius or 0))/T.fobPxPerAU
+    end
+   end
   end
   t.routeAU=math.floor(au*100+.5)/100
  end
@@ -118,6 +126,9 @@ function Transport.quote(t,clock,u)
  if t.creditsPerUnit==nil then
   local volume=t.item and data.items[t.item] and data.items[t.item].volume or 1
   local base=volume*(T.freightCreditsPerM3+t.routeAU*T.freightCreditsPerM3AU)
+  -- (and out of the way: a flat charge to a forward base out there)
+  local to=L.byId[t.target]
+  if to and to.sat then base=base+volume*T.fobFreightPerM3 end
   -- valuable cargo pays more to carry (the courier carries the risk)
   local d=t.item and data.items[t.item]
   local worth=t.commodityBuyPrice or (d and d.price) or 0
@@ -404,6 +415,44 @@ function Transport.duration(o,station,clock)
  local a,b=L.byId[o.source],L.byId[o.target]
  local localTime=a and b and a.area==b.area and 120 or 300
  return localTime+(o.routeAU or 0)*120+(station and station~=o.source and 180 or 0)
+end
+-- A rough guess at how long a delivery from source to target takes, in
+-- game seconds, for the player's order screens: the straight run across
+-- each system at the NPC cruise speed, and between planets the soonest
+-- cycler trip (src/cyclers.lua), plus a margin for the hauler reaching the
+-- source and docking. Not a timer, just so an order isn't open-ended.
+local function systemPoint(id,clock)
+ local place=L.byId[id];if not place then return end
+ local x,y=L.position(id,clock)
+ local planet=Fields.systemOf(place.area)
+ if planet and planet~=place.area then
+  local cx,cy=Fields.bodyCenter(place.area,clock);x,y=x+cx,y+cy
+ end
+ return x,y,planet or place.area
+end
+function Transport.eta(source,target,clock)
+ clock=clock or 0
+ local ax,ay,sa=systemPoint(source,clock)
+ local bx,by,sb=systemPoint(target,clock)
+ if not ax or not bx then return end
+ local cruise=T.npcCruise
+ local t
+ if sa==sb then t=math.sqrt((ax-bx)^2+(ay-by)^2)/cruise
+ else
+  local trip=require('src.cyclers').trip(sa,sb,clock)
+  if not trip then return end
+  t=math.sqrt(ax*ax+ay*ay)/cruise+(trip.arrive-clock)+math.sqrt(bx*bx+by*by)/cruise
+ end
+ return t*1.25+300
+end
+-- That guess in words: "about 20 min", "about 3 h".
+function Transport.etaText(s)
+ if not s then return 'time unknown' end
+ local m=s/60
+ if m<55 then return ('about %d min'):format(math.max(5,math.floor(m/5+.5)*5)) end
+ local h=m/60
+ if h<10 then return ('about %s h'):format(h<1.75 and '1' or ('%d'):format(math.floor(h+.5))) end
+ return ('about %d h'):format(math.floor(h+.5))
 end
 local function lines(t) return t.manifest or {t} end
 -- A relay changes custody. The original trade and the station handling
@@ -826,8 +875,39 @@ local function recentlyStalled(r,o,clock)
   and clock-last.clock<3*T.freightStallTime
 end
 
+-- A buy order out to one of the player's forward bases (src/buy_orders.lua,
+-- t.fob): the job runs to the base's node like any delivery, then the
+-- hauler flies out to the base and holds on its berth while the goods go
+-- into its locker (operation "fobunload", src/sat_stop.lua), and settles
+-- back at the node. The same online and offline.
+local function fobLeg(ctx)
+ local r,t=ctx.r,ctx.r.task
+ if not t.fob or t.phase~='delivery' or t.fobUnloaded then return end
+ local s=require('src.satellites').get(ctx.u,t.fob)
+ if not s or s.lost then
+  if r.state=='idle' and L.canonical(r.node or '')==L.canonical(t.target) then Tasks.release(ctx.u,r,'forward base lost',ctx.clock) end
+  return
+ end
+ local spec=require('src.sat_stop').next(ctx,s,'fobunload',t,t.target)
+ if spec and spec.kind=='work' then r.taskStatus='delivering goods to a forward base' end
+ return spec
+end
+require('src.sat_stop').register('fobunload',{stay=function() return require('src.sat_jobs').stay end,
+ effect=function(ctx) ctx.r.task.fobUnloaded=true;return 'done' end,missing='forward base gone'})
+
 Tasks.register('transport',{
  requires={capabilities={'cargo'}},
+ -- out to a forward base the delivery holds off its node, not docked
+ docks=function(r,id)
+  local t=r.task
+  if t and t.fob and t.phase=='delivery' and L.canonical(id)==L.canonical(t.target) then return false end
+  local j=require('src.npc').controller
+  return j and j.docks and j.docks(r,id) or false
+ end,
+ nextAction=fobLeg,
+ actionEnded=function(ctx,a,status,reason)
+  if a.operation=='fobunload' and status=='failed' then Tasks.release(ctx.u,ctx.r,reason or 'forward base delivery failed',ctx.clock) end
+ end,
  -- a courier job dropped with the cargo aboard (the ship destroyed or
  -- the job abandoned) loses the whole load
  release=function(u,r,t,reason,clock)
@@ -1030,6 +1110,8 @@ Tasks.register('transport',{
    return false
   end
   if station~=t.target then return false end
+  -- (out to a forward base: only once the goods are in its locker)
+  if t.fob and not t.fobUnloaded then return false end
   -- a blockade run may have been stopped on the way in (src/blockade.lua)
   if not r.player and B.isRun(t) then B.check(u,r,t,clock) end
   -- (a milk run's invoice is made once, at the first drop-off, and each

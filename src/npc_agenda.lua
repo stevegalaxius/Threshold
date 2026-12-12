@@ -132,7 +132,8 @@ end
 -- through the job's own definition, so manifests, quotes and stock checks
 -- are the usual ones.
 function A.extend(u,r,station,clock)
- if r.player or not r.task or r.task.phase~='delivery' or r.task.kind~='transport' then return 0 end
+ -- (a delivery out to a forward base goes on its own: src/transport.lua fobLeg)
+ if r.player or not r.task or r.task.phase~='delivery' or r.task.kind~='transport' or r.task.fob then return 0 end
  if r.suspendedTask or r.service then return 0 end
  local key=station..'@'..math.floor(clock)
  if r.agendaScan==key then return 0 end
@@ -145,7 +146,7 @@ function A.extend(u,r,station,clock)
  for _=1,A.limit(r)-A.count(r) do
   local list={}
   for _,o in pairs(Tk.state(u).offers) do
-   if o.kind=='transport' and o.state=='available' and o.source==station and o.item
+   if o.kind=='transport' and o.state=='available' and o.source==station and o.item and not o.fob
     and (o.readyAt or 0)<=clock and Tk.npcMayClaim(u,o,clock)
     and onTheWay(r,o.target) and Access.eligible(r,o,capabilities,u)
     and A.eligible(def,u,r,o,station,clock) then

@@ -703,6 +703,8 @@ local function offered(game)
  for _,t in ipairs(TABS) do
   local always=t.id=='cargo' or t.id=='news' or (t.id=='jobs' or t.id=='stall') and not (st and st.sat)
    or t.id=='jobs' and st and st.fobGuest
+   -- (your own forward base: its Manage tab, for deliveries out to it)
+   or t.id=='stall' and st and st.fob
   if t.id=='moorings' then if FobView.has(st) then out[#out+1]=t end
   -- the departures board, wherever cyclers call (src/ui/cyclers.lua)
   elseif t.id=='cyclers' then if CyclersView.offered(game) then out[#out+1]=t end
@@ -1689,7 +1691,8 @@ function Cargo.draw(game)
 		if Cargo.tab == "stall" then
    StallView.draw(game)
    if StallView.pane=='deliveries' then
-    Station.footer('Ship deliveries','Select a ship to review its fit and quote. An NPC carrier delivers it to this hangar.')
+    local st=game.player and game.player.dockState and game.player.dockState.station
+    Station.footer('Ship deliveries','Select a ship to review its fit and quote. An NPC carrier delivers it '..(st and st.fob and 'out to a free mooring here.' or 'to this hangar.'))
    elseif StallView.pane=='orders' then
     Station.footer('Buy orders','NPC haulers bring goods to your storage or market stall.')
    else

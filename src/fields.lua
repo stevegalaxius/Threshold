@@ -846,6 +846,18 @@ function Fields.configureLocations(area)
   F.drillIds[i]=add('drill/'..i,'Drill site '..i,'mining_site',
    {type='mining',x=source.x,y=source.y,radius=source.radius,planet=source.planet,home=source.home or F.miningHome})
  end
+ -- forward bases out in this planet's system space (Fields.setBaseNodes):
+ -- a node each, where the base is (the planet is the space's origin, so a
+ -- point out there is a point in this map's frame, past its edge)
+ -- (x, y on the wheel at clock 0: the node turns with the moons, at their
+ -- rate, so it keeps its place among them; a still space doesn't turn)
+ local sys=T.systemSpace[area]
+ local P=T.moonOrbitPeriod
+ local wheel=(sys and not sys.still and P and P>0) and pi*2/P or 0
+ for _,b in ipairs(Fields.baseNodes[area] or {}) do
+  add('base/'..b[1],b[5] or 'Forward base','waypoint',{type='orbit',radius=math.sqrt(b[3]^2+b[4]^2),phase=math.atan2(b[4],b[3]),rate=wheel})
+  F.locations[#F.locations].sat=b[1]
+ end
  F.holdingId=nil
  if #F.stationIds==0 and #F.buoyIds==0 then
   F.holdingId=add('holding','Holding position','waypoint',{type='fixed',x=F.spawn and F.spawn[1] or 0,y=F.spawn and F.spawn[2] or 0})
@@ -932,6 +944,49 @@ function Fields.hideoutField(id, planet, siteId, name)
 	}
 	return f
 end
+-- Forward bases out in system space as travel-graph nodes of their planet's
+-- map (src/satellites.lua Sat.syncNodes): list is { {satId, planet, x, y,
+-- name}, ... }, exactly the ones there are. Each planet touched gets its
+-- places rebuilt and its navigation version set from the bases' places,
+-- so the route thread (src/worker_jobs.lua), given the same list, agrees.
+Fields.baseNodes = {}
+function Fields.baseNodeId(planet, satId) return planet .. "/base/" .. satId end
+-- (rebuilding a map's places bumps its version as a number: it's put back
+-- to the base first, then named after what's out in the space)
+local function rebuildNav(planet)
+	local f = Fields[planet]
+	f.navBase = f.navBase or f.navigationVersion
+	f.navigationVersion = f.navBase
+	require("src.locations").rebuild(planet)
+	local sig = {}
+	for _, id in ipairs(Fields.hideoutsOf(planet)) do sig[#sig + 1] = Fields[id].navigationVersion .. id end
+	for _, b in ipairs(Fields.baseNodes[planet] or {}) do sig[#sig + 1] = ("base@%s@%.0f@%.0f"):format(b[1], b[3], b[4]) end
+	f.navigationVersion = #sig > 0 and (f.navBase .. "|" .. table.concat(sig, ",")) or f.navBase
+end
+function Fields.setBaseNodes(list)
+	local want = {}
+	for _, b in ipairs(list) do
+		want[b[2]] = want[b[2]] or {}
+		table.insert(want[b[2]], b)
+	end
+	local function same(a, b)
+		if #(a or {}) ~= #(b or {}) then return false end
+		for i, x in ipairs(a or {}) do
+			local y = b[i]
+			if x[1] ~= y[1] or x[3] ~= y[3] or x[4] ~= y[4] or x[5] ~= y[5] then return false end
+		end
+		return true
+	end
+	local planets = {}
+	for p in pairs(want) do planets[p] = true end
+	for p in pairs(Fields.baseNodes) do planets[p] = true end
+	for planet in pairs(planets) do
+		if Fields[planet] and not same(Fields.baseNodes[planet], want[planet]) then
+			Fields.baseNodes[planet] = want[planet]
+			rebuildNav(planet)
+		end
+	end
+end
 -- Put exactly these hideouts in their spaces: list is { {id, planet, a, d,
 -- siteId, name}, ... }. The ones not in it go. Each area touched gets its
 -- places rebuilt and a navigation version named after the hideouts in it,
@@ -970,15 +1025,7 @@ function Fields.setHideouts(list)
 			Fields[id].navigationVersion = ("hideout@%.6f@%.1f"):format(a, d)
 		end
 	end
-	for planet in pairs(touched) do
-		local f = Fields[planet]
-		f.navBase = f.navBase or f.navigationVersion
-		f.navigationVersion = f.navBase
-		L.rebuild(planet)
-		local sig = {}
-		for _, id in ipairs(Fields.hideoutsOf(planet)) do sig[#sig + 1] = Fields[id].navigationVersion .. id end
-		f.navigationVersion = f.navBase .. "|" .. table.concat(sig, ",")
-	end
+	for planet in pairs(touched) do rebuildNav(planet) end
 end
 
 for _,area in ipairs(Fields.list) do Fields.configureLocations(area) end

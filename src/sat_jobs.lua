@@ -41,15 +41,18 @@ local function tradeStation(field)
   for _,id in ipairs(L.stations(a)) do if L.stationServices(id).market then return id end end
  end
 end
-function J.places(field)
- local source=tradeStation(field)
+function J.places(field,r)
  local f=Fields[field]
+ -- out in a system space: from the planet's trade station to the
+ -- satellite's own node (src/satellites.lua Sat.node)
+ if f and f.space then return tradeStation(f.space),r and require('src.satellites').node(r) end
+ local source=tradeStation(field)
  local here=L.stations(field)[1] or f and (f.buoyIds and f.buoyIds[1] or f.holdingId)
  return source,here or source
 end
 
 function J.post(u,r,kind)
- local source,target=J.places(r.field)
+ local source,target=J.places(r.field,r)
  if not source then return end
  kind=kind or 'satrefuel'
  -- cargo, not item/amount: the poster provides it, so it reserves no station stock

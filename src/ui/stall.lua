@@ -30,8 +30,12 @@ local TILE, GAP = 74, 8
 local text = require("src.ui.kit").text
 local inside = require("src.ui.kit").inside
 local function itemName(id) return data.items[id] and data.items[id].name or id end
+-- The docked station and its node. At one of your forward bases (kind
+-- "fob", src/satellites.lua) the node is the one deliveries to it are
+-- routed to (src/ship_delivery.lua SD.fobTarget), nil when none reaches it.
 local function here(game)
 	local st = game.player and game.player.dockState and game.player.dockState.station
+	if st and st.fob then return st, require("src.ship_delivery").fobTarget(game.universe, st.sat) end
 	return st, st and L.canonical(st.key or st.locationId)
 end
 local function ago(u, at)
@@ -76,6 +80,8 @@ function View.layout(game)
 	if require("src.ui.industry").has(st) then ids[#ids + 1] = { "industry", "Industry" } end
 	if require("src.ui.services").has(st) then ids[#ids + 1] = { "services", "Services" } end
 	ids[#ids + 1] = { "stake", "Ownership" }
+	-- (a forward base of yours: only what can be sent out to it)
+	if st and st.fob then ids = { { "orders", "Buy orders" }, { "deliveries", "Ship deliveries" } }; f.fob = st.sat end
 	f.panes = {}
 	local step=math.min(140,math.floor((w-352)/#ids))
  for i,p in ipairs(ids) do
@@ -83,7 +89,7 @@ function View.layout(game)
  end
 	local offered = false
 	for _, p in ipairs(f.panes) do if p.id == View.pane then offered = true end end
-	if not offered then View.pane = "stall" end
+	if not offered then View.pane = f.panes[1].id end
 	f.main = { x = x + 352, y = y + 40, w = w - 352, h = h - 40 }
 	if View.pane == "industry" or View.pane == "services" then f.view = View.pane; return f end
 	if View.pane == "stake" then
@@ -211,6 +217,7 @@ local Tasks=require('src.tasks')
 local function reservedParking(u,order)
  local offer=Tasks.state(u).offers[order.id]
  local parking=offer and offer.parking
+ if order.fob then return 'Goes on a free mooring' end
  if not parking then return end
  return parking.mooring and ('Berth %d reserved'):format(parking.mooring) or 'Hangar bay reserved'
 end
@@ -218,8 +225,21 @@ end
 function View.deliveryLayout(game,f)
  local m,u=f.main,game.universe
  f.deliveries=true
- local orders=ShipDelivery.playerOrders(u,f.k)
- local options=cached('ships|'..f.k,u.clock,function() return ShipDelivery.catalogue(u,f.k,u.clock) end)
+ local orders,options
+ if f.fob then
+  -- (to a forward base: the orders for it, and every offer marked for it,
+  -- so the hauler goes on out to its mooring; none when no route reaches it)
+  orders=ShipDelivery.fobOrders(u,f.fob)
+  options={}
+  if f.k then
+   for _,o in ipairs(cached('ships|'..f.k,u.clock,function() return ShipDelivery.catalogue(u,f.k,u.clock) end)) do
+    local q={};for k,v in pairs(o) do q[k]=v end;q.fob=f.fob;options[#options+1]=q
+   end
+  end
+ else
+  orders=ShipDelivery.playerOrders(u,f.k)
+  options=cached('ships|'..f.k,u.clock,function() return ShipDelivery.catalogue(u,f.k,u.clock) end)
+ end
  local listW=math.min(300,math.floor(m.w*.26))
  local ordersW=math.min(274,math.floor(m.w*.25))
  f.shipList={x=m.x,y=m.y,w=listW,h=m.h}
@@ -261,7 +281,7 @@ function View.ordersLayout(game, f)
 	local u, m = game.universe, f.main
 	local clock = u.clock or 0
  f.orders=true
-	f.cat = cached("cat|" .. tostring(f.k), clock, function() return Orders.catalogue(u, f.k, clock) end)
+	f.cat = f.k and cached("cat|" .. tostring(f.k), clock, function() return Orders.catalogue(u, f.k, clock) end) or {}
 	local half = math.floor((m.w - 48) / 2)
 	f.left, f.right = { x = m.x + 16, y = m.y + 36, w = half }, { x = m.x + 32 + half, y = m.y + 36, w = half }
 	-- item tiles
@@ -284,17 +304,19 @@ function View.ordersLayout(game, f)
 		local bx = f.left.x + (i <= 2 and (i - 1) * 46 or 150 + (i - 3) * 46)
 		f.steps[i] = { d = d, label = (d > 0 and "+" or "") .. d, x = bx, y = by, w = 40, h = 28 }
 	end
-	f.dest = { { id = "storage", label = "To storage", x = f.left.x, y = by + 38, w = 120, h = 28 },
-		{ id = "stall", label = "To my stall", x = f.left.x + 126, y = by + 38, w = 120, h = 28 } }
+	f.dest = { { id = "storage", label = f.fob and "To the locker" or "To storage", x = f.left.x, y = by + 38, w = 120, h = 28 } }
+	-- (a forward base has no stall)
+	if not f.fob then f.dest[2] = { id = "stall", label = "To my stall", x = f.left.x + 126, y = by + 38, w = 120, h = 28 } end
 	f.post = { x = f.left.x, y = by + 118, w = 180, h = 34 }
 	-- the quote for what's picked
-	if View.pick then
+	if View.pick and f.k then
 		f.quote = cached(("q|%s|%s|%d"):format(tostring(f.k), View.pick, View.qty), clock, function()
 			local src = Orders.source(u, View.pick, View.qty, f.k, clock)
 			if not src then return false end
 			local n = math.min(View.qty, src.have)
 			local unit, goods, freight = Orders.quote(u, View.pick, n, src.id, f.k, clock)
-			return { src = src.id, n = n, unit = unit, goods = goods, freight = freight }
+			return { src = src.id, n = n, unit = unit, goods = goods, freight = freight,
+				eta = require("src.transport").eta(src.id, f.k, clock) }
 		end)
 	end
 	-- your orders
@@ -332,11 +354,12 @@ local function drawOrders(game, f, mx, my)
 	local q = f.quote
 	if View.pick and q then
 		local place = L.byId[q.src]
-		text(f.left.x, f.formY + 74, f.left.w, ("%d from %s%s"):format(q.n, place and place.name or q.src, q.n < View.qty and " (all it has spare)" or ""), 12, HUD.DIM)
+		text(f.left.x, f.formY + 74, f.left.w, ("%d from %s%s · delivery %s"):format(q.n, place and place.name or q.src, q.n < View.qty and " (all it has spare)" or "",
+			require("src.transport").etaText(q.eta)), 12, HUD.DIM)
 		text(f.left.x, f.formY + 94, f.left.w, ("%s each (goods %s + freight %s) · paid now %s"):format(HUD.credits(q.unit),
 			HUD.credits(math.floor(q.goods / q.n)), HUD.credits(math.ceil(q.freight / q.n)), HUD.credits(q.unit * q.n)), 12, (u.credits or 0) >= q.unit * q.n and HUD.INK or HUD.WARN)
 	elseif View.pick then
-		text(f.left.x, f.formY + 74, f.left.w, "No station can send any right now.", 12, HUD.WARN)
+		text(f.left.x, f.formY + 74, f.left.w, f.k and "No station can send any right now." or "No route out to this base.", 12, HUD.WARN)
 	end
 	Station.button(f.post, "Post order", false, View.pick ~= nil and q and (u.credits or 0) >= q.unit * q.n)
 	-- your orders
@@ -348,8 +371,10 @@ local function drawOrders(game, f, mx, my)
 		lg.setColor(1, 1, 1, 0.05); lg.rectangle("fill", f.right.x, row.y, f.right.w, 46, 5, 5)
 		Icons.drawInRect(o.item, f.right.x + 4, row.y + 4, 38, 38, nil, 1, 3)
 		local to = L.byId[o.target]
+		local Sat = require("src.satellites")
+		local base = o.fob and Sat.get(u, o.fob)
 		text(f.right.x + 50, row.y + 4, f.right.w - 150, ("%s ×%d%s"):format(itemName(o.item), o.amount, o.delivered > 0 and o.delivered < o.amount and (" (" .. o.delivered .. " in)") or ""), 13)
-		text(f.right.x + 50, row.y + 24, f.right.w - 150, ((STATUS[st] or { st })[1]) .. " · to " .. (o.deliver == "stall" and "stall" or "storage") .. " at " .. (to and to.name or o.target), 11, (STATUS[st] or {})[2] or HUD.DIM)
+		text(f.right.x + 50, row.y + 24, f.right.w - 150, ((STATUS[st] or { st })[1]) .. " · to " .. (o.deliver == "stall" and "stall" or "storage") .. " at " .. (base and base.name or to and to.name or o.target), 11, (STATUS[st] or {})[2] or HUD.DIM)
 		if st == "open" then Station.button(row.cancel, "Cancel", false, true) end
 	end
 end
@@ -357,7 +382,8 @@ end
 local function drawShipOrders(game,f,mx,my)
  local list,detail=f.shipList,f.shipDetail
  card(list.x,list.y,list.w,list.h,'Ships available for delivery')
- card(detail.x,detail.y,detail.w,detail.h,'Delivery to '..(L.byId[f.k].name or f.k))
+ local dest=f.fob and f.st.name or (L.byId[f.k] and L.byId[f.k].name or f.k)
+ card(detail.x,detail.y,detail.w,detail.h,'Delivery to '..tostring(dest))
  for _,row in ipairs(f.shipRows) do
   local o=row.offer
   local selected=f.shipQuote==o
@@ -370,7 +396,7 @@ local function drawShipOrders(game,f,mx,my)
   text(row.x+59,row.y+5,row.w-67,hull.name,14,selected and GOLD or HUD.INK)
   text(row.x+59,row.y+23,row.w-67,HUD.credits(o.price+o.fee),12,HUD.DIM)
  end
- if #f.shipRows==0 then text(list.x+14,list.y+43,list.w-28,'No reachable ships available for delivery.',14,HUD.DIM) end
+ if #f.shipRows==0 then text(list.x+14,list.y+43,list.w-28,f.fob and not f.k and 'No route out to this base: no deliveries.' or 'No reachable ships available for delivery.',14,HUD.DIM) end
  local x,y,w=detail.x+14,detail.y+40,detail.w-28
  local orders=f.shipOrders
  card(orders.x,orders.y,orders.w,orders.h,'Your deliveries')
@@ -408,7 +434,7 @@ local function drawShipOrders(game,f,mx,my)
  Sheet.slots(hull,lot.loadout,fitX,y+68,fitW,f.shipAction.y-10)
  local source=L.byId[o.source]
  text(x,f.shipAction.y-57,previewW,source.name or o.source,12,HUD.DIM)
- text(x,f.shipAction.y-29,w,'Hull '..HUD.credits(o.price)..'   +   delivery '..HUD.credits(o.fee),13,HUD.INK)
+ text(x,f.shipAction.y-29,w,'Hull '..HUD.credits(o.price)..'   +   delivery '..HUD.credits(o.fee)..'   ·   '..require('src.transport').etaText(o.eta),13,HUD.INK)
  -- (with no NPC carrier near, it waits on the board for one, or for you)
  local label=(f.hasShipCarrier and 'Order delivery · ' or 'Order (no NPC carrier near) · ')..HUD.credits(o.price+o.fee)
  Station.button(f.shipAction,label,inside(f.shipAction,mx,my),game.universe.credits>=o.price+o.fee)
@@ -443,7 +469,7 @@ function View.ordersClick(game, f, mx, my, button)
 	for _, b in ipairs(f.steps) do if inside(b, mx, my) then View.qty = math.max(1, math.min(500, View.qty + b.d)) end end
 	for _, b in ipairs(f.dest) do if inside(b, mx, my) then View.deliver = b.id end end
 	if inside(f.post, mx, my) and View.pick then
-		local o, why = Orders.place(u, View.pick, View.qty, f.k, View.deliver, u.clock)
+		local o, why = Orders.place(u, View.pick, View.qty, f.k, View.deliver, u.clock, f.fob)
 		cache = {}
 		game:toast(o and ("ORDER POSTED: %d %s"):format(o.amount, itemName(o.item):upper()) or (why or ""):upper(), 2.5)
 	end

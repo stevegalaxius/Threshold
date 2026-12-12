@@ -27,6 +27,7 @@
 ]]
 
 local data = require("src.data")
+local T = require("src.tuning")
 
 local Sat = {}
 local berthOffsetFor
@@ -335,6 +336,19 @@ function Sat.refuel(universe, id, by)
 	return true
 end
 
+-- A base tops itself up from a deuterium canister in its locker (the
+-- storage you see docked there, keyed "sat:<id>"). Only looks at a locker
+-- that exists, so it makes none.
+function Sat.selfRefuel(universe, r)
+	local rec = universe.stations and universe.stations["sat:" .. r.id]
+	local h = rec and rec.storage
+	if not h then return false end
+	local Hold = require("src.inventory.hold")
+	if Hold.count(h, "deuterium_canister") < 1 then return false end
+	if (Hold.take(h, "deuterium_canister", 1)) < 1 then return false end
+	return Sat.refuel(universe, r.id, "locker")
+end
+
 -- Called from the A-Life director: every Sat.checkEvery game seconds, bring
 -- each satellite's fuel up to date and post refuel jobs for the low ones.
 function Sat.tick(universe)
@@ -367,6 +381,9 @@ function Sat.tick(universe)
 		end
 		-- low on its own fuel, or (a hub) its shelf nearly out of canisters
 		local low = not r.lost and (Sat.fuel(universe, r) < Sat.refuelAt or Sat.hubLow(universe, r))
+		-- a forward base burns a canister from its own locker first, so a
+		-- stocked base doesn't wait on a free hauler
+		if low and r.kind == "fob" and not Sat.hubLow(universe, r) and Sat.selfRefuel(universe, r) then low = false end
 		-- an NPC's own base: its owner pays for the fuel, no board job
 		if low and Sat.npcOwned(r) then
 			require("src.npc_assets").baseUpkeep(universe, r)
@@ -401,12 +418,22 @@ function Sat.mine(universe)
 	table.sort(out, function(a, b) return a.id < b.id end)
 	return out
 end
--- The player's forward bases (they don't count toward Sat.playerCap).
+-- Whether a field is a system space (src/system_space.lua): the open
+-- space between a planet's map and its moons', with no orbit to keep.
+function Sat.inSpace(fieldId)
+	local F = fieldId and require("src.fields")[fieldId]
+	return F ~= nil and F.space ~= nil
+end
+
+-- The player's forward bases (they don't count toward Sat.playerCap). In
+-- orbit inside the maps and out in system space are counted apart, so
+-- bases out in the space are worth putting up as well.
 Sat.fobCap = 2
-function Sat.fobs(universe)
+function Sat.fobs(universe, where)
 	local out = {}
 	for _, r in pairs(store(universe)) do
-		if r.placed and r.owner == "player" and not r.lost and r.kind == "fob" then out[#out + 1] = r end
+		if r.placed and r.owner == "player" and not r.lost and r.kind == "fob"
+			and (where == nil or (where == "space") == Sat.inSpace(r.field)) then out[#out + 1] = r end
 	end
 	table.sort(out, function(a, b) return a.id < b.id end)
 	return out
@@ -415,11 +442,19 @@ end
 -- Whether the player may put one up here, now; false and why if not.
 function Sat.canDeploy(game, ship, kind)
 	local u = game.universe
-	if game.preview or not u or not game.field or game.field.transit or not game.well then return false, "Not in orbit" end
+	local space = game.field and game.field.space
+	if game.preview or not u or not game.field then return false, "Not in orbit" end
+	-- (out in a system space a forward base holds its place on its own
+	-- thrusters; a satellite needs an orbit)
+	if space and kind ~= "fob" then return false, "Not in orbit: satellites go up inside a planet's or moon's space" end
+	if not space and (game.field.transit or not game.well) then return false, "Not in orbit" end
 	if ship ~= game.player then return false, "Not your ship" end
 	if ship.dockState then return false, "Undock first" end
 	if kind == "fob" then
-		if #Sat.fobs(u) >= Sat.fobCap then return false, ("You already have %d forward bases up"):format(Sat.fobCap) end
+		local cap = space and T.fobSpaceCap or Sat.fobCap
+		if #Sat.fobs(u, space and "space" or "orbit") >= cap then
+			return false, ("You already have %d forward bases up %s"):format(cap, space and "out in system space" or "in orbit")
+		end
 	elseif #Sat.mine(u) >= Sat.playerCap then return false, ("You already have %d satellites up"):format(Sat.playerCap) end
 	local Rep = require("src.reputation")
 	local f = Rep.ofArea(game.fieldId)
@@ -428,23 +463,84 @@ function Sat.canDeploy(game, ship, kind)
 	-- a good orbit; the reason the best one fails otherwise
 	local why
 	for _, pt in ipairs(Sat.dropPoints(ship, Sat.kinds[kind or "passive"].design)) do
-		why = Sat.badOrbit(game, pt[1], pt[2])
+		if space then why = Sat.badSpaceSpot(game, pt[1], pt[2]) else why = Sat.badOrbit(game, pt[1], pt[2], kind) end
 		if not why then return true, nil, pt[1], pt[2] end
 	end
 	return false, why
 end
 
--- Why a satellite can't be put up at x, y (nil when it can).
-function Sat.badOrbit(game, x, y)
+local function tooNearSat(game, x, y)
+	for _, e in ipairs(game.entities) do
+		if e.sat and not e.removed and e.body then
+			local ex, ey = e.body:getPosition()
+			if (ex - x) ^ 2 + (ey - y) ^ 2 < Sat.minGap ^ 2 then return "Too close to another satellite" end
+		end
+	end
+end
+
+-- Why a satellite can't be put up at x, y (nil when it can). A forward
+-- base also keeps T.fobStationClear from every station, so the bases
+-- don't crowd the stations' own space.
+function Sat.badOrbit(game, x, y, kind)
 	local w = game.well
 	local d = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
 	if d < (game.field.planetR or 0) * 1.25 then return "Too low: climb higher first" end
 	if game.arenaRadius and d > game.arenaRadius - 600 then return "Too far out for an orbit" end
 	if Sat.onTrack(game.field, d) then return "In the station orbit: move above or below it" end
-	for _, e in ipairs(game.entities) do
-		if e.sat and not e.removed and e.body then
-			local ex, ey = e.body:getPosition()
-			if (ex - x) ^ 2 + (ey - y) ^ 2 < Sat.minGap ^ 2 then return "Too close to another satellite" end
+	if kind == "fob" then
+		for _, e in ipairs(game.entities) do
+			if e.kind == "station" and not e.removed and e.body then
+				local ex, ey = e.body:getPosition()
+				if (ex - x) ^ 2 + (ey - y) ^ 2 < (T.fobStationClear + (e.radius or 0)) ^ 2 then
+					return "Too close to a station: forward bases go up away from them"
+				end
+			end
+		end
+	end
+	return tooNearSat(game, x, y)
+end
+
+-- Why a forward base can't be put up at x, y out in a system space. The
+-- planet is at the space's origin. The moons (and hideouts) turn round the
+-- planet and the base turns with them (r.wheel, Sat.slotPoint), so being
+-- clear of each map and buoy chain where they are now keeps it clear.
+function Sat.badSpaceSpot(game, x, y)
+	return Sat.spaceSpotWhy(game.universe, game.field.space, x, y) or tooNearSat(game, x, y)
+end
+-- The same with no map loaded (an NPC putting its base up): the bases
+-- already out there are kept apart by their records instead.
+function Sat.spaceSpotWhy(universe, planet, x, y, gap)
+	local Fields = require("src.fields")
+	local sys = T.systemSpace[planet]
+	local clock = universe.clock or 0
+	local d = math.sqrt(x * x + y * y)
+	local pad = T.fobSpaceClear
+	if d < Fields[planet].radius + pad then return "Too close to " .. Fields[planet].name .. ": move further out" end
+	if sys and d > sys.radius - pad then return "Too far out: the edge of the system" end
+	for _, id in ipairs(Fields.systemBodies(planet, true)) do
+		local F = Fields[id]
+		if id ~= planet and F and F.radius then
+			local bx, by = Fields.bodyCenter(id, clock)
+			if (bx - x) ^ 2 + (by - y) ^ 2 < (F.radius + pad) ^ 2 then return "Too close to " .. (F.name or id) end
+		end
+	end
+	-- (off the buoy chains, which run edge to edge between the maps)
+	for _, l in ipairs(Fields.spaceLinks(planet)) do
+		local ax, ay = Fields.bodyCenter(l[1], clock)
+		local bx, by = Fields.bodyCenter(l[2], clock)
+		local dx, dy = bx - ax, by - ay
+		local t = math.max(0, math.min(1, ((x - ax) * dx + (y - ay) * dy) / math.max(1, dx * dx + dy * dy)))
+		if (ax + dx * t - x) ^ 2 + (ay + dy * t - y) ^ 2 < (T.spaceCorridor + pad) ^ 2 then
+			return "On a buoy chain: move off the traffic lane"
+		end
+	end
+	if gap then
+		for _, r in pairs(store(universe)) do
+			local F = Fields[r.field]
+			if not r.lost and F and F.space == planet then
+				local sx, sy = Sat.slotPoint(universe, r, clock)
+				if sx and (sx - x) ^ 2 + (sy - y) ^ 2 < gap ^ 2 then return "Too close to another satellite" end
+			end
 		end
 	end
 end
@@ -488,6 +584,23 @@ function Sat.deploy(game, ship, kind)
 	local all = store(u)
 	u.satSeq = (u.satSeq or 0) + 1
 	local id = ("player_sat_%d"):format(u.satSeq)
+	if game.field.space then
+		-- out in system space: held where it was put among the moons,
+		-- turning with them (r.wheel: x, y on the wheel at clock 0), with
+		-- a travel-graph node of its own there (Sat.syncNodes)
+		local Fields = require("src.fields")
+		local clock = u.clock or 0
+		x, y = Sat.toWheel(game.field.space, x, y, clock)
+		local r = { id = id, field = game.fieldId, kind = kind, design = Sat.kinds[kind].design,
+			name = ("%s forward base %d"):format(Fields[game.field.space].name, u.satSeq),
+			owner = "player", placed = true, fixed = true, wheel = true, x = x, y = y,
+			fuel = 1, fuelAt = clock, paidAt = clock, earned = 0 }
+		all[id] = r
+		Sat.populate(game)
+		Sat.syncNodes(u)
+		require("src.events").emit("sat_deployed", id, "player")
+		return r
+	end
 	local alt = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
 	local rate = game:currentSpeed(alt) / math.max(1, alt)
 	local clock = u.clock or 0
@@ -583,7 +696,7 @@ end
 -- save comes back through Game:restoreArea with its sat id; one that was
 -- destroyed is marked lost and stays gone.
 function Sat.populate(game)
-	if game.preview or not game.universe or not game.field or game.field.transit then return end
+	if game.preview or not game.universe or not game.field or (game.field.transit and not game.field.space) then return end
 	local present = {}
 	for _, e in ipairs(game.entities) do
 		if e.sat and not e.removed then present[e.sat] = e end
@@ -591,7 +704,7 @@ function Sat.populate(game)
 	local saved = game.universe.areas and game.universe.areas[game.fieldId]
 	local w = game.well
 	local cx, cy = w and w.x or 0, w and w.y or 0
-	local slots = Sat.layout(game.fieldId, game.field)
+	local slots = game.field.space and {} or Sat.layout(game.fieldId, game.field)
 	-- and the ones the player put up here (Sat.deploy): their records are
 	-- their slots
 	local mine = {}
@@ -744,6 +857,11 @@ Sat.keepGain, Sat.keepMax, Sat.keepBlend = 0.4, 80, 2
 function Sat.slotPoint(universe, r, clock)
 	-- an NPC's forward base: held off a node of its field, moving with it
 	-- one fixed in its field (a wildcat site's hideout, src/wildcats.lua)
+	if r.fixed and r.wheel then
+		-- (out in a system space: turning with the moons, Sat.toWheel)
+		local F = require("src.fields")[r.field]
+		return Sat.fromWheel(F and F.space, r.x or 0, r.y or 0, clock)
+	end
 	if r.fixed then return r.x or 0, r.y or 0 end
 	if r.anchor then
 		local x, y = require("src.locations").position(r.anchor, clock)
@@ -827,7 +945,7 @@ end
 function Sat.restPoint(universe, r)
 	local x, y = Sat.slotPoint(universe, r, universe.clock or 0)
 	if not x then return end
-	if Sat.dry(r) and r.dryAt then
+	if Sat.dry(r) and r.dryAt and not Sat.inSpace(r.field) then
 		local d = math.max(1, math.sqrt(x * x + y * y))
 		local t = math.min(1, math.max(0, (universe.clock or 0) - r.dryAt) / Sat.deorbit)
 		local to = d - (d - Sat.planetR(r)) * t
@@ -836,9 +954,116 @@ function Sat.restPoint(universe, r)
 	return x, y
 end
 
+-- Forward bases out in a system space are travel-graph nodes of their
+-- planet's map (Fields.setBaseNodes: the planet sits at the space's origin
+-- and its map doesn't turn, so a point in the space is a point in that
+-- map), each where its base is, so haulers, deliveries and refuels route
+-- out to them like to any node. The same list goes to the route thread.
+function Sat.syncNodes(universe)
+	local Fields = require("src.fields")
+	local list = {}
+	for _, r in pairs(store(universe)) do
+		local F = Fields[r.field]
+		if r.placed and r.kind == "fob" and not r.lost and F and F.space and r.x then
+			-- (on the wheel at clock 0: the node turns with the moons;
+			-- an old one held still is put on the wheel where it is now)
+			if not r.wheel then r.x, r.y = Sat.toWheel(F.space, r.x, r.y, universe.clock); r.wheel = true end
+			r.nodeX, r.nodeY = r.x, r.y
+			list[#list + 1] = { r.id, F.space, r.x, r.y, r.name }
+		end
+	end
+	table.sort(list, function(a, b) return a[1] < b[1] end)
+	Sat.nodesFor = universe
+	Fields.setBaseNodes(list)
+	require("src.worker").ask("baseNodes", { list }, function() end)
+	-- a ship left at or bound for a node that's gone (its base lost or
+	-- moved off): back to its planet's trade station, its job dropped
+	local L = require("src.locations")
+	local function gone(id) return type(id) == "string" and id:find("/base/", 1, true) and not L.byId[id] end
+	for _, r in pairs(universe.npcs or {}) do
+		local stale = gone(r.node)
+		for _, id in ipairs(r.route or {}) do if gone(id) then stale = true end end
+		if stale and r.state ~= "transit" and r.state ~= "dead" then
+			if r.task then require("src.tasks").release(universe, r, "forward base gone", universe.clock or 0) end
+			local home = L.station(r.area, "trade") or (L.stations(r.area) or {})[1]
+			if home then
+				r.node, r.route, r.index, r.action, r.state = home, { home }, 1, nil, "idle"
+			end
+		end
+	end
+end
+function Sat.bindNodes(universe) if Sat.nodesFor ~= universe then Sat.syncNodes(universe) end end
+-- A point in a system space to the wheel the moons turn on (where it
+-- would be at clock 0), and back. A space that holds still doesn't turn.
+function Sat.fromWheel(planet, x, y, clock)
+	local a = planet and require("src.fields").systemTurn(clock or 0, planet) or 0
+	return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+end
+function Sat.toWheel(planet, x, y, clock)
+	local a = planet and -require("src.fields").systemTurn(clock or 0, planet) or 0
+	return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+end
+-- A base's node out in the space (Sat.syncNodes), or nil when it has none.
+function Sat.node(r)
+	local Fields = require("src.fields")
+	local F = r and Fields[r.field]
+	if not (F and F.space) then return nil end
+	local id = Fields.baseNodeId(F.space, r.id)
+	return require("src.locations").byId[id] and id or nil
+end
+
+-- Out in a system space a base holds no orbit: while it's fuelled it
+-- keeps its place on the wheel on its own thrusters, turning with the
+-- moons (Sat.slotPoint). Towed somewhere and let go, that's its place from
+-- then on, and its node follows it once it's that far from the old one.
+-- Dry, it drifts, and it's lost after Sat.deorbit, as one in orbit would
+-- come down.
+local function keepInSpace(game, u, dt)
+	local clock = u.clock or 0
+	local planet = game.field.space
+	local towing = game.player and not game.player.dead and game.player.towTarget
+	local moved
+	for _, e in ipairs(game.entities) do
+		local r = e.sat and not e.removed and not e.dead and Sat.get(u, e.sat)
+		local b = r and e.body
+		if b and not b:isDestroyed() then
+			r.seenAt = clock
+			Sat.fuel(u, r)
+			local x, y = b:getPosition()
+			if Sat.dry(r) and r.dryAt and clock - r.dryAt >= Sat.deorbit then
+				game:addEffect({ kind = "explosion", x = x, y = y, r = 120, life = 0.4, t = 0, dust = true })
+				Sat.lost(game, e)
+				game:remove(e)
+			elseif r.fixed and towing == e then
+				e.spaceTowed = true
+			elseif r.fixed and e.spaceTowed then
+				-- let go: its new place on the wheel
+				e.spaceTowed = nil
+				if not r.wheel then r.wheel = true end
+				local wx, wy = Sat.toWheel(planet, x, y, clock)
+				local ox, oy = r.nodeX or r.x or wx, r.nodeY or r.y or wy
+				r.x, r.y = wx, wy
+				if (wx - ox) ^ 2 + (wy - oy) ^ 2 > T.fobNodeMove ^ 2 then moved = true end
+			elseif r.fixed and r.wheel and not Sat.dry(r) and b:getType() == "dynamic" then
+				local tx, ty = Sat.slotPoint(u, r, clock)
+				local nx, ny = Sat.slotPoint(u, r, clock + 1)
+				local ex, ey = (tx - x) * Sat.keepGain, (ty - y) * Sat.keepGain
+				local m = math.sqrt(ex * ex + ey * ey)
+				if m > Sat.keepMax then ex, ey = ex / m * Sat.keepMax, ey / m * Sat.keepMax end
+				local vx, vy = b:getLinearVelocity()
+				local k = math.min(1, dt * Sat.keepBlend)
+				local wx, wy = nx - tx + ex, ny - ty + ey
+				b:setLinearVelocity(vx + (wx - vx) * k, vy + (wy - vy) * k)
+			end
+		end
+	end
+	if moved then Sat.syncNodes(u) end
+end
+
 -- Every step, for each satellite on the map (Game:update, after the current).
 function Sat.keep(game, dt)
 	local u, w = game.universe, game.well
+	if u and game.field and game.field.space and dt > 0 then return keepInSpace(game, u, dt) end
 	if not u or not w or dt <= 0 then return end
 	local clock = u.clock or 0
 	for _, e in ipairs(game.entities) do
@@ -1051,6 +1276,7 @@ function Sat.markLost(universe, r)
 		-- one the player put up: gone, no replacement (that's another package)
 		require("src.sat_jobs").clear(universe, r.id, "satrefuel")
 		store(universe)[r.id] = nil
+		if Sat.inSpace(r.field) then Sat.syncNodes(universe) end
 		require("src.events").emit("sat_lost", r.id, "player")
 		return
 	end
@@ -1075,13 +1301,15 @@ end
 -- ordinary wreck, which then breaks apart part by part when shot.
 function Sat.damage(game, e, amount)
 	local r = Sat.get(game.universe, e.sat)
-	if not r then e.sat = nil; return end
+	-- (knocked out, it's an ordinary wreck from now on: Sat.adopt made it
+	-- its own kind, so it goes back to a husk)
+	if not r then e.sat, e.kind = nil, "husk"; return end
 	local def = data.wrecks[r.design]
 	r.hp = (r.hp or (def and def.armor or 200)) - amount
 	e.flash = 0.08
 	if r.hp <= 0 then
 		Sat.markLost(game.universe, r)
-		e.sat, e.name = nil, nil
+		e.sat, e.name, e.kind = nil, nil, "husk"
 		game:spark(e.body:getX(), e.body:getY(), 24, { 1, 0.7, 0.35 })
 		game:explode(e.body:getX(), e.body:getY(), (e.radius or 100) * 0.3, 0, 0)
 	end
