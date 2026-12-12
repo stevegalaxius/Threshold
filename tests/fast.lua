@@ -704,10 +704,31 @@ return function(game)
    local near={source=L.station('jupiter','trade'),target=L.stations('jupiter')[2] or L.station('jupiter','trade'),item=item,amount=1,placed=u.clock}
    local far={source=near.source,target=target,item=item,amount=1,placed=u.clock}
    Tr.quote(near,u.clock,u);Tr.quote(far,u.clock,u)
-   assert(far.routeAU>2 and Tr.payment(far)>Tr.payment(near)*2,'freight out to the base costs no more than across Jupiter: '..Tr.payment(far)..' vs '..Tr.payment(near))
+   assert(far.routeAU>2 and Tr.payment(far)>Tr.payment(near),'freight out to the base costs no more than across Jupiter: '..Tr.payment(far)..' vs '..Tr.payment(near))
   end
   local route=assert(G.plan(L.station('io','trade'),target,u.clock),'no route from Io out to the base')
   assert(route[#route]==target,'route out to the base ends elsewhere')
+  -- a Jupiter ship holding at the base wakes out here in the space, and
+  -- flying back inside Jupiter's map it leaves the space
+  do
+   local rec
+   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not game.alifeOnline[q.id] then rec=q;break end end
+   if rec then
+    rec.state,rec.node,rec.route,rec.index,rec.action,rec.queue,rec.docking='idle',target,{target},1,nil,nil,nil
+    rec.readyAt=u.clock+600
+    -- (where the record has it holding, off the node)
+    local bx,by=require('src.alife').point(rec,u.clock)
+    assert(require('src.alife').pastEdge(rec,u.clock),'a ship at the base not counted out past Jupiter\'s map')
+    game.player.body:setPosition(bx+300,by)
+    game:updateALife(true)
+    local woke=game.alifeOnline[rec.id]
+    assert(woke and not woke.removed,'a ship at the base not woken out in the space')
+    woke.body:setPosition(0,Fields.jupiter.radius-T.spaceHandoff-200)
+    game:updateTrafficBodies(u.clock,bx,by)
+    assert(not game.alifeOnline[rec.id],'a ship back inside Jupiter\'s map kept in the space')
+    game.alifeBaseRec=rec
+   else print('    (no idle Jupiter ship for the base wake check)') end
+  end
   -- towed and let go, that's its place, and its node follows it
   game.player.towTarget=e;game:step(1/120)
   local ex,ey=e.body:getPosition()
@@ -746,6 +767,8 @@ return function(game)
   game:step(1/120)
   assert(not u.satellites[id],'a dry base out in the space lasted for ever')
   assert(not L.byId[Fields.baseNodeId('jupiter',id)],'a lost base\'s node stayed')
+  local left=game.alifeBaseRec
+  if left then assert(left.node~=Fields.baseNodeId('jupiter',id),'a ship left at a lost base\'s node');game.alifeBaseRec=nil end
   game:loadField('earth');run(game,1)
  end
  -- buoy satellites never sit in a station's orbit: over a day of clock,

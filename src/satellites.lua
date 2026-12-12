@@ -964,6 +964,21 @@ function Sat.syncNodes(universe)
 	Sat.nodesFor = universe
 	Fields.setBaseNodes(list)
 	require("src.worker").ask("baseNodes", { list }, function() end)
+	-- a ship left at or bound for a node that's gone (its base lost or
+	-- moved off): back to its planet's trade station, its job dropped
+	local L = require("src.locations")
+	local function gone(id) return type(id) == "string" and id:find("/base/", 1, true) and not L.byId[id] end
+	for _, r in pairs(universe.npcs or {}) do
+		local stale = gone(r.node)
+		for _, id in ipairs(r.route or {}) do if gone(id) then stale = true end end
+		if stale and r.state ~= "transit" and r.state ~= "dead" then
+			if r.task then require("src.tasks").release(universe, r, "forward base gone", universe.clock or 0) end
+			local home = L.station(r.area, "trade") or (L.stations(r.area) or {})[1]
+			if home then
+				r.node, r.route, r.index, r.action, r.state = home, { home }, 1, nil, "idle"
+			end
+		end
+	end
 end
 function Sat.bindNodes(universe) if Sat.nodesFor ~= universe then Sat.syncNodes(universe) end end
 -- A point in a system space to the wheel the moons turn on (where it

@@ -168,6 +168,17 @@ function A.point(r,clock)
  local sx,sy=A.spread(r)
  return x+sx,y+sy
 end
+-- A record out past its planet map's edge (flying to or from a forward base
+-- in the system space, src/satellites.lua): the space's to wake, not the
+-- map's. The planet is the space's origin, so the point is the same in both.
+function A.pastEdge(r,clock,margin)
+ if r.state=='transit' or r.state=='dead' or r.state=='escaped' then return end
+ local F=Fields[r.area]
+ if not F or not F.radius or not T.systemSpace[r.area] then return end
+ local x,y=A.point(r,clock)
+ local R=F.radius-(margin or 0)
+ if x and x*x+y*y>R*R then return x,y end
+end
 function A.trackPoint(r,clock)
  if r.garrison or r.assault then return require('src.wildcats').point(r) end
  local ax,ay=require('src.npc_actions').position(r,clock)
