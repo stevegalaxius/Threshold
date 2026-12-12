@@ -260,23 +260,28 @@ end
 
 -- Check the current fixtures directly at wake: a newly created body and
 -- its neighbours need not be in this step's shared navigation index yet.
+-- Is a circle at (px,py) clear of every solid fixture but `self`'s? Uses
+-- the fixtures themselves, so a long hull or a lumpy rock counts by its
+-- real outline rather than a centre-and-radius guess.
+function Nav.fits(game,px,py,radius,self)
+ local clear=true
+ game.world:queryBoundingBox(px-radius,py-radius,px+radius,py+radius,function(f)
+  local body=f:getBody()
+  if body~=self and body:isActive() and not f:isSensor() then
+   local bx,by=body:getPosition()
+   local state={x=bx,y=by,angle=body:getAngle()}
+   for _,o in ipairs(geometryFor(f,body,state)) do
+    if Sweep.sweepCircle(px,py,radius,o,0,0,1) then clear=false;return false end
+   end
+  end
+  return true
+ end)
+ return clear
+end
+
 function Nav.clearWake(game,e,x,y)
  local radius=(radiusOf(e.body,game.navStamp) or max(e.halfLength,e.hull.radius))+T.aiClearance
- local function fits(px,py)
-  local clear=true
-  game.world:queryBoundingBox(px-radius,py-radius,px+radius,py+radius,function(f)
-   local body=f:getBody()
-   if body~=e.body and body:isActive() and not f:isSensor() then
-    local bx,by=body:getPosition()
-    local state={x=bx,y=by,angle=body:getAngle()}
-    for _,o in ipairs(geometryFor(f,body,state)) do
-     if Sweep.sweepCircle(px,py,radius,o,0,0,1) then clear=false;return false end
-    end
-   end
-   return true
-  end)
-  return clear
- end
+ local function fits(px,py) return Nav.fits(game,px,py,radius,e.body) end
  if fits(x,y) then return x,y end
  local bearing=math.atan2(y,x)
  local step=max(100,radius)

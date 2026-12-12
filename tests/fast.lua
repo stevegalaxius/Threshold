@@ -57,6 +57,23 @@ return function(game)
   local xx,yy=Nav.clearWake(scene,actor,x,y)
   assert(xx==x and yy==y,'clear wake position moved')
  end
+ -- A live drill chunk found inside a ship traps it (the collision spins
+ -- the ship in place): Mining.unstickChunks lifts it out beside the ship.
+ do
+  local g=fresh();g:loadField('ceres_quarry')
+  local ship
+  for _,e in ipairs(g.entities) do if e.kind=='ship' and not e.isPlayer and not e.dockState then ship=e;break end end
+  assert(ship,'no NPC ship flying in Ceres Quarry to test chunks on')
+  do
+   local sx,sy=ship.body:getPosition()
+   local chunk=g:spawnAsteroid(sx+5,sy,40,'rock')
+   g.miningLive=g.miningLive or {};g.miningLive['test/chunk']={kind='rock',object=chunk}
+   require('src.mining').unstickChunks(g)
+   local cx,cy=chunk.body:getPosition()
+   assert((cx-sx)^2+(cy-sy)^2>(ship.halfLength+40)^2,'drill chunk left inside a ship')
+   g.miningLive['test/chunk']=nil
+  end
+ end
  require("tests.station_markets")()
  require("tests.cyclers")()
  require("tests.freight_recovery")()

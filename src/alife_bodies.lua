@@ -640,13 +640,21 @@ function A.wake(game,r,crossing)
    x,y=clearSpot(game,e,x,y,tx-x,ty-y)
    e.body:setPosition(x,y)
   end
-  if not e.dockState and not e.dockExit then
-   local x,y=e.body:getPosition()
-   local nx,ny=require('src.local_navigation').clearWake(game,e,x,y)
-   if nx~=x or ny~=y then
-    e.body:setPosition(nx,ny)
-    e.body:setLinearVelocity(game:flowAt(nx,ny))
-   end
+ end
+ -- The offline track knows nothing of rocks or other ships, so wherever
+ -- a ship comes up (travelling, working a drill, holding at a waypoint),
+ -- step it clear of every solid fixture first. This ran only for ships
+ -- mid-leg, so a miner woke inside a drill chunk sitting where its record
+ -- said it was working, and the collision spun it like a top. A saved
+ -- pose (exact), a lane, a cycler, a port exit or a fight (which has its
+ -- own step clear above) places it where it really was.
+ if not e.dockState and not e.dockExit and not exact and not lane and not aboard and not chase and not space
+  and not egress and not battle and not e.driverProtected and not r.garrison and not r.assault then
+  local x,y=e.body:getPosition()
+  local nx,ny=require('src.local_navigation').clearWake(game,e,x,y)
+  if nx~=x or ny~=y then
+   e.body:setPosition(nx,ny)
+   e.body:setLinearVelocity(game:flowAt(nx,ny))
   end
  end
 

@@ -67,6 +67,7 @@ Last checked against `main`: 2026-12-08.
 - Population targets come from demand (`src/arbiter.lua`, [freight-capacity.md](economy/freight-capacity.md)).
 - The director keeps station stock caught up to the clock (`src/director.lua`).
 - NPCs dock along routes planned round each station's real shape (`src/dock_route.lua`): A* over an occupancy grid, pulled taut, ending on a clear last straight to the door or berth. Berth traffic doesn't wait in the runway's line. `tests/dock_routes.lua` checks every berth has a way in (fast suite) and that ships reach Providence and Ring loop 2 from all round (`love . --dockroutes`).
+- No ship gets trapped in a drill chunk (B-088): a chunk only comes into the map where its outline clears every hull's real fixtures, a ship waking from offline is stepped clear of rocks and ships whatever it was doing (not only mid-trip), and a live chunk found inside a ship is lifted out beside it every mining scan (`Mining.unstickChunks`). `love . --probe chunks` measures it.
 
 ### Tools
 - Debug panel (F1), A-Life inspector, item spawner, F8 performance dump.
