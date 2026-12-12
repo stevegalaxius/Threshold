@@ -774,6 +774,7 @@ T.quarryRate=.03            -- offline: ore units a second of work
 T.quarryRarePerHour=.4      -- offline: rare finds an hour of work -- a drill takes one more crew only while this many chunks a crew wait there
 T.miningOrbitDamping=1.1
 T.miningScan=.5
+T.chuteHold=4 -- s after firing a blocked drill chunk can still be held in the rail (src/mining.lua)
 T.chunkClearance=30 -- px a drill chunk keeps from any hull when it comes into the map or is lifted out of one
 
 -- Bounded saved observations; quiet physical fights end after this interval.

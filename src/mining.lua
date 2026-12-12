@@ -303,7 +303,9 @@ function M.advanceProduction(u,clock,onlySite)
    state.resources[key]={id=key,site=id,area=site.area,kind='rock',debris=site.ore or 'rock',item=item,yield=yield,
     x=x+nx*(radius+rigLength()+20),y=y+ny*(radius+rigLength()+20),
     vx=cos(a)*spec.speed,vy=sin(a)*spec.speed,radius=radius,hp=radius*radius*T.asteroidToughness,
-    angle=spec.angle,spin=spec.spin,clock=birth,readyAt=birth+T.miningSettleTime,relativeFlow=true}
+    angle=spec.angle,spin=spec.spin,clock=birth,readyAt=birth+T.miningSettleTime,relativeFlow=true,
+    -- fresh from the rail: held there while the mouth is blocked
+    chute={x=x+nx*(radius+rigLength()+20),y=y+ny*(radius+rigLength()+20),vx=cos(a)*spec.speed,vy=sin(a)*spec.speed}}
    site.lastAt=birth
   end
   site.productionCarry=(whole>=room) and 0 or max(0,work-whole)
@@ -368,8 +370,14 @@ function M.materialize(game)
  game.miningLive=game.miningLive or {}
  local px,py
  if focus then px,py=focus.x,focus.y else px,py=game.player.body:getPosition() end
+ -- The camera is a second viewer: watching an NPC (F6 follow) puts the
+ -- view far from the player, and rocks streamed in only round the player
+ -- and the working ships popped into sight in front of the miners.
+ local cx,cy
+ if game.camera and game.camera.x and not focus and (game.camera.x-px)^2+(game.camera.y-py)^2>200^2 then cx,cy=game.camera.x,game.camera.y end
  local function needed(x,y,range)
   if (x-px)^2+(y-py)^2<range^2 then return true end
+  if cx and (x-cx)^2+(y-cy)^2<range^2 then return true end
   for id,e in pairs(game.alifeOnline or {}) do
    local worker=game.universe.npcs[id]
    if worker and worker.action and worker.action.target and worker.action.target.provider=='resource'
@@ -398,8 +406,22 @@ function M.materialize(game)
    -- A rock only comes in where its whole outline is clear of every
    -- fixture (ships by their real hulls, docked or not), or it lands on
    -- a ship and the collision traps it.
-   if needed(x,y,near) and (r.kind~='rock' or game:isClear(x,y,r.radius+10)
-    and require('src.local_navigation').fits(game,x,y,r.radius+T.chunkClearance)) then
+   local clear=r.kind~='rock' or game:isClear(x,y,r.radius+10)
+    and require('src.local_navigation').fits(game,x,y,r.radius+T.chunkClearance)
+   local want=needed(x,y,near)
+   -- (only one still in or just out of the rail, or already held there;
+   -- one that flew off unwatched long ago is out in the belt now)
+   if r.chute and not r.chute.held and game.universe.clock-(r.readyAt-T.miningSettleTime)>T.chuteHold then r.chute=nil end
+   if want and not clear and r.chute then
+    r.chute.held=true
+    -- A chunk that never got out of the rail (a miner waiting across the
+    -- mouth) used to fly on unseen and pop into the map further out, in
+    -- front of the ships working the drill. Keep it in the chute instead,
+    -- so it fires from the rail once the mouth is clear.
+    r.x,r.y,r.vx,r.vy,r.clock=r.chute.x,r.chute.y,r.chute.vx,r.chute.vy,game.universe.clock
+   end
+   if want and clear then
+    r.chute=nil
     if r.relativeFlow and not game.well then local fx,fy=game:flowAt(x,y);vx,vy=vx+fx,vy+fy end
     r.relativeFlow=nil
     if r.kind=='rock' then
