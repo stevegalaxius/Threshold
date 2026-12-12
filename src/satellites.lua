@@ -336,6 +336,19 @@ function Sat.refuel(universe, id, by)
 	return true
 end
 
+-- A base tops itself up from a deuterium canister in its locker (the
+-- storage you see docked there, keyed "sat:<id>"). Only looks at a locker
+-- that exists, so it makes none.
+function Sat.selfRefuel(universe, r)
+	local rec = universe.stations and universe.stations["sat:" .. r.id]
+	local h = rec and rec.storage
+	if not h then return false end
+	local Hold = require("src.inventory.hold")
+	if Hold.count(h, "deuterium_canister") < 1 then return false end
+	if (Hold.take(h, "deuterium_canister", 1)) < 1 then return false end
+	return Sat.refuel(universe, r.id, "locker")
+end
+
 -- Called from the A-Life director: every Sat.checkEvery game seconds, bring
 -- each satellite's fuel up to date and post refuel jobs for the low ones.
 function Sat.tick(universe)
@@ -368,6 +381,9 @@ function Sat.tick(universe)
 		end
 		-- low on its own fuel, or (a hub) its shelf nearly out of canisters
 		local low = not r.lost and (Sat.fuel(universe, r) < Sat.refuelAt or Sat.hubLow(universe, r))
+		-- a forward base burns a canister from its own locker first, so a
+		-- stocked base doesn't wait on a free hauler
+		if low and r.kind == "fob" and not Sat.hubLow(universe, r) and Sat.selfRefuel(universe, r) then low = false end
 		-- an NPC's own base: its owner pays for the fuel, no board job
 		if low and Sat.npcOwned(r) then
 			require("src.npc_assets").baseUpkeep(universe, r)

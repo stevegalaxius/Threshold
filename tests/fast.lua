@@ -731,6 +731,13 @@ return function(game)
    local got=require('src.inventory.hold').totals(require('src.stalls').storage(u,'sat:'..r.id))[item]
    assert(got==1,'goods not put in the base\'s locker')
    assert(Tr.etaText(600)=='about 10 min' and Tr.etaText(3*3600)=='about 3 h','delivery estimate text')
+   -- a low base burns a canister from its locker rather than posting a job
+   local H=require('src.inventory.hold')
+   local lk=require('src.stalls').storage(u,'sat:'..r.id)
+   H.add(lk,'deuterium_canister',1)
+   r.fuel,r.fuelAt=0.1,u.clock
+   assert(Sat.selfRefuel(u,r) and r.fuel==1 and H.count(lk,'deuterium_canister')==0,'base did not refuel from its locker')
+   assert(not Sat.selfRefuel(u,r),'base refuelled from an empty locker')
   end
   -- dry long enough, it's lost like one that came out of orbit, and its
   -- node goes
