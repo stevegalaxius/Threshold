@@ -106,6 +106,14 @@ function Transport.quote(t,clock,u)
    if (a.kind=='driver' and b.kind=='driver' or a.cycler and b.cycler) and a.area~=b.area then
     au=au+Fields.distance(a.area,b.area,clock)
    end
+   -- out to a forward base in system space: the run past the planet's map
+   -- (T.fobPxPerAU), since its node is in that map and counts no AU
+   for _,p in ipairs({a,b}) do
+    if p.sat then
+     local x,y=L.position(p.id,clock)
+     au=au+math.max(0,math.sqrt(x*x+y*y)-(Fields[p.area].radius or 0))/T.fobPxPerAU
+    end
+   end
   end
   t.routeAU=math.floor(au*100+.5)/100
  end
@@ -118,6 +126,9 @@ function Transport.quote(t,clock,u)
  if t.creditsPerUnit==nil then
   local volume=t.item and data.items[t.item] and data.items[t.item].volume or 1
   local base=volume*(T.freightCreditsPerM3+t.routeAU*T.freightCreditsPerM3AU)
+  -- (and out of the way: a flat charge to a forward base out there)
+  local to=L.byId[t.target]
+  if to and to.sat then base=base+volume*T.fobFreightPerM3 end
   -- valuable cargo pays more to carry (the courier carries the risk)
   local d=t.item and data.items[t.item]
   local worth=t.commodityBuyPrice or (d and d.price) or 0

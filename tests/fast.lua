@@ -646,8 +646,8 @@ return function(game)
   for _,x in ipairs(Sat.mine(u)) do Sat.markLost(u,x) end
  end
  -- forward bases: kept clear of the stations in a map, and put up out in
- -- system space too (clear of the rings the moons sweep), each place with
- -- its own cap, and each base out there a travel-graph node of its own
+ -- system space too (turning with the moons, clear of their maps), each
+ -- place with its own cap, and each base out there a travel-graph node
  do
   local T=require('src.tuning')
   game:loadField('earth');run(game,1)
@@ -690,14 +690,32 @@ return function(game)
   local G=require('src.travelgraph');local L=require('src.locations')
   local target=assert(require('src.ship_delivery').fobTarget(u,r.id),'no route out to a base in the space')
   local nx,ny=L.position(target,u.clock)
-  assert(L.byId[target].area=='jupiter' and (nx-r.x)^2+(ny-r.y)^2<1,'base\'s node not where the base is')
+  local sx,sy=Sat.slotPoint(u,r,u.clock)
+  assert(L.byId[target].area=='jupiter' and (nx-sx)^2+(ny-sy)^2<1,'base\'s node not where the base is')
+  -- it turns with the moons, node and all, keeping its distance from Io
+  local function gap(c) local bx,by=Sat.slotPoint(u,r,c);local mx,my=Fields.bodyCenter('io',c);return math.sqrt((bx-mx)^2+(by-my)^2) end
+  assert(math.abs(gap(u.clock)-gap(u.clock+3000))<1,'base out in the space drifts against the moons')
+  local qx,qy=L.position(target,u.clock+3000);local px,py=Sat.slotPoint(u,r,u.clock+3000)
+  assert((qx-px)^2+(qy-py)^2<1,'base\'s node doesn\'t turn with it')
+  -- deliveries out there pay for the run out past Jupiter's map
+  do
+   local Tr=require('src.transport');local item='water'
+   for id in pairs(require('src.data').items) do if require('src.data').items[id].volume then item=id;break end end
+   local near={source=L.station('jupiter','trade'),target=L.stations('jupiter')[2] or L.station('jupiter','trade'),item=item,amount=1,placed=u.clock}
+   local far={source=near.source,target=target,item=item,amount=1,placed=u.clock}
+   Tr.quote(near,u.clock,u);Tr.quote(far,u.clock,u)
+   assert(far.routeAU>2 and Tr.payment(far)>Tr.payment(near)*2,'freight out to the base costs no more than across Jupiter: '..Tr.payment(far)..' vs '..Tr.payment(near))
+  end
   local route=assert(G.plan(L.station('io','trade'),target,u.clock),'no route from Io out to the base')
   assert(route[#route]==target,'route out to the base ends elsewhere')
-  -- towed and come to rest, its node follows it
-  e.body:setPosition(r.x+5000,r.y);e.body:setLinearVelocity(0,0)
-  game:step(1/120)
-  local mx=L.position(require('src.ship_delivery').fobTarget(u,r.id),u.clock)
-  assert(math.abs(mx-r.x)<1 and math.abs(mx-(spot[1]+5000))<10,'base\'s node stayed behind when it was towed')
+  -- towed and let go, that's its place, and its node follows it
+  game.player.towTarget=e;game:step(1/120)
+  local ex,ey=e.body:getPosition()
+  e.body:setPosition(ex+5000,ey);e.body:setLinearVelocity(0,0)
+  game:step(1/120);game.player.towTarget=nil;game:step(1/120)
+  local mx,my=L.position(require('src.ship_delivery').fobTarget(u,r.id),u.clock)
+  local bx,by=e.body:getPosition()
+  assert((mx-bx)^2+(my-by)^2<200^2,'base\'s node stayed behind when it was towed')
   -- goods can be ordered out to it too, into its locker, with a rough
   -- delivery estimate
   do

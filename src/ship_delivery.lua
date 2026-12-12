@@ -112,7 +112,9 @@ end
 
 local function payment(o, clock)
 	Transport().quote(o, clock)
-	return math.floor((o.price or 50000) * T.shipDeliveryRate + (o.routeAU or 0) * T.shipDeliveryPerAU)
+	-- (out to a forward base in system space: a flat charge on top, src/tuning.lua)
+	local to = L.byId[o.target]
+	return math.floor((o.price or 50000) * T.shipDeliveryRate + (o.routeAU or 0) * T.shipDeliveryPerAU + (to and to.sat and T.fobShipFee or 0))
 end
 
 SD.payment=payment

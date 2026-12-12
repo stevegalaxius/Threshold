@@ -849,8 +849,13 @@ function Fields.configureLocations(area)
  -- forward bases out in this planet's system space (Fields.setBaseNodes):
  -- a node each, where the base is (the planet is the space's origin, so a
  -- point out there is a point in this map's frame, past its edge)
+ -- (x, y on the wheel at clock 0: the node turns with the moons, at their
+ -- rate, so it keeps its place among them; a still space doesn't turn)
+ local sys=T.systemSpace[area]
+ local P=T.moonOrbitPeriod
+ local wheel=(sys and not sys.still and P and P>0) and pi*2/P or 0
  for _,b in ipairs(Fields.baseNodes[area] or {}) do
-  add('base/'..b[1],b[5] or 'Forward base','waypoint',{type='fixed',x=b[3],y=b[4]})
+  add('base/'..b[1],b[5] or 'Forward base','waypoint',{type='orbit',radius=math.sqrt(b[3]^2+b[4]^2),phase=math.atan2(b[4],b[3]),rate=wheel})
   F.locations[#F.locations].sat=b[1]
  end
  F.holdingId=nil

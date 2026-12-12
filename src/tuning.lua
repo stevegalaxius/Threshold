@@ -740,6 +740,12 @@ T.fobStationClear, T.fobSpaceClear, T.fobSpaceCap = 8000, 4000, 2
 -- A base out in the space that's been towed this far (px) and come to
 -- rest takes its travel-graph node with it (src/satellites.lua Sat.syncNodes).
 T.fobNodeMove = 1500
+-- Deliveries out to a base in system space (its node, src/fields.lua
+-- Fields.setBaseNodes) pay for the run out past the planet's map: every
+-- T.fobPxPerAU px of it counts as an AU of route in the freight quote
+-- (src/transport.lua) and the ship-delivery fee (src/ship_delivery.lua),
+-- on top of a flat out-of-the-way charge per m3 of goods or per hull.
+T.fobPxPerAU, T.fobFreightPerM3, T.fobShipFee = 100000, 15, 2500
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
