@@ -737,6 +737,9 @@ T.spaceObjectHandoff = 200
 -- The player may have T.fobSpaceCap bases out in system space on top of
 -- Sat.fobCap in orbit.
 T.fobStationClear, T.fobSpaceClear, T.fobSpaceCap = 8000, 4000, 2
+-- A base out in the space that's been towed this far (px) and come to
+-- rest takes its travel-graph node with it (src/satellites.lua Sat.syncNodes).
+T.fobNodeMove = 1500
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000

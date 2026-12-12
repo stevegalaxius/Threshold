@@ -497,6 +497,9 @@ local function moveObject(from, to, toId, e, ox, oy, ovx, ovy)
 	end
 	local moved = to:restoreObject(r)
 	if moved and sat then require("src.satellites").adopt(moved, sat) end
+	-- (a base out in the space has a travel-graph node there; one moved
+	-- into a map has its map's)
+	if sat then require("src.satellites").syncNodes(from.universe) end
 	return moved
 end
 

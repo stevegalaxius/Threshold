@@ -39,18 +39,6 @@ local function hideoutList(u)
 			list[#list + 1] = { Sites.fieldId(inst.id, 1), inst.home, inst.spot[1], inst.spot[2], inst.id, Sites.name(inst) }
 		end
 	end
-	-- and the player's forward bases out in system space, each in a small
-	-- map of its own (src/satellites.lua Sat.deploy), with the ones lost
-	-- but still in use until they're let go (Sites.tick)
-	for _, r in pairs(u.satellites or {}) do
-		local p = r.pocket
-		if p and not r.lost and T.systemSpace[p.planet] then
-			list[#list + 1] = { r.field, p.planet, p.a, p.d, nil, r.name, "base" }
-		end
-	end
-	for id, p in pairs(u.deadPockets or {}) do
-		if T.systemSpace[p.planet] then list[#list + 1] = { id, p.planet, p.a, p.d, nil, p.name, "base" } end
-	end
 	table.sort(list, function(a, b) return a[1] < b[1] end)
 	return list
 end
@@ -68,10 +56,6 @@ local function taken(u, home)
 	local out = {}
 	for _, inst in pairs(Sites.list(u)) do
 		if inst.home == home and inst.spot then out[#out + 1] = inst.spot end
-	end
-	-- (forward bases out in the space take their spots too)
-	for _, r in pairs(u.satellites or {}) do
-		if r.pocket and not r.lost and r.pocket.planet == home then out[#out + 1] = { r.pocket.a, r.pocket.d } end
 	end
 	return out
 end
@@ -315,14 +299,7 @@ function Sites.tick(game, clock)
 	local u = game.universe
 	if game.preview or game.sideScene then return end
 	Sites.bindHideouts(u)
-	-- a lost forward base's map goes once nobody is in it or beside it
-	if u.deadPockets and next(u.deadPockets) then
-		local gone
-		for id in pairs(u.deadPockets) do
-			if game.fieldId ~= id and not (game.space and game.space.sides[id]) then u.deadPockets[id], gone = nil, true end
-		end
-		if gone then Sites.syncHideouts(u) end
-	end
+	require("src.satellites").bindNodes(u)
 	if clock >= (u.sitePruneNext or 0) then
 		u.sitePruneNext = clock + 30
 		Sites.prune(u, game.fieldId, game)

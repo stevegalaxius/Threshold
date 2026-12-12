@@ -132,6 +132,9 @@ end
 function SD.fobTarget(u,fobId)
  local r=require('src.satellites').get(u,fobId)
  if not r or r.lost then return nil end
+ -- (out in a system space: its own node, src/satellites.lua Sat.node)
+ local Sat=require('src.satellites')
+ if Sat.inSpace(r.field) then return Sat.node(r) end
  local _,here=require('src.sat_jobs').places(r.field)
  return here
 end
