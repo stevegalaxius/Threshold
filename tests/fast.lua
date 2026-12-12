@@ -689,6 +689,22 @@ return function(game)
   local target=assert(require('src.ship_delivery').fobTarget(u,r.id),'no route out to a base in the space')
   local G=require('src.travelgraph');local L=require('src.locations')
   assert(G.plan(L.station('jupiter','trade'),target,u.clock),'no route from Jupiter out to the base')
+  -- goods can be ordered out to it too, into its locker, with a rough
+  -- delivery estimate
+  do
+   local B=require('src.buy_orders');local Tr=require('src.transport')
+   local item=B.catalogue(u,target,u.clock)[1]
+   assert(item,'nothing to order out to the base')
+   u.credits=1e7
+   local o=assert(B.place(u,item,1,nil,'storage',u.clock,r.id))
+   local t=require('src.tasks').state(u).offers[o.taskId]
+   assert(o.target==target and t and t.fob==r.id,'buy order not routed out to the base')
+   assert(Tr.eta(o.source,target,u.clock),'no delivery estimate out to the base')
+   B.delivered(u,o.id,target,item,1,u.clock)
+   local got=require('src.inventory.hold').totals(require('src.stalls').storage(u,'sat:'..r.id))[item]
+   assert(got==1,'goods not put in the base\'s locker')
+   assert(Tr.etaText(600)=='about 10 min' and Tr.etaText(3*3600)=='about 3 h','delivery estimate text')
+  end
   -- (and you're in it, with the base there, once you cross in)
   for _=1,240 do game:step(1/120);if game.pendingSpace then local to=game.pendingSpace;game.pendingSpace=nil;game:crossSpace(to) end end
   local e

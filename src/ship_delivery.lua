@@ -285,6 +285,7 @@ function SD.catalogue(u,target,clock)
     if route then
      local offer={kind='ship_delivery',source=source,target=target,hull=lot.hull,lot=lot.id,price=lot.price,placed=clock}
      offer.fee=payment(offer,clock)
+     offer.eta=Transport().eta(source,target,clock)
      local old=cheapest[lot.hull]
      if not old or offer.price+offer.fee<old.price+old.fee then cheapest[lot.hull]=offer end
     end
