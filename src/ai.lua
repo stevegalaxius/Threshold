@@ -1041,6 +1041,24 @@ end
 local think=AI.think
 AI.plan=think
 function AI.think(game,e,dt)
+	-- a captain on a call with the player holds its job and keeps station
+	-- on the player until the call ends (src/npc_chat.lua)
+	if require("src.npc_chat").holding(game,e) then
+		local it=e.intent
+		it.firePrimary,it.fireSecondary,it.fireTertiary,it.boost=false,false,false,false
+		it.thrust,it.strafe=0,0
+		local p=game.player
+		local px,py=p.body:getPosition();local x,y=e.body:getPosition()
+		local pvx,pvy=p.body:getLinearVelocity()
+		local dx,dy=px-x,py-y
+		local d=math.sqrt(dx*dx+dy*dy)
+		-- close in to talking range, else match the player's velocity
+		local want=d>T.chatHoldRange and math.min(T.chatHoldSpeed,(d-T.chatHoldRange)*.5) or 0
+		local mx,my=d>1 and dx/d or 1,d>1 and dy/d or 0
+		AI.driveVelocity(e,pvx+mx*want,pvy+my*want,mx,my,1)
+		it.aimX,it.aimY=px,py
+		return
+	end
 	if e.asked then require("src.robbery").respond(game,e) end
 	if e.asked and require("src.distress").helper(game,e,dt,AI) then return end
 	require('src.npc_scheduler').update(game,e,dt,AI,AI.plan)

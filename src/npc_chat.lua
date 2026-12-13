@@ -62,6 +62,13 @@ local function placeName(id)
 end
 Chat.placeName=placeName
 
+-- What a captain's ship is called: its hull (Gila, Bison), which tells
+-- two haulers apart where the profile name ("Hauler") doesn't.
+function Chat.shipName(r)
+ local h=r and r.ship and require('src.data').hulls[r.ship.hull]
+ return h and h.name or nil
+end
+
 -- The captain's terms: wage an hour and the fee to sign.
 function Chat.terms(r)
  local amb=r and r.ambition
@@ -76,7 +83,7 @@ function Chat.fill(ch,text,extra)
  local C=require('src.comms')
  local wage,fee=Chat.terms(r)
  local vars={
-  name=C.nameOf(ch.speaker,game),player=C.nameOf(ch.listener,game),
+  name=Chat.shipName(r) or C.nameOf(ch.speaker,game),player=C.nameOf(ch.listener,game),
   faction=C.factionName(game,ch.speaker),wage=wage,fee=fee,
  }
  for k,v in pairs(extra or {}) do vars[k]=v end
@@ -272,15 +279,74 @@ function Chat.target(game)
  return best or near
 end
 
+-- Too busy to stop and talk: fighting, docking, running a robbery or an
+-- encounter, stranded. It still answers, briefly (the dialog's busy node).
+function Chat.busy(game,e)
+ local r=Chat.record(game,e)
+ local function live(o) return o and not o.dead and not o.removed end
+ if live(e.aggressor) or live(e.aiFightTarget) or live(e.combatTarget) then return 'fighting' end
+ if e.dockState then return r and r.state=='docked' and 'docked' or 'docking' end
+ if r and (r.piracy or r.encounter or r.liveFight or r.fuelStatus=='stranded') then return 'occupied' end
+ return nil
+end
+-- Is this ship holding still for a call with the player? (src/ai.lua
+-- keeps it on station; nothing else of its job runs meanwhile.)
+function Chat.holding(game,e)
+ local ch=e.comms
+ if not ch or ch.closed or ch.scriptId~='chat' or ch.speaker~=e or ch.v.busy then return false end
+ if ch.node=='bye' then return false end
+ local p=game.player
+ return p and not p.dead and p.body and not p.body:isDestroyed() and e.body and not e.body:isDestroyed() and not e.dockState
+end
+
+-- Captains docked where the player is docked: { record, entity }, your
+-- hires first, then the friendliest. A captain that isn't awake on the
+-- map gets a stand-in entity for the call (proxy=true: no body).
+function Chat.station(game)
+ local p=game.player
+ local st=game.state=='docked' and p and p.dockState and p.dockState.station
+ if not st or st.sat then return {} end
+ local key=require('src.stockpile').key(st)
+ if not key then return {} end
+ local out,seen={},{}
+ for _,e in ipairs(game.entities) do
+  local r=Chat.record(game,e)
+  if r and e.kind=='ship' and e.dockState and e.dockState.station==st then
+   out[#out+1]={record=r,entity=e};seen[r.id]=true
+  end
+ end
+ for id,r in pairs(game.universe.npcs) do
+  if not seen[id] and r.state=='docked' and r.ship and L().canonical(r.node)==key and not r.flagship then
+   out[#out+1]={record=r}
+  end
+ end
+ for _,c in ipairs(out) do
+  c.hired=Chat.isHired(game,c.record);c.attitude=Chat.attitude(game,c.record)
+ end
+ table.sort(out,function(a,b)
+  if a.hired~=b.hired then return a.hired end
+  if a.attitude~=b.attitude then return a.attitude>b.attitude end
+  return a.record.id<b.record.id
+ end)
+ return out
+end
+-- The entity a docked captain talks through: its live ship, else a stand-in.
+function Chat.entityFor(game,c)
+ if c.entity and not c.entity.dead and not c.entity.removed then return c.entity end
+ c.proxy=c.proxy or {kind='ship',proxy=true,alifeId=c.record.id,alifeRecord=c.record,
+  def=require('src.npc_profile').of(c.record),hull=require('src.data').hulls[c.record.ship.hull]}
+ return c.proxy
+end
+
 -- Hail a ship. Returns the channel, or nil and why.
-function Chat.hail(game,e)
+function Chat.hail(game,e,docked)
  e=e or Chat.target(game)
  if not e then return nil,'no ship in hailing range' end
  local r=Chat.record(game,e)
  if not r then return nil,'no answer' end
  if e.comms then return nil,'busy on another channel' end
  local C=require('src.comms')
- return C.open(game,'chat',e,game.player,{record=r,quiet=true})
+ return C.open(game,'chat',e,game.player,{record=r,quiet=true,docked=docked or nil,busy=not docked and Chat.busy(game,e) or nil})
 end
 
 return Chat

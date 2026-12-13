@@ -1,0 +1,97 @@
+-- Hailing NPC captains (src/npc_chat.lua, src/dialogs/chat.lua): facts
+-- told once, marking, recruiting, holding still for a call, busy answers,
+-- and the docked Captains tab. Part of love . --test; love . --commstest
+-- runs it with the comms checks.
+return function()
+ local Game=require('src.game')
+ local function fresh() local g=Game.new();g.autosaveOff=true;return g end
+ local function run(g,seconds) for _=1,math.floor(seconds*60) do g:step(1/60) end end
+ -- hailing: the player calls an A-Life captain, asks around, and signs it on
+ do
+  local g=fresh();run(g,3)
+  local Comms=require('src.comms');local Chat=require('src.npc_chat');local Squads=require('src.squads')
+  local Rep=require('src.reputation')
+  local e
+  for _,o in ipairs(g.entities) do
+   local r=Chat.record(g,o)
+   if o.kind=='ship' and r and not o.comms and Squads.canHire(g.universe,r) then e=o;break end
+  end
+  assert(e,'no hireable A-Life ship awake to hail')
+  -- (ships near the start are docked or on approach, which is busy: hail
+  -- it as if it were out flying, and put it back after)
+  local berth=e.dockState;e.dockState=nil
+  local fight={e.aggressor,e.combatTarget,e.aiFightTarget};e.aggressor,e.combatTarget,e.aiFightTarget=nil,nil,nil
+  assert(not Chat.busy(g,e),'still busy: '..tostring(Chat.busy(g,e)))
+  local r=Chat.record(g,e)
+  local ch=assert(Chat.hail(g,e),'hail failed')
+  assert(#ch.log==1 and not ch.log[1].text:find('{',1,true),'greeting missing or has an unfilled token: '..tostring(ch.log[1] and ch.log[1].text))
+  local function choose(label)
+   for i,o in ipairs(Comms.options(ch)) do if o.label==label then Comms.choose(ch,i);return true end end
+   error('no option '..label..' at '..tostring(ch.node))
+  end
+  local Lines=require('data.chat')
+  local L=Lines.labels
+  -- facts: told once each, best first, then the question leaves the menu
+  local n=#ch.v.facts
+  for i=1,n do choose(L.seen);assert(ch.v.fact,'no fact told at '..i) end
+  local has=false;for _,o in ipairs(Comms.options(ch)) do if o.label==L.seen then has=true end end
+  assert(not has,'asked-out captain still offers news')
+  -- a planted job fact, marked on the nav strip
+  local t={id='test/1',kind='transport',item='water_ice',amount=10}
+  for _,o in ipairs(g.entities) do if o.kind=='station' and o.locationId then t.target=t.target or o.locationId;if o.locationId~=t.target then t.source=o.locationId;break end end end
+  if t.source and t.target then
+   local saved=r.task;r.task=t
+   ch.v.facts=Chat.facts(g,r)
+   choose(L.seen);assert(ch.v.fact and ch.v.fact.kind:match('^haul'),'own job not told first')
+   choose(L.mark);assert(ch.node=='marked' and require('src.hud').navTarget,'mark did not set nav')
+   r.task=saved
+  end
+  for _,l in ipairs(ch.log) do assert(not l.text:find('{%a+}'),'unfilled token: '..l.text) end
+  -- a captain who dislikes you won't sign; one who likes you will
+  r.goodwill=nil;Rep.addGoodwill(g.universe,r,-100)
+  choose(L.business);choose(L.recruit);assert(ch.node=='refuse','a captain who hates you signed on')
+  r.goodwill=nil;Rep.addGoodwill(g.universe,r,60)
+  g.universe.credits=1e6
+  local before=g.universe.credits
+  choose(L.business);choose(L.recruit);assert(ch.node=='recruit','no terms offered: '..tostring(ch.v.refuse))
+  choose(Chat.fill(ch,Lines.labels.accept))
+  assert(ch.node=='joined' and Chat.isHired(g,r),'recruit did not join the squad')
+  assert(g.universe.credits==before-select(2,Chat.terms(r)),'signing fee not charged')
+  -- saving keeps the call by record id, not a copy of the record
+  Comms.capture(g);assert(g.universe.comms[1].v.recordId==r.id and not g.universe.comms[1].v.record,'chat saved the whole record')
+  g.universe.comms=nil
+  choose(L.business);choose(L.dismiss);assert(not Chat.isHired(g,r),'dismiss did not release')
+  choose(Chat.fill(ch,Lines.labels.bye));assert(ch.node=='bye')
+  -- a captain on a call holds still for it; a busy one answers and goes on
+  do
+   local e2
+   for _,o in ipairs(g.entities) do local r2=Chat.record(g,o);if o.kind=='ship' and r2 and o~=e and not o.dockState and not Chat.busy(g,o) then e2=o;break end end
+   if e2 then
+    local c2=assert(Chat.hail(g,e2))
+    assert(Chat.holding(g,e2),'captain on a call is not holding')
+    Comms.close(c2,'ended');assert(not Chat.holding(g,e2),'still holding after the call')
+    e2.dockState={station={}}
+    local c3=Chat.hail(g,e2);assert(c3.node=='busy','a docking captain stopped to talk');e2.dockState=nil
+    Comms.close(c3,'ended')
+   end
+  end
+  -- docked: the Captains tab lists who's docked here and calls them
+  do
+   local G2=fresh();run(G2,1)
+   local st
+   for _,o in ipairs(G2.entities) do if o.kind=='station' and o.dock and o.locationId then st=o;break end end
+   local key=require('src.stockpile').key(st)
+   local rec;for _,q in pairs(G2.universe.npcs) do if q.ship and q.state~='dead' then rec=q;break end end
+   rec.state,rec.node='docked',key
+   G2.state='docked';G2.player.dockState={station=st}
+   local list=Chat.station(G2);local found
+   for _,c in ipairs(list) do if c.record==rec then found=c end end
+   assert(found,'docked captain not listed in the Captains tab')
+   local c4=assert(Chat.hail(G2,Chat.entityFor(G2,found),true))
+   assert(c4.node=='greet' and c4.v.docked,'docked call did not open')
+   Comms.close(c4,'ended')
+  end
+  e.dockState=berth;e.aggressor,e.combatTarget=fight[1],fight[2]
+  print(('ok  hailing: %s chatted, signed on for %d cr/h, released'):format(Comms.nameOf(e,g),(Chat.terms(r))))
+ end
+end

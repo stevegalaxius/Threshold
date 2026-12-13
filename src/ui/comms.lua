@@ -29,9 +29,16 @@ UI.W,UI.MIN_W,UI.PAD,UI.LINE,UI.HEAD=760,460,16,18,54
 UI.SIDE=360         -- room kept for the status panel at the bottom left
 
 local function current() return Comms.playerChannel() end
+-- A call made from the station's Captains tab (ch.v.docked) shows only
+-- while docked, inside that tab (UI.dockRect, set as the tab draws);
+-- every other call only in flight.
+local function visible(game,ch)
+ if ch.v.docked then return game.state=='docked' end
+ return game.state~='docked'
+end
 function UI.isOpen(game)
  local ch=current()
- return ch~=nil and UI.openId==ch.id and game.state~='docked'
+ return ch~=nil and UI.openId==ch.id and visible(game,ch)
 end
 function UI.toggle(game)
  local ch=current()
@@ -59,8 +66,9 @@ end
 local function layout(game,ch)
  local lg=love.graphics
  local W,H=lg.getWidth(),lg.getHeight()
- local w=math.max(math.min(UI.MIN_W,W-32),math.min(UI.W,W-UI.SIDE*2))
- local x=math.floor((W-w)/2)
+ local dock=ch.v.docked and UI.dockRect
+ local w=dock and dock.w or math.max(math.min(UI.MIN_W,W-32),math.min(UI.W,W-UI.SIDE*2))
+ local x=dock and dock.x or math.floor((W-w)/2)
  local inner=w-UI.PAD*2
  local body=HUD.font(14)
  local lines={}
@@ -79,12 +87,14 @@ local function layout(game,ch)
   rows[i]={label=o.label,lines=wrapped,enabled=o.enabled,index=i,h=h}
   optH=optH+h+4
  end
- local bottom=require('src.hotbar').top()-10
- local maxH=math.min(math.floor(H*.62),bottom-100)
+ local bottom=dock and dock.y+dock.h or require('src.hotbar').top()-10
+ local maxH=dock and dock.h or math.min(math.floor(H*.62),bottom-100)
  local logRoom=math.max(3*UI.LINE,maxH-UI.HEAD-optH-UI.PAD*2-8)
  local logH=math.min(#lines*UI.LINE,logRoom)
  local h=UI.HEAD+logH+8+optH+UI.PAD
  local y=bottom-h
+ -- (in the Captains tab the log fills the pane, answers at the bottom)
+ if dock then logH=logH+(dock.h-h);h=dock.h;y=dock.y end
  local L={x=x,y=y,w=w,h=h,lines=lines,inner=inner,options={},
   log={x=x+UI.PAD,y=y+UI.HEAD,w=inner,h=logH},
   close={x=x+w-32,y=y+10,w=22,h=22}}
@@ -109,7 +119,7 @@ end
 
 function UI.blocksMouse(game)
  local ch=current()
- if not ch or game.state=='docked' then return false end
+ if not ch or not visible(game,ch) then return false end
  local mx,my=love.mouse.getPosition()
  if UI.isOpen(game) then return inside(layout(game,ch),mx,my) end
  return inside(chipRect(game),mx,my)
@@ -126,13 +136,17 @@ local NUMBER={}
 for i=1,9 do NUMBER[tostring(i)]=i;NUMBER['kp'..i]=i end
 
 function UI.keypressed(game,key)
- if game.state=='docked' then return false end
- if key=='c' then
+ local open=current()
+ if game.state=='docked' and not (open and open.v.docked) then return false end
+ if key=='c' and game.state~='docked' then
   if current() then return UI.toggle(game) end
   return UI.hail(game)
  end
  if not UI.isOpen(game) then return false end
- if key=='escape' then UI.openId=nil;return true end
+ if key=='escape' then
+  if open.v.docked then Comms.close(open,'ended') end
+  UI.openId=nil;return true
+ end
  local i=NUMBER[key]
  if i then
   local ch=current()
@@ -155,13 +169,16 @@ end
 
 function UI.mousepressed(game,mx,my,button)
  local ch=current()
- if not ch or game.state=='docked' or button~=1 then return false end
+ if not ch or not visible(game,ch) or button~=1 then return false end
  if not UI.isOpen(game) then
   if inside(chipRect(game),mx,my) then UI.openId=ch.id;return true end
   return false
  end
  local L=layout(game,ch)
- if inside(L.close,mx,my) then UI.openId=nil;return true end
+ if inside(L.close,mx,my)then
+  if ch.v.docked then Comms.close(ch,'ended') end
+  UI.openId=nil;return true
+ end
  for _,r in ipairs(L.options) do
   if inside(r,mx,my) then
    if r.enabled then pick(ch,r.index) end
@@ -205,15 +222,20 @@ end
 
 function UI.draw(game)
  local ch=current()
- if not ch or game.state=='docked' then return end
+ if not ch then return end
+ -- a station call ends when you leave the station
+ if ch.v.docked and game.state~='docked' then Comms.close(ch,'ended');return end
+ if not visible(game,ch) then return end
  if not UI.isOpen(game) then return drawChip(game,ch) end
  local lg=love.graphics
  local L=layout(game,ch)
  Station.panel(L.x,L.y,L.w,L.h)
  local other=ch.speaker.isPlayer and ch.listener or ch.speaker
- Station.ledgerText(L.x+2,L.y,Comms.factionName(game,other)..' \194\183 '..Comms.nameOf(other,game),moodLine(game,other))
+ local rec=ch.v.record
+ local name=rec and require('src.npc_chat').shipName(rec) or Comms.nameOf(other,game)
+ Station.ledgerText(L.x+2,L.y,Comms.factionName(game,other)..' \194\183 '..name,moodLine(game,other))
  lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
- lg.printf('1-9 answer   C close',L.x,L.y+32,L.w-UI.PAD,'right')
+ lg.printf(ch.v.docked and '1-9 answer   Esc leave' or '1-9 answer   C close',L.x,L.y+32,L.w-UI.PAD,'right')
  lg.setFont(HUD.font(16));lg.setColor(HUD.WARN)
  lg.printf(timer(ch),L.x,L.y+10,L.w-44,'right')
  -- a countdown bar under the header

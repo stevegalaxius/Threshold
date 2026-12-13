@@ -127,6 +127,6 @@ Content and flavour, after ownership.
 - **B-034** Per-faction berth rent, so Jove charges more and impounds sooner. The design is in the project's `notes/designs/berth-rent.md`.
 - **B-019** Police raids on stations with heavy drug use ([drug-crises.md](world/drug-crises.md)).
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
-- **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. Options in the project's `notes/designs/docked-interactions.md`.
+- **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. The Captains tab (see status) lists who's docked and talks to them; the bar would add a place, regulars and things to do there. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.

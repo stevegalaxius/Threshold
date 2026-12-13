@@ -72,6 +72,7 @@ local Dealers = require("src.dealers")
 local Jobs = require("src.ui.jobs")
 local NewsView = require("src.ui.news")
 local CyclersView = require("src.ui.cyclers")
+local CaptainsView=require('src.ui.captains')
 local StallView = require("src.ui.stall")
 local Repair = require("src.ui.repair")
 local FobView = require("src.ui.fob")
@@ -691,7 +692,7 @@ local inRect = require("src.ui.kit").inside
 -- over it. The window is the panels of whichever tab is showing.
 -- In order: trade and work first, then your ships and goods, then the
 -- station's own services to ships, then the station itself.
-local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='cyclers',label='Cyclers'},{id='news',label='News'}}
+local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='cyclers',label='Cyclers'},{id='captains',label='Captains'},{id='news',label='News'}}
 -- The tabs this station offers: Storage, Jobs, Manage and News everywhere
 -- (a satellite has no jobs or management), the rest by its services
 -- (Game.stationServices).
@@ -708,6 +709,8 @@ local function offered(game)
   if t.id=='moorings' then if FobView.has(st) then out[#out+1]=t end
   -- the departures board, wherever cyclers call (src/ui/cyclers.lua)
   elseif t.id=='cyclers' then if CyclersView.offered(game) then out[#out+1]=t end
+  -- who else is docked here, to talk to (src/ui/captains.lua)
+  elseif t.id=='captains' then if CaptainsView.offered(game) then out[#out+1]=t end
   elseif always or t.id=='shipyard' and manufacturing or t.id~='shipyard' and have[t.id] then out[#out+1]=t end
  end
  return out
@@ -732,6 +735,11 @@ function Cargo.setTab(game,id)
    for _,g in ipairs(tradeHold().grids) do if #g.stacks==0 then g.w,g.h,g.cells=T.tradeW,T.tradeH,{} end end
   end
   Cargo.filter='all'
+ end
+ -- a call from the Captains tab ends when you leave the tab
+ if id~='captains' then
+  local ch=require('src.comms').playerChannel()
+  if ch and ch.v.docked then require('src.comms').close(ch,'ended') end
  end
  Cargo.tab=id;Hangar.cancel();if id=='hangar' then Hangar.focus(game) end;return true
 end
@@ -1128,6 +1136,7 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 			return true
 		end
 		if Cargo.tab == "news" then return NewsView.mousepressed(game,mx,my,button) end
+		if Cargo.tab == "captains" then return CaptainsView.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "jobs" then return Jobs.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "stall" then return StallView.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "moorings" then
@@ -1710,6 +1719,11 @@ function Cargo.draw(game)
    Station.footer('Cyclers calling here: catch one in its slow stretch through the system and dock.', 'Each loop runs one way round its stops, forever \194\183 A short ride means a long pass')
    return
   end
+		if Cargo.tab == "captains" then
+   CaptainsView.draw(game)
+   Station.footer('Captains docked here. They have time to talk while they wait.', 'Click a captain to open a channel \194\183 1-9 answer \194\183 Esc leaves the conversation \194\183 Mouse wheel scrolls the list')
+   return
+  end
 		if Cargo.tab == "news" then
    NewsView.draw(game)
    Station.footer('What the papers carried here are saying. Every outlet leans toward what its owner sells.', 'Stories move prices here for a while \194\183 Subscribe at a paper\'s press desk to read it in flight \194\183 Mouse wheel scrolls')
@@ -2090,6 +2104,7 @@ function Cargo.wheelmoved(game,y,horizontal)
  if game.state=='docked' and Cargo.tab=='hangar' then Hangar.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='shipyard' then Shipyard.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='jobs' or game.state~='docked' and Cargo.spaceTab=='jobs' then Jobs.wheelmoved(game,y) end
+ if game.state=='docked' and Cargo.tab=='captains' then CaptainsView.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='news' or game.state~='docked' and Cargo.spaceTab=='news' then NewsView.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='stall' and StallView.wheelmoved then StallView.wheelmoved(game,y) end
  if game.state=='docked' and Cargo.tab=='moorings' then require('src.ui.fob').wheelmoved(game,y) end

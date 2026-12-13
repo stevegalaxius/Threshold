@@ -1,1 +1,1 @@
-return function(game) require("tests.comms")(game) end
+return function(game) require("tests.comms")(game);require("tests.hail")() end

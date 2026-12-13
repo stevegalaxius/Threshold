@@ -2142,58 +2142,6 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(S.policeWanted(u,'ring')>0,'Providence fields no police')
   print(('ok  faction police: none for Bowman or Black Hexagon, %d at Providence'):format(S.policeWanted(u,'ring')))
  end
- -- hailing: the player calls an A-Life captain, asks around, and signs it on
- do
-  local g=fresh();run(g,3)
-  local Comms=require('src.comms');local Chat=require('src.npc_chat');local Squads=require('src.squads')
-  local Rep=require('src.reputation')
-  local e
-  for _,o in ipairs(g.entities) do
-   local r=Chat.record(g,o)
-   if o.kind=='ship' and r and not o.comms and Squads.canHire(g.universe,r) then e=o;break end
-  end
-  assert(e,'no hireable A-Life ship awake to hail')
-  local r=Chat.record(g,e)
-  local ch=assert(Chat.hail(g,e),'hail failed')
-  assert(#ch.log==1 and not ch.log[1].text:find('{',1,true),'greeting missing or has an unfilled token: '..tostring(ch.log[1] and ch.log[1].text))
-  local function choose(label)
-   for i,o in ipairs(Comms.options(ch)) do if o.label==label then Comms.choose(ch,i);return true end end
-   error('no option '..label..' at '..tostring(ch.node))
-  end
-  local Lines=require('data.chat')
-  local L=Lines.labels
-  -- facts: told once each, best first, then the question leaves the menu
-  local n=#ch.v.facts
-  for i=1,n do choose(L.seen);assert(ch.v.fact,'no fact told at '..i) end
-  local has=false;for _,o in ipairs(Comms.options(ch)) do if o.label==L.seen then has=true end end
-  assert(not has,'asked-out captain still offers news')
-  -- a planted job fact, marked on the nav strip
-  local t={id='test/1',kind='transport',item='water_ice',amount=10}
-  for _,o in ipairs(g.entities) do if o.kind=='station' and o.locationId then t.target=t.target or o.locationId;if o.locationId~=t.target then t.source=o.locationId;break end end end
-  if t.source and t.target then
-   local saved=r.task;r.task=t
-   ch.v.facts=Chat.facts(g,r)
-   choose(L.seen);assert(ch.v.fact and ch.v.fact.kind:match('^haul'),'own job not told first')
-   choose(L.mark);assert(ch.node=='marked' and require('src.hud').navTarget,'mark did not set nav')
-   r.task=saved
-  end
-  for _,l in ipairs(ch.log) do assert(not l.text:find('{%a+}'),'unfilled token: '..l.text) end
-  -- a captain who dislikes you won't sign; one who likes you will
-  r.goodwill=nil;Rep.addGoodwill(g.universe,r,-100)
-  choose(L.business);choose(L.recruit);assert(ch.node=='refuse','a captain who hates you signed on')
-  r.goodwill=nil;Rep.addGoodwill(g.universe,r,60)
-  g.universe.credits=1e6
-  local before=g.universe.credits
-  choose(L.business);choose(L.recruit);assert(ch.node=='recruit','no terms offered: '..tostring(ch.v.refuse))
-  choose(Chat.fill(ch,Lines.labels.accept))
-  assert(ch.node=='joined' and Chat.isHired(g,r),'recruit did not join the squad')
-  assert(g.universe.credits==before-select(2,Chat.terms(r)),'signing fee not charged')
-  -- saving keeps the call by record id, not a copy of the record
-  Comms.capture(g);assert(g.universe.comms[1].v.recordId==r.id and not g.universe.comms[1].v.record,'chat saved the whole record')
-  g.universe.comms=nil
-  choose(L.business);choose(L.dismiss);assert(not Chat.isHired(g,r),'dismiss did not release')
-  choose(Chat.fill(ch,Lines.labels.bye));assert(ch.node=='bye')
-  print(('ok  hailing: %s chatted, signed on for %d cr/h, released'):format(Comms.nameOf(e,g),(Chat.terms(r))))
- end
+ require('tests.hail')()
  print('ALL TESTS PASSED')
 end

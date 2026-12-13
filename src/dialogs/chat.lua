@@ -52,7 +52,10 @@ local script={
  end,
  nodes={
   greet={
-   enter=function(ch) gather(ch) end,
+   enter=function(ch)
+    if ch.v.busy then return 'busy' end
+    gather(ch)
+   end,
    text=function(ch)
     return Chat.say(ch,'greeting',hired(ch) and 'hired' or Chat.mood(ch.game,r(ch)))
    end,
@@ -110,6 +113,8 @@ local script={
    enter=function(ch) ch.v.fact=nil;require('src.squads').dismiss(ch.game,r(ch)) end,
    text=function(ch) return Chat.say(ch,'dismiss') end, options=menu, hold=true },
   bye={ text=function(ch) return Chat.say(ch,'goodbye') end },
+  -- fighting, docking, on a run: it answers but doesn't stop
+  busy={ text=function(ch) return Chat.say(ch,'busy',Lines.busy[ch.v.busy] and ch.v.busy or 'occupied') end },
  },
 }
 for _,n in pairs(script.nodes) do n.tick=leash end

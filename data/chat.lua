@@ -59,6 +59,13 @@ C.fact = {
 		"\"Feed says {headline}. Don't believe all of it.\"",
 	},
 }
+-- A captain too busy to stop (src/npc_chat.lua, Chat.busy).
+C.busy = {
+	fighting = { "\"Kind of busy getting shot at here!\"", "\"Not now! Weapons hot!\"" },
+	docking = { "\"On approach, can't talk. Find me inside.\"", "\"Docking. Call me at the station.\"" },
+	docked = { "\"I'm docked. Come inside if you want to talk.\"" },
+	occupied = { "\"Can't stop right now. Call me later.\"" },
+}
 C.nothing = {
 	"\"Nothing you can use.\"",
 	"\"That's all I know.\"",
