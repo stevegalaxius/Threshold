@@ -243,13 +243,14 @@ function Comms.update(game)
   if ch and not ch.closed then
    ch.game=game
    if gone(ch.speaker) or gone(ch.listener) then Comms.close(ch,'lost contact')
+   elseif not Comms.node(ch) then print('[comms] '..ch.scriptId..' has no node '..tostring(ch.node));Comms.close(ch,'ended')
    elseif ch.endAt and game.time>=ch.endAt then Comms.close(ch,'ended')
    elseif ch.deadline and game.time>=ch.deadline then
     local node=Comms.node(ch)
     log(ch,'listener','(no answer)')
     Comms.go(ch,node.onTimeout)
    elseif Comms.node(ch).tick and Comms.node(ch).tick(ch) then
-    Comms.go(ch,Comms.node(ch).tick(ch))
+    if not ch.closed then Comms.go(ch,Comms.node(ch).tick(ch)) end
    else
     -- an NPC side answers once per node, through the node's npc rule
     local node=Comms.node(ch)

@@ -1,18 +1,19 @@
 --[[
 	Talking to NPC captains: the player hails a ship (C with no hail
-	waiting), and the captain answers from the pools in data/chat.lua. The
-	conversation itself is a comms script (src/dialogs/chat.lua), so it
-	shows in the same window as a patrol's scan or a pirate's demand.
+	waiting), and the captain tells what it knows. The conversation is a
+	comms script (src/dialogs/chat.lua), so it shows in the same window as
+	a patrol's scan or a pirate's demand; the wording is in data/chat.lua.
 
-	Modeled on the dynamic NPC dialogs of Call of the Zone: every captain
-	has the same handful of questions (who are you, how's it going, heard
-	anything, any work, fly with me), and answers each from pools of lines
-	chosen by its line of work and by what it thinks of the player. Rumors
-	run dry: a captain tells T.chatRumors of them, then has nothing new
-	until T.chatRumorRest has passed.
+	No small talk: every answer is a fact from the simulation (Chat.FACTS),
+	best first. Its own job (cargo, route, the prices it got), wildcat
+	crews in this system (found or not), what the police and its faction
+	say about you, and now and then (T.chatNewsChance) a story the papers
+	ran about this system. A fact with a place can be marked on the nav
+	strip. A captain tells each fact once, and forgets what it told you
+	after T.chatRest; with nothing left the question leaves the menu.
 
-	What a captain remembers of you is on its record (r.chat), so it saves:
-	  r.chat = { last = { [pool] = index }, rumors = n, rumorAt = clock }
+	What a captain remembers of you is on its record, so it saves:
+	  r.chat = { last = { [pool] = index }, told = { [fact key] = true }, toldAt }
 
 	Recruiting goes through src/squads.lua (S.canHire, S.hire, S.dismiss):
 	a captain names its wage from T.hireWage and its ambition, asks a
@@ -32,27 +33,9 @@ function Chat.record(game,e)
  return e.alifeRecord or (e.alifeId and game.universe.npcs[e.alifeId]) or nil
 end
 
--- The kind of work a captain's lines come from.
-function Chat.work(r)
- if not r then return 'any' end
- if r.populationGroup=='miner' then return 'miner' end
- return r.workProfile or 'generalist'
-end
-
 local function node(game) return (S().playerNode(game)) end
 function Chat.attitude(game,r) return Rep().attitude(game.universe,r,node(game)) end
 function Chat.mood(game,r) return Rep().tier(Chat.attitude(game,r)).id end
-
--- A pool's lines for this captain: its work's list plus `any`.
-function Chat.pool(name,r)
- local p=Lines[name]
- if not p then return {} end
- if p[1] then return p end
- local out={}
- for _,l in ipairs(p[Chat.work(r)] or {}) do out[#out+1]=l end
- for _,l in ipairs(p.any or {}) do out[#out+1]=l end
- return out
-end
 
 local function memory(r)
  if not r then return {last={}} end
@@ -79,17 +62,6 @@ local function placeName(id)
 end
 Chat.placeName=placeName
 
--- A recent headline the papers ran, for rumors.
-local function headline(game)
- local N=require('src.news')
- local s=N.state(game.universe)
- local n=#s.stories
- if n==0 then return nil end
- local st=s.stories[math.random(math.max(1,n-9),n)]
- local h=st and N.headline(st)
- return h and h~='' and h:sub(1,1):lower()..h:sub(2) or nil
-end
-
 -- The captain's terms: wage an hour and the fee to sign.
 function Chat.terms(r)
  local amb=r and r.ambition
@@ -99,7 +71,7 @@ function Chat.terms(r)
 end
 
 -- Fill a line's tokens for a conversation (ch.v.record is the captain).
-function Chat.fill(ch,text)
+function Chat.fill(ch,text,extra)
  local game,r=ch.game,ch.v.record
  local C=require('src.comms')
  local wage,fee=Chat.terms(r)
@@ -107,6 +79,7 @@ function Chat.fill(ch,text)
   name=C.nameOf(ch.speaker,game),player=C.nameOf(ch.listener,game),
   faction=C.factionName(game,ch.speaker),wage=wage,fee=fee,
  }
+ for k,v in pairs(extra or {}) do vars[k]=v end
  return (text:gsub('{(%w+)}',function(k)
   if vars[k]~=nil then return tostring(vars[k]) end
   if k=='home' then return placeName(r and r.homeStation) or 'nowhere in particular' end
@@ -114,32 +87,141 @@ function Chat.fill(ch,text)
    local list=L().stations(game.fieldId)
    return placeName(list[math.random(math.max(1,#list))]) or 'the nearest station'
   end
-  if k=='headline' then return headline(game) or 'nothing worth repeating' end
   return '{'..k..'}'
  end))
 end
 
--- A line from a pool, filled.
-function Chat.say(ch,name,sub)
+-- A line from a pool (sub: a key inside it, such as a mood), filled.
+function Chat.say(ch,name,sub,vars)
  local r=ch.v.record
- local list=sub and (Lines[name] or {})[sub] or Chat.pool(name,r)
- return Chat.fill(ch,Chat.pick(list,r,sub and name..'.'..sub or name))
+ local list=Lines[name] or {}
+ if sub then list=list[sub] or {} end
+ return Chat.fill(ch,Chat.pick(list,r,sub and name..'.'..sub or name),vars)
 end
 
--- A rumor, or nothing new: false once this captain has run dry.
-function Chat.rumor(ch)
- local r,clock=ch.v.record,ch.game.universe.clock or 0
- local m=memory(r)
- if m.rumorAt and clock-m.rumorAt>T.chatRumorRest then m.rumors=0 end
- if (m.rumors or 0)>=T.chatRumors then return false end
- m.rumors=(m.rumors or 0)+1;m.rumorAt=clock
- local list=Lines.rumor
- -- headline rumors only when the papers have run something
- if #require('src.news').state(ch.game.universe).stories==0 then
-  local plain={};for _,l in ipairs(list) do if not l:find('{headline}',1,true) then plain[#plain+1]=l end end
-  list=plain
+-- Facts --------------------------------------------------------------------
+-- What a captain can tell you, best first: { key, kind, vars, mark, score }.
+-- key is what it remembers having told you; mark is where "Mark it" points
+-- ({station=id} or {area=fieldId}).
+local function itemName(id)
+ local d=id and require('src.data').items[id]
+ return d and d.name or id or 'cargo'
+end
+local function sameSystem(a,b)
+ local F=require('src.fields')
+ return a and b and (a==b or F.systemOf(a)==F.systemOf(b))
+end
+local function areaOfStation(id) local p=id and L().byId[id];return p and p.area end
+local function bodyName(area) local F=require('src.fields')[area];return F and F.name or area end
+
+local FACTS={}
+-- its own job: what it carries, where, and the prices it saw
+FACTS[#FACTS+1]=function(game,r,add)
+ local t=r.task
+ if not t then return end
+ if t.kind=='transport' and t.item and t.source and t.target then
+  local vars={item=itemName(t.item),from=placeName(t.source),to=placeName(t.target),amount=t.amount or 'a load of'}
+  if t.commodityBuyPrice and t.commoditySellPrice then
+   vars.buy=math.floor(t.commodityBuyPrice+.5);vars.sell=math.floor(t.commoditySellPrice+.5)
+   add{key='job:'..tostring(t.id),kind='haul',vars=vars,mark={station=t.target},score=3}
+  else
+   add{key='job:'..tostring(t.id),kind='haul_plain',vars=vars,mark={station=t.target},score=2}
+  end
+ elseif t.kind=='mine' and t.item and t.source then
+  add{key='job:'..tostring(t.id),kind='mine',vars={item=itemName(t.item),from=placeName(t.source)},mark={station=t.source},score=2}
  end
- return Chat.fill(ch,Chat.pick(list,r,'rumor'))
+end
+-- wildcat crews working this planet's system
+FACTS[#FACTS+1]=function(game,r,add)
+ local F=require('src.fields')
+ local sys=F.systemOf(game.fieldId or '') or game.fieldId
+ for id,inst in pairs(require('src.sites').list(game.universe)) do
+  if inst.home==sys and inst.crew then
+   local b=inst.bounty and inst.bounty.station
+   if inst.discovered and b then
+    add{key='site:'..id,kind='wildcats',vars={place=bodyName(inst.home),from=placeName(b)},mark={station=b},score=4}
+   elseif not inst.discovered then
+    add{key='site:'..id,kind='wildcats_hidden',vars={place=bodyName(inst.home)},score=5}
+   end
+  end
+ end
+end
+-- what's said about you: police heat where you are, its faction's opinion
+FACTS[#FACTS+1]=function(game,r,add)
+ local u=game.universe
+ local at=node(game)
+ if at and Rep().heat(u,at)>=T.chatHeat then
+  local st=L().byId[at] and L().byId[at].kind=='station' and at or L().station(game.fieldId,'trade')
+  add{key='heat:'..at,kind='heat',vars={place=placeName(st) or bodyName(game.fieldId)},score=6}
+ end
+ local f=Rep().ofRecord(r) or Rep().crewFaction(r)
+ local def=f and Rep().FACTIONS[f]
+ if def and Rep().standing(u,f)<=T.chatDisliked then
+  add{key='rep:'..f,kind='disliked',vars={faction=def.name},score=1}
+ end
+end
+-- now and then, a story from the papers about this system
+FACTS[#FACTS+1]=function(game,r,add)
+ if math.random()>=T.chatNewsChance then return end
+ local N=require('src.news')
+ local s=N.state(game.universe)
+ local clock=game.universe.clock or 0
+ for i=#s.stories,1,-1 do
+  local st=s.stories[i]
+  if clock-(st.clock or 0)>N.T.storyLife then break end
+  local area=st.area or areaOfStation(st.station)
+  if sameSystem(area,game.fieldId) then
+   local h=N.headline(st)
+   if h and h~='' then
+    h=h:gsub('%.$','')
+    add{key='news:'..tostring(st.id),kind='news',vars={headline=h:sub(1,1):lower()..h:sub(2)},
+     mark=st.station and {station=st.station} or nil,score=0}
+    return
+   end
+  end
+ end
+end
+Chat.FACTS=FACTS
+
+-- Everything this captain knows right now, best first.
+function Chat.facts(game,r)
+ local out={}
+ local function add(f) out[#out+1]=f end
+ for _,fn in ipairs(FACTS) do fn(game,r,add) end
+ table.sort(out,function(a,b) if a.score~=b.score then return a.score>b.score end return a.key<b.key end)
+ return out
+end
+
+-- The best fact it hasn't told you yet (it forgets what it told you after
+-- T.chatRest), or nil.
+local function told(game,r)
+ local m=memory(r)
+ local clock=game.universe.clock or 0
+ if m.toldAt and clock-m.toldAt>T.chatRest then m.told=nil end
+ m.told=m.told or {}
+ return m
+end
+function Chat.untold(game,r,facts)
+ local m=told(game,r)
+ for _,f in ipairs(facts or {}) do if not m.told[f.key] then return f end end
+end
+function Chat.tell(ch,f)
+ local m=told(ch.game,ch.v.record)
+ m.told[f.key]=true;m.toldAt=ch.game.universe.clock or 0
+ return Chat.say(ch,'fact',f.kind,f.vars)
+end
+
+-- Point the nav strip at a fact's place. true, or false when it's out of
+-- this system (the strip only lists what's here).
+function Chat.mark(game,f)
+ local m=f and f.mark
+ if not m then return false end
+ local area=m.area or areaOfStation(m.station)
+ if not sameSystem(area,game.fieldId) then return false end
+ local HUD=require('src.hud')
+ if area==game.fieldId and m.station then HUD.navTarget=L().byId[m.station].name
+ else HUD.navTarget=bodyName(area) end
+ return true
 end
 
 -- Will this captain sign on? true, or false and why (a data/chat.lua

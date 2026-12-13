@@ -1,192 +1,101 @@
 --[[
-	What NPC captains say when the player hails them (src/npc_chat.lua picks
-	the lines, src/dialogs/chat.lua is the conversation). Plain tables, no
-	side effects; a mod can require and extend these lists.
+	How NPC captains word what they know when the player hails them
+	(src/npc_chat.lua finds the facts, src/dialogs/chat.lua is the menu).
+	Plain tables, no side effects.
 
-	Lines are grouped into pools. A pool is either a flat list, or a table
-	keyed by the speaker's line of work (r.workProfile, or 'miner' for a
-	mining crew) with `any` for lines everyone may say. Picking merges the
-	captain's own work list with `any`.
+	There is no small talk. Every answer is a fact from the simulation (the
+	captain's own job, a wildcat crew in this system, what's said about
+	you, now and then a story from the papers), worded through one of a
+	few templates for its kind. A captain with nothing to tell says one
+	short line, and the question drops off the menu.
 
-	Tokens in a line:
-	  {name}      the captain's ship        {player}   the player's ship
-	  {faction}   the captain's faction     {home}     its home station, with location
-	  {place}     a station in this system, with location
-	  {wage}      the hourly wage it asks   {fee}      its signing fee
-	  {headline}  a recent news headline (rumor pool only)
+	Templates are picked at random from a kind's list; `wary` lists (when
+	present) are used by captains who don't think much of you. Tokens are
+	filled from the fact: {item}, {from}, {to}, {place}, {amount}, {buy},
+	{sell}, {faction}, {headline}, plus {name} (the captain's ship) and
+	{player} (yours). Places come with their location.
 ]]
 local C = {}
 
--- Opening lines, by what the captain thinks of the player (Rep tiers).
 C.greeting = {
-	hostile = {
-		"\"You've got some nerve calling me, {player}.\"",
-		"\"Make it quick. I'm not in the mood to talk to the likes of you.\"",
-		"\"Keep your guns cold and say what you want.\"",
-	},
-	wary = {
-		"\"{name} here. What do you want?\"",
-		"\"I hear you. Don't come any closer.\"",
-		"\"Channel's open. Talk.\"",
-	},
-	neutral = {
-		"\"{name}, go ahead.\"",
-		"\"This is {name}. Reading you, {player}.\"",
-		"\"Yeah, I'm here. What is it?\"",
-		"\"{faction} ship {name}. Go ahead.\"",
-	},
-	friendly = {
-		"\"{player}! Good to hear a friendly voice out here.\"",
-		"\"Hey, {player}. What can I do for you?\"",
-		"\"{name} here. Always time for you.\"",
-	},
-	trusted = {
-		"\"{player}, my favorite trouble. What's on your mind?\"",
-		"\"For you? Channel's always open.\"",
-	},
+	hostile = { "\"Say what you want and get off my channel.\"" },
+	wary = { "\"{name}. What is it?\"" },
+	neutral = { "\"{name}, go ahead.\"" },
+	friendly = { "\"{player}. Go ahead.\"" },
+	trusted = { "\"{player}! Channel's always open for you.\"" },
+	hired = { "\"{name} on your wing. Orders?\"" },
 }
 
--- "Who are you?"
-C.about = {
-	any = {
-		"\"Flying out of {home}. Been doing it longer than I'd like.\"",
-		"\"Just a captain trying to keep the lights on. Home's {home}.\"",
+-- Facts, by kind.
+C.fact = {
+	haul = {
+		"\"Hauling {amount} {item} from {from} to {to}. It's {buy} a unit there, {sell} where I'm going.\"",
+		"\"{item} run, {from} to {to}. Going for {buy} at one end, {sell} at the other.\"",
 	},
-	freight_regular = {
-		"\"I haul. Same run, every week, out of {home}. Pays the fuel.\"",
-		"\"Freight. Boxes in, boxes out. Somebody's got to.\"",
+	haul_plain = {
+		"\"Hauling {item} from {from} to {to}.\"",
 	},
-	ship_hauler = { "\"I move hulls between yards. Big, slow, careful work.\"" },
-	generalist = {
-		"\"Bit of everything. Whatever's on the board at {home}.\"",
-		"\"Jack of all trades. Freight, salvage, odd jobs.\"",
+	mine = {
+		"\"Cutting {item} out of the drill site off {from}. They take all we bring.\"",
+		"\"Mining {item} for {from}. The site's still producing.\"",
 	},
-	industrial = { "\"Industry runs. I keep the factories fed.\"" },
-	miner = {
-		"\"Rock jockey. I crack them, the smelters eat them.\"",
-		"\"Mining. Dust in every seal of this ship.\"",
+	wildcats = {
+		"\"Wildcat crew's working out of {place}. {from} put a bounty on them.\"",
+		"\"Stay clear of {place}, there's a wildcat nest. Or go collect {from}'s bounty.\"",
 	},
-	scavenger = {
-		"\"Salvage. One captain's bad day is my payday.\"",
-		"\"I pick through what the fights leave behind.\"",
+	wildcats_hidden = {
+		"\"Nobody's found it yet, but there's a wildcat crew somewhere off {place}. Ships keep going quiet out there.\"",
 	},
-	bounty_hunter = {
-		"\"I hunt bounties. If there's a price on it, I'm interested.\"",
-		"\"Contract work. The kind that shoots back.\"",
+	heat = {
+		"\"Patrols around {place} are asking about you. I'd keep my hold clean.\"",
+		"\"Your name came up at {place}. Police, not friends.\"",
 	},
-	local_police = { "\"{faction} patrol. Keeping these lanes honest.\"" },
-	sat_tender = { "\"I keep the satellites running. Nobody notices until they stop.\"" },
-	raider = { "\"Let's say I'm in redistribution.\"" },
-	wildcat = { "\"I work where the licenses don't reach. Don't ask more than that.\"" },
+	disliked = {
+		"\"{faction} doesn't like you much. You'll pay more at their docks.\"",
+	},
+	news = {
+		"\"Saw the papers: {headline}. For what that's worth.\"",
+		"\"You read the feed? {headline}. Matches what I've seen.\"",
+		"\"Feed says {headline}. Don't believe all of it.\"",
+	},
 }
+C.nothing = {
+	"\"Nothing you can use.\"",
+	"\"That's all I know.\"",
+}
+C.refuseInfo = { "\"Why would I tell you anything?\"" }
+C.marked = { "\"Sending you the coordinates.\"", "\"Marked it for you.\"" }
+C.notHere = { "\"That's not in this system. You'll have to find your own way.\"" }
 
--- "How's it going?" Small talk, by line of work.
-C.banter = {
-	any = {
-		"\"Long shift. Coffee in the dispenser tastes like coolant again.\"",
-		"\"Quiet out here today. I don't trust quiet.\"",
-		"\"Fuel's up again. Everything's up again.\"",
-		"\"My reactor's been making a noise. Not the bad noise yet.\"",
-		"\"Docking queues at {place} are murder this week.\"",
-		"\"Ever notice nobody looks at the stars anymore? Just the nav overlay.\"",
-		"\"Got a cousin on a cycler. Says the food's better than mine.\"",
-	},
-	freight_regular = {
-		"\"Board's thin today. Somebody undercut my usual run.\"",
-		"\"Half my cargo never makes it to the shelf before the price moves.\"",
-	},
-	miner = {
-		"\"Pulled a good seam yesterday. Smelter paid half what it's worth.\"",
-		"\"Drill heads don't last like they used to.\"",
-	},
-	scavenger = { "\"Found a whole engine block last week. Still warm.\"" },
-	bounty_hunter = {
-		"\"Wildcats are getting bolder. Good for business.\"",
-		"\"Last mark I chased hid in a debris field for six hours.\"",
-	},
-	local_police = { "\"Can't talk long. Got a sweep to finish.\"" },
-	raider = { "\"Plenty of fat haulers out today.\"" },
-}
-
--- "Heard anything?" A captain tells a few, then runs dry. A rumor may be
--- a recent headline from the papers ({headline}).
-C.rumor = {
-	"\"Word is {headline}. Make of that what you will.\"",
-	"\"Heard on the docks: {headline}.\"",
-	"\"Somebody at {place} was saying {headline}.\"",
-	"\"They say there's an old wreck out past the buoys nobody's stripped yet.\"",
-	"\"Cartel's been moving product through quiet stations. Watch who you sell to.\"",
-	"\"Patrols at {place} have been scanning everything that moves.\"",
-	"\"A wildcat crew's been hitting haulers on the far side of the system.\"",
-	"\"I hear the yards are short on parts. Prices will jump.\"",
-}
-C.rumorDry = {
-	"\"That's all I've got. Ask around at {place}.\"",
-	"\"I've told you everything I know.\"",
-	"\"Nothing new since we last talked.\"",
-}
-
--- "Fly with me." Terms, and the answers.
+-- Business: signing on.
 C.recruitOffer = {
-	"\"Flying with you? I'd want {wage} cr an hour, and {fee} up front.\"",
-	"\"Could do. {wage} an hour, {fee} cr to sign. Paid on time, or I walk.\"",
-	"\"I'm listening. {fee} cr now and {wage} an hour after.\"",
+	"\"Flying with you? {wage} cr an hour, and {fee} up front.\"",
+	"\"{fee} cr to sign, {wage} an hour after. Paid on time, or I walk.\"",
 }
-C.recruitAccept = {
-	"\"Deal. Forming up on you, {player}.\"",
-	"\"Alright, boss. Lead the way.\"",
-	"\"Signed. Don't get me killed.\"",
-}
-C.recruitDecline = {
-	"\"Your loss.\"",
-	"\"Offer stands, for now.\"",
-}
--- Refusals, by S.canHire's reason or the speaker's mood.
+C.recruitAccept = { "\"Deal. Forming up on you, {player}.\"", "\"Signed. Lead the way.\"" }
+C.recruitDecline = { "\"Your call.\"" }
 C.recruitRefuse = {
-	mood = {
-		"\"Fly with you? I don't even like you.\"",
-		"\"Not a chance. Earn some trust first.\"",
-	},
-	["not for hire"] = { "\"I've got my own orders. Not for sale.\"" },
+	mood = { "\"Fly with you? Earn some trust first.\"" },
+	["not for hire"] = { "\"I've got my own orders.\"" },
 	["leads its own crew"] = { "\"I run my own crew. I don't sign on with anyone.\"" },
-	["squad full"] = { "\"You've already got a full wing. Come back when there's room.\"" },
-	["not available"] = { "\"Can't right now.\"" },
+	["squad full"] = { "\"You've already got a full wing.\"" },
 	broke = { "\"Come back when you can cover the fee.\"" },
-	any = { "\"No. Not today.\"" },
+	any = { "\"Not today.\"" },
 }
+C.dismiss = { "\"Understood. Call if you need me.\"" }
+C.goodbye = { "\"{name} out.\"", "\"Safe flying.\"" }
 
--- For a ship already in the player's squad.
-C.hiredGreeting = {
-	"\"On your wing, boss.\"",
-	"\"Right behind you. What's the call?\"",
-	"\"{name} standing by.\"",
-}
-C.dismiss = {
-	"\"Understood. Good flying with you.\"",
-	"\"Fair enough. Call me if you need me.\"",
-}
-C.goodbye = {
-	"\"Safe flying.\"",
-	"\"{name} out.\"",
-	"\"Watch your six.\"",
-}
-
--- Option labels, numbered in the window (1-9 to pick).
+-- The player's lines, numbered in the window (1-9 to pick).
 C.labels = {
-	about = "Who are you?",
-	banter = "How's it going?",
-	rumor = "Heard anything interesting?",
-	work = "Got any work?",
-	recruit = "I could use another gun. Fly with me?",
+	seen = "What have you seen out here?",
+	mark = "Mark it for me.",
+	business = "Business.",
+	recruit = "Fly with me. What's your price?",
 	accept = "Deal. ({fee} cr now, {wage} cr/h)",
 	decline = "Too rich for me.",
 	dismiss = "You're released from the squad.",
-	bye = "That's all. {player} out.",
 	back = "Something else.",
-}
-C.work = {
-	"\"Nothing I can hand off. Check the job board at {place}.\"",
-	"\"Not yet. Ask me again another day.\"",
+	bye = "That's all. {player} out.",
 }
 
 return C
