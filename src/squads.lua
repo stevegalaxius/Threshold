@@ -54,8 +54,8 @@ local Live=require('src.live_ships')
 	credits, and a hire who goes unpaid or is offered clearly more by a
 	crew in its system quits or is poached like any member. Hires follow
 	the player's last known place (the station it is docked at, else the
-	nearest buoy or station). There is no hiring screen yet: hailing will
-	call S.hire and S.dismiss.
+	nearest buoy or station). The player hires and releases them by hailing
+	(src/npc_chat.lua calls S.hire and S.dismiss).
 ]]
 local L=require('src.locations')
 local Fields=require('src.fields')

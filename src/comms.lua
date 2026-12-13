@@ -55,7 +55,7 @@ local Live=require('src.live_ships')
 ]]
 local Comms={channels={},extensions={},scripts={},nextId=0}
 
-Comms.T={endingLinger=5,maxLog=8}
+Comms.T={endingLinger=5,maxLog=40}
 
 local function gone(e) return not e or e.dead or e.removed end
 
@@ -213,7 +213,7 @@ end
 function Comms.open(game,scriptId,speaker,listener,vars)
  local ch=attach(game,scriptId,speaker,listener,vars)
  Comms.go(ch,ch.script.start)
- if not ch.closed and listener.isPlayer then
+ if not ch.closed and listener.isPlayer and not ch.v.quiet then
   -- a script can word its own notice (a satellite's broadcast)
   local who=Comms.factionName(game,speaker)..' '..Comms.nameOf(speaker,game)
   local n=ch.script.notice

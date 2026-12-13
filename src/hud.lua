@@ -394,6 +394,7 @@ local HELP = {
 	"G fly a drone (drone uplink)",
 	"Q patch hull (patch kits)   1-0 hotbar",
 	"  (in the hold: hover an item or module, press 1-0 to bind)",
+	"C hail the ship by the cursor, or answer a hail",
 	"U in the hold: use the item under the mouse",
 	"tap E open wreck/container   hold E tow",
 	"Tab cargo hold   M local map",

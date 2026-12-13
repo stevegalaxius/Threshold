@@ -1,20 +1,32 @@
 --[[
-	The comms window: a small floating panel (the inventory popup's frame
-	and buttons, src/ui/station.lua) for the player's open conversation
-	(src/comms.lua).
+	The comms window: the player's open conversation (src/comms.lua), in a
+	wide panel docked above the hotbar (src/hotbar.lua) at the bottom of the
+	screen, so long lines, rumors and quest text have room.
+
+	  header    who you're talking to, their faction and what they think of
+	            you, and the countdown when the other side is waiting
+	  log       the whole exchange, newest at the bottom; the wheel scrolls
+	            it back while the cursor is over the window
+	  options   numbered answers. While the window is open, keys 1 to 9 pick
+	            them (the hotbar gets its keys back when it closes); a click
+	            works too
 
 	An NPC never opens it on you. A hail shows as a notice and a chip at the
 	top of the screen with its countdown; C (or a click on the chip) opens
-	the window, and C or the x closes it again while the timer runs. The
-	game keeps running and the flight keys keep working while it's up: only
-	clicks on the window itself are its own.
+	the window, and C, Esc or the x closes it again while the timer runs.
+	With no hail waiting, C hails a ship yourself (src/npc_chat.lua) and
+	opens the window on its answer. The game keeps running and the flight
+	keys keep working while it's up: only clicks on the window are its own.
 ]]
 local HUD=require('src.hud')
 local Station=require('src.ui.station')
 local Comms=require('src.comms')
-local UI={openId=nil,rects=nil}
+local Kit=require('src.ui.kit')
+local inside=Kit.inside
+local UI={openId=nil,scroll=0}
 
-UI.W,UI.PAD,UI.BUTTON_H=400,14,30
+UI.W,UI.MIN_W,UI.PAD,UI.LINE,UI.HEAD=760,460,16,18,54
+UI.SIDE=360         -- room kept for the status panel at the bottom left
 
 local function current() return Comms.playerChannel() end
 function UI.isOpen(game)
@@ -25,6 +37,15 @@ function UI.toggle(game)
  local ch=current()
  if not ch then return false end
  UI.openId=UI.openId~=ch.id and ch.id or nil
+ UI.scroll=0
+ return true
+end
+
+-- The player calls a ship: the nearest to the cursor, else to the ship.
+function UI.hail(game)
+ local ch,why=require('src.npc_chat').hail(game)
+ if not ch then game:toast((why or 'no answer'):upper(),1.5);return true end
+ UI.openId,UI.scroll=ch.id,0
  return true
 end
 
@@ -33,39 +54,51 @@ local function wrap(font,text,w)
  return lines
 end
 
--- The window's layout: frame, close box, text lines, option buttons.
+-- The window's layout: frame, close box, log lines (all of them; draw
+-- shows the window onto them), option rows.
 local function layout(game,ch)
  local lg=love.graphics
  local W,H=lg.getWidth(),lg.getHeight()
- local w=math.min(UI.W,W-32)
- local x=W-w-24
+ local w=math.max(math.min(UI.MIN_W,W-32),math.min(UI.W,W-UI.SIDE*2))
+ local x=math.floor((W-w)/2)
  local inner=w-UI.PAD*2
- local body=HUD.font(13)
+ local body=HUD.font(14)
  local lines={}
- local node=Comms.node(ch)
- local shown=0
- for i=#ch.log,1,-1 do                 -- the latest few exchanges
-  local entry=ch.log[i]
-  local text=entry.who=='listener' and ('> '..entry.text) or entry.text
-  local wrapped=wrap(body,text,inner)
-  for j=#wrapped,1,-1 do table.insert(lines,1,{text=wrapped[j],you=entry.who=='listener',latest=i==#ch.log}) end
-  shown=shown+1
-  if shown>=3 then break end
+ for i,entry in ipairs(ch.log) do
+  local you=entry.who=='listener'
+  local indent=you and 18 or 0
+  for _,t in ipairs(wrap(body,entry.text,inner-indent)) do
+   lines[#lines+1]={text=t,you=you,latest=i==#ch.log,indent=indent}
+  end
+  if i<#ch.log then lines[#lines+1]={text='',gap=true} end
  end
- local options=Comms.options(ch)
- local h=UI.PAD+40+#lines*17+10+#options*(UI.BUTTON_H+6)+UI.PAD
- local y=math.max(300,math.floor(H*.42))   -- under the help panel
- if y+h>H-16 then y=math.max(16,H-16-h) end
- local L={x=x,y=y,w=w,h=h,lines=lines,options={},close={x=x+w-30,y=y+8,w=22,h=22}}
- local by=y+UI.PAD+40+#lines*17+10
- for i,o in ipairs(options) do
-  L.options[i]={x=x+UI.PAD,y=by,w=inner,h=UI.BUTTON_H,label=o.label,enabled=o.enabled,index=i}
-  by=by+UI.BUTTON_H+6
+ local rows,optH={},0
+ for i,o in ipairs(Comms.options(ch)) do
+  local wrapped=wrap(body,o.label,inner-40)
+  local h=#wrapped*UI.LINE+10
+  rows[i]={label=o.label,lines=wrapped,enabled=o.enabled,index=i,h=h}
+  optH=optH+h+4
+ end
+ local bottom=require('src.hotbar').top()-10
+ local maxH=math.min(math.floor(H*.62),bottom-100)
+ local logRoom=math.max(3*UI.LINE,maxH-UI.HEAD-optH-UI.PAD*2-8)
+ local logH=math.min(#lines*UI.LINE,logRoom)
+ local h=UI.HEAD+logH+8+optH+UI.PAD
+ local y=bottom-h
+ local L={x=x,y=y,w=w,h=h,lines=lines,inner=inner,options={},
+  log={x=x+UI.PAD,y=y+UI.HEAD,w=inner,h=logH},
+  close={x=x+w-32,y=y+10,w=22,h=22}}
+ local maxScroll=math.max(0,#lines-math.floor(logH/UI.LINE))
+ UI.scroll=math.max(0,math.min(UI.scroll,maxScroll))
+ L.maxScroll=maxScroll
+ local by=y+UI.HEAD+logH+8
+ for i,r in ipairs(rows) do
+  r.x,r.y,r.w=x+UI.PAD,by,inner
+  L.options[i]=r
+  by=by+r.h+4
  end
  return L
 end
-
-local inside = require("src.ui.kit").inside
 
 -- The chip shown while a hail waits and the window is closed.
 local function chipRect(game)
@@ -81,13 +114,43 @@ function UI.blocksMouse(game)
  if UI.isOpen(game) then return inside(layout(game,ch),mx,my) end
  return inside(chipRect(game),mx,my)
 end
--- The cursor shows while the window is up, so the buttons can be clicked.
+-- The cursor shows while the window is up, so the answers can be clicked.
 function UI.wantsCursor(game) return UI.isOpen(game) end
 
+local function pick(ch,i)
+ Comms.choose(ch,i)
+ UI.scroll=0
+end
+
+local NUMBER={}
+for i=1,9 do NUMBER[tostring(i)]=i;NUMBER['kp'..i]=i end
+
 function UI.keypressed(game,key)
- if key=='c' and game.state~='docked' then return UI.toggle(game) end
- if key=='escape' and UI.isOpen(game) then UI.openId=nil;return true end
+ if game.state=='docked' then return false end
+ if key=='c' then
+  if current() then return UI.toggle(game) end
+  return UI.hail(game)
+ end
+ if not UI.isOpen(game) then return false end
+ if key=='escape' then UI.openId=nil;return true end
+ local i=NUMBER[key]
+ if i then
+  local ch=current()
+  local o=Comms.options(ch)[i]
+  if o and o.enabled then pick(ch,i) end
+  return true             -- the number is the window's while it's open
+ end
  return false
+end
+
+function UI.wheelmoved(game,dy)
+ local ch=current()
+ if not ch or not UI.isOpen(game) then return false end
+ local L=layout(game,ch)
+ local mx,my=love.mouse.getPosition()
+ if not inside(L,mx,my) then return false end
+ UI.scroll=math.max(0,math.min(L.maxScroll,UI.scroll+(dy>0 and 2 or -2)))
+ return true
 end
 
 function UI.mousepressed(game,mx,my,button)
@@ -101,7 +164,7 @@ function UI.mousepressed(game,mx,my,button)
  if inside(L.close,mx,my) then UI.openId=nil;return true end
  for _,r in ipairs(L.options) do
   if inside(r,mx,my) then
-   if r.enabled then Comms.choose(ch,r.index) end
+   if r.enabled then pick(ch,r.index) end
    return true
   end
  end
@@ -129,6 +192,17 @@ local function drawChip(game,ch)
  lg.printf(timer(ch),r.x,r.y+9,r.w-12,'right')
 end
 
+-- What the other side thinks of you, for the header.
+local function moodLine(game,other)
+ local Chat=require('src.npc_chat')
+ local r=Chat.record(game,other)
+ if not r then return 'Comms channel open' end
+ local Rep=require('src.reputation')
+ local tier=Rep.tierName(Chat.attitude(game,r))
+ local role=Chat.isHired(game,r) and 'In your squad' or 'Comms channel open'
+ return role..' \194\183 '..tier
+end
+
 function UI.draw(game)
  local ch=current()
  if not ch or game.state=='docked' then return end
@@ -137,27 +211,54 @@ function UI.draw(game)
  local L=layout(game,ch)
  Station.panel(L.x,L.y,L.w,L.h)
  local other=ch.speaker.isPlayer and ch.listener or ch.speaker
- Station.ledgerText(L.x,L.y,Comms.factionName(game,other)..' \194\183 '..Comms.nameOf(other,game),'Comms channel open')
+ Station.ledgerText(L.x+2,L.y,Comms.factionName(game,other)..' \194\183 '..Comms.nameOf(other,game),moodLine(game,other))
+ lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
+ lg.printf('1-9 answer   C close',L.x,L.y+32,L.w-UI.PAD,'right')
  lg.setFont(HUD.font(16));lg.setColor(HUD.WARN)
- lg.printf(timer(ch),L.x,L.y+9,L.w-44,'right')
+ lg.printf(timer(ch),L.x,L.y+10,L.w-44,'right')
  -- a countdown bar under the header
  local left=Comms.remaining(ch)
  if left and ch.enteredAt and ch.deadline then
   local span=math.max(.001,ch.deadline-ch.enteredAt)
   lg.setColor(HUD.AQUA[1],HUD.AQUA[2],HUD.AQUA[3],.5)
-  lg.rectangle('fill',L.x+UI.PAD,L.y+48,(L.w-UI.PAD*2)*left/span,2)
+  lg.rectangle('fill',L.x+UI.PAD,L.y+UI.HEAD-6,(L.w-UI.PAD*2)*left/span,2)
  end
  Station.button(L.close,'x')
- lg.setFont(HUD.font(13))
- local y=L.y+UI.PAD+40
- for _,line in ipairs(L.lines) do
-  lg.setColor(line.you and HUD.DIM or (line.latest and HUD.INK or HUD.DIM))
-  lg.print(line.text,L.x+UI.PAD,y)
-  y=y+17
+ -- the log, scrolled from the bottom
+ lg.setFont(HUD.font(14))
+ local fit=math.floor(L.log.h/UI.LINE)
+ local last=#L.lines-UI.scroll
+ local first=math.max(1,last-fit+1)
+ lg.setScissor(L.log.x,L.log.y,L.log.w,L.log.h)
+ local y=L.log.y
+ for i=first,last do
+  local line=L.lines[i]
+  if not line.gap then
+   if line.you then lg.setColor(HUD.AQUA[1],HUD.AQUA[2],HUD.AQUA[3],.75)
+   else lg.setColor(line.latest and HUD.INK or HUD.DIM) end
+   lg.print(line.text,L.log.x+line.indent,y)
+  end
+  y=y+UI.LINE
  end
- lg.setFont(HUD.font(13))
+ lg.setScissor()
+ if UI.scroll>0 then
+  lg.setFont(HUD.font(11));lg.setColor(HUD.DIM)
+  lg.printf('more below',L.log.x,L.log.y+L.log.h-12,L.log.w,'right')
+ end
+ -- a rule, then the numbered answers
+ lg.setColor(HUD.AQUA[1],HUD.AQUA[2],HUD.AQUA[3],.25)
+ lg.rectangle('fill',L.x+UI.PAD,L.log.y+L.log.h+3,L.inner,1)
  local mx,my=love.mouse.getPosition()
- for _,r in ipairs(L.options) do Station.button(r,r.label,inside(r,mx,my) and r.enabled,r.enabled) end
+ lg.setFont(HUD.font(14))
+ for _,r in ipairs(L.options) do
+  local hot=r.enabled and inside(r,mx,my)
+  lg.setColor(HUD.AQUA[1],HUD.AQUA[2],HUD.AQUA[3],hot and .3 or .1)
+  lg.rectangle('fill',r.x,r.y,r.w,r.h,5,5)
+  lg.setColor(r.enabled and HUD.AQUA or HUD.DIM)
+  lg.print(r.index<10 and tostring(r.index) or '',r.x+12,r.y+5)
+  lg.setColor(r.enabled and HUD.INK or HUD.DIM)
+  for j,t in ipairs(r.lines) do lg.print(t,r.x+36,r.y+5+(j-1)*UI.LINE) end
+ end
 end
 
 return UI
