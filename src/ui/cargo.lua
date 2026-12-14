@@ -1721,7 +1721,7 @@ function Cargo.draw(game)
   end
 		if Cargo.tab == "captains" then
    CaptainsView.draw(game)
-   Station.footer('Captains docked here. They have time to talk while they wait.', 'Click a captain to open a channel \194\183 1-9 answer \194\183 Esc leaves the conversation \194\183 Mouse wheel scrolls the list')
+   Station.footer('Captains docked here. They have time to talk while they wait.', 'Pick a captain, then Talk \194\183 1-9 answer \194\183 Esc leaves the conversation \194\183 Mouse wheel scrolls the list')
    return
   end
 		if Cargo.tab == "news" then

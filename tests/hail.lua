@@ -23,6 +23,11 @@ return function()
   local fight={e.aggressor,e.combatTarget,e.aiFightTarget};e.aggressor,e.combatTarget,e.aiFightTarget=nil,nil,nil
   assert(not Chat.busy(g,e),'still busy: '..tostring(Chat.busy(g,e)))
   local r=Chat.record(g,e)
+  -- what a captain knows doesn't change by calling it again
+  do
+   local function keys() local t={};for _,f in ipairs(Chat.facts(g,r)) do t[#t+1]=f.key end;return table.concat(t,',') end
+   local k=keys();for _=1,5 do assert(keys()==k,'a captain knows different things on another call') end
+  end
   local ch=assert(Chat.hail(g,e),'hail failed')
   assert(#ch.log==1 and not ch.log[1].text:find('{',1,true),'greeting missing or has an unfilled token: '..tostring(ch.log[1] and ch.log[1].text))
   local function choose(label)

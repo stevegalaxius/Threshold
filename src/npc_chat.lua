@@ -121,6 +121,13 @@ end
 local function areaOfStation(id) local p=id and L().byId[id];return p and p.area end
 local function bodyName(area) local F=require('src.fields')[area];return F and F.name or area end
 
+local function hashOf(str)
+ local n=7
+ for i=1,#str do n=(n*31+str:byte(i))%2147483647 end
+ for _=1,3 do n=(n*48271)%2147483647 end
+ return n
+end
+
 local FACTS={}
 -- its own job: what it carries, where, and the prices it saw
 FACTS[#FACTS+1]=function(game,r,add)
@@ -169,7 +176,6 @@ FACTS[#FACTS+1]=function(game,r,add)
 end
 -- now and then, a story from the papers about this system
 FACTS[#FACTS+1]=function(game,r,add)
- if math.random()>=T.chatNewsChance then return end
  local N=require('src.news')
  local s=N.state(game.universe)
  local clock=game.universe.clock or 0
@@ -177,7 +183,10 @@ FACTS[#FACTS+1]=function(game,r,add)
   local st=s.stories[i]
   if clock-(st.clock or 0)>N.T.storyLife then break end
   local area=st.area or areaOfStation(st.station)
-  if sameSystem(area,game.fieldId) then
+  -- (whether this captain read it is fixed per captain and story, so
+  -- calling again doesn't change what it knows)
+  local seed=hashOf(r.id..'/'..tostring(st.id))
+  if sameSystem(area,game.fieldId) and seed%1000<T.chatNewsChance*1000 then
    local h=N.headline(st)
    if h and h~='' then
     h=h:gsub('%.$','')
