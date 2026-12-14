@@ -411,6 +411,7 @@ T.hailCursorRange = 400       -- px: ...preferring the one this close to the cur
 T.hailLeash = 1.5             -- a call drops past hailRange times this
 T.chatHoldRange = 450        -- px: a captain on a call closes to this from the player, then keeps station
 T.chatHoldSpeed = 160        -- px/s it closes at, on top of the player's own velocity
+T.originHomePull = .45        -- share of captains from the power their home system belongs to (src/origins.lua)
 T.historyKeep = 12            -- entries a captain keeps of what passed between it and you (src/npc_history.lua)
 T.historyMerge = 600          -- s: the same thing again this soon folds into the last entry
 T.chatRehail = 120            -- s of universe clock a captain you hung up on ignores your hails

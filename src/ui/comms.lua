@@ -233,7 +233,7 @@ function UI.draw(game)
  Station.panel(L.x,L.y,L.w,L.h)
  local other=ch.speaker.isPlayer and ch.listener or ch.speaker
  local rec=ch.v.record
- local name=rec and require('src.npc_chat').shipName(rec) or Comms.nameOf(other,game)
+ local name=rec and (require('src.origins').display(rec) or require('src.npc_chat').shipName(rec)) or Comms.nameOf(other,game)
  Station.ledgerText(L.x+2,L.y,Comms.factionName(game,other)..' \194\183 '..name,moodLine(game,other))
  lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
  lg.printf(ch.v.docked and '1-9 answer   Esc leave' or '1-9 answer   C close',L.x,L.y+32,L.w-UI.PAD,'right')

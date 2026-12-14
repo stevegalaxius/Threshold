@@ -66,7 +66,9 @@ local function activeCall(game)
  return ch and ch.v.docked and not ch.closed and ch or nil
 end
 
+local Origins=require('src.origins')
 local function shipName(r) return Chat.shipName(r) or 'Ship' end
+local function captainName(r) return Origins.display(r) or shipName(r) end
 
 function View.draw(game)
  local list,right=panes()
@@ -86,9 +88,9 @@ function View.draw(game)
   if on then lg.setColor(HUD.AQUA);lg.rectangle('line',card.x+.5,card.y+.5,card.w-1,card.h-1,5,5) end
   local e=Chat.entityFor(game,c)
   lg.setFont(HUD.font(15));lg.setColor(HUD.INK)
-  lg.print(shipName(r),card.x+12,card.y+8)
+  lg.print(captainName(r),card.x+12,card.y+8)
   lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
-  lg.print(Comms.factionName(game,e)..' \194\183 '..workName(r),card.x+12,card.y+30)
+  lg.print(shipName(r)..' \194\183 '..Comms.factionName(game,e)..' \194\183 '..workName(r),card.x+12,card.y+30)
   local status=r.taskStatus or (r.task and 'on a job') or 'between jobs'
   lg.setColor(HUD.INK[1],HUD.INK[2],HUD.INK[3],.8)
   lg.printf(status:sub(1,1):upper()..status:sub(2),card.x+12,card.y+50,card.w-24,'left')
@@ -139,13 +141,15 @@ function View.profile(game,c,right)
  Station.panel(right.x,right.y,right.w,right.h)
  local x,y,w=right.x+16,right.y+14,right.w-32
  lg.setFont(HUD.font(18));lg.setColor(HUD.INK)
- lg.print(shipName(r),x,y)
+ lg.print(captainName(r),x,y)
  local tier=Rep.tier(c.attitude)
  lg.setFont(HUD.font(13));lg.setColor(TIER_COLOR[tier.id] or HUD.INK)
  lg.printf(c.hired and 'In your squad' or tier.name..' toward you',x,y+4,w,'right')
  lg.setFont(HUD.font(13));lg.setColor(HUD.DIM)
  lg.print(Comms.factionName(game,e)..' \194\183 '..workName(r),x,y+28)
  local rows={
+  {'Origin',Origins.label(r)},
+  {'Ship',shipName(r)},
   {'Doing',(r.taskStatus or (r.task and 'on a job') or 'between jobs')},
   {'Home',Chat.placeName(r.homeStation) or 'none'},
   {'Hold',cargoLine(r)},

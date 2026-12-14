@@ -119,4 +119,24 @@ return function()
   assert(#Hist.lines(r)==before+1,'an unknown history kind was not skipped')
   print(('ok  hailing: %s chatted, signed on for %d cr/h, released'):format(Comms.nameOf(e,g),(Chat.terms(r))))
  end
+ -- origins: fixed per captain, the population near the data's split
+ do
+  local g=fresh()
+  local O=require('src.origins');local D=require('data.origins')
+  local count,total,names,dup={},0,{},0
+  for id,r in pairs(g.universe.npcs) do
+   O.ensure(r);total=total+1
+   count[r.origin.id]=(count[r.origin.id] or 0)+1
+   local n=O.fullName(r);if names[n] then dup=dup+1 end;names[n]=true
+   local copy={id=r.id,homeStation=r.homeStation,home=r.home,area=r.area,workProfile=r.workProfile,populationGroup=r.populationGroup}
+   O.ensure(copy);assert(O.display(copy)==O.display(r) and copy.origin.sub==r.origin.sub,'origin not fixed by the record id')
+  end
+  local parts={}
+  for _,o in ipairs(D.origins) do
+   local pct=100*(count[o.id] or 0)/math.max(1,total)
+   assert(pct>o.share*.4 and pct<o.share*2.2,('origin %s is %.0f%% of captains, wanted about %d%%'):format(o.id,pct,o.share))
+   parts[#parts+1]=('%s %.0f%%'):format(o.id,pct)
+  end
+  print(('ok  origins: %d captains, %s, %d repeated names'):format(total,table.concat(parts,' '),dup))
+ end
 end

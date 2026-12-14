@@ -83,7 +83,8 @@ function Chat.fill(ch,text,extra)
  local C=require('src.comms')
  local wage,fee=Chat.terms(r)
  local vars={
-  name=Chat.shipName(r) or C.nameOf(ch.speaker,game),player=C.nameOf(ch.listener,game),
+  name=require('src.origins').fullName(r) or Chat.shipName(r) or C.nameOf(ch.speaker,game),
+  ship=Chat.shipName(r) or C.nameOf(ch.speaker,game),player=C.nameOf(ch.listener,game),
   faction=C.factionName(game,ch.speaker),wage=wage,fee=fee,
  }
  for k,v in pairs(extra or {}) do vars[k]=v end
