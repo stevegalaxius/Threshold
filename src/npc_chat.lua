@@ -355,7 +355,30 @@ function Chat.hail(game,e,docked)
  if not r then return nil,'no answer' end
  if e.comms then return nil,'busy on another channel' end
  local C=require('src.comms')
- return C.open(game,'chat',e,game.player,{record=r,quiet=true,docked=docked or nil,busy=not docked and Chat.busy(game,e) or nil})
+ if not docked then
+  local ignore=Chat.ignores(game,e,r)
+  if ignore then return nil,'no answer from '..(Chat.shipName(r) or C.nameOf(e,game)),ignore end
+ end
+ local refused=not docked and Chat.mood(game,r)=='hostile' or nil
+ return C.open(game,'chat',e,game.player,{record=r,quiet=true,docked=docked or nil,refused=refused,
+  busy=not docked and not refused and Chat.busy(game,e) or nil})
+end
+
+-- A hail nobody answers (nil when it would answer): a ship docked at a
+-- station (talk to it inside), an outlaw that doesn't take calls, or a
+-- captain you hung up on less than T.chatRehail ago.
+function Chat.ignores(game,e,r)
+ if r.state=='docked' then return 'docked' end
+ if r.wildcat or r.workProfile=='raider' or r.workProfile=='wildcat' then return 'outlaw' end
+ local m=r.chat
+ if m and m.hungUpAt and (game.universe.clock or 0)-m.hungUpAt<T.chatRehail then return 'hung up' end
+ return nil
+end
+-- The player closed the call: it ends there, and the captain remembers.
+function Chat.hangUp(game,ch)
+ local r=ch.v.record
+ if r and not ch.v.docked then memory(r).hungUpAt=game.universe.clock or 0 end
+ require('src.comms').close(ch,'ended')
 end
 
 return Chat

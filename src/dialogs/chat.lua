@@ -53,6 +53,7 @@ local script={
  nodes={
   greet={
    enter=function(ch)
+    if ch.v.refused then return 'refused' end
     if ch.v.busy then return 'busy' end
     gather(ch)
    end,
@@ -113,6 +114,8 @@ local script={
    enter=function(ch) ch.v.fact=nil;require('src.squads').dismiss(ch.game,r(ch)) end,
    text=function(ch) return Chat.say(ch,'dismiss') end, options=menu, hold=true },
   bye={ text=function(ch) return Chat.say(ch,'goodbye') end },
+  -- it can't stand you: one line, and it cuts the channel
+  refused={ text=function(ch) return Chat.say(ch,'refuseCall') end },
   -- fighting, docking, on a run: it answers but doesn't stop
   busy={ text=function(ch) return Chat.say(ch,'busy',Lines.busy[ch.v.busy] and ch.v.busy or 'occupied') end },
  },

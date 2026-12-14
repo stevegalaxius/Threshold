@@ -411,6 +411,7 @@ T.hailCursorRange = 400       -- px: ...preferring the one this close to the cur
 T.hailLeash = 1.5             -- a call drops past hailRange times this
 T.chatHoldRange = 450        -- px: a captain on a call closes to this from the player, then keeps station
 T.chatHoldSpeed = 160        -- px/s it closes at, on top of the player's own velocity
+T.chatRehail = 120            -- s of universe clock a captain you hung up on ignores your hails
 T.chatRest = 6 * 3600         -- s of universe clock before a captain forgets what it told you
 T.chatHeat = 20               -- police heat at your node before captains mention it
 T.chatDisliked = -15          -- faction standing at which its captains warn you

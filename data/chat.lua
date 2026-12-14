@@ -59,11 +59,17 @@ C.fact = {
 		"\"Feed says {headline}. Don't believe all of it.\"",
 	},
 }
+-- A captain that won't talk to you at all (hostile), before it cuts the channel.
+C.refuseCall = {
+	"\"Not talking to you. Channel closed.\"",
+	"\"You've got a nerve. Get off my frequency.\"",
+	"\"No.\"",
+}
+
 -- A captain too busy to stop (src/npc_chat.lua, Chat.busy).
 C.busy = {
 	fighting = { "\"Kind of busy getting shot at here!\"", "\"Not now! Weapons hot!\"" },
 	docking = { "\"On approach, can't talk. Find me inside.\"", "\"Docking. Call me at the station.\"" },
-	docked = { "\"I'm docked. Come inside if you want to talk.\"" },
 	occupied = { "\"Can't stop right now. Call me later.\"" },
 }
 C.nothing = {

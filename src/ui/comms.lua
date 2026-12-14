@@ -40,10 +40,17 @@ function UI.isOpen(game)
  local ch=current()
  return ch~=nil and UI.openId==ch.id and visible(game,ch)
 end
+-- Close the window. A call you made yourself (src/npc_chat.lua) hangs up
+-- there; one someone else opened (a patrol, a pirate) stays waiting on
+-- its chip until its timer runs out.
+local function hide(game,ch)
+ if ch and ch.scriptId=='chat' then require('src.npc_chat').hangUp(game,ch) end
+ UI.openId=nil
+end
 function UI.toggle(game)
  local ch=current()
  if not ch then return false end
- UI.openId=UI.openId~=ch.id and ch.id or nil
+ if UI.openId==ch.id then hide(game,ch) else UI.openId=ch.id end
  UI.scroll=0
  return true
 end
@@ -143,10 +150,7 @@ function UI.keypressed(game,key)
   return UI.hail(game)
  end
  if not UI.isOpen(game) then return false end
- if key=='escape' then
-  if open.v.docked then Comms.close(open,'ended') end
-  UI.openId=nil;return true
- end
+ if key=='escape' then hide(game,open);return true end
  local i=NUMBER[key]
  if i then
   local ch=current()
@@ -175,10 +179,7 @@ function UI.mousepressed(game,mx,my,button)
   return false
  end
  local L=layout(game,ch)
- if inside(L.close,mx,my)then
-  if ch.v.docked then Comms.close(ch,'ended') end
-  UI.openId=nil;return true
- end
+ if inside(L.close,mx,my) then hide(game,ch);return true end
  for _,r in ipairs(L.options) do
   if inside(r,mx,my) then
    if r.enabled then pick(ch,r.index) end

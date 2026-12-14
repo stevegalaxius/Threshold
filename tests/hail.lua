@@ -14,12 +14,13 @@ return function()
   local e
   for _,o in ipairs(g.entities) do
    local r=Chat.record(g,o)
-   if o.kind=='ship' and r and not o.comms and Squads.canHire(g.universe,r) then e=o;break end
+   if o.kind=='ship' and r and not o.comms and Squads.canHire(g.universe,r) and Chat.ignores(g,o,r)~='outlaw' then e=o;break end
   end
   assert(e,'no hireable A-Life ship awake to hail')
   -- (ships near the start are docked or on approach, which is busy: hail
   -- it as if it were out flying, and put it back after)
   local berth=e.dockState;e.dockState=nil
+  local rr=Chat.record(g,e);local wasState=rr.state;if rr.state=='docked' then rr.state='travel' end
   local fight={e.aggressor,e.combatTarget,e.aiFightTarget};e.aggressor,e.combatTarget,e.aiFightTarget=nil,nil,nil
   assert(not Chat.busy(g,e),'still busy: '..tostring(Chat.busy(g,e)))
   local r=Chat.record(g,e)
@@ -28,7 +29,7 @@ return function()
    local function keys() local t={};for _,f in ipairs(Chat.facts(g,r)) do t[#t+1]=f.key end;return table.concat(t,',') end
    local k=keys();for _=1,5 do assert(keys()==k,'a captain knows different things on another call') end
   end
-  local ch=assert(Chat.hail(g,e),'hail failed')
+  local ch,hwhy=Chat.hail(g,e);assert(ch,'hail failed: '..tostring(hwhy))
   assert(#ch.log==1 and not ch.log[1].text:find('{',1,true),'greeting missing or has an unfilled token: '..tostring(ch.log[1] and ch.log[1].text))
   local function choose(label)
    for i,o in ipairs(Comms.options(ch)) do if o.label==label then Comms.choose(ch,i);return true end end
@@ -96,6 +97,17 @@ return function()
    assert(c4.node=='greet' and c4.v.docked,'docked call did not open')
    Comms.close(c4,'ended')
   end
+  -- hanging up: the call ends, and it ignores you for a while
+  local again=assert(Chat.hail(g,e),'could not call back after bye')
+  Chat.hangUp(g,again);assert(again.closed,'hang up left the call open')
+  local none,why=Chat.hail(g,e);assert(not none and why:find('no answer'),'a captain you hung up on answered at once')
+  r.chat.hungUpAt=nil
+  -- a captain that hates you refuses in one line; a docked one ignores you
+  r.goodwill=nil;Rep.addGoodwill(g.universe,r,-100)
+  local cold=assert(Chat.hail(g,e));assert(cold.node=='refused','a hostile captain talked');Comms.close(cold,'ended')
+  r.goodwill=nil
+  rr.state='docked';assert(not Chat.hail(g,e),'a docked captain answered a hail from space')
+  rr.state=wasState
   e.dockState=berth;e.aggressor,e.combatTarget=fight[1],fight[2]
   print(('ok  hailing: %s chatted, signed on for %d cr/h, released'):format(Comms.nameOf(e,g),(Chat.terms(r))))
  end
