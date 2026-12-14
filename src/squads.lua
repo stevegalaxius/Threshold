@@ -763,6 +763,7 @@ function S.hire(game,r,wage)
  r.hireWage=wage or T.hireWage
  S.join(u,q,r);r.loyalty=T.squadJoinLoyalty
  Trace.note(r,u.clock or 0,'squad','hired by the player at '..math.floor(r.hireWage)..'/h')
+ require('src.npc_history').note(u,r,'hired')
  return true
 end
 function S.dismiss(game,r)
@@ -770,6 +771,7 @@ function S.dismiss(game,r)
  local q=S.playerSquad(u)
  if not q or S.of(u,r)~=q then return false end
  S.leave(u,r);r.hireWage=nil
+ require('src.npc_history').note(u,r,'released')
  if r.task and r.task.kind:match('^squad_') then Tasks.release(u,r,'dismissed',u.clock or 0) end
  return true
 end
@@ -880,10 +882,12 @@ function S.payroll(u,clock,dt)
      if offer and offer.wage>wage*(1+T.squadPoachMargin) then delta=delta-T.squadLoyaltyPull*hours end
      m.loyalty=math.max(0,math.min(1,(m.loyalty or T.squadJoinLoyalty)+delta))
      if m.loyalty<=0 then
+      if q.payer=='player' then require('src.npc_history').note(u,m,'quit') end
       S.leave(u,m);m.squadFreeUntil=clock+T.squadQuitRest;m.hireWage=nil
       Trace.note(m,clock,'squad','quit '..q.id..' (unpaid or underpaid)')
      elseif offer and m.loyalty<T.squadPoachLoyalty and offer.wage>wage*(1+T.squadPoachMargin)
       and #S.members(u,offer)<offer.size then
+      if q.payer=='player' then require('src.npc_history').note(u,m,'quit') end
       S.leave(u,m);m.hireWage=nil;S.join(u,offer,m);m.loyalty=T.squadJoinLoyalty
       Trace.note(m,clock,'squad','poached from '..q.id..' by '..offer.id)
      end

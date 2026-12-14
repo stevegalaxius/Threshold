@@ -7,8 +7,8 @@
 	          work, what it's doing, what it thinks of you, and a tag on
 	          your own hires. Your hires first, then the friendliest.
 	  right   the captain you picked: who it is, what it flies and
-	          carries, what it's doing and what it thinks of you, with a
-	          Talk button. Talking opens the conversation in the same comms
+	          carries, what it's doing and what it thinks of you, what
+	          passed between you (src/npc_history.lua), and a Talk button. Talking opens the conversation in the same comms
 	          window as in flight (src/ui/comms.lua, drawn into this pane).
 
 	Picking a captain only looks at it: a conversation starts when you
@@ -159,6 +159,29 @@ function View.profile(game,c,right)
  end
  View.talkRect={x=x,y=ry+16,w=160,h=34}
  Station.button(View.talkRect,'Talk',Kit.inside(View.talkRect,love.mouse.getPosition()))
+ -- what passed between you (src/npc_history.lua), newest first
+ local hy=ry+74
+ lg.setFont(HUD.font(14));lg.setColor(HUD.AQUA)
+ lg.print('Between you',x,hy)
+ lg.setFont(HUD.font(13))
+ local lines=require('src.npc_history').lines(r)
+ if #lines==0 then
+  lg.setColor(HUD.DIM);lg.print('Nothing yet. You\'ve never dealt with this captain.',x,hy+26)
+ end
+ local now=game.universe.clock or 0
+ for i,l in ipairs(lines) do
+  local y2=hy+26+(i-1)*22
+  if y2>right.y+right.h-24 then break end
+  lg.setColor(l.tone>0 and TIER_COLOR.friendly or l.tone<0 and TIER_COLOR.wary or HUD.INK)
+  lg.print(l.text..(l.n>1 and (' (x%d)'):format(l.n) or ''),x,y2)
+  lg.setColor(HUD.DIM)
+  lg.printf(View.ago(now-l.clock),x,y2,w,'right')
+ end
+end
+function View.ago(dt)
+ if dt<3600 then return math.max(1,math.floor(dt/60))..' min ago' end
+ if dt<86400 then return math.floor(dt/3600)..' h ago' end
+ return math.floor(dt/86400)..' days ago'
 end
 
 function View.mousepressed(game,mx,my,button)

@@ -105,7 +105,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet. Waits with B-004.
 
-- **B-074** NPC memory of the player: a saved log of what the player did to each NPC, their faction and the people they know (beyond per-NPC goodwill), for hails and quests to read. Start recording early, ahead of the dialogue work, so the history exists when it arrives.
+- **B-074** NPC memory of the player. Started: each captain keeps a log of what passed between you (see status). Left: more kinds (deals, tips, squadmates you killed), and word spreading to its crew, home regulars and faction.
 
 - **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: squad orders (hold, attack my target), quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.

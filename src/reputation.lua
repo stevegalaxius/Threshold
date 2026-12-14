@@ -334,6 +334,7 @@ local function seen(f, area) return area ~= nil and Rep.ofArea(area) == f end
 -- The player shot an NPC (record r) in area.
 function Rep.shipHit(u, r, area)
 	Rep.addGoodwill(u, r, Rep.T.goodwillPerHit)
+	require("src.npc_history").note(u, r, "shot")
 	local f = Rep.ofRecord(r)
 	if not f then return end
 	if area == nil or seen(f, area) then Rep.addStanding(u, f, Rep.T.standingPerHit)

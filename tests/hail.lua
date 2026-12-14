@@ -109,6 +109,14 @@ return function()
   rr.state='docked';assert(not Chat.hail(g,e),'a docked captain answered a hail from space')
   rr.state=wasState
   e.dockState=berth;e.aggressor,e.combatTarget=fight[1],fight[2]
+  -- history: hiring and releasing were written; repeats fold; unknown kinds are skipped
+  local Hist=require('src.npc_history')
+  assert(Hist.count(r,'hired')>=1 and Hist.count(r,'released')>=1,'hire and release not in the captain\'s history')
+  local before=#Hist.of(r).log
+  Hist.note(g.universe,r,'shot');Hist.note(g.universe,r,'shot')
+  assert(#Hist.of(r).log==before+1 and Hist.of(r).log[#Hist.of(r).log].n==2,'repeated shots did not fold')
+  table.insert(Hist.of(r).log,{clock=0,kind='from_a_newer_build',n=1})
+  assert(#Hist.lines(r)==before+1,'an unknown history kind was not skipped')
   print(('ok  hailing: %s chatted, signed on for %d cr/h, released'):format(Comms.nameOf(e,g),(Chat.terms(r))))
  end
 end
