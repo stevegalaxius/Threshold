@@ -272,9 +272,8 @@ T.cyclerHoldMargin, T.cyclerHoldStagger = 20, 40
 -- hull flies to the planet's cycler stop and waits there, not out where it
 -- got off (src/npc_cycler.lua).
 T.cyclerTransferWait = 45
--- Ships waiting at a cycler stop spread out abreast of their way out, each
--- at its own lane (cyclerWaySpread) and up to cyclerWaitDepth back or
--- forward, easing out over cyclerWaitEase s (as far as it gets at
+-- Ships waiting at a cycler stop spread out round it, each to its own
+-- place up to cyclerWaitSpread px off, easing out over cyclerWaitEase s (as far as it gets at
 -- cyclerWaitRate px/s on average, on a short wait), and fly on from there
 -- (src/npc_cycler.lua CT.waitPoint). A ship pushed off its spot drifts back
 -- at no more than cyclerWaitPull px/s, at no more than cyclerWaitThrottle,
