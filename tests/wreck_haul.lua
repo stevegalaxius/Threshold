@@ -1,13 +1,15 @@
--- Wreck hauling (src/wreck_haul.lua): a whole wreck goes on the board,
--- the shooters keep off it, a berth hauler clamps it on and sells it to a
--- salvage yard, which scraps it or refits it for its lot. Part of
--- love . --test.
+-- Whole wrecks (src/wreck_haul.lua): the salvage board lists a whole
+-- wreck bound for a yard, a crew with a berth that fits clamps it on and
+-- sells it there, and the yard scraps it or refits it for its lot. Crews
+-- that can't carry it leave it alone only while a carrier works salvage
+-- in that system. Part of love . --test.
 return function(game)
  local u=game.universe
  local WH=require('src.wreck_haul')
  local Tasks=require('src.tasks');local Actions=require('src.npc_actions')
  local T=require('src.tuning');local data=require('src.data')
  local Berths=require('src.berths');local D=require('src.dealers')
+ local Fields=require('src.fields')
  local L=require('src.locations');local copy=require('src.persistence').copy
  local yards=WH.yards()
  assert(#yards>=4,'salvage yards not found')
@@ -24,7 +26,14 @@ return function(game)
   if carrier then break end
  end
  assert(carrier,'no carrier hull takes any other hull')
- local yard=yards[1];local area=L.byId[yard].area
+ -- a planet with salvage work and a yard it can reach
+ local Salvager=require('src.salvager')
+ local area,yard
+ for _,a in ipairs(Fields.list) do
+  local st=Salvager.hasWork(a) and L.station(a,'trade')
+  if st and WH.nearestYard(st,u.clock) then area,yard=a,st;break end
+ end
+ assert(area,'no planet with salvage work reaches a yard')
  local clock=u.clock
  local saved={chance=T.refurbishChance}
  local function wreck(id,extra)
@@ -38,43 +47,45 @@ return function(game)
   u.alifeWrecks[id]=w
   return w
  end
+ local function offerFor(key)
+  Salvager.refresh(u,clock)
+  for _,x in pairs(Tasks.state(u).offers) do if x.kind=='salvage' and x.piece==key then return x end end
+ end
+ local def=Tasks.definitions.salvage
  local function haul(id,refurbish)
-  WH.refresh(u,clock,nil)
-  local o
-  for _,x in pairs(Tasks.state(u).offers) do if x.kind=='wreck_haul' and x.wreck=='w:'..id then o=x end end
-  assert(o,'whole wreck not listed for hauling')
-  assert(WH.isYard(o.target),'wreck haul not bound for a salvage yard')
-  assert(WH.reserved(u.alifeWrecks[id],clock),'salvage crews not kept off a haulable wreck')
-  for _,p in ipairs(require('src.salvager').pieces(u,clock)) do assert(p.id~='w:'..id,'salvage board still lists a wreck held for the haulers') end
-  local hauler={id='npc/test_wreck_hauler',ship={hull=carrier,carried={},cargo={}},credits=0,node=o.source,state='docked',area=L.byId[o.source].area}
+  local o=offerFor('w:'..id)
+  assert(o and o.whole,'whole wreck not listed on the salvage board as whole')
+  assert(WH.isYard(o.yard),'whole wreck not bound for a salvage yard')
+  local hauler={id='npc/test_wreck_hauler',ship={hull=carrier,carried={},cargo={}},credits=0,node=o.source,state='docked',
+   area=L.byId[o.source].area,workProfile='scavenger'}
   u.npcs[hauler.id]=hauler
-  local def=Tasks.definitions.wreck_haul
-  assert(def.eligible(u,hauler,o,o.source,clock),'berth hauler not eligible for the wreck')
+  assert(def.eligible(u,hauler,o,o.source,clock),'salvage crew with a berth not eligible for the whole wreck')
   local t=copy(o)
-  assert(def.prepare(u,hauler,t,o.source,clock) and t.phase=='pickup','wreck haul not prepared')
+  assert(def.prepare(u,hauler,t,o.source,clock) and t.haul,'crew with a fitting berth not set to haul the wreck')
   o.owner,o.state=hauler.id,'reserved';hauler.task=t
   -- out at the wreck: clamped on after T.wreckClampTime (the offline twin)
   local ctx={u=u,r=hauler,clock=clock,game=game}
-  local target=Actions.targets.wreck.resolve(ctx,{id=t.wreck,area=t.pieceArea})
+  local target=Actions.targets.wreck.resolve(ctx,{id=t.piece,area=t.pieceArea})
   assert(target,'hauler cannot find the wreck')
   local op=Actions.operations.clamp
   assert(op.offline(ctx,target,1,{})=='running','wreck clamped on before the hauler had held alongside')
-  local a={progress=0}
-  assert(op.offline(ctx,target,T.wreckClampTime,a)=='done','wreck not clamped on')
+  assert(op.offline(ctx,target,T.wreckClampTime,{progress=0})=='done','wreck not clamped on')
   assert(not u.alifeWrecks[id],'hauled wreck still lying in space')
   local rec=hauler.ship.carried[t.berth]
   assert(rec and rec.wreck and rec.hull==small,'wreck not on the hauler\'s berth')
+  require('src.wreck_haul').toYard(ctx)
+  assert(t.target==t.yard and hauler.salvageGoal==t.yard,'hauler not bound for the yard with the wreck')
   -- at the yard: sold
   T.refurbishChance=refurbish and 1 or 0
-  local before=#D.lots(u,t.target)
-  local steel=require('src.stockpile').record(u,t.target)
+  local before=#D.lots(u,t.yard)
   local pay=t.value
-  assert(Tasks.arrive(u,hauler,t.target,clock,game),'wreck sale did not settle')
+  assert(Tasks.arrive(u,hauler,t.yard,clock,game),'wreck sale did not settle')
   T.refurbishChance=saved.chance
-  assert(pay>0 and hauler.credits>=pay,'hauler not paid for the wreck: '..tostring(hauler.credits)..' of '..tostring(pay))
+  -- (plus the wreck bounty for clearing it: src/wreck_bounty.lua)
+  assert(pay>0 and hauler.credits>=pay,'hauler not paid for the wreck')
   assert(not hauler.ship.carried,'wreck still on the berth after the sale')
   u.npcs[hauler.id]=nil
-  return #D.lots(u,t.target)-before,t.target
+  return #D.lots(u,t.yard)-before,t.yard
  end
  -- an intact wreck the yard refits: on its lot, as a used ship
  wreck('test/haul1')
@@ -93,12 +104,26 @@ return function(game)
  local ship=Ship.new(game,{hull=small,x=px+30000,y=py})
  local husk=game:spawnHusk(ship,px+30000,py,0,0,0,0);ship.body:destroy()
  husk.origin={npc='test/live'}
- WH.refresh(u,clock,game)
- local found
- for _,o in pairs(Tasks.state(u).offers) do if o.kind=='wreck_haul' and o.wreck==husk.origin.wreckKey then found=o end end
- assert(found and found.pieceArea==game.fieldId,'a live wreck in the loaded map is not listed')
- local w=WH.find(u,clock,game,found.wreck,found.pieceArea)
- assert(w and w.entity==husk,'live wreck not found by its key')
- Tasks.state(u).offers[found.id]=nil;game:remove(husk)
- print('ok  wreck hauling: listed, kept from the shooters, clamped on, sold, refitted or scrapped')
+ WH.tick(game)
+ local found=offerFor(WH.describe('live',husk,game.fieldId,husk.id).key)
+ if found then
+  local w=WH.find(u,clock,game,found.piece,found.pieceArea)
+  assert(w and w.entity==husk,'live wreck not found by its key')
+ else
+  -- (a loaded map with no trade station posts no salvage work)
+  assert(not Salvager.hasWork(Fields.moons[game.fieldId] and Fields.moons[game.fieldId].parent or game.fieldId),'a live whole wreck is not listed')
+ end
+ game:remove(husk)
+ -- a crew with no berth leaves a whole wreck to a carrier working salvage
+ -- in the system, and shoots it when there is none
+ local w3=wreck('test/haul3')
+ local o3=offerFor('w:test/haul3')
+ local shooter={id='npc/test_shooter',ship={hull='intaki_wisp',cargo={}},credits=0,node=o3.source,state='docked',area=L.byId[o3.source].area,workProfile='scavenger'}
+ local carrierRec={id='npc/test_carrier',ship={hull=carrier,cargo={}},node=o3.source,state='docked',area=L.byId[o3.source].area,workProfile='scavenger'}
+ u.npcs[carrierRec.id]=carrierRec
+ assert(WH.leftForCarriers(u,w3,w3.area,clock+1),'a whole wreck not left to a carrier in its system')
+ u.npcs[carrierRec.id]=nil
+ assert(not WH.leftForCarriers(u,w3,w3.area,clock+2),'a whole wreck kept from the shooters with no carrier about')
+ u.alifeWrecks['test/haul3']=nil;Salvager.refresh(u,clock)
+ print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers')
 end

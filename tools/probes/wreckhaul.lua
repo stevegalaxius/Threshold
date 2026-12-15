@@ -1,6 +1,6 @@
--- Wreck hauling (src/wreck_haul.lua), offline: how many whole wrecks go on
--- the board, how many a berth hauler takes, and what the yards do with
--- them. love . --probe wreckhaul [--hours N]
+-- Whole wrecks (src/wreck_haul.lua), offline: how many go on the salvage
+-- board whole, how many a crew with a berth hauls, and what the yards do
+-- with them. love . --probe wreckhaul [--hours N]
 return function(game)
  local A=require('src.alife');local Econ=require('src.economy');local Tasks=require('src.tasks')
  local WH=require('src.wreck_haul');local data=require('src.data')
@@ -20,9 +20,8 @@ return function(game)
   require('src.encounters').update(game,clock)
   if clock%60==0 then
    Tasks.clean(u,clock);Econ.update(u,clock);require('src.population').update(game,clock)
-   WH.refresh(u,clock,nil)
    for id,o in pairs(Tasks.state(u).offers) do
-    if o.kind=='wreck_haul' then seen[o.wreck]=true;if o.owner then taken[o.wreck]=true end end
+    if o.kind=='salvage' and o.whole then seen[o.piece]=true;if o.owner then taken[o.piece]=true end end
    end
   end
   if clock%3600==0 and clock>start then

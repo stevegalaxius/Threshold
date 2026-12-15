@@ -1,30 +1,25 @@
 --[[
-	Wreck hauling: big wrecks go to the breakers whole.
+	Whole wrecks: the hauling half of salvage work (src/salvager.lua).
 
-	Small salvage (loose cargo, broken-off pieces, stripped hulks) stays
-	shooting work for the salvage board (src/salvager.lua). A dead ship that
-	is still mostly in one piece is worth more whole: a hauler with a berth
-	that fits its hull (src/berths.lua) clamps it on and flies it to a
-	salvage yard, a station with role "salvage" in src/world_layout.lua.
+	The salvage board lists every piece of salvage. A dead ship that is
+	still mostly in one piece (not a broken-off part, not drilled, at least
+	T.wreckHaulMinFrac of its hull on, and some hull design has a berth it
+	fits) is listed as a whole wreck, bound for the nearest salvage yard (a
+	station with role "salvage" in src/world_layout.lua).
 
-	  * The board lists one "wreck_haul" offer per haulable wreck: a dead
-	    ship's saved wreck (u.alifeWrecks), a husk saved with its area, or a
-	    husk lying in the loaded map. Haulable: not a broken-off part, not
-	    drilled, at least T.wreckHaulMinFrac of its hull still on, and some
-	    hull design has a berth it fits.
-	  * For T.wreckHaulGrace after it is listed, and while a hauler holds the
-	    job, salvage crews leave it alone (WH.reserved). After that it is
-	    fair game to shoot apart, as before.
-	  * The hauler flies to the wreck's area, holds beside it for
-	    T.wreckClampTime (operation "clamp", the same online and offline)
-	    and it goes onto a berth as a ship record marked rec.wreck.
-	  * At the yard it is sold: the hauler is paid the offer's value, the
-	    cargo it still held goes into the yard's stock, and the hull is
-	    either scrapped (steel plate, surviving modules) or, if it came in
-	    intact (nothing shot off, nothing stripped), refurbished with a
-	    T.refurbishChance chance and put on the yard's lot as a used ship.
+	  * A salvage crew with a free berth that fits takes it whole: it holds
+	    alongside for T.wreckClampTime (operation "clamp", the same online
+	    and offline), the wreck goes on the berth as a ship record marked
+	    rec.wreck, and the crew sells it to the yard.
+	  * A crew without one shoots it apart for what spills, as with any
+	    wreck, but only while no carrier that could take it works salvage
+	    in that planet system (WH.leftForCarriers). With carriers about,
+	    whole wrecks are theirs; with none, nothing piles up.
+	  * The yard keeps its cargo and either scraps the hull (steel plate,
+	    surviving modules) or, if it came in intact (nothing shot off or
+	    stripped), refits it with a T.refurbishChance chance and puts it on
+	    its lot as a used ship.
 ]]
-local Tasks=require('src.tasks')
 local L=require('src.locations')
 local G=require('src.travelgraph')
 local T=require('src.tuning')
@@ -133,24 +128,7 @@ local function describe(kind,record,area,id)
   record=record,kind=kind,entity=kind=='live' and record or nil}
 end
 
--- Every haulable wreck: saved ones, and those lying in game's loaded map.
-function WH.wrecks(u,clock,game)
- local list={}
- local function add(w) if w and w.frac>=T.wreckHaulMinFrac then list[#list+1]=w end end
- for id,w in pairs(u.alifeWrecks or {}) do
-  if clock<(w.expires or 0) and w.area then add(describe('combat',w,w.area,id)) end
- end
- local loaded=game and game.fieldId
- for area,a in pairs(u.areas or {}) do
-  if area~=loaded then for _,o in ipairs(a.objects or {}) do add(describe('objects',o,area,o.id)) end end
- end
- if loaded and game.entities then
-  for _,e in ipairs(game.entities) do if e.kind=='husk' then add(describe('live',e,loaded,e.id)) end end
- end
- table.sort(list,function(a,b) return a.key<b.key end)
- return list
-end
-
+WH.describe=describe
 -- The wreck behind a key, if it is still there. Its pose comes with it.
 function WH.find(u,clock,game,key,area)
  local id=key:match('^w:(.+)$')
@@ -191,17 +169,6 @@ function WH.find(u,clock,game,key,area)
  end
 end
 
--- Salvage crews keep off a wreck the haulers may still want, or have taken.
-local function holdOf(record) return record and (record.origin and record.origin.haulHold or record.haulHold) end
-function WH.reserved(record,clock)
- local until_=holdOf(record)
- return until_~=nil and (clock or 0)<until_
-end
-local function setHold(w,untilTime)
- local target=w.kind=='combat' and w.record or w.record.origin
- if target then target.haulHold=math.max(target.haulHold or 0,untilTime) end
-end
-
 -- What the yard pays for it: a share of the hull's stock price, less for
 -- one that's missing pieces. Never less than its steel.
 function WH.value(hullId,intact,frac)
@@ -212,9 +179,10 @@ function WH.value(hullId,intact,frac)
  return math.floor(math.max(v,steel))
 end
 
--- Board ---------------------------------------------------------------------------
--- The yard a wreck in area goes to: the one fewest legs away.
-local function nearestYard(from,clock,cache)
+-- The yard a wreck at station `from` goes to: the one fewest legs away.
+-- (cache: a table kept for one board refresh)
+function WH.nearestYard(from,clock,cache)
+ cache=cache or {}
  if cache[from]~=nil then return cache[from] or nil end
  local best,legs
  for _,yard in ipairs(WH.yards()) do
@@ -224,41 +192,44 @@ local function nearestYard(from,clock,cache)
  cache[from]=best or false
  return best
 end
-local function rootOf(area) return Fields.moons[area] and Fields.moons[area].parent or area end
-local function pickupNode(area)
- local f=Fields[area];if not f or f.instance then return end
- return L.station(area,'trade') or L.stations(area)[1] or L.station(rootOf(area),'trade')
+
+-- Carriers: NPC ships that work salvage with a berth that takes hullId,
+-- by planet system. Counted once a game instant.
+local carrierAt,carrierCache
+local function systemOfRecord(r)
+ local area=r.area or (L.byId[r.node or ''] or {}).area
+ return area and Fields.systemOf(area)
 end
-function WH.refresh(u,clock,game)
- local specs,yards={}, {}
- for _,w in ipairs(WH.wrecks(u,clock,game)) do
-  local source=pickupNode(w.area)
-  local yard=source and nearestYard(source,clock,yards)
-  if yard then
-   -- first seen: the shooters give the haulers a head start
-   local seen=(w.kind=='combat' and w.record or w.record.origin)
-   seen.haulSeen=seen.haulSeen or clock
-   setHold(w,seen.haulSeen+T.wreckHaulGrace)
-   specs[#specs+1]={kind='wreck_haul',source=source,target=yard,item=w.key,wreck=w.key,hull=w.hull,
-    pieceArea=w.area,intact=w.intact or nil,frac=w.frac,value=WH.value(w.hull,w.intact,w.frac),
-    cooldown=120,requires={capabilities={'berths'}}}
+function WH.carrierIn(u,system,hullId,clock)
+ if carrierAt~=clock or carrierCache.u~=u then
+  carrierAt,carrierCache=clock,{u=u,by={}}
+  local W=require('src.work_preferences')
+  for _,r in pairs(u.npcs or {}) do
+   local hull=r.ship and data.hulls[r.ship.hull]
+   if hull and hull.berths and #hull.berths>0 and r.state~='dead' and r.state~='escaped' and W.weight(r,'salvage')>0 then
+    local sys=systemOfRecord(r)
+    if sys then local list=carrierCache.by[sys] or {};carrierCache.by[sys]=list;list[#list+1]=hull end
+   end
   end
  end
- Tasks.sync(u,'wreck_haul',specs,function(o) return o.kind=='wreck_haul' end)
- local now={};for _,s in ipairs(specs) do now[s.wreck]=s end
- for _,o in pairs(Tasks.state(u).offers) do
-  local s=o.kind=='wreck_haul' and now[o.wreck]
-  if s then o.value,o.intact,o.frac=s.value,s.intact,s.frac end
+ for _,hull in ipairs(carrierCache.by[system] or {}) do
+  for _,b in ipairs(hull.berths) do if Berths.fitsSize(b,hullId) then return true end end
  end
+ return false
 end
--- Once a game minute, from the map's A-Life chores (src/alife_game.lua).
-function WH.tick(game,clock)
- local u=game.universe
- if clock<(u.wreckHaulRefresh or 0) then return end
- u.wreckHaulRefresh=clock+60
- WH.refresh(u,clock,game)
+-- Should a crew that can't carry this wreck leave it alone? Yes while it is
+-- a whole wreck some carrier working salvage in its system could take.
+function WH.leftForCarriers(u,record,area,clock)
+ if not record or not area then return false end
+ local kind=record.ship and 'combat' or record.body and 'live' or 'objects'
+ local w=describe(kind,record,area,record.id)
+ if not w or w.frac<T.wreckHaulMinFrac then return false end
+ return WH.carrierIn(u,Fields.systemOf(area),w.hull,clock)
 end
-
+-- The loaded map, for whole wrecks lying in it (set from the map's A-Life
+-- chores, src/alife_game.lua; the salvage board itself only has the universe).
+WH.scene=setmetatable({},{__mode='v'})
+function WH.tick(game) WH.scene.game=game end
 -- The yard ------------------------------------------------------------------
 -- A wreck rec (a ship record marked rec.wreck) sold to yard station `node`.
 -- Returns what became of it: 'refurbished' (on the lot) or 'scrapped'.
@@ -382,114 +353,59 @@ Actions.registerOperation('clamp',{
  missing=function(ctx,a) if a.clamped then return 'done' end return 'failed','wreck gone' end,
 })
 
--- Back on the route once the wreck is aboard: on to the yard.
-local function toYard(ctx)
- local r,t=ctx.r,ctx.r.task
- if not t or t.phase~='loaded' then return end
- local game=ctx.game or {universe=ctx.u}
- t.phase='delivery'
- r.taskStatus='hauling a wreck to the breakers'
- if r.state=='docked' then return end
- if not require('src.npc').travel(game,r,t.target,ctx.clock) then
-  r.taskStatus='no route to the breakers'
- else t.route=copy(r.route) end
-end
-
-local function onBerth(r,t)
+-- The salvage job's whole-wreck path (src/salvager.lua calls these when
+-- its task has t.haul set) --------------------------------------------------
+WH.carrierOf=carrierOf
+function WH.onBerth(r,t)
  local rec=t.berth and (r.ship.carried or {})[t.berth]
  return rec and rec.haul==t.id and rec or nil
 end
-
-Tasks.register('wreck_haul',{
- requires={capabilities={'berths'}},
- docks=function(r,id)
-  local t=r.task;if not t then return false end
-  if t.phase=='delivery' or t.phase=='loaded' then return L.canonical(id)==L.canonical(t.target) end
-  return L.canonical(id)==L.canonical(t.source)
- end,
- stay=function() return T.salvagerStay end,
- before=toYard,
- nextAction=function(ctx)
-  local r,t=ctx.r,ctx.r.task
-  if not t or t.phase~='pickup' or r.state=='docked' or r.area~=t.pieceArea then return end
-  -- (not mid-crossing: a cycler or gate leg rewrites the route under it)
-  if r.state~='travel' and r.state~='idle' or not (r.route and r.route[r.index]) then return end
-  local kind=L.get(r.route[r.index]).kind
-  if kind=='moon_gate' or kind=='driver' then return end
-  if r.action and r.action.kind=='work' then return r.action end
-  r.taskStatus='flying out to a wreck'
-  return {kind='work',operation='clamp',target={provider='wreck',id=t.wreck,area=t.pieceArea}}
- end,
- actionEnded=function(ctx,a,status,reason)
-  if a.operation~='clamp' then return end
-  -- (once it's aboard, before() sends the hauler on to the yard)
-  if status=='failed' then Tasks.release(ctx.u,ctx.r,reason or 'wreck gone',ctx.clock) end
- end,
- eligible=function(u,r,o,station)
-  if not (L.byId[o.source] and L.byId[o.target] and L.byId[station]) then return false end
-  -- haulers already in the wreck's planet system go for it (like the
-  -- salvage board): a trip out by cycler would find it long gone
-  if rootOf(L.byId[station].area)~=rootOf(o.pieceArea) then return false end
-  return Berths.free(carrierOf(r),o.hull)~=nil
- end,
- feasible=function(u,r,o,station,clock)
-  return (station==o.source or G.itinerary(station,o.source,clock)~=nil) and (o.source==o.target or G.itinerary(o.source,o.target,clock)~=nil)
- end,
- score=function(u,r,o,station,clock)
-  local d=require('src.transport').duration(o,station,clock) or 600
-  return (o.value or 0)/math.max(60,d)*100-(L.byId[station] and L.byId[station].area==o.pieceArea and 0 or 50)
- end,
- prepare=function(u,r,t,station,clock)
-  t.route=station==t.source and {station,station} or G.live(station,t.source,clock)
-  if not t.route then return false end
-  if #t.route==1 then t.route[2]=t.route[1] end
-  t.phase='pickup';t.tries=0
-  -- held for this hauler: shooters keep off, and a saved wreck keeps
-  -- until it gets there
-  local w=WH.find(u,clock,nil,t.wreck,t.pieceArea)
-  if w then
-   setHold(w,clock+T.wreckHaulHold)
-   if w.kind=='combat' then w.record.expires=math.max(w.record.expires or 0,clock+T.wreckHaulHold) end
-  end
-  return true
- end,
- plan=function(t,station,clock)
-  if t.phase=='pickup' then return copy(t.route) end
-  return G.itinerary(station,t.target,clock)
- end,
- complete=function(u,r,t,station,clock,game)
-  if t.settled then return true end
-  if t.phase=='pickup' then
-   -- docked at the pickup node without the wreck: it goes back out for it
-   -- a few times, then gives up
-   t.tries=(t.tries or 0)+1
-   if t.tries>3 or not WH.find(u,clock,game,t.wreck,t.pieceArea) then Tasks.release(u,r,'wreck not found',clock) end
-   return false
-  end
-  if t.phase=='loaded' then t.phase='delivery' end
-  if L.canonical(station)~=L.canonical(t.target) then return false end
-  local rec=onBerth(r,t)
-  if not rec then Tasks.release(u,r,'wreck lost',clock);return false end
-  WH.process(u,L.canonical(station),rec,clock,game)
-  r.ship.carried[t.berth]=nil
-  if not next(r.ship.carried) then r.ship.carried=nil end
-  mirror(game,r)
-  local pay=require('src.accounts').pay(u,L.canonical(station),t.value or 0,'bought')
-  r.credits=(r.credits or 0)+pay
-  r.salvageEarnings=(r.salvageEarnings or 0)+pay
-  t.settled=true
-  return true
- end,
- release=function(u,r,t,reason)
-  -- a wreck dropped off the board mid-trip is lost with the berth, or
-  -- stays where it lies for the next hauler (its hold runs out)
-  if t.phase~='pickup' and not t.settled then
-   local rec=onBerth(r,t)
-   if rec and r.state~='dead' then r.ship.carried[t.berth]=nil;if not next(r.ship.carried) then r.ship.carried=nil end end
-  end
-  local o=Tasks.state(u).offers[t.id]
-  if o and t.phase~='pickup' then Tasks.state(u).offers[t.id]=nil end
- end,
-})
+-- Out in the wreck's area: go and clamp it on.
+function WH.nextAction(ctx)
+ local r,t=ctx.r,ctx.r.task
+ if t.phase~='collecting' or r.state=='docked' or r.area~=t.pieceArea then return end
+ -- (not mid-crossing: a gate or driver leg rewrites the route under it)
+ if r.state~='travel' and r.state~='idle' or not (r.route and r.route[r.index]) then return end
+ local kind=L.get(r.route[r.index]).kind
+ if kind=='moon_gate' or kind=='driver' then return end
+ if r.action and r.action.kind=='work' then return r.action end
+ r.taskStatus='flying out to a wreck'
+ return {kind='work',operation='clamp',target={provider='wreck',id=t.piece,area=t.pieceArea}}
+end
+-- Clamped on: off to the yard.
+function WH.toYard(ctx)
+ local r,t=ctx.r,ctx.r.task
+ if t.phase~='loaded' then return end
+ local game=ctx.game or {universe=ctx.u}
+ t.phase='selling';t.target=t.yard
+ r.salvageGoal=t.yard;r.salvageReturn=true
+ r.taskStatus='hauling a wreck to the breakers'
+ if r.state=='docked' then return end
+ if require('src.npc').travel(game,r,t.yard,ctx.clock) then t.route=copy(r.route)
+ else r.taskStatus='no route to the breakers' end
+end
+-- Docked: at the yard it sells; back at the local station without the
+-- wreck it goes out again a few times, then gives up.
+function WH.complete(u,r,t,station,clock,game)
+ if t.settled then return true end
+ if t.phase=='collecting' then
+  t.tries=(t.tries or 0)+1
+  if t.tries>3 or not WH.find(u,clock,game,t.piece,t.pieceArea) then require('src.tasks').release(u,r,'wreck not found',clock) end
+  return false
+ end
+ if L.canonical(station)~=L.canonical(t.yard) then return false end
+ local rec=WH.onBerth(r,t)
+ if not rec then require('src.tasks').release(u,r,'wreck lost',clock);return false end
+ WH.process(u,L.canonical(station),rec,clock,game)
+ r.ship.carried[t.berth]=nil
+ if not next(r.ship.carried) then r.ship.carried=nil end
+ mirror(game,r)
+ local pay=require('src.accounts').pay(u,L.canonical(station),t.value or 0,'bought')
+ r.credits=(r.credits or 0)+pay
+ r.salvageEarnings=(r.salvageEarnings or 0)+pay
+ r.salvageReturn,r.salvageGoal=nil,nil
+ t.settled=true
+ return true
+end
 
 return WH

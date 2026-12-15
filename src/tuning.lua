@@ -979,11 +979,9 @@ T.salvageTripCost=150 -- score a salvage listing loses for flying to another bod
 T.npcSalvageRate=.9 -- NPC salvage sells at this share of the station's price (src/salvager.lua)
 T.salvagerCollectTime=180   -- salvage jobs fill the hold (src/scavenge.lua)
 T.salvagerRange,T.salvagerStay=6000,30
--- Wreck hauling (src/wreck_haul.lua): a dead ship still mostly in one
--- piece goes whole on a hauler's berth to a salvage yard.
+-- Whole wrecks (src/wreck_haul.lua): a salvage crew with a berth that fits
+-- takes a dead ship still mostly in one piece to a salvage yard whole.
 T.wreckHaulMinFrac=.6        -- share of its hull still on for a wreck to be worth hauling whole
-T.wreckHaulGrace=900         -- game seconds salvage crews leave a haulable wreck to the haulers
-T.wreckHaulHold=3*3600       -- and while a hauler holds the job (a saved wreck lasts this long too)
 T.wreckClampTime=4           -- seconds alongside to clamp a wreck on
 T.wreckHaulIntactRate=.12    -- share of the hull's stock price a yard pays for an intact wreck
 T.wreckHaulScrapRate=.05     -- and for one missing pieces (times the share left)

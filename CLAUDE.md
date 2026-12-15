@@ -87,7 +87,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua` | `docs/economy/economy-model.md` |
 | Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry/industry.md`, `docs/industry/mining-production.md` |
 | Freight, contracts, buy orders | `src/transport.lua`, `tasks.lua`, `player_contracts.lua`, `buy_orders.lua` | `docs/player/player-contracts.md`, `docs/economy/freight-capacity.md` |
-| Wreck hauling, salvage yards | `src/wreck_haul.lua` (board, clamp, yard sale, scrap or refit); the shooters' salvage board in `src/salvager.lua` | `docs/npc/wreck-hauling.md`; test in `tests/wreck_haul.lua` (`love . --wreckhaul`) |
+| Salvage, whole wrecks, salvage yards | `src/salvager.lua` (the salvage board and job), `src/wreck_haul.lua` (whole wrecks: clamp, haul, yard sale, scrap or refit), `src/offline_loot.lua` (collecting) | `docs/npc/wreck-hauling.md`; test in `tests/wreck_haul.lua` (`love . --wreckhaul`) |
 | A-Life NPCs | `src/alife.lua` (records, routes, seeding, advance; parts: `alife_place.lua` where a record is, `alife_bodies.lua` wake/capture, `alife_game.lua` the per-map tick), `npc.lua`, `npc_*.lua`, `arbiter.lua`, `population.lua`, `director.lua` | `docs/npc/alife-design.md`, `docs/npc/npc-actions.md` |
 | Passengers, crews, food | `src/passengers.lua`, `crew_fatigue.lua`, `food.lua` | `docs/npc/passengers.md` |
 | Factions, reputation, notables | `src/reputation.lua`, `notables.lua`, `worldstate.lua`, `data/notables.lua` | `docs/world/lore.md`, `docs/world/notables.md`, `docs/world/world-state.md` |

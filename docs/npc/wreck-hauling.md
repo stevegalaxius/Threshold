@@ -1,8 +1,8 @@
-# Wreck hauling and salvage yards
+# Whole wrecks and salvage yards
 
-Code: `src/wreck_haul.lua`. Test: `tests/wreck_haul.lua` (in `love . --test`, alone with `love . --wreckhaul`). Probe: `love . --probe wreckhaul`.
+Code: `src/wreck_haul.lua`, as part of the salvage job (`src/salvager.lua`). Test: `tests/wreck_haul.lua` (in `love . --test`, alone with `love . --wreckhaul`). Probe: `love . --probe wreckhaul`.
 
-Small salvage stays shooting work: loose cargo, pieces shot off a wreck and stripped hulks are the salvage board's (`src/salvager.lua`), and crews shoot or drill them apart and sell what spills. A dead ship that is still mostly in one piece is worth more whole, so it goes to the breakers on a berth.
+Salvage is one job on one board. What a crew does with a piece depends on the piece and on its ship.
 
 ## The yards
 
@@ -17,14 +17,16 @@ The salvage yards are the stations with role `salvage` in `src/world_layout.lua`
 
 Each has the shipyard service and a used lot of its own (`D.def` returns a "Refit yard" for it, `src/dealers.lua`), with no opening stock: only the ships it refits go on it.
 
-## The job
+## Whole wrecks on the salvage board
 
-- **Listing.** Once a game minute (`WH.tick`, from the map's A-Life chores) every haulable wreck gets one `wreck_haul` offer on the board, bound for the yard fewest legs away. A wreck is haulable when it is a dead ship's hull (a saved wreck in `u.alifeWrecks`, a husk saved with its area, or a husk in the loaded map), not a broken-off part, not drilled, not yours, has at least `T.wreckHaulMinFrac` of its hull still on, and some hull design has a berth it fits.
-- **Who takes it.** Any NPC whose ship has berths (capability `berths`) with a free berth that fits, already in the wreck's planet system. Ship movers (`ship_hauler`) take it between deliveries; scavenger-tempered haulers prefer it when they fly a carrier. A planet whose system has a salvage yard wants one berth hauler for it (`WH.berthsWanted`, added to the hauler population's ship-mover target).
-- **Keeping the shooters off.** For `T.wreckHaulGrace` after a wreck is first listed, and for `T.wreckHaulHold` once a hauler holds the job, salvage crews leave it alone (`WH.reserved`, checked by the salvage board and by `src/offline_loot.lua`). A saved wreck taken by a hauler lasts that long too. After the grace, an untaken wreck is fair game to shoot apart as before.
-- **Clamping.** In the wreck's area the hauler works it with the `clamp` operation (target provider `wreck`): it holds alongside for `T.wreckClampTime`, then the wreck comes off the map onto the berth as a ship record with `rec.wreck` set, drawn dull. Online and offline run the same operation. Clearing the wreck pays the usual wreck bounty (`src/wreck_bounty.lua`). A carrier that dies drops its wrecks as wrecks again.
-- **Selling.** At the yard the hauler is paid the offer's value: `T.wreckHaulIntactRate` of the hull's stock price for an intact wreck, `T.wreckHaulScrapRate` times the share left for one missing pieces, never less than its steel. Whatever was still in its hold goes into the yard's stock.
+The salvage board (`S.pieces`) lists each wreck, container and bit of loose cargo as before. A dead ship's wreck that is still mostly in one piece is listed **whole** (`o.whole`), bound for the yard fewest legs away (`o.yard`), and worth what the yard pays for it. Whole means: a saved wreck, a husk saved with its area, or a husk in the loaded map; not a broken-off part, not drilled, not yours; at least `T.wreckHaulMinFrac` of its hull still on; and some hull design has a berth it fits. Small salvage (loose cargo, pieces shot off, stripped hulks) is listed as before.
+
+- **A crew with a free berth that fits** takes the whole wreck as a haul (`t.haul`). In the wreck's area it holds alongside for `T.wreckClampTime` (operation `clamp`, target provider `wreck`, the same online and offline), and the wreck comes off the map onto the berth as a ship record with `rec.wreck` set, drawn dull. Clearing it pays the usual wreck bounty (`src/wreck_bounty.lua`). The crew then flies to the yard and sells it. A carrier that dies drops its wrecks as wrecks again.
+- **A crew without one** shoots a whole wreck apart for what spills, like any wreck, but only while no carrier that could take it works salvage in that planet system (`WH.leftForCarriers`, checked when a crew takes the job and when it picks what to shoot). With a carrier about, whole wrecks are the carrier's; with none, nothing piles up.
+- **Carriers:** any NPC that works salvage and flies a hull with berths. Ship movers (`ship_hauler`) take salvage between deliveries. A planet whose system has a salvage yard wants one berth hauler (`WH.berthsWanted`, added to the hauler population's ship-mover target).
+
+The yard pays `T.wreckHaulIntactRate` of the hull's stock price for an intact wreck, `T.wreckHaulScrapRate` times the share left for one missing pieces, never less than its steel.
 
 ## Scrap or refit
 
-An intact wreck (nothing shot off or stripped) is refitted with a `T.refurbishChance` chance: it goes on the yard's lot as a used ship with its stock fit and `T.refurbishCondition` of its armour, if there is parking for it. Everything else is scrapped: the hull's steel plate (`Game.wreckSteel`) goes into the yard's stock, and each module it died with survives with the usual `T.moduleSalvage` chance into the yard's resale. `u.salvageYards[station]` counts what each yard bought, scrapped and refitted.
+Whatever was still in the wreck's hold goes into the yard's stock. An intact wreck (nothing shot off or stripped) is refitted with a `T.refurbishChance` chance: it goes on the yard's lot as a used ship with its stock fit and `T.refurbishCondition` of its armour, if there is parking for it. Everything else is scrapped: the hull's steel plate (`Game.wreckSteel`) goes into the yard's stock, and each module it died with survives with the usual `T.moduleSalvage` chance into the yard's resale. `u.salvageYards[station]` counts what each yard bought, scrapped and refitted.
