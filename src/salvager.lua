@@ -125,11 +125,12 @@ function S.pieces(u,clock)
   local target=L.station(area,'trade') or L.station(root,'trade')
   if target then list[#list+1]={area=area,root=root,id=id,target=target,value=value,hullOnly=value==(hull or 0) and (hull or 0)>0} end
  end
+ local Haul=require('src.wreck_haul')
  for id,w in pairs(u.alifeWrecks or {}) do
-  if clock<w.expires then add(w.area,'w:'..id,holdValue(w.lootHold or w.ship and w.ship.hold,not w.lootHold and w.ship and w.ship.cargo or nil),hullValue(w)) end
+  if clock<w.expires and not Haul.reserved(w,clock) then add(w.area,'w:'..id,holdValue(w.lootHold or w.ship and w.ship.hold,not w.lootHold and w.ship and w.ship.cargo or nil),hullValue(w)) end
  end
  for area,a in pairs(u.areas or {}) do for _,o in ipairs(a.objects or {}) do
-  if (o.kind=='husk' or o.kind=='container') and o.hold then add(area,'o:'..tostring(o.id),holdValue(o.hold)) end
+  if (o.kind=='husk' or o.kind=='container') and o.hold and not Haul.reserved(o,clock) then add(area,'o:'..tostring(o.id),holdValue(o.hold)) end
  end end
  for id,record in pairs(require('src.loose').records(u)) do
   if record.kind=='loot' and not record.site and (record.count or 0)>0 then add(record.area,'l:'..tostring(id),itemValue(record.item,record.count)) end

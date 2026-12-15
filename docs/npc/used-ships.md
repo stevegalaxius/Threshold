@@ -29,6 +29,8 @@ The acquired record is installed before the NPC controller selects work. Its ide
 
 Starting-world population seeding remains pre-existing ownership; subsequent arrivals through `Population.spawn` use the mixed supply policy. Initial scene construction does not retroactively buy the existing population from the opening sales lots. Player trade-ins and direct ship sales retain their existing sale behavior; this change does not add a buyback market for those records.
 
+Salvage yards (the four breakers) keep a used lot of their own, filled only with intact wrecks they refit ([wreck-hauling.md](wreck-hauling.md)); they get no opening stock.
+
 Run `love . --test` for the fast check suite.
 
 Heaven-Ladder remains one economy with shared markets, industry and cargo storage. Its four anchors have independent owned-ship hangars, exterior berth occupancy and docking queues, identified by their physical access locations. Stored ships remain at their anchor across save/load, and the Hangar tab shows only the anchor where the player is docked. Shared dealer inventory is physically displayed at the primary anchor rather than repeated at all four entrances. Existing unassigned shared hangar ships remain at the primary anchor.

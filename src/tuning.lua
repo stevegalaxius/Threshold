@@ -979,6 +979,16 @@ T.salvageTripCost=150 -- score a salvage listing loses for flying to another bod
 T.npcSalvageRate=.9 -- NPC salvage sells at this share of the station's price (src/salvager.lua)
 T.salvagerCollectTime=180   -- salvage jobs fill the hold (src/scavenge.lua)
 T.salvagerRange,T.salvagerStay=6000,30
+-- Wreck hauling (src/wreck_haul.lua): a dead ship still mostly in one
+-- piece goes whole on a hauler's berth to a salvage yard.
+T.wreckHaulMinFrac=.6        -- share of its hull still on for a wreck to be worth hauling whole
+T.wreckHaulGrace=900         -- game seconds salvage crews leave a haulable wreck to the haulers
+T.wreckHaulHold=3*3600       -- and while a hauler holds the job (a saved wreck lasts this long too)
+T.wreckClampTime=4           -- seconds alongside to clamp a wreck on
+T.wreckHaulIntactRate=.12    -- share of the hull's stock price a yard pays for an intact wreck
+T.wreckHaulScrapRate=.05     -- and for one missing pieces (times the share left)
+T.refurbishChance=.4         -- an intact wreck a yard refits and puts on its lot
+T.refurbishCondition=.6      -- armour a refurbished ship leaves the yard with
 T.wreckBountyBase=800      -- CR a system's trade station pays for each ship wreck cleared (src/wreck_bounty.lua)
 T.wreckBountyPerSteel=40   -- plus this per steel plate in the hull
 T.oreQuestPremium=1.3       -- ore contracts (src/ore_quests.lua) pay this multiple of the station's price

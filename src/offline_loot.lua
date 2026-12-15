@@ -241,6 +241,8 @@ function O.find(ctx)
     target=Actions.resolve(ctx,{target=spec})
    end
   end
+  -- a whole wreck held for the haulers (src/wreck_haul.lua)
+  if target and target.record and require('src.wreck_haul').reserved(target.record,ctx.clock) then return end
   local blocked=ctx.e and ctx.e.recoveryBlocked
   if blocked and target and target.entity and (blocked[target.entity] or 0)>ctx.clock then return end
   -- a wreck the station is still towing off its hull: wait until it's clear

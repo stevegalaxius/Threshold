@@ -3,8 +3,8 @@
 -- inside it. Offer counts cannot drown out a preference, and idle retries do
 -- not reroll it. Missing preferred work leaves other eligible work available.
 local W={profiles={
- freight_regular={transport=9,passenger=3,salvage=1,mine=1,patrol=1,satrefuel=1,satlaunch=1},
- scavenger={transport=1,passenger=1,salvage=9,mine=1,patrol=1,satrefuel=3,satlaunch=3},
+ freight_regular={transport=9,passenger=3,salvage=1,wreck_haul=1,mine=1,patrol=1,satrefuel=1,satlaunch=1},
+ scavenger={transport=1,passenger=1,salvage=9,wreck_haul=9,mine=1,patrol=1,satrefuel=3,satlaunch=3},
  -- miners: the drills' ore is all of the system's iron and ice, so digging
  -- wins about 9 cycles in 10 (at mine=9 with sat jobs at 3 it was half)
  industrial={transport=1,salvage=1,mine=40,quarry=40,patrol=1,satrefuel=1,satlaunch=1},
@@ -12,8 +12,9 @@ local W={profiles={
  raider={transport=0,salvage=1,mine=1,raid=9},
  -- wildcats do one thing (src/wildcats.lua)
  wildcat={transport=0,salvage=0,mine=0,raid=9}, -- too criminal to haul freight; dark-access haulers smuggle
- generalist={transport=1,passenger=2,salvage=1,mine=1,patrol=1,satrefuel=1,satlaunch=1},
- ship_hauler={ship_delivery=9,transport=1},
+ generalist={transport=1,passenger=2,salvage=1,wreck_haul=1,mine=1,patrol=1,satrefuel=1,satlaunch=1},
+ -- (wrecks to the breakers ride the same berths, between deliveries)
+ ship_hauler={ship_delivery=9,wreck_haul=5,transport=1},
  -- bounty hunters live off site bounties (src/wildcats.lua) and sweep
  -- wrecks for the wreck bounty in between
  bounty_hunter={site_bounty=9,salvage=3,transport=0,patrol=0},

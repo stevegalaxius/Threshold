@@ -432,6 +432,7 @@ function A.advance(r,clock,u,game)
  return result
 end
 require('src.ship_delivery')   -- ship haulers: their population and task
+require('src.wreck_haul')      -- whole wrecks to the salvage yards on berths
 -- Faction couriers: freight in the faction's own hulls, kept apart from its police.
 Population.register('courier',{
  target=function(f,area)

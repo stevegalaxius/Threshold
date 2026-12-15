@@ -621,7 +621,7 @@ require('src.sat_stop').register('fobdeliver',{stay=function() return require('s
 -- shipyard builds ships for sale, while any shop sells what they build.
 -- (The hauler population in src/alife.lua adds these to its target and
 -- buys a berth hull for the next arrival while they're missing.)
-function SD.berthsWanted(area)
+local function deliveryBerths(area)
 	if not L.station(area, "trade") then return 0 end
 	local factories, shops = stations()
 	if #shops == 0 then return 0 end
@@ -629,6 +629,10 @@ function SD.berthsWanted(area)
 		if L.byId[key] and L.byId[key].area == area then return 1 end
 	end
 	return 0
+end
+-- (plus one where a salvage yard takes whole wrecks: src/wreck_haul.lua)
+function SD.berthsWanted(area)
+	return deliveryBerths(area) + require("src.wreck_haul").berthsWanted(area)
 end
 -- Haulers homed here working ship delivery.
 function SD.berthHaulers(u, area)

@@ -322,7 +322,8 @@ end
 function B.release(game, e)
 	for i, rec in pairs(e.carried or {}) do
 		local b = B.list(e.hull)[i]
-		if b then B.throwOff(game, e, rec, b, false) end
+		-- (a wreck on its way to the breakers stays a wreck: src/wreck_haul.lua)
+		if b then B.throwOff(game, e, rec, b, rec.wreck ~= nil) end
 	end
 	e.carried = nil
 end

@@ -438,6 +438,7 @@ function A.install(Game)
    Encounters.syncOnline(self)
    require('src.squads').update(self,clock)
    require('src.wildcats').tick(self,clock)
+   require('src.wreck_haul').tick(self,clock)
    Encounters.materialize(self,px,py,clock)
    return
   end
