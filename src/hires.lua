@@ -15,6 +15,7 @@
 local T=require('src.tuning')
 local L=require('src.locations')
 local S=require('src.squads')
+local Live=require('src.live_ships')
 local H={}
 
 H.ORDERS={'follow','hold','attack','dock','home'}
@@ -33,9 +34,8 @@ function H.order(r) return r and r.hireOrder or 'follow' end
 -- The live ships of the player's hires, in squad order, on the player's map.
 function H.online(game)
  local list={}
- local online=game.alifeOnline or {}
  for _,r in ipairs(S.hires(game.universe)) do
-  local e=online[r.id]
+  local e=Live.here(game,r.id)
   if e and not gone(e) then list[#list+1]=e end
  end
  return list
@@ -54,7 +54,7 @@ end
 function H.command(game,r,order)
  local u=game.universe
  if not S.hiredBy(u,r) then return false,'not hired' end
- local e=(game.alifeOnline or {})[r.id]
+ local e=Live.here(game,r.id)
  if order=='attack' then
   local t=game.player and game.player.lock
   if gone(t) or t.dockState or require('src.combat').allied(u,game.player,t) then return false,'no target' end
@@ -99,6 +99,150 @@ function H.command(game,r,order)
   require('src.tasks').release(u,r,'new orders',u.clock or 0)
  end
  return true
+end
+
+-- Flying with the player (r.escort) ---------------------------------------
+-- A following hire on the player's wing travels with it: every crossing
+-- the player makes (out into system space and back, into a lane and out,
+-- onto a cycler's hull and off, a save and a load) takes the hire's ship
+-- into the new map beside it, the way the player's own ship is carried
+-- (rebuilt in the new map's physics world from its record). Its record
+-- stays a plain idle record at the graph node nearest the player
+-- (H.place), so everything else reads it as usual and it can drop back to
+-- routing at any moment: when the player docks (not aboard a cycler),
+-- when it's told to hold, dock or go home, or when it falls behind.
+
+-- Where the player is, as a place on the travel graph: area and node.
+function H.place(game)
+ local p=game.player
+ if not p or p.dead or not p.body or p.body:isDestroyed() then return end
+ local Fields=require('src.fields')
+ local clock=game.universe.clock or 0
+ local x,y=p.body:getPosition()
+ local trip=game.lane and game.trip
+ if trip and trip.to and trip.from then
+  local gate=trip.to..'/to_'..trip.from
+  if L.byId[gate] then return trip.to,gate end
+  local f=Fields[trip.to]
+  local id=f and (f.buoyIds[1] or f.stationIds[1])
+  return id and trip.to,id
+ end
+ local field=game.fieldId or ''
+ if require('src.cyclers').isHull(field) then
+  local st='station:'..field
+  if L.byId[st] then return field,st end
+  return
+ end
+ -- out in a system space: the planet is at its origin, so the player's
+ -- place there is a place in the planet's map, past its edge
+ local area=game.space and game.space.system or field
+ if not Fields[area] or #L.list(area)==0 then return end
+ local node=L.nearest(area,x,y,clock)
+ return node and area,node
+end
+
+local function settle(game,r,area,node)
+ local u=game.universe;local clock=u.clock or 0
+ if r.task then require('src.tasks').release(u,r,'flying with the player',clock) end
+ r.state='idle';r.area=area;r.node=node;r.route={node,node};r.index=1
+ r.transit,r.queue,r.offset,r.docking,r.arrivalLeg,r.driverArrival=nil,nil,nil,nil,nil,nil
+ r.cyclerHold,r.waitingBerth,r.dockBerth,r.dockPlaced,r.legTurn=nil,nil,nil,nil,nil
+ r.depart,r.arrive=clock,clock
+ r.untilTime=clock;r.nextDecisionAt=clock+T.hireEscortSettle
+ r.taskStatus='flying with the player'
+end
+
+local function slotPose(game,i)
+ local p=game.player
+ local px,py=p.body:getPosition();local vx,vy=p.body:getLinearVelocity()
+ local speed=math.sqrt(vx*vx+vy*vy)
+ local a=speed>T.hireHeadingSpeed and math.atan2(vy,vx) or p.body:getAngle()
+ local back,side=H.slot(i)
+ local c,s=math.cos(a),math.sin(a)
+ return {x=px+c*back-s*side,y=py+s*back+c*side,a=a,vx=vx,vy=vy,w=0}
+end
+
+-- Put hire r's ship into the player's map: from the map beside it where
+-- it is now (scene, offset dx, dy), else beside the player on its slot.
+local function carry(game,r,i,e,scene,dx,dy)
+ local A=require('src.alife')
+ local pose
+ local p=game.player
+ local pvx,pvy=p.body:getLinearVelocity()
+ if e then
+  local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity()
+  -- (its speed relative to the player's, carried into the new frame)
+  local ref=game.hirePlayerV or {pvx,pvy}
+  pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=pvx+vx-ref[1],vy=pvy+vy-ref[2],w=e.body:getAngularVelocity()}
+  local px,py=p.body:getPosition()
+  -- too far off to be in formation: back on its slot
+  if (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then pose=nil end
+  A.capture(scene,e,true)
+  scene:remove(e,true)
+ end
+ pose=pose or slotPose(game,i)
+ local area,node=H.place(game)
+ if not area then r.escort=nil;return end
+ settle(game,r,area,node)
+ local ne=A.wake(game,r,pose)
+ if not ne then r.escort=nil end
+end
+
+-- Each step of the map you're in (src/game.lua): carry hires flying with
+-- the player across any crossing, start and stop flying with it.
+function H.update(game)
+ if game.sideScene or game.preview then return end
+ local u=game.universe
+ if not u or not u.squads then return end
+ local hires=S.hires(u)
+ local p=game.player
+ local flying=p and not p.dead and p.body and not p.body:isDestroyed()
+ local trip=game.lane and game.trip
+ local mapKey=tostring(game.fieldId)..(trip and ('/'..tostring(trip.from)..'/'..tostring(trip.to)) or '')
+ local moved=game.hireMap~=mapKey
+ game.hireMap=mapKey
+ if #hires==0 then return end
+ local hull=require('src.cyclers').isHull(game.fieldId or '')
+ -- (docked aboard a cycler you ride on, and so do they)
+ local docked=flying and p.dockState and not hull
+ local px,py
+ if flying then px,py=p.body:getPosition() end
+ local clock=u.clock or 0
+ for i,r in ipairs(hires) do
+  if not flying or docked or H.order(r)~='follow' or r.state=='dead' then
+   r.escort=nil
+  else
+   local e,scene,dx,dy=Live.find(game,r.id)
+   if r.escort then
+    if e and scene~=game then carry(game,r,i,e,scene,dx,dy)
+    elseif not e then
+     -- gone to sleep: just carried over by a load or a crossing it wasn't
+     -- awake for, it comes up beside you; otherwise it fell behind
+     if moved then carry(game,r,i) else r.escort=nil end
+    else
+     local x,y=e.body:getPosition()
+     local d2=(x-px)^2+(y-py)^2
+     if e.dockState and not hull then r.escort=nil
+     elseif moved and d2>T.hireEscortRange^2 then carry(game,r,i,e,scene,0,0)
+     -- (docked aboard a cycler, you're at its middle and they hold out
+     -- round it: that's riding together, however far)
+     elseif d2>T.hireEscortDrop^2 and not p.dockState then r.escort=nil
+     elseif clock>=(r.nextDecisionAt or 0) then
+      -- (its record keeps up with where you are)
+      local area,node=H.place(game)
+      if area then settle(game,r,area,node) end
+     end
+    end
+   elseif e and scene==game and not e.dockState and not p.dockState then
+    local x,y=e.body:getPosition()
+    if (x-px)^2+(y-py)^2<T.hireEscortRange^2 then
+     local area,node=H.place(game)
+     if area then r.escort=true;settle(game,r,area,node) end
+    end
+   end
+  end
+ end
+ if flying then local vx,vy=p.body:getLinearVelocity();game.hirePlayerV={vx,vy} end
 end
 
 -- Every hire at once (the squad orders menu). Returns how many took it.
@@ -150,7 +294,15 @@ end
 -- docking, or the player isn't flying on this map).
 function H.station(game,e,r,fighting)
  local p=game.player
- if not p or p.dead or gone(p) or p.dockState or game.state=='docked' then return end
+ if not p or p.dead or gone(p) then return end
+ if p.dockState or game.state=='docked' then
+  -- docked aboard a cycler: the ones riding with you hold where they are
+  -- in its map till you come out
+  if not (r.escort and require('src.cyclers').isHull(game.fieldId or '')) or fighting then return end
+  if not e.hireParkX then e.hireParkX,e.hireParkY=e.body:getPosition() end
+  return e.hireParkX,e.hireParkY,0,0,nil
+ end
+ e.hireParkX,e.hireParkY=nil,nil
  local order=H.order(r)
  local x,y=e.body:getPosition()
  if order=='hold' then
@@ -176,7 +328,7 @@ end
 local PHASE={follow='On your wing',hold='Holding',dock='Docked, waiting',home='Home, waiting'}
 local GOING={hold='Going to hold',dock='Going to dock',home='Heading home'}
 function H.status(game,r)
- local e=(game.alifeOnline or {})[r.id]
+ local e=Live.here(game,r.id)
  if e and e.hireTarget and not gone(e.hireTarget) then return 'Attacking your target' end
  if e and e.aiCombat then return 'Fighting' end
  local order=H.order(r)
@@ -186,6 +338,7 @@ function H.status(game,r)
   local with=q and q.playerNode and L.canonical(r.node or '')==L.canonical(q.playerNode)
   if docked then return with and q.playerDocked and 'Docked with you' or 'Docked' end
   if not e then return with and 'With you' or 'Catching up' end
+  if r.escort and game.player and game.player.dockState then return 'Riding with you' end
  end
  if (order=='dock' or order=='home') and not docked then return GOING[order] end
  if order=='hold' and not e and r.state~='idle' and r.taskStatus~='holding where you said' then return GOING.hold end
@@ -194,7 +347,7 @@ end
 
 -- Where a hire is, in words: its station or area.
 function H.where(game,r)
- local e=(game.alifeOnline or {})[r.id]
+ local e=Live.here(game,r.id)
  if e and game.player and not game.player.dead then
   local px,py=game.player.body:getPosition();local x,y=e.body:getPosition()
   return ('%.1f km away'):format(math.sqrt((px-x)^2+(py-y)^2)/1000)
@@ -244,7 +397,7 @@ function H.playerDied(game)
    H.lost(u,r,'left your squad when you died')
   elseif H.order(r)=='follow' then
    -- (the wreck's node: S.playerNode has nothing while you're dead)
-   local e=(game.alifeOnline or {})[r.id]
+   local e=Live.here(game,r.id)
    local node=nodeOf(game,r,e)
    if node then r.hireOrder,r.hireHold='hold',node;r.hireGuarding=true end
   end

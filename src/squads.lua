@@ -791,28 +791,19 @@ function S.dismiss(game,r,quit)
  return true
 end
 -- Where the player is, as a node hires can fly to: its dock, else the
--- nearest buoy or station of its map. Nil on a lane or in a side map.
+-- nearest buoy or station (Hires.place). Nil on a cycler's hull.
 function S.playerNode(game)
  local p=game.player
  if not p or p.dead then return end
  if p.dockState and p.dockState.station then
   return require('src.stockpile').key(p.dockState.station),true
  end
- -- on a lane: where it comes out, so hires set off after the player
- -- rather than wait at the end it left
- local trip=game.lane and game.trip
- if trip and trip.to and trip.from then
-  local gate=trip.to..'/to_'..trip.from
-  if L.byId[gate] then return gate,false end
-  local f=Fields[trip.to]
-  local id=f and (f.buoyIds[1] or f.stationIds[1])
-  if id then return id,false end
- end
- if not p.body or p.body:isDestroyed() or not Fields[game.fieldId or ''] then return end
- -- (a cycler's hull moves: hires catch up where the player gets off)
- if require('src.cyclers').isHull(game.fieldId) then return end
- local x,y=p.body:getPosition()
- return L.nearest(game.fieldId,x,y,game.universe.clock or 0),false
+ -- on a lane: where it comes out, so hires set off after the player;
+ -- out in system space: the planet map's node nearest (src/hires.lua)
+ -- (a cycler's hull moves: hires off your wing catch up where you get off)
+ if require('src.cyclers').isHull(game.fieldId or '') then return end
+ local _,node=require('src.hires').place(game)
+ return node,node and false or nil
 end
 -- A hire's order (src/hires.lua) names where it should be; follow, the
 -- default, is wherever the player is.

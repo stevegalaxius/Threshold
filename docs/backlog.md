@@ -84,7 +84,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 1. **Runtime station owners (B-083).** Done (see status).
 2. **Crews, quitting and poaching (B-071).** Done (see status).
 3. **Death costs.** Done: you wake as a clone (see status).
-4. **Hire NPCs (B-064).** Done (see status). Hires can't follow you into system space until it has nodes (B-089).
+4. **Hire NPCs (B-064).** Done (see status).
 5. **Part ownership (B-065).** Stakes, their pane and the 49% cap on
    strategic stations are done; setting industry on a station you own outright
    waits on B-084.

@@ -8,6 +8,7 @@ return function()
  local Combat=require('src.combat');local Security=require('src.security')
  local Chat=require('src.npc_chat');local Comms=require('src.comms')
  local L=require('src.locations')
+ local T=require('src.tuning')
  local g=Game.new();g.autosaveOff=true
  local function run(seconds) for _=1,math.floor(seconds*60) do g:step(1/60) end end
  run(3)
@@ -103,6 +104,40 @@ return function()
    g.lane,g.trip=lane,trip
   end
  end
+ -- flying with the player: on its wing it takes up escort, its record an
+ -- idle record at the node nearest the player; after a crossing it's put
+ -- beside the player even if it was asleep; docking ends it
+ do
+  local Live=require('src.live_ships')
+  if p.dockState then g:undock() end
+  local px2,py2=p.body:getPosition()
+  if e.dockState then g:undockShip(e) end
+  e.body:setPosition(px2+300,py2+300);e.body:setLinearVelocity(p.body:getLinearVelocity())
+  Hires.update(g)
+  assert(r.escort,'a hire on the wing is not flying with the player')
+  local area,node=Hires.place(g)
+  assert(r.state=='idle' and r.area==area and r.node==node,'escort record not kept at the player\'s place')
+  -- asleep across a crossing (the map changed under it): woken beside you
+  require('src.alife').capture(g,e,true);g:remove(e,true)
+  assert(not Live.here(g,r.id),'hire still awake')
+  g.hireMap='somewhere else'
+  Hires.update(g)
+  local woke=Live.here(g,r.id)
+  assert(woke,'a hire flying with the player was left behind by a crossing')
+  local wx,wy=woke.body:getPosition();local qx,qy=p.body:getPosition()
+  assert((wx-qx)^2+(wy-qy)^2<T.hireEscortRange^2,'carried hire woke far from the player')
+  e=woke
+  -- asleep with no crossing: it fell behind, and routes after you instead
+  require('src.alife').capture(g,e,true);g:remove(e,true)
+  Hires.update(g)
+  assert(not r.escort and not Live.here(g,r.id),'a hire that fell behind still counts as flying with you')
+  r.escort=true;g.hireMap='again';Hires.update(g);e=Live.here(g,r.id)
+  assert(e,'re-woken hire missing')
+  -- ordered to hold: no longer flying with you
+  Hires.command(g,r,'hold');Hires.update(g)
+  assert(not r.escort,'a holding hire still travels with you')
+  Hires.command(g,r,'follow')
+ end
  -- the player dies: hires hold by the wreck, lose loyalty, the shaky quit
  do
   r.loyalty=.9
@@ -126,5 +161,5 @@ return function()
   u.squadsNext=nil;Squads.update(g,u.clock)
   assert(#u.hireLosses==n+1,'a killed hire was reported twice')
  end
- print(('ok  hires: allied, defend%s, wing slot, five orders, lane, deaths (%d lost listed)'):format(other and ' and attack' or ' (no stranger awake to attack)',#u.hireLosses))
+ print(('ok  hires: allied, defend%s, wing slot, five orders, lane, travels with you, deaths (%d lost listed)'):format(other and ' and attack' or ' (no stranger awake to attack)',#u.hireLosses))
 end

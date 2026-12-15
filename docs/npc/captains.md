@@ -167,12 +167,24 @@ an order; pay, loyalty and the offline plan stay in `src/squads.lua`
   `T.hireWingSpread`) matching your velocity, round rocks (`Nav.steer`), and
   breaks off a fight that strays past `T.hireLeash`. Not fighting close by,
   not docked: else the usual AI runs. A hire on a call keeps flying.
-- **Following you.** Offline (and while out of the map) `hirePlan` routes to
-  `S.playerNode`: your dock, else the nearest buoy or station, else on a
-  lane the far end's gate, so hires set off after you. Docked with you, they
-  launch when you do. On a cycler's hull they wait where you got on and
-  route to where you land. They can't follow into system space (B-089:
-  no nodes there) and wait at the planet map's last node.
+- **Flying with you** (`r.escort`, `Hires.update` each step of the map
+  you're in). A following hire awake within `T.hireEscortRange` of you
+  travels with you: at every crossing you make (out into system space and
+  back into a bubble, onto a lane and off, into a cycler's hull map and out
+  at the next stop, a save and a load) its ship is taken into your new map
+  beside you, rebuilt there from its record as your own ship is (each map
+  is its own physics world). Its record is a plain idle record at the graph
+  node nearest you (`Hires.place`: in system space the planet's map, whose
+  frame the space shares; on a lane the far end's gate; aboard a hull its
+  station), so nothing else needs to know. Docked aboard a cycler you ride
+  together: they hold where they are in the hull's map till you come out.
+  It ends when you dock anywhere else (they dock with you), when the hire
+  is told to hold, dock or go home, or when it falls `T.hireEscortDrop`
+  behind; it starts again once it's back on your wing.
+- **Catching up.** A hire not flying with you routes offline to
+  `S.playerNode`: your dock, else `Hires.place`. Docked with you, they
+  launch when you do. On a cycler's hull it waits where it is and routes to
+  where you get off.
 - **Orders** (`r.hireOrder`, saved; the plan follows them offline too):
   follow (default), hold (`r.hireHold`, the node where it was told, and the
   exact point while live), dock (`r.hireDock`: your station, else the

@@ -298,6 +298,8 @@ function A.install(Game)
  -- its edge, back into it a little inside (so it doesn't flicker across).
  local function baseCrossing(game,e,r,x,y)
   if e.alifeEgress or e.alifeSpace or e.alifeCycler or e.alifeLane or r.state=='transit' then return end
+  -- (a hire flying with the player crosses when the player does: src/hires.lua)
+  if r.escort then return end
   local F=Fields[r.area]
   if not F or not F.radius or not T.systemSpace[r.area] then return end
   local d2=x*x+y*y
