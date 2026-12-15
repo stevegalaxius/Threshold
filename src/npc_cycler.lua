@@ -561,10 +561,19 @@ function CT.waitOffset(r,dur,ux,uy)
  return math.cos(a)*d*f,math.sin(a)*d*f,f
 end
 function CT.waitPoint(r,s,clock)
- local ox,oy=s.ox or 0,s.oy or 0
+ local ox,oy=s.ox,s.oy
  local ease=max(1,min(T.cyclerWaitEase,s.t1-s.t0))
  local f=max(0,min(1,(clock-s.t0)/ease))
  local df=f<1 and clock>s.t0 and 1/ease or 0
+ if not ox then
+  -- (a plan made before waits kept their place, as in an older save: its
+  -- way out starts at the spot itself, so it takes a place all the same,
+  -- by id, and eases back in to the spot just before it flies. Sat on
+  -- the spot instead, every ship waiting there woke on top of the others.)
+  ox,oy=CT.waitOffset(r,(s.t1-s.t0)/2)
+  local back=max(0,min(1,(s.t1-clock)/ease))
+  if back<f then f,df=back,clock<s.t1 and -1/ease or 0 end
+ end
  -- (quick off the spot and easing in to its place: ships come out to the
  -- stop one after another, and one still sat on it gets run into)
  local g,dg=1-(1-f)^3,3*(1-f)^2*df
