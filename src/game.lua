@@ -518,6 +518,8 @@ function Game:step(dt, sample)
 	self:updateMoonGates(dt)
 	self:updateSystemSpace(dt)
 	self:updateCyclerHulls()
+	-- the player's hires on its wing cross with it (src/hires.lua)
+	if not self.sideScene and not self.preview then require("src.hires").update(self) end
 	self:updateOrbits(dt)
 	self:updateCities(dt)
 	self:updateTow(dt)

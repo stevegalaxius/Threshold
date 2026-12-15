@@ -126,6 +126,7 @@ function Game:reap()
 				self.wreckContractNotice = require("src.player_contracts").onWreck(self, e)
 				self.deathX, self.deathY = x, y
 				self:shake(1)
+				require("src.hires").playerDied(self)
 				events.emit("death", e)
 			end
 			-- ships on its berths fly off unpiloted (src/berths.lua)

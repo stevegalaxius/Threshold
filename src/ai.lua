@@ -25,6 +25,7 @@ local data = require("src.data")
 local Security=require("src.security")
 local Combat=require("src.combat")
 local Nav=require("src.local_navigation")
+local Hires=require("src.hires")
 local Fuel=require('src.reactor_fuel')
 local AI = {}
 
@@ -1037,10 +1038,74 @@ function AI.siteIdle(game, e, dt, x, y)
 	AI.driveVelocity(e, nmx * want * scale, nmy * want * scale, nmx, nmy, 0.6)
 end
 
+-- A hire keeping station: on its slot off the player's wing (or its hold
+-- point), matching the player's velocity once there. False when it
+-- should do something else (fight, dock, follow its route).
+function AI.wing(game,e,r,dt)
+	local target=Security.target(game,e)
+	local sx,sy,pvx,pvy,face=Hires.station(game,e,r,target~=nil)
+	if not sx then return false end
+	-- (broken off from a fight that strayed too far)
+	e.combatTarget,e.aiCombat,e.aiFightTarget=nil,false,nil
+	local it=e.intent
+	it.firePrimary,it.fireSecondary,it.fireTertiary,it.boost=false,false,false,false
+	it.thrust,it.strafe=0,0
+	local x,y=e.body:getPosition()
+	local dx,dy=sx-x,sy-y
+	local d=sqrt(dx*dx+dy*dy)
+	local want=min(T.hireCatchUp,d*T.hireWingGain)
+	local ux,uy=d>1 and dx/d or 0,d>1 and dy/d or 0
+	local nmx,nmy,scale=ux,uy,1
+	if d>T.hireWingSlack then nmx,nmy,scale=Nav.steer(game,e,ux,uy,want,pvx,pvy,{brake=brakeAccel(e)}) end
+	local wvx,wvy=pvx+nmx*want*scale,pvy+nmy*want*scale
+	-- (nose along the formation's heading once in its slot, else where it's going)
+	local fx,fy
+	if face and d<T.hireWingSlack*3 then fx,fy=cos(face),sin(face)
+	else local l=sqrt(wvx*wvx+wvy*wvy);fx,fy=l>1 and wvx/l or cos(e.body:getAngle()),l>1 and wvy/l or sin(e.body:getAngle()) end
+	AI.driveVelocity(e,wvx,wvy,fx,fy,1)
+	-- afterburner to catch up when it's well off its slot: Nav.boost wants
+	-- the speed along the way it's going, the player's share included
+	if d>T.hireWingSlack*4 then
+		-- (its slot moves with the player: Nav.boost's stopping distance is
+		-- for a fixed point, so hand it the room left for the speed it has
+		-- to lose relative to the player, not all of it)
+		local vx,vy=e.body:getLinearVelocity()
+		local v,u=vx*nmx+vy*nmy,pvx*nmx+pvy*nmy
+		local b=2*max(1,brakeAccel(e))
+		local room=d+(max(0,v)^2-max(0,v-u)^2)/b
+		Nav.boost(e,nmx,nmy,u+want*scale,room,true,0,true)
+	else e.aiBoost=false;it.boost=false end
+	it.aimX,it.aimY=x+fx*400,y+fy*400
+	it.targetDist=nil
+	return true
+end
+
 -- A pirate waiting on a robbery demand keeps its guns quiet.
 local think=AI.think
 AI.plan=think
 function AI.think(game,e,dt)
+	-- a captain on a call with the player holds its job and keeps station
+	-- on the player until the call ends (src/npc_chat.lua)
+	if require("src.npc_chat").holding(game,e) then
+		local it=e.intent
+		it.firePrimary,it.fireSecondary,it.fireTertiary,it.boost=false,false,false,false
+		it.thrust,it.strafe=0,0
+		local p=game.player
+		local px,py=p.body:getPosition();local x,y=e.body:getPosition()
+		local pvx,pvy=p.body:getLinearVelocity()
+		local dx,dy=px-x,py-y
+		local d=math.sqrt(dx*dx+dy*dy)
+		-- close in to talking range, else match the player's velocity
+		local want=d>T.chatHoldRange and math.min(T.chatHoldSpeed,(d-T.chatHoldRange)*.5) or 0
+		local mx,my=d>1 and dx/d or 1,d>1 and dy/d or 0
+		AI.driveVelocity(e,pvx+mx*want,pvy+my*want,mx,my,1)
+		it.aimX,it.aimY=px,py
+		return
+	end
+	-- the player's hires fly on its wing, or hold where they were told,
+	-- whenever they aren't fighting near it (src/hires.lua)
+	local hire=e.alifeId and Hires.record(game,e)
+	if hire and not e.dockState and AI.wing(game,e,hire,dt) then return end
 	if e.asked then require("src.robbery").respond(game,e) end
 	if e.asked and require("src.distress").helper(game,e,dt,AI) then return end
 	require('src.npc_scheduler').update(game,e,dt,AI,AI.plan)

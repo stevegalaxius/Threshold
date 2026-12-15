@@ -19,7 +19,6 @@ One direction at a time. The core loop holds well enough to build on, so the
 focus is the ownership climb (build order under **Direction**). Much of the
 backend exists; what's missing is what owning lets you do, and a way to hire.
 
-- **B-064** Hire NPCs into your squad. The backend is built (`Squads.hire`/`dismiss`, see status); what's left is a way to hire in play (a hiring board in station services until hails exist, B-068) and deciding what hires lose when you die.
 - **B-086** NPC buy orders, and munitions not stocked everywhere. The Armory storefront (`src/stockpile.lua`) is a stopgap and not the intended design: NPCs should place buy orders like the player (`src/buy_orders.lua`) to get ammo delivered to their base, so stations don't all stock every kind. The open problem is a gameplay inconsistency between what the player and NPCs can buy where. Comes back after the NPC pathing fixes.
 - **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`). Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
@@ -88,7 +87,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 1. **Runtime station owners (B-083).** Done (see status).
 2. **Crews, quitting and poaching (B-071).** Done (see status).
 3. **Death costs.** Done: you wake as a clone (see status).
-4. **Hire NPCs (B-064).** Backend done; needs a way to hire in play.
+4. **Hire NPCs (B-064).** Done (see status).
 5. **Part ownership (B-065).** Stakes, their pane and the 49% cap on
    strategic stations are done; setting industry on a station you own outright
    waits on B-084.
@@ -101,16 +100,16 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
-- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (B-064).
+- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`).
 
 ### Quests and dialogue (comes last)
 
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet. Waits with B-004.
 
-- **B-074** NPC memory of the player: a saved log of what the player did to each NPC, their faction and the people they know (beyond per-NPC goodwill), for hails and quests to read. Start recording early, ahead of the dialogue work, so the history exists when it arrives.
+- **B-074** NPC memory of the player. Started: each captain keeps a log of what passed between you (see status). Left: more kinds (deals, tips, squadmates you killed), and word spreading to its crew, home regulars and faction.
 
-- **B-068** Hail and talk to NPCs one to one, tied to news (`src/news.lua`) and comms (`src/comms.lua`).
+- **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
 - **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
   1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.
@@ -130,6 +129,6 @@ Content and flavour, after ownership.
 - **B-034** Per-faction berth rent, so Jove charges more and impounds sooner. The design is in the project's `notes/designs/berth-rent.md`.
 - **B-019** Police raids on stations with heavy drug use ([drug-crises.md](world/drug-crises.md)).
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
-- **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. Options in the project's `notes/designs/docked-interactions.md`.
+- **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. The Captains tab (see status) lists who's docked and talks to them; the bar would add a place, regulars and things to do there. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.
