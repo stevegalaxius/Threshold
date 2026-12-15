@@ -178,7 +178,16 @@ local function carry(game,r,e,scene,dx,dy)
   local o=r.escortOffset
   if o then pose={x=px+o.x,y=py+o.y,a=o.a or p.body:getAngle(),vx=pvx,vy=pvy,w=0} end
  end
- if not pose or (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then r.escort=nil;return end
+ if not pose then r.escort=nil;return end
+ if (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then
+  -- strung out behind you when you crossed: still awake in the map you
+  -- left (beside you now), it flies on after you there, aimed at where you
+  -- are in its frame (H.station), and comes across once it's close. Only
+  -- asleep, or once that map is let go, does it fall back to its route.
+  if e then e.hireChase={x=px-dx,y=py-dy,vx=pvx,vy=pvy,at=game.universe.clock};return end
+  r.escort=nil;return
+ end
+ if e then e.hireChase=nil end
  local area,node=H.place(game,pose.x,pose.y)
  if not area then r.escort=nil;return end
  if e then A.capture(scene,e,true);scene:remove(e,true) end
@@ -296,6 +305,12 @@ end
 -- docking, or the player isn't flying on this map).
 function H.station(game,e,r,fighting)
  local p=game.player
+ -- (in the map you just left, chasing after you: H.update's carry)
+ if not p and e.hireChase and game.sideScene then
+  local c=e.hireChase
+  if (game.universe.clock or 0)-(c.at or 0)>2 then e.hireChase=nil;return end
+  return c.x,c.y,c.vx,c.vy,nil
+ end
  if not p or p.dead or gone(p) then return end
  if p.dockState or game.state=='docked' then
   -- docked aboard a cycler: the ones riding with you hold where they are

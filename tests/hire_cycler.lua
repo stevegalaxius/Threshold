@@ -35,13 +35,24 @@ return function()
   if h and not h.dockState then h.body:setPosition(px+400,py+300);h.body:setLinearVelocity(pvx,pvy) end
   return h
  end
- -- out past Earth's map edge, the hire beside you
- local p=g.player
+ -- out past Earth's map edge, the hire well behind you: it flies on
+ -- after you in the map you left and comes across, rather than giving up
+ -- and going back to a station
  local R=g.arenaRadius
- g.player.body:setPosition(R+T.spaceHandoff+300,0);g.player.body:setLinearVelocity(0,0);g.player.intent.thrust=0
- hireBy()
- for _=1,240 do step(1);hireBy();if g.fieldId=='space_earth' then break end end
+ g.player.body:setPosition(R-3000,0);g.player.body:setLinearVelocity(0,0);g.player.intent.thrust=0
+ hireBy();step(240);hireBy();step(120)
+ assert(r.escort,'the hire is not flying with you')
+ do local h=Live.here(g,r.id);h.body:setPosition(R-3000-9000,0);h.body:setLinearVelocity(0,0) end
+ g.player.body:setPosition(R+T.spaceHandoff+300,0);g.player.body:setLinearVelocity(0,0)
+ for _=1,240 do step(1);if g.fieldId=='space_earth' then break end end
  assert(g.fieldId=='space_earth','did not cross into Earth space: '..g.fieldId)
+ local caught
+ for i=1,120*90 do
+  g.player.body:setLinearVelocity(0,0);step(1)
+  if Live.here(g,r.id) then caught=i/120;break end
+ end
+ print(('  a hire 9000 px behind when you left Earth\'s map: escort=%s, %s'):format(tostring(r.escort),caught and ('came across after '..math.floor(caught)..' s') or 'never came across'))
+ assert(caught and r.escort,'a hire lagging behind gave up following you out of the map')
  step(240);hireBy()
  assert(r.escort,'the hire did not come out into Earth space with you')
  assert(Live.here(g,r.id),'the hire is not in Earth space with you')
