@@ -186,7 +186,14 @@ local function carry(game,r,e,scene,dx,dy)
   if o then pose={x=px+o.x,y=py+o.y,a=o.a or p.body:getAngle(),vx=pvx,vy=pvy,w=0} end
  end
  if not pose then r.escort=nil;return end
- if (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then
+ -- (just loaded, it comes up where it was beside you however far back it
+ -- was: a hire chasing after you when the game saved is still yours, and
+ -- dropping it sent it back to the nearest station. Asleep across any
+ -- other crossing, it's left behind as ever.)
+ -- (a load often crosses again at once, out of a site or a moon's map:
+ -- the first few seconds after it all count)
+ local loaded=game.hireLoaded and (game.universe.clock or 0)<game.hireLoaded+5
+ if not (loaded and not e) and (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then
   -- strung out behind you when you crossed: still awake in the map you
   -- left (beside you now), it flies on after you there, aimed at where you
   -- are in its frame (H.station), and comes across once it's close. Only

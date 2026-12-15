@@ -564,6 +564,8 @@ function Game:saveState()
 end
 
 function Game:loadState(state)
+	-- (hires flying with you when it saved come up beside you however far
+	-- back they were: src/hires.lua)
  require("src.comms").reset()
  -- the maps kept alive beside a lane go with the game they belonged to
  for _,side in ipairs(Sides.of(self)) do side.scene:releaseScene(true) end
@@ -693,6 +695,9 @@ function Game:loadState(state)
 		self.state = "dead"
 		self.wreckContractNotice = state.wreckContractNotice
 	end
+	-- (hires flying with you when it saved come up beside you however far
+	-- back they were, for the first moments: src/hires.lua)
+	self.hireLoaded = self.universe and self.universe.clock or 0
 end
 
 function Game:saveTo(slot)
