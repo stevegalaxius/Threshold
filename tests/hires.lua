@@ -127,6 +127,18 @@ return function()
   local wx,wy=woke.body:getPosition();local qx,qy=p.body:getPosition()
   assert((wx-qx)^2+(wy-qy)^2<T.hireEscortRange^2,'carried hire woke far from the player')
   e=woke
+  local ox,oy=wx-qx,wy-qy
+  assert(math.abs(ox-r.escortOffset.x)<50 and math.abs(oy-r.escortOffset.y)<50,'carried hire did not wake where it was beside you')
+  -- never pulled across: one that isn't close by when you cross stays put
+  e.body:setPosition(qx+T.hireEscortRange+2000,qy)
+  Hires.update(g)
+  require('src.alife').capture(g,e,true);g:remove(e,true)
+  r.escortOffset={x=T.hireEscortRange+2000,y=0}
+  g.hireMap='a third place'
+  Hires.update(g)
+  assert(not Live.here(g,r.id) and not r.escort,'a hire far off was pulled to the player at a crossing')
+  r.escort,r.escortOffset=true,{x=300,y=300};g.hireMap='a fourth place';Hires.update(g);e=Live.here(g,r.id)
+  assert(e,'re-woken hire missing')
   -- asleep with no crossing: it fell behind, and routes after you instead
   require('src.alife').capture(g,e,true);g:remove(e,true)
   Hires.update(g)

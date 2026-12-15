@@ -110,7 +110,9 @@ end
 -- stays a plain idle record at the graph node nearest the player
 -- (H.place), so everything else reads it as usual and it can drop back to
 -- routing at any moment: when the player docks (not aboard a cycler),
--- when it's told to hold, dock or go home, or when it falls behind.
+-- when it's told to hold, dock or go home, or when it's too far behind to
+-- come along at a crossing. On your map it's never put to sleep for
+-- distance (src/alife_game.lua): it flies, afterburner and all, to catch up.
 
 -- Where the player is, as a place on the travel graph: area and node.
 function H.place(game)
@@ -152,40 +154,32 @@ local function settle(game,r,area,node)
  r.taskStatus='flying with the player'
 end
 
-local function slotPose(game,i)
- local p=game.player
- local px,py=p.body:getPosition();local vx,vy=p.body:getLinearVelocity()
- local speed=math.sqrt(vx*vx+vy*vy)
- local a=speed>T.hireHeadingSpeed and math.atan2(vy,vx) or p.body:getAngle()
- local back,side=H.slot(i)
- local c,s=math.cos(a),math.sin(a)
- return {x=px+c*back-s*side,y=py+s*back+c*side,a=a,vx=vx,vy=vy,w=0}
-end
-
--- Put hire r's ship into the player's map: from the map beside it where
--- it is now (scene, offset dx, dy), else beside the player on its slot.
-local function carry(game,r,i,e,scene,dx,dy)
+-- Put hire r's ship into the player's map where it really is: from the
+-- map beside it (scene, offset dx, dy), or, asleep across a load, at the
+-- place beside the player it last held (r.escortOffset). A hire never
+-- jumps: one that isn't close by when you cross stays where it is, stops
+-- flying with you and flies after you by its route instead.
+local function carry(game,r,e,scene,dx,dy)
  local A=require('src.alife')
- local pose
  local p=game.player
+ local px,py=p.body:getPosition()
  local pvx,pvy=p.body:getLinearVelocity()
+ local pose
  if e then
   local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity()
   -- (its speed relative to the player's, carried into the new frame)
   local ref=game.hirePlayerV or {pvx,pvy}
   pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=pvx+vx-ref[1],vy=pvy+vy-ref[2],w=e.body:getAngularVelocity()}
-  local px,py=p.body:getPosition()
-  -- too far off to be in formation: back on its slot
-  if (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then pose=nil end
-  A.capture(scene,e,true)
-  scene:remove(e,true)
+ else
+  local o=r.escortOffset
+  if o then pose={x=px+o.x,y=py+o.y,a=o.a or p.body:getAngle(),vx=pvx,vy=pvy,w=0} end
  end
- pose=pose or slotPose(game,i)
+ if not pose or (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then r.escort=nil;return end
  local area,node=H.place(game)
  if not area then r.escort=nil;return end
+ if e then A.capture(scene,e,true);scene:remove(e,true) end
  settle(game,r,area,node)
- local ne=A.wake(game,r,pose)
- if not ne then r.escort=nil end
+ if not A.wake(game,r,pose) then r.escort=nil end
 end
 
 -- Each step of the map you're in (src/game.lua): carry hires flying with
@@ -210,23 +204,20 @@ function H.update(game)
  local clock=u.clock or 0
  for i,r in ipairs(hires) do
   if not flying or docked or H.order(r)~='follow' or r.state=='dead' then
-   r.escort=nil
+   r.escort,r.escortOffset=nil,nil
   else
    local e,scene,dx,dy=Live.find(game,r.id)
    if r.escort then
-    if e and scene~=game then carry(game,r,i,e,scene,dx,dy)
+    if e and scene~=game then carry(game,r,e,scene,dx,dy)
     elseif not e then
-     -- gone to sleep: just carried over by a load or a crossing it wasn't
-     -- awake for, it comes up beside you; otherwise it fell behind
-     if moved then carry(game,r,i) else r.escort=nil end
+     -- asleep: just loaded, it comes up where it was beside you;
+     -- otherwise it fell behind
+     if moved then carry(game,r) else r.escort=nil end
     else
      local x,y=e.body:getPosition()
-     local d2=(x-px)^2+(y-py)^2
+     -- (where it is beside you, for waking it there after a load)
+     r.escortOffset={x=x-px,y=y-py,a=e.body:getAngle()}
      if e.dockState and not hull then r.escort=nil
-     elseif moved and d2>T.hireEscortRange^2 then carry(game,r,i,e,scene,0,0)
-     -- (docked aboard a cycler, you're at its middle and they hold out
-     -- round it: that's riding together, however far)
-     elseif d2>T.hireEscortDrop^2 and not p.dockState then r.escort=nil
      elseif clock>=(r.nextDecisionAt or 0) then
       -- (its record keeps up with where you are)
       local area,node=H.place(game)
@@ -237,7 +228,7 @@ function H.update(game)
     local x,y=e.body:getPosition()
     if (x-px)^2+(y-py)^2<T.hireEscortRange^2 then
      local area,node=H.place(game)
-     if area then r.escort=true;settle(game,r,area,node) end
+     if area then r.escort=true;r.escortOffset={x=x-px,y=y-py,a=e.body:getAngle()};settle(game,r,area,node) end
     end
    end
   end
@@ -339,6 +330,11 @@ function H.status(game,r)
   if docked then return with and q.playerDocked and 'Docked with you' or 'Docked' end
   if not e then return with and 'With you' or 'Catching up' end
   if r.escort and game.player and game.player.dockState then return 'Riding with you' end
+  local p=game.player
+  if e and p and p.body and not p.body:isDestroyed() then
+   local x,y=e.body:getPosition();local px,py=p.body:getPosition()
+   if (x-px)^2+(y-py)^2>T.hireEscortRange^2 then return 'Catching up' end
+  end
  end
  if (order=='dock' or order=='home') and not docked then return GOING[order] end
  if order=='hold' and not e and r.state~='idle' and r.taskStatus~='holding where you said' then return GOING.hold end

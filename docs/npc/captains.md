@@ -179,8 +179,12 @@ an order; pay, loyalty and the offline plan stay in `src/squads.lua`
   station), so nothing else needs to know. Docked aboard a cycler you ride
   together: they hold where they are in the hull's map till you come out.
   It ends when you dock anywhere else (they dock with you), when the hire
-  is told to hold, dock or go home, or when it falls `T.hireEscortDrop`
-  behind; it starts again once it's back on your wing.
+  is told to hold, dock or go home, or when it's more than
+  `T.hireEscortRange` off when you cross (it's never moved to you: it stays
+  where it is and flies after you); it starts again once it's back on your
+  wing. On your map a hire is never put to sleep for distance
+  (`updateTrafficBodies`), and `AI.wing` uses the afterburner to catch up
+  (`T.hireCatchUp`).
 - **Catching up.** A hire not flying with you routes offline to
   `S.playerNode`: your dock, else `Hires.place`. Docked with you, they
   launch when you do. On a cycler's hull it waits where it is and routes to

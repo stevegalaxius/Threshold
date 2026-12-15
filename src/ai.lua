@@ -1063,7 +1063,18 @@ function AI.wing(game,e,r,dt)
 	if face and d<T.hireWingSlack*3 then fx,fy=cos(face),sin(face)
 	else local l=sqrt(wvx*wvx+wvy*wvy);fx,fy=l>1 and wvx/l or cos(e.body:getAngle()),l>1 and wvy/l or sin(e.body:getAngle()) end
 	AI.driveVelocity(e,wvx,wvy,fx,fy,1)
-	if d>T.hireWingSlack*4 then Nav.boost(e,nmx,nmy,want,d,true,0,false) end
+	-- afterburner to catch up when it's well off its slot: Nav.boost wants
+	-- the speed along the way it's going, the player's share included
+	if d>T.hireWingSlack*4 then
+		-- (its slot moves with the player: Nav.boost's stopping distance is
+		-- for a fixed point, so hand it the room left for the speed it has
+		-- to lose relative to the player, not all of it)
+		local vx,vy=e.body:getLinearVelocity()
+		local v,u=vx*nmx+vy*nmy,pvx*nmx+pvy*nmy
+		local b=2*max(1,brakeAccel(e))
+		local room=d+(max(0,v)^2-max(0,v-u)^2)/b
+		Nav.boost(e,nmx,nmy,u+want*scale,room,true,0,true)
+	else e.aiBoost=false;it.boost=false end
 	it.aimX,it.aimY=x+fx*400,y+fy*400
 	it.targetDist=nil
 	return true

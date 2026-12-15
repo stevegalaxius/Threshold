@@ -410,7 +410,10 @@ function A.install(Game)
     if records[id] and records[id].transit then records[id].transit.departure=nil end
     self:remove(e,true);self.alifeOnline[id]=nil
    elseif not e.driverTractor and not e.launch
-    and (not px or (x-px)^2+(y-py)^2>T.alifeFar^2 and not visible[e]) then
+    and (not px or (x-px)^2+(y-py)^2>T.alifeFar^2 and not visible[e])
+    -- (the player's hires stay awake on its map however far behind:
+    -- they're flying to catch it up, src/hires.lua)
+    and not (px and records[id] and records[id].squad and require('src.squads').hiredBy(self.universe,records[id])) then
     A.capture(self,e,false)
     unload[#unload+1]=e
    end
