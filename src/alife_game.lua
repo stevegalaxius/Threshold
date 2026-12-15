@@ -298,6 +298,8 @@ function A.install(Game)
  -- its edge, back into it a little inside (so it doesn't flicker across).
  local function baseCrossing(game,e,r,x,y)
   if e.alifeEgress or e.alifeSpace or e.alifeCycler or e.alifeLane or r.state=='transit' then return end
+  -- (a hire flying with the player crosses when the player does: src/hires.lua)
+  if r.escort then return end
   local F=Fields[r.area]
   if not F or not F.radius or not T.systemSpace[r.area] then return end
   local d2=x*x+y*y
@@ -408,7 +410,10 @@ function A.install(Game)
     if records[id] and records[id].transit then records[id].transit.departure=nil end
     self:remove(e,true);self.alifeOnline[id]=nil
    elseif not e.driverTractor and not e.launch
-    and (not px or (x-px)^2+(y-py)^2>T.alifeFar^2 and not visible[e]) then
+    and (not px or (x-px)^2+(y-py)^2>T.alifeFar^2 and not visible[e])
+    -- (the player's hires stay awake on its map however far behind:
+    -- they're flying to catch it up, src/hires.lua)
+    and not (px and records[id] and records[id].squad and require('src.squads').hiredBy(self.universe,records[id])) then
     A.capture(self,e,false)
     unload[#unload+1]=e
    end

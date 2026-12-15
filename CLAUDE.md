@@ -95,6 +95,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Docking (runway, berths, taxi, launch) | `src/docking.lua`; dock choice and queues in `src/ai.lua`, `queue.lua`; parking in `station_parking.lua` | tests: `love . --docktest` |
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
+| Captains: hailing, history, origins, hires | `src/npc_chat.lua`, `src/dialogs/chat.lua`, `npc_history.lua`, `origins.lua`, `hires.lua` (the player's wingmen: targets, formation, orders, losses; pay and plan in `squads.lua`), `src/ui/captains.lua`, `src/ui/squad.lua` (V), `data/chat.lua`, `data/origins.lua` | `docs/npc/captains.md`; tests in `tests/hail.lua`, `tests/hires.lua` |
 | UI screens | `src/ui/` (the cargo screen's item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | |
 | In-game editor | `src/editor/` | `docs/tools/icon-builder.md`, `docs/tools/station-editor.md` |
 | Content and data format | `src/data.lua`, `data/` | `docs/content.md` |

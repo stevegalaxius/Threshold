@@ -34,6 +34,11 @@ function C.allied(u, a, b)
 	if a == b or friendlyFactions(u, faction(a), faction(b)) then return true end
 	if (a.siteEnemy and b.siteEnemy) or (a.siteHunter and b.siteHunter)
 		or (a.scriptedEnemy and b.scriptedEnemy) then return true end
+	-- the player's hires fly on the player's side
+	if a.isPlayer or b.isPlayer then
+		local other = a.isPlayer and b or a
+		return u ~= nil and require("src.squads").hiredBy(u, other.alifeRecord)
+	end
 	return alliedCrews(u, a.alifeRecord, b.alifeRecord)
 end
 
