@@ -53,7 +53,9 @@ end
 
 function J.post(u,r,kind)
  local source,target=J.places(r.field,r)
- if not source then return end
+ -- (out in a system space a base has no node until it's placed and on
+ -- the graph, Sat.node: no job until there's somewhere to fly to)
+ if not source or not target then return end
  kind=kind or 'satrefuel'
  -- cargo, not item/amount: the poster provides it, so it reserves no station stock
  -- listed to the player first (src/sat_quests.lua): haulers may only take
@@ -104,6 +106,8 @@ Tasks.register(kind,{
   if require('src.npc_operations').room(r,c.item)<c.amount then return false end
   -- a refuel's canister comes out of the posting station's own stock
   if kind=='satrefuel' and require('src.stockpile').available(u,o.source,c.item)<c.amount then return false end
+  -- (a job from an older save may have no target: see J.post)
+  if not o.source or not o.target then return false end
   return o.source==o.target or G.itinerary(o.source,o.target,clock)~=nil
  end,
  score=function(u,r,o,node,clock) return clock-(o.readyAt or 0) end,

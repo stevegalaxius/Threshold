@@ -356,6 +356,10 @@ function Sat.tick(universe)
 	if not all or not clock then return end
 	if universe.satCheckAt and clock < universe.satCheckAt and universe.satCheckAt <= clock + Sat.checkEvery then return end
 	universe.satCheckAt = clock + Sat.checkEvery
+	-- the bases' nodes before any job names one: right after a load this
+	-- runs before Sites.tick binds them, and a refuel posted then had no
+	-- place to fly to (Sat.node nil)
+	Sat.bindNodes(universe)
 	if not universe.satFuelV then
 		-- saves from before fuel: drop the retired repair work
 		universe.satFuelV = 1

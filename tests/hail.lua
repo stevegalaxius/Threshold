@@ -87,7 +87,7 @@ return function()
    local st
    for _,o in ipairs(G2.entities) do if o.kind=='station' and o.dock and o.locationId then st=o;break end end
    local key=require('src.stockpile').key(st)
-   local rec;for _,q in pairs(G2.universe.npcs) do if q.ship and q.state~='dead' then rec=q;break end end
+   local rec;for _,q in pairs(G2.universe.npcs) do if q.ship and q.state~='dead' and not q.flagship then rec=q;break end end
    rec.state,rec.node='docked',key
    G2.state='docked';G2.player.dockState={station=st}
    local list=Chat.station(G2);local found

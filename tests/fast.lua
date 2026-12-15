@@ -759,6 +759,16 @@ return function(game)
    r.fuel,r.fuelAt=0.1,u.clock
    assert(Sat.selfRefuel(u,r) and r.fuel==1 and H.count(lk,'deuterium_canister')==0,'base did not refuel from its locker')
    assert(not Sat.selfRefuel(u,r),'base refuelled from an empty locker')
+   -- right after a load the bases' nodes aren't bound yet when the
+   -- satellites' upkeep runs: a refuel posted then still names the base
+   Fields.setBaseNodes({});Sat.nodesFor=nil
+   r.fuel,r.fuelAt=0.1,u.clock;u.satCheckAt=nil
+   require('src.sat_jobs').clear(u,r.id,'satrefuel')
+   Sat.tick(u)
+   local job
+   for _,o in pairs(require('src.tasks').state(u).offers) do if o.kind=='satrefuel' and o.sat==r.id then job=o end end
+   assert(job and job.target==Fields.baseNodeId('jupiter',r.id),'a refuel for a base out in the space posted with no place to fly to: '..tostring(job and job.target))
+   require('src.sat_jobs').clear(u,r.id,'satrefuel')
   end
   -- dry long enough, it's lost like one that came out of orbit, and its
   -- node goes
