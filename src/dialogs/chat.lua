@@ -22,7 +22,8 @@ local function menu(ch)
   { label('seen'), go='seen', show=hasNews },
   { label('mark'), show=function(c) return c.v.fact~=nil and c.v.fact.mark~=nil end,
     pick=function(c) return Chat.mark(c.game,c.v.fact) and 'marked' or 'notHere' end },
-  { label('business'), go='business' },
+  { label('business'), go='business', show=function(c) return not hired(c) end },
+  { label('orders'), go='orders', show=hired },
   { label('bye'), go='bye' },
  }
 end
@@ -82,6 +83,35 @@ local script={
     { label('back'), go='back' },
    }, hold=true },
   back={ text=function() return '' end, options=menu, hold=true },
+  -- a hire's orders (src/hires.lua). Out in space it can hold or take your
+  -- target; on a call from a station only the ones that make sense there.
+  orders={
+   enter=function(ch) ch.v.fact=nil end,
+   text=function() return '' end,
+   options=function(ch)
+    local out={}
+    local flying=ch.game.state~='docked'
+    for _,o in ipairs({'follow','hold','attack','dock','home'}) do
+     local show=true
+     if o=='hold' or o=='attack' then show=flying end
+     if o=='attack' then show=show and ch.game.player and ch.game.player.lock~=nil end
+     if show then
+      out[#out+1]={ label(o), pick=function(c)
+       local ok,why=require('src.hires').command(c.game,r(c),o)
+       c.v.order,c.v.why=o,why
+       return ok and 'ordered' or 'cantOrder'
+      end }
+     end
+    end
+    out[#out+1]={ label('dismiss'), go='dismiss' }
+    out[#out+1]={ label('back'), go='back' }
+    return out
+   end, hold=true },
+  ordered={ text=function(ch) return Chat.say(ch,'ordered',ch.v.order) end, options=menu, hold=true },
+  cantOrder={ text=function(ch)
+    local why=ch.v.why
+    return Chat.say(ch,'cantOrder',Lines.cantOrder[why or ''] and why or 'any')
+   end, options=menu, hold=true },
   recruit={
    enter=function(ch)
     local ok,why=Chat.canRecruit(ch.game,r(ch))

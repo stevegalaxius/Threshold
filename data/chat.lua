@@ -96,6 +96,24 @@ C.recruitRefuse = {
 	any = { "\"Not today.\"" },
 }
 C.dismiss = { "\"Understood. Call if you need me.\"" }
+
+-- Orders to a hire (src/hires.lua): what it says when it takes one, and
+-- when it can't.
+C.ordered = {
+	follow = { "\"Forming up on you.\"", "\"On your wing.\"" },
+	hold = { "\"Holding here.\"", "\"I'll sit tight till you call.\"" },
+	attack = { "\"Going in.\"", "\"Engaging your target.\"" },
+	dock = { "\"Docking. I'll wait for you there.\"" },
+	home = { "\"Heading home. Call me when you need me.\"" },
+}
+C.cantOrder = {
+	["no target"] = { "\"Lock something first.\"" },
+	["not here"] = { "\"I'm not out there with you.\"" },
+	["no station here"] = { "\"Nowhere to dock around here.\"" },
+	["no home"] = { "\"I don't have a home to go to.\"" },
+	["own side"] = { "\"Those are my own people. Find someone else to do that.\"" },
+	any = { "\"Can't do that.\"" },
+}
 C.goodbye = { "\"{name} out.\"", "\"Safe flying.\"" }
 
 -- The player's lines, numbered in the window (1-9 to pick).
@@ -103,6 +121,12 @@ C.labels = {
 	seen = "What have you seen out here?",
 	mark = "Mark it for me.",
 	business = "Business.",
+	orders = "Orders.",
+	follow = "Form up on me.",
+	hold = "Hold here.",
+	attack = "Take my target.",
+	dock = "Dock and wait for me.",
+	home = "Go home and wait.",
 	recruit = "Fly with me. What's your price?",
 	accept = "Deal. ({fee} cr now, {wage} cr/h)",
 	decline = "Too rich for me.",

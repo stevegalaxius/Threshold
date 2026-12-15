@@ -147,15 +147,55 @@ tab or undocking ends the call.
 "Business" then "Fly with me": the captain names a wage (`T.hireWage` scaled
 by ambition) and a signing fee (`T.hireFeeHours`). It refuses if it thinks
 poorly of you (`T.recruitMinAttitude`), is police, leads its own crew, or
-your squad is full. Accepting calls `Squads.hire`, and a hire can be released
-the same way.
+your squad is full. Accepting calls `Squads.hire`. For a hire, the menu row
+is "Orders" instead of "Business" (orders, and "You're released").
+
+## Hires
+
+`src/hires.lua` is the part of the player's squad that needs a live ship or
+an order; pay, loyalty and the offline plan stay in `src/squads.lua`
+(`S.hire`, `S.dismiss`, `S.payroll`, `hirePlan`). Up to `T.hireMax`.
+
+- **Your side.** `Squads.hiredBy(u, r)`; `Combat.allied` counts the player
+  and its hires as allies, so neither locks or damages the other. A live
+  hire's target (`Hires.target`, through `Squads.sharedTarget`): the ship
+  you told it to take, else whoever hit you in the last `T.squadHitMemory`
+  seconds, else your lock if you're fighting it. `Squads.attackedAlly` makes
+  those fair game in `Security.hostile`.
+- **On your wing.** `AI.wing` (`src/ai.lua`) flies a following hire to its
+  slot in a wedge behind you (`Hires.slot`, `T.hireWingBack`,
+  `T.hireWingSpread`) matching your velocity, round rocks (`Nav.steer`), and
+  breaks off a fight that strays past `T.hireLeash`. Not fighting close by,
+  not docked: else the usual AI runs. A hire on a call keeps flying.
+- **Following you.** Offline (and while out of the map) `hirePlan` routes to
+  `S.playerNode`: your dock, else the nearest buoy or station, else on a
+  lane the far end's gate, so hires set off after you. Docked with you, they
+  launch when you do. On a cycler's hull they wait where you got on and
+  route to where you land. They can't follow into system space (B-089:
+  no nodes there) and wait at the planet map's last node.
+- **Orders** (`r.hireOrder`, saved; the plan follows them offline too):
+  follow (default), hold (`r.hireHold`, the node where it was told, and the
+  exact point while live), dock (`r.hireDock`: your station, else the
+  nearest), home (`npc_home`). "Attack" isn't kept: each live hire takes
+  your current lock (`e.hireTarget`) until it's gone. Given to one hire from
+  its hail (Orders), or to all with **V** (`src/ui/squad.lua`, keys 1-5).
+- **Roster.** V in flight: each hire's name, ship, where, loyalty and status
+  (`Hires.status`, `Hires.where`). Docked, the Captains tab's right pane
+  with no one picked shows the squad wherever it is and the ones you lost.
+  Green corner brackets with the callsign mark hires on screen, and an open
+  arrow at the edge when off it (`src/hud.lua`).
+- **Deaths.** A hire found dead on the squad update is reported once
+  (`Hires.lost`, `u.hireLosses`, toasted by `Hires.flush`); quits and
+  poaching are reported the same way. When you die (B-064), each hire loses
+  `T.hireDeathLoyalty`; any at zero walks out (history: quit). The rest hold
+  by your wreck (`r.hireGuarding`) and come back to you when you wake.
 
 ## Where this is going
 
 The design is in the project's design doc (captains with stakes: wants,
 deals, history and voice). In order:
 
-1. Hires that fly and fight with you, with a few orders.
+1. Hires that fly and fight with you, with a few orders (built, above).
 2. History-aware openers, and a patience limit on held calls.
 3. Dialog traits (warmth, greed, honesty, pride) next to the work traits.
 4. **Wants:** a captain wants something real from its situation (fuel,
@@ -169,4 +209,7 @@ deals, history and voice). In order:
 `tests/hail.lua` (run by `love . --test` and `love . --commstest`): facts told
 once, marking, recruiting, holding for a call, busy, ignored and refused
 hails, hanging up, the Captains tab, history folding and unknown kinds, and
-origins fixed per record with the population split.
+origins fixed per record with the population split. `tests/hires.lua` (same
+runs): hires allied with the player, taking its attacker and its target, the
+wing slot, the five orders from code and from the hail, the lane's far end,
+and the player's and a hire's death.

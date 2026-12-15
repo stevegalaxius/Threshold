@@ -19,7 +19,6 @@ One direction at a time. The core loop holds well enough to build on, so the
 focus is the ownership climb (build order under **Direction**). Much of the
 backend exists; what's missing is what owning lets you do, and a way to hire.
 
-- **B-064** What hires lose when you die. Hiring in play is done through hails (see status).
 - **B-086** NPC buy orders, and munitions not stocked everywhere. The Armory storefront (`src/stockpile.lua`) is a stopgap and not the intended design: NPCs should place buy orders like the player (`src/buy_orders.lua`) to get ammo delivered to their base, so stations don't all stock every kind. The open problem is a gameplay inconsistency between what the player and NPCs can buy where. Comes back after the NPC pathing fixes.
 - **B-085** More minor stations around the world: small trading posts and freeports with no industry and no homes, so they can be bought outright. Places to look: deeper in planetary space where wildcats spawn, and spots that would take pressure off busy stations' NPC traffic.
 - **B-089** Mining out in system space: drill sites are travel-graph nodes inside a map (`area/drill/N`, `Fields.miningSources`), so any mining placed out in the open space (rings, belts) can't be routed to the same way. Use dynamic nodes in the planet's area, like forward bases out in the space (`Fields.setBaseNodes`), instead of special zones.
@@ -85,7 +84,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 1. **Runtime station owners (B-083).** Done (see status).
 2. **Crews, quitting and poaching (B-071).** Done (see status).
 3. **Death costs.** Done: you wake as a clone (see status).
-4. **Hire NPCs (B-064).** Done: hail a captain and ask it to fly with you (see status). Left: what hires lose when you die.
+4. **Hire NPCs (B-064).** Done (see status). Hires can't follow you into system space until it has nodes (B-089).
 5. **Part ownership (B-065).** Stakes, their pane and the 49% cap on
    strategic stations are done; setting industry on a station you own outright
    waits on B-084.
@@ -98,7 +97,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
-- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (B-064).
+- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`).
 
 ### Quests and dialogue (comes last)
 
@@ -107,7 +106,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-074** NPC memory of the player. Started: each captain keeps a log of what passed between you (see status). Left: more kinds (deals, tips, squadmates you killed), and word spreading to its crew, home regulars and faction.
 
-- **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: squad orders (hold, attack my target), quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
+- **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
 - **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
   1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.

@@ -404,6 +404,16 @@ T.squadPoachLoyalty = 0.35   -- below this loyalty a better-paying crew with roo
 T.squadQuitRest = 1800       -- s a ship that quit works alone before joining another crew
 T.hireMax = 4                -- ships the player can hire at once (src/squads.lua)
 T.hireWage = 1200            -- default credits an hour a hire is paid, out of the player's credits
+-- Hires on the player's wing (src/hires.lua, AI.wing in src/ai.lua)
+T.hireWingBack = 260         -- px each pair of hires sits behind the one ahead
+T.hireWingSpread = 240       -- px each pair sits out to the side
+T.hireWingGain = 1.2         -- 1/s: how hard a hire closes on its slot
+T.hireWingSlack = 120        -- px off its slot that counts as in it
+T.hireCatchUp = 900          -- px/s a hire closes at, on top of the player's own velocity
+T.hireHeadingSpeed = 60      -- px/s: slower than this, the wedge faces where the player's nose points
+T.hireLeash = 3000           -- px from the player past which a hire breaks off a fight and comes back
+T.hireLossKeep = 8           -- hires lost (killed, quit) the roster remembers
+T.hireDeathLoyalty = .35     -- loyalty each hire loses when the player dies; at zero it walks out
 T.hireFeeHours = 1           -- a recruit's signing fee, in hours of its wage (src/npc_chat.lua)
 T.recruitMinAttitude = 0      -- what a captain must think of you (Rep.attitude) to sign on
 T.hailRange = 2500            -- px: C hails an A-Life ship this close to you (src/npc_chat.lua)

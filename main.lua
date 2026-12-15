@@ -24,6 +24,7 @@ local HUD = require("src.hud")
 local Debug = require("src.debugui")
 local Cargo = require("src.ui.cargo")
 local CommsUI = require("src.ui.comms")
+local SquadUI = require("src.ui.squad")
 local GateWarning = require("src.ui.gate_warning")
 local LocalMap = require("src.ui.localmap")
 local Hotbar = require("src.hotbar")
@@ -183,7 +184,7 @@ function love.update(dt, trace)
 
 	local intent
 	do
-		intent = Input.read(game, Debug.blocksMouse() or CommsUI.blocksMouse(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game), Debug.blocksKeyboard() or LocalMap.isOpen(game) or Traffic.isOpen(game))
+		intent = Input.read(game, Debug.blocksMouse() or CommsUI.blocksMouse(game) or SquadUI.blocksMouse(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game), Debug.blocksKeyboard() or LocalMap.isOpen(game) or Traffic.isOpen(game))
 		-- With the cargo screen up the mouse is busy, so hold the aim
 		-- straight ahead instead of chasing the cursor. The camera keeps
 		-- the lead it had when the screen opened, so the view doesn't jump.
@@ -233,7 +234,7 @@ function love.update(dt, trace)
 	Pose.interpolate(game, accumulator / STEP)
 	game:frame(dt, camAimX, camAimY)
 	Cargo.update(game)
-	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
+	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or SquadUI.isOpen(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
 end
 
 -- Bridge "step": advance the paused sim n fixed steps with the last input.
@@ -269,7 +270,7 @@ function love.draw()
 		Cargo.draw(game)
 		HUD.drawToasts(game, Cargo.toastY(game))
 	end
-	if game.state ~= "docked" then CommsUI.draw(game) end
+	if game.state ~= "docked" then CommsUI.draw(game); SquadUI.draw(game) end
 	if game.state ~= "docked" then GateWarning.draw(game) end
 	HUD.drawWake(game)
 	Pause.draw(game)
@@ -311,6 +312,7 @@ function love.keypressed(key)
 	if key == "f8" then PerfSnap.snap(game, love.keyboard.isDown("lshift", "rshift")); return end
 	if Cargo.keypressed(game, key) then return end
 	if CommsUI.keypressed(game, key) then return end
+	if SquadUI.keypressed(game, key) then return end
 	if game.state ~= "docked" and Hotbar.slotFor(key) then Hotbar.activate(game, Hotbar.slotFor(key)); return end
 	if game.state == "docked" and (key == "e" or key == "return" or key == "kpenter") then game:undock(); return end
 	if key == "escape" then Pause.toggle(game)
@@ -346,6 +348,7 @@ function love.mousepressed(x, y, button)
 	if LocalMap.mousepressed(game, x, y, button) then return end
 	if GateWarning.mousepressed(game, x, y, button) then return end
 	if CommsUI.mousepressed(game, x, y, button) then return end
+	if SquadUI.mousepressed(game, x, y, button) then return end
 	Cargo.mousepressed(game, x, y, button)
 end
 

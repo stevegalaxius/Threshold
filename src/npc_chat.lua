@@ -293,6 +293,8 @@ end
 -- encounter, stranded. It still answers, briefly (the dialog's busy node).
 function Chat.busy(game,e)
  local r=Chat.record(game,e)
+ -- (your own hires always take your call: that's how they get orders)
+ if r and Chat.isHired(game,r) then return nil end
  local function live(o) return o and not o.dead and not o.removed end
  if live(e.aggressor) or live(e.aiFightTarget) or live(e.combatTarget) then return 'fighting' end
  if e.dockState then return r and r.state=='docked' and 'docked' or 'docking' end
@@ -305,6 +307,8 @@ function Chat.holding(game,e)
  local ch=e.comms
  if not ch or ch.closed or ch.scriptId~='chat' or ch.speaker~=e or ch.v.busy then return false end
  if ch.node=='bye' then return false end
+ -- (a hire is already with you, and goes on with its orders while you talk)
+ if require('src.hires').record(game,e) then return false end
  local p=game.player
  return p and not p.dead and p.body and not p.body:isDestroyed() and e.body and not e.body:isDestroyed() and not e.dockState
 end
@@ -369,6 +373,7 @@ end
 -- station (talk to it inside), an outlaw that doesn't take calls, or a
 -- captain you hung up on less than T.chatRehail ago.
 function Chat.ignores(game,e,r)
+ if Chat.isHired(game,r) then return nil end
  if r.state=='docked' then return 'docked' end
  if r.wildcat or r.workProfile=='raider' or r.workProfile=='wildcat' then return 'outlaw' end
  local m=r.chat

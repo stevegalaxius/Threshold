@@ -1,0 +1,130 @@
+-- The player's hires as wingmen (src/hires.lua, src/squads.lua): on the
+-- player's side in a fight, in formation on its wing, orders, the lane
+-- after it, and what happens when a hire or the player dies. Part of
+-- love . --test.
+return function()
+ local Game=require('src.game')
+ local Squads=require('src.squads');local Hires=require('src.hires')
+ local Combat=require('src.combat');local Security=require('src.security')
+ local Chat=require('src.npc_chat');local Comms=require('src.comms')
+ local L=require('src.locations')
+ local g=Game.new();g.autosaveOff=true
+ local function run(seconds) for _=1,math.floor(seconds*60) do g:step(1/60) end end
+ run(3)
+ local u=g.universe;u.credits=1e6
+ local p=g.player
+ if p.dockState then g:undock() end
+ -- a live, hireable ship out flying
+ local e
+ for _,o in ipairs(g.entities) do
+  local r=Chat.record(g,o)
+  if o.kind=='ship' and r and not o.dockState and Squads.canHire(u,r) and Chat.ignores(g,o,r)~='outlaw' then e=o;break end
+ end
+ if not e then
+  for _,o in ipairs(g.entities) do
+   local r=Chat.record(g,o)
+   if o.kind=='ship' and r and Squads.canHire(u,r) and Chat.ignores(g,o,r)~='outlaw' then e=o;break end
+  end
+  assert(e,'no hireable A-Life ship awake')
+  if e.dockState then g:undockShip(e) end
+ end
+ local r=Chat.record(g,e)
+ local other
+ for _,o in ipairs(g.entities) do if o.kind=='ship' and o~=e and o~=p and Chat.record(g,o) and not o.dockState and not Combat.allied(u,p,o) and not Combat.allied(u,e,o) then other=o;break end end
+ assert(not Combat.allied(u,p,e),'a stranger counts as the player\'s ally')
+ assert(Squads.hire(g,r),'hire failed')
+ assert(Squads.hiredBy(u,r) and Hires.record(g,e)==r,'hire not known as the player\'s')
+ -- on the player's side: allied both ways, no lock on each other
+ assert(Combat.allied(u,p,e) and Combat.allied(u,e,p),'a hire is not allied with the player')
+ assert(not Combat.hostile(g,p,e) and not Security.hostile(g,e,p),'player and hire still see each other as hostile')
+ -- whoever shoots the player is the hire's target
+ local px,py=p.body:getPosition()
+ local foe=g:spawnEnemy('gunner',px+1500,py,{idle=true})
+ p.aggressor,p.lastHitTime=foe,g.time
+ e.securityThink=nil
+ assert(Security.hostile(g,e,foe),'the player\'s attacker is not fair game for its hire')
+ assert(Squads.sharedTarget(g,e,Security.hostile)==foe,'hire does not take on the player\'s attacker')
+ p.aggressor,p.lastHitTime=nil,nil
+ -- "take my target": the player's lock, even one that hasn't attacked
+ if other then
+  p.lock=other
+  local aok,awhy=Hires.command(g,r,'attack');assert(aok,'attack order refused: '..tostring(awhy))
+  assert(e.hireTarget==other,'attack order did not set the target');assert(Security.hostile(g,e,other),'the ordered target is not fair game')
+  e.hireTarget=nil;p.lock=nil
+ end
+ foe.dead=true
+ -- formation: a slot off the player's wing, matching its velocity
+ do
+  local sx,sy,vx,vy=Hires.station(g,e,r,false)
+  assert(sx,'a following hire has no slot on the wing')
+  local d=math.sqrt((sx-px)^2+(sy-py)^2)
+  assert(d>100 and d<1000,('wing slot %.0f px from the player'):format(d))
+  local back,side=Hires.slot(1);local b2,s2=Hires.slot(2)
+  assert(back==b2 and side==-s2,'the first pair is not either side of the player')
+ end
+ -- orders: hold, dock, home, back to follow; each one the plan follows
+ assert(Hires.command(g,r,'hold') and r.hireOrder=='hold' and r.hireHold,'hold order not kept')
+ assert(L.byId[r.hireHold],'hold point is not a place')
+ local q=Squads.playerSquad(u)
+ local plan=Squads._hirePlan(u,r,q,L.canonical(r.node or r.hireHold),u.clock)
+ assert(plan,'no plan on hold')
+ assert(Hires.command(g,r,'dock') and r.hireOrder=='dock' and L.get(r.hireDock).kind=='station','dock order has no station')
+ assert(Hires.status(g,r):find('ock'),'roster status for a docking hire: '..Hires.status(g,r))
+ assert(Hires.command(g,r,'follow') and r.hireOrder==nil and r.hireDock==nil,'follow did not clear the order')
+ -- the hail offers Orders to a hire, not Business
+ do
+  e.comms=nil
+  local berth=e.dockState;e.dockState=nil
+  local ch=assert(Chat.hail(g,e))
+  local Lines=require('data.chat')
+  local function choose(label)
+   for i,o in ipairs(Comms.options(ch)) do if o.label==Chat.fill(ch,label) then Comms.choose(ch,i);return true end end
+   error('no option '..label..' at '..tostring(ch.node))
+  end
+  for _,o in ipairs(Comms.options(ch)) do assert(o.label~=Lines.labels.business,'a hire is offered Business') end
+  choose(Lines.labels.orders);choose(Lines.labels.hold)
+  assert(ch.node=='ordered' and r.hireOrder=='hold','hold order from the hail not taken')
+  choose(Lines.labels.orders);choose(Lines.labels.follow)
+  assert(r.hireOrder==nil,'follow from the hail not taken')
+  assert(not Chat.holding(g,e),'a hire stops to talk instead of flying on')
+  Comms.close(ch,'ended');e.dockState=berth
+ end
+ -- on a lane: hires head for where the player comes out
+ do
+  local gate
+  for id,place in pairs(L.byId) do
+   local from,to=id:match('^([%w_]+)/to_([%w_]+)$')
+   if from and place.kind=='moon_gate' and L.byId[to..'/to_'..from] then gate={from=from,to=to};break end
+  end
+  if gate then
+   local lane,trip=g.lane,g.trip
+   g.lane,g.trip=true,{from=gate.from,to=gate.to}
+   assert(Squads.playerNode(g)==gate.to..'/to_'..gate.from,'hires don\'t head for the far end of the player\'s lane')
+   g.lane,g.trip=lane,trip
+  end
+ end
+ -- the player dies: hires hold by the wreck, lose loyalty, the shaky quit
+ do
+  r.loyalty=.9
+  local r2
+  for _,o in pairs(u.npcs) do if o~=r and Squads.canHire(u,o) and not o.flagship then r2=o;break end end
+  assert(Squads.hire(g,r2),'second hire failed')
+  r2.loyalty=.1
+  Hires.playerDied(g)
+  assert(Squads.hiredBy(u,r) and r.loyalty<.9,'a loyal hire left, or lost nothing, when the player died')
+  assert(r.hireOrder=='hold' and r.hireGuarding,'hire did not stay by the wreck')
+  assert(not Squads.hiredBy(u,r2),'a hire with no loyalty left stayed on')
+  assert(u.hireLosses and u.hireLosses[1].id==r2.id,'the quit was not listed')
+  Hires.playerWoke(g)
+  assert(r.hireOrder==nil and not r.hireGuarding,'hire did not come back to the player after it woke')
+  -- a hire killed is reported once
+  local n=#u.hireLosses
+  u.squadsNext=nil;Squads.update(g,u.clock)
+  r.state='dead'
+  u.squadsNext=nil;Squads.update(g,u.clock)
+  assert(#u.hireLosses==n+1 and u.hireLosses[1].id==r.id and u.hireLosses[1].how=='was killed','a killed hire was not reported')
+  u.squadsNext=nil;Squads.update(g,u.clock)
+  assert(#u.hireLosses==n+1,'a killed hire was reported twice')
+ end
+ print(('ok  hires: allied, defend%s, wing slot, five orders, lane, deaths (%d lost listed)'):format(other and ' and attack' or ' (no stranger awake to attack)',#u.hireLosses))
+end

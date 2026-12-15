@@ -659,7 +659,13 @@ function S.update(game,clock)
   local node,docked=S.playerNode(game)
   if node then hires.playerNode,hires.playerDocked=node,docked end
   local list={};for _,m in ipairs(S.members(u,hires)) do list[#list+1]=m.id end
+  -- (one that was on the list and is dead now was lost since the last update)
+  for _,id in ipairs(hires.members or {}) do
+   local m=u.npcs[id]
+   if m and m.state=='dead' and not m.hireLost then m.hireLost=true;require('src.hires').lost(u,m,'was killed') end
+  end
   hires.members=list
+  require('src.hires').flush(game)
  end
  -- (a long offline step pays hour by hour, so a boss that runs out of
  -- money part way misses only the hours it can't cover)
@@ -740,6 +746,12 @@ function S.playerSquad(u,make)
  return q
 end
 function S.hires(u) local q=S.playerSquad(u);return q and S.members(u,q) or {} end
+-- Is r one of the player's hires? (src/combat.lua: they're on its side)
+function S.hiredBy(u,r)
+ if not r or not r.squad or not u.squads then return false end
+ local q=S.of(u,r)
+ return q~=nil and q.payer=='player'
+end
 -- Can the player hire r? (false, why) if not.
 function S.canHire(u,r)
  if not alive(r) or not r.ship then return false,'not available' end
@@ -766,12 +778,15 @@ function S.hire(game,r,wage)
  require('src.npc_history').note(u,r,'hired')
  return true
 end
-function S.dismiss(game,r)
+-- What a record keeps only while it's the player's hire (src/hires.lua).
+local function unhire(r) r.hireWage,r.hireOrder,r.hireHold,r.hireDock,r.hireGuarding=nil,nil,nil,nil,nil end
+-- quit: it walked out (the history says so already), not released.
+function S.dismiss(game,r,quit)
  local u=game.universe or game
  local q=S.playerSquad(u)
  if not q or S.of(u,r)~=q then return false end
- S.leave(u,r);r.hireWage=nil
- require('src.npc_history').note(u,r,'released')
+ S.leave(u,r);unhire(r)
+ if not quit then require('src.npc_history').note(u,r,'released') end
  if r.task and r.task.kind:match('^squad_') then Tasks.release(u,r,'dismissed',u.clock or 0) end
  return true
 end
@@ -783,22 +798,69 @@ function S.playerNode(game)
  if p.dockState and p.dockState.station then
   return require('src.stockpile').key(p.dockState.station),true
  end
+ -- on a lane: where it comes out, so hires set off after the player
+ -- rather than wait at the end it left
+ local trip=game.lane and game.trip
+ if trip and trip.to and trip.from then
+  local gate=trip.to..'/to_'..trip.from
+  if L.byId[gate] then return gate,false end
+  local f=Fields[trip.to]
+  local id=f and (f.buoyIds[1] or f.stationIds[1])
+  if id then return id,false end
+ end
  if not p.body or p.body:isDestroyed() or not Fields[game.fieldId or ''] then return end
+ -- (a cycler's hull moves: hires catch up where the player gets off)
+ if require('src.cyclers').isHull(game.fieldId) then return end
  local x,y=p.body:getPosition()
- return L.nearest(game.fieldId,x,y,game.time),false
+ return L.nearest(game.fieldId,x,y,game.universe.clock or 0),false
+end
+-- A hire's order (src/hires.lua) names where it should be; follow, the
+-- default, is wherever the player is.
+local function hireGoal(u,r,q)
+ local order=r.hireOrder
+ if order=='hold' and r.hireHold and L.byId[r.hireHold] then return r.hireHold,false,'holding where you said' end
+ if order=='dock' and r.hireDock and L.byId[r.hireDock] then return r.hireDock,true,'docked, waiting for you' end
+ if order=='home' then
+  local home=require('src.npc_home').get(r,u)
+  if home and L.byId[home] then return home,L.get(home).kind=='station','home, waiting for you' end
+ end
+ return q.playerNode,q.playerDocked,'with the player'
+end
+-- Somewhere just off a station to launch to: its area's nearest buoy.
+local function launchPoint(node,clock)
+ local place=L.byId[node]
+ if not place then return end
+ local x,y=L.position(node,clock)
+ local best,bd
+ for _,o in ipairs(L.list(place.area)) do
+  if o.kind=='buoy' or o.id==(Fields[place.area] or {}).holdingId then
+   local ox,oy=L.position(o.id,clock);local d=(ox-x)^2+(oy-y)^2
+   if not bd or d<bd then best,bd=o.id,d end
+  end
+ end
+ return best
 end
 local function hirePlan(u,r,q,node,clock)
- local target,docked=q.playerNode,q.playerDocked
+ local target,docked,phase=hireGoal(u,r,q)
  if not target or not L.byId[target] then r.taskStatus='waiting for the player';return {wait=5} end
  if L.canonical(target)==L.canonical(node) then
   if docked and r.state~='docked' and L.get(node).kind=='station' then
-   give(u,r,'squad_follow',target,clock,true,10,'with the player')
+   give(u,r,'squad_follow',target,clock,true,10,phase)
    return {route={node,node},wait=10,dock=true}
   end
-  r.taskStatus='holding with the player'
+  -- (the player launched from where they were both docked: out after it.
+  -- A docked record reads idle while it decides, so go by the node)
+  if not docked and L.get(node).kind=='station' and phase=='with the player' then
+   local out=launchPoint(node,clock)
+   if out then
+    give(u,r,'squad_follow',out,clock,false,1,'following the player')
+    return planFor(u,r,node,clock)
+   end
+  end
+  r.taskStatus=phase=='with the player' and 'holding with the player' or phase
   return {wait=5}
  end
- give(u,r,'squad_follow',target,clock,docked,10,'following the player')
+ give(u,r,'squad_follow',target,clock,docked,10,phase=='with the player' and 'following the player' or 'on its way: '..phase)
  return planFor(u,r,node,clock)
 end
 S._hirePlan=hirePlan
@@ -882,13 +944,19 @@ function S.payroll(u,clock,dt)
      if offer and offer.wage>wage*(1+T.squadPoachMargin) then delta=delta-T.squadLoyaltyPull*hours end
      m.loyalty=math.max(0,math.min(1,(m.loyalty or T.squadJoinLoyalty)+delta))
      if m.loyalty<=0 then
-      if q.payer=='player' then require('src.npc_history').note(u,m,'quit') end
-      S.leave(u,m);m.squadFreeUntil=clock+T.squadQuitRest;m.hireWage=nil
+      if q.payer=='player' then
+       require('src.npc_history').note(u,m,'quit')
+       require('src.hires').lost(u,m,'quit: '..((boss.credits or 0)<due and 'unpaid' or 'better pay elsewhere'))
+      end
+      S.leave(u,m);m.squadFreeUntil=clock+T.squadQuitRest;unhire(m)
       Trace.note(m,clock,'squad','quit '..q.id..' (unpaid or underpaid)')
      elseif offer and m.loyalty<T.squadPoachLoyalty and offer.wage>wage*(1+T.squadPoachMargin)
       and #S.members(u,offer)<offer.size then
-      if q.payer=='player' then require('src.npc_history').note(u,m,'quit') end
-      S.leave(u,m);m.hireWage=nil;S.join(u,offer,m);m.loyalty=T.squadJoinLoyalty
+      if q.payer=='player' then
+       require('src.npc_history').note(u,m,'quit')
+       require('src.hires').lost(u,m,'left for a better offer')
+      end
+      S.leave(u,m);unhire(m);S.join(u,offer,m);m.loyalty=T.squadJoinLoyalty
       Trace.note(m,clock,'squad','poached from '..q.id..' by '..offer.id)
      end
     end
@@ -920,6 +988,7 @@ function S.sharedTarget(game,e,hostile)
  local u=game.universe;local r=e.alifeRecord or u.npcs[e.alifeId or '']
  local q=r and S.of(u,r)
  if not q then return end
+ if q.payer=='player' then return require('src.hires').target(game,e,hostile) end
  local online=game.alifeOnline or {}
  local leader=online[q.leader or '']
  if leader and leader~=e and leader.combatTarget and hostile(game,e,leader.combatTarget) then return leader.combatTarget end
@@ -927,6 +996,8 @@ end
 function S.attackedAlly(game,e,o)
  local u=game.universe;local r=e.alifeRecord or u.npcs[e.alifeId or '']
  if not r or not (r.squad or r.battlegroup) or not u.squads then return false end
+ -- the player's hires: whoever the player is fighting
+ if S.hiredBy(u,r) and require('src.hires').foe(game,e,o) then return true end
  local online=game.alifeOnline or {}
  for id,other in pairs(online) do
   if other~=e and other.aggressor==o and other.lastHitTime and game.time-other.lastHitTime<T.squadHitMemory

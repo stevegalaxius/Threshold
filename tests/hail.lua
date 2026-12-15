@@ -66,7 +66,7 @@ return function()
   -- saving keeps the call by record id, not a copy of the record
   Comms.capture(g);assert(g.universe.comms[1].v.recordId==r.id and not g.universe.comms[1].v.record,'chat saved the whole record')
   g.universe.comms=nil
-  choose(L.business);choose(L.dismiss);assert(not Chat.isHired(g,r),'dismiss did not release')
+  choose(L.orders);choose(L.dismiss);assert(not Chat.isHired(g,r),'dismiss did not release')
   choose(Chat.fill(ch,Lines.labels.bye));assert(ch.node=='bye')
   -- a captain on a call holds still for it; a busy one answers and goes on
   do

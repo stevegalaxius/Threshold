@@ -11,6 +11,9 @@
 	          passed between you (src/npc_history.lua), and a Talk button. Talking opens the conversation in the same comms
 	          window as in flight (src/ui/comms.lua, drawn into this pane).
 
+	With no one picked, the right pane is your squad's roster: every hire,
+	wherever it is, and the ones you've lost.
+
 	Picking a captain only looks at it: a conversation starts when you
 	press Talk, so flicking through the list doesn't start (and restart)
 	calls. Docked captains always have time to talk. The call ends when
@@ -120,6 +123,46 @@ function View.draw(game)
   lg.setFont(HUD.font(13));lg.setColor(HUD.DIM)
   lg.printf('Pick a captain on the left to see who they are. Press Talk to open a channel: ask what they have seen out there, or what it would take for them to fly with you.\n\nYour own hires are listed first.',
    right.x+16,right.y+44,math.min(right.w-32,560),'left')
+  View.squad(game,right.x+16,right.y+150,right.w-32,right.y+right.h-16)
+ end
+end
+
+-- Your squad, wherever they are (src/hires.lua): the roster when docked.
+-- In flight the same list is in the squad orders panel (V).
+function View.squad(game,x,y,w,bottom)
+ local Hires=require('src.hires')
+ local hires=require('src.squads').hires(game.universe)
+ lg.setFont(HUD.font(14));lg.setColor(HUD.AQUA)
+ lg.print(('Your squad  (%d of %d)'):format(#hires,require('src.tuning').hireMax),x,y)
+ y=y+26
+ if #hires==0 then
+  lg.setFont(HUD.font(13));lg.setColor(HUD.DIM)
+  lg.print('No one has signed on yet.',x,y);y=y+24
+ end
+ for _,r in ipairs(hires) do
+  if y>bottom-40 then break end
+  lg.setFont(HUD.font(14));lg.setColor(HUD.INK)
+  lg.print(captainName(r),x,y)
+  lg.setFont(HUD.font(13));lg.setColor(TIER_COLOR.friendly)
+  lg.printf(Hires.status(game,r),x,y,w,'right')
+  lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
+  lg.print(('%s \194\183 %s \194\183 loyal %d%% \194\183 %d cr an hour'):format(shipName(r),Hires.where(game,r),
+   math.floor((r.loyalty or 0)*100+.5),math.floor(r.hireWage or 0)),x,y+19)
+  y=y+44
+ end
+ local lost=game.universe.hireLosses or {}
+ if #lost>0 and y<bottom-50 then
+  y=y+6
+  lg.setFont(HUD.font(14));lg.setColor(HUD.AQUA)
+  lg.print('Lost',x,y);y=y+24
+  local now=game.universe.clock or 0
+  lg.setFont(HUD.font(13))
+  for _,l in ipairs(lost) do
+   if y>bottom-20 then break end
+   lg.setColor(TIER_COLOR.wary);lg.print(l.name..' '..l.how,x,y)
+   lg.setColor(HUD.DIM);lg.printf(View.ago(now-l.clock),x,y,w,'right')
+   y=y+22
+  end
  end
 end
 
@@ -154,7 +197,11 @@ function View.profile(game,c,right)
   {'Home',Chat.placeName(r.homeStation) or 'none'},
   {'Hold',cargoLine(r)},
  }
- if c.hired then rows[#rows+1]={'Wage',math.floor(r.hireWage or 0)..' cr an hour'} end
+ if c.hired then
+  local Hires=require('src.hires')
+  rows[3]={'Doing',Hires.status(game,r)}
+  rows[#rows+1]={'Wage',math.floor(r.hireWage or 0)..' cr an hour, loyal '..math.floor((r.loyalty or 0)*100+.5)..'%'}
+ end
  local ry=y+64
  for _,row in ipairs(rows) do
   lg.setColor(HUD.DIM);lg.print(row[1],x,ry)

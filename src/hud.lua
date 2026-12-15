@@ -395,6 +395,7 @@ local HELP = {
 	"Q patch hull (patch kits)   1-0 hotbar",
 	"  (in the hold: hover an item or module, press 1-0 to bind)",
 	"C hail the ship by the cursor, or answer a hail",
+	"V squad orders (your hires)",
 	"U in the hold: use the item under the mouse",
 	"tap E open wreck/container   hold E tow",
 	"Tab cargo hold   M local map",
@@ -497,6 +498,48 @@ local function drawPlaceTitle(game)
 end
 
 -- Arrows at the screen edge pointing at enemies you can't see.
+-- The player's hires (src/hires.lua): corner brackets round each one on
+-- screen with its callsign, an open arrow at the edge for one off it.
+local HIRE = { 0.5, 0.92, 0.6 }
+local function drawHires(game, w, h, cx, cy)
+	if game.state == "docked" then return end
+	local Hires = require("src.hires")
+	local list = Hires.online(game)
+	if #list == 0 then return end
+	local cam = game.camera
+	lg.setFont(font(11))
+	lg.setLineWidth(1.5)
+	for _, e in ipairs(list) do
+		local sx, sy = cam:toScreen(Pose.position(e))
+		local r = Hires.record(game, e)
+		if sx < 0 or sx > w or sy < 0 or sy > h then
+			local a = atan2(sy - cy, sx - cx)
+			local m = 30
+			local tx = cos(a) > 0 and (w - m - cx) / cos(a) or (m - cx) / cos(a)
+			local ty = sin(a) > 0 and (h - m - cy) / sin(a) or (m - cy) / sin(a)
+			local t = min(math.abs(tx), math.abs(ty))
+			local ax, ay = cx + cos(a) * t, cy + sin(a) * t
+			lg.setColor(HIRE[1], HIRE[2], HIRE[3], 0.85)
+			lg.polygon("line",
+				ax + cos(a) * 10, ay + sin(a) * 10,
+				ax + cos(a + 2.4) * 8, ay + sin(a + 2.4) * 8,
+				ax + cos(a - 2.4) * 8, ay + sin(a - 2.4) * 8)
+		else
+			local s = max(14, (e.halfLength or 20) * cam.zoom + 6)
+			local k = s * 0.4
+			lg.setColor(HIRE[1], HIRE[2], HIRE[3], 0.7)
+			for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+				local x, y = sx + c[1] * s, sy + c[2] * s
+				lg.line(x - c[1] * k, y, x, y, x, y - c[2] * k)
+			end
+			local cap = r and require("src.origins").ensure(r) and r.captain
+			local name = cap and (cap.callsign or cap.family) or ""
+			lg.printf(name, sx - 80, sy + s + 3, 160, "center")
+		end
+	end
+	lg.setLineWidth(1)
+end
+
 local function drawOffscreen(game)
 	local cam = game.camera
 	local w, h = lg.getDimensions()
@@ -577,6 +620,7 @@ local function drawOffscreen(game)
 			end
 		end
 	end)
+	drawHires(game, w, h, cx, cy)
 end
 
 local function drawReticle(game, aimX, aimY)
