@@ -1404,7 +1404,10 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   def.continue({u=u,r=r,node=t.target,clock=t.deployAt})
   assert(not r.task and ((r.ship.cargo or {}).fob_kit or 0)==0,'errand not finished with the kit used up')
   local base=Assets.base(u,r)
-  assert(base and base.field==t.area,'base not where the errand went')
+  -- (in the errand's map, or out in the system space round it: about half
+  -- go there, T.npcBaseSpaceShare)
+  local bf=base and Fields[base.field]
+  assert(base and (base.field==t.area or bf and bf.space and bf.space==Fields.systemOf(t.area)),'base not where the errand went: '..tostring(base and base.field)..' for '..tostring(t.area))
   -- a spare out to it, on a hauler
   -- (stations in id order, and the first lot that can go: a lot whose
   -- hull no carrier can take, or a yard with no way there, is skipped.

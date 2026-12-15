@@ -107,7 +107,10 @@ return function()
   local trip=Cyclers.trip('jupiter','mars',clock)
   assert(r.state=='transit' and r.transit.kind=='cycler','the leg between cycler stops is not a cycler trip')
   local plan=assert(r.transit.plan,'a cycler leg has no plan')
-  assert(plan[1].kind=='wait' and plan[2].kind=='fly' and plan[3].kind=='merge' and plan[4].kind=='ride' and plan[#plan].kind=='fly' and plan[#plan].home,'a cycler plan is not wait, fly, merge, ride, fly in')
+  -- (or first in to the stop to wait there, when the hull's boarding point
+  -- is away from where the ship is: npc_cycler.lua viaStop)
+  local w=plan[1].kind=='fly' and plan[1].toStop and 2 or 1
+  assert(plan[w].kind=='wait' and plan[w+1].kind=='fly' and plan[w+2].kind=='merge' and plan[w+3].kind=='ride' and plan[#plan].kind=='fly' and plan[#plan].home,'a cycler plan is not wait, fly, merge, ride, fly in')
   for i=2,#plan do assert(plan[i].t0>=plan[i-1].t1-1e-6 and plan[i].t1>=plan[i].t0,'cycler plan segments out of order') end
   assert(math.abs(r.arrive-plan[#plan].t1)<1e-6 and r.arrive>=trip.arrive,'a cycler trip does not keep its plan')
   assert(not require('src.reactor_fuel').needsPropulsion(r),'a ship riding a cycler burns fuel')

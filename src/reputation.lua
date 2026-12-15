@@ -136,6 +136,14 @@ Rep.AREAS = {
 	uranus = "bowman", titania = "bowman",
 	neptune = "hexagon", triton = "hexagon",
 	milliways = "milliways", shoals = "milliways", cordelia = "milliways", antichthon = "milliways",
+	-- outposts (Fields.outposts); the independents (Hollows Breakers, Fukasawa
+	-- Institute, Liberty Gate, Amalgamation, Temperance Bay, Rag and Bone,
+	-- No Quarter, Longitude) are in no area's hands
+	perihelion = "estates", ishtar = "estates", garde = "estates", lagrangian = "estates", graveyard = "estates",
+	wanglou = "zhuhai", shubian = "zhuhai", tianwen = "zhuhai", okafor = "ceres", tylers = "providence",
+	spur = "milliways", ark = "milliways", backporch = "milliways",
+	kalachakra = "jove", upaya = "jove", mahakala = "jove", elim = "diwan", mizpah = "diwan", raziel = "diwan",
+	deadreckoning = "hexagon",
 }
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {

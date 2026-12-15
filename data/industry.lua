@@ -73,6 +73,10 @@ local D={recipes={
  -- the Diwan only through fences (src/reputation.lua Rep.embargoed).
  {id='make_amphetamines',group='drug_lab',item='amphetamines',batch=8,cap=40,inputs={{item='nitrates',n=1},{item='alkalines',n=1},{item='medical_supplies',n=1}}},
  {id='make_fentanyl',group='drug_lab',item='fentanyl',batch=8,cap=40,inputs={{item='industrial_acids',n=1},{item='heavy_metals',n=1},{item='medical_supplies',n=1}}},
+ -- Exotic plants for the luxury trade (Ishtar Watch, Venus space). A profit
+ -- plant: it grows only for a station's bid, so it idles until luxury demand
+ -- exists (B-090).
+ {id='grow_exotic_plants',group='greenhouse',item='exotic_plants',batch=4,cap=24,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
  {id='grow_moss',group='moss_beds',item='cannabinoid_moss',batch=4,cap=40,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
  {id='use_amphetamines',market=false,item='amphetamines',cap=96,crisis='production_pressure'},
  {id='use_fentanyl',market=false,item='fentanyl',cap=96,crisis='food_shortage'},
@@ -193,6 +197,7 @@ D.facilities={
  drug_lab={policy='profit',inputHours=2,recipes={'make_amphetamines','make_fentanyl'}},
  -- the moss beds grow only what sells: a profit plant
  moss_beds={policy='profit',recipes={'grow_moss'}},
+ greenhouse={policy='profit',recipes={'grow_exotic_plants'}},
  alkali_works={policy='adaptive',recipes={'pump_alkalines'}},
  surface_food={policy='adaptive',recipes={'receive_surface_food'}},
  shipworks={policy='fixed',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},

@@ -134,9 +134,14 @@ function Fields.spaceLinks(planet)
 		rest[#rest + 1] = { id = id, x = x, y = y, r = assert(Fields[id] and Fields[id].radius, "system space body without a map: " .. id) }
 	end
 	local links = {}
-	for i = 2, #rest do links[#links + 1] = { rest[1].id, rest[i].id } end
+	-- (an outpost with buoys = false is linked with no chain: bare)
+	for i = 2, #rest do
+		local m = Fields.moons[rest[i].id]
+		links[#links + 1] = { rest[1].id, rest[i].id, bare = m and m.outpost and not m.buoys or nil }
+	end
+	-- outposts hang off the planet alone; only moons ring round it
 	local ring = {}
-	for i = 2, #rest do ring[#ring + 1] = rest[i] end
+	for i = 2, #rest do if not Fields.moons[rest[i].id].outpost then ring[#ring + 1] = rest[i] end end
 	table.sort(ring, function(p, q) return math.atan2(p.y, p.x) < math.atan2(q.y, q.x) end)
 	local function clearOf(p, q, b, pad)
 		local dx, dy = q.x - p.x, q.y - p.y

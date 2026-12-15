@@ -205,6 +205,13 @@ return function()
   cg.player.intent.thrust=0
   cb:setPosition(x+R+800,y);cb:setLinearVelocity(vx-600,vy)
   for _=1,360 do
+   -- (keeping pace as the hull bends round the bubbles in its way: its
+   -- path curves, so a straight run drifts off it)
+   if cg.fieldId~=id then
+    local hx,hy,hvx,hvy=Cyclers.at(id,cg.universe.clock);local px,py=cb:getPosition()
+    local dx,dy=hx-px,hy-py;local d=math.max(1,math.sqrt(dx*dx+dy*dy))
+    cb:setLinearVelocity(hvx+dx/d*600,hvy+dy/d*600)
+   end
    cg:step(1/120);cg:updateSpaceStaging()
    if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
    if cg.fieldId==id then break end

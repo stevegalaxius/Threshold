@@ -316,6 +316,95 @@ market { id = "market:triton_4", station = "Harland House", sells = {
 } }
 market { id = "market:neptune_1", station = "Meridian Platform", sells = {} }
 
+-- Outposts (Fields.outposts).
+market { id = "market:perihelion_1", station = "Perihelion Observatory", sells = {
+	{ "nav_computer", 1 }, { "pulse_s_base", 1 },
+} }
+market { id = "market:hollows_1", station = "Hollows Breakers", sells = {
+	{ "rounds_s", 4 }, { "patch_kit", 2 }, { "cargo_container", 2 },
+} }
+market { id = "market:ishtar_1", station = "Ishtar Watch", sells = {
+	{ "exotic_plants", 0 }, { "fertilizer", 0 },
+} }
+market { id = "market:garde_1", station = "Garde du Corps", sells = {
+	{ "rounds_s", 2 }, { "patch_kit", 1 },
+} }
+market { id = "market:lagrangian_1", station = "The Lagrangian", sells = {
+	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
+} }
+market { id = "market:fukasawa_1", station = "Fukasawa Institute", sells = {
+	{ "nav_computer", 1 }, { "guidance_computer", 1 },
+} }
+market { id = "market:graveyard_1", station = "Graveyard Breakers", sells = {
+	{ "rounds_s", 4 }, { "tug_beam", 1 }, { "cargo_container", 2 },
+} }
+market { id = "market:liberty_1", station = "Liberty Gate", sells = {
+	{ "rounds_s", 4 }, { "shell_s", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
+} }
+market { id = "market:wanglou_1", station = "Wanglou", sells = {
+	{ "shell_m", 2 }, { "missile_s", 2 }, { "patch_kit", 2 },
+} }
+market { id = "market:shubian_1", station = "Shubian", sells = {
+	{ "shell_m", 2 }, { "patch_kit", 2 },
+} }
+market { id = "market:tianwen_1", station = "Tianwen Station", sells = {
+	{ "nav_computer", 1 }, { "drill_s_base", 1 },
+} }
+market { id = "market:okafor_1", station = "Okafor Laboratory", sells = {
+	{ "nav_computer", 1 },
+} }
+market { id = "market:amalgamation_1", station = "Amalgamation", sells = {
+	{ "deuterium_canister", 4 }, { "water", 2 }, { "drill_s_base", 1 },
+} }
+market { id = "market:tylers_1", station = "Tyler's Guard", sells = {
+	{ "rounds_m", 4 }, { "patch_kit", 2 },
+} }
+market { id = "market:temperance_1", station = "Temperance Bay", sells = {
+	{ "hold_pod_s", 1 }, { "tug_beam", 1 }, { "flit_engine", 1 },
+} }
+market { id = "market:spur_1", station = "Spur Salvage", sells = {
+	{ "rounds_s", 4 }, { "steel_plate", 2 }, { "cargo_container", 2 },
+} }
+market { id = "market:spur_2", station = "Spur Yard", sells = {
+	{ "hold_pod_s", 1 }, { "artillery_s_base", 1 },
+} }
+market { id = "market:ark_1", station = "The Ark", sells = {
+	{ "fertilizer", 2 }, { "nav_computer", 1 },
+} }
+market { id = "market:backporch_1", station = "The Back Porch", sells = {
+	{ "rounds_s", 4 }, { "cannabinoid_moss", 2 },
+} }
+market { id = "market:kalachakra_1", station = "Kalachakra", sells = {
+	{ "nav_computer", 1 }, { "pulse_s_base", 1 },
+} }
+market { id = "market:upaya_1", station = "Upaya", sells = {
+	{ "deuterium_canister", 4 }, { "drill_s_base", 1 },
+} }
+market { id = "market:mahakala_1", station = "Mahakala", sells = {
+	{ "rounds_m", 4 }, { "missile_s", 2 },
+} }
+market { id = "market:elim_1", station = "Elim", sells = {
+	{ "water_ice", 4 }, { "deuterium_canister", 2 },
+} }
+market { id = "market:mizpah_1", station = "Mizpah", sells = {
+	{ "missile_s", 2 }, { "patch_kit", 2 },
+} }
+market { id = "market:raziel_1", station = "Raziel", sells = {
+	{ "guidance_computer", 1 },
+} }
+market { id = "market:ragbone_1", station = "Rag and Bone", sells = {
+	{ "rounds_s", 4 }, { "cargo_container", 3 }, { "tug_beam", 1 },
+} }
+market { id = "market:noquarter_1", station = "No Quarter", sells = {
+	{ "rounds_s", 4 }, { "missile_s", 2 }, { "artillery_s_base", 1 },
+} }
+market { id = "market:deadreckoning_1", station = "Dead Reckoning", sells = {
+	{ "composites", 1 }, { "nav_computer", 1 },
+} }
+market { id = "market:longitude_1", station = "Longitude", sells = {
+	{ "rounds_s", 4 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
+} }
+
 market { id = "sat:fuel", station = "Fuel buoy", bare = true, shops = { { name = "Fuel", description = "", sells = { { "deuterium_canister", 6 } } } } }
 market { id = "sat:vendor", station = "Vending satellite", bare = true, shops = { { name = "Vending", description = "", sells = {
 	{ "rounds_s", 4 }, { "rounds_m", 3 }, { "shell_s", 2 }, { "patch_kit", 3 }, { "deuterium_canister", 3 },

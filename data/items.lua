@@ -170,6 +170,10 @@ salvage { id = "vip", name = "VIP passenger", delicate = true, passengers = true
 	description = "Someone important, travelling under your care. Their staff booked the best seat you have." }
 salvage { id = "vip_remains", name = "Remains in a pressure suit", volume = 1, mass = 0.1, price = 0, w = 1, h = 1, stack = 1,
 	description = "What came out of the airlock. The suit's seal still carries their name." }
+-- A luxury (B-090): bought by thriving stations with happy residents, not
+-- an industrial input. Grown at Ishtar Watch (Venus space).
+salvage { id = "exotic_plants", name = "Exotic plants", delicate = true, volume = 0.25, mass = 0.1, price = 260, w = 1, h = 1, stack = 4,
+	description = "Rare ornamentals and medicinal flora from the terraforming gardens of Venus, sealed in climate cases." }
 salvage { id = "food_crate", name = "Food crate", volume = 0.25, mass = 0.2, price = 40, w = 1, h = 1, stack = 4 }
 salvage { id = "nitrates", name = "Nitrates", volume = 0.25, mass = 0.25, price = 60, w = 1, h = 1, stack = 4 }
 salvage { id = "explosives", name = "Explosives", volume = 0.25, mass = 0.25, price = 175, w = 1, h = 1, stack = 4 }

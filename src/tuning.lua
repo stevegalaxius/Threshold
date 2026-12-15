@@ -723,6 +723,8 @@ T.quarryBeltDensity = 1.4
 T.beltLaneFrom = 0.45
 T.quarryDrillRoom = 2500
 T.hideoutGap = 30000
+-- An outpost's bubble (Fields.outposts): one minor station and a little rock.
+T.outpostRadius = 18000
 T.hideoutSpread = 90000
 T.moonOrbitPeriod = 3 * 3600
 -- how much further a system space's maps stretch their open space (on top

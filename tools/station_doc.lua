@@ -25,6 +25,9 @@ local names, parent = {}, {}
 for id, name in fieldsSrc:gmatch('\nFields%.([%w_]+) = [%w_]*%(?{%s*name = "([^"]+)"') do names[id] = name end
 for id, block in fieldsSrc:gmatch('\nFields%.([%w_]+) = {(.-)\n}') do names[id] = names[id] or block:match('name = "([^"]+)"') end
 for id, p in fieldsSrc:gmatch('\n\t([%w_]+) = { parent = "([%w_]+)"') do parent[id] = p end
+-- outposts (Fields.outposts) are out in their planet's space, not on a moon
+local outpost = {}
+for id, p, name in fieldsSrc:gmatch('\n\t([%w_]+) = { parent = "([%w_]+)", name = "([^"]+)"') do outpost[id], names[id] = true, name end
 local order = {}
 for i, id in ipairs(assert(load("return " .. fieldsSrc:match("Fields%.list = (%b{})")))()) do order[id] = i end
 
@@ -32,6 +35,7 @@ local function title(id) return (id:gsub("_", " "):gsub("^%l", string.upper)) en
 local function areaName(id) return names[id] or title(id) end
 local function location(area)
 	local p = parent[area]
+	if p and outpost[area] then return areaName(area) .. ", " .. areaName(p) .. " space" end
 	if p then return areaName(area) .. ", " .. areaName(p) end
 	return areaName(area)
 end
@@ -61,7 +65,8 @@ table.sort(areas, function(a, b)
 	local ra, rb = order[root(a)] or 999, order[root(b)] or 999
 	if ra ~= rb then return ra < rb end
 	if (parent[a] ~= nil) ~= (parent[b] ~= nil) then return parent[a] == nil end
-	return (order[a] or 999) < (order[b] or 999)
+	if (order[a] or 999) ~= (order[b] or 999) then return (order[a] or 999) < (order[b] or 999) end
+	return a < b
 end)
 
 local total, index, body = 0, {}, {}

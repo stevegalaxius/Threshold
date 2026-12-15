@@ -482,6 +482,93 @@ Fields.cordelia = {
 	end,
 }
 
+-- Outposts: small bubbles out in a planet's system space, each holding one
+-- minor station (two for Tombstone's yards), placed by hand where they make
+-- sense (docs/world/station-roles.md). Each is a moon in all but name:
+-- Fields.moons gets an entry (outpost = true), so it turns with the wheel,
+-- stages, links and hands off like one; its station is in
+-- src/world_layout.lua under the outpost's id.
+--   parent  the planet whose space it is in
+--   phase   its bearing from the planet at clock 0 (radians)
+--   d       how far out (px); also its orbit in T.systemSpace
+--   buoys   false: no buoy chain out to it, you fly the bearing
+--   mix     its rock; density per million px^2 (before T.mapDensity)
+--   clear   how far round the middle is kept clear of rock (px)
+Fields.outposts = {
+	-- Mercury (no moons: the outposts are its only bodies out there)
+	perihelion = { parent = "mercury", name = "Perihelion", phase = 0.0, d = 150000, buoys = false, mix = { rock = 7, junk = 3 } },
+	hollows = { parent = "mercury", name = "The Hollows", phase = 3.0, d = 110000, buoys = false, mix = { junk = 6, rock = 4 }, density = 0.08 },
+	-- Venus
+	ishtar = { parent = "venus", name = "Ishtar Watch", phase = 1.2, d = 120000, mix = { rock = 1 } },
+	garde = { parent = "venus", name = "Garde du Corps", phase = 4.0, d = 150000, buoys = false, mix = { rock = 1 } },
+	-- Earth: the Lagrange points 60 degrees either side of Luna, on its orbit
+	lagrangian = { parent = "earth", name = "Earth-Moon L5", phase = 1.0 - math.pi / 3, d = 168000, mix = { junk = 5, rock = 5 }, density = 0.08 },
+	fukasawa = { parent = "earth", name = "Earth-Moon L4", phase = 1.0 + math.pi / 3, d = 168000, buoys = false, mix = { junk = 3, rock = 7 } },
+	graveyard = { parent = "earth", name = "The Graveyard", phase = 4.0, d = 120000, buoys = false, mix = { junk = 1 }, density = 0.14 },
+	-- Mars
+	liberty = { parent = "mars", name = "Liberty Gate", phase = 3.8, d = 200000, mix = { rock = 1 } },
+	wanglou = { parent = "mars", name = "Wanglou", phase = 3.5, d = 140000, mix = { junk = 3, rock = 7 } },
+	shubian = { parent = "mars", name = "Shubian", phase = 0.3, d = 170000, buoys = false, mix = { rock = 1 } },
+	tianwen = { parent = "mars", name = "Tianwen", phase = 1.4, d = 190000, buoys = false, mix = { rock = 1 } },
+	-- Ceres (in the band: the space holds still)
+	okafor = { parent = "belt", name = "Okafor's rock", phase = 1.2, d = 130000, buoys = false, mix = { rock = 8, ice = 2 }, density = 0.3 },
+	amalgamation = { parent = "belt", name = "Amalgamation claims", phase = 4.4, d = 100000, mix = { rock = 1 }, density = 0.3 },
+	-- Providence
+	tylers = { parent = "ring", name = "Tyler's Guard", phase = 1.25, d = 90000, mix = { rock = 1 }, density = 0.2 },
+	temperance = { parent = "ring", name = "Temperance Bay", phase = 3.6, d = 130000, buoys = false, mix = { rock = 1 }, density = 0.3 },
+	-- Tombstone: the salvage yard and the shipyard share one cleared spur
+	spur = { parent = "shoals", name = "The Spur", phase = 2.4, d = 100000, mix = { rock = 9, junk = 1 }, density = 0.3, clear = 9000, cartel = true },
+	-- Antichthon
+	ark = { parent = "antichthon", name = "The Ark", phase = 0.6, d = 90000, buoys = false, mix = { ice = 7, rock = 3 }, cartel = true },
+	backporch = { parent = "antichthon", name = "The Back Porch", phase = 3.4, d = 110000, buoys = false, mix = { ice = 6, rock = 4 }, density = 0.1, cartel = true },
+	-- Jupiter
+	kalachakra = { parent = "jupiter", name = "Kalachakra", phase = -0.4, d = 140000, buoys = false, mix = { rock = 1 } },
+	upaya = { parent = "jupiter", name = "Upaya", phase = 2.5, d = 390000, buoys = false, mix = { rock = 8, ice = 2 }, density = 0.12 },
+	mahakala = { parent = "jupiter", name = "Mahakala", phase = -1.45, d = 395000, mix = { rock = 1 } },
+	-- Saturn
+	elim = { parent = "saturn", name = "Elim", phase = 3.0, d = 210000, mix = { ice = 9, rock = 1 }, density = 0.12 },
+	mizpah = { parent = "saturn", name = "Mizpah", phase = 0.2, d = 330000, buoys = false, mix = { ice = 6, rock = 4 } },
+	raziel = { parent = "saturn", name = "Raziel", phase = -2.1, d = 470000, buoys = false, mix = { ice = 6, rock = 4 } },
+	-- Uranus
+	ragbone = { parent = "uranus", name = "Rag and Bone", phase = 0.6, d = 160000, buoys = false, mix = { junk = 6, ice = 4 }, density = 0.1 },
+	noquarter = { parent = "uranus", name = "No Quarter", phase = 3.6, d = 280000, buoys = false, mix = { ice = 7, rock = 3 } },
+	-- Neptune
+	deadreckoning = { parent = "neptune", name = "Dead Reckoning", phase = -0.6, d = 300000, buoys = false, mix = { ice = 9, rock = 1 } },
+	longitude = { parent = "neptune", name = "Longitude", phase = 2.4, d = 280000, buoys = false, mix = { ice = 8, rock = 2 } },
+}
+do
+	local R = T.outpostRadius
+	local ids = {}
+	for id in pairs(Fields.outposts) do ids[#ids + 1] = id end
+	table.sort(ids)
+	-- (before the instance blueprints at the end of the list)
+	local at = #Fields.list
+	for i, id in ipairs(Fields.list) do if id == "asteroids" then at = i break end end
+	for _, id in ipairs(ids) do
+		local o = Fields.outposts[id]
+		Fields.moons[id] = { parent = o.parent, period = 1, phase = o.phase, gap = o.d, outpost = true, buoys = o.buoys ~= false,
+			cartel = o.cartel, color = { 0.7, 0.7, 0.72 } }
+		T.systemSpace[o.parent].orbits[id] = o.d
+		table.insert(Fields.list, at, id)
+		at = at + 1
+		Fields[id] = {
+			name = o.name,
+			outpost = true,
+			cartel = o.cartel,
+			spawn = { 0, 3000 * T.mapScale },
+			radius = R,
+			mix = o.mix,
+			build = function(game)
+				for _, sid in ipairs(Fields[id].stationIds) do require("src.locations").spawnStation(game, sid) end
+				local inner = o.clear or 5500
+				local area = pi * (R ^ 2 - inner ^ 2) / 1e6
+				game:spawnAsteroids(floor(area * (o.density or 0.05) * T.mapDensity), inner)
+				game:spawnContainers(math.max(1, floor(T.fieldContainers / 3)), inner)
+			end,
+		}
+	end
+end
+
 -- Authored industrial sites, shared by the catalogue and the simulation.
 function Fields.miningSources(area)
  local f=Fields[area];local sources={}
