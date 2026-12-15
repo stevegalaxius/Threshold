@@ -115,12 +115,14 @@ end
 -- distance (src/alife_game.lua): it flies, afterburner and all, to catch up.
 
 -- Where the player is, as a place on the travel graph: area and node.
-function H.place(game)
+-- x, y: a point on the player's map to place instead (a hire's own spot,
+-- so the node its record names is the one it's really nearest).
+function H.place(game,x,y)
  local p=game.player
  if not p or p.dead or not p.body or p.body:isDestroyed() then return end
  local Fields=require('src.fields')
  local clock=game.universe.clock or 0
- local x,y=p.body:getPosition()
+ if not x then x,y=p.body:getPosition() end
  local trip=game.lane and game.trip
  if trip and trip.to and trip.from then
   local gate=trip.to..'/to_'..trip.from
@@ -175,7 +177,7 @@ local function carry(game,r,e,scene,dx,dy)
   if o then pose={x=px+o.x,y=py+o.y,a=o.a or p.body:getAngle(),vx=pvx,vy=pvy,w=0} end
  end
  if not pose or (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then r.escort=nil;return end
- local area,node=H.place(game)
+ local area,node=H.place(game,pose.x,pose.y)
  if not area then r.escort=nil;return end
  if e then A.capture(scene,e,true);scene:remove(e,true) end
  settle(game,r,area,node)
@@ -204,6 +206,13 @@ function H.update(game)
  local clock=u.clock or 0
  for i,r in ipairs(hires) do
   if not flying or docked or H.order(r)~='follow' or r.state=='dead' then
+   -- (stopping on your map: its record goes to the node it's really
+   -- at, so its route starts from there, not from wherever you last were)
+   local e=r.escort and flying and Live.here(game,r.id)
+   if e and not e.dockState then
+    local area,node=H.place(game,e.body:getPosition())
+    if area then settle(game,r,area,node) end
+   end
    r.escort,r.escortOffset=nil,nil
   else
    local e,scene,dx,dy=Live.find(game,r.id)
@@ -219,15 +228,15 @@ function H.update(game)
      r.escortOffset={x=x-px,y=y-py,a=e.body:getAngle()}
      if e.dockState and not hull then r.escort=nil
      elseif clock>=(r.nextDecisionAt or 0) then
-      -- (its record keeps up with where you are)
-      local area,node=H.place(game)
+      -- (its record keeps up with where it is beside you)
+      local area,node=H.place(game,x,y)
       if area then settle(game,r,area,node) end
      end
     end
    elseif e and scene==game and not e.dockState and not p.dockState then
     local x,y=e.body:getPosition()
     if (x-px)^2+(y-py)^2<T.hireEscortRange^2 then
-     local area,node=H.place(game)
+     local area,node=H.place(game,x,y)
      if area then r.escort=true;r.escortOffset={x=x-px,y=y-py,a=e.body:getAngle()};settle(game,r,area,node) end
     end
    end

@@ -541,7 +541,7 @@ function S.plan(c)
  if not r.squad or not u.squads then return end
  local q=S.of(u,r)
  if not q then r.squad=nil;return end
- if q.payer=='player' then return S._hirePlan(u,r,q,L.canonical(c.node),c.clock) end
+ if q.payer=='player' then return S._hirePlan(u,r,q,L.canonical(c.node),c.clock,c.game) end
  -- crews take their work off the board, together
  if S.profiles[q.kind] and S.profiles[q.kind].boardWork then
   if q.leader==r.id then return end
@@ -807,13 +807,20 @@ function S.playerNode(game)
 end
 -- A hire's order (src/hires.lua) names where it should be; follow, the
 -- default, is wherever the player is.
-local function hireGoal(u,r,q)
+local function hireGoal(u,r,q,game)
  local order=r.hireOrder
  if order=='hold' and r.hireHold and L.byId[r.hireHold] then return r.hireHold,false,'holding where you said' end
  if order=='dock' and r.hireDock and L.byId[r.hireDock] then return r.hireDock,true,'docked, waiting for you' end
  if order=='home' then
   local home=require('src.npc_home').get(r,u)
   if home and L.byId[home] then return home,L.get(home).kind=='station','home, waiting for you' end
+ end
+ -- (read live when there's a game: the squad's copy is up to a squad tick
+ -- old, and a hire planning just as you docked read you as still flying
+ -- and launched off to a buoy)
+ if game and game.universe==u and not game.sideScene then
+  local node,docked=S.playerNode(game)
+  if node then q.playerNode,q.playerDocked=node,docked end
  end
  return q.playerNode,q.playerDocked,'with the player'
 end
@@ -831,8 +838,8 @@ local function launchPoint(node,clock)
  end
  return best
 end
-local function hirePlan(u,r,q,node,clock)
- local target,docked,phase=hireGoal(u,r,q)
+local function hirePlan(u,r,q,node,clock,game)
+ local target,docked,phase=hireGoal(u,r,q,game)
  if not target or not L.byId[target] then r.taskStatus='waiting for the player';return {wait=5} end
  if L.canonical(target)==L.canonical(node) then
   if docked and r.state~='docked' and L.get(node).kind=='station' then
