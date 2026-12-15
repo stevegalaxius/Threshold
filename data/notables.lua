@@ -59,7 +59,7 @@ D.cast = {
 	-- Zhuhai ----------------------------------------------------------------
 	{ id = "zhuhai_leader", role = "leader", faction = "zhuhai",
 	  name = "Delegate Wen Shaoqing", office = "Speaker of the Mandate",
-	  seat = "station:mars_4", circuit = {},
+	  seat = "station:mars_5", circuit = {},
 	  goods = { "steel_plate", "electronics" },
 	  -- the deadlock breaks: the next Speaker gets the crackdown through
 	  stances = { { with = "milliways", to = "hostile" } } },
@@ -119,16 +119,16 @@ D.cast = {
 	  seat = "station:shoals_3", circuit = { "station:cordelia_1" },
 	  outlet = "blacksheet", rival = "beltway" },
 	{ id = "cartel_magnate", role = "magnate", faction = "milliways",
-	  name = "Dr. Imre Kasza", office = "the Chemist of Cinder Works",
-	  seat = "station:shoals_2", circuit = { "station:shoals_3" },
-	  works = { { station = "station:shoals_2", facility = "drug_lab" } },
+	  name = "Dr. Imre Kasza", office = "the Chemist of Marlowe Chemical Works",
+	  seat = "station:shoals_4", circuit = { "station:shoals_3" },
+	  works = { { station = "station:shoals_4", facility = "drug_lab" } },
 	  goods = { "amphetamines", "fentanyl" } },
 
 	-- The corporations and the Beltway (smaller: a CEO each, and the Beltway's editor)
 	{ id = "ceres_ceo", role = "ceo", faction = "ceres",
 	  name = "Valentina Roux", office = "Chief Executive of Ceres Concern",
 	  seat = "station:belt_1", circuit = { "station:belt_3" },
-	  works = { { station = "station:belt_1", facility = "ice_wells" }, { station = "station:belt_2", facility = "mack_assembly" } },
+	  works = { { station = "station:belt_4", facility = "ice_wells" }, { station = "station:belt_2", facility = "mack_assembly" } },
 	  goods = { "water_ice" } },
 	{ id = "ceres_journalist", role = "journalist", faction = "ceres",
 	  name = "Desmond Achebe", office = "editor of the Beltway",
@@ -141,8 +141,8 @@ D.cast = {
 	  goods = { "deuterium_canister", "water_ice" } },
 	{ id = "meridian_ceo", role = "ceo", faction = "hexagon",
 	  name = "Edith Harland", office = "Managing Director of Red Meridian",
-	  seat = "station:triton_3", circuit = { "station:triton_1" },
-	  works = { { station = "station:triton_3", facility = "composite_shipworks" } },
+	  seat = "station:triton_3", circuit = { "station:triton_2" },
+	  works = { { station = "station:triton_2", facility = "composite_shipworks" } },
 	  goods = { "composite_frame", "composites" } },
 }
 

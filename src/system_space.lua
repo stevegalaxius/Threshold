@@ -150,7 +150,7 @@ function Game:buildSystemSpace(planet)
 	-- each moon, and neighbours round the ring where the run is clear)
 	local byId = {}
 	for _, b in ipairs(rest) do byId[b.id] = b end
-	for _, l in ipairs(Fields.spaceLinks(planet)) do chain(byId[l[1]], byId[l[2]]) end
+	for _, l in ipairs(Fields.spaceLinks(planet)) do if not l.bare then chain(byId[l[1]], byId[l[2]]) end end
 	-- and in a belt, straight up and down the corridors from the planet to
 	-- where the cyclers' arcs come by: the way out to board
 	local foot = Cyclers.laneFoot(planet)

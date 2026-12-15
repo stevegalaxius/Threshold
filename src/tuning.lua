@@ -438,6 +438,7 @@ T.factionOpeningCredits=2000000 -- and a faction's
 T.factionFlowHours=6 -- half-life of a faction's rolling surplus/deficit (src/accounts.lua A.flow)
 -- Station stakes (src/stakes.lua)
 T.stakePublicCap = 0.49      -- most of a busy (public) station the player can own
+T.stakeStrategicHomes=500 -- homes from which a station is strategic and never sold whole (src/stakes.lua)
 T.stakePercentPublic = 40000 -- credits per percent of a busy station
 T.stakePercentPrivate = 15000 -- credits per percent of a quiet one
 T.stakeOfferShare = 0.1      -- share a station in debt puts up
@@ -749,6 +750,8 @@ T.quarryBeltDensity = 1.4
 T.beltLaneFrom = 0.45
 T.quarryDrillRoom = 2500
 T.hideoutGap = 30000
+-- An outpost's bubble (Fields.outposts): one minor station and a little rock.
+T.outpostRadius = 18000
 T.hideoutSpread = 90000
 T.moonOrbitPeriod = 3 * 3600
 -- how much further a system space's maps stretch their open space (on top

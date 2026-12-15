@@ -58,7 +58,7 @@ MCP debug bridge ([`docs/tools/mcp-bridge.md`](docs/tools/mcp-bridge.md)):
 
 ## Stations: always give the location
 
-There are 69 stations. **Whenever you name a station, in chat, docs, PRs or
+There are 115 stations, 30 of them minor ones in outposts. **Whenever you name a station, in chat, docs, PRs or
 commits, give its location too**: "Thule Prime (Luna, Earth)", "Pele Works (Io,
 Jupiter)", "Saturn Logistics (Saturn)". Look it up in
 [`docs/stations.md`](docs/stations.md), the generated registry (location, id,
@@ -80,7 +80,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
 | Ship and module makers (who builds which hull or module, where) | `data/manufacturers.lua` (the only place to edit; recipes, yards, dealers and fleets are derived from it) | `docs/manufacturers.md` (generated: `luajit tools/manufacturers_doc.lua`); module lines too |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
-| World, areas, travel | `src/fields.lua` (the maps' data; system geometry, links and distances in `fields_space.lua`), `moons.lua`, `transit.lua` (trips, staging, arrival; `transit_drivers.lua` mass drivers, `transit_lane.lua` the lane itself), `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md` |
+| World, areas, travel | `src/fields.lua` (the maps' data, outposts in `Fields.outposts`; system geometry, links and distances in `fields_space.lua`), `moons.lua`, `transit.lua` (trips, staging, arrival; `transit_drivers.lua` mass drivers, `transit_lane.lua` the lane itself), `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md`, `docs/world/station-roles.md` |
 | Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |
 | Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
 | Saves | `src/world.lua`, `save.lua`, `persistence.lua` | |

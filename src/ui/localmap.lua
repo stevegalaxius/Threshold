@@ -276,7 +276,7 @@ function Map.draw(game)
    ::continue::
   end
   -- the buoy chains: a dotted run from edge to edge
-  for _,l in ipairs(Fields.spaceLinks(planet)) do
+  for _,l in ipairs(Fields.spaceLinks(planet)) do if not l.bare then
    local ax,ay,bx,by,len=Fields.spaceEnds(l[1],l[2],clock)
    local n=math.max(1,math.floor(len/T.spaceBuoySpacing))
    lg.setColor(.35,1,.5,.18)
@@ -288,7 +288,7 @@ function Map.draw(game)
     local dx,dy=Map.toScreen(game,ax+(bx-ax)*t+sx,ay+(by-ay)*t+sy)
     lg.circle('fill',dx,dy,1.5)
    end
-  end
+  end end
   -- in a belt, the buoyed corridors up and down to the cyclers' arcs
   local foot=require('src.cyclers').laneFoot(planet)
   if foot then

@@ -41,7 +41,7 @@ Master Founder of Mercury. Seat `station:mercury_1`, rides to `station:venus_1`.
 
 ### Delegate Wen Shaoqing (leader)
 
-Speaker of the Mandate. Seat `station:mars_4`, travels only to summits. Flag `notable.zhuhai_leader`. Player deed -50 standing.
+Speaker of the Mandate. Seat `station:mars_5`, travels only to summits. Flag `notable.zhuhai_leader`. Player deed -50 standing.
 
 - price x1.05 at faction:zhuhai
 - steel_plate +40% at faction:zhuhai, fading over 6h
@@ -117,14 +117,14 @@ Editor of the Diwan Courier. Seat `station:titan_1`, rides to `station:saturn_2`
 
 ### Elisheva Dor (magnate)
 
-Mistress of the Enceladus brine works. Seat `station:enceladus_2`, rides to `station:saturn_3`. Flag `notable.diwan_magnate`. Player deed -40 standing.
+Mistress of the Enceladus brine works. Seat `station:enceladus_1`, rides to `station:saturn_3`. Flag `notable.diwan_magnate`. Player deed -40 standing.
 
-- output x0.40 at station:enceladus_2 (alkali_works)
-- alkalines +60% at station:enceladus_2, fading over 6h
-- nitrates +60% at station:enceladus_2, fading over 6h
-- output x0.40 at station:enceladus_1 (produce_nitrates)
+- output x0.40 at station:enceladus_1 (alkali_works)
 - alkalines +60% at station:enceladus_1, fading over 6h
-- nitrates +60% at station:enceladus_1, fading over 6h
+- water +60% at station:enceladus_1, fading over 6h
+- output x0.40 at station:enceladus_1 (water_wells)
+- alkalines +60% at station:enceladus_1, fading over 6h
+- water +60% at station:enceladus_1, fading over 6h
 
 ## milliways
 
@@ -149,11 +149,11 @@ Editor of The Black Sheet. Seat `station:shoals_3`, rides to `station:cordelia_1
 
 ### Dr. Imre Kasza (magnate)
 
-The Chemist of Cinder Works. Seat `station:shoals_2`, rides to `station:shoals_3`. Flag `notable.cartel_magnate`. Player deed -40 standing.
+The Chemist of Marlowe Chemical Works. Seat `station:shoals_4`, rides to `station:shoals_3`. Flag `notable.cartel_magnate`. Player deed -40 standing.
 
-- output x0.40 at station:shoals_2 (drug_lab)
-- amphetamines +60% at station:shoals_2, fading over 6h
-- fentanyl +60% at station:shoals_2, fading over 6h
+- output x0.40 at station:shoals_4 (drug_lab)
+- amphetamines +60% at station:shoals_4, fading over 6h
+- fentanyl +60% at station:shoals_4, fading over 6h
 
 ## ceres
 
@@ -163,8 +163,8 @@ Chief Executive of Ceres Concern. Seat `station:belt_1`, rides to `station:belt_
 
 - patrols x0.70 at faction:ceres
 - inspections x0.50 at faction:ceres
-- output x0.40 at station:belt_1 (ice_wells)
-- water_ice +60% at station:belt_1, fading over 6h
+- output x0.40 at station:belt_4 (ice_wells)
+- water_ice +60% at station:belt_4, fading over 6h
 - output x0.40 at station:belt_2 (mack_assembly)
 - water_ice +60% at station:belt_2, fading over 6h
 
@@ -189,3 +189,15 @@ Chief Executive of Bowman Atmospherics. Seat `station:uranus_3`, rides to `stati
 - output x0.40 at station:titania_1 (ice_wells)
 - deuterium_canister +60% at station:titania_1, fading over 6h
 - water_ice +60% at station:titania_1, fading over 6h
+
+## hexagon
+
+### Edith Harland (ceo)
+
+Managing Director of Red Meridian. Seat `station:triton_3`, rides to `station:triton_2`. Flag `notable.meridian_ceo`. Player deed -40 standing.
+
+- patrols x0.70 at faction:hexagon
+- inspections x0.50 at faction:hexagon
+- output x0.40 at station:triton_2 (composite_shipworks)
+- composite_frame +60% at station:triton_2, fading over 6h
+- composites +60% at station:triton_2, fading over 6h

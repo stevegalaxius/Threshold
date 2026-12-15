@@ -2,12 +2,12 @@
 station {
 	id = "city_1", name = "Cloud city (size 1)",
 	berths = {
-		{ heading = 180, size = 200, x = 256, y = -1472 },
-		{ size = 200, x = -256, y = -1472 },
-		{ size = 200, x = -256, y = -1184 },
-		{ size = 200, x = -256, y = -896 },
-		{ heading = 180, size = 200, x = 256, y = -1184 },
-		{ heading = 180, size = 200, x = 256, y = -896 },
+		{ heading = 0, size = 200, x = 256, y = -1472 },
+		{ heading = 180, size = 200, x = -256, y = -1472 },
+		{ heading = 180, size = 200, x = -256, y = -1184 },
+		{ heading = 180, size = 200, x = -256, y = -896 },
+		{ heading = 0, size = 200, x = 256, y = -1184 },
+		{ heading = 0, size = 200, x = 256, y = -896 },
 	},
 	color = { 0.55, 0.63, 0.74 },
 	haze = -252,

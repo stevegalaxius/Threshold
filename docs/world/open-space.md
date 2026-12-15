@@ -10,7 +10,7 @@ through at normal scale; travel between planets is by cycler
 Mercury, Venus, Earth (Luna), Mars (Phobos, Deimos), Ceres (Belt),
 Providence (Ring), Jupiter (Io, Europa, Ganymede, Callisto), Saturn
 (Enceladus, Titan), Uranus (Titania), Neptune (Triton), Pluto, and the
-cartel's two planets, the Shoals and Antichthon. Each
+cartel's two planets, Tombstone and Antichthon. Each
 space is `Fields.space_<planet>`; Jupiter's is about 1.1M px across with
 its hideouts. `src/system_space.lua` runs them. The examples below use
 Jupiter.
@@ -18,7 +18,7 @@ Jupiter.
 - **The cartel's moon grids** (Cordelia Drift in Uranus's space, Milliways
   in Pluto's) are bubbles in their planet's system space like any moon,
   reached along a buoy chain. Nothing uses the moon gates and lanes any more.
-- **The belt systems** (Ceres, Providence and the Shoals) are a stretch of belt: a
+- **The belt systems** (Ceres, Providence and Tombstone) are a stretch of belt: a
   thick band of rock across the middle of the space, `half` (0.45) of its
   radius either side of a centre line and thickest along it, with open
   space above and below where the cyclers pass (`T.systemSpace.belt` and

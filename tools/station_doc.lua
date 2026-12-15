@@ -25,6 +25,9 @@ local names, parent = {}, {}
 for id, name in fieldsSrc:gmatch('\nFields%.([%w_]+) = [%w_]*%(?{%s*name = "([^"]+)"') do names[id] = name end
 for id, block in fieldsSrc:gmatch('\nFields%.([%w_]+) = {(.-)\n}') do names[id] = names[id] or block:match('name = "([^"]+)"') end
 for id, p in fieldsSrc:gmatch('\n\t([%w_]+) = { parent = "([%w_]+)"') do parent[id] = p end
+-- outposts (Fields.outposts) are out in their planet's space, not on a moon
+local outpost = {}
+for id, p, name in fieldsSrc:gmatch('\n\t([%w_]+) = { parent = "([%w_]+)", name = "([^"]+)"') do outpost[id], names[id] = true, name end
 local order = {}
 for i, id in ipairs(assert(load("return " .. fieldsSrc:match("Fields%.list = (%b{})")))()) do order[id] = i end
 
@@ -32,6 +35,7 @@ local function title(id) return (id:gsub("_", " "):gsub("^%l", string.upper)) en
 local function areaName(id) return names[id] or title(id) end
 local function location(area)
 	local p = parent[area]
+	if p and outpost[area] then return areaName(area) .. ", " .. areaName(p) .. " space" end
 	if p then return areaName(area) .. ", " .. areaName(p) end
 	return areaName(area)
 end
@@ -61,7 +65,8 @@ table.sort(areas, function(a, b)
 	local ra, rb = order[root(a)] or 999, order[root(b)] or 999
 	if ra ~= rb then return ra < rb end
 	if (parent[a] ~= nil) ~= (parent[b] ~= nil) then return parent[a] == nil end
-	return (order[a] or 999) < (order[b] or 999)
+	if (order[a] or 999) ~= (order[b] or 999) then return (order[a] or 999) < (order[b] or 999) end
+	return a < b
 end)
 
 local total, index, body = 0, {}, {}
@@ -85,13 +90,14 @@ for _, area in ipairs(areas) do
 		body[#body + 1] = ""
 		body[#body + 1] = "### " .. location(area)
 		body[#body + 1] = ""
-		body[#body + 1] = "| Station | Id | Faction | Services | Facilities | Layout | Notes |"
-		body[#body + 1] = "|---|---|---|---|---|---|---|"
+		body[#body + 1] = "| Station | Id | Faction | Role | Services | Facilities | Layout | Notes |"
+		body[#body + 1] = "|---|---|---|---|---|---|---|---|"
 		local here = {}
 		for _, s in ipairs(stations) do
 			total = total + 1
-			local f = Rep.NODES[s.id] or Rep.AREAS[area]
-			local faction = f and Rep.FACTIONS[f] and Rep.FACTIONS[f].name or ""
+			local f = Rep.NODES[s.id]
+			if f == nil then f = Rep.AREAS[area] end
+			local faction = f and Rep.FACTIONS[f] and Rep.FACTIONS[f].name or (f == false and "independent" or "")
 			local extra = {}
 			if s.hub then extra[#extra + 1] = "logistics hub" end
 			if s.residential then extra[#extra + 1] = ("homes for %d"):format(s.residential.population or 0) end
@@ -99,7 +105,8 @@ for _, area in ipairs(areas) do
 			if #extra > 0 then fac = table.concat(extra, ", ") .. (fac ~= "" and "; " .. fac or "") end
 			local name = s.name or s.id
 			here[#here + 1] = name
-			body[#body + 1] = ("| %s | `%s` | %s | %s | %s | %s | %s |"):format(cell(name), s.id, cell(faction),
+			local role = s.role and (s.role .. (s.size and ", " .. s.size or "")) or (s.size or "")
+			body[#body + 1] = ("| %s | `%s` | %s | %s | %s | %s | %s | %s |"):format(cell(name), s.id, cell(faction), cell(role),
 				cell(table.concat(s.services or {}, ", ")), cell(fac), cell(s.layout or ""), cell(notes[s.id]))
 		end
 		index[#index + 1] = ("- **%s**: %s"):format(location(area), table.concat(here, ", "))

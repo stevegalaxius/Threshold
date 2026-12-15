@@ -37,7 +37,7 @@ The Brand operates outside that arrangement. It is a cartel with its own territo
 | Zhuhai | power (state conglomerate, the Mandate) | Mars, Phobos, Deimos | Zhuhai works loop | ambivalent |
 | Jove | power (federation of station-states, the Accord) | Jupiter and the Galileans | Jovian loop, Accord outer run | ambivalent |
 | The Diwan | power (dynasty, the Trust holds reserves) | Saturn, Titan, Enceladus | Garden run, Trust run | hostile |
-| The Brand | cartel | the Shoals, Antichthon, Cordelia Drift (Uranus), Milliways (Pluto) | Pluto run | n/a |
+| The Brand | cartel | Tombstone, Antichthon, Cordelia Drift (Uranus), Milliways (Pluto) | Pluto run | n/a |
 | Ceres Concern | company | Ceres, and Quarry Ore Depot (Quarry, Providence) | none | neutral |
 | Bowman Atmospherics | company | Uranus, Titania | Bowman charter | hostile |
 | Black Hexagon | warehouse and debt holder; Red Meridian is its shipbuilding ward, a lore name under the same umbrella | Neptune's space and Triton | none | neutral |
@@ -49,7 +49,7 @@ A Brand-hostile faction embargoes its stations and its patrols shoot its crews o
 
 **What they are.** There are no private interplanetary drives. A cycler is a huge wheel of a station on a fixed loop of planets that it rides one way forever without stopping. Nine loops run (`data/cyclers.lua`); each belongs to a faction, which names it and decides what it is for.
 
-**How they move.** At each stop a hull makes one pass through the planet's space: it drifts in slowly from the edge on the bearing of the planet it came from (the boarding window, 60 to 90 s), falls toward the planet faster and faster, is flung round the far side, and leaves toward its next stop. In a belt system (Ceres, Providence, the Shoals) it arcs above or below the rock instead. Then it rides deep space to the next stop: about 1 to 6 minutes, longer the further apart the planets are at that moment. Busy loops run several hulls spaced evenly, so a stop sees one every 6 to 10 minutes; the Pluto run has a single hull.
+**How they move.** At each stop a hull makes one pass through the planet's space: it drifts in slowly from the edge on the bearing of the planet it came from (the boarding window, 60 to 90 s), falls toward the planet faster and faster, is flung round the far side, and leaves toward its next stop. In a belt system (Ceres, Providence, Tombstone) it arcs above or below the rock instead. Then it rides deep space to the next stop: about 1 to 6 minutes, longer the further apart the planets are at that moment. Busy loops run several hulls spaced evenly, so a stop sees one every 6 to 10 minutes; the Pluto run has a single hull.
 
 **How you ride one.**
 
@@ -68,7 +68,7 @@ NPCs ride the same hulls on the same schedule, online or offline, so a hull arri
 | Estates loop | Estates | Earth, Venus, Mercury, Antichthon |
 | Ring loop | Providence | Earth, Mars, Providence |
 | Bowman charter | Bowman | Earth, Providence, Uranus |
-| Zhuhai works loop | Zhuhai | Mars, Ceres, the Shoals, Jupiter |
+| Zhuhai works loop | Zhuhai | Mars, Ceres, Tombstone, Jupiter |
 | Jovian loop | Jove | Jupiter, Mars, Providence |
 | Garden run | Diwan | Venus, Saturn, Providence |
 | Trust run | Diwan | Saturn, Neptune, Providence |
@@ -133,7 +133,18 @@ Not every entry needs every heading in every future revision. Add a section only
 
 **Dealing with them.** You are a suspect who has not been charged yet. The drugs are prohibited on paper and tolerated in practice. Zhuhai neither recognizes the Brand nor gives up the benefits of its trade. Work is plentiful when quotas are high; the paperwork tends to arrive after the cargo.
 
-**Economics.** _To write._ Makes: hulls, steel, guns and ammunition on the Heaven-Ladder (Mars), titanium (Phobos). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Zhuhai Mandate Trading, at Zhuhai Logistics (Mars). How it pays for itself: _to write_.
+**Economics.** _To write._ Makes: hulls, steel, guns and ammunition on the Heaven-Ladder (Mars), titanium (Phobos). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Zhuhai Mandate Trading, at the Heaven-Ladder (Mars). How it pays for itself: _to write_.
+
+**Names.** Zhuhai stations use pinyin in game; the characters and meanings are kept here.
+
+| In game | Characters | Meaning |
+|---|---|---|
+| Ziwei Huan (Mars) | 紫微环 | Purple Forbidden Ring: the pole-star enclosure, the emperor's seat in the sky |
+| Suixing Kuang (Phobos, Mars) | 碎星矿 | Star-Breaking Mine |
+| Tunyue Chang (Deimos, Mars) | 吞月场 | Moon-Swallowing Yard |
+| Wanglou (Mars space) | 望楼 | watchtower |
+| Shubian (Mars space) | 戍边 | guarding the frontier |
+| Tianwen Station (Mars space) | 天问 | questions to heaven |
 
 **Voice.** Collective, urgent and accusatory. Officials say "we" and expect thanks. Every shipment is a contribution to history; every delay suggests hostile intent. Workers speak in their own slang, which officials do not repeat.
 
@@ -188,7 +199,7 @@ Not every entry needs every heading in every future revision. Add a section only
 
 **Dealing with them.** You are a sojourner. You may buy, at their price. The Diwan prohibits Brand drugs and refuses to trade with the cartel because its brine and chemistry are smuggled from Diwan territory, bypassing the Trust's control. Officials will offer the expected language of courtesy, but do not mistake it for an admission of obligation. When the Diwan's conduct contradicts its public position, the outsider is expected to maintain the ethical standard the Diwan has set aside.
 
-**Economics.** _To write._ Makes: nitrates, hydrocarbons, explosives, fertilizer, plastics, missiles (Titan), brine and siloxanes (Enceladus). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Hyrum & Cohen, at Saturn Logistics (Saturn). How it pays for itself: _to write_.
+**Economics.** _To write._ Makes: nitrates, hydrocarbons, explosives, fertilizer, plastics, missiles at Gilgal Arsenal (Enceladus), brine (Enceladus), siloxanes at Rephidim (Titan). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Hyrum & Cohen, at Saturn Logistics (Saturn). How it pays for itself: _to write_.
 
 **Voice.** Formal, archaic and superior. In public, officials sound wounded, patient and long-suffering. In private, they are direct, administrative and untroubled by contradictions in the foreign account. The Diwan does not apologize and holds grudges.
 
@@ -196,7 +207,7 @@ Not every entry needs every heading in every future revision. Add a section only
 - "Nitrate prices reflect the burden of the faithful."
 
 
-### The Brand (the Shoals, Antichthon, Cordelia Drift, Milliways)
+### The Brand (Tombstone, Antichthon, Cordelia Drift, Milliways)
 
 **The idea.** Everything people need can be turned into leverage that they owe you for.
 
@@ -206,8 +217,10 @@ Not every entry needs every heading in every future revision. Add a section only
 
 **The bargain.** The Brand supplies drugs reliably and maintains distribution in places that respectable institutions neglect or prohibit. Anyone can dock, and few questions are asked about a ship's origin or cargo. The ports are not lawless. The Brand enforces rules concerning property, contracts, debts, distribution and protected traffic. A ship, outlet, route or operator under their protection has a recognized place in the network and can expect the Brand to defend that interest.
 
-**Territory and protection.** The Brand holds the freeports in the Shoals, at Antichthon, at Cordelia Drift (Uranus) and at Milliways (Pluto), and runs the Pluto run cycler. The pirates of the outer system operate under Brand protection. They are not employees in uniform, they are independent operators whose interests are tied closely enough to the Brand that the cartel can direct their conduct when it needs to. They raid other traffic, sell their loot through Brand fences and leave Brand shipping alone. In return they receive buyers, safe ports, intelligence, repair facilities and access to markets unavailable to unaffiliated crews.
+**Territory and protection.** The Brand holds the freeports in Tombstone, at Antichthon, at Cordelia Drift (Uranus) and at Milliways (Pluto), and runs the Pluto run cycler. The pirates of the outer system operate under Brand protection. They are not employees in uniform, they are independent operators whose interests are tied closely enough to the Brand that the cartel can direct their conduct when it needs to. They raid other traffic, sell their loot through Brand fences and leave Brand shipping alone. In return they receive buyers, safe ports, intelligence, repair facilities and access to markets unavailable to unaffiliated crews.
 
+
+**Tombstone and Antichthon.** Tombstone is the Brand's belt, where it makes things: heavy industry at Fuchs Slag Works, munitions at Halloway Fire Works, drugs at Marlowe Chemical Works, and its open market at Charterhouse. The name is older than the cartel: the first claim crews were told the belt would only ever give them a tombstone, and the Brand kept the name when it took over. Antichthon is where the Brand's people live and its food and moss grow. It began as a Brand business venture, a farm behind the Sun, and grew into a real settlement: Gor, Mondas and Scalehouse around the old Gardens. It is still the Brand's, but the locals resent it and talk about going their own way. If it ever secedes, it simply secedes.
 
 **The lie.** The Brand does not need to own a person outright to treat that person as property. It can control the outlet they depend on, the route they are licensed to use, the customers they may serve, the stock they can obtain or the protection that keeps their business alive. Its products work, its contracts are explicit, and its customers are technically free to refuse. It does not pretend that its practices are respectable, it only insists that the terms were clear.
 
@@ -217,7 +230,7 @@ Not every entry needs every heading in every future revision. Add a section only
 
 **Dealing with them.** A pilot can work with the Brand without joining it, but access to its network should not be mistaken for independence from it. You are a customer, contractor or counterparty. The terms are explicit, the price is negotiable and the Brand expects the agreement to be honoured as written. It does not ask what you think of its business. Debts are collected through confiscation, exclusion, seizure of commercial interests or violence. 
 
-**Economics.** _To write._ Makes: amphetamines and fentanyl at Cinder Works (the Shoals), moss at Antichthon Gardens (Antichthon), ammunition. Needs: medical supplies, nitrates, alkalines, acids, fertilizer. Sells to / buys from: _to write_. Merchant house: none; pirate loot goes through fences. How it pays for itself: _to write_.
+**Economics.** _To write._ Makes: amphetamines and fentanyl at Marlowe Chemical Works (Tombstone), moss at Antichthon Gardens (Antichthon), ammunition. Needs: medical supplies, nitrates, alkalines, acids, fertilizer. Sells to / buys from: _to write_. Merchant house: none; pirate loot goes through fences. How it pays for itself: _to write_.
 
 **Voice.** Proprietary and professional. The Brand speaks in the language of accounts, distribution, licensing, coverage, inventory and recovery. It rarely argues that its conduct is good; it argues that the terms were clear. It refers to people by their commercial relationship and treats moral objections as irrelevant to the transaction.
 

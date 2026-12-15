@@ -334,6 +334,12 @@ return function(game)
     if Pers.ensure(r).ambition>=T.crewFounderAmbition then founders[#founders+1]=r
     elseif Squads.crewMinded(r) then joiners[#joiners+1]=r end
    end
+   -- (how many roll crew-minded depends on the world's ids; make up the
+   -- numbers from the rest rather than hang the test on one roll)
+   for _,r in ipairs(miners) do
+    if #joiners>=3 then break end
+    if Pers.ensure(r).ambition<T.crewFounderAmbition and not Squads.crewMinded(r) then r.crewMinded=true;joiners[#joiners+1]=r end
+   end
    assert(#founders>=2 and #joiners>=3,'not enough ambitious and crew-minded miners to test with')
    for _,r in ipairs({founders[1],founders[2],joiners[1],joiners[2],joiners[3]}) do r.home=miners[1].home;r.area=miners[1].area end
    local poor=Squads.crewUp(game,founders[1])
@@ -427,7 +433,8 @@ return function(game)
  for _,r in pairs(u.satellites) do assert(not Sat.retired[r.kind],'retired satellite kind still in orbit: '..r.id) end
  -- hubs: placed per planet as their own satellite kind
  local hub
- for _,slot in ipairs(Sat.layout('neptune',Fields.neptune)) do if slot.kind=='hub' then hub=Sat.record(u,slot,'neptune');Sat.refuel(u,hub.id,'test') end end
+ local hubSlot
+ for _,slot in ipairs(Sat.layout('neptune',Fields.neptune)) do if slot.kind=='hub' then hub=Sat.record(u,slot,'neptune');hubSlot=slot;Sat.refuel(u,hub.id,'test') end end
  assert(hub and hub.kind=='hub','Neptune has no hub satellite')
  -- no satellite slot sits on a station orbit (either track)
  for id,F in pairs(Fields) do if type(F)=='table' and F.planetR and require('src.data').satellites[id] then
@@ -448,7 +455,11 @@ return function(game)
   if npc.ship.hold then local h=Hold.deserialize(npc.ship.hold);Hold.take(h,F,Hold.count(h,F));npc.ship.hold=Hold.serialize(h);npc.ship.cargo=Hold.totals(h) else npc.ship.cargo[F]=0 end
   npc.ship.fuelCharge=0;npc.task=nil;npc.action=nil;npc.nextHubAt=nil;npc.service=nil
   npc.state,npc.area='idle','neptune'
-  npc.node=Fields.neptune.buoyIds[1] or Fields.neptune.holdingId
+  npc.node=hubSlot.buoy or Fields.neptune.buoyIds[1] or Fields.neptune.holdingId
+  -- (Meridian Platform, Neptune's one station, can be the nearer stop: leave
+  -- it out, this is about the hub)
+  local Supplies=require('src.supplies');local supports=Supplies.supports
+  Supplies.supports=function(id) return id~='station:neptune_1' and supports(id) end
   local clock=u.clock
   -- (it goes to whichever hub is nearest: count them all)
   local function served() local n=0;for _,r in pairs(u.satellites) do if r.kind=='hub' then n=n+(r.served or 0) end end;return n end
@@ -462,6 +473,7 @@ return function(game)
   end
   assert(served()>before,'hub did not serve the NPC: '..tostring(npc.lastAction and npc.lastAction.status)..' '..tostring(npc.lastAction and npc.lastAction.reason)..' '..tostring(npc.action and npc.action.phase))
   assert((npc.ship.cargo[F] or 0)>0,'NPC left the hub without fuel')
+  Supplies.supports=supports
   for k in pairs(npc) do npc[k]=nil end;for k,v in pairs(saved) do npc[k]=v end
  end
  -- a hub's two berths are claimed one each; a third ship finds none free
@@ -1402,7 +1414,10 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   def.continue({u=u,r=r,node=t.target,clock=t.deployAt})
   assert(not r.task and ((r.ship.cargo or {}).fob_kit or 0)==0,'errand not finished with the kit used up')
   local base=Assets.base(u,r)
-  assert(base and base.field==t.area,'base not where the errand went')
+  -- (in the errand's map, or out in the system space round it: about half
+  -- go there, T.npcBaseSpaceShare)
+  local bf=base and Fields[base.field]
+  assert(base and (base.field==t.area or bf and bf.space and bf.space==Fields.systemOf(t.area)),'base not where the errand went: '..tostring(base and base.field)..' for '..tostring(t.area))
   -- a spare out to it, on a hauler
   -- (stations in id order, and the first lot that can go: a lot whose
   -- hull no carrier can take, or a yard with no way there, is skipped.
@@ -1556,7 +1571,9 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   u.npcs[r.id]=nil
   -- residential homes: new ships prefer one with homes to spare, park in
   -- its berths like anywhere else, and the home survives a save
+  -- (a small new habitat can have nobody yet: take the first with residents)
   local home=homes[1]
+  for _,id in ipairs(homes) do if #P.residents(u,id)>0 then home=id;break end end
   local living=#P.residents(u,home)
   assert(living>0,'no ship chose a residential home')
   local any=P.residents(u,home)[1]
@@ -2011,7 +2028,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   -- Elysium (Earth) is an Estates fence: a fentanyl crisis there heats up Earth's police
   for _=1,200 do clock=clock+300;Cr.step(u,'station:earth_2','food_shortage',1,300,clock) end
   assert(Cr.heat(u,L.byId['station:earth_2'].area)>0,'an outlawed crisis added no police heat')
-  assert(Cr.heat(u,L.byId['station:triton_1'].area)==0 or not require('src.contraband').inspects(u,require('src.reputation').ofNode('station:triton_1')),'Neptune has nobody to enforce a ban')
+  assert(Cr.heat(u,L.byId['station:triton_3'].area)==0 or not require('src.contraband').inspects(u,require('src.reputation').ofNode('station:triton_3')),'Neptune has nobody to enforce a ban')
   print('ok  drug crises: food shortage drives fentanyl, delivery offered, settles; wildcats damp moss; police heat')
  end
  do

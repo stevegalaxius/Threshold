@@ -136,10 +136,24 @@ Rep.AREAS = {
 	uranus = "bowman", titania = "bowman",
 	neptune = "hexagon", triton = "hexagon",
 	milliways = "milliways", shoals = "milliways", cordelia = "milliways", antichthon = "milliways",
+	-- outposts (Fields.outposts); the independents (Hollows Breakers, Fukasawa
+	-- Institute, Liberty Gate, Amalgamation, Temperance Bay, Rag and Bone,
+	-- No Quarter, Longitude) are in no area's hands
+	perihelion = "estates", ishtar = "estates", garde = "estates", lagrangian = "estates", graveyard = "estates",
+	wanglou = "zhuhai", shubian = "zhuhai", tianwen = "zhuhai", okafor = "ceres", tylers = "providence",
+	spur = "milliways", ark = "milliways", backporch = "milliways",
+	kalachakra = "jove", upaya = "jove", mahakala = "jove", elim = "diwan", mizpah = "diwan", raziel = "diwan",
+	deadreckoning = "hexagon",
 }
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {
 	["station:pluto_1"] = "milliways",
+	-- independents (false: nobody's)
+	["station:belt_2"] = false,          -- MACK Industrial Works (Ceres)
+	["station:ring_3"] = false,          -- Providence Shipyard (Providence)
+	["station:quarry_1"] = false,
+	-- Bowman Atmospherics' first station, in Jove space
+	["station:europa_4"] = "bowman",        -- Keystone Yard Incorporated (Quarry, Providence)
 }
 
 -- Tiers, lowest first: the first whose max the value is under.

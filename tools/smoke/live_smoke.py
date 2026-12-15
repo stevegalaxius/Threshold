@@ -9,7 +9,8 @@ hand ships to each other:
   2. out of Earth's map into Earth system space
   3. into Luna's bubble
   4. Pluto, out into its system space and into Milliways
-  5. Earth system space again, beside a passing cycler
+  5. Jupiter, out into its system space and into Mahakala, an outpost
+  6. Earth system space again, beside a passing cycler
 
 After every phase, and every few seconds inside one, it checks that:
   - no A-Life ship is awake in two live maps at once (Live.maps)
@@ -159,6 +160,14 @@ def main():
             ("into Milliways",
              "local F=require('src.fields');local x,y=F.bodyCenter('milliways',game.universe.clock);local vx,vy=F.bodyVelocity('milliways',game.universe.clock);local p=game.player.body;p:setPosition(x,y+F.milliways.radius*0.5);p:setLinearVelocity(vx,vy)",
              30, "return game.fieldId=='milliways'"),
+            # an outpost (Fields.outposts): a one-station bubble out in the space
+            ("Jupiter", "game:loadField('jupiter')", 20, None),
+            ("out to Jupiter system space",
+             "local T=require('src.tuning');local p=game.player.body;p:setPosition(0,game.arenaRadius+T.spaceHandoff+2000);p:setLinearVelocity(0,0)",
+             30, "return game.fieldId=='space_jupiter'"),
+            ("into Mahakala (outpost)",
+             "local F=require('src.fields');local x,y=F.bodyCenter('mahakala',game.universe.clock);local vx,vy=F.bodyVelocity('mahakala',game.universe.clock);local p=game.player.body;p:setPosition(x,y+F.mahakala.radius*0.5);p:setLinearVelocity(vx,vy)",
+             30, "return game.fieldId=='mahakala' and game:locationEntity('station:mahakala_1')~=nil"),
             ("back to Earth system space",
              "game:loadField('earth');local T=require('src.tuning');local p=game.player.body;p:setPosition(0,game.arenaRadius+T.spaceHandoff+2000);p:setLinearVelocity(0,0)",
              30, "return game.fieldId=='space_earth'"),

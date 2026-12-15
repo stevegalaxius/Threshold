@@ -4,12 +4,12 @@ station {
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.86, 0.8, 0.72 },
 	berths = {
-		{ heading = 270, size = 120, x = -560, y = -580 },
-		{ heading = 270, size = 120, x = -180, y = -580 },
-		{ heading = 270, size = 120, x = 180, y = -580 },
-		{ heading = 270, size = 120, x = 560, y = -580 },
-		{ heading = 90, size = 120, x = -560, y = 580 },
-		{ heading = 90, size = 120, x = 560, y = 580 },
+		{ heading = 270, size = 200, x = -560, y = -580 },
+		{ heading = 270, size = 200, x = -180, y = -580 },
+		{ heading = 270, size = 200, x = 180, y = -580 },
+		{ heading = 270, size = 200, x = 560, y = -580 },
+		{ heading = 90, size = 200, x = -560, y = 580 },
+		{ heading = 90, size = 200, x = 560, y = 580 },
 	},
 	parts = {
 		{ name = "hall", shape = { -900, -350, 900, -350, 900, 350, -900, 350 }, shade = 1, tint = { 0.08, 0.06, 0 }, lights = {

@@ -7,10 +7,10 @@ station {
 	color = { 0.74, 0.73, 0.7 },
 	rotors = { wheel = { spin = 0.03, x = 0, y = 0 }, inner = { spin = -0.07, x = 0, y = 0 } },
 	berths = {
-		{ heading = 270, size = 150, x = 1950, y = -620 },
-		{ heading = 270, size = 150, x = 2300, y = -620 },
-		{ heading = 90, size = 150, x = 1950, y = 620 },
-		{ heading = 90, size = 150, x = 2300, y = 620 },
+		{ heading = 270, size = 200, x = 1950, y = -620 },
+		{ heading = 270, size = 200, x = 2300, y = -620 },
+		{ heading = 90, size = 200, x = 1950, y = 620 },
+		{ heading = 90, size = 200, x = 2300, y = 620 },
 	},
 	parts = {
 		{ name = "wheel ring spoke 1", shape = { 14.1, -14.1, 724.8, 696.5, 696.5, 724.8, -14.1, 14.1 }, shade = 0.85, rotor = "wheel" },

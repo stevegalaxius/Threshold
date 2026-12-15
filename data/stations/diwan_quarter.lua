@@ -4,12 +4,12 @@ station {
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.9, 0.89, 0.86 },
 	berths = {
-		{ heading = 0, size = 120, x = 200, y = -1100 },
-		{ heading = 0, size = 120, x = 200, y = -700 },
-		{ heading = 0, size = 120, x = 200, y = 700 },
-		{ heading = 0, size = 120, x = 200, y = 1100 },
-		{ heading = 0, size = 120, x = 420, y = -380 },
-		{ heading = 0, size = 120, x = 420, y = 380 },
+		{ heading = 330, size = 200, x = 200, y = -1100 },
+		{ heading = 330, size = 200, x = 200, y = -700 },
+		{ heading = 30, size = 200, x = 200, y = 700 },
+		{ heading = 30, size = 200, x = 200, y = 1100 },
+		{ heading = 315, size = 200, x = 420, y = -380 },
+		{ heading = 45, size = 200, x = 420, y = 380 },
 	},
 	parts = {
 		{ name = "terrace 0 0", shape = { -123, 791, -199, 775, -274, 752, -205, 564, -149, 581, -92, 593 }, shade = 1.05, tint = { 0.02, 0.01, 0 } },
