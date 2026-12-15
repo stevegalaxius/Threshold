@@ -2,10 +2,10 @@
 station {
 	id = "zhuhai_strip_mine", name = "Zhuhai Strip Mine",
 	berths = {
-		{ heading = 270, size = 200, x = 16, y = -504 },
+		{ heading = 0, size = 200, x = 16, y = -504 },
 		{ heading = 270, size = 200, x = 352, y = -96 },
-		{ size = 100, x = 608, y = 40 },
-		{ size = 100, x = 608, y = -88 },
+		{ heading = 270, size = 200, x = 608, y = 40 },
+		{ heading = 0, size = 200, x = 608, y = -88 },
 	},
 	color = { 0.66, 0.56, 0.48 },
 	role = "mine",

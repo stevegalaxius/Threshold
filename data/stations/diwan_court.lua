@@ -2,10 +2,10 @@
 station {
 	id = "diwan_court", name = "Diwan court",
 	berths = {
-		{ size = 200, x = 224, y = 832 },
-		{ size = 200, x = 224, y = 544 },
-		{ size = 200, x = 224, y = -512 },
-		{ size = 200, x = 224, y = -800 },
+		{ heading = 0, size = 200, x = 224, y = 832 },
+		{ heading = 0, size = 200, x = 224, y = 544 },
+		{ heading = 0, size = 200, x = 224, y = -512 },
+		{ heading = 0, size = 200, x = 224, y = -800 },
 	},
 	color = { 0.9, 0.89, 0.86 },
 	hangar = { h = 40, w = 24 },

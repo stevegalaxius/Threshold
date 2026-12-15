@@ -9,10 +9,10 @@ station {
 		bigdish = { over = true, spin = 0.03, x = 0, y = 0 },
 	},
 	berths = {
-		{ heading = 90, size = 120, x = -1300, y = -120 },
-		{ heading = 270, size = 120, x = -1300, y = -640 },
-		{ heading = 70, size = 120, x = 1250, y = 80 },
-		{ heading = 270, size = 120, x = 1250, y = -440 },
+		{ heading = 90, size = 200, x = -1300, y = -120 },
+		{ heading = 270, size = 200, x = -1300, y = -640 },
+		{ heading = 70, size = 200, x = 1250, y = 80 },
+		{ heading = 270, size = 200, x = 1250, y = -440 },
 	},
 	parts = {
 		{ name = "arm 0a", shape = { 14, -24, -516, -334, -544, -286, -14, 24 }, shade = 0.6 },

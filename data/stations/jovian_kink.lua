@@ -4,8 +4,8 @@ station {
 	berths = {
 		{ heading = 270, size = 200, x = -1208, y = -414 },
 		{ heading = 90, size = 200, x = -390, y = 511 },
-		{ heading = 270, size = 200, x = -42, y = -569 },
-		{ heading = 90, size = 200, x = 1238, y = 675 },
+		{ heading = 0, size = 200, x = -42, y = -569 },
+		{ heading = 0, size = 200, x = 1238, y = 675 },
 		{ heading = 90, size = 200, x = 956, y = 529 },
 		{ heading = 270, size = 200, x = 564, y = -540 },
 	},
