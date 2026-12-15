@@ -189,6 +189,9 @@ an order; pay, loyalty and the offline plan stay in `src/squads.lua`
   `S.playerNode`: your dock, else `Hires.place`. Docked with you, they
   launch when you do. On a cycler's hull it waits where it is and routes to
   where you get off.
+- **Untested: cyclers.** Hires riding a cycler with you (boarding, the
+  ride, getting off) has only had one bridge run, not a playtest; it waits
+  on the cycler fixes. Check it once those land.
 - **Orders** (`r.hireOrder`, saved; the plan follows them offline too):
   follow (default), hold (`r.hireHold`, the node where it was told, and the
   exact point while live), dock (`r.hireDock`: your station, else the
