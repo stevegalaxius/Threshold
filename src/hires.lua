@@ -169,11 +169,18 @@ local function carry(game,r,e,scene,dx,dy)
  local px,py=p.body:getPosition()
  local pvx,pvy=p.body:getLinearVelocity()
  local pose
+ local fvx,fvy=0,0
  if e then
   local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity()
-  -- (its speed relative to the player's, carried into the new frame)
-  local ref=game.hirePlayerV or {pvx,pvy}
-  pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=pvx+vx-ref[1],vy=pvy+vy-ref[2],w=e.body:getAngularVelocity()}
+  -- How fast the map it's in moves against yours (its offset's change):
+  -- a cycler's hull map sweeps along its pass at thousands of px/s. Just
+  -- after the crossing, from the player's own speed before and after it.
+  local clock=game.universe.clock
+  local fr=e.hireFrame
+  if fr and fr.scene==scene and clock>fr.clock then fvx,fvy=(dx-fr.dx)/(clock-fr.clock),(dy-fr.dy)/(clock-fr.clock)
+  else local ref=game.hirePlayerV or {pvx,pvy};fvx,fvy=pvx-ref[1],pvy-ref[2] end
+  e.hireFrame={scene=scene,dx=dx,dy=dy,clock=clock}
+  pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=vx+fvx,vy=vy+fvy,w=e.body:getAngularVelocity()}
  else
   local o=r.escortOffset
   if o then pose={x=px+o.x,y=py+o.y,a=o.a or p.body:getAngle(),vx=pvx,vy=pvy,w=0} end
@@ -184,10 +191,10 @@ local function carry(game,r,e,scene,dx,dy)
   -- left (beside you now), it flies on after you there, aimed at where you
   -- are in its frame (H.station), and comes across once it's close. Only
   -- asleep, or once that map is let go, does it fall back to its route.
-  if e then e.hireChase={x=px-dx,y=py-dy,vx=pvx,vy=pvy,at=game.universe.clock};return end
+  if e then e.hireChase={x=px-dx,y=py-dy,vx=pvx-fvx,vy=pvy-fvy,at=game.universe.clock};return end
   r.escort=nil;return
  end
- if e then e.hireChase=nil end
+ if e then e.hireChase,e.hireFrame=nil,nil end
  local area,node=H.place(game,pose.x,pose.y)
  if not area then r.escort=nil;return end
  if e then A.capture(scene,e,true);scene:remove(e,true) end

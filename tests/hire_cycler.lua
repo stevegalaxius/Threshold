@@ -67,20 +67,22 @@ return function()
  local HR=Fields[id].radius
  g.player.body:setPosition(x+HR+800,y);g.player.body:setLinearVelocity(vx-600,vy)
  local hh=Live.here(g,r.id)
- if hh then hh.body:setPosition(x+HR+1200,y+300);hh.body:setLinearVelocity(vx-600,vy) end
+ -- (the hire well behind you, pacing the hull: it has to catch the hull
+ -- and come aboard after you on its own)
+ if hh then hh.body:setPosition(x+HR+800+9000,y);hh.body:setLinearVelocity(vx,vy) end
  for _=1,120*10 do
   if g.fieldId~=id then
    local hx,hy,hvx,hvy=Cyclers.at(id,u.clock);local px,py=g.player.body:getPosition()
    local dx,dy=hx-px,hy-py;local d=math.max(1,math.sqrt(dx*dx+dy*dy))
    g.player.body:setLinearVelocity(hvx+dx/d*600,hvy+dy/d*600)
-   local he=Live.here(g,r.id)
-   if he and not he.dockState then he.body:setPosition(px+400,py+300);he.body:setLinearVelocity(hvx+dx/d*600,hvy+dy/d*600) end
   end
   step(1)
   if g.fieldId==id then break end
  end
  assert(g.fieldId==id,'did not cross into the cycler: '..g.fieldId)
- step(30)
+ local aboard
+ for i=1,120*60 do step(1);if Live.here(g,r.id) then aboard=i/120;break end end
+ print(('  a hire 9000 px behind when you boarded: escort=%s, %s'):format(tostring(r.escort),aboard and ('came aboard after '..math.floor(aboard)..' s') or 'never came aboard'))
  assert(r.escort,'the hire did not cross onto the cycler with you')
  local he=Live.here(g,r.id)
  assert(he,'the hire is not aboard the cycler\'s map with you')
