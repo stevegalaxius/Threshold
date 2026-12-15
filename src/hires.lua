@@ -148,6 +148,8 @@ end
 local function settle(game,r,area,node)
  local u=game.universe;local clock=u.clock or 0
  if r.task then require('src.tasks').release(u,r,'flying with the player',clock) end
+ -- (off a cycler leg it was flying: its berth goes back)
+ if r.transit and r.transit.kind=='cycler' and r.transit.plan then require('src.npc_cycler').book(r.transit.plan,-1,clock) end
  r.state='idle';r.area=area;r.node=node;r.route={node,node};r.index=1
  r.transit,r.queue,r.offset,r.docking,r.arrivalLeg,r.driverArrival=nil,nil,nil,nil,nil,nil
  r.cyclerHold,r.waitingBerth,r.dockBerth,r.dockPlaced,r.legTurn=nil,nil,nil,nil,nil

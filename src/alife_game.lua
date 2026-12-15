@@ -318,6 +318,14 @@ function A.install(Game)
     and clearOfHull(self,x,y) then
     target,dx,dy=A.crossingTarget(self,records[id])
    end
+   -- A ship taken off its cycler leg while it flies it (hired on the way
+   -- out to its hull: src/hires.lua settles its record where it is) flies
+   -- on as an ordinary ship. Left marked, the check found no plan, called
+   -- it gone and took the ship away the moment it was hired.
+   local rec=records[id]
+   if e.alifeCycler and not (rec and rec.state=='transit' and rec.transit and rec.transit.kind=='cycler') then
+    e.alifeCycler,e.alifeEgress,e.cyclerWaySeg,e.cyclerWay=nil,nil,nil,nil
+   end
    local caught=x and not e.dead and e.alifeCycler and CT.check(self,e,records[id],clock)
    local hullScene,hdx,hdy
    if caught=='boarded' then
