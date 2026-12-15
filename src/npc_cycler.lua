@@ -92,6 +92,40 @@ local function along(pts,s)
 end
 CT.along=along
 
+-- A way shifted to one side by `lane` px, easing out over the first
+-- cyclerWayRamp px and back in over the last, so it still starts and ends
+-- where it did. Ships leaving one stop for one hull all had the same way
+-- out and flew it nose to tail, each in the exhaust of the one ahead and
+-- ramming it when it slowed: each now has a lane of its own (by id, so
+-- online and offline agree). Kept outside `clear` px of the planet.
+local function spreadWay(pts,lane,clear)
+ local len=length(pts)
+ if lane==0 or len<1 then return pts end
+ local ramp=min(T.cyclerWayRamp,len/3)
+ local n=max(2,ceil(len/T.cyclerWayStep))
+ local out={}
+ for k=0,n do
+  local d=len*k/n
+  local x,y,ux,uy=along(pts,d)
+  local f=min(1,d/ramp,(len-d)/ramp)
+  f=f*f*(3-2*f)
+  x,y=x-uy*lane*f,y+ux*lane*f
+  local r=sqrt(x*x+y*y)
+  if clear and r<clear and r>1 and k>0 and k<n then x,y=x/r*clear,y/r*clear end
+  out[#out+1]=x;out[#out+1]=y
+ end
+ return out
+end
+CT.spreadWay=spreadWay
+-- Which way a way sets off (a unit vector), judged over its first stretch.
+local function heading(pts)
+ local x,y=along(pts,min(T.cyclerWayRamp,length(pts)))
+ local dx,dy=x-pts[1],y-pts[2]
+ local d=sqrt(dx*dx+dy*dy)
+ if d<1 then return 1,0 end
+ return dx/d,dy/d
+end
+
 -- How fast a record's ship crosses open space on a cycler leg.
 function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 
@@ -185,7 +219,8 @@ function CT.offsets(r)
  for i=1,#id do n=n+id:byte(i)*i*7 end
  local side=((n*.618034)%1)*2-1
  local run=(n*.414214)%1
- return side*T.cyclerMergeSide,run*T.cyclerMergeSpread
+ local lane=((n*.754878)%1)*2-1
+ return side*T.cyclerMergeSide,run*T.cyclerMergeSpread,lane*T.cyclerWaySpread
 end
 
 -- How long to allow for flying a way out to a merge: at its speed, with
@@ -237,6 +272,9 @@ end
 -- Berths per departure (data/cyclers.lua: berths, default 12). A ship's
 -- plan books a berth on each hull it rides (CT.start) and gives it back
 -- if it misses (CT.replan); a full departure is passed over for the next.
+-- A ride books every leg it's aboard for, not only the one it boards on:
+-- counting only who got on at each stop let ships riding on through a stop
+-- and ships boarding there overfill the hull's berths together.
 -- The bookings live in the universe (CT.universe, set with the A-Life's).
 CT.universe=nil
 local function bookingKey(loop,hull,depart) return ('%s:%d:%.0f'):format(loop,hull,depart) end
@@ -245,16 +283,41 @@ function CT.booked(loop,hull,depart)
  local b=CT.universe and CT.universe.cyclerBookings
  return b and b[bookingKey(loop,hull,depart)] or 0
 end
+-- The departures (one per leg) a ride leaving at depart and getting in at
+-- arrive is aboard for.
+function CT.legs(loop,hull,depart,arrive)
+ local Lp=Cyclers.loop(loop)
+ local out={depart}
+ local d=depart
+ for _=1,Lp.n do
+  local st=Cyclers.state(Lp,hull,d+.5)
+  local nxt=Cyclers.state(Lp,hull,st.arrive+.5).depart
+  if not nxt or nxt>=arrive or nxt<=d then break end
+  out[#out+1]=nxt;d=nxt
+ end
+ return out
+end
+-- How full the fullest leg of a ride is.
+function CT.fullest(loop,hull,depart,arrive)
+ local most=0
+ for _,d in ipairs(CT.legs(loop,hull,depart,arrive)) do most=max(most,CT.booked(loop,hull,d)) end
+ return most
+end
 local function book(plan,n,clock)
  local u=CT.universe
  if not u or not plan then return end
  local b=u.cyclerBookings or {};u.cyclerBookings=b
  for _,s in ipairs(plan) do
   if s.kind=='ride' and not s.booked==(n>0) then
-   local k=bookingKey(s.loop,s.hull,s.depart)
-   b[k]=math.max(0,(b[k] or 0)+n)
-   if b[k]==0 then b[k]=nil end
+   -- (a ride booked before legs were kept booked its first leg only)
+   local legs=n>0 and CT.legs(s.loop,s.hull,s.depart,s.t1) or s.legs or {s.depart}
+   for _,d in ipairs(legs) do
+    local k=bookingKey(s.loop,s.hull,d)
+    b[k]=math.max(0,(b[k] or 0)+n)
+    if b[k]==0 then b[k]=nil end
+   end
    s.booked=n>0 or nil
+   s.legs=n>0 and legs or nil
   end
  end
  -- (departures long gone are forgotten)
@@ -280,7 +343,7 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
  -- rather than fail on it)
  if prefer and not prefer.depart then prefer=nil end
  local speed=CT.flySpeed(r)
- local side,extra=CT.offsets(r)
+ local side,extra,lane=CT.offsets(r)
  -- (from the stop nearest the first hull's boarding point, unless given)
  local fromStop=not x
  local segs={}
@@ -299,9 +362,9 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
    end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
-   way=clearOfBodies(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,t,speed)
+   way=clearOfBodies(spreadWay(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane,Fields[planet].radius+T.cyclerStopClear*.5),planet,t,speed)
    -- there before the hull's slow stretch begins, with a berth free
-   if t+flyTime(way,speed)<=m.ta and CT.booked(leg.loop,leg.hull,leg.depart)<CT.berths(leg.loop) then break end
+   if t+flyTime(way,speed)<=m.ta and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
    ::continue::
   end
@@ -321,17 +384,28 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
   if not atStop and go-t>T.cyclerTransferWait then
    local inWay=clearOfBodies(viaCorridor(planet,x,y,sx,sy,Fields[planet].radius+T.cyclerStopClear,false),planet,t,speed)
    local tIn=t+length(inWay)/speed
-   local outWay=clearOfBodies(viaCorridor(planet,sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),planet,tIn,speed)
+   local outWay=clearOfBodies(spreadWay(viaCorridor(planet,sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane,Fields[planet].radius+T.cyclerStopClear*.5),planet,tIn,speed)
    local go2=m.ta-flyTime(outWay,speed)
    if go2>=tIn then
     viaStop=true
     segs[#segs+1]={kind='fly',planet=planet,t0=t,t1=tIn,pts=inWay,toStop=true}
-    segs[#segs+1]={kind='wait',planet=planet,t0=tIn,t1=go2,x=sx,y=sy}
+    -- (out from its own place round the stop)
+    local ox,oy,f=CT.waitOffset(r,go2-tIn,heading(outWay))
+    local w2=clearOfBodies(spreadWay(viaCorridor(planet,sx+ox,sy+oy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane*(1-f),Fields[planet].radius+T.cyclerStopClear*.5),planet,tIn,speed)
+    local go3=m.ta-flyTime(w2,speed)
+    if go3>=tIn then outWay,go2=w2,go3 else ox,oy=0,0 end
+    segs[#segs+1]={kind='wait',planet=planet,t0=tIn,t1=go2,x=sx,y=sy,ox=ox,oy=oy}
     segs[#segs+1]={kind='fly',planet=planet,t0=go2,t1=m.ta,pts=outWay}
    end
   end
   if not viaStop then
-   segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y}
+   local ox,oy,f=CT.waitOffset(r,go-t,heading(way))
+   if ox~=0 or oy~=0 then
+    local w2=clearOfBodies(spreadWay(viaCorridor(planet,x+ox,y+oy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane*(1-f),Fields[planet].radius+T.cyclerStopClear*.5),planet,t,speed)
+    local go2=m.ta-flyTime(w2,speed)
+    if go2>=t then way,go=w2,go2 else ox,oy=0,0 end
+   end
+   segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y,ox=ox,oy=oy}
    segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
   end
   segs[#segs+1]={kind='merge',planet=planet,t0=m.ta,t1=m.tm,m=m}
@@ -450,7 +524,12 @@ function CT.hold(r,route,at)
  -- (leaving early by the margin, and more on a longer way to the stop:
  -- the stations move, so the estimate drifts. Any wait longer than that
  -- is spent docked, not out at the stop.)
- local early=T.cyclerHoldMargin+travel*.25
+ -- Each ship also leaves up to cyclerHoldStagger s earlier still, by id:
+ -- everyone booked on one hull otherwise undocked in the same second, flew
+ -- to the stop in a line and came out of the map on top of each other.
+ local id=tostring(r.id or '');local n=0
+ for i=1,#id do n=n+id:byte(i)*i*13 end
+ local early=T.cyclerHoldMargin+travel*.25+((n*.381966)%1)*T.cyclerHoldStagger
  if spare<early+5 then return end
  return at+spare-early,CT.firstRide(plan)
 end
@@ -465,23 +544,30 @@ end
 -- in that planet's space, or nil while it's riding between stops.
 -- Where a ship waiting out a wait segment holds. Every ship waiting at a
 -- stop had the same spot, so they sat in one heap on top of each other
--- (Ceres's cycler stop, with miners waiting minutes there): each eases out
--- to a place of its own round the spot (by id, so offline and online
--- agree), and back in to it before flying on, so the ways in and out still
--- start and end at the spot itself.
-function CT.waitPoint(r,s,clock)
+-- (Ceres's cycler stop, with miners waiting minutes there), and easing
+-- back in to it to fly on gathered them again just as they all left: each
+-- eases out to a place of its own round the spot (the segment's ox, oy:
+-- by id, so offline and online agree) and flies on from there.
+-- (ux, uy), the way out's heading, isn't used: abreast of it, ships easing
+-- out sideways from the one spot burned across each other, and a ring
+-- round the spot did better in the crowd test (tests/cycler_crowd.lua).
+-- Returns the offset and how much of it a short wait leaves time for.
+function CT.waitOffset(r,dur,ux,uy)
  local id=tostring(r and r.id or '')
  local n=0
  for i=1,#id do n=n+id:byte(i)*i*7 end
- local a=n*2.399963;local d=T.cyclerWaitSpread*(.35+.65*((n*.618034)%1))
- local ease=max(1,min(T.cyclerWaitEase,(s.t1-s.t0)*.5))
- local into,outOf=clock-s.t0,s.t1-clock
- local f,df=1,0
- if into<ease then f,df=max(0,into)/ease,1/ease
- elseif outOf<ease then f,df=max(0,outOf)/ease,-1/ease end
- -- (smoothstep: no kick at either end)
- local g,dg=f*f*(3-2*f),6*f*(1-f)*df
- local ox,oy=math.cos(a)*d,math.sin(a)*d
+ local a=n*2.399963;local d=T.cyclerWaitSpread*sqrt(.15+.85*((n*.618034)%1))
+ local f=min(1,dur*T.cyclerWaitRate/d)
+ return math.cos(a)*d*f,math.sin(a)*d*f,f
+end
+function CT.waitPoint(r,s,clock)
+ local ox,oy=s.ox or 0,s.oy or 0
+ local ease=max(1,min(T.cyclerWaitEase,s.t1-s.t0))
+ local f=max(0,min(1,(clock-s.t0)/ease))
+ local df=f<1 and clock>s.t0 and 1/ease or 0
+ -- (quick off the spot and easing in to its place: ships come out to the
+ -- stop one after another, and one still sat on it gets run into)
+ local g,dg=1-(1-f)^3,3*(1-f)^2*df
  return s.x+ox*g,s.y+oy*g,ox*dg,oy*dg
 end
 
@@ -598,10 +684,10 @@ function CT.sample(game,r,clock)
  local p=r and r.state=='transit' and r.transit and r.transit.kind=='cycler' and CT.point(r,clock)
  if p and not p.aboard and game.space and p.planet==game.space.system then return CT.clearOfHull(game,p,clock) end
 end
--- A ship woken out in the space never inside a passing hull, which is
--- solid there (Game:updateCyclerHulls): one whose plan has it on the hull
--- (a plan made before the hulls were solid starts the way in at the
--- hull's middle) is moved out to the hull's side, cyclerMergeLead out.
+-- A ship woken out in the space never inside a passing hull's wheel (the
+-- hull isn't solid there, but a ship sat in it looks wrong): one whose plan
+-- has it on the hull (an old plan starts the way in at the hull's middle)
+-- is moved out to the hull's side, cyclerMergeLead out.
 function CT.clearOfHull(game,p,clock)
  for _,id in ipairs(Cyclers.passing(game.space.system,clock)) do
   local hx,hy,hvx,hvy=Cyclers.at(id,clock)
@@ -696,9 +782,13 @@ local function steer(game,e)
   local wx,wy=CT.waitPoint(r,s,clock)
   local dx,dy=wx-x,wy-y
   local d=math.sqrt(dx*dx+dy*dy)
-  if d<200 then return 0,0 end
-  local v=math.min(speed,d*.5)
-  return dx/d*v,dy/d*v
+  -- (gently, with its spot's own drift: a crowd easing out from one
+  -- point burns straight back at the ships behind, and a hard burn's
+  -- exhaust reaches far enough to wreck them)
+  local _,_,wvx,wvy=CT.waitPoint(r,s,clock)
+  if d<200 then return wvx,wvy,0,0,true end
+  local v=math.min(T.cyclerWaitPull,d*.5)
+  return wvx+dx/d*v,wvy+dy/d*v,0,0,true
  end
  local tx,ty,tvx,tvy,cap
  if clock<m.ta then
@@ -722,50 +812,11 @@ local function steer(game,e)
  -- up to its own speed, easing in, rather than falling ever further behind)
  if d>T.cyclerMergeSlack then cap=math.max(cap,math.min(speed,(d-T.cyclerMergeSlack)*.5)) end
  local pull=math.min(cap,d*.8)
- return tvx+(d>1 and dx/d*pull or 0),tvy+(d>1 and dy/d*pull or 0)
+ -- (and the hull's pace, which the ship's own steering round traffic
+ -- works relative to: src/ai.lua)
+ return tvx+(d>1 and dx/d*pull or 0),tvy+(d>1 and dy/d*pull or 0),tvx,tvy
 end
--- Keeping clear of a passing hull, which is solid out in the space
--- (Game:updateCyclerHulls): if the way it wants to go would take it into
--- a hull within the next few seconds (in the hull's frame: a ship just off
--- one, braking for the stop, would have it run it down), it slides off
--- to the side of the hull's track instead.
-local function clearOfHulls(game,e,vx,vy,own)
- local hulls=game.cyclerHulls
- if not hulls or not vx then return vx,vy end
- local x,y=e.body:getPosition()
- for id,h in pairs(hulls) do
-  local b=h.e.body
-  if id~=own and not b:isDestroyed() and b:isActive() then
-   local hx,hy=b:getPosition()
-   local hvx,hvy=b:getLinearVelocity()
-   local px,py=x-hx,y-hy
-   local wx,wy=vx-hvx,vy-hvy
-   local R=(h.e.radius or 1500)+T.cyclerHullClear
-   local w2=wx*wx+wy*wy
-   local t=w2>1 and math.max(0,math.min(T.cyclerHullLook,-(px*wx+py*wy)/w2)) or 0
-   local cx,cy=px+wx*t,py+wy*t
-   if cx*cx+cy*cy<R*R then
-    -- out from the hull, square to the way it's closing
-    local nx,ny=cx,cy
-    local n=math.sqrt(nx*nx+ny*ny)
-    if n<1 then nx,ny=-wy,wx;n=math.max(1,math.sqrt(w2)) end
-    vx,vy=vx+nx/n*T.cyclerHullDodge,vy+ny/n*T.cyclerHullDodge
-   end
-  end
- end
- return vx,vy
-end
-function CT.steer(game,e)
- local vx,vy=steer(game,e)
- -- (not from its own hull while merging: the merge keeps its own distance
- -- ahead of it, closing as it matches speed, which reads as a collision
- -- course a few seconds out)
- local s=CT.here(game,e.alifeRecord)
- local own
- if s and s.kind=='merge' then own=Cyclers.fieldId(s.m.loop,s.m.hull)
- elseif s and s.kind=='ride' then own=Cyclers.fieldId(s.loop,s.hull) end
- return clearOfHulls(game,e,vx,vy,own)
-end
+CT.steer=steer
 -- Each check of a ship on a cycler leg: 'flying' (on its way),
 -- 'boarded' (aboard its hull: the ship goes, the record rides on),
 -- 'arrived' (into the planet's map at the far end) or 'gone' (its plan has

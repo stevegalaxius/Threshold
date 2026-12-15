@@ -18,7 +18,9 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
-| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak (see `tools/probes/README.md`) |
+| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers (see `tools/probes/README.md`) |
+| Cycler crowd (16 ships catching one hull; `CROWD=24` for more; about 1 min) | `love . --cyclercrowd` |
+| A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |

@@ -24,9 +24,8 @@ local start, takeLocalApproach, bindRoute = shared.start, shared.takeLocalApproa
 
 
 -- Off a cycler's hull, a ship crosses out into the space only once it's
--- clear of the hull: the hull is solid out there too
--- (Game:updateCyclerHulls), and a ship handed over beside the station
--- would be inside it.
+-- clear of the hull: one handed over beside the station would turn up
+-- inside the wheel drawn out there.
 local hullRadius={}
 local function clearOfHull(game,x,y)
  local id=game.fieldId

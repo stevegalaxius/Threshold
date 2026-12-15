@@ -250,28 +250,37 @@ T.cyclerTransfer = 60
 -- catching one hull don't all meet it in one spot.
 -- The merge ends cyclerMergeLead px ahead of the hull, inside its bubble
 -- (with cyclerMergeSide, under cyclerMapRadius - spaceHandoff) but clear of
--- the hull, which is solid in the space.
+-- the hull, so ships don't cross in on top of the station.
 T.cyclerMergeLead = 4000
 -- A merging ship more than cyclerMergeSlack px off its merge point closes on
 -- it faster than the gentle boarding pull (src/npc_cycler.lua CT.steer).
 T.cyclerMergeSlack = 1500
--- An NPC on a cycler leg whose way would take it within cyclerHullClear px
--- of a hull's edge in the next cyclerHullLook s slides off sideways at up
--- to cyclerHullDodge px/s more (src/npc_cycler.lua).
-T.cyclerHullClear, T.cyclerHullLook, T.cyclerHullDodge = 1500, 6, 1500
+-- A ship undocking aboard a hull crosses out into the space only once it's
+-- cyclerHullClear px past the station's edge (src/alife_game.lua).
+T.cyclerHullClear = 1500
 T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
+-- Each ship's way out to its merge runs up to cyclerWaySpread px to one
+-- side of the shared way, easing out and back over cyclerWayRamp px at
+-- each end (sampled every cyclerWayStep px), so a crowd catching one hull
+-- flies abreast rather than nose to tail (src/npc_cycler.lua spreadWay).
+T.cyclerWaySpread, T.cyclerWayRamp, T.cyclerWayStep = 2000, 5000, 1500
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.
-T.cyclerHoldMargin = 20
+T.cyclerHoldMargin, T.cyclerHoldStagger = 20, 40
 -- Changing loops, a ship with longer than this (s) to wait for its next
 -- hull flies to the planet's cycler stop and waits there, not out where it
 -- got off (src/npc_cycler.lua).
 T.cyclerTransferWait = 45
--- Ships waiting at a cycler stop spread out round it, up to this far, easing
--- out and back over this long (src/npc_cycler.lua CT.waitPoint).
-T.cyclerWaitSpread = 1200
-T.cyclerWaitEase = 8
+-- Ships waiting at a cycler stop spread out abreast of their way out, each
+-- at its own lane (cyclerWaySpread) and up to cyclerWaitDepth back or
+-- forward, easing out over cyclerWaitEase s (as far as it gets at
+-- cyclerWaitRate px/s on average, on a short wait), and fly on from there
+-- (src/npc_cycler.lua CT.waitPoint). A ship pushed off its spot drifts back
+-- at no more than cyclerWaitPull px/s, at no more than cyclerWaitThrottle,
+-- so its burn doesn't scorch its neighbours.
+T.cyclerWaitSpread, T.cyclerWaitPull, T.cyclerWaitThrottle, T.cyclerWaitRate = 3000, 150, 0.25, 150
+T.cyclerWaitEase = 20
 -- A ship come for service to a station with no place for it waits outside
 -- and asks again this often (src/upkeep.lua).
 T.serviceBerthRetry = 15
