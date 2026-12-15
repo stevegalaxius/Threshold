@@ -190,7 +190,11 @@ function A.trackPoint(r,clock)
   return L.position(r.route[r.index],clock)
  end
  if r.state=='idle' then
-  local x,y=L.inspectionPosition(r.route[r.index],clock)
+  -- (an idle record can be between routes: then where it last was, or
+  -- nowhere to place it)
+  local at=r.route and r.route[r.index] or r.node
+  if not at or not L.byId[at] then return nil end
+  local x,y=L.inspectionPosition(at,clock)
   return x+(r.offset and r.offset.x or 0),y+(r.offset and r.offset.y or 0)
  end
  -- through with the leg and waiting its turn at a driver or a dock: in line

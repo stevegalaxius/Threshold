@@ -411,6 +411,7 @@ T.factionOpeningCredits=2000000 -- and a faction's
 T.factionFlowHours=6 -- half-life of a faction's rolling surplus/deficit (src/accounts.lua A.flow)
 -- Station stakes (src/stakes.lua)
 T.stakePublicCap = 0.49      -- most of a busy (public) station the player can own
+T.stakeStrategicHomes=500 -- homes from which a station is strategic and never sold whole (src/stakes.lua)
 T.stakePercentPublic = 40000 -- credits per percent of a busy station
 T.stakePercentPrivate = 15000 -- credits per percent of a quiet one
 T.stakeOfferShare = 0.1      -- share a station in debt puts up

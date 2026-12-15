@@ -39,13 +39,13 @@ market { id = "market:jupiter_2", station = "Kyrakos Naval Yard",
 	dealer = { name = "Kyrakos Naval Yard", hulls = {}, lots = 0,
 		service = "jove", civilianExchange = "station:jupiter_1" }, sells = {} }
 -- Residential services do not grant ship sales; passenger refits stay available.
-market { id = "market:venus_1", station = "Hub Station", sells = {
+market { id = "market:venus_1", station = "Cytheria", sells = {
 	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
 } }
 market { id = "market:luna_3", station = "Tranquility Commons", sells = {
 	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
 } }
-market { id = "market:mars_5", station = "Hakka Tulou Habitat", sells = {
+market { id = "market:mars_5", station = "Ziwei Huan", sells = {
 	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
 } }
 market { id = "market:mercury_5", station = "Daybreak Commons", sells = {
@@ -58,20 +58,14 @@ market { id = "market:mercury_2", station = "Haephestus Logistics", sells = {   
 	{ "rounds_m", 4 }, { "shell_m", 3 }, { "artillery_s_base", 1 }, { "cinder_drive", 1 }, { "forge_reactor", 1 }, { "hold_pod_s", 1 }, { "climate_pod_s", 1 },
 } }
 -- Logistics hubs: trunk-freight terminals, one per hubbed planet system.
-market { id = "market:belt_3", station = "Ceres Logistics", sells = {
+market { id = "market:belt_3", station = "Broken Ridge Logistics Complex", sells = {
 	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
-market { id = "market:jupiter_3", station = "Jovian Logistics", sells = {
+market { id = "market:jupiter_3", station = "Caudecus Prime", sells = {
 	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 market { id = "market:uranus_3", station = "UAE-L", sells = {
 	{ "rounds_m", 4 }, { "airburst_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
-} }
-market { id = "market:mars_4", station = "Zhuhai Logistics", sells = {
-	{ "shell_m", 4 }, { "missile_s", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
-} }
-market { id = "market:saturn_5", station = "Ezion-Geber", sells = {   -- Diwan frame yard
-	{ "composites", 2 }, { "siloxanes", 2 }, { "cargo_container", 2 },
 } }
 market { id = "market:triton_3", station = "Triton Logistics", sells = {
 	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
@@ -86,20 +80,20 @@ market { id = "market:venus_4", station = "Venus Logistics", sells = {
 market { id = "market:saturn_1", station = "Zebulun's Bounty", sells = {
 	{ "food_crate", 0 }, { "fertilizer", 0 },
 } }
-market { id = "market:saturn_3", station = "Saturn Logistics", sells = {
+market { id = "market:saturn_3", station = "Mitan Hyrum-Cohen", sells = {
 	{ "rounds_m", 4 }, { "shell_m", 3 }, { "hold_pod_s", 1 }, { "cargo_container", 2 }, { "satellite_package", 4 }, { "fob_kit", 1 },
 } }
 -- Moon customs: each moon's exports leave, and its imports arrive, here.
 market { id = "market:io_3", station = "Io Customs", sells = {
 	{ "rounds_m", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
 } }
-market { id = "market:europa_3", station = "Europa Customs", sells = {
+market { id = "market:europa_3", station = "Port Nemo", sells = {
+	{ "rounds_m", 4 }, { "hold_pod_s", 1 }, { "mule_engine", 1 }, { "cargo_container", 2 },
+} }
+market { id = "market:ganymede_3", station = "Marius Logistics", sells = {
 	{ "rounds_m", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
 } }
-market { id = "market:ganymede_3", station = "Ganymede Customs", sells = {
-	{ "rounds_m", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
-} }
-market { id = "market:callisto_3", station = "Callisto Customs", sells = {
+market { id = "market:callisto_3", station = "Aesir's Bridge", sells = {
 	{ "rounds_m", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
 } }
 market { id = "market:mars_1", station = "Red Furnace Shipyard", dealer = { name = "Red Furnace Shipyard", lots = 6, markup = 0.90, trims = { "stripped", "stock" } }, sells = {
@@ -117,7 +111,7 @@ market { id = "market:mars_2", station = "Zhongke Intelligent Manufacturing", de
 market { id = "market:mars_mine", station = "Mars mining supplies", sells = {
 	{ "drill_s_base", 2 }, { "drill_m_base", 1 }, { "drill_l_base", 1 },
 } }
-market { id = "market:earth_1", station = "Orbital One", shops = {   -- heavy weapons
+market { id = "market:earth_1", station = "Jita Orbital Logistics", shops = {   -- heavy weapons
 	{ name = "Kinetic armory", description = "Guns, artillery, solid and airburst rounds, explosive and scatter shells.", sells = {
 		{ "gun_m_base", 2 }, { "gun_l_base", 1 }, { "artillery_l_base", 1 }, { "shell_l", 4 },
 		{ "rounds_s", 6 }, { "rounds_m", 4 }, { "airburst_s", 4 }, { "airburst_m", 3 },
@@ -136,34 +130,31 @@ market { id = "market:earth_2", station = "Elysium", sells = {   -- passenger fi
 } }
 
 -- Moon stations. Each sells its own few things.
-market { id = "market:luna_1", station = "Tranquility Dock", sells = {   -- miners' supply
+market { id = "market:luna_1", station = "Thule Prime", sells = {   -- miners' supply
 	{ "rounds_s", 6 }, { "shell_s", 4 }, { "hold_pod_s", 2 }, { "tug_beam", 1 },
 } }
-market { id = "market:luna_2", station = "Shackleton Station", sells = {   -- polar depot
+market { id = "market:luna_2", station = "The Apollo Heritage Foundation", sells = {   -- polar depot
 	{ "cargo_container", 3 }, { "nav_computer", 1 },
 } }
 market { id = "market:luna_4", station = "Kepler Avionics Works", sells = {
 	{ "guidance_computer", 1 }, { "drone_uplink", 1 },
 } }
-market { id = "market:ganymede_5", station = "Ganymede Outfitting Works", sells = {
+market { id = "market:ganymede_5", station = "Huygens Station", sells = {
 	{ "hold_pod_s", 1 }, { "climate_pod_s", 1 },
 } }
-market { id = "market:europa_1", station = "Conamara Station", sells = {   -- ice haulers
-	{ "hold_pod_s", 1 }, { "mule_engine", 1 }, { "rounds_m", 4 },
-} }
-market { id = "market:europa_2", station = "Pwyll Station", sells = {
+market { id = "market:europa_2", station = "Kelvin Outpost", sells = {
 	{ "pulse_s_base", 1 }, { "missile_s", 4 }, { "missile_s_base", 1 },
 } }
 market { id = "market:ganymede_1", station = "Galileo Regio", sells = {   -- Jovian Accord yard
 	{ "gun_m_base", 1 }, { "shell_m", 4 }, { "artillery_m_base", 1 },
 } }
-market { id = "market:ganymede_2", station = "Uruk Station", sells = {
+market { id = "market:ganymede_2", station = "Lister Medical", sells = {
 	{ "drone_s", 2 }, { "drone_s_base", 1 }, { "ember_reactor", 1 },
 } }
-market { id = "market:titan_1", station = "Kraken Station", sells = {   -- Caliphate refinery
+market { id = "market:titan_1", station = "Ephraim's Bounty", sells = {   -- Caliphate refinery
 	{ "kiln_reactor", 1 }, { "torp_s", 3 }, { "missile_s_base", 1 },
 } }
-market { id = "market:titan_2", station = "Huygens Station", sells = {
+market { id = "market:titan_2", station = "Abaddon", sells = {
 	{ "missile_m", 3 }, { "missile_m_base", 1 }, { "fire_computer", 1 },
 } }
 market { id = "market:titan_3", station = "Gilgal Arsenal", sells = {   -- Diwan missile works
@@ -172,18 +163,15 @@ market { id = "market:titan_3", station = "Gilgal Arsenal", sells = {   -- Diwan
 market { id = "market:mercury_4", station = "Ashgrove Drone Foundry", sells = {   -- Estates drone works
 	{ "drone_s_base", 1 }, { "drone_m_base", 1 },
 } }
-market { id = "market:triton_1", station = "Cipango Station", sells = {   -- frontier outpost
-	{ "rounds_s", 4 }, { "artillery_s_base", 1 }, { "flit_engine", 1 },
-} }
-market { id = "market:triton_2", station = "Voyager Station", sells = {
-	{ "pulse_m_base", 1 }, { "guidance_computer", 1 }, { "drone_m", 1 },
+market { id = "market:triton_2", station = "Red Meridian Shipyard", sells = {
+	{ "composites", 2 }, { "pulse_m_base", 1 }, { "guidance_computer", 1 }, { "drone_m", 1 },
 } }
 
 -- Expanded destinations: modest working catalogues using existing equipment.
 market { id = "market:io_1", station = "Pele Works", sells = {
 	{ "kiln_reactor", 1 }, { "shell_m", 4 }, { "artillery_m_base", 1 },
 } }
-market { id = "market:io_2", station = "Loki Laboratory", sells = {
+market { id = "market:io_2", station = "Svarog Laboratories", sells = {
 	{ "pulse_s_base", 1 }, { "ember_reactor", 1 }, { "nav_computer", 1 },
 } }
 market { id = "market:callisto_1", station = "Valhalla Port", sells = {
@@ -192,10 +180,10 @@ market { id = "market:callisto_1", station = "Valhalla Port", sells = {
 market { id = "market:callisto_2", station = "Asgard Station", sells = {
 	{ "drone_s", 2 }, { "drone_s_base", 1 }, { "tug_beam", 1 },
 } }
-market { id = "market:enceladus_1", station = "Tiger Stripe Laboratory", sells = {
+market { id = "market:enceladus_1", station = "Sinai Deep", sells = {
 	{ "guidance_computer", 1 }, { "pulse_s_base", 1 }, { "ember_reactor", 1 },
 } }
-market { id = "market:enceladus_2", station = "South Pole Port", sells = {
+market { id = "market:enceladus_2", station = "Rephidim", sells = {
 	{ "hold_pod_s", 2 }, { "cargo_container", 3 }, { "flit_engine", 1 },
 } }
 market { id = "market:pluto_1", station = "Milliways Freeport", sells = {   -- the cartel's counting house
@@ -205,11 +193,11 @@ market { id = "market:pluto_2", station = "Sputnik Port", sells = {
 	{ "missile_s", 4 }, { "missile_s_base", 1 },
 } }
 
-market { id = "market:titania_1", station = "Gertrude Port", sells = {
+market { id = "market:titania_1", station = "UAE-3", sells = {
 	{ "cargo_container", 3 }, { "hold_pod_s", 2 }, { "rounds_s", 4 },
 } }
-market { id = "market:titania_2", station = "Messina Research Station", sells = {
-	{ "nav_computer", 1 }, { "pulse_s_base", 1 }, { "guidance_computer", 1 },
+market { id = "market:titania_2", station = "UAE-6", sells = {
+	{ "food_crate", 0 }, { "fertilizer", 0 },
 } }
 
 -- Providence and its Quarry.
@@ -221,18 +209,18 @@ market { id = "market:ring_1", station = "Providence", dealer = { name = "Provid
 market { id = "market:ring_2", station = "Lumen Fabrication", sells = {   -- electronics fab
 	{ "electronics", 4 }, { "silicon", 2 }, { "industrial_acids", 2 }, { "nav_computer", 1 },
 } }
-market { id = "market:quarry_1", station = "Quarry Ore Depot", sells = {   -- drill crews' supply
+market { id = "market:quarry_1", station = "Keystone Yard Incorporated", sells = {   -- drill crews' supply
 	{ "iron_ore", 4 },
 	{ "rounds_s", 4 }, { "tug_beam", 1 }, { "hold_pod_s", 2 }, { "mule_engine", 1 },
 } }
 -- dark stations (src/dark.lua)
-market { id = "market:shoals_1", station = "Slag Harbor", sells = {   -- pirate ore depot
+market { id = "market:shoals_1", station = "Fuchs Slag Works", sells = {   -- pirate ore depot
 	{ "iron_ore", 4 }, { "steel_plate", 3 }, { "empty_canister", 2 }, { "rounds_s", 4 }, { "drill_s_base", 1 },
 } }
-market { id = "market:shoals_2", station = "Cinder Works", sells = {   -- cartel lab and munitions
+market { id = "market:shoals_2", station = "Halloway Fire Works", sells = {   -- cartel lab and munitions
 	{ "fentanyl", 6 }, { "amphetamines", 6 }, { "rounds_s", 6 }, { "shell_s", 4 }, { "steel_plate", 2 },
 } }
-market { id = "market:shoals_3", station = "Shoals Freeport", sells = {
+market { id = "market:shoals_3", station = "Charterhouse", sells = {
 	{ "rounds_s", 4 }, { "shell_s", 2 }, { "artillery_s_base", 1 }, { "hold_pod_s", 1 },
 } }
 market { id = "market:antichthon_1", station = "Antichthon Gardens", sells = {   -- moss beds and farm
@@ -241,13 +229,13 @@ market { id = "market:antichthon_1", station = "Antichthon Gardens", sells = {  
 market { id = "market:cordelia_1", station = "Cordelia Freeport", sells = {
 	{ "rounds_s", 4 }, { "missile_s", 2 }, { "deuterium_canister", 4 }, { "nav_computer", 1 },
 } }
-market { id = "market:ceres_quarry_1", station = "Ceres Quarry Depot", sells = {   -- drill crews' supply
+market { id = "market:ceres_quarry_1", station = "Ontonagon Campus", sells = {   -- drill crews' supply
 	{ "iron_ore", 4 }, { "rounds_s", 4 }, { "shell_s", 3 }, { "hold_pod_s", 2 }, { "tug_beam", 1 },
 } }
-market { id = "market:ceres_quarry_2", station = "Ceres Cracking Works", sells = {   -- canister press and deuterium cracker
+market { id = "market:ceres_quarry_2", station = "Bluejacket Campus", sells = {   -- canister press and deuterium cracker
 	{ "deuterium_canister", 6 }, { "empty_canister", 4 },
 } }
-market { id = "market:belt_1", station = "Ceres Dock", sells = {   -- ice and water works
+market { id = "market:belt_1", station = "Horizon Campus", sells = {   -- ice and water works
 	{ "deuterium_canister", 6 }, { "empty_canister", 2 }, { "water_ice", 2 },
 	{ "rounds_s", 4 }, { "drill_s_base", 1 },
 } }
@@ -267,7 +255,7 @@ market { id = "market:mercury_3", station = "Brute Industries Shipyard", dealer 
 market { id = "market:earth_5", station = "Estates Naval Yards", dealer = { name = "Estates Naval Yards", lots = 8 }, sells = {
  { "cargo_container", 2 }, { "nav_computer", 1 },
 } }
-market { id = "market:saturn_4", station = "Diwan Military Yards", dealer = { name = "Diwan Military Yards", lots = 8 }, sells = {
+market { id = "market:saturn_4", station = "Ezion-Geber", dealer = { name = "Diwan Military Yards", lots = 8 }, sells = {
  { "cargo_container", 2 }, { "nav_computer", 1 },
 } }
 
@@ -278,6 +266,56 @@ market { id = "market:earth_3", station = "Ferrous Collective Shipyard", dealer 
 -- Satellites (src/satellites.lua): small fixed vending lists, no extra
 -- shops (bare). The hub sells fuel and supplies; fuel and vendor are retired
 -- kinds, kept so old saves still open.
+-- Stations from the 2026-12 station review.
+market { id = "market:earth_6", station = "Gilligrass Orbital Logistics", sells = {
+	{ "food_crate", 0 }, { "medical_supplies", 0 }, { "rounds_m", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
+} }
+market { id = "market:luna_5", station = "Luna Customs", sells = {
+	{ "rounds_m", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
+} }
+market { id = "market:belt_4", station = "Clearwater Campus", sells = {   -- ice, water and the heavy works
+	{ "deuterium_canister", 2 }, { "empty_canister", 4 }, { "water_ice", 2 }, { "steel_plate", 2 },
+	{ "rounds_s", 4 }, { "drill_s_base", 1 },
+} }
+market { id = "market:belt_5", station = "Ceres Commons", sells = {
+	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
+} }
+market { id = "market:ceres_quarry_3", station = "Ahuna Watch", sells = {   -- Concern police post
+	{ "rounds_m", 4 }, { "shell_m", 2 }, { "patch_kit", 2 },
+} }
+market { id = "market:ring_3", station = "Providence Shipyard", dealer = { name = "Providence Shipyard", hulls = { "mack_mustang", "mack_burro", "ferrous_mule" }, lots = 4, restock = 12, markup = 0.9, trims = { "stripped", "stock" } }, sells = {
+	{ "hold_pod_s", 1 }, { "tug_beam", 1 }, { "flit_engine", 1 },
+} }
+market { id = "market:shoals_4", station = "Marlowe Chemical Works", sells = {   -- the Brand's drug lab
+	{ "fentanyl", 6 }, { "amphetamines", 6 }, { "medical_supplies", 2 },
+} }
+market { id = "market:antichthon_2", station = "Gor", sells = {
+	{ "climate_pod_s", 1 }, { "nav_computer", 1 }, { "cannabinoid_moss", 2 },
+} }
+market { id = "market:antichthon_3", station = "Mondas", sells = {   -- farms
+	{ "food_crate", 6 }, { "fertilizer", 2 },
+} }
+market { id = "market:antichthon_4", station = "Scalehouse", sells = {   -- the harvest's way out
+	{ "food_crate", 4 }, { "cannabinoid_moss", 2 }, { "hold_pod_s", 1 }, { "cargo_container", 3 },
+} }
+market { id = "market:europa_4", station = "Bowman's Folly (UAE-1)", sells = {
+	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
+} }
+market { id = "market:callisto_4", station = "Loki Laboratories", sells = {
+	{ "nav_computer", 1 }, { "pulse_s_base", 1 },
+} }
+market { id = "market:saturn_6", station = "Amud Anan", sells = {} }
+market { id = "market:enceladus_3", station = "Jotbathah", sells = {
+	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
+} }
+market { id = "market:titan_4", station = "Hazeroth", sells = {
+	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
+} }
+market { id = "market:triton_4", station = "Harland House", sells = {
+	{ "climate_pod_s", 1 }, { "nav_computer", 1 },
+} }
+market { id = "market:neptune_1", station = "Meridian Platform", sells = {} }
+
 market { id = "sat:fuel", station = "Fuel buoy", bare = true, shops = { { name = "Fuel", description = "", sells = { { "deuterium_canister", 6 } } } } }
 market { id = "sat:vendor", station = "Vending satellite", bare = true, shops = { { name = "Vending", description = "", sells = {
 	{ "rounds_s", 4 }, { "rounds_m", 3 }, { "shell_s", 2 }, { "patch_kit", 3 }, { "deuterium_canister", 3 },

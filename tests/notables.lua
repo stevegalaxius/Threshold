@@ -86,7 +86,7 @@ return function()
  assert(WS.mul(u,'inspections','faction:estates')<1 and WS.mul(u,'patrols','faction:zhuhai')==1)
  -- the corporations' CEOs take their company's security with them
  assert(NB.kill(u,'ceres_ceo',{how='test'}))
- assert(WS.mul(u,'patrols','faction:ceres')<1 and WS.mul(u,'output','station:belt_1','ice_wells')<1)
+ assert(WS.mul(u,'patrols','faction:ceres')<1 and WS.mul(u,'output','station:belt_4','ice_wells')<1)
 
  -- 3. save round trip
  local state=require('src.persistence').copy(game:saveState())
@@ -159,10 +159,10 @@ return function()
    return o
   end
   book()
-  Board.station=function() return 'station:mars_4' end
+  Board.station=function() return 'station:mars_5' end
   local done,msg=Board.cancel(cg)
   assert(done,msg)
-  assert(NB.alive(cu,en.id) and NB.person(cu,en.id).at=='station:mars_4','Zhuhai took an Estates editor hostage: '..tostring(msg))
+  assert(NB.alive(cu,en.id) and NB.person(cu,en.id).at=='station:mars_5','Zhuhai took an Estates editor hostage: '..tostring(msg))
   -- overdue: standing lost, held aboard, taken off at the next dock
   book()
   local s0=Rep.standing(cu,'estates')

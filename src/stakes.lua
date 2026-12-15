@@ -67,7 +67,10 @@ end
 function Stakes.strategic(st)
 	local place = L.byId[key(st)]
 	if not place then return false end
-	if place.residential ~= nil then return true end
+	-- a minor station is small whatever it holds: it sells whole
+	if place.size == "minor" then return false end
+	-- a few hundred homes (Charterhouse) don't make a station strategic
+	if place.residential ~= nil and (place.residential.population or 0) >= T.stakeStrategicHomes then return true end
 	for _, f in pairs(place.facilities or {}) do
 		if (f.capacity or 0) > 0 then return true end
 	end

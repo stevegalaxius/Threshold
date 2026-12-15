@@ -140,6 +140,12 @@ Rep.AREAS = {
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {
 	["station:pluto_1"] = "milliways",
+	-- independents (false: nobody's)
+	["station:belt_2"] = false,          -- MACK Industrial Works (Ceres)
+	["station:ring_3"] = false,          -- Providence Shipyard (Providence)
+	["station:quarry_1"] = false,
+	-- Bowman Atmospherics' first station, in Jove space
+	["station:europa_4"] = "bowman",        -- Keystone Yard Incorporated (Quarry, Providence)
 }
 
 -- Tiers, lowest first: the first whose max the value is under.

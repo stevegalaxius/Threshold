@@ -85,13 +85,14 @@ for _, area in ipairs(areas) do
 		body[#body + 1] = ""
 		body[#body + 1] = "### " .. location(area)
 		body[#body + 1] = ""
-		body[#body + 1] = "| Station | Id | Faction | Services | Facilities | Layout | Notes |"
-		body[#body + 1] = "|---|---|---|---|---|---|---|"
+		body[#body + 1] = "| Station | Id | Faction | Role | Services | Facilities | Layout | Notes |"
+		body[#body + 1] = "|---|---|---|---|---|---|---|---|"
 		local here = {}
 		for _, s in ipairs(stations) do
 			total = total + 1
-			local f = Rep.NODES[s.id] or Rep.AREAS[area]
-			local faction = f and Rep.FACTIONS[f] and Rep.FACTIONS[f].name or ""
+			local f = Rep.NODES[s.id]
+			if f == nil then f = Rep.AREAS[area] end
+			local faction = f and Rep.FACTIONS[f] and Rep.FACTIONS[f].name or (f == false and "independent" or "")
 			local extra = {}
 			if s.hub then extra[#extra + 1] = "logistics hub" end
 			if s.residential then extra[#extra + 1] = ("homes for %d"):format(s.residential.population or 0) end
@@ -99,7 +100,8 @@ for _, area in ipairs(areas) do
 			if #extra > 0 then fac = table.concat(extra, ", ") .. (fac ~= "" and "; " .. fac or "") end
 			local name = s.name or s.id
 			here[#here + 1] = name
-			body[#body + 1] = ("| %s | `%s` | %s | %s | %s | %s | %s |"):format(cell(name), s.id, cell(faction),
+			local role = s.role and (s.role .. (s.size and ", " .. s.size or "")) or (s.size or "")
+			body[#body + 1] = ("| %s | `%s` | %s | %s | %s | %s | %s | %s |"):format(cell(name), s.id, cell(faction), cell(role),
 				cell(table.concat(s.services or {}, ", ")), cell(fac), cell(s.layout or ""), cell(notes[s.id]))
 		end
 		index[#index + 1] = ("- **%s**: %s"):format(location(area), table.concat(here, ", "))

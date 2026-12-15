@@ -388,7 +388,7 @@ local SHOALS = {
 Fields.shoalsShape = SHOALS
 Fields.shoals = {
 	miningAsteroids = {},
-	name = "The Shoals",
+	name = "Tombstone",
 	cartel = true,
 	radius = SHOALS.radius,
 	spawn = { 0, -(SHOALS.channel[1] + 400) },   -- in the channel, inside the stations' track
@@ -446,20 +446,20 @@ do
 	end
 end
 
--- Antichthon: a quiet dark pocket on Earth's orbit, behind the Sun. One
--- farm station in open space, thin rock and ice out to the edge.
+-- Antichthon: the Brand's farm country on Earth's orbit, behind the Sun.
+-- Four stations in a cleared pocket, thin rock and ice out to the edge.
 Fields.antichthon = {
 	name = "Antichthon",
 	cartel = true,
 	spawn = { 0, 3000 * T.mapScale },
-	radius = 18000 * T.mapScale,
+	radius = 24000 * T.mapScale,
 	mix = { ice = 5, rock = 5 },
 	enemies = { { "interceptor", 1 } },
 	build = function(game)
 		for _,id in ipairs(Fields.antichthon.stationIds) do require("src.locations").spawnStation(game,id) end
 		local S = T.mapScale
-		local area = pi * ((18000 * S) ^ 2 - (6000 * S) ^ 2) / 1e6
-		game:spawnAsteroids(floor(area * 0.06 * T.mapDensity), 6000 * S)
+		local area = pi * ((24000 * S) ^ 2 - (8000 * S) ^ 2) / 1e6
+		game:spawnAsteroids(floor(area * 0.06 * T.mapDensity), 8000 * S)
 		game:spawnContainers(T.fieldContainers, 5000)
 	end,
 }
@@ -694,6 +694,8 @@ function Fields.configureLocations(area)
         place.customs=entry.customs
         -- a freeport's full market and any stake cap set by hand (src/station_services.lua, src/stakes.lua)
         place.fullMarket,place.stakeCap=entry.fullMarket,entry.stakeCap
+        -- labels from the station review (docs/world/station-roles.md): what it is and how big
+        place.role,place.size=entry.role,entry.size
         place.primary,place.uses=entry.primary,{trade=true,mining=true,patrol=true}
         for purpose,enabled in pairs(entry.uses or {}) do place.uses[purpose]=enabled end
     end
@@ -730,7 +732,7 @@ function Fields.configureLocations(area)
 			place.heading,place.layout,place.uses,place.radial = a,"ladder_anchor",{patrol=true},true
             place.marketId=WorldLayout.specials.heavenLadder.marketId
             place.food=WorldLayout.specials.heavenLadder.food
-            if k==0 then place.facilities=WorldLayout.specials.heavenLadder.facilities;place.uses.trade=true;place.uses.mining=true end
+            if k==0 then place.facilities=WorldLayout.specials.heavenLadder.facilities;place.hub=WorldLayout.specials.heavenLadder.hub;place.uses.trade=true;place.uses.mining=true end
 			if k > 0 then place.accessOf = F.ladderIds[1] end
 			F.ladderIds[k + 1] = lid
 		end

@@ -28,7 +28,7 @@ Each maker builds its hulls at its yard's assembly hall, from frames of the hull
 | Estates Military | The Estates | Estates Naval Yards (Earth) | its own fleet | Whisper (`estates_whisper`) | Interceptor | titanium | 29,000 |
 |  |  |  |  | Rapier (`estates_rapier`) | Heavy Assault Cruiser | titanium | 39,500 |
 |  |  |  |  | Bastion (`estates_bastion`) | Battlecruiser | titanium | 95,000 |
-| Diwan Military Yards | The Diwan | Diwan Military Yards (Saturn) | its own fleet | Cherubim (`diwan_cherubim`) | Diwan Frigate | composite | 62,000 |
+| Diwan Military Yards | The Diwan | Ezion-Geber (Saturn) | its own fleet | Cherubim (`diwan_cherubim`) | Diwan Frigate | composite | 62,000 |
 |  |  |  |  | Seraph (`diwan_seraph`) | Diwan Destroyer | composite | 91,000 |
 
 ## Module lines
