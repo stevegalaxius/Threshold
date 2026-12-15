@@ -15,9 +15,9 @@ W.stations = {
 		-- through Haephestus Logistics
 		{ id = "station:mercury_1", role = "residential", size = "major", facilities={roll_steel={capacity=288},shipworks={capacity=2},titanium_shipworks={capacity=4},actuator_works={capacity=7}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, name = "Terminator Station", layout = "estates_palace" },
 		{ id = "station:mercury_2", role = "trade", size = "major", facilities={ceramic_works={capacity=6},silicon_refinery={capacity=53,surface=true},siloxane_works={capacity=7,surface=true},titanium_mine={capacity=50,surface=true},titanium_refinery={capacity=40,surface=true},iron_works={name="Mercury iron pits",capacity=240,surface=true}}, marketId = "market:mercury_2", services = { "market", "shipyard", "hangar" }, spin = -0.05, phase = 1.82, name = "Haephestus Logistics", layout = "customs_1", hub = true  },
-		{ id = "station:mercury_3", facilities={engines_works={capacity=2}}, marketId = "market:mercury_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 2.86, name = "Brute Industries Shipyard", layout = "shipyard_1" },
-		{ id = "station:mercury_4", facilities={bays_works={capacity=2},utility_works={capacity=2},drones={capacity=8}}, marketId = "market:mercury_4", services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.70, name = "Ashgrove Drone Foundry", layout = "estates_manor" },
-		{ id = "station:mercury_5", marketId = "market:mercury_5", services = { "market", "hangar" }, spin = 0.04, phase = -0.01, name = "Daybreak Commons", layout = "estates_chandelier",
+		{ id = "station:mercury_3", role = "shipyard", size = "major", facilities={engines_works={capacity=2}}, marketId = "market:mercury_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 2.86, name = "Brute Industries Shipyard", layout = "shipyard_1" },
+		{ id = "station:mercury_4", role = "industrial", size = "major", facilities={bays_works={capacity=2},utility_works={capacity=2},drones={capacity=8}}, marketId = "market:mercury_4", services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.70, name = "Ashgrove Drone Foundry", layout = "estates_manor" },
+		{ id = "station:mercury_5", role = "residential", size = "major", marketId = "market:mercury_5", services = { "market", "hangar" }, spin = 0.04, phase = -0.01, name = "Daybreak Commons", layout = "estates_chandelier",
 		  -- Mercury is automated: only a skeleton crew of engineers lives here
 		  residential = { population = 600, homes = 1, routes = {
 			{ to = "station:mercury_1", kind = "work", weight = 3 },
@@ -28,7 +28,7 @@ W.stations = {
 			{ to = "station:earth_2", kind = "visit", weight = 2 } } } },
 	},
 	venus = {
-		{ id = "station:venus_1", services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:venus_1", name = "Cytheria", layout = "estates_quadrangle",
+		{ id = "station:venus_1", role = "residential", size = "major", services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:venus_1", name = "Cytheria", layout = "estates_quadrangle",
 		  residential = { population = 3000, homes = 7, routes = {
 			{ to = "station:venus_2", kind = "work", weight = 3 },
 			{ to = "station:venus_3", kind = "work", weight = 1 },
@@ -37,16 +37,16 @@ W.stations = {
 			{ to = "station:mercury_5", kind = "visit", weight = 1 } } } },
 		-- the Estates' terraforming institute: its farm went down to the
 		-- surface (Venus Logistics) as the planet below greened
-		{ id = "station:venus_2", food = {use=64}, facilities={burn_hydrogen={capacity=-120},terraform_water={name="Terraforming water intake",capacity=-480}}, marketId = "market:venus_2", services = { "market", "hangar" }, spin = -0.05, phase = 2.3415926535897933, name = "Cloudline Station", layout = "estates_palace"   },
-		{ id = "station:venus_3", marketId = "market:venus_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 4.7, name = "Angelmaschinenwerft Atelier", layout = "shipyard_1" },
-		{ id = "station:venus_4", orbit = 2, facilities={acid_works={capacity=44,surface=true},farm={name="Surface farms",capacity=640,surface=true}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 1.0, marketId = "market:venus_4", name = "Venus Logistics", layout = "customs_1", hub = true },
+		{ id = "station:venus_2", role = "research", size = "major", food = {use=64}, facilities={burn_hydrogen={capacity=-120},terraform_water={name="Terraforming water intake",capacity=-480}}, marketId = "market:venus_2", services = { "market", "hangar" }, spin = -0.05, phase = 2.3415926535897933, name = "Cloudline Station", layout = "estates_palace"   },
+		{ id = "station:venus_3", role = "shipyard", size = "major", marketId = "market:venus_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 4.7, name = "Angelmaschinenwerft Atelier", layout = "shipyard_1" },
+		{ id = "station:venus_4", role = "trade", size = "major", orbit = 2, facilities={acid_works={capacity=44,surface=true},farm={name="Surface farms",capacity=640,surface=true}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 1.0, marketId = "market:venus_4", name = "Venus Logistics", layout = "customs_1", hub = true },
 	},
 	earth = {
-		{ id = "station:earth_1", food = {use=96}, facilities={silicon_refinery={capacity=123,surface=true},electronics={capacity=48,surface=true},siloxane_works={capacity=5,surface=true},composite_works={capacity=38,surface=true}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:earth_1", name = "Jita Orbital Logistics", layout = "customs_1", hub = true },
+		{ id = "station:earth_1", role = "trade", size = "major", food = {use=96}, facilities={silicon_refinery={capacity=123,surface=true},electronics={capacity=48,surface=true},siloxane_works={capacity=5,surface=true},composite_works={capacity=38,surface=true}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:earth_1", name = "Jita Orbital Logistics", layout = "customs_1", hub = true },
 		-- Earth's second dock for its bulk exports: food and medicine from the
 		-- surface, so not all of Earth's freight queues at Jita
-		{ id = "station:earth_6", food = {use=96}, facilities={make_medical={capacity=10,surface=true},surface_food={name="Surface food terminal",capacity=960,surface=true}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 4.45, marketId = "market:earth_6", name = "Gilligrass Orbital Logistics", layout = "customs_1", customs = true },
-		{ id = "station:earth_2", uses = { fence = true }, facilities={use_fentanyl={capacity=-6},use_moss={capacity=-6}}, food = {use=64}, services = { "market", "hangar" }, marketId = "market:earth_2", spin = -0.05, phase = 1.2943951023931953, name = "Elysium", layout = "estates_palace",
+		{ id = "station:earth_6", role = "customs", size = "major", food = {use=96}, facilities={make_medical={capacity=10,surface=true},surface_food={name="Surface food terminal",capacity=960,surface=true}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 4.45, marketId = "market:earth_6", name = "Gilligrass Orbital Logistics", layout = "customs_1", customs = true },
+		{ id = "station:earth_2", role = "residential", size = "major", uses = { fence = true }, facilities={use_fentanyl={capacity=-6},use_moss={capacity=-6}}, food = {use=64}, services = { "market", "hangar" }, marketId = "market:earth_2", spin = -0.05, phase = 1.2943951023931953, name = "Elysium", layout = "estates_palace",
 		  residential = { population = 5000, homes = 8, routes = {
 			{ to = "station:earth_1", kind = "work", weight = 3 },
 			{ to = "station:earth_6", kind = "work", weight = 2 },
@@ -54,40 +54,40 @@ W.stations = {
 			{ to = "station:earth_5", kind = "work", weight = 1 },
 			{ to = "station:mars_5", kind = "visit", weight = 2 },
 			{ to = "station:venus_1", kind = "visit", weight = 2 } } } },
-		{ id = "station:earth_3", marketId = "market:earth_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 3.3887902047863905, name = "Ferrous Collective Shipyard", layout = "shipyard_1" },
+		{ id = "station:earth_3", role = "shipyard", size = "major", marketId = "market:earth_3", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 3.3887902047863905, name = "Ferrous Collective Shipyard", layout = "shipyard_1" },
 		-- the Estates' military yards: builds its police and courier hulls (data/manufacturers.lua)
-		{ id = "station:earth_5", orbit = 2, uses = { military = true }, marketId = "market:earth_5", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 2.35, name = "Estates Naval Yards", layout = "shipyard_2" },
+		{ id = "station:earth_5", role = "shipyard", size = "major", orbit = 2, uses = { military = true }, marketId = "market:earth_5", services = { "market", "hangar", "repair" }, spin = 0.03, phase = 2.35, name = "Estates Naval Yards", layout = "shipyard_2" },
 	},
 	
 	luna = {
 		-- low-gravity heavy work: titanium plates and hull sections, coils; it
 		-- sells parts, not ships. Its ore comes up through Luna Customs.
-		{ id = "station:luna_1", facilities={titanium_refinery={capacity=27},titanium_shipworks={capacity=2},coil_works={capacity=12}}, services = { "market", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:luna_1", name = "Thule Prime", layout = "estates_palace"   },
+		{ id = "station:luna_1", role = "industrial", size = "major", facilities={titanium_refinery={capacity=27},titanium_shipworks={capacity=2},coil_works={capacity=12}}, services = { "market", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:luna_1", name = "Thule Prime", layout = "estates_palace"   },
 		-- research only: the old landing sites and lost early tech
-		{ id = "station:luna_2", services = { "market", "hangar" }, marketId = "market:luna_2", spin = -0.05, phase = 2.3415926535897933, name = "The Apollo Heritage Foundation", layout = "estates_palace"   },
+		{ id = "station:luna_2", role = "research", size = "major", services = { "market", "hangar" }, marketId = "market:luna_2", spin = -0.05, phase = 2.3415926535897933, name = "The Apollo Heritage Foundation", layout = "estates_palace"   },
 		-- residential (src/passengers.lua): housing only, no industry or ship sales
-		{ id = "station:luna_3", marketId = "market:luna_3", services = { "market", "hangar" }, spin = 0.04, phase = 4.7, name = "Tranquility Commons", layout = "estates_quadrangle",
+		{ id = "station:luna_3", role = "residential", size = "major", marketId = "market:luna_3", services = { "market", "hangar" }, spin = 0.04, phase = 4.7, name = "Tranquility Commons", layout = "estates_quadrangle",
 		  residential = { population = 3000, homes = 8, routes = {
 			{ to = "station:luna_1", kind = "work", weight = 3 },
 			{ to = "station:luna_2", kind = "work", weight = 1 },
 			{ to = "station:earth_1", kind = "work", weight = 2 },
 			{ to = "station:mars_5", kind = "visit", weight = 2 },
 			{ to = "station:venus_1", kind = "visit", weight = 1 } } } },
-		{ id = "station:luna_4", name = "Kepler Avionics Works", layout = "utility_exchange",
+		{ id = "station:luna_4", role = "industrial", size = "major", name = "Kepler Avionics Works", layout = "utility_exchange",
 		  marketId = "market:luna_4", services = { "market", "hangar" }, phase = 1.55, spin = -0.03, facilities = {
 			guidance_works = { type = "avionics_works", name = "Missile guidance works", capacity = 1, recipes = { "make_guidance_computer" } },
 			uplink_works = { type = "avionics_works", name = "Drone uplink works", capacity = 1, recipes = { "make_drone_uplink" } },
 		  } },
 		-- Luna's link to its surface: ilmenite from the regolith and polar ice
-		{ id = "station:luna_5", facilities={titanium_mine={capacity=34,surface=true},ice_wells={capacity=300,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 3.5, marketId = "market:luna_5", name = "Luna Customs", layout = "customs_1", customs = true },
+		{ id = "station:luna_5", role = "customs", size = "major", facilities={titanium_mine={capacity=34,surface=true},ice_wells={capacity=300,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 3.5, marketId = "market:luna_5", name = "Luna Customs", layout = "customs_1", customs = true },
 	},
 	mars = {
-		{ id = "station:mars_1", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, layout = "shipyard_1", marketId = "market:mars_1", name = "Red Furnace Shipyard" },
-		{ id = "station:mars_2", services = { "market", "shipyard", "hangar", "repair" }, marketId = "market:mars_2", spin = -0.05, phase = 2.3415926535897933, layout = "shipyard_1",   name = "Zhongke Intelligent Manufacturing" },
+		{ id = "station:mars_1", role = "shipyard", size = "major", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, layout = "shipyard_1", marketId = "market:mars_1", name = "Red Furnace Shipyard" },
+		{ id = "station:mars_2", role = "shipyard", size = "major", services = { "market", "shipyard", "hangar", "repair" }, marketId = "market:mars_2", spin = -0.05, phase = 2.3415926535897933, layout = "shipyard_1",   name = "Zhongke Intelligent Manufacturing" },
 		-- residential: Zhuhai's workforce lives here, not on the shipyards
 		-- Ziwei Huan (紫微环, the Purple Forbidden Ring): also the seat of
 		-- the Zhuhai court that sat at the old logistics station, and its actuator works
-		{ id = "station:mars_5", facilities={actuator_works={capacity=12},use_amphetamines={capacity=-24},use_moss={capacity=-6}}, marketId = "market:mars_5", services = { "market", "hangar" }, spin = -0.03, phase = 3.12, name = "Ziwei Huan", layout = "zhuhai_tulou",
+		{ id = "station:mars_5", role = "residential", size = "major", facilities={actuator_works={capacity=12},use_amphetamines={capacity=-24},use_moss={capacity=-6}}, marketId = "market:mars_5", services = { "market", "hangar" }, spin = -0.03, phase = 3.12, name = "Ziwei Huan", layout = "zhuhai_tulou",
 		  residential = { population = 4000, homes = 10, routes = {
 			{ to = "station:mars_3", kind = "work", weight = 4 },
 			{ to = "station:mars_1", kind = "work", weight = 3 },
@@ -98,23 +98,23 @@ W.stations = {
 	},
 	phobos = {
 		-- Suixing Kuang (碎星矿, the Star-Breaking Mine)
-		{ id = "station:phobos_1", facilities={titanium_mine={capacity=34,surface=true}}, marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "Suixing Kuang", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
+		{ id = "station:phobos_1", role = "mining", size = "major", facilities={titanium_mine={capacity=34,surface=true}}, marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "Suixing Kuang", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
 	},
 	deimos = {
 		-- Tunyue Chang (吞月场, the Moon-Swallowing Yard): iron for the ladder's roll steel
-		{ id = "station:deimos_1", facilities={iron_works={name="Deimos iron pits",capacity=240,surface=true}}, marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "Tunyue Chang", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
+		{ id = "station:deimos_1", role = "mining", size = "major", facilities={iron_works={name="Deimos iron pits",capacity=240,surface=true}}, marketId = "market:mars_mine", services = { "market", "hangar", "repair" }, primary = true, name = "Tunyue Chang", adapter = "surface_mine", layout = "zhuhai_strip_mine" },
 	},
 	
 	belt = {
 		-- Ceres Dock split in two: Horizon Campus the high-tech works (same id,
 		-- so its seat and saves carry over), Clearwater Campus the heavy ones
-		{ id = "station:belt_1", facilities={reactors_works={capacity=1},actuator_works={capacity=5}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:belt_1", name = "Horizon Campus" },
-		{ id = "station:belt_4", facilities={ice_wells={capacity=900,surface=true},drills_works={capacity=2},water_melter={capacity=450},roll_steel={capacity=120},press_canisters={capacity=1200}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 0.3, marketId = "market:belt_4", name = "Clearwater Campus", layout = "customs_1" },
+		{ id = "station:belt_1", role = "industrial", size = "major", facilities={reactors_works={capacity=1},actuator_works={capacity=5}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:belt_1", name = "Horizon Campus" },
+		{ id = "station:belt_4", role = "industrial", size = "major", facilities={ice_wells={capacity=900,surface=true},drills_works={capacity=2},water_melter={capacity=450},roll_steel={capacity=120},press_canisters={capacity=1200}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 0.3, marketId = "market:belt_4", name = "Clearwater Campus", layout = "customs_1" },
 		-- the cracking works, moved in from the quarry to sit by the ice wells
 		-- (it keeps its old id, so saves carry over)
-		{ id = "station:ceres_quarry_2", facilities={crack_ice={capacity=1200}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 1.3, marketId = "market:ceres_quarry_2", name = "Bluejacket Campus", layout = "customs_1" },
+		{ id = "station:ceres_quarry_2", role = "industrial", size = "major", facilities={crack_ice={capacity=1200}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 1.3, marketId = "market:ceres_quarry_2", name = "Bluejacket Campus", layout = "customs_1" },
 		-- Ceres had nowhere for its workers to live. Name still open.
-		{ id = "station:belt_5", marketId = "market:belt_5", services = { "market", "hangar" }, spin = -0.03, phase = 3.3, name = "Ceres Commons", layout = "estates_quadrangle",
+		{ id = "station:belt_5", role = "residential", size = "major", marketId = "market:belt_5", services = { "market", "hangar" }, spin = -0.03, phase = 3.3, name = "Ceres Commons", layout = "estates_quadrangle",
 		  residential = { population = 2000, homes = 6, routes = {
 			{ to = "station:belt_1", kind = "work", weight = 3 },
 			{ to = "station:belt_4", kind = "work", weight = 3 },
@@ -123,33 +123,33 @@ W.stations = {
 			{ to = "station:ring_1", kind = "visit", weight = 2 },
 			{ to = "station:mars_5", kind = "visit", weight = 1 } } } },
 		-- MACK: a tenant in Concern space, owned by nobody but itself (Rep.NODES)
-		{ id = "station:belt_2", services = { "market", "shipyard", "hangar" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:belt_2", name = "MACK Industrial Works", layout = "shipyard_2" },
-		{ id = "station:belt_3", facilities={chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=192,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:belt_3", name = "Broken Ridge Logistics Complex", layout = "customs_1", hub = true },
+		{ id = "station:belt_2", role = "shipyard", size = "major", services = { "market", "shipyard", "hangar" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:belt_2", name = "MACK Industrial Works", layout = "shipyard_2" },
+		{ id = "station:belt_3", role = "trade", size = "major", facilities={chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=192,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:belt_3", name = "Broken Ridge Logistics Complex", layout = "customs_1", hub = true },
 	},
 	jupiter = {
 		-- Olympus: homes and a small farm as well as the skimmers
-		{ id = "station:jupiter_1", food = {use=64}, facilities={skim_deuterium={capacity=4800},skim_hydrogen={capacity=20},skim_ammonia={capacity=100},skim_gases={capacity=5},farm={capacity=200}}, services = { "market", "shipyard", "hangar" }, primary = true, marketId = "market:jupiter_1", name = "Olympus", adapter = "cloud",
+		{ id = "station:jupiter_1", role = "residential", size = "major", food = {use=64}, facilities={skim_deuterium={capacity=4800},skim_hydrogen={capacity=20},skim_ammonia={capacity=100},skim_gases={capacity=5},farm={capacity=200}}, services = { "market", "shipyard", "hangar" }, primary = true, marketId = "market:jupiter_1", name = "Olympus", adapter = "cloud",
 		  residential = { population = 2000, homes = 6, routes = {
 			{ to = "station:jupiter_3", kind = "work", weight = 3 },
 			{ to = "station:jupiter_2", kind = "work", weight = 2 },
 			{ to = "station:io_1", kind = "work", weight = 1 },
 			{ to = "station:ring_1", kind = "visit", weight = 1 },
 			{ to = "station:saturn_2", kind = "visit", weight = 1 } } } },
-		{ id = "station:jupiter_2", uses = { military = true },
+		{ id = "station:jupiter_2", role = "shipyard", size = "major", uses = { military = true },
 		  services = { "shipyard", "hangar" }, spin = 0.05, phase = -0.8, marketId = "market:jupiter_2", name = "Kyrakos", layout = "jovian_shipyard" },
-		{ id = "station:jupiter_3", facilities={use_medical={capacity=-4}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 2.3415926535897933, marketId = "market:jupiter_3", name = "Caudecus Prime", layout = "customs_1", hub = true },
+		{ id = "station:jupiter_3", role = "trade", size = "major", facilities={use_medical={capacity=-4}}, services = { "market", "hangar", "repair" }, spin = -0.04, phase = 2.3415926535897933, marketId = "market:jupiter_3", name = "Caudecus Prime", layout = "customs_1", hub = true },
 	},
 
 	-- Io is a hazard area: nobody lives there, crews commute
 	io = {
-		{ id = "station:io_1", facilities={ceramic_works={capacity=10},coil_works={capacity=5},press_canisters={capacity=2000}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:io_1", name = "Pele Works", layout = "jovian_works" },
-		{ id = "station:io_2", facilities={lasers_works={capacity=2}}, services = { "market", "hangar", "repair" }, marketId = "market:io_2", spin = -0.05, phase = 2.3415926535897933, name = "Svarog Laboratories", layout = "jovian_observatory" },
-		{ id = "station:io_3", facilities = { iron_works = { name = "Io iron pits", capacity = 240, surface = true }, acid_works={capacity=44,surface=true} }, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:io_3", name = "Io Customs", layout = "customs_1", customs = true },
+		{ id = "station:io_1", role = "industrial", size = "major", facilities={ceramic_works={capacity=10},coil_works={capacity=5},press_canisters={capacity=2000}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:io_1", name = "Pele Works", layout = "jovian_works" },
+		{ id = "station:io_2", role = "research", size = "major", facilities={lasers_works={capacity=2}}, services = { "market", "hangar", "repair" }, marketId = "market:io_2", spin = -0.05, phase = 2.3415926535897933, name = "Svarog Laboratories", layout = "jovian_observatory" },
+		{ id = "station:io_3", role = "customs", size = "major", facilities = { iron_works = { name = "Io iron pits", capacity = 240, surface = true }, acid_works={capacity=44,surface=true} }, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:io_3", name = "Io Customs", layout = "customs_1", customs = true },
 	},
 	europa = {
 		-- Bowman Atmospherics' first station, from before they moved to
 		-- Uranus; they still own it (Rep.NODES)
-		{ id = "station:europa_4", food = {use=32}, marketId = "market:europa_4", services = { "market", "hangar" }, spin = 0.05, phase = -0.8, primary = true, name = "Bowman's Folly (UAE-1)", layout = "jovian_stack",
+		{ id = "station:europa_4", role = "residential", size = "major", food = {use=32}, marketId = "market:europa_4", services = { "market", "hangar" }, spin = 0.05, phase = -0.8, primary = true, name = "Bowman's Folly (UAE-1)", layout = "jovian_stack",
 		  residential = { population = 1000, homes = 4, routes = {
 			{ to = "station:europa_3", kind = "work", weight = 3 },
 			{ to = "station:europa_2", kind = "work", weight = 1 },
@@ -157,32 +157,32 @@ W.stations = {
 			{ to = "station:uranus_3", kind = "visit", weight = 2 },
 			{ to = "station:ring_1", kind = "visit", weight = 2 } } } },
 		-- Pwyll's lab: the subsurface ocean
-		{ id = "station:europa_2", services = { "market", "hangar", "repair" }, marketId = "market:europa_2", spin = -0.05, phase = 2.3415926535897933, name = "Kelvin Outpost", layout = "jovian_works" },
+		{ id = "station:europa_2", role = "research", size = "major", services = { "market", "hangar", "repair" }, marketId = "market:europa_2", spin = -0.05, phase = 2.3415926535897933, name = "Kelvin Outpost", layout = "jovian_works" },
 		-- Europa's link to its surface: the water and ice wells and the
 		-- alkali works that were Conamara Station's and Pwyll's
-		{ id = "station:europa_3", facilities={water_wells={capacity=500,surface=true},alkali_works={capacity=40,surface=true},ice_wells={capacity=600,surface=true},water_melter={capacity=430}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:europa_3", name = "Port Nemo", layout = "customs_1", customs = true },
+		{ id = "station:europa_3", role = "customs", size = "major", facilities={water_wells={capacity=500,surface=true},alkali_works={capacity=40,surface=true},ice_wells={capacity=600,surface=true},water_melter={capacity=430}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:europa_3", name = "Port Nemo", layout = "customs_1", customs = true },
 	},
 	ganymede = {
-		{ id = "station:ganymede_1", food = {use=32}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:ganymede_1", name = "Galileo Regio", layout = "jovian_works",
+		{ id = "station:ganymede_1", role = "residential", size = "major", food = {use=32}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:ganymede_1", name = "Galileo Regio", layout = "jovian_works",
 		  residential = { population = 1000, homes = 4, routes = {
 			{ to = "station:ganymede_3", kind = "work", weight = 2 },
 			{ to = "station:ganymede_2", kind = "work", weight = 2 },
 			{ to = "station:ganymede_5", kind = "work", weight = 2 },
 			{ to = "station:ring_1", kind = "visit", weight = 2 },
 			{ to = "station:saturn_2", kind = "visit", weight = 1 } } } },
-		{ id = "station:ganymede_2", facilities={make_medical={capacity=10}}, services = { "market", "hangar", "repair" }, marketId = "market:ganymede_2", spin = -0.05, phase = 2.3415926535897933, name = "Lister Medical", layout = "jovian_dingus" },
+		{ id = "station:ganymede_2", role = "industrial", size = "major", facilities={make_medical={capacity=10}}, services = { "market", "hangar", "repair" }, marketId = "market:ganymede_2", spin = -0.05, phase = 2.3415926535897933, name = "Lister Medical", layout = "jovian_dingus" },
 		-- Ganymede's crust is ice over rock: ice wells, a silicate mine and its
 		-- silicon refinery, and the fertilizer plant from Galileo Regio
-		{ id = "station:ganymede_3", facilities={chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=192,surface=true},ice_wells={capacity=300,surface=true},silicon_refinery={name="Silicate mine and refinery",capacity=30,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:ganymede_3", name = "Marius Logistics", layout = "customs_1", customs = true },
-		{ id = "station:ganymede_5", name = "Huygens Station", layout = "jovian_works",
+		{ id = "station:ganymede_3", role = "customs", size = "major", facilities={chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=192,surface=true},ice_wells={capacity=300,surface=true},silicon_refinery={name="Silicate mine and refinery",capacity=30,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:ganymede_3", name = "Marius Logistics", layout = "customs_1", customs = true },
+		{ id = "station:ganymede_5", role = "industrial", size = "major", name = "Huygens Station", layout = "jovian_works",
 		  marketId = "market:ganymede_5", services = { "market", "hangar" }, phase = 3.15, spin = 0.03, facilities = {
 			cargo_pod_works = { type = "pods_works", name = "Cargo pod works", capacity = 1, recipes = { "make_hold_pod_s" } },
 			climate_pod_works = { type = "pods_works", name = "Climate pod works", capacity = 1, recipes = { "make_climate_pod_s" } },
 		  } },
 	},
 	callisto = {
-		{ id = "station:callisto_1", food = {use=64}, facilities={use_fentanyl={capacity=-18},use_amphetamines={capacity=-4},use_moss={capacity=-8}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:callisto_1", name = "Valhalla Port", layout = "jovian_freeport" },
-		{ id = "station:callisto_2", food = {use=32}, services = { "market", "hangar", "repair" }, marketId = "market:callisto_2", spin = -0.05, phase = 2.3415926535897933, name = "Asgard Station", layout = "jovian_works",
+		{ id = "station:callisto_1", role = "trade", size = "major", food = {use=64}, facilities={use_fentanyl={capacity=-18},use_amphetamines={capacity=-4},use_moss={capacity=-8}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:callisto_1", name = "Valhalla Port", layout = "jovian_freeport" },
+		{ id = "station:callisto_2", role = "residential", size = "major", food = {use=32}, services = { "market", "hangar", "repair" }, marketId = "market:callisto_2", spin = -0.05, phase = 2.3415926535897933, name = "Asgard Station", layout = "jovian_works",
 		  residential = { population = 1000, homes = 4, routes = {
 			{ to = "station:callisto_1", kind = "work", weight = 2 },
 			{ to = "station:callisto_3", kind = "work", weight = 2 },
@@ -190,13 +190,13 @@ W.stations = {
 			{ to = "station:ring_1", kind = "visit", weight = 2 },
 			{ to = "station:saturn_2", kind = "visit", weight = 1 } } } },
 		-- Callisto's food comes up from the surface farms through its customs
-		{ id = "station:callisto_3", facilities={farm={name="Surface farms",capacity=800,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:callisto_3", name = "Aesir's Bridge", layout = "customs_1", customs = true },
+		{ id = "station:callisto_3", role = "customs", size = "major", facilities={farm={name="Surface farms",capacity=800,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:callisto_3", name = "Aesir's Bridge", layout = "customs_1", customs = true },
 		-- old, quiet and far from the radiation: a good place for a lab
-		{ id = "station:callisto_4", services = { "market", "hangar", "repair" }, spin = -0.03, phase = 1.0, marketId = "market:callisto_4", name = "Loki Laboratories", layout = "jovian_observatory" },
+		{ id = "station:callisto_4", role = "research", size = "major", services = { "market", "hangar", "repair" }, spin = -0.03, phase = 1.0, marketId = "market:callisto_4", name = "Loki Laboratories", layout = "jovian_observatory" },
 	},
 	saturn = {
-		{ id = "station:saturn_1", facilities={farm={capacity=240}}, marketId = "market:saturn_1", services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, name = "Zebulun's Bounty", layout = "diwan_court"   },
-		{ id = "station:saturn_2", marketId = "market:saturn_2", services = { "market", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, name = "Shiloh", layout = "diwan_quarter",
+		{ id = "station:saturn_1", role = "industrial", size = "major", facilities={farm={capacity=240}}, marketId = "market:saturn_1", services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, name = "Zebulun's Bounty", layout = "diwan_court"   },
+		{ id = "station:saturn_2", role = "residential", size = "major", marketId = "market:saturn_2", services = { "market", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, name = "Shiloh", layout = "diwan_quarter",
 		  residential = { population = 3000, homes = 6, routes = {
 			{ to = "station:saturn_1", kind = "work", weight = 3 },
 			{ to = "station:saturn_3", kind = "work", weight = 3 },
@@ -206,20 +206,20 @@ W.stations = {
 			{ to = "station:ring_1", kind = "visit", weight = 1 } } } },
 		-- the logistics hub, home of the Hyrum & Cohen merchant house; its
 		-- hydrogen comes from Amud Anan now
-		{ id = "station:saturn_3", services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:saturn_3", name = "Mitan Hyrum-Cohen", layout = "customs_1", hub = true },
+		{ id = "station:saturn_3", role = "trade", size = "major", services = { "market", "hangar", "repair" }, spin = 0.04, phase = 4.45, marketId = "market:saturn_3", name = "Mitan Hyrum-Cohen", layout = "customs_1", hub = true },
 		-- the Diwan's military yards, named for the old Ezion-Geber, whose
 		-- frame works went to Gilgal Arsenal (Enceladus)
-		{ id = "station:saturn_4", orbit = 2, uses = { military = true }, marketId = "market:saturn_4", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 0.9, name = "Ezion-Geber", layout = "diwan_works" },
+		{ id = "station:saturn_4", role = "shipyard", size = "major", orbit = 2, uses = { military = true }, marketId = "market:saturn_4", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, phase = 0.9, name = "Ezion-Geber", layout = "diwan_works" },
 		-- Amud Anan (the pillar of cloud): a small unmanned skimming platform
 		-- in the cloud tops; shift crews only, nobody lives aboard
-		{ id = "station:saturn_6", food = {use=0}, water = {use=0}, drugs = false, facilities={skim_hydrogen={capacity=20}}, services = { "market", "hangar" }, marketId = "market:saturn_6", name = "Amud Anan", adapter = "cloud" },
+		{ id = "station:saturn_6", role = "industrial", size = "major", food = {use=0}, water = {use=0}, drugs = false, facilities={skim_hydrogen={capacity=20}}, services = { "market", "hangar" }, marketId = "market:saturn_6", name = "Amud Anan", adapter = "cloud" },
 	},
 	enceladus = {
-		{ id = "station:enceladus_1", facilities={alkali_works={capacity=24,surface=true},ice_wells={capacity=600,surface=true},water_wells={capacity=380,surface=true},water_melter={capacity=320}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:enceladus_1", name = "Sinai Deep" , layout = "diwan_hall"   },
+		{ id = "station:enceladus_1", role = "customs", size = "major", facilities={alkali_works={capacity=24,surface=true},ice_wells={capacity=600,surface=true},water_wells={capacity=380,surface=true},water_melter={capacity=320}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:enceladus_1", name = "Sinai Deep" , layout = "diwan_hall"   },
 		-- swapped with Rephidim; also took the old Ezion-Geber's frame works
 		-- and Abaddon's reactors, so hulls and engines are built by the weapons
-		{ id = "station:titan_3", facilities={launchers_works={capacity=2},guided_missiles={type='guided_munitions',name='Missile line',recipes={'make_missile_s','make_missile_m','make_missile_l'},capacity=48},guided_torpedoes={type='guided_munitions',name='Torpedo line',recipes={'make_torp_s','make_torp_m','make_torp_l'},capacity=48},composite_shipworks={capacity=4},titanium_shipworks={capacity=1},reactors_works={capacity=1}}, marketId = "market:titan_3", services = { "market", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, name = "Gilgal Arsenal", layout = "diwan_works" },
-		{ id = "station:enceladus_3", food = {use=32}, marketId = "market:enceladus_3", services = { "market", "hangar" }, spin = 0.04, phase = 4.45, name = "Jotbathah", layout = "diwan_quarter",
+		{ id = "station:titan_3", role = "industrial", size = "major", facilities={launchers_works={capacity=2},guided_missiles={type='guided_munitions',name='Missile line',recipes={'make_missile_s','make_missile_m','make_missile_l'},capacity=48},guided_torpedoes={type='guided_munitions',name='Torpedo line',recipes={'make_torp_s','make_torp_m','make_torp_l'},capacity=48},composite_shipworks={capacity=4},titanium_shipworks={capacity=1},reactors_works={capacity=1}}, marketId = "market:titan_3", services = { "market", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, name = "Gilgal Arsenal", layout = "diwan_works" },
+		{ id = "station:enceladus_3", role = "residential", size = "major", food = {use=32}, marketId = "market:enceladus_3", services = { "market", "hangar" }, spin = 0.04, phase = 4.45, name = "Jotbathah", layout = "diwan_quarter",
 		  residential = { population = 1000, homes = 4, routes = {
 			{ to = "station:enceladus_1", kind = "work", weight = 3 },
 			{ to = "station:titan_3", kind = "work", weight = 3 },
@@ -228,11 +228,11 @@ W.stations = {
 			{ to = "station:mars_5", kind = "visit", weight = 1 } } } },
 	},
 	titan = {
-		{ id = "station:titan_1", food = {use=64}, facilities={use_medical={capacity=-4},produce_nitrates={capacity=120,surface=true},extract_hydrocarbons={capacity=25,surface=true},farm={capacity=960}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:titan_1", name = "Ephraim's Bounty", layout = "diwan_court"   },
-		{ id = "station:titan_2", facilities={chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=320},chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=320},pyrotechnics={capacity=24},plastic_works={capacity=40}}, services = { "market", "hangar" }, marketId = "market:titan_2", spin = -0.05, phase = 2.3415926535897933, name = "Abaddon", layout = "diwan_works"   },
+		{ id = "station:titan_1", role = "customs", size = "major", food = {use=64}, facilities={use_medical={capacity=-4},produce_nitrates={capacity=120,surface=true},extract_hydrocarbons={capacity=25,surface=true},farm={capacity=960}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:titan_1", name = "Ephraim's Bounty", layout = "diwan_court"   },
+		{ id = "station:titan_2", role = "industrial", size = "major", facilities={chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=320},chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=320},pyrotechnics={capacity=24},plastic_works={capacity=40}}, services = { "market", "hangar" }, marketId = "market:titan_2", spin = -0.05, phase = 2.3415926535897933, name = "Abaddon", layout = "diwan_works"   },
 		-- swapped with Gilgal Arsenal
-		{ id = "station:enceladus_2", facilities={siloxane_works={capacity=12},composite_works={capacity=10}}, services = { "market", "hangar", "repair" }, marketId = "market:enceladus_2", spin = 0.04, phase = 4.45, name = "Rephidim", layout = "diwan_terminal"   },
-		{ id = "station:titan_4", food = {use=32}, marketId = "market:titan_4", services = { "market", "hangar" }, spin = -0.03, phase = 1.0, name = "Hazeroth", layout = "diwan_quarter",
+		{ id = "station:enceladus_2", role = "industrial", size = "major", facilities={siloxane_works={capacity=12},composite_works={capacity=10}}, services = { "market", "hangar", "repair" }, marketId = "market:enceladus_2", spin = 0.04, phase = 4.45, name = "Rephidim", layout = "diwan_terminal"   },
+		{ id = "station:titan_4", role = "residential", size = "major", food = {use=32}, marketId = "market:titan_4", services = { "market", "hangar" }, spin = -0.03, phase = 1.0, name = "Hazeroth", layout = "diwan_quarter",
 		  residential = { population = 1000, homes = 4, routes = {
 			{ to = "station:titan_1", kind = "work", weight = 3 },
 			{ to = "station:titan_2", kind = "work", weight = 3 },
@@ -241,22 +241,22 @@ W.stations = {
 			{ to = "station:ring_1", kind = "visit", weight = 1 } } } },
 	},
 	titania = {
-		{ id = "station:titania_1", facilities={ice_wells={capacity=600,surface=true},process_nitrates={capacity=28},chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=128},chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=64}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:titania_1", name = "UAE-3" },
+		{ id = "station:titania_1", role = "customs", size = "major", facilities={ice_wells={capacity=600,surface=true},process_nitrates={capacity=28},chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=128},chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=64}}, services = { "market", "hangar", "repair" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:titania_1", name = "UAE-3" },
 		-- the farm that feeds the Uranus crews
-		{ id = "station:titania_2", food = {use=32}, facilities={farm={capacity=480}}, services = { "market", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:titania_2", name = "UAE-6", layout = "estates_gear_farm" },
+		{ id = "station:titania_2", role = "industrial", size = "major", food = {use=32}, facilities={farm={capacity=480}}, services = { "market", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:titania_2", name = "UAE-6", layout = "estates_gear_farm" },
 	},
 	uranus = {
 		-- Bowman's centre of operations, and all of Uranus's skimming
-		{ id = "station:uranus_1", facilities={skim_deuterium={capacity=4800},skim_hydrogen={capacity=200},skim_ammonia={capacity=42},skim_methane={capacity=15},skim_gases={capacity=11}}, services = { "market", "hangar" }, primary = true, name = "UAE-4", marketId = "market:uranus_1", adapter = "cloud" },
-		{ id = "station:uranus_2", facilities={engines_works={capacity=1},hydrogen_plastic_works={capacity=24}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:uranus_2", name = "UAE-5", layout = "caliphate_chemworks" },
-		{ id = "station:uranus_3", services = { "market", "hangar", "repair" }, spin = -0.04, phase = 2.3415926535897933, marketId = "market:uranus_3", name = "UAE-L", layout = "customs_1", hub = true },
+		{ id = "station:uranus_1", role = "industrial", size = "major", facilities={skim_deuterium={capacity=4800},skim_hydrogen={capacity=200},skim_ammonia={capacity=42},skim_methane={capacity=15},skim_gases={capacity=11}}, services = { "market", "hangar" }, primary = true, name = "UAE-4", marketId = "market:uranus_1", adapter = "cloud" },
+		{ id = "station:uranus_2", role = "shipyard", size = "major", facilities={engines_works={capacity=1},hydrogen_plastic_works={capacity=24}}, services = { "market", "shipyard", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:uranus_2", name = "UAE-5", layout = "caliphate_chemworks" },
+		{ id = "station:uranus_3", role = "trade", size = "major", services = { "market", "hangar", "repair" }, spin = -0.04, phase = 2.3415926535897933, marketId = "market:uranus_3", name = "UAE-L", layout = "customs_1", hub = true },
 		},
 	triton = {
 		-- Black Hexagon's headquarters and cold store; took in Neptune's Bounty
-		{ id = "station:triton_3", uses = { fence = true }, facilities={use_moss={capacity=-4},extract_hydrocarbons={capacity=10,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = -0.8, primary = true, marketId = "market:triton_3", name = "Triton Logistics", layout = "customs_1", hub = true },
+		{ id = "station:triton_3", role = "trade", size = "major", uses = { fence = true }, facilities={use_moss={capacity=-4},extract_hydrocarbons={capacity=10,surface=true}}, services = { "market", "hangar", "repair" }, spin = 0.04, phase = -0.8, primary = true, marketId = "market:triton_3", name = "Triton Logistics", layout = "customs_1", hub = true },
 		-- Red Meridian's own small, inefficient yard
-		{ id = "station:triton_2", facilities={composite_works={capacity=6},composite_shipworks={capacity=2}}, services = { "market", "shipyard", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:triton_2", name = "Red Meridian Shipyard", layout = "shipyard_2" },
-		{ id = "station:triton_4", food = {use=32}, marketId = "market:triton_4", services = { "market", "hangar" }, spin = 0.03, phase = 4.45, name = "Harland House", layout = "estates_quadrangle",
+		{ id = "station:triton_2", role = "shipyard", size = "major", facilities={composite_works={capacity=6},composite_shipworks={capacity=2}}, services = { "market", "shipyard", "hangar", "repair" }, spin = -0.05, phase = 2.3415926535897933, marketId = "market:triton_2", name = "Red Meridian Shipyard", layout = "shipyard_2" },
+		{ id = "station:triton_4", role = "residential", size = "major", food = {use=32}, marketId = "market:triton_4", services = { "market", "hangar" }, spin = 0.03, phase = 4.45, name = "Harland House", layout = "estates_quadrangle",
 		  residential = { population = 1000, homes = 4, routes = {
 			{ to = "station:triton_3", kind = "work", weight = 3 },
 			{ to = "station:triton_2", kind = "work", weight = 2 },
@@ -265,17 +265,17 @@ W.stations = {
 	},
 	neptune = {
 		-- Meridian Platform: unmanned, like Amud Anan (Saturn)
-		{ id = "station:neptune_1", food = {use=0}, water = {use=0}, drugs = false, facilities={skim_hydrogen={capacity=20},skim_methane={capacity=8}}, services = { "market", "hangar" }, primary = true, marketId = "market:neptune_1", name = "Meridian Platform", adapter = "cloud" },
+		{ id = "station:neptune_1", role = "industrial", size = "major", food = {use=0}, water = {use=0}, drugs = false, facilities={skim_hydrogen={capacity=20},skim_methane={capacity=8}}, services = { "market", "hangar" }, primary = true, marketId = "market:neptune_1", name = "Meridian Platform", adapter = "cloud" },
 	},
 	-- Milliways moved off Pluto onto its own grid, a bubble in Pluto's
 	-- system space (Fields.moons). Same station id, so saves and reputation carry over.
 	-- It is the dark network's logistics hub (src/economy.lua hubRoot): every
 	-- dark grid trades with the white systems only through it.
 	milliways = {
-		{ id = "station:pluto_1", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, layout = "jovian_kink", marketId = "market:pluto_1", name = "Milliways Freeport", hub = true },
+		{ id = "station:pluto_1", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, layout = "jovian_kink", marketId = "market:pluto_1", name = "Milliways Freeport", hub = true },
 	},
 	ring = {
-		{ id = "station:ring_1", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.04, primary = true, name = "Providence", marketId = "market:ring_1", layout = "ring_horseshoe",
+		{ id = "station:ring_1", role = "residential", size = "major", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.04, primary = true, name = "Providence", marketId = "market:ring_1", layout = "ring_horseshoe",
 		  -- the big ring is a town as well as a market (src/passengers.lua)
 		  residential = { population = 7000, homes = 16, routes = {
 			{ to = "station:ring_2", kind = "work", weight = 3 },
@@ -283,9 +283,9 @@ W.stations = {
 			{ to = "station:mars_5", kind = "visit", weight = 2 },
 			{ to = "station:earth_2", kind = "visit", weight = 2 } } } },
 		-- An electronics fab off Providence: silicon and acids in, boards out.
-		{ id = "station:ring_2", position = { x = 7000, y = -2500 }, facilities={coil_works={capacity=7},electronics={capacity=12}}, services = { "market", "hangar", "repair" }, spin = 0.03, marketId = "market:ring_2", name = "Lumen Fabrication", layout = "utility_exchange" },
+		{ id = "station:ring_2", role = "industrial", size = "major", position = { x = 7000, y = -2500 }, facilities={coil_works={capacity=7},electronics={capacity=12}}, services = { "market", "hangar", "repair" }, spin = 0.03, marketId = "market:ring_2", name = "Lumen Fabrication", layout = "utility_exchange" },
 		-- an independent yard beside the port (generic name for now)
-		{ id = "station:ring_3", position = { x = -7000, y = 2500 }, services = { "market", "shipyard", "hangar", "repair" }, spin = -0.03, marketId = "market:ring_3", name = "Providence Shipyard", layout = "shipyard_2" },
+		{ id = "station:ring_3", role = "shipyard", size = "major", position = { x = -7000, y = 2500 }, services = { "market", "shipyard", "hangar", "repair" }, spin = -0.03, marketId = "market:ring_3", name = "Providence Shipyard", layout = "shipyard_2" },
 	},
 	-- Dark stations (src/dark.lua): pirate-run, off the public charts.
 	-- The Shoals has no planet: its three stations slowly circle their common
@@ -293,42 +293,42 @@ W.stations = {
 	-- 13,000 px out and 120 degrees apart (~22,500 px from each other), one
 	-- lap every 30 minutes.
 	shoals = {
-		{ id = "station:shoals_1", position = { x = 0, y = -13000, rate = T_SHOALS }, facilities={roll_steel={capacity=120},press_canisters={capacity=800},water_melter={capacity=340},plastic_works={capacity=16}}, services = { "market", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:shoals_1", name = "Fuchs Slag Works", layout = "jovian_works" },
-		{ id = "station:shoals_2", facilities={ammo_solid={type='ammunition',name='Solid rounds line',recipes={'make_rounds_s','make_rounds_m'},capacity=12},ammo_airburst={type='ammunition',name='Airburst rounds line',recipes={'make_airburst_s','make_airburst_m'},capacity=12},ammo_shells={type='ammunition',name='Shell line',recipes={'make_shell_s','make_shell_m','make_shell_l'},capacity=12},ammo_shot={type='ammunition',name='Shot line',recipes={'make_shot_s','make_shot_m','make_shot_l'},capacity=12},ammo_patch={type='ammunition',name='Patch kit line',recipes={'make_patch_kit','make_nanite_paste'},capacity=12},chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=64}}, services = { "market", "hangar", "repair" }, position = { x = 11258, y = 6500, rate = T_SHOALS }, spin = 0.04, marketId = "market:shoals_2", name = "Halloway Fire Works", layout = "caliphate_chemworks" },
-		{ id = "station:shoals_3", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, position = { x = -11258, y = 6500, rate = T_SHOALS }, spin = -0.05, uses = { pirateBase = true }, marketId = "market:shoals_3", name = "Charterhouse", layout = "jovian_freeport",
+		{ id = "station:shoals_1", role = "industrial", size = "major", position = { x = 0, y = -13000, rate = T_SHOALS }, facilities={roll_steel={capacity=120},press_canisters={capacity=800},water_melter={capacity=340},plastic_works={capacity=16}}, services = { "market", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:shoals_1", name = "Fuchs Slag Works", layout = "jovian_works" },
+		{ id = "station:shoals_2", role = "industrial", size = "major", facilities={ammo_solid={type='ammunition',name='Solid rounds line',recipes={'make_rounds_s','make_rounds_m'},capacity=12},ammo_airburst={type='ammunition',name='Airburst rounds line',recipes={'make_airburst_s','make_airburst_m'},capacity=12},ammo_shells={type='ammunition',name='Shell line',recipes={'make_shell_s','make_shell_m','make_shell_l'},capacity=12},ammo_shot={type='ammunition',name='Shot line',recipes={'make_shot_s','make_shot_m','make_shot_l'},capacity=12},ammo_patch={type='ammunition',name='Patch kit line',recipes={'make_patch_kit','make_nanite_paste'},capacity=12},chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=64}}, services = { "market", "hangar", "repair" }, position = { x = 11258, y = 6500, rate = T_SHOALS }, spin = 0.04, marketId = "market:shoals_2", name = "Halloway Fire Works", layout = "caliphate_chemworks" },
+		{ id = "station:shoals_3", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, position = { x = -11258, y = 6500, rate = T_SHOALS }, spin = -0.05, uses = { pirateBase = true }, marketId = "market:shoals_3", name = "Charterhouse", layout = "jovian_freeport",
 		  residential = { population = 400, homes = 2, routes = {
 			{ to = "station:shoals_1", kind = "work", weight = 3 },
 			{ to = "station:shoals_2", kind = "work", weight = 3 },
 			{ to = "station:shoals_4", kind = "work", weight = 1 },
 			{ to = "station:antichthon_2", kind = "visit", weight = 2 } } } },
 		-- the Brand's drug research and production, out of Halloway's lab
-		{ id = "station:shoals_4", facilities={drug_lab={name='Brand lab',capacity=36}}, services = { "market", "hangar", "repair" }, position = { x = 0, y = 13000, rate = T_SHOALS }, spin = 0.03, marketId = "market:shoals_4", name = "Marlowe Chemical Works", layout = "caliphate_chemworks" },
+		{ id = "station:shoals_4", role = "research", size = "major", facilities={drug_lab={name='Brand lab',capacity=36}}, services = { "market", "hangar", "repair" }, position = { x = 0, y = 13000, rate = T_SHOALS }, spin = 0.03, marketId = "market:shoals_4", name = "Marlowe Chemical Works", layout = "caliphate_chemworks" },
 	},
 	-- Antichthon: the Brand's farm country, on Earth's orbit behind the Sun.
 	-- Started as a business venture, it grew into a real settlement that is
 	-- slipping out of the Brand's hands.
 	antichthon = {
-		{ id = "station:antichthon_1", food = {use=32}, facilities={farm={capacity=300},moss_beds={name="Moss beds",capacity=24}}, services = { "market", "hangar", "repair" }, spin = 0.04, primary = true, marketId = "market:antichthon_1", name = "Antichthon Gardens", layout = "estates_manor" },
-		{ id = "station:antichthon_2", position = { x = 6500, y = 0 }, food = {use=64}, marketId = "market:antichthon_2", services = { "market", "hangar", "repair" }, spin = -0.03, name = "Gor", layout = "estates_quadrangle",
+		{ id = "station:antichthon_1", role = "industrial", size = "major", food = {use=32}, facilities={farm={capacity=300},moss_beds={name="Moss beds",capacity=24}}, services = { "market", "hangar", "repair" }, spin = 0.04, primary = true, marketId = "market:antichthon_1", name = "Antichthon Gardens", layout = "estates_manor" },
+		{ id = "station:antichthon_2", role = "residential", size = "major", position = { x = 6500, y = 0 }, food = {use=64}, marketId = "market:antichthon_2", services = { "market", "hangar", "repair" }, spin = -0.03, name = "Gor", layout = "estates_quadrangle",
 		  residential = { population = 3000, homes = 8, routes = {
 			{ to = "station:antichthon_1", kind = "work", weight = 3 },
 			{ to = "station:antichthon_3", kind = "work", weight = 3 },
 			{ to = "station:antichthon_4", kind = "work", weight = 2 },
 			{ to = "station:shoals_3", kind = "visit", weight = 2 },
 			{ to = "station:pluto_1", kind = "visit", weight = 1 } } } },
-		{ id = "station:antichthon_3", position = { x = -3250, y = 5630 }, food = {use=32}, facilities={farm={capacity=600},water_melter={capacity=160},chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=64}}, marketId = "market:antichthon_3", services = { "market", "hangar", "repair" }, spin = 0.03, name = "Mondas", layout = "estates_gear_farm" },
-		{ id = "station:antichthon_4", position = { x = -3250, y = -5630 }, fullMarket = true, marketId = "market:antichthon_4", services = { "market", "hangar", "repair" }, spin = -0.04, name = "Scalehouse", layout = "customs_1" },
+		{ id = "station:antichthon_3", role = "industrial", size = "major", position = { x = -3250, y = 5630 }, food = {use=32}, facilities={farm={capacity=600},water_melter={capacity=160},chemicals_fertilizer={type='chemicals',name='Fertilizer plant',recipes={'make_fertilizer'},capacity=64}}, marketId = "market:antichthon_3", services = { "market", "hangar", "repair" }, spin = 0.03, name = "Mondas", layout = "estates_gear_farm" },
+		{ id = "station:antichthon_4", role = "trade", size = "major", position = { x = -3250, y = -5630 }, fullMarket = true, marketId = "market:antichthon_4", services = { "market", "hangar", "repair" }, spin = -0.04, name = "Scalehouse", layout = "customs_1" },
 	},
 	cordelia = {
-		{ id = "station:cordelia_1", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, marketId = "market:cordelia_1", name = "Cordelia Freeport", layout = "jovian_spur" },
+		{ id = "station:cordelia_1", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, marketId = "market:cordelia_1", name = "Cordelia Freeport", layout = "jovian_spur" },
 	},
 	ceres_quarry = {
-		{ id = "station:ceres_quarry_1", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:ceres_quarry_1", name = "Ontonagon Campus", layout = "jovian_works" },
+		{ id = "station:ceres_quarry_1", role = "mining", size = "major", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:ceres_quarry_1", name = "Ontonagon Campus", layout = "jovian_works" },
 		-- the Concern's police post on the quarry
 		{ id = "station:ceres_quarry_3", position = { x = -4600, y = 2600 }, size = "minor", role = "patrol", services = { "market", "hangar", "repair" }, spin = -0.03, marketId = "market:ceres_quarry_3", name = "Ahuna Watch", layout = "jovian_spur" },
 	},
 	quarry = {
-		{ id = "station:quarry_1", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:quarry_1", name = "Keystone Yard Incorporated", layout = "jovian_works" },
+		{ id = "station:quarry_1", role = "mining", size = "major", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:quarry_1", name = "Keystone Yard Incorporated", layout = "jovian_works" },
 	},
 	-- Outposts (Fields.outposts): minor stations out in system space.
 	perihelion = {
@@ -468,7 +468,7 @@ W.defaults={marketId='market:general',waterUse=16,foodUse=32,foodReserveHours=4,
  drugUse={use_amphetamines=.02,use_fentanyl=.02,use_moss=.01},
  drugFreeAreas={milliways=true,shoals=true,antichthon=true,cordelia=true,spur=true,ark=true,backporch=true,station=true}}
 -- The Heaven-Ladder is also Mars's logistics hub (hub=true): it took over from Zhuhai Logistics.
-W.specials={heavenLadder={area='mars',id='station:mars_3',name='Heaven-Ladder',marketId='market:mars_3',hub=true,food={use=96},facilities={ammo_solid={type='ammunition',name='Solid rounds line',recipes={'make_rounds_s','make_rounds_m'},capacity=24},ammo_airburst={type='ammunition',name='Airburst rounds line',recipes={'make_airburst_s','make_airburst_m'},capacity=24},ammo_shells={type='ammunition',name='Shell line',recipes={'make_shell_s','make_shell_m','make_shell_l'},capacity=24},ammo_shot={type='ammunition',name='Shot line',recipes={'make_shot_s','make_shot_m','make_shot_l'},capacity=24},ammo_patch={type='ammunition',name='Patch kit line',recipes={'make_patch_kit','make_nanite_paste'},capacity=24},guns_works={capacity=3},press_canisters={capacity=10000},roll_steel={capacity=480},shipworks={capacity=7},titanium_shipworks={capacity=3},titanium_refinery={capacity=34}},
+W.specials={heavenLadder={area='mars',id='station:mars_3',role='customs',size='major',name='Heaven-Ladder',marketId='market:mars_3',hub=true,food={use=96},facilities={ammo_solid={type='ammunition',name='Solid rounds line',recipes={'make_rounds_s','make_rounds_m'},capacity=24},ammo_airburst={type='ammunition',name='Airburst rounds line',recipes={'make_airburst_s','make_airburst_m'},capacity=24},ammo_shells={type='ammunition',name='Shell line',recipes={'make_shell_s','make_shell_m','make_shell_l'},capacity=24},ammo_shot={type='ammunition',name='Shot line',recipes={'make_shot_s','make_shot_m','make_shot_l'},capacity=24},ammo_patch={type='ammunition',name='Patch kit line',recipes={'make_patch_kit','make_nanite_paste'},capacity=24},guns_works={capacity=3},press_canisters={capacity=10000},roll_steel={capacity=480},shipworks={capacity=7},titanium_shipworks={capacity=3},titanium_refinery={capacity=34}},
  access={'station:mars_3','access:mars_3_2','access:mars_3_3','access:mars_3_4'}}}
 
 -- Every rotating region declares its actual buoy placements here. Optional

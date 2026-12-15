@@ -1,7 +1,7 @@
 # The Brand (the Milliways cartel)
 
 The Brand is the cartel's name in play (`Rep.FACTIONS.milliways`); Milliways
-stays the name of its freeport grid in Pluto's system space. The Brand (the Shoals, Cordelia, Antichthon and the Milliways grid off Pluto)
+stays the name of its freeport grid in Pluto's system space. The Brand (Tombstone, Cordelia, Antichthon and the Milliways grid off Pluto)
 is a drug cartel. Its grids are on the public charts (`cartel = true` in
 `src/fields.lua`, no longer `dark`) and trade like any other station, except
 with the powers that embargo it. Pirates still call them home: raiders
@@ -39,13 +39,13 @@ A hostile power:
 | Where | Makes | From |
 |---|---|---|
 | Conamara Station (Europa), South Pole Port (Enceladus) | alkalines | ocean brine |
-| Cinder Works (cartel lab) | amphetamines | nitrates, alkalines, medical supplies |
-| Cinder Works (cartel lab) | fentanyl analogues | industrial acids, heavy metals, medical supplies |
+| Marlowe Chemical Works (Tombstone) | amphetamines | nitrates, alkalines, medical supplies |
+| Marlowe Chemical Works (Tombstone) | fentanyl analogues | industrial acids, heavy metals, medical supplies |
 | Antichthon Gardens (moss beds, profit-run) | cannabinoid moss | fertilizer, water |
 
 Buyers:
 
-- Hakka Tulou Habitat (Mars): amphetamines, moss
+- Ziwei Huan (Mars): amphetamines, moss
 - Valhalla Port (Callisto): fentanyl, some amphetamines, moss
 - Elysium (Earth, a fence): fentanyl and moss, smuggled
 - Neptune's Bounty (Triton, a fence): moss

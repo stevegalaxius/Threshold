@@ -75,9 +75,9 @@ When naming a station anywhere, give its location too, as in the index below: "S
 |---|---|---|---|---|---|---|---|
 | Terminator Station | `station:mercury_1` | The Estates | residential, major | market, shipyard, hangar | actuator works, roll steel, shipworks, titanium shipworks, water | estates_palace |  |
 | Haephestus Logistics | `station:mercury_2` | The Estates | trade, major | market, shipyard, hangar | logistics hub; ceramic works, iron works, silicon refinery, siloxane works, titanium mine, titanium refinery, water | customs_1 |  |
-| Brute Industries Shipyard | `station:mercury_3` | The Estates |  | market, shipyard, hangar, repair | brute assembly, engines works, water | shipyard_1 |  |
-| Ashgrove Drone Foundry | `station:mercury_4` | The Estates |  | market, hangar, repair | bays works, drones, utility works, water | estates_manor |  |
-| Daybreak Commons | `station:mercury_5` | The Estates |  | market, hangar | homes for 600; water | estates_chandelier |  |
+| Brute Industries Shipyard | `station:mercury_3` | The Estates | shipyard, major | market, shipyard, hangar, repair | brute assembly, engines works, water | shipyard_1 |  |
+| Ashgrove Drone Foundry | `station:mercury_4` | The Estates | industrial, major | market, hangar, repair | bays works, drones, utility works, water | estates_manor |  |
+| Daybreak Commons | `station:mercury_5` | The Estates | residential, major | market, hangar | homes for 600; water | estates_chandelier |  |
 
 ### The Hollows, Mercury space
 
@@ -97,10 +97,10 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Cytheria | `station:venus_1` | The Estates |  | market, hangar, repair | homes for 3000; water | estates_quadrangle |  |
-| Cloudline Station | `station:venus_2` | The Estates |  | market, hangar | burn hydrogen, terraform water, water | estates_palace |  |
-| Angelmaschinenwerft Atelier | `station:venus_3` | The Estates |  | market, shipyard, hangar, repair | amw assembly, water | shipyard_1 |  |
-| Venus Logistics | `station:venus_4` | The Estates |  | market, hangar, repair | logistics hub; acid works, farm, water | customs_1 |  |
+| Cytheria | `station:venus_1` | The Estates | residential, major | market, hangar, repair | homes for 3000; water | estates_quadrangle |  |
+| Cloudline Station | `station:venus_2` | The Estates | research, major | market, hangar | burn hydrogen, terraform water, water | estates_palace |  |
+| Angelmaschinenwerft Atelier | `station:venus_3` | The Estates | shipyard, major | market, shipyard, hangar, repair | amw assembly, water | shipyard_1 |  |
+| Venus Logistics | `station:venus_4` | The Estates | trade, major | market, hangar, repair | logistics hub; acid works, farm, water | customs_1 |  |
 
 ### Garde du Corps, Venus space
 
@@ -120,21 +120,21 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Jita Orbital Logistics | `station:earth_1` | The Estates |  | market, shipyard, hangar | logistics hub; composite works, electronics, silicon refinery, siloxane works, water | customs_1 |  |
-| Gilligrass Orbital Logistics | `station:earth_6` | The Estates |  | market, hangar, repair | make medical, surface food, water | customs_1 |  |
-| Elysium | `station:earth_2` | The Estates |  | market, hangar | homes for 5000; water | estates_palace |  |
-| Ferrous Collective Shipyard | `station:earth_3` | The Estates |  | market, shipyard, hangar, repair | ferrous assembly, water | shipyard_1 |  |
-| Estates Naval Yards | `station:earth_5` | The Estates |  | market, hangar, repair | estates assembly, water | shipyard_2 |  |
+| Jita Orbital Logistics | `station:earth_1` | The Estates | trade, major | market, shipyard, hangar | logistics hub; composite works, electronics, silicon refinery, siloxane works, water | customs_1 |  |
+| Gilligrass Orbital Logistics | `station:earth_6` | The Estates | customs, major | market, hangar, repair | make medical, surface food, water | customs_1 |  |
+| Elysium | `station:earth_2` | The Estates | residential, major | market, hangar | homes for 5000; water | estates_palace |  |
+| Ferrous Collective Shipyard | `station:earth_3` | The Estates | shipyard, major | market, shipyard, hangar, repair | ferrous assembly, water | shipyard_1 |  |
+| Estates Naval Yards | `station:earth_5` | The Estates | shipyard, major | market, hangar, repair | estates assembly, water | shipyard_2 |  |
 
 ### Luna, Earth
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Thule Prime | `station:luna_1` | The Estates |  | market, hangar | coil works, titanium refinery, titanium shipworks, water | estates_palace |  |
-| The Apollo Heritage Foundation | `station:luna_2` | The Estates |  | market, hangar | water | estates_palace |  |
-| Tranquility Commons | `station:luna_3` | The Estates |  | market, hangar | homes for 3000; water | estates_quadrangle |  |
-| Kepler Avionics Works | `station:luna_4` | The Estates |  | market, hangar | guidance works, uplink works, water | utility_exchange |  |
-| Luna Customs | `station:luna_5` | The Estates |  | market, hangar, repair | ice wells, titanium mine, water | customs_1 |  |
+| Thule Prime | `station:luna_1` | The Estates | industrial, major | market, hangar | coil works, titanium refinery, titanium shipworks, water | estates_palace |  |
+| The Apollo Heritage Foundation | `station:luna_2` | The Estates | research, major | market, hangar | water | estates_palace |  |
+| Tranquility Commons | `station:luna_3` | The Estates | residential, major | market, hangar | homes for 3000; water | estates_quadrangle |  |
+| Kepler Avionics Works | `station:luna_4` | The Estates | industrial, major | market, hangar | guidance works, uplink works, water | utility_exchange |  |
+| Luna Customs | `station:luna_5` | The Estates | customs, major | market, hangar, repair | ice wells, titanium mine, water | customs_1 |  |
 
 ### Earth-Moon L4, Earth space
 
@@ -160,22 +160,22 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Red Furnace Shipyard | `station:mars_1` | Zhuhai |  | market, shipyard, hangar, repair | redfu assembly, water | shipyard_1 |  |
-| Zhongke Intelligent Manufacturing | `station:mars_2` | Zhuhai |  | market, shipyard, hangar, repair | intaki assembly, water | shipyard_1 |  |
-| Ziwei Huan | `station:mars_5` | Zhuhai |  | market, hangar | homes for 4000; actuator works, water | zhuhai_tulou |  |
-| Heaven-Ladder | `station:mars_3` | Zhuhai |  |  | logistics hub; ammo airburst, ammo patch, ammo shells, ammo shot, ammo solid, guns works, press canisters, roll steel, shipworks, titanium refinery, titanium shipworks, water |  |  |
+| Red Furnace Shipyard | `station:mars_1` | Zhuhai | shipyard, major | market, shipyard, hangar, repair | redfu assembly, water | shipyard_1 |  |
+| Zhongke Intelligent Manufacturing | `station:mars_2` | Zhuhai | shipyard, major | market, shipyard, hangar, repair | intaki assembly, water | shipyard_1 |  |
+| Ziwei Huan | `station:mars_5` | Zhuhai | residential, major | market, hangar | homes for 4000; actuator works, water | zhuhai_tulou |  |
+| Heaven-Ladder | `station:mars_3` | Zhuhai | customs, major |  | logistics hub; ammo airburst, ammo patch, ammo shells, ammo shot, ammo solid, guns works, press canisters, roll steel, shipworks, titanium refinery, titanium shipworks, water |  |  |
 
 ### Phobos, Mars
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Suixing Kuang | `station:phobos_1` | Zhuhai |  | market, hangar, repair | titanium mine, water | zhuhai_strip_mine |  |
+| Suixing Kuang | `station:phobos_1` | Zhuhai | mining, major | market, hangar, repair | titanium mine, water | zhuhai_strip_mine |  |
 
 ### Deimos, Mars
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Tunyue Chang | `station:deimos_1` | Zhuhai |  | market, hangar, repair | iron works, water | zhuhai_strip_mine |  |
+| Tunyue Chang | `station:deimos_1` | Zhuhai | mining, major | market, hangar, repair | iron works, water | zhuhai_strip_mine |  |
 
 ### Liberty Gate, Mars space
 
@@ -207,18 +207,18 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Horizon Campus | `station:belt_1` | Ceres Concern |  | market, hangar, repair | actuator works, reactors works, water |  |  |
-| Clearwater Campus | `station:belt_4` | Ceres Concern |  | market, hangar, repair | drills works, ice wells, press canisters, roll steel, water, water melter | customs_1 |  |
-| Bluejacket Campus | `station:ceres_quarry_2` | Ceres Concern |  | market, hangar, repair | crack ice, water | customs_1 |  |
-| Ceres Commons | `station:belt_5` | Ceres Concern |  | market, hangar | homes for 2000; water | estates_quadrangle |  |
-| MACK Industrial Works | `station:belt_2` | independent |  | market, shipyard, hangar | mack assembly, water | shipyard_2 |  |
-| Broken Ridge Logistics Complex | `station:belt_3` | Ceres Concern |  | market, hangar, repair | logistics hub; chemicals explosives, water | customs_1 |  |
+| Horizon Campus | `station:belt_1` | Ceres Concern | industrial, major | market, hangar, repair | actuator works, reactors works, water |  |  |
+| Clearwater Campus | `station:belt_4` | Ceres Concern | industrial, major | market, hangar, repair | drills works, ice wells, press canisters, roll steel, water, water melter | customs_1 |  |
+| Bluejacket Campus | `station:ceres_quarry_2` | Ceres Concern | industrial, major | market, hangar, repair | crack ice, water | customs_1 |  |
+| Ceres Commons | `station:belt_5` | Ceres Concern | residential, major | market, hangar | homes for 2000; water | estates_quadrangle |  |
+| MACK Industrial Works | `station:belt_2` | independent | shipyard, major | market, shipyard, hangar | mack assembly, water | shipyard_2 |  |
+| Broken Ridge Logistics Complex | `station:belt_3` | Ceres Concern | trade, major | market, hangar, repair | logistics hub; chemicals explosives, water | customs_1 |  |
 
 ### Ceres quarry, Ceres
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Ontonagon Campus | `station:ceres_quarry_1` | Ceres Concern |  | market, shipyard, hangar, repair | metal extraction, roll steel, shipworks, water | jovian_works |  |
+| Ontonagon Campus | `station:ceres_quarry_1` | Ceres Concern | mining, major | market, shipyard, hangar, repair | metal extraction, roll steel, shipworks, water | jovian_works |  |
 | Ahuna Watch | `station:ceres_quarry_3` | Ceres Concern | patrol, minor | market, hangar, repair | water | jovian_spur |  |
 
 ### Amalgamation claims, Ceres space
@@ -239,15 +239,15 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Providence | `station:ring_1` | Providence |  | market, shipyard, hangar, repair | homes for 7000; water | ring_horseshoe |  |
-| Lumen Fabrication | `station:ring_2` | Providence |  | market, hangar, repair | coil works, electronics, water | utility_exchange |  |
-| Providence Shipyard | `station:ring_3` | independent |  | market, shipyard, hangar, repair | water | shipyard_2 |  |
+| Providence | `station:ring_1` | Providence | residential, major | market, shipyard, hangar, repair | homes for 7000; water | ring_horseshoe |  |
+| Lumen Fabrication | `station:ring_2` | Providence | industrial, major | market, hangar, repair | coil works, electronics, water | utility_exchange |  |
+| Providence Shipyard | `station:ring_3` | independent | shipyard, major | market, shipyard, hangar, repair | water | shipyard_2 |  |
 
 ### Quarry, Providence
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Keystone Yard Incorporated | `station:quarry_1` | independent |  | market, shipyard, hangar, repair | metal extraction, roll steel, shipworks, water | jovian_works |  |
+| Keystone Yard Incorporated | `station:quarry_1` | independent | mining, major | market, shipyard, hangar, repair | metal extraction, roll steel, shipworks, water | jovian_works |  |
 
 ### Temperance Bay, Providence space
 
@@ -267,10 +267,10 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Fuchs Slag Works | `station:shoals_1` | The Brand |  | market, hangar, repair | plastic works, press canisters, roll steel, water, water melter | jovian_works |  |
-| Halloway Fire Works | `station:shoals_2` | The Brand |  | market, hangar, repair | ammo airburst, ammo patch, ammo shells, ammo shot, ammo solid, chemicals explosives, water | caliphate_chemworks |  |
-| Charterhouse | `station:shoals_3` | The Brand |  | market, shipyard, hangar, repair | homes for 400; water | jovian_freeport |  |
-| Marlowe Chemical Works | `station:shoals_4` | The Brand |  | market, hangar, repair | drug lab, water | caliphate_chemworks |  |
+| Fuchs Slag Works | `station:shoals_1` | The Brand | industrial, major | market, hangar, repair | plastic works, press canisters, roll steel, water, water melter | jovian_works |  |
+| Halloway Fire Works | `station:shoals_2` | The Brand | industrial, major | market, hangar, repair | ammo airburst, ammo patch, ammo shells, ammo shot, ammo solid, chemicals explosives, water | caliphate_chemworks |  |
+| Charterhouse | `station:shoals_3` | The Brand | trade, major | market, shipyard, hangar, repair | homes for 400; water | jovian_freeport |  |
+| Marlowe Chemical Works | `station:shoals_4` | The Brand | research, major | market, hangar, repair | drug lab, water | caliphate_chemworks |  |
 
 ### The Spur, Tombstone space
 
@@ -285,10 +285,10 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Antichthon Gardens | `station:antichthon_1` | The Brand |  | market, hangar, repair | farm, moss beds, water | estates_manor |  |
-| Gor | `station:antichthon_2` | The Brand |  | market, hangar, repair | homes for 3000; water | estates_quadrangle |  |
-| Mondas | `station:antichthon_3` | The Brand |  | market, hangar, repair | chemicals fertilizer, farm, water, water melter | estates_gear_farm |  |
-| Scalehouse | `station:antichthon_4` | The Brand |  | market, hangar, repair | water | customs_1 |  |
+| Antichthon Gardens | `station:antichthon_1` | The Brand | industrial, major | market, hangar, repair | farm, moss beds, water | estates_manor |  |
+| Gor | `station:antichthon_2` | The Brand | residential, major | market, hangar, repair | homes for 3000; water | estates_quadrangle |  |
+| Mondas | `station:antichthon_3` | The Brand | industrial, major | market, hangar, repair | chemicals fertilizer, farm, water, water melter | estates_gear_farm |  |
+| Scalehouse | `station:antichthon_4` | The Brand | trade, major | market, hangar, repair | water | customs_1 |  |
 
 ### The Ark, Antichthon space
 
@@ -308,43 +308,43 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Olympus | `station:jupiter_1` | Jove |  | market, shipyard, hangar | homes for 2000; farm, skim ammonia, skim deuterium, skim gases, skim hydrogen, water |  |  |
-| Kyrakos | `station:jupiter_2` | Jove |  | shipyard, hangar | water | jovian_shipyard |  |
-| Caudecus Prime | `station:jupiter_3` | Jove |  | market, hangar, repair | logistics hub; water | customs_1 |  |
+| Olympus | `station:jupiter_1` | Jove | residential, major | market, shipyard, hangar | homes for 2000; farm, skim ammonia, skim deuterium, skim gases, skim hydrogen, water |  |  |
+| Kyrakos | `station:jupiter_2` | Jove | shipyard, major | shipyard, hangar | water | jovian_shipyard |  |
+| Caudecus Prime | `station:jupiter_3` | Jove | trade, major | market, hangar, repair | logistics hub; water | customs_1 |  |
 
 ### Io, Jupiter
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Pele Works | `station:io_1` | Jove |  | market, hangar, repair | ceramic works, coil works, press canisters, water | jovian_works |  |
-| Svarog Laboratories | `station:io_2` | Jove |  | market, hangar, repair | lasers works, water | jovian_observatory |  |
-| Io Customs | `station:io_3` | Jove |  | market, hangar, repair | acid works, iron works, water | customs_1 |  |
+| Pele Works | `station:io_1` | Jove | industrial, major | market, hangar, repair | ceramic works, coil works, press canisters, water | jovian_works |  |
+| Svarog Laboratories | `station:io_2` | Jove | research, major | market, hangar, repair | lasers works, water | jovian_observatory |  |
+| Io Customs | `station:io_3` | Jove | customs, major | market, hangar, repair | acid works, iron works, water | customs_1 |  |
 
 ### Europa, Jupiter
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Bowman's Folly (UAE-1) | `station:europa_4` | Bowman Atmospherics |  | market, hangar | homes for 1000; water | jovian_stack |  |
-| Kelvin Outpost | `station:europa_2` | Jove |  | market, hangar, repair | water | jovian_works |  |
-| Port Nemo | `station:europa_3` | Jove |  | market, hangar, repair | alkali works, ice wells, water, water melter, water wells | customs_1 |  |
+| Bowman's Folly (UAE-1) | `station:europa_4` | Bowman Atmospherics | residential, major | market, hangar | homes for 1000; water | jovian_stack |  |
+| Kelvin Outpost | `station:europa_2` | Jove | research, major | market, hangar, repair | water | jovian_works |  |
+| Port Nemo | `station:europa_3` | Jove | customs, major | market, hangar, repair | alkali works, ice wells, water, water melter, water wells | customs_1 |  |
 
 ### Ganymede, Jupiter
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Galileo Regio | `station:ganymede_1` | Jove |  | market, hangar, repair | homes for 1000; water | jovian_works |  |
-| Lister Medical | `station:ganymede_2` | Jove |  | market, hangar, repair | make medical, water | jovian_dingus |  |
-| Marius Logistics | `station:ganymede_3` | Jove |  | market, hangar, repair | chemicals fertilizer, ice wells, silicon refinery, water | customs_1 |  |
-| Huygens Station | `station:ganymede_5` | Jove |  | market, hangar | cargo pod works, climate pod works, water | jovian_works |  |
+| Galileo Regio | `station:ganymede_1` | Jove | residential, major | market, hangar, repair | homes for 1000; water | jovian_works |  |
+| Lister Medical | `station:ganymede_2` | Jove | industrial, major | market, hangar, repair | make medical, water | jovian_dingus |  |
+| Marius Logistics | `station:ganymede_3` | Jove | customs, major | market, hangar, repair | chemicals fertilizer, ice wells, silicon refinery, water | customs_1 |  |
+| Huygens Station | `station:ganymede_5` | Jove | industrial, major | market, hangar | cargo pod works, climate pod works, water | jovian_works |  |
 
 ### Callisto, Jupiter
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Valhalla Port | `station:callisto_1` | Jove |  | market, hangar, repair | water | jovian_freeport |  |
-| Asgard Station | `station:callisto_2` | Jove |  | market, hangar, repair | homes for 1000; water | jovian_works |  |
-| Aesir's Bridge | `station:callisto_3` | Jove |  | market, hangar, repair | farm, water | customs_1 |  |
-| Loki Laboratories | `station:callisto_4` | Jove |  | market, hangar, repair | water | jovian_observatory |  |
+| Valhalla Port | `station:callisto_1` | Jove | trade, major | market, hangar, repair | water | jovian_freeport |  |
+| Asgard Station | `station:callisto_2` | Jove | residential, major | market, hangar, repair | homes for 1000; water | jovian_works |  |
+| Aesir's Bridge | `station:callisto_3` | Jove | customs, major | market, hangar, repair | farm, water | customs_1 |  |
+| Loki Laboratories | `station:callisto_4` | Jove | research, major | market, hangar, repair | water | jovian_observatory |  |
 
 ### Kalachakra, Jupiter space
 
@@ -370,28 +370,28 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Zebulun's Bounty | `station:saturn_1` | The Diwan |  | market, hangar, repair | farm, water | diwan_court |  |
-| Shiloh | `station:saturn_2` | The Diwan |  | market, hangar, repair | homes for 3000; water | diwan_quarter |  |
-| Mitan Hyrum-Cohen | `station:saturn_3` | The Diwan |  | market, hangar, repair | logistics hub; water | customs_1 |  |
-| Ezion-Geber | `station:saturn_4` | The Diwan |  | market, shipyard, hangar, repair | diwan assembly, water | diwan_works |  |
-| Amud Anan | `station:saturn_6` | The Diwan |  | market, hangar | skim hydrogen |  |  |
+| Zebulun's Bounty | `station:saturn_1` | The Diwan | industrial, major | market, hangar, repair | farm, water | diwan_court |  |
+| Shiloh | `station:saturn_2` | The Diwan | residential, major | market, hangar, repair | homes for 3000; water | diwan_quarter |  |
+| Mitan Hyrum-Cohen | `station:saturn_3` | The Diwan | trade, major | market, hangar, repair | logistics hub; water | customs_1 |  |
+| Ezion-Geber | `station:saturn_4` | The Diwan | shipyard, major | market, shipyard, hangar, repair | diwan assembly, water | diwan_works |  |
+| Amud Anan | `station:saturn_6` | The Diwan | industrial, major | market, hangar | skim hydrogen |  |  |
 
 ### Enceladus, Saturn
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Sinai Deep | `station:enceladus_1` | The Diwan |  | market, hangar, repair | alkali works, ice wells, water, water melter, water wells | diwan_hall |  |
-| Gilgal Arsenal | `station:titan_3` | The Diwan |  | market, hangar, repair | composite shipworks, guided missiles, guided torpedoes, launchers works, reactors works, titanium shipworks, water | diwan_works |  |
-| Jotbathah | `station:enceladus_3` | The Diwan |  | market, hangar | homes for 1000; water | diwan_quarter |  |
+| Sinai Deep | `station:enceladus_1` | The Diwan | customs, major | market, hangar, repair | alkali works, ice wells, water, water melter, water wells | diwan_hall |  |
+| Gilgal Arsenal | `station:titan_3` | The Diwan | industrial, major | market, hangar, repair | composite shipworks, guided missiles, guided torpedoes, launchers works, reactors works, titanium shipworks, water | diwan_works |  |
+| Jotbathah | `station:enceladus_3` | The Diwan | residential, major | market, hangar | homes for 1000; water | diwan_quarter |  |
 
 ### Titan, Saturn
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Ephraim's Bounty | `station:titan_1` | The Diwan |  | market, hangar, repair | extract hydrocarbons, farm, produce nitrates, water | diwan_court |  |
-| Abaddon | `station:titan_2` | The Diwan |  | market, hangar | chemicals explosives, chemicals fertilizer, plastic works, pyrotechnics, water | diwan_works |  |
-| Rephidim | `station:enceladus_2` | The Diwan |  | market, hangar, repair | composite works, siloxane works, water | diwan_terminal |  |
-| Hazeroth | `station:titan_4` | The Diwan |  | market, hangar | homes for 1000; water | diwan_quarter |  |
+| Ephraim's Bounty | `station:titan_1` | The Diwan | customs, major | market, hangar, repair | extract hydrocarbons, farm, produce nitrates, water | diwan_court |  |
+| Abaddon | `station:titan_2` | The Diwan | industrial, major | market, hangar | chemicals explosives, chemicals fertilizer, plastic works, pyrotechnics, water | diwan_works |  |
+| Rephidim | `station:enceladus_2` | The Diwan | industrial, major | market, hangar, repair | composite works, siloxane works, water | diwan_terminal |  |
+| Hazeroth | `station:titan_4` | The Diwan | residential, major | market, hangar | homes for 1000; water | diwan_quarter |  |
 
 ### Elim, Saturn space
 
@@ -417,22 +417,22 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| UAE-4 | `station:uranus_1` | Bowman Atmospherics |  | market, hangar | skim ammonia, skim deuterium, skim gases, skim hydrogen, skim methane, water |  |  |
-| UAE-5 | `station:uranus_2` | Bowman Atmospherics |  | market, shipyard, hangar | engines works, hydrogen plastic works, water | caliphate_chemworks |  |
-| UAE-L | `station:uranus_3` | Bowman Atmospherics |  | market, hangar, repair | logistics hub; water | customs_1 |  |
+| UAE-4 | `station:uranus_1` | Bowman Atmospherics | industrial, major | market, hangar | skim ammonia, skim deuterium, skim gases, skim hydrogen, skim methane, water |  |  |
+| UAE-5 | `station:uranus_2` | Bowman Atmospherics | shipyard, major | market, shipyard, hangar | engines works, hydrogen plastic works, water | caliphate_chemworks |  |
+| UAE-L | `station:uranus_3` | Bowman Atmospherics | trade, major | market, hangar, repair | logistics hub; water | customs_1 |  |
 
 ### Titania, Uranus
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| UAE-3 | `station:titania_1` | Bowman Atmospherics |  | market, hangar, repair | chemicals explosives, chemicals fertilizer, ice wells, process nitrates, water |  |  |
-| UAE-6 | `station:titania_2` | Bowman Atmospherics |  | market, hangar, repair | farm, water | estates_gear_farm |  |
+| UAE-3 | `station:titania_1` | Bowman Atmospherics | customs, major | market, hangar, repair | chemicals explosives, chemicals fertilizer, ice wells, process nitrates, water |  |  |
+| UAE-6 | `station:titania_2` | Bowman Atmospherics | industrial, major | market, hangar, repair | farm, water | estates_gear_farm |  |
 
 ### Cordelia Drift, Uranus
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Cordelia Freeport | `station:cordelia_1` | The Brand |  | market, shipyard, hangar, repair | water | jovian_spur |  |
+| Cordelia Freeport | `station:cordelia_1` | The Brand | trade, major | market, shipyard, hangar, repair | water | jovian_spur |  |
 
 ### No Quarter, Uranus space
 
@@ -452,15 +452,15 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Meridian Platform | `station:neptune_1` | Black Hexagon |  | market, hangar | skim hydrogen, skim methane |  |  |
+| Meridian Platform | `station:neptune_1` | Black Hexagon | industrial, major | market, hangar | skim hydrogen, skim methane |  |  |
 
 ### Triton, Neptune
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Triton Logistics | `station:triton_3` | Black Hexagon |  | market, hangar, repair | logistics hub; extract hydrocarbons, water | customs_1 |  |
-| Red Meridian Shipyard | `station:triton_2` | Black Hexagon |  | market, shipyard, hangar, repair | composite shipworks, composite works, water | shipyard_2 |  |
-| Harland House | `station:triton_4` | Black Hexagon |  | market, hangar | homes for 1000; water | estates_quadrangle |  |
+| Triton Logistics | `station:triton_3` | Black Hexagon | trade, major | market, hangar, repair | logistics hub; extract hydrocarbons, water | customs_1 |  |
+| Red Meridian Shipyard | `station:triton_2` | Black Hexagon | shipyard, major | market, shipyard, hangar, repair | composite shipworks, composite works, water | shipyard_2 |  |
+| Harland House | `station:triton_4` | Black Hexagon | residential, major | market, hangar | homes for 1000; water | estates_quadrangle |  |
 
 ### Dead Reckoning, Neptune space
 
@@ -480,7 +480,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Milliways Freeport | `station:pluto_1` | The Brand |  | market, shipyard, hangar, repair | logistics hub; water | jovian_kink |  |
+| Milliways Freeport | `station:pluto_1` | The Brand | trade, major | market, shipyard, hangar, repair | logistics hub; water | jovian_kink |  |
 
 ## Space station
 

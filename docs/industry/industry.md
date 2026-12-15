@@ -112,7 +112,7 @@ Fuel is 2,500 energy per canister. One ore presses two empty canisters. The supp
 | Heaven-Ladder (Mars) canister press | 10,000 empty canisters |
 | Ganymede Canister Works (Ganymede, Jupiter) press | 2,000 empty canisters |
 | Ceres Cracking Works (Ceres quarry, Ceres) press | 1,200 empty canisters |
-| Slag Harbor (the Shoals) press | 800 empty canisters |
+| Fuchs Slag Works (Tombstone) press | 800 empty canisters |
 | Ceres Cracking Works (Ceres quarry, Ceres) deuterium cracking | 1,200 fuel canisters |
 | Each of four Jupiter/Uranus fuel refineries | 2,400 fuel canisters |
 

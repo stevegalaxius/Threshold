@@ -2,13 +2,13 @@
 
 Code: `src/passengers.lua`. Config: `residential = { population, homes, routes }` on a station in `src/world_layout.lua`. Housing is its own capability: it grants no industry, market or ship sales.
 
-Residential stations (see [`docs/stations.md`](../stations.md)): Daybreak Commons (Mercury), Hub Station (Venus), Elysium (Earth), Tranquility Commons (Luna, Earth), Hakka Tulou Habitat (Mars), Providence (the Ring) and Shiloh (Saturn).
+Residential stations (see [`docs/stations.md`](../stations.md)): Daybreak Commons (Mercury), Cytheria (Venus), Elysium (Earth), Tranquility Commons (Luna, Earth), Ziwei Huan (Mars), Ceres Commons (Ceres), Providence (Providence), Charterhouse (Tombstone), Gor (Antichthon), Olympus (Jupiter), Bowman's Folly (UAE-1) (Europa, Jupiter), Galileo Regio (Ganymede, Jupiter), Asgard Station (Callisto, Jupiter), Shiloh (Saturn), Jotbathah (Enceladus, Saturn), Hazeroth (Titan, Saturn), Harland House (Triton, Neptune), and one minor habitat, The Lagrangian (Earth-Moon L5, Earth space).
 
 Each has two kinds of route:
-- **work**: commutes to stations in its own system. Heaven-Ladder is Hakka Tulou's most heavily weighted workplace.
+- **work**: commutes to stations in its own system. Heaven-Ladder is Ziwei Huan's most heavily weighted workplace.
 - **visit**: trips to residential stations on other planets. Every residential station has at least two, so trips between planets come up everywhere, not only at Mars and the Moon.
 
-Tranquility Commons and Hakka Tulou have their own passenger-service market profiles, with climate pods and navigation computers but no dealership. Unspecified station markets use a general supply catalogue without a named dealer; Hub Station Motors belongs only to Venus's Hub Station, where the Shipyard tab exposes it.
+Tranquility Commons and Ziwei Huan have their own passenger-service market profiles, with climate pods and navigation computers but no dealership. Unspecified station markets use a general supply catalogue without a named dealer; 
 
 ## Contracts
 

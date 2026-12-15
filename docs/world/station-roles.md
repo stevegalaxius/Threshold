@@ -1,0 +1,55 @@
+# Station roles and outposts
+
+Every station carries two labels in `src/world_layout.lua`: `role` (what it
+is for) and `size` (`major` or `minor`). They are labels for the map, the
+editor, news and `docs/stations.md` (its Role column). The game does not fill
+anything in from them. What a station actually does still comes from its
+`services`, `facilities`, `uses` and `residential`, set by hand.
+
+Two rules read `size`:
+
+- `Stakes.strategic` (`src/stakes.lua`): a minor station is never strategic,
+  so it sells whole. A habitat under `T.stakeStrategicHomes` homes isn't
+  strategic either (Charterhouse (Tombstone)).
+- Placement: minor stations live in outposts (below) or, like Ahuna Watch
+  (Ceres quarry, Ceres), on a grid beside a major station.
+
+## Roles
+
+These are templates: what a station of a role and size normally has.
+Stations may differ.
+
+| Role | Major | Minor | What it adds |
+|---|---|---|---|
+| residential | habitat rings, the big homes | a small hab or company town | homes, food and consumer demand, passengers, crew hiring |
+| research | a faction institute | an isolated lab or observatory | quest hub: projects and research assignments (B-091) |
+| shipyard | the main yards | a small yard: repairs, refits, a used lot | hull and module sales |
+| industrial | smelters, factories | a workshop, a small farm or greenhouse | production (small when minor) |
+| mining | mines, quarries | an ice or rock camp | buys ore, sells fuel and water |
+| trade | logistics hubs | a trading post or freeport | full market, stalls, warehousing |
+| patrol | a faction base | a patrol post out in the space | police and hunters, bounty board |
+| salvage | a breakers' yard | a scrapper's yard | buys wrecks and scrap, sells cheap used parts |
+| customs | a moon's or planet's link to its surface | never minor | the surface's goods up and down |
+
+## Outposts
+
+An outpost is a small bubble map (`T.outpostRadius`) out in a planet's system
+space, holding one minor station. They are authored in `Fields.outposts`
+(`src/fields.lua`): parent planet, bearing at clock 0, distance, rock, and
+`buoys = false` for one you reach by flying the bearing instead of a buoy
+chain. Each becomes a `Fields.moons` entry with `outpost = true`, so it turns
+with the wheel, stages, hands off and saves like a moon. Differences from a
+moon:
+
+- It links to its planet only, never to the moons round it
+  (`Fields.spaceLinks`), so it never breaks up a moon's chain.
+- A bare link (`buoys = false`) has no buoy chain, on the map or in the space.
+
+Its station is in `src/world_layout.lua` under the outpost's id, its owner in
+`Rep.AREAS` (`src/reputation.lua`; independents have none) and its market in
+`data/markets.lua`. Tombstone's Spur holds two stations, linked to each other
+in `W.navigation.spur`.
+
+Not built yet: outposts that are uncharted until you hear of them (all are
+charted for now), research projects at the labs (B-091), and salvage yards
+that break wrecks into materials (they buy and sell like any market).

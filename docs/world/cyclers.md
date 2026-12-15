@@ -47,7 +47,7 @@ offline plan (the cycler fly-out included).
   | Estates loop | Earth, Venus, Mercury, Antichthon | Estates |
   | Ring loop | Earth, Mars, Providence | Providence |
   | Bowman charter | Earth, Providence, Uranus | Bowman |
-  | Zhuhai works loop | Mars, Ceres, the Shoals, Jupiter | Zhuhai |
+  | Zhuhai works loop | Mars, Ceres, Tombstone, Jupiter | Zhuhai |
   | Jovian loop | Jupiter, Mars, Providence | Jove |
   | Garden run | Venus, Saturn, Providence | Diwan |
   | Trust run | Saturn, Neptune, Providence | Diwan |
@@ -55,7 +55,7 @@ offline plan (the cycler fly-out included).
   | Pluto run | Uranus, Pluto, Neptune (one hull) | Milliways |
 
   Providence is Ring Station's planet id `ring`, Ceres's is `belt`. The
-  cartel planets (Antichthon, the Shoals) are ordinary stops.
+  cartel planets (Antichthon, Tombstone) are ordinary stops.
 - **Ride length** (`Cyclers.ride`, `T.cyclerRide*`): 42 s × AU^0.87, never
   under 45 s, with a flat tail past Saturn's distance up to a 6-minute cap
   at Pluto's. The distance is the planets' real one at departure
@@ -85,7 +85,7 @@ offline plan (the cycler fly-out included).
   `T.cyclerApproach` past the space's edge. Around a planet it is a wide
   curve that swings round the far side of the
   planet, like a gravity assist, and stays `T.cyclerPassGap` clear of the
-  planet's map all the way. In a belt system (Ceres, Providence, the Shoals) it is
+  planet's map all the way. In a belt system (Ceres, Providence, Tombstone) it is
   an arc in the open space above or below the band of rock: in from the
   edge, dipping toward the belt to an apex and back out to the edge
   (`Cyclers.lanes`: ten nested arcs, five each side, apex at 0.53 to 0.8
