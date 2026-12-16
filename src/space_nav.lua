@@ -256,7 +256,43 @@ function SN.mesh(planet)
 		a.edges[#a.edges + 1] = e
 		b.edges[#b.edges + 1] = r
 	end
+	-- Round each open body (a map built into the planet's: T.navMeshLocal)
+	-- the mesh is rings, finest at the body's pull band and opening out ring
+	-- by ring (T.navInnerGrowth) until they're as far apart as the lattice,
+	-- which carries on from there: one mesh, graded, with no line where a
+	-- map's edge used to be. Each body's rings are worked out first so the
+	-- lattice and other bodies' rings can give way where they're finer.
+	local open = {}
+	for _, b in ipairs(f.bodies) do
+		if b.open then
+			local rings, step, r = {}, T.navInnerSpacing, b.block + T.navInnerSpacing * 0.5
+			while step < S do
+				rings[#rings + 1] = { r = r, step = step }
+				step = min(S, step * T.navInnerGrowth)
+				r = r + step
+			end
+			b.rings, b.ringEnd = rings, r - step * 0.5
+			open[#open + 1] = b
+		end
+	end
+	-- (the spacing the mesh has at x, y by the bodies round it: S where
+	-- none is near)
+	local function stepAt(x, y, except)
+		local best = S
+		for _, b in ipairs(open) do
+			if b ~= except then
+				local d = sqrt((x - b.x) ^ 2 + (y - b.y) ^ 2)
+				if d < b.ringEnd then
+					for _, ring in ipairs(b.rings) do
+						if d < ring.r + ring.step * 0.5 then best = min(best, ring.step); break end
+					end
+				end
+			end
+		end
+		return best
+	end
 	-- 1. the lattice: a triangular grid over the space, clear of the maps
+	-- and of the rings round the open ones
 	local rowH = S * sqrt(3) / 2
 	local rows = floor(R / rowH)
 	local lattice = {}
@@ -266,44 +302,40 @@ function SN.mesh(planet)
 		local cols = floor(R / S) + 1
 		for k = -cols, cols do
 			local x = k * S + off
-			if x * x + y * y < (R - S * 0.5) ^ 2 and not crossesBubble(f, x, y, x, y, T.navBubblePad) then
+			if x * x + y * y < (R - S * 0.5) ^ 2 and not crossesBubble(f, x, y, x, y, T.navBubblePad) and stepAt(x, y) >= S then
 				lattice[#lattice + 1] = add(x, y, "open")
 			end
 		end
 	end
-	-- an open map (built into the planet's: T.navMeshLocal) gets rings of
-	-- its own inside, finer than the lattice, so legs between its stations
-	-- go round its body on the mesh rather than in a few long strides
-	for _, b in ipairs(f.bodies) do
-		if b.open then
-			local step = max(T.navInnerSpacing, (b.r - b.block) / T.navInnerRings)
-			local r = b.block + step * 0.5
-			local outer = {}
-			while r < b.r + step * 0.5 do
-				outer = {}
-				local count = max(8, floor(2 * pi * r / step))
-				local phase = (r / step) % 2 * pi / count
-				for k = 0, count - 1 do
-					local a = phase + k / count * 2 * pi
-					local x, y = b.x + cos(a) * r, b.y + sin(a) * r
-					if x * x + y * y < R * R and not crossesBubble(f, x, y, x, y, T.navBubblePad) then
-						-- (linked only to its near neighbours: at the lattice's reach
-						-- each would have dozens of edges)
-						local n = add(x, y, "open")
-						n.reach = step * T.navInnerReach
-						outer[#outer + 1] = n
-					end
+	-- the rings themselves (a ring's node where another body's rings are
+	-- finer gives way to them)
+	m.open = {}
+	for _, b in ipairs(open) do
+		local place, gap = {}, huge
+		for _, ring in ipairs(b.rings) do
+			local r, step = ring.r, ring.step
+			local count = max(8, floor(2 * pi * r / step))
+			local phase = (r / step) % 2 * pi / count
+			local nodes_ = {}
+			for k = 0, count - 1 do
+				local a = phase + k / count * 2 * pi
+				local x, y = b.x + cos(a) * r, b.y + sin(a) * r
+				if x * x + y * y < R * R and not crossesBubble(f, x, y, x, y, T.navBubblePad) and stepAt(x, y, b) >= step then
+					-- (linked only to its near neighbours: at the lattice's reach
+					-- each would have dozens of edges)
+					local n = add(x, y, "open")
+					n.reach = step * T.navInnerReach
+					nodes_[#nodes_ + 1] = n
 				end
-				r = r + step
 			end
-			-- (its outermost ring is its doors: the map as a place, for
-			-- SN.route, without a ring of door nodes of its own)
-			m.open = m.open or {}
-			m.open[b.id] = true
-			local list = m.places[b.id] or {}
-			m.places[b.id] = list
-			for _, n in ipairs(outer) do n.place = b.id; list[#list + 1] = n end
+			-- (the ring nearest where the map's edge was stands for the
+			-- body as a place, for SN.route)
+			if abs(r - b.r) < gap and #nodes_ > 0 then place, gap = nodes_, abs(r - b.r) end
 		end
+		m.open[b.id] = true
+		local list = m.places[b.id] or {}
+		m.places[b.id] = list
+		for _, n in ipairs(place) do n.place = b.id; list[#list + 1] = n end
 	end
 	-- 2. the places: round each map's edge, its doors out into the space
 	for _, b in ipairs(f.bodies) do

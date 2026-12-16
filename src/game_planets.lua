@@ -54,8 +54,8 @@ end
 function Game:currentSpeed(r, w)
 	w = w or self.well
 	if not w then return 0 end
-	-- easing off to a standstill over the outer part of the map, so past
-	-- its edge nothing moving still looks right
+	-- easing off to a standstill with distance over the outer part of its
+	-- reach (T.edgeCurrentFade), so far out nothing moving still looks right
 	local R = w.R or self.arenaRadius or r
 	local band = R * T.edgeCurrentFade
 	local k = band > 0 and max(0, min(1, (R - r) / band)) or 1

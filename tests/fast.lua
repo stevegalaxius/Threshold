@@ -731,11 +731,13 @@ return function(game)
   -- flying back inside Jupiter's map it leaves the space
   do
    local rec
-   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not q.assault and not q.squad and not game.alifeOnline[q.id] then rec=q;break end end
+   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not q.assault and not q.squad and not q.task and not game.alifeOnline[q.id] then rec=q;break end end
    -- (not one on an assault or in a squad: their own orders say where they wake)
    if rec then
     rec.state,rec.node,rec.route,rec.index,rec.action,rec.queue,rec.docking='idle',target,{target},1,nil,nil,nil
     rec.readyAt=u.clock+600
+    -- (holding there, not off on the next job the board offers it)
+    local worker=rec.taskWorker;rec.taskWorker=nil
     -- (where the record has it holding, off the node)
     local bx,by=require('src.alife').point(rec,u.clock)
     assert(require('src.alife').pastEdge(rec,u.clock),'a ship at the base not counted out past Jupiter\'s map')
@@ -747,6 +749,7 @@ return function(game)
     woke.body:setPosition(0,Fields.jupiter.radius-T.spaceHandoff-200)
     game:updateTrafficBodies(u.clock,bx,by)
     assert(not game.alifeOnline[rec.id],'a ship back inside Jupiter\'s map kept in the space')
+    rec.taskWorker=worker
     game.alifeBaseRec=rec
    else print('    (no idle Jupiter ship for the base wake check)') end
   end

@@ -314,7 +314,11 @@ function Map.draw(game)
    bx,by=bx+sx,by+sy
    local x,y=Map.toScreen(game,bx,by)
    local here=id==game.fieldId
-   lg.setColor(.3,.55,.65,here and .35 or .2); lg.circle('line',x,y,F.radius*scale,128)
+   -- (no edge for a body built into its planet's map: it's open space
+   -- all round, T.mergedPlanetSpace, T.mergedMoons)
+   if not (Fields.merged(id) or Fields.mergedMoon(id)) then
+    lg.setColor(.3,.55,.65,here and .35 or .2); lg.circle('line',x,y,F.radius*scale,128)
+   end
    if F.planetR then
     lg.setColor(.09,.16,.2); lg.circle('fill',x,y,math.max(2,F.planetR*scale),96)
     lg.setColor(.35,.55,.65,.6); lg.circle('line',x,y,math.max(2,F.planetR*scale),96)

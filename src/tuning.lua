@@ -160,9 +160,11 @@ T.siteArriveSpeed = 600
 -- (px). Maps used to carry a ring of loose rock this far out past their
 -- edge; every map is in a system space now, so that's gone.
 T.mapOuter = 16000
--- share of a map's radius, in from its edge, over which the current eases
--- off to nothing (so it's still at the edge and beyond)
-T.edgeCurrentFade = 0.3
+-- The current reaches as far out as the body's map once did (its radius),
+-- easing off to nothing over this share of that reach, from well inside
+-- it: a taper with distance, with no line where it stops (and so it's
+-- still where a moon's own current takes over)
+T.edgeCurrentFade = 0.6
 -- how fast the Heaven-Ladder's ring and elevators turn about Mars, in radians a second. They run
 -- against the planet's current (which turns clockwise on screen).
 T.elevatorSpin = 0.006
@@ -834,10 +836,11 @@ T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
 -- legs between places in them are planned on it (src/space_flight.lua
 -- SF.way). False keeps the old per-map travel graph's arcs for those legs.
 T.navMeshLocal = true
--- Inside such a map the mesh is rings round the body, about this far apart
--- (px, or the map's depth over T.navInnerRings, whichever is more), each
--- node linked to those within T.navInnerReach spacings.
-T.navInnerSpacing, T.navInnerRings, T.navInnerReach = 4000, 10, 1.6
+-- Round such a body the mesh is rings, the first navInnerSpacing px apart
+-- just off its pull band, each next one navInnerGrowth times further out
+-- until they're as far apart as the lattice; each node is linked to those
+-- within navInnerReach spacings of its ring.
+T.navInnerSpacing, T.navInnerGrowth, T.navInnerReach = 4000, 1.25, 1.6
 -- Flying it (src/space_flight.lua): each ship keeps navLaneMin to
 -- navLaneMax px to its own side of its route, aims navLook px (or two
 -- seconds) ahead along it, and flies in rock mode (dodge speed, a plan
