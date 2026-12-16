@@ -157,8 +157,7 @@ Jupiter.
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.
   - The space has a soft brake only at its own outer edge.
-- **One map per planet (switch, off for now).** With
-  `T.mergedPlanetSpace` on, a planet's own map is built with its system
+- **One map per planet.** With `T.mergedPlanetSpace` (on), a planet's own map is built with its system
   space round it (`Fields.merged`, `Game:buildSystemSpace(planet, true)`,
   which marks `game.space.core`): the space's rock, buoys and ring, and
   what was saved out there, go into the planet's map, which saves them as

@@ -784,8 +784,9 @@ T.floatOriginRebase, T.floatOriginGrid = 40000, 10000
 -- One world per planet, first slice (docs/world/one-space-per-planet.md):
 -- the planet's own map and its system space are built as one map, so
 -- flying out past the planet's edge is no handoff. Moons, outposts and
--- hideouts are still bubbles. Off until it's been played.
-T.mergedPlanetSpace = false
+-- hideouts are still bubbles. False brings back the planet's map and its
+-- space as two maps with a handoff between them.
+T.mergedPlanetSpace = true
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200

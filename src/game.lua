@@ -590,7 +590,7 @@ function Game:step(dt, sample)
 	-- (src/float_origin.lua; true coordinates don't change).
 	FloatOrigin.refresh()
 	local p = self.player
-	if p and p.body and not p.dead and not self.sideScene and type(self.fieldId) == "string" and self.fieldId:sub(1, 6) == "space_" then
+	if p and p.body and not p.dead and not self.sideScene and self.space then
 		local x, y = p.body:getPosition()
 		FloatOrigin.rebase(self.world, x, y)
 	end
