@@ -719,9 +719,8 @@ local function hullField(L, h)
 		build = function(game)
 			local Locations = require("src.locations")
 			for _, sid in ipairs(f.stationIds) do
-				-- the hull turns with the clock (Game:updateRotors), so its
-				-- stand-in out in the space (Game:updateCyclerHulls) turns
-				-- with it
+				-- the hull turns with the clock (Game:updateRotors), so the
+				-- wheel drawn out in the space turns with it
 				local st = Locations.spawnStation(game, sid)
 				if st then st.clockSpin = T.cyclerSpin end
 			end
@@ -736,7 +735,7 @@ local function hullField(L, h)
 			local wheel = def.wheel
 			f.locations = { {
 				id = sid, area = id, name = f.name, kind = "station", motion = { type = "fixed", x = 0, y = 0 },
-				spin = T.cyclerSpin, wheel = wheel, layout = def.layout or "shipyard_cruciform",
+				spin = T.cyclerSpin, wheel = wheel, layout = def.layout or "cycler_cruciform",
 				marketId = W.defaults.marketId, services = {}, food = { use = 0 }, uses = {}, cycler = true,
 			} }
 			W.connect(f)

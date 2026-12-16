@@ -19,6 +19,7 @@ mining, economy, arbiter, population) for N game hours, then print a summary.
 | `quests` | 3 h | Open delivery and rescue quests every half hour, and ships stranded without fuel | Changing quest generators or the fuel economy |
 | `miners` | 6 h | What NPC miners spend their time on (working rocks, waiting at a drill, other jobs), how mining pay spreads (median, p90, gini) and how many drills sit full | Changing miner AI, drills or ore pay |
 | `shortage` | 3 h | Every station shortage: how old it is, whether supply is in flight, has no supplier, or is stale; the top items short | Any economy change that might starve a station |
+| `cyclers` | 3 h | Ships aboard each cycler leg with no berth cap, per loop (mean, p50, p90, p99, max) beside the berths now | Sizing `berths` in `data/cyclers.lua` after population or route changes |
 | `dock` | 3 min | How NPCs dock and launch on the starting map: docks completed, station contacts above the ram grace, NPC deaths against stations. Also `love . --dockprobe [minutes]` | Changing station layouts, dock geometry or approach AI |
 | `player_dock` | short | Puts the player on each Earth station's runway and flies it at the door. Also `love . --playerdock` | Changing docking capture or runways |
 | `crews` | 12 h | Miner and hunter crews formed, their size, who could found one, and miner and hunter credits every 2 h | Tuning crews and wages (`src/squads.lua`) |

@@ -148,6 +148,8 @@ end
 local function settle(game,r,area,node)
  local u=game.universe;local clock=u.clock or 0
  if r.task then require('src.tasks').release(u,r,'flying with the player',clock) end
+ -- (off a cycler leg it was flying: its berth goes back)
+ if r.transit and r.transit.kind=='cycler' and r.transit.plan then require('src.npc_cycler').book(r.transit.plan,-1,clock) end
  r.state='idle';r.area=area;r.node=node;r.route={node,node};r.index=1
  r.transit,r.queue,r.offset,r.docking,r.arrivalLeg,r.driverArrival=nil,nil,nil,nil,nil,nil
  r.cyclerHold,r.waitingBerth,r.dockBerth,r.dockPlaced,r.legTurn=nil,nil,nil,nil,nil
@@ -167,16 +169,39 @@ local function carry(game,r,e,scene,dx,dy)
  local px,py=p.body:getPosition()
  local pvx,pvy=p.body:getLinearVelocity()
  local pose
+ local fvx,fvy=0,0
  if e then
   local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity()
-  -- (its speed relative to the player's, carried into the new frame)
-  local ref=game.hirePlayerV or {pvx,pvy}
-  pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=pvx+vx-ref[1],vy=pvy+vy-ref[2],w=e.body:getAngularVelocity()}
+  -- How fast the map it's in moves against yours (its offset's change):
+  -- a cycler's hull map sweeps along its pass at thousands of px/s. Just
+  -- after the crossing, from the player's own speed before and after it.
+  local clock=game.universe.clock
+  local fr=e.hireFrame
+  if fr and fr.scene==scene and clock>fr.clock then fvx,fvy=(dx-fr.dx)/(clock-fr.clock),(dy-fr.dy)/(clock-fr.clock)
+  else local ref=game.hirePlayerV or {pvx,pvy};fvx,fvy=pvx-ref[1],pvy-ref[2] end
+  e.hireFrame={scene=scene,dx=dx,dy=dy,clock=clock}
+  pose={x=x+dx,y=y+dy,a=e.body:getAngle(),vx=vx+fvx,vy=vy+fvy,w=e.body:getAngularVelocity()}
  else
   local o=r.escortOffset
   if o then pose={x=px+o.x,y=py+o.y,a=o.a or p.body:getAngle(),vx=pvx,vy=pvy,w=0} end
  end
- if not pose or (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then r.escort=nil;return end
+ if not pose then r.escort=nil;return end
+ -- (just loaded, it comes up where it was beside you however far back it
+ -- was: a hire chasing after you when the game saved is still yours, and
+ -- dropping it sent it back to the nearest station. Asleep across any
+ -- other crossing, it's left behind as ever.)
+ -- (a load often crosses again at once, out of a site or a moon's map:
+ -- the first few seconds after it all count)
+ local loaded=game.hireLoaded and (game.universe.clock or 0)<game.hireLoaded+5
+ if not (loaded and not e) and (pose.x-px)^2+(pose.y-py)^2>T.hireEscortRange^2 then
+  -- strung out behind you when you crossed: still awake in the map you
+  -- left (beside you now), it flies on after you there, aimed at where you
+  -- are in its frame (H.station), and comes across once it's close. Only
+  -- asleep, or once that map is let go, does it fall back to its route.
+  if e then e.hireChase={x=px-dx,y=py-dy,vx=pvx-fvx,vy=pvy-fvy,at=game.universe.clock};return end
+  r.escort=nil;return
+ end
+ if e then e.hireChase,e.hireFrame=nil,nil end
  local area,node=H.place(game,pose.x,pose.y)
  if not area then r.escort=nil;return end
  if e then A.capture(scene,e,true);scene:remove(e,true) end
@@ -294,6 +319,12 @@ end
 -- docking, or the player isn't flying on this map).
 function H.station(game,e,r,fighting)
  local p=game.player
+ -- (in the map you just left, chasing after you: H.update's carry)
+ if not p and e.hireChase and game.sideScene then
+  local c=e.hireChase
+  if (game.universe.clock or 0)-(c.at or 0)>2 then e.hireChase=nil;return end
+  return c.x,c.y,c.vx,c.vy,nil
+ end
  if not p or p.dead or gone(p) then return end
  if p.dockState or game.state=='docked' then
   -- docked aboard a cycler: the ones riding with you hold where they are
