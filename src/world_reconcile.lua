@@ -48,7 +48,8 @@ local function validRoute(r)
   if not L.byId[id] then return false end
   if i>1 then
    local from=r.route[i-1];local a,b=L.get(from),L.get(id)
-   if a.area~=b.area then if not G.transit(from,id,0) then return false end
+   if F.oneMap(a.area,b.area) then -- (straight across: no gate)
+   elseif a.area~=b.area then if not G.transit(from,id,0) then return false end
    elseif from~=id then
     local linked=false
     for _,edge in ipairs(G.neighbours(G.build(a.area),from,0)) do

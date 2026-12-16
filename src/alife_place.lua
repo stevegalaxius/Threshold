@@ -81,7 +81,10 @@ local function pathTime(path,clock,speed)
  local t=0
  for i=2,#(path or {}) do
   local a,b=L.get(path[i-1]),L.get(path[i])
-  if a.area==b.area then t=t+Graph.length(graph(a.area),{from=path[i-1],to=path[i]},clock)/speed
+  if Fields.oneMap(a.area,b.area) then
+   local ax,ay=L.position(a.id,clock);local bx,by=L.position(b.id,clock)
+   t=t+math.sqrt((ax-bx)^2+(ay-by)^2)/speed
+  elseif a.area==b.area then t=t+Graph.length(graph(a.area),{from=path[i-1],to=path[i]},clock)/speed
   else
    local lane=Graph.transit(path[i-1],path[i],clock)
    t=t+(lane and (lane.duration or (lane.length or 0)/speed) or 0)

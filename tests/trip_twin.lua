@@ -74,13 +74,42 @@ return function()
   local ox,oy=s1.x-s0.x,s1.y-s0.y
   local moved=math.sqrt(ox*ox+oy*oy)
   local miss=math.sqrt((ex-s1.x)^2+(ey-s1.y)^2)
-  print(('    twin %s: offline moved %.0f, online %.0f apart from it'):format(label,moved,miss))
+  print(('    twin %s: offline moved %.0f, online %.0f apart from it (online moved %.0f)'):format(label,moved,miss,math.sqrt((ex-s0.x)^2+(ey-s0.y)^2)))
   assert((ex-s0.x)*ox+(ey-s0.y)*oy>0,'online ship flew the other way from its offline track on '..label)
   assert(miss<math.max(400,moved*.25),'online ship ended far from its offline track on '..label)
   return e
  end
 
- -- a buoy chain in system space: Jupiter to Io, halfway along
+ -- a buoy chain in system space: Jupiter to Io, halfway along (on the
+ -- nav mesh, T.navMeshLocal, one leg straight across Jupiter's map from
+ -- its station to Io's, a third of the way)
+ if Fields.oneMap('jupiter','io') then
+  local g=Game.new({field='jupiter',preview=true})
+  g.autosaveOff=true
+  -- (from a station in orbit: a cloud city's legs keep their own way)
+  local from,io
+  for _,id in ipairs(L.stations('jupiter')) do if not from and L.get(id).motion.type~='cloud' then from=id end end
+  io=L.station('io','trade')
+  local r={id='npc/twin_mesh',ship=Ship.record(g.player),speed=1200,affiliation='estates',
+   route={from,io},fuelClock=g.universe.clock}
+  r.ship.cargo={};r.ship.fuelCharge=T.reactorFuelEnergy
+  -- (at the hull's own speed, as a real record goes)
+  r.speed=require('src.npc').travelSpeed(r.ship)
+  g.universe.npcs={[r.id]=r};g.alifeOnline={}
+  A.start(r,g.universe.clock,2)
+  assert(r.state=='travel' and r.navWay,'Jupiter to Io is not a leg on the mesh')
+  local span=r.arrive-r.depart
+  r.depart=g.universe.clock-.3*span;r.arrive=r.depart+span
+  local function at(t) local x,y=A.point(r,t);return x and {x=x,y=y} end
+  local s=at(g.universe.clock)
+  g.player.body:setPosition(s.x+2000,s.y)
+  g:alifeVisit(r.id,r,g.universe.clock,s.x+2000,s.y,0,true)
+  assert(g.alifeOnline[r.id],'mesh twin not woken')
+  twin(g,r,at,8,'mesh jupiter>io',function(e)
+   g:step(1/120)
+   local x,y=e.body:getPosition();g.player.body:setPosition(x+2000,y);g.player.body:setLinearVelocity(e.body:getLinearVelocity())
+  end)
+ else
  do
   local g=Game.new({field='jupiter',preview=true})
   g.autosaveOff=true
@@ -110,6 +139,7 @@ return function()
    g:step(1/120);g.pendingSpace=nil
    local x,y=e.body:getPosition();g.player.body:setPosition(x+2000,y);g.player.body:setLinearVelocity(e.body:getLinearVelocity())
   end)
+ end
  end
 
  -- out from a cycler stop: Jupiter to Mars, flying from the stop to the pass

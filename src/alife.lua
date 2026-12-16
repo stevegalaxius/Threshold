@@ -162,7 +162,7 @@ local function start(r,clock,index,entryX,entryY)
  local leg=edge(r)
  local from,to=L.get(leg.from),L.get(leg.to)
  local inbound=r.state=='transit' and r.transit and r.transit.kind=='driver' and r.transit.to==to.area and r.transit
- if from.area~=to.area then
+ if from.area~=to.area and not Fields.oneMap(from.area,to.area) then
   local lane=Graph.transit(leg.from,leg.to,clock)
   if not lane then
    -- Two nodes in different regions with no direct lane between them (a
@@ -201,6 +201,11 @@ local function start(r,clock,index,entryX,entryY)
    way.from,way.to=leg.from,leg.to
    r.navWay=way
    r.arrive=clock+way.time
+  elseif from.area~=to.area then
+   -- (between a planet and its moon with no way on the mesh: straight)
+   local ax,ay=L.position(leg.from,clock)
+   local bx,by=L.position(leg.to,clock)
+   r.arrive=clock+math.max(.1,math.sqrt((bx-ax)^2+(by-ay)^2)/r.speed)
   else
   r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/legSpeed(r,leg,clock))
   end

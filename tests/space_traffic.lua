@@ -10,6 +10,33 @@ return function()
  local CT=require('src.npc_cycler')
  local Ship=require('src.ship')
  local T=require('src.tuning')
+ local g,b
+ if Fields.oneMap('jupiter','io') then
+  -- One map on the nav mesh (T.navMeshLocal): Jupiter and its moons are
+  -- open space, with no departures between them. A trip from Io to
+  -- Callisto is one leg, flown straight over the mesh, never a crossing.
+  for _,area in ipairs(Fields.systemBodies('jupiter')) do
+   for _,place in ipairs(L.list(area)) do
+    assert(not (place.kind=='moon_gate' and place.destination and Fields.oneMap(area,place.destination)),
+     'a departure between bodies of one map: '..place.id)
+   end
+  end
+  local io,callisto=L.station('io','trade'),L.station('callisto','trade')
+  local path=assert(G.plan(io,callisto,0),'no route Io to Callisto')
+  assert(#path==2 and path[1]==io and path[2]==callisto,'Io to Callisto is not one leg: '..table.concat(path,' '))
+  local r={id='npc/across',ship={hull=require('src.data').npcProfiles.hauler.hull,loadout={},cargo={}},speed=1200,affiliation='estates',
+   route={io,callisto},index=2,fuelClock=0}
+  A.start(r,0,2)
+  assert(r.state=='travel' and r.area=='callisto' and r.navWay,'Io to Callisto is not a leg on the mesh: '..tostring(r.state))
+  local ax,ay=L.position(io,0);local bx,by=L.position(callisto,r.arrive)
+  local mx,my=A.journeyPoint(r,.5,r.arrive/2)
+  local d=math.sqrt((bx-ax)^2+(by-ay)^2)
+  assert(math.sqrt((mx-ax)^2+(my-ay)^2)<d and math.sqrt((mx-bx)^2+(my-by)^2)<d,'halfway from Io to Callisto is off between them')
+  g=Game.new({field='jupiter',preview=true})
+  g.autosaveOff=true
+  b=g.player.body
+  print(('ok  system space traffic: no departures in Jupiter\'s map, Io to Callisto one leg of %d points, %.0f s'):format(#r.navWay.pts,r.arrive))
+ else
  -- The graph: a link edge to edge along the chain, no lane where no chain runs.
  local lane=assert(G.transit('jupiter/to_io','io/to_jupiter',0),'no way from Jupiter to Io')
  local _,_,_,_,len=Fields.spaceEnds('jupiter','io',0)
@@ -29,9 +56,9 @@ return function()
   'Io to Callisto did not go by way of Jupiter: '..path)
 
  -- Online: out in Jupiter's space, a hauler halfway along the chain to Io.
- local g=Game.new({field='jupiter',preview=true})
+ g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true
- local b=g.player.body
+ b=g.player.body
  local R=g.arenaRadius
  local ix,iy=Fields.bodyCenter('io',g.universe.clock)
  local d=math.sqrt(ix*ix+iy*iy)
@@ -100,6 +127,7 @@ return function()
   assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[r.id],'hauler did not cross into Io\'s map')
  end
  print(('ok  system space traffic: chains only, Io to Callisto via Jupiter, hauler flew the chain into Io in %.1f s'):format(took))
+ end
 
  -- Between planets NPCs ride the cyclers (src/cyclers.lua): a route leaves
  -- by one planet's cycler stop and comes in by the other's, and the leg
@@ -315,7 +343,8 @@ return function()
    end
   end
   assert(left,'ship never came out of the hull\'s map into the space')
-  assert(h.state=='travel' and h.area=='jupiter','ship off its cycler did not carry on in Jupiter: '..tostring(h.state)..' '..tostring(h.area))
+  -- (on the mesh it flies on from the stop straight to Io: Fields.oneMap)
+  assert(h.state=='travel' and (h.area=='jupiter' or Fields.oneMap('jupiter','io') and h.area=='io'),'ship off its cycler did not carry on in Jupiter: '..tostring(h.state)..' '..tostring(h.area))
   -- (with Jupiter's map built round the space, T.mergedPlanetSpace, it's
   -- the map we're in)
   local side=g.space.sides.jupiter

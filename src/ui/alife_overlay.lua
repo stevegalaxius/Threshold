@@ -216,7 +216,7 @@ function O.draw(game,toScreen,font)
     if i==first and (r.state=='travel' or r.state=='transit') and not e then
      start=math.max(0,math.min(1,(clock-(r.depart or clock))/math.max(.01,(r.arrive or clock)-(r.depart or clock))))
     end
-    if a.area~=b.area then
+    if a.area~=b.area and not Fields.oneMap(a.area,b.area) then
      -- a crossing: along its chain, or nowhere to draw (a lane, a driver)
      local planet,sx,sy=require('src.ui.localmap').systemFrame(game)
      if not planet or not Fields.spaceLinked(a.area,b.area) then break end

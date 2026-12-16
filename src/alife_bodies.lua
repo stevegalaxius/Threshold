@@ -176,7 +176,10 @@ function A.capture(game,e,remote)
   local known=g.nodes[leg.from] and g.nodes[leg.to]
   local SF=require('src.space_flight')
   local way,planet=SF.wayOf(r,leg.from,leg.to)
-  if known and way then
+  if way then
+   -- (a leg from a planet to its moon: no one area's graph holds both
+   -- ends, but the mesh's way does)
+   r.area=L.get(leg.to).area
    -- on the nav mesh's way: how far along it, by its time
    duration=way.time
    p=SF.progress(planet,way,x,y,clock)
@@ -203,7 +206,7 @@ function A.capture(game,e,remote)
   p=math.min(.99,p)
   if r.encounter then r.encounter.progress=p end
   r.depart=clock-p*duration; r.arrive=r.depart+duration
-  if known then
+  if known or way then
    local bx,by=journeyPoint(r,p,clock)
    local sx,sy=A.spread(r);r.offset={x=x-bx-sx,y=y-by-sy,progress=p}
   end

@@ -118,7 +118,7 @@ local function measure(o,clock)
  for i=2,#route do
   local a,b=L.byId[route[i-1]],L.byId[route[i]]
   if a and b then
-   if a.area==b.area then
+   if a.area==b.area or Fields.oneMap(a.area,b.area) then
     local ax,ay=L.position(a.id,clock);local bx,by=L.position(b.id,clock)
     flown=flown+math.sqrt((ax-bx)^2+(ay-by)^2)
    else
