@@ -43,7 +43,7 @@ return function()
   g:step(1/120)
   if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
  end
- assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
+ assert(g.fieldId==Fields.spaceMap('jupiter'),'not out in Jupiter space: '..g.fieldId)
  b=g.player.body
  local r={id='npc/chain',ship=Ship.record(g.player),speed=1200,affiliation='estates',
   route={'jupiter/to_io','io/to_jupiter',io},index=2,fuelClock=g.universe.clock}
@@ -151,7 +151,7 @@ return function()
   local t0,probe=pick(g.universe.clock+5,'npc/catch')
   g.universe.clock=t0
   g:step(1/120);g.pendingSpace=nil
-  assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
+  assert(g.fieldId==Fields.spaceMap('jupiter'),'not out in Jupiter space: '..g.fieldId)
   local c=fresh('npc/catch',at)
   g.universe.npcs={[c.id]=c};g.alifeOnline={}
   A.start(c,g.universe.clock,at)
@@ -278,7 +278,7 @@ return function()
    b:setPosition(hx+15000,hy);b:setLinearVelocity(hvx,hvy)
   end
   for _=1,4 do g:step(1/120);g.pendingSpace=nil;g:updateSpaceStaging();byHull() end
-  assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
+  assert(g.fieldId==Fields.spaceMap('jupiter'),'not out in Jupiter space: '..g.fieldId)
   local rside=assert(g.space.sides[rid],'the hull\'s map is not beside us')
   local rs=rside.scene
   local sx0,sy0=L.position('station:'..rid,g.universe.clock)
@@ -304,8 +304,11 @@ return function()
   end
   assert(left,'ship never came out of the hull\'s map into the space')
   assert(h.state=='travel' and h.area=='jupiter','ship off its cycler did not carry on in Jupiter: '..tostring(h.state)..' '..tostring(h.area))
+  -- (with Jupiter's map built round the space, T.mergedPlanetSpace, it's
+  -- the map we're in)
   local side=g.space.sides.jupiter
-  assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[h.id],'ship off its cycler did not cross into Jupiter\'s map')
+  local js=Fields.merged('jupiter') and g or side and side.scene
+  assert(js and js.alifeOnline and js.alifeOnline[h.id],'ship off its cycler did not cross into Jupiter\'s map')
   print(('ok  cycler arrival: undocked aboard, out of the hull, round to the stop and into Jupiter\'s map in %.0f s'):format(steps/120))
 
   -- Docked with a cycler to catch, a ship stays docked until it's time to

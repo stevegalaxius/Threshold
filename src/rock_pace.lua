@@ -55,13 +55,17 @@ end
 -- while the player is elsewhere too.
 function P.build(game)
  local area = game and game.fieldId
- if not area or game.lane or game.space then return end
+ if not area or game.lane or game.space and not game.space.core then return end
  local bin = T.rockPaceBin
  local sum = {}
  local w = game.well
  local wx, wy = w and w.x or 0, w and w.y or 0
  local function add(x, y, radius)
-  local i = math.floor(math.sqrt((x - wx) ^ 2 + (y - wy) ^ 2) / bin) + 1
+  local d = math.sqrt((x - wx) ^ 2 + (y - wy) ^ 2)
+  -- (only the map's own: the space built round a planet's map has its own
+  -- terrain, src/space_nav.lua)
+  if game.space and d > (game.field.radius or math.huge) then return end
+  local i = math.floor(d / bin) + 1
   sum[i] = (sum[i] or 0) + math.pi * radius * radius
  end
  for _, e in ipairs(game.entities or {}) do

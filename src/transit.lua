@@ -465,7 +465,14 @@ function Game:trafficNeighbour(area, record)
 			if side.scene == self then x,y = side.x,side.y; break end
 		end
 	end
+	-- A planet's map with its system space built round it
+	-- (T.mergedPlanetSpace) is the space's map too, and a ship crossing
+	-- between the two in it stays in it: woken again where it is.
+	if self.space and self.space.core and (area == self.fieldId or area == "space_" .. self.fieldId) then
+		return self, 0, 0
+	end
 	local function matches(scene)
+		if scene ~= self and scene.space and scene.space.core and area == "space_" .. scene.fieldId then return true end
 		return scene ~= self and scene.fieldId == area and
 			(not record or require("src.alife").laneDirection(scene,record) or require("src.alife").spaceDirection(scene,record)
 			 or require("src.npc_cycler").here(scene,record))

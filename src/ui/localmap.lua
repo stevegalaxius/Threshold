@@ -223,7 +223,7 @@ function Map.draw(game)
  local name=game.lane and (Fields[game.trip.from].name..' / '..Fields[game.trip.to].name) or f.name
  local planet,sx,sy=systemFrame(game)
  if planet then
-  local here=game.space and 'open space' or f.name
+  local here=game.space and not game.space.core and 'open space' or f.name
   lg.print('SYSTEM MAP  /  '..Fields[planet].name..' system  /  '..here,24,22)
  else
  lg.print('LOCAL MAP  /  '..name,24,22)

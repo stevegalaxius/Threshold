@@ -93,7 +93,7 @@ return function()
    g:step(1/120)
    if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
   end
-  assert(g.fieldId=='space_jupiter','not out in Jupiter space for the chain twin')
+  assert(g.fieldId==require('src.fields').spaceMap('jupiter'),'not out in Jupiter space for the chain twin')
   local io=L.station('io','trade')
   local r={id='npc/twin_chain',ship=Ship.record(g.player),speed=1200,affiliation='estates',
    route={'jupiter/to_io','io/to_jupiter',io},fuelClock=g.universe.clock}
@@ -137,7 +137,7 @@ return function()
    g:step(1/120)
    if g.pendingSpace then local sp=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(sp) end
   end
-  assert(g.fieldId=='space_jupiter','not out in Jupiter space for the cycler twin')
+  assert(g.fieldId==require('src.fields').spaceMap('jupiter'),'not out in Jupiter space for the cycler twin')
   local r={id='npc/twin_cycler',ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=at,fuelClock=g.universe.clock}
   r.ship.cargo={};r.ship.fuelCharge=T.reactorFuelEnergy
   g.universe.npcs={[r.id]=r};g.alifeOnline={}

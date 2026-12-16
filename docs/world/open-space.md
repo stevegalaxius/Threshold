@@ -157,7 +157,21 @@ Jupiter.
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.
   - The space has a soft brake only at its own outer edge.
-- **Floating origin.** Box2D keeps positions in 32-bit floats, which
+- **One map per planet (switch, off for now).** With
+  `T.mergedPlanetSpace` on, a planet's own map is built with its system
+  space round it (`Fields.merged`, `Game:buildSystemSpace(planet, true)`,
+  which marks `game.space.core`): the space's rock, buoys and ring, and
+  what was saved out there, go into the planet's map, which saves them as
+  its own. Flying out past the planet's edge is no crossing. Moons,
+  outposts, hideouts and cyclers are still bubbles, and from one of them
+  the map round you is the planet's (`Fields.spaceMap`). NPC crossings
+  between the planet and the space are woken again in place
+  (`trafficNeighbour` returns the map itself), forward bases out past the
+  edge belong to `space_<planet>` as before (`Sat.spaceOf`), and rock pace
+  counts only the planet's own map. Checked by `tests/merged_space.lua`
+  (in `--test`, or `--mergedtest`); the rest of the suite, the cycler, hire,
+  docking and belt checks and the live smoke test pass with it on too.
+ Box2D keeps positions in 32-bit floats, which
   step in 0.03 px at 500k px and freeze a slow drift altogether near
   1M px. In a system space the physics origin moves to the player once
   they're `T.floatOriginRebase` (40k px) from it on either axis, snapped

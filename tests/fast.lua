@@ -82,6 +82,7 @@ return function(game)
  require("tests.aggression")()
  require("tests.encounter_handoff")()
  require("tests.open_edge")()
+ require("tests.merged_space")()
  require("tests.space_nav")()
  require("tests.float_origin")()
  require("tests.space_traffic")()
@@ -678,7 +679,7 @@ return function(game)
   local R0=game.arenaRadius+T.spaceHandoff+500
   p.body:setPosition(0,-R0);p.body:setLinearVelocity(0,0)
   for _=1,4 do game:step(1/120);if game.pendingSpace then local to=game.pendingSpace;game.pendingSpace=nil;game:crossSpace(to) end end
-  assert(game.fieldId=='space_jupiter','not out in Jupiter space: '..game.fieldId)
+  assert(game.fieldId==require('src.fields').spaceMap('jupiter'),'not out in Jupiter space: '..game.fieldId)
   p=game.player;p.dockState=nil;game.state='playing'
   local ok,why=Sat.canDeploy(game,p,'passive')
   assert(not ok and why:match('orbit'),'a satellite put up in system space: '..tostring(why))

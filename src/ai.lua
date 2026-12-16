@@ -378,7 +378,7 @@ local function trade(game, e, dt)
 		-- Providence's stop burned sideways out of the cleared corridor and
 		-- into the rock with nothing but last-moment steering to save it.
 		local rock, clearWay = false, true
-		if game.space and want > 1 and not waiting then
+		if game.space and want > 1 and not waiting and not (game.space.core and x * x + y * y < (game.field.radius or 0) ^ 2) then
 			local SN = require("src.space_nav")
 			local planet = game.space.system
 			local wx, wy = SN.toWheel(planet, x, y, game.universe.clock)

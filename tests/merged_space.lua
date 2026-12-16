@@ -1,0 +1,54 @@
+-- One world per planet, first slice (T.mergedPlanetSpace): Jupiter's map
+-- holds its system space. Flying out past its edge is no crossing; Io is
+-- still a bubble you cross into and back out of, into Jupiter's map.
+return function()
+ local T,Fields=require('src.tuning'),require('src.fields')
+ local was=T.mergedPlanetSpace
+ T.mergedPlanetSpace=true
+ local ok,err=pcall(function()
+  local g=require("src.game").new();g.autosaveOff=true
+  g:loadField('jupiter',{player=require('src.ship').record(g.player)})
+  assert(g.fieldId=='jupiter' and g.space and g.space.core,'Jupiter\'s map has no space built round it')
+  assert(g.arenaRadius==Fields.jupiter.radius,'the planet map lost its own radius')
+  local rocksOut=0
+  for _,e in ipairs(g.sleepers or {}) do local x,y=g:sleeperPos(e) if x*x+y*y>Fields.jupiter.radius^2 then rocksOut=rocksOut+1 end end
+  assert(rocksOut>100,'no space rock out past Jupiter\'s edge: '..rocksOut)
+  -- out past the edge, coasting: still Jupiter's map
+  local R=Fields.jupiter.radius
+  g.player.body:setPosition(R+5000,0);g.player.body:setLinearVelocity(300,0)
+  for _=1,240 do g:step(1/120) end
+  assert(g.fieldId=='jupiter','flying out of Jupiter\'s map crossed into '..g.fieldId)
+  -- a save out here is Jupiter's map, where you are
+  local state=g:saveState()
+  local sx,sy=state.player.at.x,state.player.at.y
+  assert(state.field=='jupiter' and sx*sx+sy*sy>R*R,'a save out past Jupiter\'s edge not written as Jupiter\'s map where you are')
+  -- a wreck out here stays in this map's physics
+  local px,py=g.player.body:getPosition()
+  local husk=assert(g:spawnHusk(g.player,px+3000,py,0,0,0,0),'no husk')
+  g:exchangeEdgeObjects()
+  assert(not husk.removed and husk.body:getWorld()==g.world,'a wreck past Jupiter\'s edge left its map')
+  local snap=g:captureArea()
+  local kept=false
+  for _,o in ipairs(snap.objects or {}) do if o.kind=='husk' and math.abs((o.x or 0)-(px+3000))<50 then kept=true end end
+  assert(kept,'Jupiter\'s map did not keep its wreck out past the edge')
+  -- into Io's bubble and back out
+  local cx,cy=Fields.bodyCenter('io',g.universe.clock)
+  local ux,uy=cx/math.sqrt(cx*cx+cy*cy),cy/math.sqrt(cx*cx+cy*cy)
+  local ior=Fields.io.radius
+  g.player.body:setPosition(cx-ux*(ior+2000),cy-uy*(ior+2000));g.player.body:setLinearVelocity(ux*1500,uy*1500)
+  local t=0
+  while g.fieldId~='io' and t<20*120 do g:step(1/120);g:frame(1/120,0,0);t=t+1 end
+  assert(g.fieldId=='io','did not cross into Io from Jupiter\'s map')
+  local trail=g.spaceTrail
+  assert(trail and trail.scene.fieldId=='jupiter' and trail.scene.space.core,'Io\'s surroundings are not Jupiter\'s map')
+  g.player.body:setLinearVelocity(-ux*1500,-uy*1500)
+  t=0
+  while g.fieldId~='jupiter' and t<40*120 do g:step(1/120);g:frame(1/120,0,0);t=t+1 end
+  assert(g.fieldId=='jupiter' and g.space and g.space.core,'did not cross back out of Io into Jupiter\'s map: '..g.fieldId)
+  local px,py=g.player.body:getPosition()
+  assert((px-cx)^2+(py-cy)^2>(ior)^2*0.8,'out of Io, not where Io\'s edge is')
+ end)
+ T.mergedPlanetSpace=was
+ if not ok then error(err,0) end
+ print('ok  merged planet space: Jupiter\'s map holds its space, out past its edge is no crossing, Io crossed into and back out')
+end

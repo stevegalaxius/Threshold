@@ -22,6 +22,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Cycler crowd (16 ships catching one hull; `CROWD=24` for more, `CROWD_FROM=ring` or `belt` for Providence's or Ceres's stop down through the belt; about 1 min) | `love . --cyclercrowd` |
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
 | Ships through the belt on the nav mesh (six out to a hideout across Providence's belt, careful and reckless; about 1 min) | `love . --spacerocktest` |
+| One map per planet (`T.mergedPlanetSpace`: Jupiter's map with its space round it, out and into Io and back) | `love . --mergedtest` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |

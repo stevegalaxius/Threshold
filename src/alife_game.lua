@@ -301,6 +301,8 @@ function A.install(Game)
   if r.escort then return end
   local F=Fields[r.area]
   if not F or not F.radius or not T.systemSpace[r.area] then return end
+  -- (the space is built round the planet's map: nothing to cross into)
+  if game.space and game.space.core then return end
   local d2=x*x+y*y
   if game.space then return game.space.system==r.area and d2<(F.radius-T.spaceHandoff)^2 end
   return game.fieldId==r.area and not game.lane and d2>F.radius^2

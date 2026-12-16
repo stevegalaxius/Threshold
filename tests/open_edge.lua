@@ -173,7 +173,10 @@ return function()
    if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
    cb=cg.player.body
   end
-  assert(cg.fieldId=='space_'..id,'did not cross out of '..id..': '..cg.fieldId)
+  -- (with the space built round the planet's map there's nothing to
+  -- cross: T.mergedPlanetSpace)
+  if Fields.merged(id) then assert(cg.fieldId==id and cg.space and cg.space.core,'flying out of '..id..' left its map: '..cg.fieldId)
+  else assert(cg.fieldId=='space_'..id,'did not cross out of '..id..': '..cg.fieldId) end
  end
  -- Cyclers (src/cyclers.lua): a hull passing a planet is a moving bubble
  -- in its space. Catch it in its slow stretch and you cross into its map,
@@ -290,6 +293,9 @@ return function()
   if e.sleep and not e.sleep.still then x,y=g:sleeperPos(e) else x,y=e.body.x,e.body.y end
   if x and onLine(x,y) then e.removed=true end
  end
+ -- (with the space built round Jupiter's map, T.mergedPlanetSpace, there's
+ -- no crossing out of it: tests/merged_space.lua checks that instead)
+ if not Fields.merged('jupiter') then
  g.player.intent.thrust=0
  b:setPosition(-ux*(R-25000),-uy*(R-25000))
  b:setLinearVelocity(ux*1500,uy*1500)
@@ -380,5 +386,6 @@ return function()
   local back=wg.entities[#wg.entities]
   assert(back.kind=='husk' and back.body:getWorld()==wg.world,'the wreck did not come back into Jupiter\'s map')
   print('ok  system space: a wreck past a map\'s edge goes into the space, is kept there, and drifts back in')
+ end
  end
 end

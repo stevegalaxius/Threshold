@@ -283,6 +283,19 @@ function Game:loadField(id, opts)
 		self:restoreArea(self.restoringArea)
 		if Game.staging then Game.staging.noYield = nil end
 		self.restoringArea = nil
+		-- the planet's map with its system space round it
+		-- (T.mergedPlanetSpace): the space's rock, buoys and ring, and
+		-- what was saved out there. Saved from now on as this map's.
+		if Fields.merged(id) then
+			self:buildSystemSpace(id, true)
+			local spaceArea = self.universe and self.universe.areas and self.universe.areas["space_" .. id]
+			if spaceArea then
+				if Game.staging then Game.staging.noYield = true end
+				self:restoreArea(spaceArea, true)
+				if Game.staging then Game.staging.noYield = nil end
+				if not self.preview then self.universe.areas["space_" .. id] = nil end
+			end
+		end
 		require("src.satellites").populate(self)
 		self:spawnFieldEnemies()
 	end
@@ -613,6 +626,7 @@ end
 -- (src/system_space.lua) has none: past its edge you're out in the space,
 -- which has its own edge.
 function Game:edgeRadius()
+	if self.space and self.space.core then return self.space.radius end
 	if self.field and not self.field.transit and Fields.openEdge(self.fieldId) then return math.huge end
 	return self.arenaRadius
 end

@@ -39,6 +39,16 @@ function Fields.systemOf(id)
 	return planet
 end
 function Fields.openEdge(id) return Fields.systemOf(id) ~= nil end
+-- With T.mergedPlanetSpace, a planet's own map holds its system space too:
+-- the planet's id if id is such a planet, else nil.
+function Fields.merged(id)
+	if T.mergedPlanetSpace and id and T.systemSpace[id] and Fields["space_" .. id] then return id end
+end
+-- The map that is a planet's system space: its own map when merged, else
+-- the space's own (space_<planet>).
+function Fields.spaceMap(planet)
+	return Fields.merged(planet) or ("space_" .. planet)
+end
 -- The bodies of a system space: the planet, then its moons in order, and
 -- with all, its wildcat hideouts after them (out past the moons, on no
 -- chart and with no buoys: Fields.hideouts).

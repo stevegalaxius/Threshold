@@ -781,6 +781,11 @@ T.spaceHandoff = 600
 -- origin moves to the player once they're this far from it (px, on each
 -- axis), snapped to a grid; 0 turns it off.
 T.floatOriginRebase, T.floatOriginGrid = 40000, 10000
+-- One world per planet, first slice (docs/world/one-space-per-planet.md):
+-- the planet's own map and its system space are built as one map, so
+-- flying out past the planet's edge is no handoff. Moons, outposts and
+-- hideouts are still bubbles. Off until it's been played.
+T.mergedPlanetSpace = false
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200

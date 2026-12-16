@@ -231,13 +231,18 @@ function P.install(Game)
 		e.body:setPosition(x, y)
 	end
 
-	function Game:restoreArea(snapshot)
+	-- keep: add the snapshot's objects to what's here instead of replacing
+	-- it (a second area restored into the same map: the system space's,
+	-- round a planet's own map with T.mergedPlanetSpace)
+	function Game:restoreArea(snapshot, keep)
 		if not snapshot then return end
 		-- Replace the generated baseline, even when the saved list is empty.
-		for i = #self.entities, 1, -1 do
-			if selected(self.entities[i]) then self:remove(self.entities[i]) end
+		if not keep then
+			for i = #self.entities, 1, -1 do
+				if selected(self.entities[i]) then self:remove(self.entities[i]) end
+			end
+			self.pickups = {}
 		end
-		self.pickups = {}
 		for _, saved in ipairs(snapshot.objects or {}) do
 			self:restoreObject(advanced(self, saved, math.max(0, self.universe.clock - snapshot.capturedAt)))
 		end
