@@ -56,15 +56,22 @@ end
 function P.build(game)
  local area = game and game.fieldId
  if not area or game.lane or game.space and not game.space.core then return end
+ -- this map's own area, and each moon built into it (T.mergedMoons), each
+ -- by distance from its own body
+ local areas = { [area] = { x = game.well and game.well.x or 0, y = game.well and game.well.y or 0,
+  R = game.space and game.field.radius or math.huge } }
+ for id, reg in pairs(game.regions or {}) do areas[id] = { x = reg.cx, y = reg.cy, R = reg.R } end
  local bin = T.rockPaceBin
- local sum = {}
- local w = game.well
- local wx, wy = w and w.x or 0, w and w.y or 0
+ local sums = {}
  local function add(x, y, radius)
-  local d = math.sqrt((x - wx) ^ 2 + (y - wy) ^ 2)
-  -- (only the map's own: the space built round a planet's map has its own
-  -- terrain, src/space_nav.lua)
-  if game.space and d > (game.field.radius or math.huge) then return end
+  -- (only rock in an area's own map: the space built round a planet's map
+  -- has its own terrain, src/space_nav.lua)
+  local id = game.regions and game:areaAt(x, y) or area
+  local a = areas[id]
+  local d = math.sqrt((x - a.x) ^ 2 + (y - a.y) ^ 2)
+  if d > a.R then return end
+  local sum = sums[id] or {}
+  sums[id] = sum
   local i = math.floor(d / bin) + 1
   sum[i] = (sum[i] or 0) + math.pi * radius * radius
  end
@@ -74,15 +81,20 @@ function P.build(game)
  for _, e in ipairs(game.sleepers or {}) do
   if counts(e) and not e.removed then local x, y = game:sleeperPos(e); add(x, y, e.radius) end
  end
- local cover = {}
- for i, a in pairs(sum) do cover[i] = a / (math.pi * bin * bin * (i * i - (i - 1) * (i - 1))) end
- profiles[area] = { bin = bin, cover = cover }
+ for id in pairs(areas) do
+  local cover = {}
+  for i, a in pairs(sums[id] or {}) do cover[i] = a / (math.pi * bin * bin * (i * i - (i - 1) * (i - 1))) end
+  profiles[id] = { bin = bin, cover = cover }
+ end
 end
 
 -- The map's cover at (x, y) (planet at the origin); 0 for a map never built.
 function P.cover(area, x, y)
  local p = profiles[area]
  if not p then return 0 end
+ -- (round the area's own body: a merged moon's sits off its map's middle)
+ local cx, cy = require('src.fields').center(area)
+ x, y = x - cx, y - cy
  return p.cover[math.floor(math.sqrt(x * x + y * y) / p.bin) + 1] or 0
 end
 

@@ -378,7 +378,8 @@ local function trade(game, e, dt)
 		-- Providence's stop burned sideways out of the cleared corridor and
 		-- into the rock with nothing but last-moment steering to save it.
 		local rock, clearWay = false, true
-		if game.space and want > 1 and not waiting and not (game.space.core and x * x + y * y < (game.field.radius or 0) ^ 2) then
+		-- (not in the planet's own map round it, nor over a moon built into it)
+		if game.space and want > 1 and not waiting and not (game.space.core and (x * x + y * y < (game.field.radius or 0) ^ 2 or game:areaAt(x, y) ~= game.fieldId)) then
 			local SN = require("src.space_nav")
 			local planet = game.space.system
 			local wx, wy = SN.toWheel(planet, x, y, game.universe.clock)
@@ -747,7 +748,7 @@ local function trade(game, e, dt)
 			local RP = require("src.rock_pace")
 			want = min(want, RP.here(game, e, rec.ship))
 			-- (how fast it's really going, for its offline twins' pace)
-			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
+			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(game:holds(rec.area) and rec.area or game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
 		end
 		if approach then
 			-- on its planned way in: the route sets the pace, and it's clear
