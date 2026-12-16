@@ -308,9 +308,11 @@ function Game:loadField(id, opts)
 		if Fields.merged(id) then
 			self:buildSystemSpace(id, true)
 			-- and its moons, each at its place (T.mergedMoons)
-			for _, m in ipairs(Fields.systemBodies(id)) do
+			-- (its outposts and hideouts too: T.mergedOutposts, T.mergedHideouts)
+			for _, m in ipairs(Fields.systemBodies(id, true)) do
 				if Fields.mergedMoon(m) then self:buildRegion(m) end
 			end
+			self.regionsVersion = Fields.hideoutsVersion
 			local spaceArea = self.universe and self.universe.areas and self.universe.areas["space_" .. id]
 			if spaceArea then
 				if Game.staging then Game.staging.noYield = true end
@@ -483,6 +485,8 @@ end
 function Game:step(dt, sample)
 	-- one stamp per step: per-step caches (src/local_navigation.lua) key on it
 	self.navStamp = (self.navStamp or 0) + 1
+	-- (hideouts that came or went since: built into or dropped from this map)
+	if self.regionsVersion ~= Fields.hideoutsVersion then self:syncRegions() end
 
 	self.time = self.time + dt
 	if self.universe and not self.sideScene then
@@ -611,6 +615,9 @@ function Game:step(dt, sample)
 		self:crossSpace(to)
 		self.resetClock = true
 	end
+	-- (and any that came or went during it, before anything reads the map:
+	-- a save made now)
+	if self.regionsVersion ~= Fields.hideoutsVersion then self:syncRegions() end
 	-- Out in a system space the player can be 500k px from its origin,
 	-- where Box2D's floats step coarsely: keep the physics origin near them
 	-- (src/float_origin.lua; true coordinates don't change).

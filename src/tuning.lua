@@ -806,6 +806,10 @@ T.mergedPlanetSpace = true
 -- keeps its moons' things in the planet's map, so turning it off later
 -- leaves them where they were saved, away from the moon.
 T.mergedMoons = true
+-- Outposts built into their planet's map as regions too, like its moons
+T.mergedOutposts = true
+-- And the wildcat hideouts, built and dropped as their sites come and go
+T.mergedHideouts = true
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200

@@ -793,6 +793,14 @@ local function populateField(game, fieldId, field)
 	end
 end
 
+-- One region just built into this map (a hideout that opened while it was
+-- loaded: Game:syncRegions).
+function Sat.populateRegion(game, id)
+	if game.preview or not game.universe then return end
+	local F = require("src.fields")[id]
+	if F then populateField(game, id, F) end
+end
+
 function Sat.populate(game)
 	if game.preview or not game.universe or not game.field or (game.field.transit and not game.field.space) then return end
 	populateField(game, game.fieldId, game.field)

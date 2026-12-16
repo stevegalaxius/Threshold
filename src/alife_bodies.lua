@@ -70,7 +70,8 @@ function A.capture(game,e,remote)
   -- in the fight)
   local x,y=e.body:getPosition()
   local g=r.garrison or r.assault
-  g.x,g.y=x,y;r.pose=nil
+  local cx,cy=require('src.wildcats').frame(r)
+  g.x,g.y=x-cx,y-cy;r.pose=nil
   return
  end
  if r.waitingForHome then

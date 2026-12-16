@@ -1123,6 +1123,9 @@ function Fields.setHideouts(list)
 		end
 	end
 	for planet in pairs(touched) do rebuildNav(planet) end
+	-- (a planet's map that's loaded builds or drops their regions:
+	-- Game:syncRegions)
+	if next(touched) then Fields.hideoutsVersion = (Fields.hideoutsVersion or 0) + 1 end
 end
 
 for _,area in ipairs(Fields.list) do Fields.configureLocations(area) end

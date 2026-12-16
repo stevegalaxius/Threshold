@@ -519,8 +519,9 @@ local function postedAdvance(r,clock,u,game)
  if #W.hunters(u,g.site)==0 then require('src.supplies').provision(r) end
  r.wildcat.nextSortie=clock+T.wildcatSortieEvery*(.6+.8*random())
  -- nobody leaves while the site is under attack or someone is in this pocket
- if game.fieldId==g.field or #W.hunters(u,g.site)>0 then return true end
- if require('src.sites').of(game.fieldId)==g.site then return true end
+ local here=game.playerArea and game:playerArea() or game.fieldId
+ if here==g.field or #W.hunters(u,g.site)>0 then return true end
+ if require('src.sites').of(here)==g.site then return true end
  -- the site is never left empty
  if W.posted(u,g.site)<=1 then return true end
  if r.ship.armor<full*T.wildcatSortieHealth then return true end
@@ -567,9 +568,18 @@ function W.advance(r,clock,u,game)
  return false
 end
 
+-- (posts and hunters' places are kept in the pocket's own frame; a
+-- hideout built into its planet's map, T.mergedHideouts, sits out at its
+-- centre there)
+function W.frame(r)
+ local g=r.garrison or r.assault
+ local field=g and (g.field or g.site and fieldId(g.site,g.pocket or 1)) or r.area
+ if field and Fields[field] then return Fields.center(field) end
+ return 0,0
+end
 function W.point(r)
  local g=r.garrison or r.assault
- if g then return g.x,g.y end
+ if g then local cx,cy=W.frame(r);return g.x+cx,g.y+cy end
 end
 
 -- A posted wildcat or a hunter inside a site comes online: it fights as a
@@ -599,8 +609,9 @@ local function unstick(game,e,r)
   if rockFree(game,nx,ny,m) then
    e.body:setPosition(nx,ny)
    local g=r.garrison or r.assault
-   if g then g.x,g.y=nx,ny end
-   if r.garrison then r.wildcat.x,r.wildcat.y=nx,ny end
+   local cx,cy=W.frame(r)
+   if g then g.x,g.y=nx-cx,ny-cy end
+   if r.garrison then r.wildcat.x,r.wildcat.y=nx-cx,ny-cy end
    return
   end
  end
@@ -931,7 +942,7 @@ function W.tick(game,clock)
     local field=fieldId(id,n)
     if not W.held(u,field) then
      for _,h in ipairs(by[n]) do onward[#onward+1]=h end
-    elseif game.fieldId~=field then
+    elseif not require('src.fields').holds(game,field) then
      local away={}
      for _,h in ipairs(by[n]) do if not online[h.id] then away[#away+1]=h end end
      if #away>0 and not inst.done then assaultRound(game,u,inst,n,away,clock) end
@@ -941,7 +952,7 @@ function W.tick(game,clock)
    if not inst.done and W.posted(u,id)==0 then
     -- every post is empty (the crew died out, at the hands of hunters,
     -- patrols or you): the site is done
-    W.cleared(game,u,inst,game.fieldId and require('src.sites').of(game.fieldId)==id and 'player' or 'attrition')
+    W.cleared(game,u,inst,game.fieldId and require('src.sites').of(game.playerArea and game:playerArea() or game.fieldId)==id and 'player' or 'attrition')
    end
   end
  end
