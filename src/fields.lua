@@ -896,7 +896,12 @@ function Fields.configureLocations(area)
 			for _, to in ipairs(ways) do
 				local ax, ay, bx, by = Fields.spaceEnds(area, to, 0)
 				add("to_" .. to, "Departure to " .. Fields[to].name, "moon_gate",
-					{ type = "orbit", radius = F.radius, phase = math.atan2(by - ay, bx - ax), rate = P and P > 0 and 2 * pi / P or 0 }, nil, to)
+					-- (turning with the wheel, but a belt's space holds still:
+					-- a Providence gate that turned anyway drifted round the
+					-- map's edge, away from its chain, and ships flew to the
+					-- wrong side of the map and jumped when they left it)
+					{ type = "orbit", radius = F.radius, phase = math.atan2(by - ay, bx - ax),
+						rate = P and P > 0 and not T.systemSpace[planet].still and 2 * pi / P or 0 }, nil, to)
 				F.locations[#F.locations].space = planet
 			end
 			moon = nil

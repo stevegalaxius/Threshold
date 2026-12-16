@@ -128,6 +128,16 @@ offline plan (the cycler fly-out included).
   from one side of the band to the other (off a hull above it, on to a
   stop or a hull below) goes up its own corridor, round outside the belt,
   and down the far corridor, never round the planet through the rock.
+- **Ways on the nav mesh.** Every way out to a merge and back in to a stop
+  is a route on the system space's nav mesh (`CT.navWay`, `src/space_nav.lua`,
+  [space-nav.md](space-nav.md)) for the ship's own handling: down the
+  cleared corridors where they serve, through the rock where that's quicker
+  for it. The way's time includes the rock's slowdown (`way.time`), so the
+  plan sets off early enough. The corridor-and-detour way above is only the
+  fallback when the mesh has none. Online, in the rock (the terrain says
+  so), a cycler ship flies as any ship there does: no faster than it can
+  dodge, a plan round the nearby rock, and no afterburner; elsewhere it
+  burns only when `Nav.steer` finds the way clear.
 - **Crowds.** A dozen or more ships catching one hull used to fly out nose
   to tail on one way and die in each other's exhaust. Now (all by id, so
   online and offline agree): docked ships leave up to `T.cyclerHoldStagger`
@@ -135,12 +145,20 @@ offline plan (the cycler fly-out included).
   disc of `T.cyclerWaitSpread` (`CT.waitOffset`, `CT.waitPoint`), quick off
   the spot so the next one out doesn't land on it, and flies on from
   there; its way out runs in its own lane up to `T.cyclerWaySpread` to one
-  side (`spreadWay`). Online, the cycler steering goes through `Nav.steer`
+  side (`spreadWay`), wherever it waited. Each sets off up to
+  `T.cyclerDepartSpread` s earlier than it must (`CT.lead`), flying its way
+  a little slower to be there on time, so the crowd strings out along the
+  way instead of leaving in one second; and it eases out from among the
+  ships still waiting at no more than `T.cyclerDepartCrawl` until it's clear
+  of the disc. Online, the cycler steering goes through `Nav.steer`
   like any trader's, relative to the hull's pace while merging, and a ship
   waiting only nudges (`T.cyclerWaitThrottle`) or coasts, so its burn
   doesn't scorch its neighbours. `love . --cyclercrowd` (`tests/cycler_crowd.lua`)
-  flies 16 ships (`CROWD=24` for more) onto one hull: before, 3 died and
-  they lost 511 armour; now none, 2 armour.
+  flies 16 ships (`CROWD=24` for more) onto one hull from Jupiter's stop, or
+  Providence's or Ceres's (`CROWD_FROM=ring` or `belt`): down through the belt.
+  `CROWD_HITS=1` prints each ram. With the nav mesh, the stagger and the
+  crawl out, each of the three loses 1 armour (Providence's lost 308
+  before, most of it leaving the stop).
 - **Aboard during a pass** the planet's space stays loaded the whole pass
   (`Game:updateSpaceStaging`), wherever you are on the hull's map, and it
   wakes the ships out there on cycler legs (`Game:prewakeScene`), so you
