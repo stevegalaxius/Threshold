@@ -131,4 +131,5 @@ Content and flavour, after ownership.
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
 - **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. The Captains tab (see status) lists who's docked and talks to them; the bar would add a place, regulars and things to do there. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
+- **B-093** The system-space nav rework, stages 2 to 5: one flight mode for flying the mesh, cycler legs on it, jobs out in the rock as temporary nodes, and hires routing on it ([space-nav.md](world/space-nav.md)).
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.

@@ -790,6 +790,14 @@ T.fobPxPerAU, T.fobFreightPerM3, T.fobShipFee = 100000, 15, 2500
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
+-- The system-space nav mesh (src/space_nav.lua, docs/world/space-nav.md):
+-- the lattice's spacing is the space's radius over navCells, kept between
+-- navSpacingMin and navSpacingMax px; nodes link to others within
+-- navLinkReach spacings; an edge's terrain is sampled every navEdgeSample
+-- px; nodes and doors keep navBubblePad px off a map's edge. navCaution:
+-- seconds of detour a ship would trade for one fewer boulder in its way.
+T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
+T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
 T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000

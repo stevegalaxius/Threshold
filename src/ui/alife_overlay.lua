@@ -126,6 +126,37 @@ function O.draw(game,toScreen,font)
   lg.setColor(.5,.85,1,.8)
   for _,id in ipairs(view.order) do local x,y=toScreen(game,Graph.position(view,id,clock));lg.circle('line',x,y,3) end
  end
+ -- the system space's nav mesh (src/space_nav.lua): edges shaded by the
+ -- rock they cross, open blue to thick-belt red; places as rings
+ local planet,fx,fy=require('src.ui.localmap').systemFrame(game)
+ if st.overlay and planet and (game.space or game.localMap) then
+  local SN=require('src.space_nav')
+  local m=SN.mesh(planet)
+  if m then
+   local W,H=lg.getDimensions()
+   local seen={}
+   for _,n in ipairs(m.nodes) do
+    local ax,ay=SN.toSpace(planet,n.x,n.y,clock)
+    ax,ay=toScreen(game,ax+fx,ay+fy)
+    n.sx,n.sy=ax,ay
+   end
+   for _,n in ipairs(m.nodes) do
+    if n.sx>-50 and n.sx<W+50 and n.sy>-50 and n.sy<H+50 then
+     for _,e in ipairs(n.edges) do
+      if not seen[e.cost] then
+       seen[e.cost]=true
+       local c=0
+       for _,v in ipairs(e.cover) do c=math.max(c,v) end
+       local k=math.min(1,c/.025)
+       lg.setColor(.3+.7*k,.6-.3*k,1-.8*k,.18+.3*k)
+       lg.line(n.sx,n.sy,e.to.sx,e.to.sy)
+      end
+     end
+     if n.place then lg.setColor(1,.9,.4,.9);lg.circle('line',n.sx,n.sy,4) end
+    end
+   end
+  end
+ end
  local list=O.npcs(game);local sel
  for _,n in ipairs(list) do
   local x,y=toScreen(game,n.x,n.y)
