@@ -263,7 +263,13 @@ T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- side of the shared way, easing out and back over cyclerWayRamp px at
 -- each end (sampled every cyclerWayStep px), so a crowd catching one hull
 -- flies abreast rather than nose to tail (src/npc_cycler.lua spreadWay).
-T.cyclerWaySpread, T.cyclerWayRamp, T.cyclerWayStep = 2000, 5000, 1500
+T.cyclerWaySpread, T.cyclerWayRamp, T.cyclerWayStep = 1500, 5000, 1500
+-- Ships catching one hull set off from the stop over this many seconds,
+-- by id, rather than all at once (src/npc_cycler.lua CT.lead).
+T.cyclerDepartSpread = 40
+-- ...and fly out from among the waiting ships at no more than this (px/s)
+-- until cyclerWaitSpread * 1.5 px out, speeding up past it.
+T.cyclerDepartCrawl = 250
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.

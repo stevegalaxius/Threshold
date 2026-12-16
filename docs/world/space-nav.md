@@ -104,8 +104,9 @@ places as yellow rings.
 1. Terrain, mesh, routes, overlay, test and probe. **Built.**
 2. One flight mode for flying the mesh, and legs between bodies on it.
    **Built.**
-3. Cycler legs fly the mesh, keeping to the timetable by speed, with a merge
-   queue along each hull's pass; the offline twin on the same mesh.
+3. Cycler ways on the mesh, rock mode for cycler ships, staggered
+   departures and a crawl out of the waiting crowd ([cyclers.md](cyclers.md)).
+   **Built.**
 4. The travel graph asks the mesh for every leg across a system space, and
    the old straight-chain geometry (and the cycler code's hand-built ways)
    goes.
