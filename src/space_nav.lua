@@ -351,9 +351,12 @@ function SN.mesh(planet)
 		end
 		::nextBody::
 	end
-	-- the buoy chains (Game:buildSystemSpace lays them along the same runs)
+	-- the buoy chains (Game:buildSystemSpace lays them along the same runs).
+	-- With T.navMeshLocal they're only scenery: the mesh runs through their
+	-- corridors (kept clear of rock, so cheap to fly) without nodes of its
+	-- own along them.
 	local chains = {}
-	for _, l in ipairs(Fields.spaceLinks(planet)) do
+	for _, l in ipairs(T.navMeshLocal and {} or Fields.spaceLinks(planet)) do
 		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], 0)
 		if not sys.still then ax, ay = SN.toWheel(planet, ax, ay, 0); bx, by = SN.toWheel(planet, bx, by, 0) end
 		-- (the ends on each map's door ring, not right on its edge)
