@@ -75,6 +75,12 @@ return function()
     for _,c in ipairs({1000,50000}) do
      local ax,ay,bx,by=Fields.spaceEnds(pair[1],pair[2],c)
      local x0,y0=SF.point(planet,leg,0,c);local x1,y1=SF.point(planet,leg,1,c)
+     -- (and the map's own departure point is that gate, at any clock)
+     local gate=require('src.locations').byId[pair[1]..'/to_'..pair[2]]
+     if gate then
+      local gx,gy=require('src.locations').position(gate.id,c);local cx,cy=Fields.bodyCenter(pair[1],c)
+      assert((gx+cx-ax)^2+(gy+cy-ay)^2<100^2,('%s\'s departure to %s is %.0f px from where its leg leaves, at clock %d'):format(pair[1],pair[2],math.sqrt((gx+cx-ax)^2+(gy+cy-ay)^2),c))
+     end
      assert((x0-ax)^2+(y0-ay)^2<100^2 and (x1-bx)^2+(y1-by)^2<100^2,'nav leg '..pair[1]..' to '..pair[2]..' doesn\'t start and end at the gates')
     end
     legs=legs+1
