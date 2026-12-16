@@ -141,7 +141,7 @@ function Game:releaseScene(forget)
 	end
 	for _, e in ipairs(self.entities or {}) do e.removed = true end
 	for _, e in ipairs(self.sleepers or {}) do e.removed = true end
-	if self.world and not self.world:isDestroyed() then self.world:destroy() end
+	if self.world and not self.world:isDestroyed() then FloatOrigin.forget(self.world); self.world:destroy() end
 end
 
 -- Building a map over several frames (Game:stageField): the spawners hand
@@ -235,7 +235,7 @@ function Game:loadField(id, opts)
 		if not adoptingCurrent then
 			for _, e in ipairs(self.entities) do e.removed = true end
 			for _, e in ipairs(self.sleepers or {}) do e.removed = true end
-			if not self.world:isDestroyed() then self.world:destroy() end
+			if not self.world:isDestroyed() then FloatOrigin.forget(self.world); self.world:destroy() end
 		end
 	end
 	self.world = opts.prepared and opts.prepared.world or love.physics.newWorld(0, 0, true)
@@ -575,6 +575,7 @@ function Game:step(dt, sample)
 	-- Out in a system space the player can be 500k px from its origin,
 	-- where Box2D's floats step coarsely: keep the physics origin near them
 	-- (src/float_origin.lua; true coordinates don't change).
+	FloatOrigin.refresh()
 	local p = self.player
 	if p and p.body and not p.dead and not self.sideScene and type(self.fieldId) == "string" and self.fieldId:sub(1, 6) == "space_" then
 		local x, y = p.body:getPosition()

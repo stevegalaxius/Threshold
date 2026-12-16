@@ -180,6 +180,16 @@ function FO.setOrigin(world, x, y)
 	any = next(origins) ~= nil
 end
 
+-- A world about to be destroyed: drop its origin, so the wrapped calls
+-- go back to the fast path once no live world is rebased.
+function FO.forget(world)
+	if origins[world] then origins[world] = nil; any = next(origins) ~= nil end
+end
+function FO.active() return any end
+-- (a world dropped without FO.forget leaves the weak table once it's
+-- collected; this notices, so the fast path comes back)
+function FO.refresh() if any then any = next(origins) ~= nil end end
+
 -- Re-centre on (x, y) once it's T.floatOriginRebase from the origin, on a
 -- grid so the origin stays a round number.
 function FO.rebase(world, x, y)

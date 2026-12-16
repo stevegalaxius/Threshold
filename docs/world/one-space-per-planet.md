@@ -85,7 +85,7 @@ handoffs and let the nav mesh (PR 257) span the maps instead.
 2. If you go ahead, stage it so each step ships on its own:
    1. Stop the wheel and check cyclers, buoy chains and hideout spots still work. Done: `T.moonOrbitPeriod = 0`.
    2. Floating origin in the current maps (also helps the big system spaces today). Done: `src/float_origin.lua`.
-   3. Stream stations and satellites by distance like sleeping rock.
+   3. Stream stations and satellites by distance like sleeping rock. Measured and not needed: Box2D takes 0.06–0.35 ms a step in a map (Io, Callisto, Jupiter, Saturn), out of 1–1.9 ms in all. Nearly all the rest is work for the whole universe (berth rent, stakes, economy, transport orders), which runs once whatever the map, so the four Jupiter moons' ~120 extra bodies would add well under a millisecond. Revisit if a merged system measures slow.
    4. Build one physics world per planet with each map placed at its fixed
       offset, `area` derived from position, staged a slice per frame.
    5. Switch the A-Life tick to wake by distance; retire in-system side scenes
