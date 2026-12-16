@@ -236,20 +236,20 @@ plan=function(source,target,clock,exact,live)
   if moon then
    return join(sub(source,moon.parent..'/to_'..bb),sub(bb..'/to_'..moon.parent,target))
   end
-  -- Between planets: the cyclers, from one cycler stop to the other
-  -- (G.transit plans the trip itself when the ship gets there).
-  -- (each end by the stop nearest where its cycler comes by: out at the
-  -- one facing the boarding point, in at the one facing where it gets off)
+  -- Between planets: the cyclers, from one planet's cycler node to the
+  -- other's (G.transit plans the trip itself when the ship gets there).
+  -- Nobody flies to those nodes: the trip starts from the place before
+  -- the first and ends at the place after the second (src/alife.lua).
   local Cy=require('src.cyclers')
-  local trip=Fields[aa].cyclerStopId and Fields[bb].cyclerStopId and Cy.trip(aa,bb,clock or 0)
-  local fa,fb
-  if trip then
-   local first,last=trip.legs[1],trip.legs[#trip.legs]
-   local bx,by=Cy.boardPoint(first)
-   local ox,oy=Cy.alightPoint(last)
-   fa,fb=Cy.stopNear(aa,bx,by,clock),Cy.stopNear(bb,ox,oy,clock)
-  end
+  local fa,fb=Fields[aa].cyclerStopId,Fields[bb].cyclerStopId
+  if fa and fb and not Cy.trip(aa,bb,clock or 0) then fa=nil end
   if fa and fb then
+   -- (straight on the nav mesh: no buoys or stops to fly by on the way)
+   if require('src.tuning').navMeshLocal then
+    local route=source==fa and {fa,fb} or {source,fa,fb}
+    if target~=fb then route[#route+1]=target end
+    return route
+   end
    return join(sub(source,fa),sub(fb,target))
   end
   -- (Planet maps have no mass drivers now, so this finds none; it is the

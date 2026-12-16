@@ -847,25 +847,23 @@ function Fields.configureLocations(area)
 	if Fields.orbits[area] then
 		-- (planet maps had mass drivers here, firing ships into planet
 		-- lanes; cyclers replaced them)
-		-- Where ships leave the map to catch a cycler, and come in off one
-		-- (src/cyclers.lua): a point on the map's edge. A gate with no fixed destination: the trip is
-		-- worked out from the schedule (src/travelgraph.lua G.transit).
-		-- Several round the edge (in a belt, one at the foot of each buoyed
-		-- corridor, top and bottom): a ship leaves by the one nearest where
-		-- its cycler comes by, and comes in by the one nearest where it got
-		-- off (src/travelgraph.lua, src/npc_cycler.lua). The first is the
-		-- planet's stop for anything that just needs one.
-		local sysB = T.systemSpace[area]
-		local beltStop = sysB and sysB.ring and sysB.ring[1] and sysB.ring[1].across
-		local phases = beltStop and { pi / 2, -pi / 2 } or {}
-		if not beltStop then for k = 0, 7 do phases[#phases + 1] = pi / 2 + 0.6 + k * pi / 4 end end
+		-- The planet's cycler node: where a route changes onto the cyclers
+		-- (src/travelgraph.lua G.transit works the trip out from the
+		-- schedule). Not a place anyone flies to: a ship leaves for its
+		-- hull straight from the station (or wherever) it was at before it,
+		-- over the nav mesh to where it meets the hull, and off the far
+		-- end flies straight on to the place after it (src/alife.lua start,
+		-- src/npc_cycler.lua). Its position, on the map's edge, is only a
+		-- fallback for code that wants a point for "the planet's cyclers".
+		-- (There used to be eight of these round the edge, flown to and
+		-- waited at; they went once the nav mesh covered the whole space.)
 		F.cyclerStopIds = {}
-		for k, phase in ipairs(phases) do
-			local sid = add(k == 1 and "cycler_stop" or ("cycler_stop_" .. k), "Cycler stop", "moon_gate",
-				{ type = "orbit", radius = F.radius, phase = phase, rate = 0 })
+		do
+			local sid = add("cycler_stop", "Cyclers", "moon_gate",
+				{ type = "orbit", radius = F.radius, phase = pi / 2 + 0.6, rate = 0 })
 			local place = F.locations[#F.locations]
 			place.cycler, place.space = true, Fields.systemOf(area)
-			F.cyclerStopIds[k] = sid
+			F.cyclerStopIds[1] = sid
 		end
 		F.cyclerStopId = F.cyclerStopIds[1]
 	end

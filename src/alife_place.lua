@@ -81,7 +81,10 @@ local function pathTime(path,clock,speed)
  local t=0
  for i=2,#(path or {}) do
   local a,b=L.get(path[i-1]),L.get(path[i])
-  if Fields.oneMap(a.area,b.area) then
+  -- (to and from a planet's cycler node takes no time: the trip itself
+  -- flies from the place before it, src/alife.lua start)
+  if T.navMeshLocal and (a.cycler and true or false)~=(b.cycler and true or false) then
+  elseif Fields.oneMap(a.area,b.area) then
    local ax,ay=L.position(a.id,clock);local bx,by=L.position(b.id,clock)
    t=t+math.sqrt((ax-bx)^2+(ay-by)^2)/speed
   elseif a.area==b.area then t=t+Graph.length(graph(a.area),{from=path[i-1],to=path[i]},clock)/speed

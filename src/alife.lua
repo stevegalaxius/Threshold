@@ -181,15 +181,47 @@ local function start(r,clock,index,entryX,entryY)
   if lane.space then lane.length=require('src.space_flight').length(lane.space,lane.from,lane.to,r) or lane.length end
   -- (a cycler trip gets in when its plan says, waits and all:
   -- src/npc_cycler.lua)
-  if lane.kind=='cycler' then CT.start(r,lane,clock,r.cyclerPick);r.cyclerPick=nil else r.arrive=clock+lane.length/lane.speed end
+  if lane.kind=='cycler' then
+   -- (from the place the ship was at before the planet's cycler node, to
+   -- the place after the far one: nobody flies to the nodes themselves)
+   if r.cyclerFrom and L.byId[r.cyclerFrom] then lane.fromId=r.cyclerFrom end
+   if entryX then lane.fromX,lane.fromY=entryX,entryY end
+   local after=r.route[(index%#r.route)+1]
+   local p=after and L.byId[after]
+   if p and not p.cycler and Fields.oneMap(p.area,lane.to) then lane.toId=after end
+   CT.start(r,lane,clock,r.cyclerPick);r.cyclerPick=nil;r.cyclerFrom=nil
+  else r.arrive=clock+lane.length/lane.speed end
  else
   -- just off a mass driver's lane: wakes come in along its rail (below)
   r.driverArrival=(inbound and from.kind=='driver') and clock or nil
   r.state='travel'; r.area=to.area; r.transit=nil
   r.navWay=nil
+  r.cyclerFrom=nil
   -- in a map open to the nav mesh (T.navMeshLocal): the mesh's way round
   -- the planet and its moons, its time the leg's (src/space_flight.lua)
   local SF=require('src.space_flight')
+  if to.cycler and not from.cycler and T.navMeshLocal then
+   -- On to the cyclers: the trip itself flies the ship from here to its
+   -- hull (src/npc_cycler.lua), so this leg to the planet's cycler node
+   -- takes no time and goes nowhere.
+   r.cyclerFrom=leg.from
+   r.arrive=clock
+   r.offset,r.pose,r.docking,r.savedOnline=nil,nil,nil,nil
+   if r.state=='travel' then require('src.queue').leg(r) else r.queue=nil end
+   r.driverState,r.cityExit=nil,nil
+   return
+  end
+  if from.cycler and not to.cycler and T.navMeshLocal then
+   -- Off the cyclers: the trip flew the ship to (or toward) the place
+   -- after the far node; on from wherever it is.
+   local ex,ey=entryX,entryY
+   if not ex then ex,ey=L.position(leg.to,clock) end
+   r.offset,r.pose,r.docking,r.savedOnline=nil,nil,nil,nil
+   flyFromEntry(r,ex,ey,clock)
+   if r.state=='travel' then require('src.queue').leg(r) else r.queue=nil end
+   r.driverState,r.cityExit=nil,nil
+   return
+  end
   local planet=not r.driverArrival and from.kind~='driver' and to.kind~='driver' and not (from.motion and from.motion.type=='cloud') and not (to.motion and to.motion.type=='cloud') and SF.meshPlanet(to.area)
   local way
   if planet then
