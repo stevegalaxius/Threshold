@@ -96,7 +96,7 @@ function P.previewPositions(game)
  for _,r in ipairs(area.objects) do result.objects[r.id]=advanced(game,r,elapsed) end
  local Loose=require('src.loose')
  for id,record in pairs(Loose.records(game.universe)) do
-  if game:holds(record.area) and record.kind=='loot' then
+  if require('src.fields').holds(game,record.area) and record.kind=='loot' then
    local x,y,vx,vy=Loose.position(record,game.universe.clock)
    result.pickups[id]={x=x,y=y,vx=vx,vy=vy,item=record.item,count=record.count}
   end

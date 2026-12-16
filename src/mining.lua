@@ -405,7 +405,7 @@ function M.materialize(game)
   if view>near then near,far=view,view+(T.sleepFar-T.sleepNear) end
  end
  for id,r in pairs(state.resources) do
-  if game:holds(r.area) and not game.miningLive[id] then
+  if require('src.fields').holds(game,r.area) and not game.miningLive[id] then
    local x,y,vx,vy=M.position(r,game.universe.clock)
    do local ox,oy=Fields.center(r.area);x,y=x+ox,y+oy end
    -- A rock only comes in where its whole outline is clear of every
@@ -597,7 +597,7 @@ function M.draw(game,px)
  if not state then return end
  local lg=love.graphics
  for _,site in pairs(state.sites) do
-  if game:holds(site.area) then
+  if require('src.fields').holds(game,site.area) then
    local x,y,nx,ny=pointAtBody(site,game)
    local cx,cy=game.camera.x,game.camera.y
    if math.abs(x-cx)<love.graphics.getWidth()/game.camera.zoom and math.abs(y-cy)<love.graphics.getHeight()/game.camera.zoom then

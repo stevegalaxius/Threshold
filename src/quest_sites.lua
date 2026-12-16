@@ -64,7 +64,7 @@ return function(Q)
   local out={}
   for _,q in pairs(Q.state(game.universe).active) do
    local def=Q.sites[q.kind]
-   if def and game:holds(q.area) and not q.used then
+   if def and require('src.fields').holds(game,q.area) and not q.used then
     local x,y,range,label=def.where(game,q)
     if x then out[#out+1]={x=x,y=y,range=range,label=label or q.title,quest=q} end
    end

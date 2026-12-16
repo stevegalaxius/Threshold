@@ -284,7 +284,7 @@ function A.shotBlocked(game,e)
 end
 function A.egressSample(game,r,clock)
  local entry=r.state=='transit' and r.transit.departure
- if not entry or game.lane or not game:holds(entry.area) then return end
+ if not entry or game.lane or not require('src.fields').holds(game,entry.area) then return end
  local elapsed=math.max(0,clock-entry.clock)
  return {x=entry.x+entry.vx*elapsed,y=entry.y+entry.vy*elapsed,
   vx=entry.vx,vy=entry.vy,heading=math.atan2(entry.vy,entry.vx)}

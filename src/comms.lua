@@ -89,7 +89,7 @@ function Comms.factionOf(game,e)
  local sr=satRecord(game,e)
  if sr then return require('src.satellites').faction(sr) end
  local r=e.alifeRecord or (e.alifeId and game.universe.npcs[e.alifeId])
- local grant=r and require('src.npc_access').policeGrant(r,game:holds(r.area) and r.area or game.fieldId)
+ local grant=r and require('src.npc_access').policeGrant(r,require('src.fields').holds(game,r.area) and r.area or game.fieldId)
  local f=grant and grant.issuer or Rep.crewFaction(r)
  return f
 end

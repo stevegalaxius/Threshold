@@ -347,6 +347,11 @@ T.cityDriftAcross, T.cityDriftAcrossPeriod, T.cityDriftUp = 2500, 330, 260
 -- wake inside sleepNear; checked every sleepEvery steps.
 -- A-Life prototype, separate from the debris sleep band.
 T.alifeNear, T.alifeFar = 18000, 22000
+-- A station this far (px, past its hull) from you is taken out of the
+-- physics, and put back once it's within the second figure
+-- (Game:streamStations). Beyond where live ships are woken, so none meets
+-- one out of the physics.
+T.stationStreamOut, T.stationStreamIn = 28000, 25000
 T.alifeMoonEvery = 3  -- one in this many traders takes an eligible moon round trip
 -- Legs between stops on one orbit follow it (src/alife.lua followOrbit):
 -- a carrot this many radians ahead while the ship is within this fraction

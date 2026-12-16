@@ -356,7 +356,7 @@ local function bindRoute(game,e,r)
   -- a place with several bodies here: the one where its record's track
   -- leads (L.position), not the one nearest the ship as it wakes, which
   -- could be another and turn the ship round
-  local stop=game:holds(place.area) and game:locationEntity(id,L.position(id,game.universe.clock))
+  local stop=require('src.fields').holds(game,place.area) and game:locationEntity(id,L.position(id,game.universe.clock))
   if stop and place.kind=='station' and not dockingStop(r,id,game.universe) then
    local station=stop
    local lane=passLane(game,r.route,k)
@@ -373,7 +373,7 @@ local function bindRoute(game,e,r)
   if not stop then
    stop={kind=place.kind,locationId=id,removed=false,body={getPosition=function() return L.position(id,game.universe.clock) end,
     getLinearVelocityFromWorldPoint=function() return L.velocity(id,game.universe.clock) end}}
-   if game:holds(place.area) and place.kind=='moon_gate' then
+   if require('src.fields').holds(game,place.area) and place.kind=='moon_gate' then
     stop.body={getPosition=function()
      local x,y=L.position(id,game.universe.clock)
      local radius=math.sqrt(x*x+y*y)

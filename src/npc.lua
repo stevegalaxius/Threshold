@@ -252,7 +252,7 @@ function N.recoverFreight(ctx)
  local index=e.routeIndex or 1
  local stop=e.route[index]
  local place=stop and not stop.removed and L.byId[stop.locationId]
- if not place or not (ctx.game.holds and ctx.game:holds(place.area) or ctx.game.fieldId==place.area) then return end
+ if not place or not require('src.fields').holds(ctx.game,place.area) then return end
  local x,y=e.body:getPosition()
  local sx,sy=ctx.AI.stopPoint(stop,e)
  local distance=math.sqrt((sx-x)^2+(sy-y)^2)

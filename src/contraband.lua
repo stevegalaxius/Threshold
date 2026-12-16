@@ -164,7 +164,7 @@ local function inspector(game,e)
  if e.dead or e.removed or e.dockState or not e.alifeId then return end
  local r=game.universe.npcs[e.alifeId]
  if not r or r.state~='idle' or not r.task or r.task.kind~='squad_sweep' then return end
- local grant=require('src.npc_access').policeGrant(r,game:holds(r.area) and r.area or game.fieldId)
+ local grant=require('src.npc_access').policeGrant(r,require('src.fields').holds(game,r.area) and r.area or game.fieldId)
  if not grant or not C.inspects(game.universe,grant.issuer) then return end
  return r,grant.issuer
 end

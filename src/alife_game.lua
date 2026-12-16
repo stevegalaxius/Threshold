@@ -305,7 +305,7 @@ function A.install(Game)
   if game.space and game.space.core then return end
   local d2=x*x+y*y
   if game.space then return game.space.system==r.area and d2<(F.radius-T.spaceHandoff)^2 end
-  return game:holds(r.area) and not game.lane and d2>F.radius^2
+  return require('src.fields').holds(game,r.area) and not game.lane and d2>F.radius^2
  end
  function Game:updateTrafficBodies(clock,px,py)
   local records=self.universe.npcs or {}

@@ -88,7 +88,7 @@ end
 function Map.update(game)
  local m=game.localMap
  if not m then return end
- if not game:holds(m.area) or m.lane~=game.lane then Map.open(game); m=game.localMap end
+ if not require('src.fields').holds(game,m.area) or m.lane~=game.lane then Map.open(game); m=game.localMap end
  local w,h=lg.getDimensions()
  if m.width~=w or m.height~=h then Map.fit(game) end
  if m.drag then

@@ -495,7 +495,10 @@ function Game:viewReach() return viewReach(self) end
 -- A-Life traffic near where you'll come in is woken there ahead of you;
 -- the map you left goes once you're well past it, and the lane behind you
 -- once it's out of view.
-function Game:stepSides(dt)
+-- (sample: the F8 trace's step sample, src/perfsnap.lua; each side map's
+-- own sections go in it as side.<map>.<section>, its pre-waking as
+-- side.<map>.prewake)
+function Game:stepSides(dt, sample)
 	local p = self.player
 	local px, py
 	if p and not p.dead and p.body and not p.body:isDestroyed() then px, py = p.body:getPosition()
@@ -511,10 +514,23 @@ function Game:stepSides(dt)
 		scene.camera.x, scene.camera.y = fx, fy
 		scene.camera.zoom = self.camera.zoom
 		scene.mainScene = self
-		scene:stepScene(dt, self.time)
+		local sub = sample and { start = love.timer.getTime() }
+		scene:stepScene(dt, self.time, sub)
+		local t0 = sample and love.timer.getTime()
 		if self.universe.clock >= (scene.prewakeNext or 0) then
 			scene.prewakeNext = self.universe.clock + 0.5
 			self:prewakeScene(scene, fx, fy)
+		end
+		if sample then
+			local d = sample.sides or {}
+			sample.sides = d
+			local key = tostring(scene.fieldId)
+			for k, v in pairs(sub) do
+				if type(v) == "number" and k ~= "start" and k ~= "last" and k ~= "alife_stage" then d[key .. "." .. k] = (d[key .. "." .. k] or 0) + v end
+			end
+			d[key .. ".prewake"] = (d[key .. ".prewake"] or 0) + (love.timer.getTime() - t0) * 1000
+			d[key .. ".bodies"] = scene.world and scene.world:getBodyCount() or 0
+			d[key .. ".contacts"] = scene.world and scene.world:getContactCount() or 0
 		end
 		-- far enough away to let go: past its edge by more than the view
 		local r = scene.arenaRadius or 10000

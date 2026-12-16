@@ -15,7 +15,7 @@ local Wreck=require('src.wreck_salvage')
 require('src.npc_operations')
 local O={}
 local function retained(game,area)
- if game:holds(area) then return true end
+ if require('src.fields').holds(game,area) then return true end
  for _,side in ipairs(require('src.side_maps').of(game)) do
   if side.scene.fieldId==area then return true end
  end
@@ -54,7 +54,7 @@ local function candidates(game,r,clock)
   if w.area==r.area and clock<w.expires then
    local x,y=G.wreckPoint(w,clock)
    local visible=false
-   if game:holds(w.area) and game.player and not game.player.dead then
+   if require('src.fields').holds(game,w.area) and game.player and not game.player.dead then
     local px,py=game.player.body:getPosition();visible=(x-px)^2+(y-py)^2<T.alifeNear^2
    end
    if not visible then result[#result+1]={kind='combat',id=id,record=w,x=x,y=y} end
@@ -71,7 +71,7 @@ local function candidates(game,r,clock)
  end
  -- Wrecks lying in the loaded area beyond the player's view: real husks,
  -- which an offline clean-up crew works like records (kind 'live').
- if Scavenge.profile(r) and Scavenge.profile(r).clears and game:holds(r.area) and game.entities then
+ if Scavenge.profile(r) and Scavenge.profile(r).clears and require('src.fields').holds(game,r.area) and game.entities then
   local px,py
   if game.player and not game.player.dead then px,py=game.player.body:getPosition() end
   for _,o in ipairs(game.entities) do
@@ -194,7 +194,7 @@ end
 Actions.registerTarget('loot',{resolve=function(ctx,t)
  local game=world(ctx)
  if t.source=='live' then
-  if t.area~=ctx.r.area or not game:holds(t.area) then return end
+  if t.area~=ctx.r.area or not require('src.fields').holds(game,t.area) then return end
   for _,e in ipairs(game.entities or {}) do
    if (e.id==t.id or e.liveLootId==t.id) and not e.dead and not e.removed and e.body and not e.body:isDestroyed() then
     local x,y=e.body:getPosition()

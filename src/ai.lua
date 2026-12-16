@@ -748,7 +748,7 @@ local function trade(game, e, dt)
 			local RP = require("src.rock_pace")
 			want = min(want, RP.here(game, e, rec.ship))
 			-- (how fast it's really going, for its offline twins' pace)
-			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(game:holds(rec.area) and rec.area or game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
+			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(require('src.fields').holds(game,rec.area) and rec.area or game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
 		end
 		if approach then
 			-- on its planned way in: the route sets the pace, and it's clear

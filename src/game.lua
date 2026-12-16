@@ -190,10 +190,10 @@ end
 
 -- One step of a side scene: everything in it moves on with the universe's
 -- clock (which the player's own game advances), with no player in it.
-function Game:stepScene(dt, time)
+function Game:stepScene(dt, time, sample)
 	if self.released then return end
 	self.time = time - dt
-	self:step(dt)
+	self:step(dt, sample)
 	self:ageEffects(dt)
 	self.lastClock = self.universe.clock
 	if self.focus and self.universe.clock >= (self.miningNext or 0) then
@@ -558,6 +558,9 @@ function Game:step(dt, sample)
 	self:updateSystemSpace(dt)
 	-- the player's hires on its wing cross with it (src/hires.lua)
 	if not self.sideScene and not self.preview then require("src.hires").update(self) end
+	-- (every quarter second: stations far from you out of the physics)
+	self.streamTick = (self.streamTick or 0) - 1
+	if self.streamTick <= 0 then self.streamTick = 30; self:streamStations() end
 	self:updateOrbits(dt)
 	self:updateCities(dt)
 	self:updateTow(dt)
@@ -576,7 +579,7 @@ function Game:step(dt, sample)
 	self:reap()
 	if sample then markStep(sample, "contacts_and_cleanup") end
 	if self.sideScene then return end
-	self:stepSides(dt)
+	self:stepSides(dt, sample)
 	if sample then markStep(sample, "side_scenes") end
 	self:updateCover(dt)
 	-- Into a lane: seamless (src/transit.lua), unless the launch had to cut

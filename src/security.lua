@@ -313,7 +313,7 @@ function S.hostile(game,e,o)
  -- whoever shoots a squadmate or the flagship answers to the whole group
  if r and (r.squad or r.battlegroup) and require('src.squads').attackedAlly(game,e,o) then return true end
  -- (the area it's in: a merged moon's in its planet's map, T.mergedMoons)
- local area=r and game:holds(r.area) and r.area or e.body and game:areaAt(e.body:getPosition()) or game.fieldId
+ local area=r and require('src.fields').holds(game,r.area) and r.area or e.body and game:areaAt(e.body:getPosition()) or game.fieldId
  local grant=Access.policeGrant(r,area)
  if grant and actor.isPlayer then
   local Rep=require('src.reputation')

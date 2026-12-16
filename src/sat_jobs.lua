@@ -189,7 +189,7 @@ Actions.registerTarget('satellite',{resolve=function(ctx,t)
  local i=t.berth or 1
  local berth=Sat.berth(s,i)
  local game=ctx.game
- if ctx.e and game and (game.holds and game:holds(s.field) or game.fieldId==s.field) then
+ if ctx.e and game and (game.holds and require('src.fields').holds(game,s.field) or game.fieldId==s.field) then
   local e=Sat.entity(game,t.id)
   if e then
    local x,y,vx,vy=Sat.berthPoint(e,ctx.e,i)
@@ -219,7 +219,7 @@ local function service(ctx,target)
  if kind=='satlaunch' then
   if Sat.relaunch(ctx.u,target.sat.id,ctx.r.id) then
    t.done=true;J.unload(ctx,t,t.cargo.item,t.cargo.amount)
-   if ctx.game and ctx.game.entities and (ctx.game.holds and ctx.game:holds(target.sat.field) or ctx.game.fieldId==target.sat.field) then Sat.populate(ctx.game) end
+   if ctx.game and ctx.game.entities and require('src.fields').holds(ctx.game,target.sat.field) then Sat.populate(ctx.game) end
   end
  elseif kind=='satrefuel' then
   t.done=Sat.refuel(ctx.u,target.sat.id,ctx.r.id)

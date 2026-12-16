@@ -111,6 +111,9 @@ return function(game)
    end
    local cx,cy=fixture:getShape():computeMass(1)
    local x,y=city.body:getWorldPoint(cx,cy)
+   -- (you near it: a station far from you is out of the physics,
+   -- Game:streamStations, and nothing is woken there)
+   g.player.body:setPosition(x+(city.radius or 0)+3000,y);g:streamStations()
    local nx,ny=require('src.local_navigation').clearWake(g,g.player,x,y)
    assert(fixture:testPoint(x,y) and not fixture:testPoint(nx,ny),'wake inside Olympus hull')
   end

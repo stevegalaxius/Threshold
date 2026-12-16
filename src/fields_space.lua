@@ -56,6 +56,13 @@ function Fields.mergedMoon(id)
 	local planet = Fields.merged(m.parent)
 	if planet and T.systemSpace[planet].orbits[id] then return planet end
 end
+-- Whether game's map holds area: also for the stand-in tables some callers
+-- pass as a game, which are only ever one area (Game:holds otherwise).
+function Fields.holds(game, area)
+	if not game then return false end
+	if game.holds then return game:holds(area) end
+	return area ~= nil and game.fieldId == area
+end
 -- The map an area is built in: its planet's for a merged moon, else its own.
 function Fields.mapOf(id) return Fields.mergedMoon(id) or id end
 -- Where an area's own coordinates have their origin in the map it's built

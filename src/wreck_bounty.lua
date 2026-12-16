@@ -87,7 +87,7 @@ function B.count(game,station)
   for id,w in pairs(u.alifeWrecks or {}) do
    if w.area==area and u.clock<(w.expires or math.huge) then add('w/'..id) end
   end
-  if game:holds(area) then
+  if require('src.fields').holds(game,area) then
    for _,e in ipairs(game.entities or {}) do
     if e.kind=='husk' and e.origin and not e.dead and not e.removed then add(e.origin.npc and 'n/'..e.origin.npc or e.origin) end
    end

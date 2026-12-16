@@ -323,6 +323,38 @@ function Game:setOrbit(e, cx, cy, speed)
 	e.orbit = { cx = cx, cy = cy, r = r, angle = math.atan2(y - cy, x - cx), rate = speed / r }
 end
 
+-- Stations far from you out of the physics, and back in as you near
+-- them. A station is hundreds of fixtures, and an orbiting one moves every
+-- one of them through Box2D's broad phase each step: with a planet's moons
+-- in its map (T.mergedMoons) that was most of a step, even for a map
+-- beside you. Nothing out there needs them solid: live ships are only
+-- woken within T.alifeFar of you, and ships docked are out of the physics
+-- already. A station still has its place, and it's still drawn.
+function Game:streamStations()
+	local fx, fy
+	if self.sideScene then
+		fx, fy = self.focus and self.focus.x, self.focus and self.focus.y
+	elseif self.player and not self.player.dead and self.player.body and not self.player.body:isDestroyed() then
+		fx, fy = self.player.body:getPosition()
+	end
+	if not fx then return end
+	local out2, in2 = T.stationStreamOut, T.stationStreamIn
+	for _, e in ipairs(self.entities) do
+		if e.kind == "station" and not e.removed and e.body and not e.body:isDestroyed() then
+			local x, y = e.body:getPosition()
+			local d = sqrt((x - fx) ^ 2 + (y - fy) ^ 2) - (e.radius or 0)
+			local out
+			if e.streamedOut then out = d > in2 else out = d > out2 end
+			if out ~= (e.streamedOut or false) then
+				e.streamedOut = out or nil
+				e.body:setActive(not out)
+				if out then e.body:setLinearVelocity(0, 0); e.body:setAngularVelocity(0) end
+				for _, r in ipairs(e.rotors or {}) do if r.body and not r.body:isDestroyed() then r.body:setActive(not out) end end
+			end
+		end
+	end
+end
+
 function Game:updateOrbits(dt)
 	for _, e in ipairs(self.entities) do
 		local o = e.orbit
@@ -348,7 +380,11 @@ function Game:updateOrbits(dt)
 				tx, ty = o.cx + cos(o.angle) * o.r, o.cy + sin(o.angle) * o.r
 			end
 			local x, y = e.body:getPosition()
-			if (tx - x) ^ 2 + (ty - y) ^ 2 > 200 ^ 2 then
+			if e.streamedOut then
+				-- (out of the physics while far from you, Game:streamStations:
+				-- Box2D moves it no more, so it's set on its track)
+				e.body:setPosition(tx, ty)
+			elseif (tx - x) ^ 2 + (ty - y) ^ 2 > 200 ^ 2 then
 				-- far off its track: jump there rather than close the gap in
 				-- one step at an enormous speed
 				e.body:setPosition(tx, ty)

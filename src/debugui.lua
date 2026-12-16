@@ -333,9 +333,9 @@ local function regionSection(game)
  local mining=game.universe.mining
  if mining then
   local drills,rocks,loot=0,0,0
-  for _,site in pairs(mining.sites) do if game:holds(site.area) then drills=drills+1 end end
+  for _,site in pairs(mining.sites) do if require('src.fields').holds(game,site.area) then drills=drills+1 end end
   for _,resource in pairs(mining.resources) do
-   if game:holds(resource.area) then if resource.kind=='rock' then rocks=rocks+1 else loot=loot+1 end end
+   if require('src.fields').holds(game,resource.area) then if resource.kind=='rock' then rocks=rocks+1 else loot=loot+1 end end
   end
   Slab.Text(('Loose objects: %d drills / %d chunks / %d item stacks'):format(drills,rocks,loot))
  end

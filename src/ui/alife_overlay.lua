@@ -77,7 +77,7 @@ function O.npcs(game)
    local x,y
    if e then x,y=e.body:getPosition();x,y=x+ox,y+oy
    elseif game.lane then local p=A.laneSample(game,r,clock);if p then x,y=p.x,p.y end
-   elseif game:holds(r.area) and r.state~='transit' then x,y=A.point(r,clock)
+   elseif require('src.fields').holds(game,r.area) and r.state~='transit' then x,y=A.point(r,clock)
    elseif planet and r.state=='transit' then
     local p=r.transit and r.transit.space==planet and A.spacePoint(r,clock)
     -- (or on a cycler leg here: flying, waiting, or aboard a passing hull)
@@ -205,7 +205,7 @@ function O.draw(game,toScreen,font)
      local x,y=toScreen(game,bx+sx,by+sy);pts[#pts+1]=x;pts[#pts+1]=y
     else
      local ox,oy=0,0
-     if not game:holds(a.area) then
+     if not require('src.fields').holds(game,a.area) then
       ox,oy=areaOffset(game,a.area,clock)
       if not ox then break end
      end
@@ -240,7 +240,7 @@ function O.draw(game,toScreen,font)
    local last=r.route[#r.route]
    local place=L.byId[last]
    local ox,oy
-   if place and game:holds(place.area) then ox,oy=0,0 elseif place then ox,oy=areaOffset(game,place.area,clock) end
+   if place and require('src.fields').holds(game,place.area) then ox,oy=0,0 elseif place then ox,oy=areaOffset(game,place.area,clock) end
    if ox then
     local x,y=L.position(last,clock);x,y=toScreen(game,x+ox,y+oy);lg.setColor(1,.85,.4,.8);lg.circle('line',x,y,6)
    end

@@ -39,7 +39,7 @@ local function Sat() return require('src.satellites') end
 
 -- A free berth of satellite s for operation, as a work action, or nil.
 function S.freeBerth(ctx,s,operation)
- local e=ctx.game and (ctx.game.holds and ctx.game:holds(s.field) or ctx.game.fieldId==s.field) and Sat().entity(ctx.game,s.id)
+ local e=ctx.game and require('src.fields').holds(ctx.game,s.field) and Sat().entity(ctx.game,s.id)
  -- (a satellite with no docking module still has one spot to work from)
  for i=1,math.max(1,Sat().berthCount(s)) do
   local spec={kind='work',operation=operation,target={provider='satellite',id=s.id,berth=i}}
