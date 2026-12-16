@@ -8,7 +8,7 @@ local Map = {}
 local lg = love.graphics
 local colors = {
  station={.55,.92,1}, buoy={.5,.65,.75}, driver={1,.75,.3},
- moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.55,.8,.95}, container={.7,.85,.45}
+ moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
 }
 
 function Map.isOpen(game) return game.localMap ~= nil end
@@ -390,7 +390,11 @@ function Map.draw(game)
  Live.each(game,function(e,ex,ey)
   if colors[e.kind] and (e.kind=='husk' or e.kind=='satellite' or e.kind=='container' or e.kind=='ship' and not e.alifeId) and e~=game.player then
    local x,y=Map.toScreen(game,ex,ey)
-   lg.setColor(colors[e.kind]); lg.circle('line',x,y,2)
+   lg.setColor(colors[e.kind])
+   -- (a satellite as a small cross: as a ring it read as one of the nav
+   -- overlay's places, which are blue rings too)
+   if e.kind=='satellite' then lg.line(x-2.5,y,x+2.5,y);lg.line(x,y-2.5,x,y+2.5)
+   else lg.circle('line',x,y,2) end
    -- your own wreck: marked so you can find your way back to it
    if e.kind=='husk' and e.origin and e.origin.player then
     lg.setColor(HUD.GOLD or {1,.8,.3}); lg.circle('line',x,y,6); lg.print('YOUR WRECK',x+8,y-6)
