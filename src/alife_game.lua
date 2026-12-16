@@ -24,9 +24,8 @@ local start, takeLocalApproach, bindRoute = shared.start, shared.takeLocalApproa
 
 
 -- Off a cycler's hull, a ship crosses out into the space only once it's
--- clear of the hull: the hull is solid out there too
--- (Game:updateCyclerHulls), and a ship handed over beside the station
--- would be inside it.
+-- clear of the hull: one handed over beside the station would turn up
+-- inside the wheel drawn out there.
 local hullRadius={}
 local function clearOfHull(game,x,y)
  local id=game.fieldId
@@ -318,6 +317,14 @@ function A.install(Game)
    if x and not e.dead and e.alifeEgress and not e.alifeSpace and not e.alifeCycler and not (e.driverProtected and A.shotBlocked(self,e))
     and clearOfHull(self,x,y) then
     target,dx,dy=A.crossingTarget(self,records[id])
+   end
+   -- A ship taken off its cycler leg while it flies it (hired on the way
+   -- out to its hull: src/hires.lua settles its record where it is) flies
+   -- on as an ordinary ship. Left marked, the check found no plan, called
+   -- it gone and took the ship away the moment it was hired.
+   local rec=records[id]
+   if e.alifeCycler and not (rec and rec.state=='transit' and rec.transit and rec.transit.kind=='cycler') then
+    e.alifeCycler,e.alifeEgress,e.cyclerWaySeg,e.cyclerWay=nil,nil,nil,nil
    end
    local caught=x and not e.dead and e.alifeCycler and CT.check(self,e,records[id],clock)
    local hullScene,hdx,hdy

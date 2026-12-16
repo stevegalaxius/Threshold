@@ -39,7 +39,7 @@ offline plan (the cycler fly-out included).
 - **Loops** are data, in `data/cyclers.lua` (`cyclerLoop { ... }`,
   registered by `src/data.lua`): the planets a loop calls at in order, its
   owner faction, its `cadence` (seconds between departures from any one
-  stop), berths (ships) per departure, and optionally how many `hulls`
+  stop), `berths` (ships aboard on any one leg), and optionally how many `hulls`
   run it. The nine loops there are a working draft:
 
   | Loop | Stops | Owner |
@@ -112,16 +112,13 @@ offline plan (the cycler fly-out included).
   planet) and get off at its end; they plan their flight out with
   `T.cyclerFlySettle` s and 15% to spare, so they're settled at the merge
   point before the hull comes up.
-- **The hull is solid in the space.** Its station lives in the hull's own
-  map, so out in the planet's space a stand-in with the same colliding
-  parts rides the pass (`Game:updateCyclerHulls`, `src/system_space.lua`):
-  a kinematic body moved to the hull each step, never drawn or saved. A
-  ship that hasn't matched speed bumps off the hull instead of flying
-  through it. It's solid only through the slow boarding stretch (falling
-  round the planet and flung out it would run ships down unseen), and it
-  pushes ships aside without ram damage. Hulls turn at `T.cyclerSpin` from the clock
-  (`Cyclers.angle`, `clockSpin` in `Game:updateRotors`), so the hull's map
-  and the stand-in agree.
+- **The hull isn't solid in the space.** Its station lives in the hull's
+  own map, which you cross into at the bubble's edge once you've matched
+  speed; out in the planet's space the hull is only drawn, and anything
+  that hasn't matched speed flies through it. (It used to have a solid
+  stand-in riding the pass; that made catching a hull, and a crowd merging
+  onto one, a fight with its piers.) Hulls turn at `T.cyclerSpin` from the
+  clock (`Cyclers.angle`, `clockSpin` in `Game:updateRotors`).
 - **NPCs board at the bubble's edge, not at the hull.** The merge ends
   `T.cyclerMergeLead` px ahead of the hull (`CT.mergePoint`), speeds
   matched, so the ship crosses into the hull's map well clear of the
@@ -130,9 +127,20 @@ offline plan (the cycler fly-out included).
   only once it's `T.cyclerHullClear` past the station. In a belt, a way
   from one side of the band to the other (off a hull above it, on to a
   stop or a hull below) goes up its own corridor, round outside the belt,
-  and down the far corridor, never round the planet through the rock. On a cycler leg an
-  NPC whose way would run into a hull in the next `T.cyclerHullLook` s
-  slides off sideways (`CT.steer`).
+  and down the far corridor, never round the planet through the rock.
+- **Crowds.** A dozen or more ships catching one hull used to fly out nose
+  to tail on one way and die in each other's exhaust. Now (all by id, so
+  online and offline agree): docked ships leave up to `T.cyclerHoldStagger`
+  s apart (`CT.hold`); at the stop each eases out to its own place in a
+  disc of `T.cyclerWaitSpread` (`CT.waitOffset`, `CT.waitPoint`), quick off
+  the spot so the next one out doesn't land on it, and flies on from
+  there; its way out runs in its own lane up to `T.cyclerWaySpread` to one
+  side (`spreadWay`). Online, the cycler steering goes through `Nav.steer`
+  like any trader's, relative to the hull's pace while merging, and a ship
+  waiting only nudges (`T.cyclerWaitThrottle`) or coasts, so its burn
+  doesn't scorch its neighbours. `love . --cyclercrowd` (`tests/cycler_crowd.lua`)
+  flies 16 ships (`CROWD=24` for more) onto one hull: before, 3 died and
+  they lost 511 armour; now none, 2 armour.
 - **Aboard during a pass** the planet's space stays loaded the whole pass
   (`Game:updateSpaceStaging`), wherever you are on the hull's map, and it
   wakes the ships out there on cycler legs (`Game:prewakeScene`), so you
@@ -143,7 +151,8 @@ offline plan (the cycler fly-out included).
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
   middle. Its design is the loop's `layout`, by default
-  `shipyard_cruciform`, for its sixteen berths. Its hangar door is on the
+  `cycler_cruciform`, the Cruciform Fleet Pavilion with its piers run out
+  for 24 berths. Its hangar door is on the
   atrium's south-east face, between the south and east piers, so you can
   fly straight in; NPCs ride on the pier berths, so you see them aboard. They're made from the loop data when the game starts
   (`Cyclers.installMaps`) and aren't in `Fields.list`. During a pass the
@@ -177,6 +186,35 @@ offline plan (the cycler fly-out included).
 - **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
   stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
   t)`, `Cyclers.arrival` (when a departure gets in further round the loop).
+
+## Berths
+
+A ship books a berth on every leg it's aboard for (`CT.legs`, `CT.book`),
+so ships riding on through a stop and ships boarding there are counted
+together; a departure whose fullest leg is full (`CT.fullest`) is passed
+over for the next hull. (Before, only who boarded at each stop was
+counted, and hulls overfilled.)
+
+`love . --probe cyclers --hours 6` measures demand with no cap: ships
+aboard per leg, per loop. Seed 1, six hours, 386 NPCs:
+
+| Loop | Mean | p90 | p99 | Max | Berths |
+|---|---|---|---|---|---|
+| Estates loop | 4.8 | 10 | 16 | 17 | 20 |
+| Ring loop | 4.4 | 9 | 16 | 18 | 20 |
+| Bowman charter | 2.1 | 4 | 6 | 7 | 12 |
+| Zhuhai works loop | 7.5 | 14 | 23 | 27 | 24 |
+| Jovian loop | 5.5 | 11 | 21 | 24 | 24 |
+| Garden run | 4.0 | 8 | 13 | 15 | 16 |
+| Trust run | 3.1 | 7 | 12 | 12 | 12 |
+| Accord outer run | 1.9 | 3 | 8 | 8 | 12 |
+| Pluto run | 1.3 | 2 | 3 | 3 | 6 |
+
+Berths are set at about the busiest 1 leg in 100; a ship turned away
+waits one cadence for the next hull. Every hull has 24 physical berths,
+so the two busiest loops are at the hull's limit; past that they want a
+shorter cadence (more hulls) rather than a bigger hull. Re-run the probe
+after economy or population changes.
 
 `tests/cyclers.lua` (fast suite) checks the data against the planets and
 factions, the ride curve, and every hull through two years: stays never

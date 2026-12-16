@@ -363,14 +363,33 @@ local function trade(game, e, dt)
 	local route = e.route
 	it.thrust, it.strafe, it.firePrimary = 0, 0, false
 	local cvx, cvy = nil, nil
-	if e.alifeCycler then cvx, cvy = require("src.npc_cycler").steer(game, e) end
+	local fx, fy, waiting
+	if e.alifeCycler then cvx, cvy, fx, fy, waiting = require("src.npc_cycler").steer(game, e) end
 	if cvx then
+		-- round other ships like any trader (Nav.steer), relative to the
+		-- hull's pace while merging: a dozen ships flying blind onto one hull
+		-- rammed each other and flew through each other's exhaust
+		fx, fy = fx or 0, fy or 0
+		local rx, ry = cvx - fx, cvy - fy
+		local want = math.sqrt(rx * rx + ry * ry)
+		if want > 1 then
+			local mx, my, scale = Nav.steer(game, e, rx, ry, want, fx, fy, { brake = brakeAccel(e) })
+			cvx, cvy = fx + mx * want * scale, fy + my * want * scale
+		end
 		-- off to catch a cycler: hold at the waiting spot, then burn along
 		-- its pass to keep pace with the hull (src/npc_cycler.lua CT.steer)
 		local speed = math.sqrt(cvx * cvx + cvy * cvy)
 		local dx, dy = speed > 1 and cvx / speed or 0, speed > 1 and cvy / speed or 0
-		AI.driveVelocity(e, cvx, cvy, dx, dy, ai.throttle)
-		if speed > (e.npcCruise or 600) then Nav.boost(e, dx, dy, speed, math.huge, true, 0, true) end
+		-- (waiting at the stop among the crowd, it only ever nudges, and
+		-- coasts when it's near enough its pace: burning to hold its spot
+		-- against every bump scorched the ships round it)
+		local evx, evy = e.body:getLinearVelocity()
+		if waiting and (evx - cvx) ^ 2 + (evy - cvy) ^ 2 < T.cyclerWaitPull ^ 2 then
+			it.thrust, it.strafe = 0, 0
+		else
+			AI.driveVelocity(e, cvx, cvy, dx, dy, waiting and math.min(ai.throttle or 1, T.cyclerWaitThrottle) or ai.throttle)
+		end
+		if speed > (e.npcCruise or 600) and not waiting then Nav.boost(e, dx, dy, speed, math.huge, true, 0, true) end
 	elseif e.alifeEgress then
 		local a = e.alifeSpace and require("src.alife").spaceHeading(game, e) or e.egressHeading or e.body:getAngle()
 		local dx, dy = cos(a), sin(a)
