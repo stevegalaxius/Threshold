@@ -17,23 +17,38 @@ local profiles = {}   -- area -> { bin = px, cover = { [ring] = share } }
 -- long it takes to start a dodge (a hull that turns to steer has to swing
 -- its nose round first). From its fit alone, so a record offline gets the
 -- same answer as its woken ship.
-local handling = {}
+-- Kept per fit (the loadout table, weakly, with a copy of what was in it):
+-- two ships of one hull with other thrusters handle differently, and a
+-- loadout changed in place since is worked out again.
+local handling = setmetatable({}, { __mode = 'k' })
+local NOFIT = {}
+local function sameFit(kept, fit)
+ for k, v in pairs(fit) do if kept[k] ~= v then return false end end
+ for k, v in pairs(kept) do if fit[k] ~= v then return false end end
+ return true
+end
 local function handlingOf(ship)
  local data = require('src.data')
  local hull = ship and data.hulls[ship.hull]
  if not hull then return 300, T.rockReactTurn, 60 end
- local key = ship.hull
- local h = handling[key]
- if h then return h[1], h[2], h[3] end
+ local fit = ship.loadout or hull.loadout or NOFIT
+ local kept = handling[fit]
+ if kept and kept.hull == ship.hull and sameFit(kept.fit, fit) then
+  local h = kept.h
+  return h[1], h[2], h[3]
+ end
  local s = require('src.stats').compute(hull, ship.loadout or hull.loadout)
  local m = math.max(1, (s.mass or 1) * T.massScale)
  local turn = false -- NPCs always fly strafe helm (Ship.turnHelm)
  local force = math.max((s.retroThrust or 0) * T.sideScale, turn and 0 or (s.sideThrust or 0) * T.sideScale, (s.thrust or 0) * .5)
  local brake = math.max(30, force * T.FORCE_PER_KN * T.thrustScale / m)
- h = { brake, turn and T.rockReactTurn or T.rockReactStrafe, hull.radius or 60 }
- handling[key] = h
+ local h = { brake, turn and T.rockReactTurn or T.rockReactStrafe, hull.radius or 60 }
+ local copy = {}
+ for k, v in pairs(fit) do copy[k] = v end
+ handling[fit] = { hull = ship.hull, fit = copy, h = h }
  return h[1], h[2], h[3]
 end
+P.handling = handlingOf
 
 -- The fastest a ship can fly through rock of this cover and still dodge:
 -- reacting, then braking, inside a share of the open run between rocks

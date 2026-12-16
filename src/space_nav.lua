@@ -51,6 +51,71 @@ local function meanArea(a, b, k)
 	return pi * (a * a + 2 * a * d / (k + 1) + d * d / (2 * k + 1))
 end
 
+-- What one piece of debris of a map's mix adds to the cover, on average
+-- (Game:debrisSize's sizes for each kind).
+local function mixArea(mix)
+	local total, a = 0, 0
+	for kind, w in pairs(mix or { rock = 1 }) do
+		total = total + w
+		a = a + w * (kind == "junk" and meanArea(16, 146, 2.5)
+			or kind == "sat" and 0.15 * meanArea(60, 120, 1) + 0.85 * meanArea(20, 55, 1)
+			or meanArea(28, 128, 2))
+	end
+	return total > 0 and a / total or meanArea(28, 128, 2)
+end
+
+-- Split a band's pieces at T.rockPaceBigRock: the mean area the small ones
+-- add to the cover per piece laid, and the share that are boulders to steer
+-- round. big: { chance, smallest, largest } (radii uniform between).
+local function splitBig(small, big)
+	if not big then return small, 0 end
+	local lo = min(big[3], max(big[2], T.rockPaceBigRock))
+	local span = max(1, big[3] - big[2])
+	local under = (lo - big[2]) / span
+	return small * (1 - big[1]) + big[1] * under * meanArea(big[2], lo, 1), big[1] * (1 - under)
+end
+
+-- The rock a map built into the planet's lays of its own (its belt or
+-- rings, and the loose rock past its station track: Fields planetField's
+-- build), by distance from its body, so the mesh weighs the way through
+-- Saturn's rings as it does the belt outside. Nil for a map that lays none.
+local function ownRock(F)
+	if not F.rockBands then return end
+	local rock = { bands = {} }
+	for _, band in ipairs(F.rockBands) do
+		local area, boulder
+		if band.size then
+			-- (a gas giant's rings: small ice, now and then a bigger chunk)
+			area, boulder = splitBig(meanArea(10, 70, 3), band.big and band.big > 0 and { band.big, 60, 120 } or nil)
+		else
+			area, boulder = splitBig(mixArea(band[4]), band.boulders)
+		end
+		if band[3] > 0 then rock.bands[#rock.bands + 1] = { band[1], band[2], band[3], area = area, boulder = boulder } end
+	end
+	local L = F.looseRock
+	if L and L[3] > 0 and L[2] > L[1] then
+		-- (Game:spawnAsteroids lays them evenly by distance, not by area:
+		-- thinner further out)
+		rock.loose = { from = L[1], to = L[2], n = L[3], area = mixArea(F.mix) }
+	end
+	return rock
+end
+local function ownCover(rock, d)
+	local cover, boulders = 0, 0
+	for _, band in ipairs(rock.bands) do
+		if d >= band[1] and d < band[2] then
+			cover = cover + band[3] * band.area / 1e6
+			boulders = boulders + band[3] * band.boulder
+		end
+	end
+	local L = rock.loose
+	if L and d >= L.from and d < L.to then
+		cover = cover + L.n / (2 * pi * d * (L.to - L.from)) * L.area
+	end
+	return cover, boulders
+end
+SN.ownRock, SN.ownCover = ownRock, ownCover
+
 -- The terrain's fixed parts for one space, worked out once.
 local fixed = {}
 local function fieldsOf(planet)
@@ -72,7 +137,8 @@ local function fieldsOf(planet)
 			local R = F.planetR or 0
 			block = R > 0 and R + min(T.surfacePullRange, R * 0.5) + 300 or 0
 		end
-		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = F.radius, block = block, open = block < F.radius }
+		local open = block < F.radius
+		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = F.radius, block = block, open = open, rock = open and ownRock(F) or nil }
 	end
 	-- the corridors kept clear (src/system_space.lua's corridors)
 	for _, l in ipairs(Fields.spaceLinks(planet)) do
@@ -97,14 +163,7 @@ local function fieldsOf(planet)
 		-- a boulder big enough to steer round (src/rock_pace.lua leaves
 		-- those out of the cover) counts apart: boulders per rock laid;
 		-- the smaller boulders count in the cover like the rest
-		local area, boulder = small, 0
-		if big then
-			local lo = min(big[3], max(big[2], T.rockPaceBigRock))
-			local span = max(1, big[3] - big[2])
-			local under = (lo - big[2]) / span
-			area = small * (1 - big[1]) + big[1] * under * meanArea(big[2], lo, 1)
-			boulder = big[1] * (1 - under)
-		end
+		local area, boulder = splitBig(small, big)
 		f.bands[#f.bands + 1] = { band = band, area = area, boulder = boulder }
 	end
 	fixed[planet] = f
@@ -124,11 +183,24 @@ end
 -- The rock at (x, y) in the wheel frame: its cover (the share of the area
 -- small rock takes up, as src/rock_pace.lua measures it), boulders per
 -- million px² (rock big enough to steer round), and the bubble it's in, if
--- any (a map: its own rock is the map's business).
+-- any. A map of its own is a hole the mesh goes round, and reads no rock;
+-- a map built into the planet's (open to the mesh) reads the rock it lays
+-- (its belt or rings), so offline legs through it take as long as live
+-- ones slowed by the real rock.
 function SN.terrain(planet, x, y)
 	local f = fieldsOf(planet)
-	for _, b in ipairs(f.bodies) do
-		if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r * b.r then return 0, 0, b.id end
+	-- (the planet's moons and outposts first, then the planet: where a
+	-- moon's map overlaps the planet's, the moon's region holds the point,
+	-- as Game:areaAt has it)
+	local bodies = f.bodies
+	for k = 2, #bodies + 1 do
+		local b = bodies[k] or bodies[1]
+		local d2 = (x - b.x) ^ 2 + (y - b.y) ^ 2
+		if d2 < b.r * b.r then
+			if not b.rock then return 0, 0, b.id end
+			local cover, boulders = ownCover(b.rock, sqrt(d2))
+			return cover, boulders, b.id
+		end
 	end
 	if onLane(f, x, y) then return 0, 0 end
 	local near = false
@@ -162,11 +234,14 @@ end
 -- A ship's way of weighing the mesh: its handling (for the safe speed in
 -- rock), its cruise, and how much it minds the chance of meeting a boulder
 -- (seconds of detour it would trade for one fewer in its way).
+-- (Keyed by how the ship handles, not only its hull: two of one hull
+-- fitted with other thrusters weigh the rock differently.)
 function SN.profile(ship, cruise, caution)
 	cruise = floor((cruise or T.traderCruise) / 50 + 0.5) * 50
 	caution = caution or T.navCaution
 	local hull = ship and ship.hull or "?"
-	return { key = hull .. ":" .. cruise .. ":" .. caution, ship = ship, cruise = cruise, caution = caution }
+	local brake = ship and require("src.rock_pace").handling(ship) or 0
+	return { key = hull .. ":" .. floor(brake) .. ":" .. cruise .. ":" .. caution, ship = ship, cruise = cruise, caution = caution }
 end
 
 -- How long a profile takes over an edge, with its risk folded in as time.
@@ -447,16 +522,17 @@ local function search(m, starts, goal, p, gx, gy, extra)
 	local best, from, h = {}, {}, {}
 	for n, c in pairs(starts) do best[n] = c; push(h, n, c) end
 	local function guess(n) return gx and sqrt((n.x - gx) ^ 2 + (n.y - gy) ^ 2) / p.cruise or 0 end
+	-- (a goal can carry a tail, the time on from it to the target: the
+	-- first goal reached isn't the best then, so the search goes on until
+	-- nothing left can beat the best goal's total)
+	local found, total = nil, huge
 	while #h > 0 do
 		local n, f = pop(h)
+		if f >= total then break end
 		local c = best[n]
 		if f - (gx and guess(n) or 0) <= c + 1e-6 then
 			local done, tail = goal(n)
-			if done then
-				local path = { n }
-				while from[n] do n = from[n]; table.insert(path, 1, n) end
-				return path, c + (tail or 0)
-			end
+			if done and c + (tail or 0) < total then found, total = n, c + (tail or 0) end
 			local list = n.edges
 			if extra and extra[n] then list = extra[n] end
 			for _, e in ipairs(list) do
@@ -467,6 +543,11 @@ local function search(m, starts, goal, p, gx, gy, extra)
 				end
 			end
 		end
+	end
+	if found then
+		local n, path = found, { found }
+		while from[n] do n = from[n]; table.insert(path, 1, n) end
+		return path, total
 	end
 end
 

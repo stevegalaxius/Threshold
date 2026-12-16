@@ -236,6 +236,9 @@ local function planetField(o)
 		planetR = R, gas = o.gas, hue = hue, rocky = o.rocky, landable = o.landable, lumpy = o.lumpy, maria = o.maria, parent = o.parent,
 		mix = o.mix or MIX.inner,
 		rings = o.gas and bands or nil,
+		-- what the build lays (below), for the system space's nav mesh to
+		-- read the map's rock without building it (src/space_nav.lua)
+		rockBands = bands, looseRock = { looseIn, edge - 150, scattered },
 		enemies = o.enemies,
 		spawn = { 0, sd - 800 },
 		belt = { beltIn, beltOut },

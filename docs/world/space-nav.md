@@ -18,10 +18,17 @@ laying it:
   `src/rock_pace.lua` uses for a ship's safe speed;
 - **boulders** per million px²: rock bigger than `T.rockPaceBigRock`, which a
   ship steers round rather than threads;
-- the map it's in, if any (a map's own rock is the map's business).
+- the map it's in, if any. A map of its own is a hole in the mesh and
+  reads no rock. A map built into the planet's (open to the mesh, below)
+  reads the rock it lays itself (its belt or a gas giant's rings, and the
+  loose rock past its station track: `rockBands` and `looseRock` on the
+  field, from `Fields` planetField), so a way through Saturn's rings costs
+  what the live ship's slowdown for the real ice does. Where a moon's map
+  overlaps its planet's, the moon's holds the point, as in `Game:areaAt`.
 
 The test checks it against the rock the space really lays at several spots
-in Providence's space (within about 10% there).
+in Providence's space (within about 10% there), and against the ice
+Saturn's own map lays in two of its rings.
 
 Any new source of rock in a system space must add itself to `SN.terrain`,
 or the mesh can't see it.
@@ -93,17 +100,25 @@ live, Jupiter to Io).
 edge costs the time to fly it at `min(cruise, safe speed in its cover)` for
 that hull, plus the boulders its path is likely to meet times `caution`
 (seconds, default `T.navCaution`). So a nimble miner takes a short cut through
-rock that a freighter goes round.
+rock that a freighter goes round. A profile is keyed by the ship's handling
+(`rock_pace.handling`, from its fit), not only its hull: two ships of one
+hull with other thrusters weigh the rock differently.
 
 - `SN.route(m, a, b, p)`: between two places, searched once per profile and
   kept.
 - `SN.path(m, x, y, tx, ty, p)`: from any point to any point (a job out in the
   rock, a wreck, the player), each end joined to nearby nodes; straight there
-  when that's no slower.
+  when that's no slower. The search counts the last stretch from the mesh
+  to the target, so it keeps going past the first end node it reaches until
+  nothing left can beat the best. A path with no way on the mesh that
+  would run through a body comes back with time `math.huge`; callers fall
+  back to the old way then.
 
-Measured with the probe: a mesh is 1,700 to 2,900 nodes and builds in 15 to
-60 ms; a route between places takes about 1 ms; a point-to-point search takes
-0.3 to 0.7 ms on average, under 8 ms at worst.
+Measured with the probe (one mesh per planet, rings round each body): a mesh
+is 1,760 to 3,670 nodes (Saturn and Jupiter the biggest) and builds in 30 to
+60 ms; a route between places takes about 1 to 3 ms; a point-to-point search
+takes 0.4 to 1.7 ms on average, under 6 ms at worst. All of it runs on the sim
+step for now (B-095).
 
 ## Flying it
 
@@ -114,6 +129,14 @@ offline alike:
   record's profile (`SF.profile`: its ship, its pace, `r.navCaution`). Its
   length for the leg clock is the route's time at the record's speed, so the
   terrain's slowdown is in the offline time too (`A.start` in `src/alife.lua`).
+  The route is kept on the record's transit (`t.navLeg`, saved with it) as
+  the leg starts, so a mesh rebuilt mid-leg (a hideout come or gone) or a
+  record whose pace has changed since keeps the route its clock was set by.
+- A leg between places in a map open to the mesh keeps its way on the
+  record (`r.navWay`, in the mesh's wheel frame). Offline and online, a ship
+  flies it on its own side (`SF.sampleWay`: `SF.side` to the left of the
+  way's direction, coming in to the way at each end), so ships going
+  opposite ways between two stations pass instead of meeting head on.
 - Progress along a leg is a share of its time, not its length (`SF.progress`,
   `SF.point`). `A.spacePoint`, `A.spaceProgress` and the wake use it, so a ship
   wakes on its route, on its own side.
@@ -131,9 +154,12 @@ Check: `love . --spacerocktest` opens a hideout off to the side of
 Providence's space (Providence) and flies six ships out to it from the
 planet's map, through the belt, twice: once careful (the default caution) and
 once reckless (`navCaution = 0`). It fails on a death, a ship that never
-arrives, or an arrival more than a quarter of the leg off the record's time.
-At the time of writing, no ships died, a reckless ship lost 4 armour to rock,
-and arrivals were within 28 to 47 s on 355 and 242 s legs.
+arrives, or (with the hideout a map of its own) an arrival more than a
+quarter of the leg off the record's time. With the hideout built into the
+planet's map (`T.mergedHideouts`) the leg is local and its time isn't checked
+(B-094). At the time of writing (merged): no ships died, the reckless ships
+lost 90 armour to rock, and arrivals were 263 and 336 s off on 501 and 380 s
+legs.
 
 ## Seeing it
 

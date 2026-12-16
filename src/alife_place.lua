@@ -29,13 +29,18 @@ local function journeyPoint(r,p,clock)
  local SF=require('src.space_flight')
  local way,planet=SF.wayOf(r,leg.from,leg.to)
  if way then
-  local x,y=SF.point(planet,way,p,clock)
+  -- (on its own side of the way, as the live ship flies it: not the
+  -- graph's spread out from the planet, which takes no account of which
+  -- way a ship is going)
+  local x,y=SF.sampleWay(planet,way,r,p,clock)
   -- (the way ends where the stop is due to be as the leg ends; a leg whose
   -- end has moved since, re-timed, is drawn in to where it's now due)
+  -- (the way's end is in the mesh's wheel frame: where it is in the space
+  -- as the leg ends)
   local e=way.pts[#way.pts]
+  local ex,ey=require('src.space_nav').toSpace(planet,e[1],e[2],r.arrive or clock)
   local tx,ty=L.position(leg.to,r.arrive or clock)
-  x,y=x+(tx-e[1])*p,y+(ty-e[2])*p
-  return Graph.withSpread(x,y,p,r.spread)
+  return x+(tx-ex)*p,y+(ty-ey)*p
  end
  -- a record with no area of its own (between areas, or one that no longer
  -- exists) is drawn on the graph of where its leg is going

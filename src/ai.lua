@@ -578,7 +578,8 @@ local function trade(game, e, dt)
 				local look = max(T.navLook, sqrt(vx * vx + vy * vy) * 2)
 				local g = min(1, f + look / len)
 				if g < 1 and d > T.navLook then
-					hx, hy = SF.point(planet, navWay, g, clock)
+					-- (on its own side of the way: SF.sampleWay)
+					hx, hy = SF.sampleWay(planet, navWay, rec, g, clock)
 				end
 			end
 		end
