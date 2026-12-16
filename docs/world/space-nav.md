@@ -73,6 +73,8 @@ mesh for such a map, with its places as rings. Checked by
 two of Earth's stations on far sides of the planet goes round it on the mesh,
 offline and flown live, and gets there.
 
+**Buoy chains are scenery** with `T.navMeshLocal`: the mesh has no nodes along them, and runs through their corridors (kept clear of rock) like anywhere else.
+
 **No departures between a planet and its moons.** In such a map the planet and
 its moons are one open space (`Fields.oneMap`): no `to_<moon>`, `to_<planet>`
 or sister departures are laid out, `G.plan` gives a single leg between places
