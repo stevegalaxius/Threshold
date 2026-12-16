@@ -29,10 +29,10 @@ end
 -- planet, judged from where they are now (buoys orbit at different speeds).
 local function nearestBuoys(area,from,clock)
  local field=Fields[area];local list={}
- local x,y=L.position(from,clock or 0);local a=math.atan2(y,x)
+ local x,y=L.localPosition(from,clock or 0);local a=math.atan2(y,x)
  for _,id in ipairs(field.buoyIds) do
   if id~=from then
-   local xx,yy=L.position(id,clock or 0)
+   local xx,yy=L.localPosition(id,clock or 0)
    local d=math.abs((math.atan2(yy,xx)-a+math.pi)%(2*math.pi)-math.pi)
    list[#list+1]={id,d}
   end

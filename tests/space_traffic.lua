@@ -70,7 +70,9 @@ return function()
  assert(e.alifeSpace,'woken hauler is not flying the chain')
  local start=clock
  local steps=0
- while g.alifeOnline[r.id] and steps<120*30 do
+ -- (with Io a region of this map the hauler is woken again here as it
+ -- arrives, so the loop ends on the record coming off the chain)
+ while g.alifeOnline[r.id] and not (r.state=='travel' and r.area=='io') and steps<120*30 do
   steps=steps+1
   g:step(1/120)
   g.pendingSpace=nil
@@ -81,12 +83,22 @@ return function()
    g:updateTrafficBodies(g.universe.clock,px,py)
   end
  end
- assert(not g.alifeOnline[r.id],'hauler never reached Io')
+ assert(r.area=='io' and (Fields.mergedMoon('io') or not g.alifeOnline[r.id]),'hauler never reached Io')
  assert(r.state=='travel' and r.area=='io','hauler did not carry on in Io: '..tostring(r.state)..' '..tostring(r.area))
  local took=g.universe.clock-start
  assert(took>duration*0.2 and took<duration*1.5,('hauler took %.1f s for a %.1f s half chain'):format(took,duration/2))
- local side=g.space.sides.io
- assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[r.id],'hauler did not cross into Io\'s map')
+ -- With the moons merged into Jupiter's map (T.mergedMoons) Io is a region
+ -- of this map, so the hauler comes back into it here instead of in a side
+ -- scene once the bodies are next brought up to date.
+ if Fields.mergedMoon('io') then
+  assert(g.alifeOnline[r.id],'hauler did not carry on in Io\'s region')
+  -- (the test's record is in no universe: its ship goes, as the side
+  -- scene it went into would)
+  g:remove(g.alifeOnline[r.id],true);g.alifeOnline[r.id]=nil
+ else
+  local side=g.space.sides.io
+  assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[r.id],'hauler did not cross into Io\'s map')
+ end
  print(('ok  system space traffic: chains only, Io to Callisto via Jupiter, hauler flew the chain into Io in %.1f s'):format(took))
 
  -- Between planets NPCs ride the cyclers (src/cyclers.lua): a route leaves

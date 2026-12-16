@@ -926,14 +926,14 @@ function Sat.buoyOffset(r)
 	local F = Fields[r.field]
 	local base = (Sat.kinds[r.kind] or {}).buoyOffset or Sat.hubOffset
 	if not F then return base end
-	local bx, by = L.position(r.buoy, 0)
+	local bx, by = L.localPosition(r.buoy, 0)
 	local br = math.sqrt(bx * bx + by * by)
 	-- each station's orbit, as the range of distances it keeps from the planet
 	local rings = {}
 	for _, id in ipairs(F.stationIds or {}) do
 		local lo, hi = math.huge, 0
 		for k = 0, 7 do
-			local x, y = L.position(id, k * 997)
+			local x, y = L.localPosition(id, k * 997)
 			local d = math.sqrt(x * x + y * y)
 			lo, hi = math.min(lo, d), math.max(hi, d)
 		end

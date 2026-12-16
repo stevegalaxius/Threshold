@@ -357,10 +357,11 @@ function Game:updatePickups(dt)
 		-- with it like everything else)
 		local damp = exp(-dt * T.pickupDrag)
 		local fx, fy = 0, 0
-		if self.well then
-			local dx, dy = self.well.x - k.x, self.well.y - k.y
+		local w = self:wellAt(k.x, k.y)
+		if w then
+			local dx, dy = w.x - k.x, w.y - k.y
 			local r = max(sqrt(dx * dx + dy * dy), 1)
-			local f = self:currentSpeed(r)
+			local f = self:currentSpeed(r, w)
 			fx, fy = dy / r * f, -dx / r * f
 		end
 		k.vx, k.vy = fx + (k.vx - fx) * damp, fy + (k.vy - fy) * damp

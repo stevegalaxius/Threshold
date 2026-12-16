@@ -214,7 +214,7 @@ local function takeLocalApproach(game,r,clock,px,py)
  x,y=x+math.cos(b)*speed*remaining,y+math.sin(b)*speed*remaining
  if (x-px)^2+(y-py)^2>T.alifeNear^2 then return end
  local nextIndex=r.index%#r.route+1
- if L.get(r.route[nextIndex]).area~=game.fieldId or game:trafficNeighbour("lane",r) then return end
+ if not game:holds(L.get(r.route[nextIndex]).area) or game:trafficNeighbour("lane",r) then return end
  start(r,clock,nextIndex,x,y)
  if not r.arrivalLeg then
   r.arrive=r.arrive+remaining

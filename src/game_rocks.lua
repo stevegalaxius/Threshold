@@ -42,7 +42,9 @@ function Game:sleeperPos(e)
 	local o = e.sleep
 	-- (made asleep and never moved: right where it was put)
 	if o.still then return e.body.x, e.body.y, o.a end
-	local w = self.well
+	-- (round the well it was put to sleep round: a merged moon's own,
+	-- Game:wellAt)
+	local w = o.well or self.well
 	-- no well (a lane): it just carries on in a straight line
 	if not o.r then
 		local t = self.time - o.t
@@ -147,11 +149,12 @@ function Game:updateSleepers()
 			local x, y = b:getPosition()
 			if (x - px) ^ 2 + (y - py) ^ 2 > far2 and not (abs(x - cx) < hw + m2 and abs(y - cy) < hh + m2) then
 				local vx, vy = b:getLinearVelocity()
+				local w = self.regions and self:wellAt(x, y) or w
 				if w then
 					local dx, dy = x - w.x, y - w.y
 					local r2 = dx * dx + dy * dy
 					e.sleep = { r = sqrt(r2), a = math.atan2(dy, dx), t = self.time, rate = (dx * vy - dy * vx) / max(r2, 1),
-						spin = b:getAngularVelocity() }
+						spin = b:getAngularVelocity(), well = w ~= self.well and w or nil }
 				else
 					e.sleep = { x = x, y = y, vx = vx, vy = vy, t = self.time, spin = b:getAngularVelocity() }
 				end

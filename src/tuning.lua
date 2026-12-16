@@ -787,6 +787,13 @@ T.floatOriginRebase, T.floatOriginGrid = 40000, 10000
 -- hideouts are still bubbles. False brings back the planet's map and its
 -- space as two maps with a handoff between them.
 T.mergedPlanetSpace = true
+-- Second slice: each moon's map built into its planet's too, at its place
+-- (Fields.center), so only cyclers, outposts and hideouts are still
+-- bubbles. Needs T.mergedPlanetSpace and still moons (T.moonOrbitPeriod 0).
+-- False brings back each moon as a map of its own. A save made with it on
+-- keeps its moons' things in the planet's map, so turning it off later
+-- leaves them where they were saved, away from the moon.
+T.mergedMoons = true
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200

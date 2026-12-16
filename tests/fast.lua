@@ -822,7 +822,11 @@ return function(game)
       local clock=k*1800
       local x,y=Sat.slotPoint(u,r,clock)
       for _,sid in ipairs(F.stationIds or {}) do
+       -- (slots are round their own body; a merged moon's stations are
+       -- placed in its planet's map, T.mergedMoons)
        local sx,sy=L.position(sid,clock)
+       local cx,cy=Fields.center(id)
+       sx,sy=sx-cx,sy-cy
        local d=math.sqrt((sx-x)^2+(sy-y)^2)
        assert(d>=needs(sid),('%s comes within %.0f of %s, inside its %.0f of room'):format(slot.id,d,sid,needs(sid)))
       end

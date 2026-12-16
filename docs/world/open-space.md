@@ -170,7 +170,25 @@ Jupiter.
   counts only the planet's own map. Checked by `tests/merged_space.lua`
   (in `--test`, or `--mergedtest`); the rest of the suite, the cycler, hire,
   docking and belt checks and the live smoke test pass with it on too.
- Box2D keeps positions in 32-bit floats, which
+- **Moons in the planet's map.** With `T.mergedMoons` (on; needs
+  `T.mergedPlanetSpace` and still moons) each moon is built into its
+  planet's map too, as a region at its place (`Fields.mergedMoon`,
+  `Fields.mapOf`, `Game:buildRegion` in `src/game_regions.lua`). An area
+  keeps its own coordinates round its body, and `Fields.center(area)` is
+  where that origin sits in the map: `L.position` adds it, so stations,
+  buoys, records and mining sites are all in the map's coordinates, and
+  `L.localPosition` gives the place round its own body for the offline
+  rules that measure heights and bearings. A map holds several areas
+  (`Game:holds`, `Game:areaAt`); each region has its own well, so the
+  current, the surface pull and sleeping rock use `Game:wellAt(x, y)`,
+  and the air and impacts run once per well (`Game:eachWell`). Loading a
+  moon (`loadField('io')`) loads its planet's map with you at the moon,
+  and an old save's moon area is folded into the planet's map when it's
+  built. Only cyclers, outposts and wildcat hideouts are still bubbles;
+  hideouts come and go with their sites after the map is built. Checked
+  by the Io part of `tests/merged_space.lua`, the hauler into Io in
+  `tests/space_traffic.lua` and the smoke test's Luna and Milliways steps.
+- **Floating origin.** Box2D keeps positions in 32-bit floats, which
   step in 0.03 px at 500k px and freeze a slow drift altogether near
   1M px. In a system space the physics origin moves to the player once
   they're `T.floatOriginRebase` (40k px) from it on either axis, snapped

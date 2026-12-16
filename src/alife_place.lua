@@ -244,15 +244,18 @@ function A.aboveSurface(r,x,y,clock)
   for _,id in ipairs({leg.from,leg.to}) do
    local place=L.byId[id]
    if place and place.area==r.area then
-    local ex,ey=L.position(id,clock);safe=math.min(safe,math.sqrt(ex*ex+ey*ey))
+    local ex,ey=L.localPosition(id,clock);safe=math.min(safe,math.sqrt(ex*ex+ey*ey))
    end
   end
  end
  safe=math.max(safe,R+300)
+ -- (measured round the body: a merged moon's sits off its map's middle)
+ local cx,cy=Fields.center(r.area)
+ x,y=x-cx,y-cy
  local d=math.sqrt(x*x+y*y)
- if d>=safe then return x,y end
- if d<1 then return safe,0 end
- return x/d*safe,y/d*safe
+ if d>=safe then return x+cx,y+cy end
+ if d<1 then return safe+cx,cy end
+ return x/d*safe+cx,y/d*safe+cy
 end
 function A.sample(r,clock)
  local x,y=A.point(r,clock)
@@ -281,7 +284,7 @@ function A.shotBlocked(game,e)
 end
 function A.egressSample(game,r,clock)
  local entry=r.state=='transit' and r.transit.departure
- if not entry or game.lane or entry.area~=game.fieldId then return end
+ if not entry or game.lane or not game:holds(entry.area) then return end
  local elapsed=math.max(0,clock-entry.clock)
  return {x=entry.x+entry.vx*elapsed,y=entry.y+entry.vy*elapsed,
   vx=entry.vx,vy=entry.vy,heading=math.atan2(entry.vy,entry.vx)}

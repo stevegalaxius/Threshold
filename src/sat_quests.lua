@@ -50,7 +50,8 @@ local function home(game,q)
   end
   if not q.home then return end
  end
- local w=game.well;local cx,cy=w and w.x or 0,w and w.y or 0
+ local reg=game.regions and game.regions[q.area]
+ local w=reg and reg.well or game.well;local cx,cy=w and w.x or reg and reg.cx or 0,w and w.y or reg and reg.cy or 0
  return cx+math.cos(q.home[2])*q.home[1],cy+math.sin(q.home[2])*q.home[1]
 end
 local seen=setmetatable({},{__mode='v'})

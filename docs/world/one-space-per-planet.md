@@ -87,8 +87,7 @@ handoffs and let the nav mesh (PR 257) span the maps instead.
    2. Floating origin in the current maps (also helps the big system spaces today). Done: `src/float_origin.lua`.
    3. Stream stations and satellites by distance like sleeping rock. Measured and not needed: Box2D takes 0.06–0.35 ms a step in a map (Io, Callisto, Jupiter, Saturn), out of 1–1.9 ms in all. Nearly all the rest is work for the whole universe (berth rent, stakes, economy, transport orders), which runs once whatever the map, so the four Jupiter moons' ~120 extra bodies would add well under a millisecond. Revisit if a merged system measures slow.
    4. First slice built and on by default (`T.mergedPlanetSpace`): the planet's own map and its system space are one map (they already share coordinates), and moons stay bubbles. Every check passes with it on; with it on, Jupiter's map, its space included, takes 0.3 s to load a second time and 1.75 ms a step (2.0 ms out in the space), against 1.6 ms a step for the map alone. Next: moons as fixed regions of the same map.
-   5. Build one physics world per planet with each map placed at its fixed
-      offset, `area` derived from position, staged a slice per frame.
+   5. Second slice built and on by default (`T.mergedMoons`): one physics world per planet with each moon's map placed at its fixed place (`Fields.center`), its area found from position (`Game:areaAt`) and its own well (`Game:wellAt`). With it on Jupiter's map holds about 150 bodies and loads in 0.25 s. Cyclers, outposts and wildcat hideouts are still bubbles. Every check passes with it on (`--test`, merged, dock routes, hire on a cycler, cycler crowd, belt, docking, smoke).
    6. Switch the A-Life tick to wake by distance; retire in-system side scenes
       and the space handoff.
 3. Meanwhile, the nav mesh in PR 257 can already span a planet's maps through its

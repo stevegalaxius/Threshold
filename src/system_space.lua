@@ -377,7 +377,7 @@ function Game:updateSystemSpace(dt)
 		for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
 			-- (a cycler you haven't matched speed with goes by: Cyclers.boardable)
-			if id ~= self.fieldId and (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2
+			if id ~= self.fieldId and not Fields.mergedMoon(id) and (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2
 				and (not Fields[id].cycler or Cyclers.boardable(id, clock, p.body:getLinearVelocity())) then
 				self.pendingSpace = id
 				return
@@ -496,7 +496,7 @@ function Game:updateSpaceStaging()
 		self:updateRing(x, y)
 		local here = {}
 		for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
-			if id == self.fieldId then goto nextBubble end
+			if id == self.fieldId or Fields.mergedMoon(id) then goto nextBubble end
 			here[id] = true
 			local cx, cy = Fields.bodyCenter(id, clock)
 			local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2) - Fields[id].radius

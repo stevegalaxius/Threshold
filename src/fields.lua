@@ -251,7 +251,8 @@ local function planetField(o)
             for _,id in ipairs(field.stationIds) do Locations.spawnStation(game,id) end
             for _,id in ipairs(field.buoyIds) do
                 local buoy=game:spawnBuoy(0,0,id);local m=Locations.get(id).motion
-                game:setOrbit(buoy,m.cx or 0,m.cy or 0,Locations.rate(m)*m.radius)
+                local ox,oy=Fields.center(Locations.get(id).area)
+                game:setOrbit(buoy,(m.cx or 0)+ox,(m.cy or 0)+oy,Locations.rate(m)*m.radius)
             end
             if o.extra then o.extra(game,R) end
 

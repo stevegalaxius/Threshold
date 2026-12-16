@@ -49,12 +49,14 @@ end
 -- Keep tiny-world currents gentle: a shared tangential speed makes their
 -- short orbits whirl much faster than those around larger planets.
 -- How fast the field's current runs at distance r from the planet.
-function Game:currentSpeed(r)
-	local w = self.well
+-- (w: the well it's round, when it isn't the map's own: a merged moon's,
+-- Game:wellAt, which carries its own map's radius)
+function Game:currentSpeed(r, w)
+	w = w or self.well
 	if not w then return 0 end
 	-- easing off to a standstill over the outer part of the map, so past
 	-- its edge nothing moving still looks right
-	local R = self.arenaRadius or r
+	local R = w.R or self.arenaRadius or r
 	local band = R * T.edgeCurrentFade
 	local k = band > 0 and max(0, min(1, (R - r) / band)) or 1
 	k = k * k * (3 - 2 * k)
@@ -63,11 +65,11 @@ end
 
 -- The current's velocity at (x, y): along the tangent, clockwise on screen.
 function Game:flowAt(x, y)
-	local w = self.well
+	local w = self:wellAt(x, y)
 	if not w then return 0, 0 end
 	local dx, dy = w.x - x, w.y - y
 	local r = max(sqrt(dx * dx + dy * dy), 1)
-	local f = self:currentSpeed(r)
+	local f = self:currentSpeed(r, w)
 	return dy / r * f, -dx / r * f
 end
 
@@ -76,14 +78,14 @@ end
 -- hold, just enough pull inward to keep whatever it's circling at on a
 -- circle (zero for something not moving around the planet).
 function Game:currentAt(x, y, vx, vy, hold)
-	local w = self.well
+	local w = self:wellAt(x, y)
 	if not w then return 0, 0 end
 	local dx, dy = w.x - x, w.y - y
 	local r = max(sqrt(dx * dx + dy * dy), 1)
 	local nx, ny = dx / r, dy / r
 	local tx, ty = ny, -nx                     -- clockwise on screen
 	local vt = vx * tx + vy * ty
-	local s = (self:currentSpeed(r) - vt) * w.swirl
+	local s = (self:currentSpeed(r, w) - vt) * w.swirl
 	local ax, ay = tx * s, ty * s
 	if hold then
 		local c = vt * vt / r
@@ -96,17 +98,19 @@ function Game:applyCurrent(dt)
 	if not self.well then return end
 	for _, e in ipairs(self.entities) do
 		local b = e.body
-		if not e.removed and b:getType() == "dynamic" then
+		-- (inside a merged moon that has no well of its own: no current)
+		local w = not e.removed and b:getType() == "dynamic" and self:wellAt(b:getPosition())
+		if w then
 			local x, y = b:getPosition()
 			local vx, vy = b:getLinearVelocity()
 			local ax, ay
 			if e.kind == "ship" then
 				-- Ships ride the current through their own drag (see
 				-- Ship.fly), and are held on the curve as they go round.
-				local dx, dy = self.well.x - x, self.well.y - y
+				local dx, dy = w.x - x, w.y - y
 				local r = max(sqrt(dx * dx + dy * dy), 1)
 				local tx, ty = dy / r, -dx / r
-				local f = self:currentSpeed(r)
+				local f = self:currentSpeed(r, w)
 				e.flowX, e.flowY = tx * f, ty * f
 				-- Hold only the part of the ship's motion that is riding the
 				-- current. Holding all of it (vt^2 / r) pulled a fast ship
@@ -123,15 +127,15 @@ function Game:applyCurrent(dt)
 				-- (otherwise they'd sit still while everything else turns).
 				local d = b:getLinearDamping()
 				if d > 0 then
-					local dx, dy = self.well.x - x, self.well.y - y
+					local dx, dy = w.x - x, w.y - y
 					local r = max(sqrt(dx * dx + dy * dy), 1)
-					local f = self:currentSpeed(r)
+					local f = self:currentSpeed(r, w)
 					ax, ay = ax + dy / r * f * d, ay - dx / r * f * d
 				end
 				if e.orbitR then
 					-- steer a newly arrived rock into its lane: a damped
 					-- spring on its distance from the planet
-					local dx, dy = self.well.x - x, self.well.y - y
+					local dx, dy = w.x - x, w.y - y
 					local r = max(sqrt(dx * dx + dy * dy), 1)
 					local nx, ny = dx / r, dy / r
 					local vr = -(vx * nx + vy * ny)          -- outward speed
@@ -154,7 +158,7 @@ end
 -- bands; large worlds share a capped reach. Rocky altitude follows the
 -- actual outline so the pull does not start at an invisible circular surface.
 function Game:surfacePullAt(x, y)
-	local w = self.well
+	local w = self:wellAt(x, y)
 	if not w then return 0, 0 end
 	local dx, dy = x - w.x, y - w.y
 	local r = sqrt(dx * dx + dy * dy)

@@ -145,6 +145,11 @@ def main():
     try:
         b.connect(90)
         b.eval("require('src.tuning').timeScale=%g" % args.speed)
+        # in a moon's map, or in its region of the planet's map when the
+        # moons are built into it (T.mergedMoons)
+        def inside(m):
+            return ("return game.fieldId=='%s' or (game.regions and game.player and game.player.body"
+                    " and game:areaAt(game.player.body:getPosition())=='%s')" % (m, m))
         steps = [
             ("earth idle", "return true", 30, None),
             ("out to Earth system space",
@@ -152,14 +157,14 @@ def main():
              30, "return game.fieldId==require('src.fields').spaceMap('earth') and (game.fieldId~='earth' or game.player.body:getX()^2+game.player.body:getY()^2>require('src.fields').earth.radius^2)"),
             ("into Luna",
              "local F=require('src.fields');local x,y=F.bodyCenter('luna',game.universe.clock);local vx,vy=F.bodyVelocity('luna',game.universe.clock);local p=game.player.body;p:setPosition(x,y+F.luna.radius*0.5);p:setLinearVelocity(vx,vy)",
-             30, "return game.fieldId=='luna'"),
+             30, inside('luna')),
             ("Pluto", "game:loadField('pluto')", 20, None),
             ("out to Pluto system space",
              "local T=require('src.tuning');local p=game.player.body;p:setPosition(0,game.arenaRadius+T.spaceHandoff+2000);p:setLinearVelocity(0,0)",
              30, "return game.fieldId==require('src.fields').spaceMap('pluto') and (game.fieldId~='pluto' or game.player.body:getX()^2+game.player.body:getY()^2>require('src.fields').pluto.radius^2)"),
             ("into Milliways",
              "local F=require('src.fields');local x,y=F.bodyCenter('milliways',game.universe.clock);local vx,vy=F.bodyVelocity('milliways',game.universe.clock);local p=game.player.body;p:setPosition(x,y+F.milliways.radius*0.5);p:setLinearVelocity(vx,vy)",
-             30, "return game.fieldId=='milliways'"),
+             30, inside('milliways')),
             # an outpost (Fields.outposts): a one-station bubble out in the space
             ("Jupiter", "game:loadField('jupiter')", 20, None),
             ("out to Jupiter system space",

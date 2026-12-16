@@ -44,6 +44,35 @@ function Fields.openEdge(id) return Fields.systemOf(id) ~= nil end
 function Fields.merged(id)
 	if T.mergedPlanetSpace and id and T.systemSpace[id] and Fields["space_" .. id] then return id end
 end
+-- With T.mergedMoons, a moon whose map is built into its planet's (a
+-- moon of a merged planet, on the still wheel; not an outpost, hideout or
+-- cycler): the planet's id, else nil.
+function Fields.mergedMoon(id)
+	if not T.mergedMoons or T.moonOrbitPeriod > 0 then return end
+	local m = Fields.moons[id]
+	-- (a wildcat hideout comes and goes with its site after the map is
+	-- built: it stays a map of its own beside the space)
+	if not m or m.outpost or m.hideout then return end
+	local planet = Fields.merged(m.parent)
+	if planet and T.systemSpace[planet].orbits[id] then return planet end
+end
+-- The map an area is built in: its planet's for a merged moon, else its own.
+function Fields.mapOf(id) return Fields.mergedMoon(id) or id end
+-- Where an area's own coordinates have their origin in the map it's built
+-- in: a merged moon's centre in its planet's map, else 0, 0. Everything
+-- about an area (its locations, records, rock) is in the map's coordinates.
+function Fields.center(id)
+	if Fields.mergedMoon(id) then return Fields.bodyCenter(id, 0) end
+	return 0, 0
+end
+-- What to add to a point in an area's locations (L.position) to put it in
+-- its system space's coordinates: the body's centre, less any of it
+-- L.position already carries (a merged moon's, Fields.center).
+function Fields.frameOffset(id, clock)
+	local bx, by = Fields.bodyCenter(id, clock)
+	local cx, cy = Fields.center(id)
+	return bx - cx, by - cy
+end
 -- The map that is a planet's system space: its own map when merged, else
 -- the space's own (space_<planet>).
 function Fields.spaceMap(planet)

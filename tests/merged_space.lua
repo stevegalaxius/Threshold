@@ -37,6 +37,18 @@ return function()
   local ior=Fields.io.radius
   g.player.body:setPosition(cx-ux*(ior+2000),cy-uy*(ior+2000));g.player.body:setLinearVelocity(ux*1500,uy*1500)
   local t=0
+  if Fields.mergedMoon('io') then
+   -- (Io built into Jupiter's map too, T.mergedMoons: flying in is no
+   -- crossing either, and its stations are here)
+   while g:areaAt(g.player.body:getPosition())~='io' and t<20*120 do g:step(1/120);g:frame(1/120,0,0);t=t+1 end
+   assert(g.fieldId=='jupiter' and g:areaAt(g.player.body:getPosition())=='io','did not fly into Io in Jupiter\'s map: '..g.fieldId)
+   local L=require('src.locations')
+   local sid=L.station('io','trade')
+   local st=assert(g:locationEntity(sid),'Io\'s trade station is not in Jupiter\'s map')
+   local sx,sy=st.body:getPosition()
+   assert((sx-cx)^2+(sy-cy)^2<ior*ior,'Io\'s trade station is not inside Io\'s map')
+   assert(g:wellAt(cx,cy)~=g.well,'Io has no well of its own')
+  else
   while g.fieldId~='io' and t<20*120 do g:step(1/120);g:frame(1/120,0,0);t=t+1 end
   assert(g.fieldId=='io','did not cross into Io from Jupiter\'s map')
   local trail=g.spaceTrail
@@ -47,6 +59,7 @@ return function()
   assert(g.fieldId=='jupiter' and g.space and g.space.core,'did not cross back out of Io into Jupiter\'s map: '..g.fieldId)
   local px,py=g.player.body:getPosition()
   assert((px-cx)^2+(py-cy)^2>(ior)^2*0.8,'out of Io, not where Io\'s edge is')
+  end
  end)
  T.mergedPlanetSpace=was
  if not ok then error(err,0) end

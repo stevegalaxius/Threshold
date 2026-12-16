@@ -160,6 +160,7 @@ end
 -- stage.scene is the finished side scene.
 function Game:stageField(id, trip)
 	local universe = self.universe
+	id = Fields.mapOf(id)
 	local stage = {}
 	stage.co = coroutine.create(function()
 		local scene = Game.new({ field = id, universe = universe, preview = true, trip = trip })
@@ -211,6 +212,24 @@ function Game:loadField(id, opts)
 	self:returnNearbyDebris()
 	self.borrowedDebris = nil
 	opts = opts or {}
+	-- a moon built into its planet's map (T.mergedMoons) is loaded as that
+	-- map, with a place given in the moon's own coordinates moved out to it
+	local planet = Fields.mergedMoon(id)
+	if planet then
+		local at = opts.at
+		local cx, cy = Fields.center(id)
+		if at and at.x then
+			local moved = {}
+			for k, v in pairs(at) do moved[k] = v end
+			moved.x, moved.y = at.x + cx, at.y + cy
+			opts = setmetatable({ at = moved }, { __index = opts })
+		elseif not (at and (at.station or at.driver)) and not opts.prepared then
+			-- (nowhere given: the moon's own spawn point, not the planet's)
+			local sp = Fields[id].spawn
+			opts = setmetatable({ at = { x = sp[1] + cx, y = sp[2] + cy, angle = -math.pi / 2 } }, { __index = opts })
+		end
+		id = planet
+	end
 	if self.universe then Cyclers.setClock(self.universe.clock) end
 	require("src.comms").reset(true)   -- conversations hold this map's ships
 	Mining.unload(self)
@@ -252,7 +271,7 @@ function Game:loadField(id, opts)
 	if self.field.dark and self.universe and not self.preview then require("src.dark").discover(self.universe, id) end
 	self.arenaRadius = self.field.radius or 10000
 	self.well, self.lane, self.driverMenu, self.ladder = nil, nil, nil, nil
-	self.space, self.spaceBuoys = nil, nil
+	self.space, self.spaceBuoys, self.regions = nil, nil, nil
 	self.beltLanes, self.rockKeepOut = nil, nil
 	if not self.field.transit then self.trip = nil end
 	self.stationCount = 0
@@ -260,7 +279,7 @@ function Game:loadField(id, opts)
 		local scene = opts.prepared
 		for _, key in ipairs({ "entities", "sleepers", "sleepTick", "projectiles", "pickups", "effects",
 			"contacts", "well", "moonGates", "stationCount", "idCounter", "ladder", "miningLive", "pickupBodies", "lane", "arenaRadius",
-			"space", "spaceBuoys" }) do
+			"space", "spaceBuoys", "regions" }) do
 			self[key] = scene[key]
 		end
 		-- A-Life ships the scene already had flying (woken ahead of you)
@@ -288,6 +307,10 @@ function Game:loadField(id, opts)
 		-- what was saved out there. Saved from now on as this map's.
 		if Fields.merged(id) then
 			self:buildSystemSpace(id, true)
+			-- and its moons, each at its place (T.mergedMoons)
+			for _, m in ipairs(Fields.systemBodies(id)) do
+				if Fields.mergedMoon(m) then self:buildRegion(m) end
+			end
 			local spaceArea = self.universe and self.universe.areas and self.universe.areas["space_" .. id]
 			if spaceArea then
 				if Game.staging then Game.staging.noYield = true end
@@ -526,7 +549,7 @@ function Game:step(dt, sample)
 	self:updateRunwayPush(dt)
 	self:updateDebrisClear(dt)
 	self:updateLane(dt)
-	self:updateAtmosphere(dt)
+	self:eachWell(function() self:updateAtmosphere(dt) end)
 	self:updateCrush(dt)
 	self:updateDrivers(dt)
 	self:updateSites(dt)
@@ -545,7 +568,7 @@ function Game:step(dt, sample)
 	if sample then markStep(sample, "box2d") end
 	require("src.exhaust_damage").update(self,dt)
 	if sample then markStep(sample, "exhaust") end
-	self:planetImpacts()
+	self:eachWell(function() self:planetImpacts() end)
 	self:updateDocking(dt)
 	self:resolveContacts()
 	Weapons.updateProjectiles(self, dt)
@@ -791,6 +814,7 @@ require("src.transit_lane")(Game)
 require("src.game_giants")(Game)
 require("src.moons")(Game)
 require("src.system_space")(Game)
+require("src.game_regions")(Game)
 require("src.sites").install(Game)
 require("src.computers")(Game)
 require("src.market")(Game)

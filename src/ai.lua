@@ -204,7 +204,7 @@ end
 -- arrived far too fast and rammed the hull or sank past it.
 local function stopBrake(game,e,x,y,sx,sy)
  local brake=brakeAccel(e)
- local w=game.well
+ local w=game:wellAt(sx,sy)
  if not w then return brake end
  local dx,dy,d=sx-x,sy-y,sqrt((sx-x)^2+(sy-y)^2)
  if d<1 then return brake end
@@ -547,7 +547,10 @@ local function trade(game, e, dt)
 		-- the chord (which would run through the rock belt): aim a little
 		-- way ahead along the circle until the stop is close.
 		local hx, hy = sx, sy
-		local w = game.well
+		-- (round the well both are in: from a planet's well to a merged
+		-- moon's, T.mergedMoons, the chord)
+		local w = game:wellAt(sx, sy)
+		if w ~= game:wellAt(x, y) then w = nil end
 		local gateApproach = not queued and e.alifeId and (stop.kind == "moon_gate" or e.taskWorker and stop.kind == "driver") and e.travelGraph
 		if gateApproach then
 			local G = require("src.travelgraph")

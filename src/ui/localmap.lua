@@ -88,7 +88,7 @@ end
 function Map.update(game)
  local m=game.localMap
  if not m then return end
- if m.area~=game.fieldId or m.lane~=game.lane then Map.open(game); m=game.localMap end
+ if not game:holds(m.area) or m.lane~=game.lane then Map.open(game); m=game.localMap end
  local w,h=lg.getDimensions()
  if m.width~=w or m.height~=h then Map.fit(game) end
  if m.drag then
@@ -325,7 +325,8 @@ function Map.draw(game)
     for _,place in ipairs(Locations.list(id)) do
      if place.kind=='station' and not place.space then
       local lx,ly=Locations.position(place.id,clock)
-      local qx,qy=Map.toScreen(game,lx+bx,ly+by)
+      local fx,fy=Fields.frameOffset(id,clock)
+      local qx,qy=Map.toScreen(game,lx+fx+sx,ly+fy+sy)
       lg.setColor(colors.station[1],colors.station[2],colors.station[3],.45)
       lg.rectangle('line',qx-2,qy-2,4,4)
      end

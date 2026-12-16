@@ -426,7 +426,7 @@ local function systemPoint(id,clock)
  local x,y=L.position(id,clock)
  local planet=Fields.systemOf(place.area)
  if planet and planet~=place.area then
-  local cx,cy=Fields.bodyCenter(place.area,clock);x,y=x+cx,y+cy
+  local cx,cy=Fields.frameOffset(place.area,clock);x,y=x+cx,y+cy
  end
  return x,y,planet or place.area
 end

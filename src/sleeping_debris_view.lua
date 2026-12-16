@@ -15,7 +15,9 @@ local function add(cache, e)
 	if e.sleep.still then
 		local x, y = math.floor(e.body.x / CELL), math.floor(e.body.y / CELL)
 		group = bucket(bucket(cache.columns, x), y)
-	elseif e.sleep.r then
+	elseif e.sleep.r and not e.sleep.well then
+		-- (one round a merged moon's well isn't on the map's own bands:
+		-- checked one by one with the drifting ones)
 		group = bucket(cache.orbits, math.floor(e.sleep.r / CELL))
 	else
 		group = cache.drifting
@@ -31,7 +33,7 @@ end
 
 function View.remove(list, e)
 	local cache = caches[list]
-	if cache then
+	if cache and cache.members[e] then
 		cache.members[e][e] = nil
 		cache.members[e] = nil
 	end
