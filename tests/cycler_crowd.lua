@@ -15,7 +15,12 @@ return function()
  local T=require('src.tuning')
  local N=tonumber(os.getenv("CROWD") or 16)
  _G.CROWD_LOG=os.getenv("CROWD_LOG")
- local g=Game.new({field='jupiter',preview=true})
+ -- (CROWD_FROM=ring: the crowd leaving Providence's stop down through the
+ -- belt instead; CROWD_FROM=belt for Ceres)
+ local P=os.getenv("CROWD_FROM") or 'jupiter'
+ local start=({jupiter='io',ring='ring',belt='belt'})[P] or P
+ local dest=P=='jupiter' and 'mars' or 'jupiter'
+ local g=Game.new({field=P,preview=true})
  g.autosaveOff=true
  local b=g.player.body
  local R=g.arenaRadius
@@ -24,24 +29,24 @@ return function()
   g:step(1/120)
   if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
  end
- assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
- local from,to=L.station('io','trade'),L.station('mars','trade')
- local route=assert(G.plan(from,to,1000),'no route Io to Mars')
+ assert(g.fieldId=='space_'..P,'not out in '..P..' space: '..g.fieldId)
+ local from,to=L.station(start,'trade'),L.station(dest,'trade')
+ local route=assert(G.plan(from,to,1000),'no route '..start..' to '..dest)
  local at
- for i,id in ipairs(route) do if id:match('^mars/cycler_stop') then at=i end end
+ for i,id in ipairs(route) do if id:match('^'..dest..'/cycler_stop') then at=i end end
  -- (a departure with a short way out, as in tests/space_traffic.lua)
  local clock=g.universe.clock+5
  local t0
  for _=1,30 do
-  local p=assert(CT.plan({id='npc/crowd1',speed=1200},'jupiter','mars',clock))
+  local p=assert(CT.plan({id='npc/crowd1',speed=1200},P,dest,clock))
   local fly=p[2].t1-p[2].t0
   -- (room for the whole crowd to come out to the stop first, one every
   -- couple of seconds, as they do leaving their stations: CT.hold)
-  t0=p[3].m.ta-fly-3-2*N
+  t0=p[3].m.ta-fly-3-2*N-T.cyclerDepartSpread
   if t0>=clock and fly<300 then break end
   clock=p[4].depart+1;t0=nil
  end
- assert(t0,'no departure from Jupiter with a short way out')
+ assert(t0,'no departure from '..P..' with a short way out')
  g.universe.clock=t0
  g:step(1/120);g.pendingSpace=nil
  g.universe.npcs={};g.alifeOnline={}
@@ -85,6 +90,11 @@ return function()
  local crowd={};for _,c in ipairs(recs) do crowd[c.id]=true end
  local causes={}
  local off=require('src.events').on('hit',function(e,amount,source,cause)
+  if os.getenv('CROWD_HITS') and e and e.alifeId and crowd[e.alifeId] and source and source.alifeId and cause=='ram' then
+   local function d(o) local r=g.universe.npcs[o.alifeId];local plan=r.transit.plan;local s,i=CT.segment(plan,g.universe.clock);local x,y=o.body:getPosition();local vx,vy=o.body:getLinearVelocity();local m;for k=i,#plan do if plan[k].m then m=plan[k].m break end end
+    return ('%s %s at %.0f,%.0f v%.0f,%.0f to %.0f,%.0f (%.0f s to go)'):format(o.alifeId,s.kind,x,y,vx,vy,m and m.x or 0,m and m.y or 0,s.t1-g.universe.clock) end
+   print(('HIT %.0f %.1f  %s  <-  %s'):format(g.universe.clock-t0,amount,d(e),d(source)))
+  end
   if e and e.alifeId and crowd[e.alifeId] then local sg=CT.segment(g.universe.npcs[e.alifeId].transit.plan,g.universe.clock);local k=(cause or 'hit')..'@'..math.floor((g.universe.clock-t0)/10)*10 ..'/'..sg.kind..'/'..(source and source.alifeId and crowd[source.alifeId] and CT.segment(g.universe.npcs[source.alifeId].transit.plan,g.universe.clock).kind or 'other');causes[k]=(causes[k] or 0)+amount end
  end)
  local steps,minGap,wash=0,math.huge,0
@@ -114,7 +124,7 @@ return function()
    end
   end
   if _G.CROWD_LOG and steps%120==0 and g.universe.clock<t0+60 then
-   local sx0,sy0=CT.stop('jupiter',t0,0,0)
+   local sx0,sy0=CT.stop(P,t0,0,0)
    for _,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() then
     local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity()
     print(('LOG %.0f %s %.0f %.0f v %.0f %.0f burn %.2f ang %.2f arm %.0f seg %s'):format(g.universe.clock-t0,e.alifeId,x-sx0,y-sy0,vx,vy,e.mainBurn or 0,e.body:getAngle(),e.armor,CT.segment(g.universe.npcs[e.alifeId].transit.plan,g.universe.clock).kind))

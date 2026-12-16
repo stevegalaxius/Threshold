@@ -2,7 +2,9 @@
 
 A planet and its moons are one continuous stretch of space you fly
 through at normal scale; travel between planets is by cycler
-([cyclers.md](cyclers.md)). Life aboard cyclers is B-032.
+([cyclers.md](cyclers.md)). Life aboard cyclers is B-032. How ships find
+their way through a system space, rock and all, is the nav mesh
+([space-nav.md](space-nav.md)).
 
 ## System space for every planet
 

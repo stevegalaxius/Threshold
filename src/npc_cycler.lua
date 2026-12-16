@@ -210,6 +210,64 @@ local function clearOfBodies(pts,planet,t0,speed)
 end
 CT.clearOfBodies=clearOfBodies
 
+-- A way from a to b across a planet's space on the nav mesh
+-- (src/space_nav.lua, docs/world/space-nav.md): through the corridors where
+-- they serve, round the rock or through its thinner parts where they don't,
+-- as the ship's own handling weighs it. The way is laid at t0 (the mesh is
+-- in the wheel's frame; the belts, where the rock is, hold still). Its ends
+-- on a map's edge (a cycler stop) step out past the edge first, so the
+-- mesh can join them. Carries .time, the mesh's time for it (rock slows
+-- it); nil when the mesh has no way, and the caller falls back.
+local function navWay(planet,ax,ay,bx,by,t0,speed,r)
+ local SN=require('src.space_nav')
+ local m=SN.mesh(planet)
+ if not m then return end
+ local pad=T.navBubblePad+500
+ local R=Fields[planet].radius
+ local function out(x,y)
+  local d=sqrt(x*x+y*y)
+  if d>1 and d<R+pad then return x/d*(R+pad),y/d*(R+pad) end
+  return x,y
+ end
+ local sx,sy=out(ax,ay)
+ local ex,ey=out(bx,by)
+ local wsx,wsy=SN.toWheel(planet,sx,sy,t0)
+ local wex,wey=SN.toWheel(planet,ex,ey,t0)
+ local p=SN.profile(r and r.ship,speed,r and r.navCaution)
+ local path,time=SN.path(m,wsx,wsy,wex,wey,p)
+ if not path or time==math.huge then return end
+ local pts={ax,ay}
+ local function add(x,y)
+  if (pts[#pts-1]-x)^2+(pts[#pts]-y)^2>1 then pts[#pts+1]=x;pts[#pts+1]=y end
+ end
+ add(sx,sy)
+ for _,q in ipairs(path) do add(SN.toSpace(planet,q[1],q[2],t0)) end
+ add(bx,by)
+ if #pts<4 then pts[3],pts[4]=bx,by end
+ -- (the steps out and in at the ends at cruise; the rest at the mesh's pace)
+ pts.time=time+(sqrt((sx-ax)^2+(sy-ay)^2)+sqrt((bx-ex)^2+(by-ey)^2))/speed
+ return pts
+end
+CT.navWay=navWay
+-- The way out to a merge (or between two points, inward) a ship flies:
+-- on the mesh, spread to its own lane; the corridor-and-detour way when
+-- the mesh has none.
+local function wayOut(planet,ax,ay,bx,by,t,speed,r,lane)
+ local clear=Fields[planet].radius+T.cyclerStopClear
+ local w=navWay(planet,ax,ay,bx,by,t,speed,r)
+ if w then
+  local s=spreadWay(w,lane,clear*.5)
+  s.time=w.time
+  return s
+ end
+ return clearOfBodies(spreadWay(viaCorridor(planet,ax,ay,bx,by,clear,true),lane,clear*.5),planet,t,speed)
+end
+local function wayIn(planet,ax,ay,bx,by,t,speed,r)
+ local w=navWay(planet,ax,ay,bx,by,t,speed,r)
+ if w then return w end
+ return clearOfBodies(viaCorridor(planet,ax,ay,bx,by,Fields[planet].radius+T.cyclerStopClear,false),planet,t,speed)
+end
+
 -- Each ship's own place in a merge: how far to one side of the pass
 -- (inside the bubble either way) and how much longer its run is. By id,
 -- so it's the same every time.
@@ -227,7 +285,21 @@ end
 -- room for turning, speeding up and slowing to a stop at the far end
 -- (a long way out to the edge of a big space falls well behind the
 -- straight sum otherwise).
-local function flyTime(way,speed) return length(way)/speed*1.15+T.cyclerFlySettle end
+local function flyTime(way,speed) return (way.time or length(way)/speed)*1.15+T.cyclerFlySettle end
+-- How much earlier than it needs to each ship sets off, by id (so online
+-- and offline agree): a crowd timed to one hull all left the stop in the
+-- same second and jammed into the corridor together, ramming and
+-- scorching each other. Spread over cyclerDepartSpread s, each flies its
+-- way at the pace that gets it there on time (followWay's due), so the
+-- early ones go a little slower and the crowd strings out along the way.
+function CT.lead(r)
+ local id=tostring(r and r.id or '')
+ local n=0
+ for i=1,#id do n=n+id:byte(i)*(i+3)*31 end
+ return ((n*.569840)%1)*T.cyclerDepartSpread
+end
+local function departTime(way,speed,r) return flyTime(way,speed)+CT.lead(r) end
+local function wayTime(way,speed) return way.time or length(way)/speed end
 
 -- A hull's pass at the stop a leg boards at, and one ship's merge onto
 -- it: the hull's slow stretch begins at s0; the ship is at A (its run
@@ -362,9 +434,9 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
    end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
-   way=clearOfBodies(spreadWay(viaCorridor(planet,x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane,Fields[planet].radius+T.cyclerStopClear*.5),planet,t,speed)
+   way=wayOut(planet,x,y,m.x,m.y,t,speed,r,lane)
    -- there before the hull's slow stretch begins, with a berth free
-   if t+flyTime(way,speed)<=m.ta and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then break end
+   if t+departTime(way,speed,r)<=m.ta and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then break end
    after=leg.depart+1;leg=nil
    ::continue::
   end
@@ -374,7 +446,7 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
   -- the hull's slow stretch begins: nobody sits on an empty pass waiting
   -- for a hull that isn't in sight. (A ship docked at a station waits
   -- there instead: CT.hold.)
-  local go=m.ta-flyTime(way,speed)
+  local go=m.ta-departTime(way,speed,r)
   -- (changing loops with a long wait for the next hull: off where it got
   -- off is just empty space, so it waits at the planet's cycler stop
   -- instead, where traffic gathers)
@@ -382,17 +454,17 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
   local atStop=(x-sx)^2+(y-sy)^2<1000^2
   local viaStop
   if not atStop and go-t>T.cyclerTransferWait then
-   local inWay=clearOfBodies(viaCorridor(planet,x,y,sx,sy,Fields[planet].radius+T.cyclerStopClear,false),planet,t,speed)
-   local tIn=t+length(inWay)/speed
-   local outWay=clearOfBodies(spreadWay(viaCorridor(planet,sx,sy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane,Fields[planet].radius+T.cyclerStopClear*.5),planet,tIn,speed)
-   local go2=m.ta-flyTime(outWay,speed)
+   local inWay=wayIn(planet,x,y,sx,sy,t,speed,r)
+   local tIn=t+wayTime(inWay,speed)
+   local outWay=wayOut(planet,sx,sy,m.x,m.y,tIn,speed,r,lane)
+   local go2=m.ta-departTime(outWay,speed,r)
    if go2>=tIn then
     viaStop=true
     segs[#segs+1]={kind='fly',planet=planet,t0=t,t1=tIn,pts=inWay,toStop=true}
     -- (out from its own place round the stop)
     local ox,oy,f=CT.waitOffset(r,go2-tIn,heading(outWay))
-    local w2=clearOfBodies(spreadWay(viaCorridor(planet,sx+ox,sy+oy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane*(1-f),Fields[planet].radius+T.cyclerStopClear*.5),planet,tIn,speed)
-    local go3=m.ta-flyTime(w2,speed)
+    local w2=wayOut(planet,sx+ox,sy+oy,m.x,m.y,tIn,speed,r,lane)
+    local go3=m.ta-departTime(w2,speed,r)
     if go3>=tIn then outWay,go2=w2,go3 else ox,oy=0,0 end
     segs[#segs+1]={kind='wait',planet=planet,t0=tIn,t1=go2,x=sx,y=sy,ox=ox,oy=oy}
     segs[#segs+1]={kind='fly',planet=planet,t0=go2,t1=m.ta,pts=outWay}
@@ -401,8 +473,8 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
   if not viaStop then
    local ox,oy,f=CT.waitOffset(r,go-t,heading(way))
    if ox~=0 or oy~=0 then
-    local w2=clearOfBodies(spreadWay(viaCorridor(planet,x+ox,y+oy,m.x,m.y,Fields[planet].radius+T.cyclerStopClear,true),lane*(1-f),Fields[planet].radius+T.cyclerStopClear*.5),planet,t,speed)
-    local go2=m.ta-flyTime(w2,speed)
+    local w2=wayOut(planet,x+ox,y+oy,m.x,m.y,t,speed,r,lane)
+    local go2=m.ta-departTime(w2,speed,r)
     if go2>=t then way,go=w2,go2 else ox,oy=0,0 end
    end
    segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y,ox=ox,oy=oy}
@@ -429,8 +501,8 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
     if nx*(sx-x)+ny*(sy-y)<0 then nx,ny=-nx,-ny end
     x,y=x+nx*T.cyclerMergeLead,y+ny*T.cyclerMergeLead
    end
-   way=clearOfBodies(viaCorridor(to,x,y,sx,sy,Fields[to].radius+T.cyclerStopClear,false),to,off,speed)
-   segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+length(way)/speed,pts=way,home=true}
+   way=wayIn(to,x,y,sx,sy,off,speed,r)
+   segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+wayTime(way,speed),pts=way,home=true}
    return segs
   end
  end
@@ -784,7 +856,17 @@ local function steer(game,e)
  local ride,k=cyclerTarget(plan,i)
  local m=ride and plan[k-1] and plan[k-1].m
  if not m then return end
- if s.kind=='fly' then return followWay(e,s,x,y,speed,false,s.t1-T.cyclerFlySettle,clock) end
+ if s.kind=='fly' then
+  local vx,vy=followWay(e,s,x,y,speed,false,s.t1-T.cyclerFlySettle,clock)
+  -- (easing out from among the ships still waiting round the stop, at a
+  -- crawl, before speeding up: one leaving at its full pace rammed the
+  -- ones it passed)
+  local d0=math.sqrt((x-s.pts[1])^2+(y-s.pts[2])^2)
+  local v=math.sqrt(vx*vx+vy*vy)
+  local cap=T.cyclerDepartCrawl+math.max(0,d0-T.cyclerWaitSpread*1.5)*.5
+  if v>cap then vx,vy=vx/v*cap,vy/v*cap end
+  return vx,vy
+ end
  if s.kind=='wait' then
   -- holding where it is until it's time to fly out (drifting back to
   -- the spot if pushed)

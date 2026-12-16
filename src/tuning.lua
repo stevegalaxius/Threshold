@@ -263,7 +263,13 @@ T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- side of the shared way, easing out and back over cyclerWayRamp px at
 -- each end (sampled every cyclerWayStep px), so a crowd catching one hull
 -- flies abreast rather than nose to tail (src/npc_cycler.lua spreadWay).
-T.cyclerWaySpread, T.cyclerWayRamp, T.cyclerWayStep = 2000, 5000, 1500
+T.cyclerWaySpread, T.cyclerWayRamp, T.cyclerWayStep = 1500, 5000, 1500
+-- Ships catching one hull set off from the stop over this many seconds,
+-- by id, rather than all at once (src/npc_cycler.lua CT.lead).
+T.cyclerDepartSpread = 40
+-- ...and fly out from among the waiting ships at no more than this (px/s)
+-- until cyclerWaitSpread * 1.5 px out, speeding up past it.
+T.cyclerDepartCrawl = 250
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.
@@ -793,6 +799,20 @@ T.fobPxPerAU, T.fobFreightPerM3, T.fobShipFee = 100000, 15, 2500
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
+-- The system-space nav mesh (src/space_nav.lua, docs/world/space-nav.md):
+-- the lattice's spacing is the space's radius over navCells, kept between
+-- navSpacingMin and navSpacingMax px; nodes link to others within
+-- navLinkReach spacings; an edge's terrain is sampled every navEdgeSample
+-- px; nodes and doors keep navBubblePad px off a map's edge. navCaution:
+-- seconds of detour a ship would trade for one fewer boulder in its way.
+T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
+T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- Flying it (src/space_flight.lua): each ship keeps navLaneMin to
+-- navLaneMax px to its own side of its route, aims navLook px (or two
+-- seconds) ahead along it, and flies in rock mode (dodge speed, a plan
+-- round the rock near it, no burner) where the cover is navRockCover or
+-- more, or there are boulders.
+T.navLaneMin, T.navLaneMax, T.navLook, T.navRockCover = 250, 800, 5000, 0.002
 T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000
