@@ -45,7 +45,8 @@ end
 local function nodeOf(game,r,e)
  if e and not gone(e) and game.fieldId and require('src.fields')[game.fieldId] then
   local x,y=e.body:getPosition()
-  return L.nearest(game.fieldId,x,y,game.universe.clock or 0)
+  -- (the area it's in: a merged moon's in its planet's map)
+  return L.nearest(game:areaAt(x,y),x,y,game.universe.clock or 0)
  end
  return r.node or (r.route and r.route[r.index])
 end
@@ -76,7 +77,7 @@ function H.command(game,r,order)
   local st,docked=S.playerNode(game)
   if not docked then
    st=nil
-   local area=e and game.fieldId or r.area
+   local area=e and not gone(e) and game:areaAt(e.body:getPosition()) or r.area
    local f=area and require('src.fields')[area]
    local best,bd
    local x,y

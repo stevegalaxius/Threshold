@@ -164,7 +164,7 @@ local function inspector(game,e)
  if e.dead or e.removed or e.dockState or not e.alifeId then return end
  local r=game.universe.npcs[e.alifeId]
  if not r or r.state~='idle' or not r.task or r.task.kind~='squad_sweep' then return end
- local grant=require('src.npc_access').policeGrant(r,game.fieldId)
+ local grant=require('src.npc_access').policeGrant(r,game:holds(r.area) and r.area or game.fieldId)
  if not grant or not C.inspects(game.universe,grant.issuer) then return end
  return r,grant.issuer
 end
@@ -192,7 +192,7 @@ function C.update(game)
     C.seen[r.task]=true
     -- a station here burning through an outlawed drug has its police
     -- looking harder (src/crisis.lua heat)
-    local chance=math.min(T.inspectChanceMax,T.inspectChance+T.crisisInspectBoost*require('src.crisis').heat(u,game.fieldId))
+    local chance=math.min(T.inspectChanceMax,T.inspectChance+T.crisisInspectBoost*require('src.crisis').heat(u,game:areaAt(px,py)))
     -- a player on a blockade run is stopped at least as often as the lane's risk
     local t=require('src.player_contracts').activeTask(u)
     if t and t.phase=='delivery' and require('src.blockade').isRun(t) and require('src.blockade').illegalFor(u,faction,t.manifest and t.manifest[1] or t) then

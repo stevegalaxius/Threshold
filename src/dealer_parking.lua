@@ -40,7 +40,7 @@ local function context(u,key)
  local Game,L=require('src.game'),require('src.locations')
  local def=L.stationDefinition(key)
  local binding=P.scenes[u] and P.scenes[u][key]
- local live=binding and binding.game and binding.station and binding.game.universe==u and binding.station.body and not binding.station.body:isDestroyed() and binding.game.fieldId==L.get(key).area
+ local live=binding and binding.game and binding.station and binding.game.universe==u and binding.station.body and not binding.station.body:isDestroyed() and (binding.game.holds and binding.game:holds(L.get(key).area) or binding.game.fieldId==L.get(key).area)
  local station=live and binding.station or P.stations[key]
  if not station or station.def~=def then station={key=key,def=def,docks=def.docks,dock=def.docks[1]};P.stations[key]=station end
  local roster={};local record=require('src.stockpile').record(u,key)

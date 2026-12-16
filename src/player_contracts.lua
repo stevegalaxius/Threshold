@@ -198,12 +198,12 @@ function C.chooseRecovery(game,mode)
  local station
  if mode=='return' then
   local origin=Transport.returnStation(t)
-  local from=C.station(game) or L.nearest(game.fieldId,px,py,clock)
+  local from=C.station(game) or L.nearest(game:areaAt(px,py),px,py,clock)
   if Transport.recoveryMode(u,t,origin,clock)=='return' and (from==origin or Transport.route(from,origin,clock))
    and require('src.dock_room').capacity(origin,p.hull.id)>0 then station=origin end
  elseif mode=='transfer' then
   local profile={player=true,ship={hull=p.hull.id}}
-  for _,option in ipairs(Transport.recoveryStops(u,profile,t,game.fieldId,px,py,clock)) do
+  for _,option in ipairs(Transport.recoveryStops(u,profile,t,game:areaAt(px,py),px,py,clock)) do
    if option.mode=='transfer' then station=option.station;break end
   end
  end
