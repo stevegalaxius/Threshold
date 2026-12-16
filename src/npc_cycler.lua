@@ -549,7 +549,8 @@ function CT.fromAt(lane,clock)
   local def=L.stationDefinition(id)
   local R=(def and def.radius or 1500)+T.cyclerHullClear
   local d=sqrt(x*x+y*y)
-  if d>1 then x,y=x+x/d*R,y+y/d*R end
+  -- (a station at the map's middle, Providence's own: out to one side)
+  if d>1 then x,y=x+x/d*R,y+y/d*R else x,y=x+R,y end
  end
  return x,y,lane.toId
 end
