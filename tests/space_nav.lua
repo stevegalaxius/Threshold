@@ -63,5 +63,24 @@ return function()
   end end
   spaces=spaces+1
  end
+ -- a leg between two maps starts and ends at the gates the maps' own legs
+ -- use (where the buoy chain meets each edge), so a ship leaving one map
+ -- isn't drawn jumping round it, or round the next
+ local SF=require('src.space_flight')
+ local legs=0
+ for planet in pairs(T.systemSpace) do
+  for _,l in ipairs(Fields.spaceLinks(planet)) do
+   for _,pair in ipairs({{l[1],l[2]},{l[2],l[1]}}) do
+    local leg=assert(SF.leg(planet,pair[1],pair[2],SN.profile({hull='mule'},600)),'no nav leg '..pair[1]..' to '..pair[2])
+    for _,c in ipairs({1000,50000}) do
+     local ax,ay,bx,by=Fields.spaceEnds(pair[1],pair[2],c)
+     local x0,y0=SF.point(planet,leg,0,c);local x1,y1=SF.point(planet,leg,1,c)
+     assert((x0-ax)^2+(y0-ay)^2<100^2 and (x1-bx)^2+(y1-by)^2<100^2,'nav leg '..pair[1]..' to '..pair[2]..' doesn\'t start and end at the gates')
+    end
+    legs=legs+1
+   end
+  end
+ end
+ print(('ok  space nav: %d legs between maps start and end at their gates'):format(legs))
  print(('ok  space nav: terrain matches the laid rock at %d spots in Providence\'s space; every place reaches every other in %d spaces'):format(checked,spaces))
 end

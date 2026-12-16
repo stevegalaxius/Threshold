@@ -464,11 +464,22 @@ function SN.path(m, x, y, tx, ty, p)
 		local c = ends[n]
 		return c ~= nil, c
 	end, p, tx, ty)
-	if not path or straight <= time then return { { tx, ty } }, straight end
-	local out = {}
-	for _, n in ipairs(path) do out[#out + 1] = { n.x, n.y } end
+	if not path or straight <= time then return { { tx, ty } }, straight, { straight } end
+	-- (and the time at each point, for flying it by time: src/space_flight.lua)
+	local out, at = {}, {}
+	local t = starts[path[1]]
+	for i, n in ipairs(path) do
+		if i > 1 then
+			for _, e in ipairs(path[i - 1].edges) do
+				if e.to == n then t = t + edgeCost(e, p); break end
+			end
+		end
+		out[#out + 1] = { n.x, n.y }
+		at[#at + 1] = t
+	end
 	out[#out + 1] = { tx, ty }
-	return out, time
+	at[#at + 1] = time
+	return out, time, at
 end
 
 -- The nodes of a route as points, for drawing and for flying it.

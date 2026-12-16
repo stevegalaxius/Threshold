@@ -43,20 +43,23 @@ function SF.leg(planet, from, to, p)
 	local key = from .. ">" .. to .. ">" .. p.key
 	local leg = byMesh[key]
 	if leg then return leg end
-	local path, time = SN.route(m, from, to, p)
-	if not path then return end
-	local pts, at = {}, { 0 }
-	-- (in at the start from the map it leaves, out at the end into the one
-	-- it's bound for: the doors sit a little off each map's edge)
-	for _, n in ipairs(path) do pts[#pts + 1] = { n.x, n.y } end
-	local total = 0
-	for i = 2, #path do
-		local a, b = path[i - 1], path[i]
-		for _, e in ipairs(a.edges) do
-			if e.to == b then total = total + SN.edgeCost(e, p); break end
-		end
-		at[i] = total
-	end
+	-- From where the leg leaves its map to where it comes into the next:
+	-- the gates on each map's edge facing the other (Fields.spaceEnds, the
+	-- same ends the chain between them runs), a little out from each edge.
+	-- (Any door of either map would do for the mesh, but the map's own leg
+	-- before and after starts and ends at its gate: a route out of a door on
+	-- the far side showed the ship jump round the map.)
+	local ax, ay, bx, by, len = Fields.spaceEnds(from, to, 0)
+	if not ax or len <= 0 then return end
+	if not T.systemSpace[planet].still then ax, ay = SN.toWheel(planet, ax, ay, 0); bx, by = SN.toWheel(planet, bx, by, 0) end
+	local ux, uy = (bx - ax) / len, (by - ay) / len
+	local step = T.navBubblePad + 500
+	local sx, sy, ex, ey = ax + ux * step, ay + uy * step, bx - ux * step, by - uy * step
+	local way, total, times = SN.path(m, sx, sy, ex, ey, p)
+	if not way then return end
+	local pts, at = { { ax, ay }, { sx, sy } }, { 0, 0 }
+	for i, q in ipairs(way) do pts[#pts + 1] = q; at[#at + 1] = times[i] end
+	pts[#pts + 1] = { bx, by }; at[#at + 1] = total
 	for i = 1, #at do at[i] = total > 0 and at[i] / total or (i - 1) / max(1, #at - 1) end
 	leg = { pts = pts, at = at, time = total, from = from, to = to }
 	byMesh[key] = leg
@@ -87,7 +90,10 @@ function SF.point(planet, leg, f, clock)
 	while i < #pts and at[i] < f do i = i + 1 end
 	local a, b = pts[i - 1], pts[i] or pts[i - 1]
 	local span = (at[i] or 1) - (at[i - 1] or 0)
-	local u = span > 0 and (f - at[i - 1]) / span or 1
+	-- (the very ends are the gates themselves, before the step out and
+	-- after the step in, which take no time)
+	local u = span > 0 and (f - at[i - 1]) / span or (f <= 0 and 0 or 1)
+	if f >= 1 then i = #pts; a, b, u = pts[i - 1], pts[i], 1 end
 	local x, y = a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u
 	local dx, dy = b[1] - a[1], b[2] - a[2]
 	local l = sqrt(dx * dx + dy * dy)
