@@ -28,6 +28,8 @@ local Fuel = require("src.reactor_fuel")
 local ItemUse = require("src.item_use")
 local Mining = require("src.mining")
 
+local FloatOrigin = require("src.float_origin")
+
 local Game = {}
 Game.__index = Game
 
@@ -43,6 +45,7 @@ function Game.new(opts)
  end
 	local self = setmetatable({}, Game)
 	love.physics.setMeter(64)
+	FloatOrigin.install()
 	self.world = love.physics.newWorld(0, 0, true)
 	self.world:setCallbacks(function(...) self:beginContact(...) end)
 
@@ -568,6 +571,14 @@ function Game:step(dt, sample)
 		self.pendingSpace = nil
 		self:crossSpace(to)
 		self.resetClock = true
+	end
+	-- Out in a system space the player can be 500k px from its origin,
+	-- where Box2D's floats step coarsely: keep the physics origin near them
+	-- (src/float_origin.lua; true coordinates don't change).
+	local p = self.player
+	if p and p.body and not p.dead and not self.sideScene and type(self.fieldId) == "string" and self.fieldId:sub(1, 6) == "space_" then
+		local x, y = p.body:getPosition()
+		FloatOrigin.rebase(self.world, x, y)
 	end
 end
 

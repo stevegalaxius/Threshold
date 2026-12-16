@@ -83,8 +83,8 @@ handoffs and let the nav mesh (PR 257) span the maps instead.
    is a solid multi-PR refactor. If the turning wheel matters to you, I'd not do
    the merge; the cost and risk sit almost entirely in moving frames.
 2. If you go ahead, stage it so each step ships on its own:
-   1. Stop the wheel and check cyclers, buoy chains and hideout spots still work.
-   2. Floating origin in the current maps (also helps the big system spaces today).
+   1. Stop the wheel and check cyclers, buoy chains and hideout spots still work. Done: `T.moonOrbitPeriod = 0`.
+   2. Floating origin in the current maps (also helps the big system spaces today). Done: `src/float_origin.lua`.
    3. Stream stations and satellites by distance like sleeping rock.
    4. Build one physics world per planet with each map placed at its fixed
       offset, `area` derived from position, staged a slice per frame.

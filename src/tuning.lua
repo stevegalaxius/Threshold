@@ -777,6 +777,10 @@ T.spaceMapStretch = 1.6
 -- how far past a map's edge you cross into space, or inside it you cross
 -- back (px; either way, so you never flicker at the line)
 T.spaceHandoff = 600
+-- Floating origin (src/float_origin.lua): in a system space the physics
+-- origin moves to the player once they're this far from it (px, on each
+-- axis), snapped to a grid; 0 turns it off.
+T.floatOriginRebase, T.floatOriginGrid = 40000, 10000
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200

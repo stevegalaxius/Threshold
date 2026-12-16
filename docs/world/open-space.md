@@ -157,6 +157,17 @@ Jupiter.
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.
   - The space has a soft brake only at its own outer edge.
+- **Floating origin.** Box2D keeps positions in 32-bit floats, which
+  step in 0.03 px at 500k px and freeze a slow drift altogether near
+  1M px. In a system space the physics origin moves to the player once
+  they're `T.floatOriginRebase` (40k px) from it on either axis, snapped
+  to `T.floatOriginGrid` (`src/float_origin.lua`, called from the end of
+  `Game:step`). Game code never sees it: the module wraps every LÖVE
+  physics call that takes or gives a world point (body positions, world
+  and local points, forces at a point, queries, ray casts, contact
+  points, new bodies), so all positions stay in true coordinates. A
+  world never rebased pays only a flag check. Checked in
+  `tests/float_origin.lua`.
 - **Staging.** Bubbles you come up on are built a slice per frame
   (`updateSpaceStaging`, the lane's `laneStageBudget` and
   `laneStageAhead`). They're let go once you're `laneDropBehind` clear.
