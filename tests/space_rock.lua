@@ -99,6 +99,7 @@ return function()
   local crowd={};for _,c in ipairs(recs) do crowd[c.id]=true end
   local off=require('src.events').on('hit',function(e,amount,source,cause)
    if e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then rockHits=rockHits+amount end
+   if os.getenv('ROCK_LOG') and e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity();print('  HIT',e.alifeId,u.clock-t0,math.floor(x),math.floor(y),math.floor(math.sqrt(vx*vx+vy*vy)),amount,source.radius,bodies[e.alifeId] and bodies[e.alifeId].woke and u.clock-bodies[e.alifeId].woke) end
   end)
   local steps=0
   wake()
@@ -128,6 +129,12 @@ return function()
      if os.getenv('ROCK_LOG') then print('  gone',id,r and r.state,r and r.area,u.clock-t0) end
      if r and r.state~='transit' and r.state~='dead' then arrived[id]=u.clock end
     end
+   end
+   if os.getenv('ROCK_LOG') and steps==240 then
+    for id,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() then
+     local r=u.npcs[id];local ds=e.dockState
+     print('  DBGW',id,r.state,r.index,r.route[r.index],ds and ds.phase,ds and ds.station and ds.station.locationId,e.dockExit and 'exit',e.launch and 'launch',e.queued and 'queued',r.queue and 'q',e.routeIndex,e.route and #e.route,e.body:isActive(),e.aiVelocity and e.aiVelocity.x)
+    end end
    end
    if os.getenv('ROCK_LOG') and steps%(120*30)==0 then
     for id,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() then

@@ -226,6 +226,9 @@ local function start(r,clock,index,entryX,entryY)
   local way
   if planet then
    local ax,ay=L.position(leg.from,clock)
+   -- (off a station, from just clear of it: a way from its middle had a
+   -- ship woken partway out of Providence's big wheel inside its rings)
+   if from.kind=='station' then ax,ay=CT.fromAt({fromId=leg.from},clock) end
    local bx,by=L.position(leg.to,clock)
    way=SF.way(planet,ax,ay,bx,by,r,leg.to,clock)
   end
