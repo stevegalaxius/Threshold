@@ -48,6 +48,21 @@ return function()
    local sx,sy=st.body:getPosition()
    assert((sx-cx)^2+(sy-cy)^2<ior*ior,'Io\'s trade station is not inside Io\'s map')
    assert(g:wellAt(cx,cy)~=g.well,'Io has no well of its own')
+   -- Io's satellites circle Io, at their slots round it: each the same
+   -- way from Io's centre as its slot says (a buoy's news satellite was
+   -- pushed out from Jupiter instead, up to 2k off its place)
+   local Sat=require('src.satellites')
+   local n=0
+   for _,e in ipairs(g.entities) do
+    local r=e.sat and not e.removed and Sat.get(g.universe,e.sat)
+    if r and r.field=='io' then
+     local x,y=e.body:getPosition()
+     local tx,ty=Sat.slotPoint(g.universe,r,g.universe.clock)
+     assert(tx and (x-cx-tx)^2+(y-cy-ty)^2<300^2,('%s is %.0f px off its slot round Io'):format(r.id,math.sqrt((x-cx-(tx or 0))^2+(y-cy-(ty or 0))^2)))
+     n=n+1
+    end
+   end
+   assert(n>0,'Io has no satellites in Jupiter\'s map')
   else
   while g.fieldId~='io' and t<20*120 do g:step(1/120);g:frame(1/120,0,0);t=t+1 end
   assert(g.fieldId=='io','did not cross into Io from Jupiter\'s map')

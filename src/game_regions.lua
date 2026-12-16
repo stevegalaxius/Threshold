@@ -92,7 +92,6 @@ function Game:buildRegion(id)
 			-- (saved from now on as the planet's map's, where it now is)
 			if not self.preview then self.universe.areas[id] = nil end
 		end
-		require("src.satellites").populate(self)
 	end)
 	local well, lanes, keep = self.well, self.beltLanes, self.rockKeepOut
 	self.fieldId = fieldId
