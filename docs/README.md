@@ -10,7 +10,7 @@ registry, [manufacturers.md](manufacturers.md) the generated list of ship makers
 | [economy/](economy/) | Stock, prices, the economy model, fuel and freight capacity balance |
 | [industry/](industry/) | Recipes, manufacturing, mining, ammunition and electronics chains |
 | [npc/](npc/) | A-Life design, NPC jobs and actions, captains (origins, history, hailing), passengers, used ships |
-| [world/](world/) | Setting and lore, factions, the cartel, drug crises, wildcat sites, notables, world state, open space and cyclers, and station roles and outposts |
+| [world/](world/) | Setting and lore, factions, the cartel, drug crises, wildcat sites, notables, world state, open space, the system-space nav mesh and cyclers, and station roles and outposts |
 | [player/](player/) | Player-facing systems: contracts |
 | [tools/](tools/) | In-game tools such as the icon builder, and the MCP debug bridge |
 

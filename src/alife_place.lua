@@ -319,6 +319,13 @@ function A.spaceDirection(game,r)
 end
 -- (each ship keeps to its own side of the chain, so the two ways pass)
 local function spaceSide(r) return 700+math.abs(r.spread or 0) end
+-- The leg's route on the nav mesh (src/space_flight.lua), when it has one;
+-- the straight chain is the fallback.
+local function navLeg(r)
+ local SF=require('src.space_flight')
+ local leg,planet=SF.of(r)
+ return leg,planet,SF
+end
 function A.spaceSample(game,r,clock)
  if not A.spaceDirection(game,r) then return end
  return A.spacePoint(r,clock)
@@ -327,23 +334,31 @@ end
 function A.spacePoint(r,clock)
  local t=r.state=='transit' and r.transit
  if not t or not t.space then return end
- local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
  local f=math.max(0,math.min(1,(legClock(r,clock)-r.depart)/math.max(.01,r.arrive-r.depart)))
+ local speed=t.speed or r.speed
+ local w=T.moonOrbitPeriod>0 and not T.systemSpace[t.space].still and 2*math.pi/T.moonOrbitPeriod or 0
+ local leg,planet,SF=navLeg(r)
+ if leg then
+  local x,y,ux,uy=SF.sample(planet,leg,r,f,clock)
+  return {x=x,y=y,vx=ux*speed-y*w,vy=uy*speed+x*w,heading=math.atan2(uy,ux),f=f,speed=speed}
+ end
+ local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
  local ux,uy=(bx-ax)/len,(by-ay)/len
  local n=spaceSide(r)
  local x,y=ax+(bx-ax)*f-uy*n,ay+(by-ay)*f+ux*n
- local speed=t.speed or r.speed
- local w=T.moonOrbitPeriod>0 and 2*math.pi/T.moonOrbitPeriod or 0
  return {x=x,y=y,vx=ux*speed-y*w,vy=uy*speed+x*w,heading=math.atan2(uy,ux),f=f,speed=speed}
 end
--- How far along its chain a ship at (x, y) is (0 to 1).
+-- How far along its leg a ship at (x, y) is (0 to 1, a share of its time).
 function A.spaceProgress(r,x,y,clock)
+ local leg,planet,SF=navLeg(r)
+ if leg then return SF.progress(planet,leg,x,y,clock) end
  local t=r.transit
  local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
  return math.max(0,math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(len*len)))
 end
 -- Which way a ship flying the chain steers: at a point a little further
 -- along its side of the chain, and at the end into the map it's bound for.
+-- (Ships on a nav mesh route steer by src/space_flight.lua instead.)
 function A.spaceHeading(game,e)
  local r=e.alifeRecord
  local t=r and r.state=='transit' and r.transit

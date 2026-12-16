@@ -175,6 +175,9 @@ local function start(r,clock,index,entryX,entryY)
   end
   r.state='transit'; r.area=nil; r.transit=lane
   lane.speed=lane.kind=='driver' and T.laneFlow or r.speed
+  -- across a system space: the nav mesh's route, rock and all, sets how
+  -- long it takes (src/space_flight.lua)
+  if lane.space then lane.length=require('src.space_flight').length(lane.space,lane.from,lane.to,r) or lane.length end
   -- (a cycler trip gets in when its plan says, waits and all:
   -- src/npc_cycler.lua)
   if lane.kind=='cycler' then CT.start(r,lane,clock,r.cyclerPick);r.cyclerPick=nil else r.arrive=clock+lane.length/lane.speed end

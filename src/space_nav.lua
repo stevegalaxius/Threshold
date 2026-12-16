@@ -1,0 +1,492 @@
+--[[
+	The navigation layer of a system space (docs/world/space-nav.md).
+
+	Rock in a planet's space is laid from known fields (T.systemSpace: the
+	bands, their shape and halo round each map, the loose debris, and the
+	corridors kept clear), so how much rock there is anywhere can be worked
+	out without laying a single rock: the terrain (SN.terrain). Online and
+	offline read the same numbers.
+
+	Over it is one mesh per space (SN.mesh): a lattice of nodes covering the
+	whole space, the places things happen (each map's edge, the buoys, the
+	cyclers' lane feet), and edges between them that carry the terrain they
+	cross. Nodes don't have to be clear: an edge through the thick of a belt
+	is slow, not forbidden. How slow depends on the ship (a profile, from
+	its handling: src/rock_pace.lua's safe speed), so one mesh weighs
+	differently for a nimble miner and a heavy freighter.
+
+	Routes between places are searched once per profile and kept (SN.route);
+	a job anywhere (a rock, a wreck) is joined to the mesh for its own short
+	search (SN.path). Everything is in the space's wheel frame (laid out at
+	clock 0; SN.toSpace and SN.toWheel turn it), so the mesh never has to be
+	rebuilt as the moons go round.
+
+	Plain Lua with no LÖVE calls, so the route worker thread and the
+	headless tools can use it too.
+]]
+
+local T = require("src.tuning")
+local Fields = require("src.fields")
+
+local SN = {}
+local sqrt, floor, min, max, abs, huge = math.sqrt, math.floor, math.min, math.max, math.abs, math.huge
+local cos, sin, pi = math.cos, math.sin, math.pi
+
+-- Wheel frame <-> the space as it is at this clock.
+function SN.toSpace(planet, x, y, clock)
+	local sx, sy = Fields.systemPoint(x, y, clock, planet)
+	return sx, sy
+end
+function SN.toWheel(planet, x, y, clock)
+	local a = -Fields.systemTurn(clock, planet)
+	local c, s = cos(a), sin(a)
+	return x * c - y * s, x * s + y * c
+end
+
+-- The mean area of a rock whose radius is a + u^k (b - a), u uniform:
+-- what one rock of a band adds to the cover, on average.
+local function meanArea(a, b, k)
+	-- E[r^2] = a^2 + 2a(b-a)E[u^k] + (b-a)^2 E[u^2k], E[u^n] = 1/(n+1)
+	local d = b - a
+	return pi * (a * a + 2 * a * d / (k + 1) + d * d / (2 * k + 1))
+end
+
+-- The terrain's fixed parts for one space, worked out once.
+local fixed = {}
+local function fieldsOf(planet)
+	local f = fixed[planet]
+	if f then return f end
+	local sys = T.systemSpace[planet]
+	f = { bodies = {}, lanes = {}, bands = {} }
+	for _, id in ipairs(Fields.systemBodies(planet, true)) do
+		local x, y = Fields.bodyCenter(id, 0)
+		-- (hideouts and moons ride the wheel: at clock 0 is the wheel frame)
+		if not sys.still then x, y = SN.toWheel(planet, x, y, 0) end
+		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = Fields[id].radius }
+	end
+	-- the corridors kept clear (src/system_space.lua's corridors)
+	for _, l in ipairs(Fields.spaceLinks(planet)) do
+		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], 0)
+		f.lanes[#f.lanes + 1] = { ax = ax, ay = ay, dx = bx - ax, dy = by - ay, l2 = len * len, pad = T.spaceCorridor }
+	end
+	local reach = 0
+	for _, l in ipairs(require("src.cyclers").lanes(planet)) do reach = max(reach, abs(l.apexY)) end
+	if reach > 0 then
+		for _, side in ipairs({ 1, -1 }) do
+			local dy = side * reach
+			f.lanes[#f.lanes + 1] = { ax = 0, ay = 0, dx = 0, dy = dy, l2 = dy * dy, pad = T.spaceCorridor * 1.5 }
+		end
+	end
+	-- loose debris all over (Game:buildSystemSpace): rocks per million px²
+	-- and the cover each adds
+	f.debris = T.spaceDebris / 100
+	f.debrisArea = meanArea(30, 180, 2)
+	for _, band in ipairs(sys.ring or {}) do
+		local small = band.size and meanArea(band.size[1], band.size[2], 2) or meanArea(10, 70, 3)
+		local big = band.big
+		-- a boulder big enough to steer round (src/rock_pace.lua leaves
+		-- those out of the cover) counts apart: boulders per rock laid;
+		-- the smaller boulders count in the cover like the rest
+		local area, boulder = small, 0
+		if big then
+			local lo = min(big[3], max(big[2], T.rockPaceBigRock))
+			local span = max(1, big[3] - big[2])
+			local under = (lo - big[2]) / span
+			area = small * (1 - big[1]) + big[1] * under * meanArea(big[2], lo, 1)
+			boulder = big[1] * (1 - under)
+		end
+		f.bands[#f.bands + 1] = { band = band, area = area, boulder = boulder }
+	end
+	fixed[planet] = f
+	return f
+end
+function SN.forget(planet) fixed[planet] = nil end
+
+local function onLane(f, x, y)
+	for _, c in ipairs(f.lanes) do
+		local t = min(1, max(0, ((x - c.ax) * c.dx + (y - c.ay) * c.dy) / c.l2))
+		local ex, ey = c.ax + c.dx * t - x, c.ay + c.dy * t - y
+		if ex * ex + ey * ey < c.pad * c.pad then return true end
+	end
+	return false
+end
+
+-- The rock at (x, y) in the wheel frame: its cover (the share of the area
+-- small rock takes up, as src/rock_pace.lua measures it), boulders per
+-- million px² (rock big enough to steer round), and the bubble it's in, if
+-- any (a map: its own rock is the map's business).
+function SN.terrain(planet, x, y)
+	local f = fieldsOf(planet)
+	for _, b in ipairs(f.bodies) do
+		if (x - b.x) ^ 2 + (y - b.y) ^ 2 < b.r * b.r then return 0, 0, b.id end
+	end
+	if onLane(f, x, y) then return 0, 0 end
+	local near = false
+	for _, b in ipairs(f.bodies) do
+		if (x - b.x) ^ 2 + (y - b.y) ^ 2 < (b.r + 4000) ^ 2 then near = true break end
+	end
+	local cover = near and 0 or f.debris * f.debrisArea / 1e6
+	local boulders = 0
+	local d = sqrt(x * x + y * y)
+	for _, B in ipairs(f.bands) do
+		local band = B.band
+		local rr = band.across and abs(y) or d
+		if rr >= band[1] and rr < band[2] then
+			local share = Fields.ringShape(band, rr)
+			for _, b in ipairs(f.bodies) do
+				local d2 = (x - b.x) ^ 2 + (y - b.y) ^ 2
+				if d2 < (b.r + 1500) ^ 2 then share = 0 break end
+				if band.across and d2 < (b.r + T.beltHalo) ^ 2 then
+					local t = (sqrt(d2) - b.r) / T.beltHalo
+					share = min(share, share * (0.5 + 0.5 * t))
+				end
+			end
+			local n = band.rock * share
+			cover = cover + n * B.area / 1e6
+			boulders = boulders + n * B.boulder
+		end
+	end
+	return cover, boulders
+end
+
+-- A ship's way of weighing the mesh: its handling (for the safe speed in
+-- rock), its cruise, and how much it minds the chance of meeting a boulder
+-- (seconds of detour it would trade for one fewer in its way).
+function SN.profile(ship, cruise, caution)
+	cruise = floor((cruise or T.traderCruise) / 50 + 0.5) * 50
+	caution = caution or T.navCaution
+	local hull = ship and ship.hull or "?"
+	return { key = hull .. ":" .. cruise .. ":" .. caution, ship = ship, cruise = cruise, caution = caution }
+end
+
+-- How long a profile takes over an edge, with its risk folded in as time.
+local RP
+local function edgeCost(e, p)
+	local c = e.cost[p.key]
+	if c then return c end
+	RP = RP or require("src.rock_pace")
+	local n, t = #e.cover, 0
+	local piece = e.len / n
+	for i = 1, n do
+		t = t + piece / min(p.cruise, RP.safeSpeed(p.ship, e.cover[i]))
+	end
+	-- the boulders the ship's swept path is likely to meet, each worth its
+	-- caution in seconds
+	local width = 2 * (T.rockPaceRockR + (p.ship and p.ship.radius or 60)) + 600
+	c = t + e.boulders * e.len * width / 1e6 * p.caution
+	e.cost[p.key] = c
+	return c
+end
+SN.edgeCost = edgeCost
+
+-- A segment passes through a bubble (other than the one it starts or ends at)?
+local function crossesBubble(f, ax, ay, bx, by, pad)
+	local dx, dy = bx - ax, by - ay
+	local l2 = max(1, dx * dx + dy * dy)
+	for _, b in ipairs(f.bodies) do
+		local t = min(1, max(0, ((b.x - ax) * dx + (b.y - ay) * dy) / l2))
+		local cx, cy = ax + dx * t - b.x, ay + dy * t - b.y
+		if cx * cx + cy * cy < (b.r + pad) ^ 2 then return b.id end
+	end
+end
+
+-- The mesh of one space. Built lazily, kept per planet and the hideouts
+-- open at the time (they come and go: Fields.setHideouts).
+local meshes = {}
+local function versionOf(planet)
+	local v = {}
+	for _, h in ipairs(Fields.hideoutsOf(planet)) do v[#v + 1] = h end
+	return table.concat(v, ",")
+end
+
+function SN.mesh(planet)
+	local sys = T.systemSpace[planet]
+	if not sys then return nil end
+	local version = versionOf(planet)
+	local m = meshes[planet]
+	if m and m.version == version then return m end
+	if m then SN.forget(planet) end
+	local f = fieldsOf(planet)
+	local R = sys.radius
+	local S = max(T.navSpacingMin, min(T.navSpacingMax, R / T.navCells))
+	m = { planet = planet, version = version, spacing = S, nodes = {}, places = {}, grid = {}, routes = {} }
+	local nodes = m.nodes
+	local function add(x, y, kind, place)
+		local n = { i = #nodes + 1, x = x, y = y, kind = kind, place = place, edges = {} }
+		n.cover, n.boulders, n.inside = SN.terrain(planet, x, y)
+		nodes[n.i] = n
+		local gx, gy = floor(x / S), floor(y / S)
+		local key = gx .. ":" .. gy
+		local cell = m.grid[key]
+		if not cell then cell = {}; m.grid[key] = cell end
+		cell[#cell + 1] = n
+		if place then
+			local list = m.places[place]
+			if not list then list = {}; m.places[place] = list end
+			list[#list + 1] = n
+		end
+		return n
+	end
+	local samples = T.navEdgeSample
+	local function link(a, b)
+		for _, e in ipairs(a.edges) do if e.to == b then return end end
+		local dx, dy = b.x - a.x, b.y - a.y
+		local len = sqrt(dx * dx + dy * dy)
+		local n = max(1, floor(len / samples + 0.5))
+		local cover, boulders = {}, 0
+		for k = 1, n do
+			local t = (k - 0.5) / n
+			local c, bo = SN.terrain(planet, a.x + dx * t, a.y + dy * t)
+			cover[k] = c
+			boulders = boulders + bo / n
+		end
+		local e = { to = b, len = len, cover = cover, boulders = boulders, cost = {} }
+		local r = { to = a, len = len, cover = cover, boulders = boulders, cost = e.cost }
+		a.edges[#a.edges + 1] = e
+		b.edges[#b.edges + 1] = r
+	end
+	-- 1. the lattice: a triangular grid over the space, clear of the maps
+	local rowH = S * sqrt(3) / 2
+	local rows = floor(R / rowH)
+	local lattice = {}
+	for j = -rows, rows do
+		local y = j * rowH
+		local off = (j % 2 == 0) and 0 or S / 2
+		local cols = floor(R / S) + 1
+		for k = -cols, cols do
+			local x = k * S + off
+			if x * x + y * y < (R - S * 0.5) ^ 2 and not crossesBubble(f, x, y, x, y, T.navBubblePad) then
+				lattice[#lattice + 1] = add(x, y, "open")
+			end
+		end
+	end
+	-- 2. the places: round each map's edge, its doors out into the space
+	for _, b in ipairs(f.bodies) do
+		local r = b.r + T.navBubblePad + 500
+		local count = max(6, min(24, floor(2 * pi * r / (S * 0.75))))
+		for k = 0, count - 1 do
+			local a = k / count * 2 * pi
+			local x, y = b.x + cos(a) * r, b.y + sin(a) * r
+			if x * x + y * y < R * R then add(x, y, "door", b.id) end
+		end
+	end
+	-- the buoy chains (Game:buildSystemSpace lays them along the same runs)
+	local chains = {}
+	for _, l in ipairs(Fields.spaceLinks(planet)) do
+		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], 0)
+		if not sys.still then ax, ay = SN.toWheel(planet, ax, ay, 0); bx, by = SN.toWheel(planet, bx, by, 0) end
+		-- (the ends on each map's door ring, not right on its edge)
+		local ux, uy = (bx - ax) / len, (by - ay) / len
+		local step = T.navBubblePad + 500
+		ax, ay, bx, by = ax + ux * step, ay + uy * step, bx - ux * step, by - uy * step
+		len = len - 2 * step
+		local count = max(1, floor(len / T.spaceBuoySpacing))
+		local chain = {}
+		for k = 0, count do
+			local t = k / count
+			chain[#chain + 1] = add(ax + (bx - ax) * t, ay + (by - ay) * t, l.bare and "lane" or "buoy", k == 0 and l[1] or k == count and l[2] or nil)
+		end
+		chains[#chains + 1] = chain
+	end
+	-- in a belt, the cyclers' corridors from the planet's map to where the
+	-- arcs come by, and a stop at each foot
+	local foot = require("src.cyclers").laneFoot(planet)
+	if foot then
+		for _, side in ipairs({ 1, -1 }) do
+			local base = Fields[planet].radius + T.navBubblePad + 500
+			local count = max(1, floor((foot - base) / T.spaceBuoySpacing))
+			local chain = {}
+			for k = 0, count do
+				local y = side * (base + (foot - base) * k / count)
+				chain[#chain + 1] = add(0, y, "lane", k == 0 and planet or k == count and (planet .. ":cyclers" .. (side > 0 and ":s" or ":n")) or nil)
+			end
+			chains[#chains + 1] = chain
+		end
+	end
+	for _, chain in ipairs(chains) do
+		for k = 2, #chain do link(chain[k - 1], chain[k]) end
+	end
+	-- 3. the edges: each node to its neighbours, never through a map
+	local reach2 = (S * T.navLinkReach) ^ 2
+	for _, a in ipairs(nodes) do
+		local gx, gy = floor(a.x / S), floor(a.y / S)
+		for cx = gx - 2, gx + 2 do for cy = gy - 2, gy + 2 do
+			for _, b in ipairs(m.grid[cx .. ":" .. cy] or {}) do
+				if b.i > a.i and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= reach2 then
+					local inside = crossesBubble(f, a.x, a.y, b.x, b.y, T.navBubblePad)
+					if not inside then link(a, b) end
+				end
+			end
+		end end
+	end
+	meshes[planet] = m
+	return m
+end
+function SN.drop(planet) meshes[planet] = nil; SN.forget(planet) end
+
+-- A small binary heap of (node, cost) for the searches.
+local function push(h, n, c)
+	local i = #h + 1
+	h[i] = { n, c }
+	while i > 1 do
+		local p = floor(i / 2)
+		if h[p][2] <= h[i][2] then break end
+		h[p], h[i] = h[i], h[p]
+		i = p
+	end
+end
+local function pop(h)
+	local top = h[1]
+	local last = table.remove(h)
+	if #h > 0 then
+		h[1] = last
+		local i = 1
+		while true do
+			local l, r, s = 2 * i, 2 * i + 1, i
+			if h[l] and h[l][2] < h[s][2] then s = l end
+			if h[r] and h[r][2] < h[s][2] then s = r end
+			if s == i then break end
+			h[i], h[s] = h[s], h[i]
+			i = s
+		end
+	end
+	return top[1], top[2]
+end
+
+-- The cheapest way from any of `starts` (node -> cost already spent) to
+-- any node `goal` accepts, for this profile: A* with straight-line time
+-- at cruise as its guess (never more than the real time, so it's exact).
+-- Returns the node list and the time.
+local function search(m, starts, goal, p, gx, gy, extra)
+	local best, from, h = {}, {}, {}
+	for n, c in pairs(starts) do best[n] = c; push(h, n, c) end
+	local function guess(n) return gx and sqrt((n.x - gx) ^ 2 + (n.y - gy) ^ 2) / p.cruise or 0 end
+	while #h > 0 do
+		local n, f = pop(h)
+		local c = best[n]
+		if f - (gx and guess(n) or 0) <= c + 1e-6 then
+			local done, tail = goal(n)
+			if done then
+				local path = { n }
+				while from[n] do n = from[n]; table.insert(path, 1, n) end
+				return path, c + (tail or 0)
+			end
+			local list = n.edges
+			if extra and extra[n] then list = extra[n] end
+			for _, e in ipairs(list) do
+				local nc = c + edgeCost(e, p)
+				if nc < (best[e.to] or huge) then
+					best[e.to], from[e.to] = nc, n
+					push(h, e.to, nc + guess(e.to))
+				end
+			end
+		end
+	end
+end
+
+-- The way between two places (a map, a buoy chain's end, a cycler stop)
+-- for this profile: kept, so each pair is searched once per profile.
+-- Returns the node list (from one of a's doors to one of b's) and the time.
+function SN.route(m, a, b, p)
+	local byProfile = m.routes[p.key]
+	if not byProfile then byProfile = {}; m.routes[p.key] = byProfile end
+	local key = a .. ">" .. b
+	local r = byProfile[key]
+	if r then return r.path, r.time end
+	local starts = {}
+	for _, n in ipairs(m.places[a] or {}) do starts[n] = 0 end
+	local path, time = search(m, starts, function(n) return n.place == b end, p)
+	byProfile[key] = { path = path or false, time = time or huge }
+	return path, time
+end
+
+-- The nodes near (x, y) a ship there can reach straight away, each with
+-- an edge to it costed by the terrain between.
+local function joins(m, planet, x, y, count)
+	local S = m.spacing
+	local gx, gy = floor(x / S), floor(y / S)
+	local found = {}
+	for cx = gx - 2, gx + 2 do for cy = gy - 2, gy + 2 do
+		for _, n in ipairs(m.grid[cx .. ":" .. cy] or {}) do
+			local d2 = (n.x - x) ^ 2 + (n.y - y) ^ 2
+			if d2 <= (S * T.navLinkReach * 1.5) ^ 2 and not crossesBubble(fieldsOf(planet), x, y, n.x, n.y, 0) then
+				found[#found + 1] = { n = n, d2 = d2 }
+			end
+		end
+	end end
+	table.sort(found, function(p, q) return p.d2 < q.d2 end)
+	local out = {}
+	for i = 1, min(count or 6, #found) do
+		local n = found[i].n
+		local len = sqrt(found[i].d2)
+		local k = max(1, floor(len / T.navEdgeSample + 0.5))
+		local cover, boulders = {}, 0
+		for j = 1, k do
+			local t = (j - 0.5) / k
+			local c, bo = SN.terrain(planet, x + (n.x - x) * t, y + (n.y - y) * t)
+			cover[j] = c
+			boulders = boulders + bo / k
+		end
+		out[#out + 1] = { to = n, len = max(1, len), cover = cover, boulders = boulders, cost = {} }
+	end
+	return out
+end
+SN.joins = joins
+
+-- A way from any point to any point of the space (a job out in the rock, a
+-- wreck, the player), both in the wheel frame: each end joined to the mesh
+-- nodes near it, then searched. Returns a list of { x, y } points (the
+-- start left out, the end last) and the time.
+function SN.path(m, x, y, tx, ty, p)
+	local planet = m.planet
+	local starts = {}
+	for _, e in ipairs(joins(m, planet, x, y)) do
+		local c = edgeCost(e, p)
+		if c < (starts[e.to] or huge) then starts[e.to] = c end
+	end
+	local ends = {}
+	for _, e in ipairs(joins(m, planet, tx, ty)) do
+		-- the way back out of the end node to the target, costed the same
+		local back = { to = e.to, len = e.len, cover = e.cover, boulders = e.boulders, cost = {} }
+		ends[e.to] = edgeCost(back, p)
+	end
+	-- (straight there, if that's no slower than the mesh: a short hop)
+	local direct = { to = false, len = max(1, sqrt((tx - x) ^ 2 + (ty - y) ^ 2)), cover = {}, boulders = 0, cost = {} }
+	local k = max(1, floor(direct.len / T.navEdgeSample + 0.5))
+	for j = 1, k do
+		local t = (j - 0.5) / k
+		local c, bo = SN.terrain(planet, x + (tx - x) * t, y + (ty - y) * t)
+		direct.cover[j] = c
+		direct.boulders = direct.boulders + bo / k
+	end
+	local straight = crossesBubble(fieldsOf(planet), x, y, tx, ty, 0) and huge or edgeCost(direct, p)
+	local path, time = search(m, starts, function(n)
+		local c = ends[n]
+		return c ~= nil, c
+	end, p, tx, ty)
+	if not path or straight <= time then return { { tx, ty } }, straight, { straight } end
+	-- (and the time at each point, for flying it by time: src/space_flight.lua)
+	local out, at = {}, {}
+	local t = starts[path[1]]
+	for i, n in ipairs(path) do
+		if i > 1 then
+			for _, e in ipairs(path[i - 1].edges) do
+				if e.to == n then t = t + edgeCost(e, p); break end
+			end
+		end
+		out[#out + 1] = { n.x, n.y }
+		at[#at + 1] = t
+	end
+	out[#out + 1] = { tx, ty }
+	at[#at + 1] = time
+	return out, time, at
+end
+
+-- The nodes of a route as points, for drawing and for flying it.
+function SN.points(path)
+	local out = {}
+	for _, n in ipairs(path or {}) do out[#out + 1] = { n.x, n.y } end
+	return out
+end
+
+return SN
