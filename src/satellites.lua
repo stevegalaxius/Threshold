@@ -445,7 +445,11 @@ end
 
 -- The planet whose system space (x, y) in this map is out in, or nil: the
 -- whole map, in a space's own map; past the planet's edge, in a planet's
--- map with its space built round it (T.mergedPlanetSpace).
+-- map with its space built round it (T.mergedPlanetSpace). That edge is
+-- where the planet's current dies out (its reach, Game:currentSpeed), so
+-- nothing is drawn for it: past it there's no orbit to keep, a base holds
+-- itself still, nobody claims the space, and it has bases of its own
+-- (T.fobSpaceCap).
 function Sat.spaceOf(game, x, y)
 	if not game.field then return end
 	if game.field.space then return game.field.space end
