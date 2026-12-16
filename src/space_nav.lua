@@ -62,7 +62,17 @@ local function fieldsOf(planet)
 		local x, y = Fields.bodyCenter(id, 0)
 		-- (hideouts and moons ride the wheel: at clock 0 is the wheel frame)
 		if not sys.still then x, y = SN.toWheel(planet, x, y, 0) end
-		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = Fields[id].radius }
+		local F = Fields[id]
+		-- A map built into this planet's (T.mergedPlanetSpace,
+		-- T.mergedMoons) is open to the mesh too, with T.navMeshLocal: only
+		-- the body itself and its pull band (block) keep the mesh out. Its
+		-- rock is still its own business (the terrain reads none there).
+		local block = F.radius
+		if T.navMeshLocal and (Fields.merged(id) or Fields.mergedMoon(id)) then
+			local R = F.planetR or 0
+			block = R > 0 and R + min(T.surfacePullRange, R * 0.5) + 300 or 0
+		end
+		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = F.radius, block = block, open = block < F.radius }
 	end
 	-- the corridors kept clear (src/system_space.lua's corridors)
 	for _, l in ipairs(Fields.spaceLinks(planet)) do
@@ -186,7 +196,8 @@ local function crossesBubble(f, ax, ay, bx, by, pad)
 	for _, b in ipairs(f.bodies) do
 		local t = min(1, max(0, ((b.x - ax) * dx + (b.y - ay) * dy) / l2))
 		local cx, cy = ax + dx * t - b.x, ay + dy * t - b.y
-		if cx * cx + cy * cy < (b.r + pad) ^ 2 then return b.id end
+		local r = b.block
+		if r > 0 and cx * cx + cy * cy < (r + (b.open and 0 or pad)) ^ 2 then return b.id end
 	end
 end
 
@@ -260,8 +271,44 @@ function SN.mesh(planet)
 			end
 		end
 	end
+	-- an open map (built into the planet's: T.navMeshLocal) gets rings of
+	-- its own inside, finer than the lattice, so legs between its stations
+	-- go round its body on the mesh rather than in a few long strides
+	for _, b in ipairs(f.bodies) do
+		if b.open then
+			local step = max(T.navInnerSpacing, (b.r - b.block) / T.navInnerRings)
+			local r = b.block + step * 0.5
+			local outer = {}
+			while r < b.r + step * 0.5 do
+				outer = {}
+				local count = max(8, floor(2 * pi * r / step))
+				local phase = (r / step) % 2 * pi / count
+				for k = 0, count - 1 do
+					local a = phase + k / count * 2 * pi
+					local x, y = b.x + cos(a) * r, b.y + sin(a) * r
+					if x * x + y * y < R * R and not crossesBubble(f, x, y, x, y, T.navBubblePad) then
+						-- (linked only to its near neighbours: at the lattice's reach
+						-- each would have dozens of edges)
+						local n = add(x, y, "open")
+						n.reach = step * T.navInnerReach
+						outer[#outer + 1] = n
+					end
+				end
+				r = r + step
+			end
+			-- (its outermost ring is its doors: the map as a place, for
+			-- SN.route, without a ring of door nodes of its own)
+			m.open = m.open or {}
+			m.open[b.id] = true
+			local list = m.places[b.id] or {}
+			m.places[b.id] = list
+			for _, n in ipairs(outer) do n.place = b.id; list[#list + 1] = n end
+		end
+	end
 	-- 2. the places: round each map's edge, its doors out into the space
 	for _, b in ipairs(f.bodies) do
+		if b.open then goto nextBody end
+		do
 		local r = b.r + T.navBubblePad + 500
 		local count = max(6, min(24, floor(2 * pi * r / (S * 0.75))))
 		for k = 0, count - 1 do
@@ -269,6 +316,8 @@ function SN.mesh(planet)
 			local x, y = b.x + cos(a) * r, b.y + sin(a) * r
 			if x * x + y * y < R * R then add(x, y, "door", b.id) end
 		end
+		end
+		::nextBody::
 	end
 	-- the buoy chains (Game:buildSystemSpace lays them along the same runs)
 	local chains = {}
@@ -312,7 +361,9 @@ function SN.mesh(planet)
 		local gx, gy = floor(a.x / S), floor(a.y / S)
 		for cx = gx - 2, gx + 2 do for cy = gy - 2, gy + 2 do
 			for _, b in ipairs(m.grid[cx .. ":" .. cy] or {}) do
-				if b.i > a.i and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= reach2 then
+				local r2 = reach2
+				if a.reach or b.reach then r2 = min(a.reach or huge, b.reach or huge) ^ 2 end
+				if b.i > a.i and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 <= r2 then
 					local inside = crossesBubble(f, a.x, a.y, b.x, b.y, T.navBubblePad)
 					if not inside then link(a, b) end
 				end

@@ -174,7 +174,13 @@ function A.capture(game,e,remote)
   if g.nodes[leg.from] and g.nodes[leg.to] then r.area=g.area end
   local duration,p
   local known=g.nodes[leg.from] and g.nodes[leg.to]
-  if known then
+  local SF=require('src.space_flight')
+  local way,planet=SF.wayOf(r,leg.from,leg.to)
+  if known and way then
+   -- on the nav mesh's way: how far along it, by its time
+   duration=way.time
+   p=SF.progress(planet,way,x,y,clock)
+  elseif known then
    local a=arrivalLeg(r)
    duration=math.max(.1,Graph.length(g,leg,clock,a)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock,a)
@@ -188,7 +194,7 @@ function A.capture(game,e,remote)
   -- still reads finished. Handed back on this leg, its offset had nothing
   -- left to fade over and the dot jumped back onto the line at once: on
   -- the next leg it goes on from where it is.
-  if known and p>=.8 and A.cornerLeg(r,g,x,y,clock,p) then
+  if known and not way and p>=.8 and A.cornerLeg(r,g,x,y,clock,p) then
    leg=edge(r);duration=math.max(.1,Graph.length(g,leg,clock)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock)
   end
@@ -292,6 +298,8 @@ local function followOrbit(game,e,stop)
  stop.body.getPosition=function(self,...)
   local tx,ty=get(self,...)
   if not tx or not e.body or e.dead or e.removed then return tx,ty end
+  -- (a leg on the nav mesh's way follows that instead: src/ai.lua)
+  if e.alifeRecord and e.alifeRecord.navWay then return tx,ty end
   local sx,sy=e.body:getPosition()
   -- (round the well both ship and stop are in: none between a planet and
   -- one of its merged moons, T.mergedMoons, where the ship flies straight)

@@ -23,6 +23,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
 | Ships through the belt on the nav mesh (six out to a hideout across Providence's belt, careful and reckless; about 1 min) | `love . --spacerocktest` |
 | One map per planet (`T.mergedPlanetSpace`: Jupiter's map with its space round it, out and into Io and back) | `love . --mergedtest` |
+| A leg round Earth on the nav mesh (`T.navMeshLocal`: two stations on far sides, offline and flown live) | `love . --navlocaltest` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |

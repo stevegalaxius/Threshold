@@ -829,6 +829,15 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- With the planet's moons and its own map built into one (T.mergedMoons),
+-- the nav mesh covers those maps too, round each body's pull band, and the
+-- legs between places in them are planned on it (src/space_flight.lua
+-- SF.way). False keeps the old per-map travel graph's arcs for those legs.
+T.navMeshLocal = true
+-- Inside such a map the mesh is rings round the body, about this far apart
+-- (px, or the map's depth over T.navInnerRings, whichever is more), each
+-- node linked to those within T.navInnerReach spacings.
+T.navInnerSpacing, T.navInnerRings, T.navInnerReach = 4000, 10, 1.6
 -- Flying it (src/space_flight.lua): each ship keeps navLaneMin to
 -- navLaneMax px to its own side of its route, aims navLook px (or two
 -- seconds) ahead along it, and flies in rock mode (dodge speed, a plan

@@ -553,6 +553,35 @@ local function trade(game, e, dt)
 		local w = game:wellAt(sx, sy)
 		if w ~= game:wellAt(x, y) then w = nil end
 		local gateApproach = not queued and e.alifeId and (stop.kind == "moon_gate" or e.taskWorker and stop.kind == "driver") and e.travelGraph
+		-- On the nav mesh's way to this stop (T.navMeshLocal,
+		-- src/space_flight.lua SF.way): aim a little ahead along it until
+		-- the stop is close, then in as before.
+		local rec = e.alifeRecord
+		if rec and not queued and stop.locationId and rec.navWay then
+			local SF = require("src.space_flight")
+			local previous = route[(e.routeIndex-2)%#route+1]
+			local navWay, planet = SF.wayOf(rec, previous and previous.locationId, stop.locationId)
+			if navWay then
+				-- (never the orbit arc: its way round can be the other way)
+				gateApproach, w = false, nil
+				local clock = game.universe.clock
+				-- (never back along it: the stop's drift, drawn into the aim
+				-- below, would otherwise pull where the ship projects to back
+				-- with it, and the ship after that)
+				-- (the way ends where the stop will be as the leg ends, so it's
+				-- flown as planned, then straight in once close)
+				if e.navWayOf ~= navWay then e.navWayOf, e.navWayF = navWay, 0 end
+				local f = SF.progress(planet, navWay, x, y, clock)
+				f = max(f, e.navWayF or 0)
+				e.navWayF = f
+				local len = max(1, navWay.time * max(1, rec.speed or 600))
+				local look = max(T.navLook, sqrt(vx * vx + vy * vy) * 2)
+				local g = min(1, f + look / len)
+				if g < 1 and d > T.navLook then
+					hx, hy = SF.point(planet, navWay, g, clock)
+				end
+			end
+		end
 		if gateApproach then
 			local G = require("src.travelgraph")
 			local previous = route[(e.routeIndex-2)%#route+1]

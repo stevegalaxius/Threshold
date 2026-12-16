@@ -153,6 +153,7 @@ end
 local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
  r.arrivalLeg,r.driverArrival,r.cyclerHold,r.legTurn=nil,nil,nil,nil
+ r.navWay=nil
  r.waitingBerth=nil;r.dockBerth=nil;r.dockPlaced=nil
  r.dockSupplies=nil
  r.nextDecisionAt=nil
@@ -185,7 +186,24 @@ local function start(r,clock,index,entryX,entryY)
   -- just off a mass driver's lane: wakes come in along its rail (below)
   r.driverArrival=(inbound and from.kind=='driver') and clock or nil
   r.state='travel'; r.area=to.area; r.transit=nil
+  r.navWay=nil
+  -- in a map open to the nav mesh (T.navMeshLocal): the mesh's way round
+  -- the planet and its moons, its time the leg's (src/space_flight.lua)
+  local SF=require('src.space_flight')
+  local planet=not r.driverArrival and from.kind~='driver' and to.kind~='driver' and not (from.motion and from.motion.type=='cloud') and not (to.motion and to.motion.type=='cloud') and SF.meshPlanet(to.area)
+  local way
+  if planet then
+   local ax,ay=L.position(leg.from,clock)
+   local bx,by=L.position(leg.to,clock)
+   way=SF.way(planet,ax,ay,bx,by,r,leg.to,clock)
+  end
+  if way then
+   way.from,way.to=leg.from,leg.to
+   r.navWay=way
+   r.arrive=clock+way.time
+  else
   r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/legSpeed(r,leg,clock))
+  end
  end
  r.offset,r.pose,r.docking,r.savedOnline=nil,nil,nil,nil
  if r.driverArrival then

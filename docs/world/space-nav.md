@@ -45,6 +45,30 @@ change. It's in the space's wheel frame (laid at clock 0; `SN.toSpace` and
 Nodes need not be clear: an edge through the thick of a belt is slow, not
 forbidden.
 
+**Planets and moons open to the mesh** (`T.navMeshLocal`, on). With a planet's
+own map and its moons built into one map (`T.mergedPlanetSpace`,
+`T.mergedMoons`), those maps aren't holes in the mesh any more. Only each
+body and its pull band keep it out (`block`); inside the map the mesh is rings
+round the body (`T.navInnerSpacing`, `T.navInnerRings`, linked to
+`T.navInnerReach` spacings), joined to the space's lattice, and the outermost
+ring stands for the map as a place (`SN.route`). The map's rock is still its
+own business: the terrain reads none there, and live ships slow for the real
+rock by `rock_pace.here` as before.
+
+A leg between two places in such a map (stations, buoys, gates, cycler stops;
+not mass drivers or cloud cities) is planned on the mesh as it starts
+(`SF.way` in `src/space_flight.lua`, kept on the record as `r.navWay`): from
+the place it leaves to where the next stop will be when the leg ends. Its
+time is the leg's. Offline, the record is drawn along it by time
+(`journeyPoint`); online, `src/ai.lua` aims `T.navLook` px ahead along it
+(never back) until the stop is close, then flies in as before, and the old
+orbit-arc steering is off for it. A leg begun some other way gets its way the
+first time it's asked for (`SF.wayOf`). The A-Life overlay draws only the
+mesh for such a map, with its places as rings. Checked by
+`tests/nav_local.lua` (in `--test`, or `love . --navlocaltest`): a leg between
+two of Earth's stations on far sides of the planet goes round it on the mesh,
+offline and flown live, and gets there.
+
 ## Costs and profiles
 
 `SN.profile(ship, cruise, caution)` weighs the mesh for one kind of ship. An

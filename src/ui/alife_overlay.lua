@@ -113,7 +113,11 @@ function O.draw(game,toScreen,font)
  -- screen space: the world pass leaves its zoom-scaled line width behind
  lg.setLineWidth(1)
  -- simulation connections
- local view=st.overlay and not game.lane and Graph.build(game.fieldId)
+ -- (a map open to the system nav mesh, T.navMeshLocal: its ships plan on
+ -- the mesh, drawn below, with its stations, buoys and gates as places on
+ -- it; the old per-map travel graph isn't drawn over it)
+ local onMesh=st.overlay and not game.lane and require('src.space_flight').meshPlanet(game.fieldId)
+ local view=st.overlay and not game.lane and not onMesh and Graph.build(game.fieldId)
  if view then
   -- authored links only (gates, drivers, ladders): ordinary nodes fly by
   -- line of sight and would fill the map with lines
@@ -152,8 +156,23 @@ function O.draw(game,toScreen,font)
        lg.line(n.sx,n.sy,e.to.sx,e.to.sy)
       end
      end
-     if n.place then lg.setColor(1,.9,.4,.9);lg.circle('line',n.sx,n.sy,4) end
+     -- (a map open to the mesh is a place by its outer ring, not drawn:
+     -- its stations and gates are, below)
+     if n.place and not (m.open and m.open[n.place]) then lg.setColor(1,.9,.4,.9);lg.circle('line',n.sx,n.sy,4) end
     end
+   end
+   -- this map's places on the mesh: its stations, buoys and gates (and
+   -- its moons'), as places like the mesh's own
+   if onMesh then
+    lg.setColor(1,.9,.4,.9)
+    local function mark(area)
+     for _,place in ipairs(L.list(area)) do
+      local x,y=toScreen(game,L.position(place.id,clock))
+      lg.circle('line',x,y,place.kind=='station' and 6 or 4)
+     end
+    end
+    mark(game.fieldId)
+    for id in pairs(game.regions or {}) do mark(id) end
    end
   end
  end

@@ -23,6 +23,20 @@ local function journeyPoint(r,p,clock)
  -- Keep it in the record so repeated sampling and save/load never reshuffle it.
  if r.spread==nil then r.spread=(love.math.random()*2-1)*T.alifeSpread end
  local leg=edge(r)
+ -- on the nav mesh's way (T.navMeshLocal, src/space_flight.lua): along it
+ -- by time, and drawn in toward where its stop has got to since the way
+ -- was planned
+ local SF=require('src.space_flight')
+ local way,planet=SF.wayOf(r,leg.from,leg.to)
+ if way then
+  local x,y=SF.point(planet,way,p,clock)
+  -- (the way ends where the stop is due to be as the leg ends; a leg whose
+  -- end has moved since, re-timed, is drawn in to where it's now due)
+  local e=way.pts[#way.pts]
+  local tx,ty=L.position(leg.to,r.arrive or clock)
+  x,y=x+(tx-e[1])*p,y+(ty-e[2])*p
+  return Graph.withSpread(x,y,p,r.spread)
+ end
  -- a record with no area of its own (between areas, or one that no longer
  -- exists) is drawn on the graph of where its leg is going
  local g=Fields[r.area or ''] and graph(r.area) or graph(L.get(leg.to).area)
