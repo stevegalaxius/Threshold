@@ -63,6 +63,36 @@ Measured with the probe: a mesh is 1,700 to 2,900 nodes and builds in 15 to
 60 ms; a route between places takes about 1 ms; a point-to-point search takes
 0.3 to 0.7 ms on average, under 8 ms at worst.
 
+## Flying it
+
+`src/space_flight.lua` flies a leg across a space on the mesh, online and
+offline alike:
+
+- A leg between two bodies (`r.transit.space`) is the mesh route for the
+  record's profile (`SF.profile`: its ship, its pace, `r.navCaution`). Its
+  length for the leg clock is the route's time at the record's speed, so the
+  terrain's slowdown is in the offline time too (`A.start` in `src/alife.lua`).
+- Progress along a leg is a share of its time, not its length (`SF.progress`,
+  `SF.point`). `A.spacePoint`, `A.spaceProgress` and the wake use it, so a ship
+  wakes on its route, on its own side.
+- Each ship keeps `T.navLaneMin` to `T.navLaneMax` px to its own side of its
+  route, by id, so the two ways pass and a crowd spreads out without leaving a
+  corridor.
+- Online, `AI.flyNav` (`src/ai.lua`) aims `T.navLook` px (or two seconds)
+  ahead along the route. In the open it cruises and burns when the way is
+  clear. Where the cover is `T.navRockCover` or more, or there are boulders,
+  it flies in rock mode: no faster than the hull can dodge at
+  (`rock_pace.safeSpeed`), a plan round the real rock near it
+  (`Nav.waypoint`), and no afterburner.
+
+Check: `love . --spacerocktest` opens a hideout off to the side of
+Providence's space (Providence) and flies six ships out to it from the
+planet's map, through the belt, twice: once careful (the default caution) and
+once reckless (`navCaution = 0`). It fails on a death, a ship that never
+arrives, or an arrival more than a quarter of the leg off the record's time.
+At the time of writing, no ships died, a reckless ship lost 4 armour to rock,
+and arrivals were within 28 to 47 s on 355 and 242 s legs.
+
 ## Seeing it
 
 With the A-Life overlay on (N on the system map, or F6), the system map and
@@ -72,11 +102,13 @@ places as yellow rings.
 ## Stages
 
 1. Terrain, mesh, routes, overlay, test and probe. **Built.**
-2. One flight mode for flying an edge (cruise and lane slot in the open;
-   density-capped speed, no afterburner and a local search round real rock in
-   the belt). Route traffic moves onto it first.
+2. One flight mode for flying the mesh, and legs between bodies on it.
+   **Built.**
 3. Cycler legs fly the mesh, keeping to the timetable by speed, with a merge
    queue along each hull's pass; the offline twin on the same mesh.
-4. Jobs out in the rock (mining, salvage, minor stations) as temporary nodes,
+4. The travel graph asks the mesh for every leg across a system space, and
+   the old straight-chain geometry (and the cycler code's hand-built ways)
+   goes.
+5. Jobs out in the rock (mining, salvage, minor stations) as temporary nodes,
    with a belt soak that counts rock deaths per job.
-5. Hires route on the mesh to catch up with you.
+6. Hires route on the mesh to catch up with you.

@@ -21,6 +21,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers (see `tools/probes/README.md`) |
 | Cycler crowd (16 ships catching one hull; `CROWD=24` for more; about 1 min) | `love . --cyclercrowd` |
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
+| Ships through the belt on the nav mesh (six out to a hideout across Providence's belt, careful and reckless; about 1 min) | `love . --spacerocktest` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |
@@ -83,7 +84,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Ship and module makers (who builds which hull or module, where) | `data/manufacturers.lua` (the only place to edit; recipes, yards, dealers and fleets are derived from it) | `docs/manufacturers.md` (generated: `luajit tools/manufacturers_doc.lua`); module lines too |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
 | World, areas, travel | `src/fields.lua` (the maps' data, outposts in `Fields.outposts`; system geometry, links and distances in `fields_space.lua`), `moons.lua`, `transit.lua` (trips, staging, arrival; `transit_drivers.lua` mass drivers, `transit_lane.lua` the lane itself), `travelgraph.lua`, `world_layout.lua`, `locations.lua` | `docs/stations.md`, `docs/world/station-roles.md` |
-| Navigation in system space (terrain, nav mesh, routes) | `src/space_nav.lua` | `docs/world/space-nav.md`; test in `tests/space_nav.lua`, cost in `love . --probe spacenav` |
+| Navigation in system space (terrain, nav mesh, routes) | `src/space_nav.lua`; flying it in `src/space_flight.lua` and `AI.flyNav` | `docs/world/space-nav.md`; test in `tests/space_nav.lua`, ships through the belt in `love . --spacerocktest`, cost in `love . --probe spacenav` |
 | Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |
 | Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
 | Saves | `src/world.lua`, `save.lua`, `persistence.lua` | |

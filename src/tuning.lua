@@ -798,6 +798,12 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- Flying it (src/space_flight.lua): each ship keeps navLaneMin to
+-- navLaneMax px to its own side of its route, aims navLook px (or two
+-- seconds) ahead along it, and flies in rock mode (dodge speed, a plan
+-- round the rock near it, no burner) where the cover is navRockCover or
+-- more, or there are boulders.
+T.navLaneMin, T.navLaneMax, T.navLook, T.navRockCover = 250, 800, 5000, 0.002
 T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000

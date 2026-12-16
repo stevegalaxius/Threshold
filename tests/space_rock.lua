@@ -1,0 +1,145 @@
+-- Ships flying the nav mesh through belt rock (love . --spacerocktest):
+-- a hideout is opened out in Providence's space, beyond the belt, and a
+-- handful of ships fly there from Providence's map, woken round you, along
+-- their mesh routes (src/space_flight.lua) through the rock. Fails on a
+-- death or a ship that never arrives; prints the damage they took and how
+-- their time compared with their record's.
+return function()
+ local Game=require('src.game')
+ local Fields=require('src.fields')
+ local L=require('src.locations')
+ local A=require('src.alife')
+ local Ship=require('src.ship')
+ local Sites=require('src.sites')
+ local SF=require('src.space_flight')
+ local SN=require('src.space_nav')
+ local T=require('src.tuning')
+ local N=tonumber(os.getenv("CROWD") or 6)
+ local g=Game.new({field='ring',preview=true})
+ g.autosaveOff=true
+ local u=g.universe
+ for _,i in pairs(Sites.list(u)) do Sites.close(u,i,g) end
+ -- (one off to the side, so the straight way out crosses the belt rather
+ -- than running up the cleared cycler corridor)
+ local inst,h
+ for _=1,40 do
+  inst=assert(Sites.spawn(u,'wildcat_hideout',{home='ring'}),'no hideout spot off Providence')
+  h=Sites.fieldId(inst.id,1)
+  local hx,hy=Fields.bodyCenter(h,0)
+  if math.abs(hx)>math.abs(hy) then break end
+  Sites.close(u,inst,g);inst=nil
+ end
+ assert(inst,'no hideout off to the side of Providence')
+ local b=g.player.body
+ b:setPosition(0,g.arenaRadius+T.spaceHandoff+500);b:setLinearVelocity(0,0)
+ for _=1,4 do
+  g:step(1/120)
+  if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
+ end
+ assert(g.fieldId=='space_ring','not out in Providence space: '..g.fieldId)
+ local function run(tag,caution)
+  g.universe.npcs={};g.alifeOnline={}
+  local route={'ring/to_'..h,h..'/holding'}
+  local recs,bodies={},{}
+  local t0=u.clock
+  b=g.player.body
+  for i=1,N do
+   local c={id='npc/rock'..tag..i,navCaution=caution,ship=Ship.record(g.player),speed=900,affiliation='estates',route=route,index=1,fuelClock=t0}
+   c.ship.cargo={};c.ship.fuelCharge=T.reactorFuelEnergy
+   u.npcs[c.id]=c
+   -- (a few seconds apart, as ships leave a station)
+   A.start(c,t0-4*(i-1),2)
+   recs[i]=c
+  end
+  local leg=assert(SF.of(recs[1]),'no nav route out to the hideout')
+  -- how much of the way is through rock: the point of the test
+  local rocky=0
+  for k=1,20 do
+   local x,y=SF.point('ring',leg,(k-.5)/20,0)
+   if SN.terrain('ring',x,y)>=T.navRockCover then rocky=rocky+1 end
+  end
+  local plan=recs[1].arrive-recs[1].depart
+  local function centre()
+   local sx,sy,n=0,0,0
+   for _,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() and not e.removed then local x,y=e.body:getPosition();sx,sy,n=sx+x,sy+y,n+1 end end
+   if n>0 then return sx/n,sy/n end
+  end
+  b=g.player.body
+  local p=assert(A.spacePoint(recs[1],u.clock))
+  b:setPosition(p.x+9000,p.y);b:setLinearVelocity(0,0)
+  local function wake()
+   local px,py=b:getPosition()
+   for _,c in ipairs(recs) do
+    if not bodies[c.id] and c.state=='transit' then
+     g:alifeVisit(c.id,c,u.clock,px,py,0,true)
+     local e=g.alifeOnline[c.id]
+     if e then bodies[c.id]={e=e,hp=e.armor,low=e.armor,woke=u.clock} end
+    end
+   end
+  end
+  local rockHits=0
+  local crowd={};for _,c in ipairs(recs) do crowd[c.id]=true end
+  local off=require('src.events').on('hit',function(e,amount,source,cause)
+   if e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then rockHits=rockHits+amount end
+  end)
+  local steps=0
+  wake()
+  local arrived={}
+  while steps<120*900 do
+   if steps%12==0 then wake() end
+   steps=steps+1
+   g:step(1/120);g.pendingSpace=nil
+   g:updateSpaceStaging()
+   b=g.player.body
+   local live=0
+   for id,o in pairs(bodies) do
+    local e=o.e
+    if not e.removed and e.body and not e.body:isDestroyed() and not e.dead then
+     live=live+1
+     if e.armor<o.low then o.low=e.armor end
+    elseif not o.gone then
+     o.gone=u.clock
+     local r=u.npcs[id]
+     if os.getenv('ROCK_LOG') then print('  gone',id,r and r.state,r and r.area,u.clock-t0) end
+     if r and r.state~='transit' and r.state~='dead' then arrived[id]=u.clock end
+    end
+   end
+   if os.getenv('ROCK_LOG') and steps%(120*30)==0 then
+    for id,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() then
+     local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity();local r=u.npcs[id]
+     local hx,hy=Fields.bodyCenter(h,u.clock)
+     print(('  %4.0f %s at %.0f,%.0f v%.0f f%.2f to hideout %.0f state %s'):format(u.clock-t0,id,x,y,math.sqrt(vx*vx+vy*vy),A.spaceProgress(r,x,y,u.clock),math.sqrt((x-hx)^2+(y-hy)^2),r.state))
+    end end
+   end
+   local cx,cy=centre()
+   if cx then b:setPosition(cx+9000,cy);b:setLinearVelocity(0,0) end
+   if steps%6==0 then local px,py=b:getPosition();g:updateTrafficBodies(u.clock,px,py) end
+   if live==0 and next(bodies) and steps>240 then break end
+  end
+  require('src.events').off('hit',off)
+  local dead,late,hurt,n=0,0,0,0
+  local worst=0
+  for _,c in ipairs(recs) do
+   local o=bodies[c.id]
+   if o then
+    n=n+1
+    if o.e.dead or c.state=='dead' then dead=dead+1 end
+    hurt=hurt+(o.hp-o.low)
+    if not arrived[c.id] then late=late+1
+    else worst=math.max(worst,math.abs(arrived[c.id]-c.arrive)) end
+   end
+  end
+  print(('space rock (%s): %d ships woken, way %.0f%% through rock, leg %.0f s by the record; %d dead, %d never arrived, armor lost %.0f (rock %.0f), arrivals within %.0f s of the record'):format(
+   tag,n,rocky*5,plan,dead,late,hurt,rockHits,worst))
+
+  assert(n>0,'no ship woke on the way out')
+  assert(dead==0,dead..' ships died flying through the belt')
+  assert(late==0,late..' ships never reached the hideout')
+  assert(worst<plan*.25,('ships arrived %.0f s off their record\'s time, on a %.0f s leg'):format(worst,plan))
+  return rocky
+ end
+ run('careful')
+ local rocky=run('reckless',0)
+ assert(rocky>=4,'a reckless ship\'s way out never went through the belt')
+ Sites.close(u,inst,g)
+end
