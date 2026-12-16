@@ -121,6 +121,7 @@ return function()
   -- waits, burns along the pass as the hull comes up, catches it and goes
   -- aboard (the record rides on). It never jumps.
   local CT=require('src.npc_cycler')
+  local at0
   local function fresh(id,index)
    local c={id=id,ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=index,fuelClock=g.universe.clock}
    c.ship.cargo={};c.ship.fuelCharge=T.reactorFuelEnergy
@@ -135,11 +136,18 @@ return function()
     probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
     local fly=probe[2].t1-probe[2].t0
     local t0=probe[3].m.ta-fly-3
-    if t0>=at and fly<300 then return t0,probe end
+    -- (the stop a ship sets out from depends on the clock, so check the
+    -- departure still holds planned from the moment it leaves)
+    if t0>=at and fly<300 then
+     local d=fresh(id,at0);A.start(d,t0,at0)
+     local again=d.transit and d.transit.plan
+     if again and again[3].kind=='merge' and again[4].depart==probe[4].depart then return t0,again end
+    end
     at=probe[4].depart+1
    end
    error('no departure from Jupiter with a short way out to its merge')
   end
+  at0=at
   local t0,probe=pick(g.universe.clock+5,'npc/catch')
   g.universe.clock=t0
   g:step(1/120);g.pendingSpace=nil

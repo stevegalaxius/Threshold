@@ -761,7 +761,10 @@ T.hideoutGap = 30000
 -- An outpost's bubble (Fields.outposts): one minor station and a little rock.
 T.outpostRadius = 18000
 T.hideoutSpread = 90000
-T.moonOrbitPeriod = 3 * 3600
+-- The moons hold still round their planet (0). A period in seconds turns them
+-- as one rigid wheel; that put every moon's stations in a moving frame for
+-- little gameplay, and a still system can later become one continuous world.
+T.moonOrbitPeriod = 0
 -- how much further a system space's maps stretch their open space (on top
 -- of T.mapScale), debris thinned to keep the same counts
 T.spaceMapStretch = 1.6

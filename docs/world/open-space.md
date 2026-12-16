@@ -106,12 +106,14 @@ Jupiter.
   `Fields.bodyCenter(id, clock)`: its orbit distance from
   `T.systemSpace.jupiter.orbits` (Io 160k, Europa 215k, Ganymede 270k,
   Callisto 340k px), starting on the bearing of Jupiter's old gate to it.
-  - The moons turn round Jupiter together as one rigid wheel, once every
-    `T.moonOrbitPeriod` (3 hours; `Fields.systemTurn`). Callisto moves at
-    about 200 px/s, Io about 90.
-  - It isn't how real moons orbit, but the distances between the bodies
-    never change. The buoy chains hold their shape, and offline travel
-    times stay fixed.
+  - The moons hold still round Jupiter (`T.moonOrbitPeriod` is 0), each
+    on its starting bearing; their stations still orbit them inside their
+    maps. The wheel is still there to turn on: a period in seconds turns
+    every moon, hideout, buoy chain and space base round the planet
+    together as one rigid wheel (`Fields.systemTurn`). It was turned off
+    because it put every moon's stations in a moving frame for little
+    gameplay, and a still system can later become one continuous world
+    ([one-space-per-planet.md](one-space-per-planet.md)).
   - Each side scene's offset follows its body every frame. Crossing into
     or out of a moon's map turns your velocity into the new frame
     (`Fields.bodyVelocity`), so nothing jumps; saves out in space store
