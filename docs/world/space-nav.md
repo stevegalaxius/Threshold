@@ -199,7 +199,8 @@ places as yellow rings.
    **Built.**
 4. The travel graph asks the mesh for every leg across a system space, and
    the old straight-chain geometry (and the cycler code's hand-built ways)
-   goes.
+   goes. **Mostly built** for legs inside a planet's one map (`T.navMeshLocal`);
+   deleting the old geometry is left (B-093).
 5. Jobs out in the rock (mining, salvage, minor stations) as temporary nodes,
    with a belt soak that counts rock deaths per job.
 6. Hires route on the mesh to catch up with you.

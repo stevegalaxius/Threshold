@@ -5,7 +5,7 @@ system works. This page only says what exists and what's next. Keep it short:
 when something ships, move its line from the backlog to **Built** and link
 the doc or source file that explains it.
 
-Last checked against `main`: 2026-12-08.
+Last checked against `main`: 2026-12-17.
 
 ## Built
 
