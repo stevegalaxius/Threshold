@@ -1082,6 +1082,7 @@ T.wreckClampTime=4           -- seconds alongside to clamp a wreck on
 T.wreckHaulGiveUp=3600       -- seconds a hauler waits for a way on to the yard before the wreck is written off
 T.wreckHaulIntactRate=.12    -- share of the hull's stock price a yard pays for an intact wreck
 T.wreckHaulScrapRate=.05     -- and for one missing pieces (times the share left)
+T.wreckCargoRate=.2          -- share of list price a yard pays for cargo left in a wreck
 T.refurbishChance=.4         -- an intact wreck a yard refits and puts on its lot
 T.refurbishCondition=.6      -- armour a refurbished ship leaves the yard with
 T.wreckBountyBase=800      -- CR a system's trade station pays for each ship wreck cleared (src/wreck_bounty.lua)

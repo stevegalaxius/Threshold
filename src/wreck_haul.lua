@@ -118,8 +118,8 @@ local function describe(kind,record,area,id)
  end
  local hull=data.hulls[hullId]
  if not hull or (hull.berths and #hull.berths>0) or not WH.carriable(hullId) then return end
- -- (your own wreck is yours to come back for)
- if record.origin and record.origin.player then return end
+ -- (your own wreck too: you can tractor it home, and a crew can haul it
+ -- off before you do; only the shooters wait out your claim)
  local key
  if kind=='combat' then key='w:'..id
  elseif kind=='live' and record.alifeWreckId then key='w:'..record.alifeWreckId
@@ -253,7 +253,13 @@ function WH.process(u,node,rec,clock,game)
  -- (an NPC's berth keeps a saved hold, the player's a live one)
  local live=rec.hold and rec.hold.grids and rec.hold.grids[1] and rec.hold.grids[1].cells
  local h=live and rec.hold or rec.hold and Hold.deserialize(rec.hold)
- for id,n in pairs(h and Hold.totals(h) or rec.cargo or {}) do stock(id,n) end
+ -- the cargo still aboard: bought cheap (T.wreckCargoRate of list price)
+ local cargoPay=0
+ for id,n in pairs(h and Hold.totals(h) or rec.cargo or {}) do
+  stock(id,n)
+  local d=data.items[id];if d then cargoPay=cargoPay+(d.price or 0)*n*T.wreckCargoRate end
+ end
+ cargoPay=math.floor(cargoPay)
  local hull=data.hulls[rec.hull]
  local w=rec.wreck or {}
  local outcome='scrapped'
@@ -271,7 +277,7 @@ function WH.process(u,node,rec,clock,game)
  u.salvageYards=u.salvageYards or {};u.salvageYards[node]=s
  s.bought=s.bought+1;s[outcome]=s[outcome]+1
  require('src.events').emit('wreck_sold',node,rec.hull,outcome)
- return outcome
+ return outcome,cargoPay
 end
 
 -- The job -----------------------------------------------------------------------
@@ -361,6 +367,22 @@ local function clamp(ctx,w)
  local rec=w.record
  local ship=WH.takeOff(game,u,w)
  ship.haul=t.id
+ -- what fits of its cargo comes into the crew's own hold first, to sell at
+ -- a market for more than the yard pays for it
+ if ship.hold then
+  Actions.recordOperation(ctx,function()
+   if not r.ship.hold then return end
+   local dest=Hold.deserialize(r.ship.hold);local src=Hold.deserialize(ship.hold)
+   local Loot,Scavenge=require('src.loot'),require('src.scavenge')
+   for _=1,200 do
+    local n,id=Loot.takeStack(dest,src)
+    if not n or n<=0 then break end
+    Scavenge.took(r,id,n,ctx.clock)
+   end
+   r.ship.hold=Hold.serialize(dest);r.ship.cargo=Hold.totals(dest)
+   ship.hold=Hold.serialize(src)
+  end)
+ end
  if e then
   e.carried=e.carried or {};e.carried[slot]=ship
   require('src.ship').updateMass(e)
@@ -414,10 +436,10 @@ function WH.sellPlayer(game,st,slot)
  if not (rec and rec.wreck) then return nil,'NO WRECK ON THAT BERTH' end
  local key=require('src.stockpile').key(st)
  if not WH.isYard(key) then return nil,'ONLY A SALVAGE YARD BUYS WRECKS' end
- WH.process(u,key,rec,u.clock,game)
+ local _,cargoPay=WH.process(u,key,rec,u.clock,game)
  p.carried[slot]=nil
  require('src.ship').updateMass(p)
- local pay=require('src.accounts').pay(u,key,rec.wreck.value or 0,'bought')
+ local pay=require('src.accounts').pay(u,key,(rec.wreck.value or 0)+cargoPay,'bought')
  u.credits=(u.credits or 0)+pay
  return pay
 end
@@ -495,14 +517,39 @@ function WH.complete(u,r,t,station,clock,game)
  if L.canonical(station)~=L.canonical(t.yard) then return false end
  local rec=WH.onBerth(r,t)
  if not rec then require('src.tasks').release(u,r,'wreck lost',clock);return false end
- WH.process(u,L.canonical(station),rec,clock,game)
+ local _,cargoPay=WH.process(u,L.canonical(station),rec,clock,game)
  unload(game,r,t.berth)
- local pay=require('src.accounts').pay(u,L.canonical(station),t.value or 0,'bought')
+ local pay=require('src.accounts').pay(u,L.canonical(station),(t.value or 0)+cargoPay,'bought')
  r.credits=(r.credits or 0)+pay
  r.salvageEarnings=(r.salvageEarnings or 0)+pay
  r.salvageReturn,r.salvageGoal=nil,nil
- t.settled=true
- return true
+ -- what it took from the wreck's hold sells at a trade station, at the
+ -- full salvage rate, not the yard's scrap price (src/salvager.lua)
+ t.haul=nil;t.settled=nil
+ local yard=L.canonical(station)
+ local area=L.byId[yard].area
+ local root=Fields.moons[area] and Fields.moons[area].parent or area
+ local Access=require('src.npc_access')
+ -- the nearest market that isn't the yard: here, the moon's planet, or
+ -- the planet whose space it's in
+ local target
+ for _,a in ipairs({area,root,Fields.systemOf(area)}) do
+  for _,id in ipairs(a and L.stations(a,'trade') or {}) do
+   if not target and id~=yard and not WH.isYard(id) and Access.canDock(r,id,u) then target=id end
+  end
+ end
+ if not target then local home=require('src.npc_home').get(r);if home and Access.canDock(r,home,u) then target=home end end
+ local route=target and target~=yard and G.itinerary(yard,target,clock)
+ if not next(r.salvageCargo or {}) or not route then
+  -- nothing to sell, or nowhere else to sell it: the yard's market takes it
+  if next(r.salvageCargo or {}) then require('src.salvager').sell(game,r,yard,clock) end
+  t.settled=true
+  return true
+ end
+ t.target,t.route,t.phase=target,route,'selling'
+ r.salvageGoal,r.salvageReturn=target,true
+ r.taskStatus='taking wreck cargo to market'
+ return false
 end
 
 return WH

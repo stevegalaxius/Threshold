@@ -9,7 +9,7 @@ return function(game)
  local Tasks=require('src.tasks');local Actions=require('src.npc_actions')
  local T=require('src.tuning');local data=require('src.data')
  local Berths=require('src.berths');local D=require('src.dealers')
- local Fields=require('src.fields')
+ local Fields=require('src.fields');local Hold=require('src.inventory.hold')
  local L=require('src.locations');local copy=require('src.persistence').copy
  local yards=WH.yards()
  assert(#yards>=4,'salvage yards not found')
@@ -190,6 +190,38 @@ return function(game)
  G.live=live
  assert(ok,err)
  u.npcs[r6.id]=nil;Salvager.refresh(u,clock)
+ -- a crew loads what fits of the wreck's cargo into its own hold and sells
+ -- it at a trade station after the yard; the yard buys the rest cheap
+ do
+  local Ship,Stats=require('src.ship'),require('src.stats')
+  local function holdFor(hullId)
+   local hull=data.hulls[hullId]
+   return Hold.new(Ship.holdLayout({hull=hull,loadout=hull.loadout,stats=Stats.compute(hull,hull.loadout)}),true)
+  end
+  local wh=holdFor(small);Hold.add(wh,'steel_plate',6)
+  wreck('test/haul4',{ship={hull=small,loadout=copy(data.hulls[small].loadout or {}),hold=Hold.serialize(wh),color={.5,.5,.5}}})
+  local o=offerFor('w:test/haul4')
+  local hauler={id='npc/test_cargo_hauler',ship={hull=carrier,carried={},cargo={},hold=Hold.serialize(holdFor(carrier))},credits=0,
+   node=o.source,state='docked',area=L.byId[o.source].area,workProfile='ship_hauler'}
+  u.npcs[hauler.id]=hauler
+  local t=copy(o);assert(def.prepare(u,hauler,t,o.source,clock) and t.haul,'cargo test hauler not hauling')
+  o.owner,o.state=hauler.id,'reserved';hauler.task=t
+  local ctx={u=u,r=hauler,clock=clock,game=game}
+  local target=Actions.targets.wreck.resolve(ctx,{id=t.piece,area=t.pieceArea})
+  assert(Actions.operations.clamp.offline(ctx,target,T.wreckClampTime,{progress=0})=='done','cargo wreck not clamped')
+  assert((hauler.salvageCargo or {}).steel_plate,'crew did not load the wreck\'s cargo into its hold')
+  require('src.wreck_haul').toYard(ctx)
+  local done=Tasks.arrive(u,hauler,t.yard,clock,game)
+  assert(not done,'crew sold the wreck\'s cargo at the yard instead of a market')
+  do
+   assert(t.phase=='selling' and t.target~=t.yard,'crew not off to sell the wreck\'s cargo')
+   local before=hauler.credits
+   assert(Tasks.arrive(u,hauler,t.target,clock,game),'wreck cargo sale did not settle')
+   assert(hauler.credits>before,'crew not paid for the wreck\'s cargo')
+  end
+  assert(not next(hauler.salvageCargo or {}),'wreck cargo left unsold')
+  u.npcs[hauler.id]=nil
+ end
  -- the player: tractors a whole wreck onto its own berth, then sells it at
  -- a salvage yard's hangar
  local p=game.player
@@ -200,7 +232,8 @@ return function(game)
  local px2,py2=p.body:getPosition()
  local s2=Ship.new(game,{hull=small,x=px2+250,y=py2})
  local h2=game:spawnHusk(s2,px2+250,py2,0,0,0,0);s2.body:destroy()
- h2.origin={npc='test/player_wreck'}
+ -- (your own wreck: yours to tractor home, as well as a crew's to take)
+ h2.origin={player=true,hull=data.hulls[small].name,claimUntil=u.clock+900}
  h2.body:setLinearVelocity(p.body:getLinearVelocity())
  assert(Bm.towable(p,h2,game),'a whole wreck is not towable onto the player\'s berth')
  assert(Bm.startTow(p,h2,game),'player tow of a whole wreck did not start')
@@ -219,5 +252,5 @@ return function(game)
  local ok3,why3=Bm.unload(game,yards[1])
  assert(ok3 and u.credits>credits and not p.carried[slot2],'player wreck not sold at the yard: '..tostring(why3))
  p.hull,p.loadout,p.carried=saved2.hull,saved2.loadout,saved2.carried
- print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers; released or stranded hauls let go; the player hauls and sells one')
+ print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers; released or stranded hauls let go; crews sell wreck cargo at market; the player hauls and sells their own')
 end
