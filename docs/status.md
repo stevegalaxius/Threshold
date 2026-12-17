@@ -5,7 +5,7 @@ system works. This page only says what exists and what's next. Keep it short:
 when something ships, move its line from the backlog to **Built** and link
 the doc or source file that explains it.
 
-Last checked against `main`: 2026-12-08.
+Last checked against `main`: 2026-12-17.
 
 ## Built
 
@@ -17,6 +17,7 @@ Last checked against `main`: 2026-12-08.
 - Death: you wake as a clone at the last station you docked at for a flat `T.cloneFee` (credits can go negative). You keep everything you own; the ship's hold and surviving modules stay in its wreck for you to recover. It's marked YOUR WRECK on the local map, and salvage crews leave it alone for `T.wreckClaimTime` (pirates don't), online and offline (`src/offline_loot.lua`). You wake in a ship you have parked there, or in a free Clone Shuttle (`data/ships/clone_shuttle.lua`) if you have none (`Game:respawn`, `src/world.lua`).
 - NPC steering gives loose rock and wrecks extra room that grows with speed (`T.aiLooseMarginShare`, B-096): a ship at full pace no longer meets a small rock it judged clear a moment before.
 - A ship leaving a station ahead of its record's clock flies at cruise until it is `T.navPaceClear` px clear of the hull (B-097); crawling there left it to the station's spin.
+- The system-space nav rework is done (B-093, [space-nav.md](world/space-nav.md)): one nav mesh per planet's map; plans inside it are one leg timed by the mesh; jobs out in the rock (wrecks, loot, rocks, belt spots) are flown to over it offline and online (`love . --probe rockjobs` counts rock deaths by job); hires far behind catch up along it. The old buoy-chain legs, moon lanes and hand-built cycler corridors are gone.
 - Patch kits as field repair (`src/item_use.lua`), with Q as the hotkey.
 
 ### World

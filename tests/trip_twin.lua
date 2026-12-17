@@ -55,10 +55,9 @@ return function()
  print('ok  online/offline twins: same trip, same way, close together')
 
  -- The same check on the legs that leave a planet's map or cross it: over
- -- the nav mesh to a moon built into it (a buoy chain in system space when
- -- the moons are maps of their own), and out from a cycler stop to the
+ -- the nav mesh to a moon built into it, and out from a cycler stop to the
  -- hull's pass. Each has its own offline sample (A.laneSample,
- -- A.spaceSample, CT.sample); the woken ship must follow it.
+ -- A.point, CT.sample); the woken ship must follow it.
  local Fields=require('src.fields')
  local function twin(scene,r,sample,secs,label,each)
   local clock=scene.universe.clock
@@ -81,11 +80,9 @@ return function()
   return e
  end
 
- -- Jupiter to Io: on the nav mesh (T.navMeshLocal, today's tuning) one
- -- leg straight across Jupiter's map from its station to Io's, a third of
- -- the way; with the moons in maps of their own, a buoy chain in system
- -- space, halfway along
- if Fields.oneMap('jupiter','io') then
+ -- Jupiter to Io: on the nav mesh, one leg straight across Jupiter's map
+ -- from its station to Io's, a third of the way
+ do
   local g=Game.new({field='jupiter',preview=true})
   g.autosaveOff=true
   -- (from a station in orbit: a cloud city's legs keep their own way)
@@ -111,37 +108,6 @@ return function()
    g:step(1/120)
    local x,y=e.body:getPosition();g.player.body:setPosition(x+2000,y);g.player.body:setLinearVelocity(e.body:getLinearVelocity())
   end)
- else
- do
-  local g=Game.new({field='jupiter',preview=true})
-  g.autosaveOff=true
-  local b=g.player.body
-  local ix,iy=Fields.bodyCenter('io',g.universe.clock)
-  local d=math.sqrt(ix*ix+iy*iy)
-  b:setPosition(ix/d*(g.arenaRadius+T.spaceHandoff+500),iy/d*(g.arenaRadius+T.spaceHandoff+500))
-  b:setLinearVelocity(0,0);g.player.intent.thrust=0
-  for _=1,4 do
-   g:step(1/120)
-   if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
-  end
-  assert(g.fieldId==require('src.fields').spaceMap('jupiter'),'not out in Jupiter space for the chain twin')
-  local io=L.station('io','trade')
-  local r={id='npc/twin_chain',ship=Ship.record(g.player),speed=1200,affiliation='estates',
-   route={'jupiter/to_io','io/to_jupiter',io},fuelClock=g.universe.clock}
-  r.ship.cargo={};r.ship.fuelCharge=T.reactorFuelEnergy
-  g.universe.npcs={[r.id]=r};g.alifeOnline={}
-  A.start(r,g.universe.clock,2)
-  local span=r.transit.length/r.transit.speed
-  r.depart=g.universe.clock-.4*span;r.arrive=r.depart+span
-  local s=A.spaceSample(g,r,g.universe.clock)
-  g.player.body:setPosition(s.x+2000,s.y)
-  g:alifeVisit(r.id,r,g.universe.clock,s.x+2000,s.y,0,true)
-  assert(g.alifeOnline[r.id],'chain twin not woken')
-  twin(g,r,function(t) return A.spaceSample(g,r,t) end,8,'chain jupiter>io',function(e)
-   g:step(1/120);g.pendingSpace=nil
-   local x,y=e.body:getPosition();g.player.body:setPosition(x+2000,y);g.player.body:setLinearVelocity(e.body:getLinearVelocity())
-  end)
- end
  end
 
  -- out from a cycler stop: Jupiter to Mars, flying from the stop to the pass
@@ -192,5 +158,5 @@ return function()
    g.player.body:setPosition(x+x/d*12000,y+y/d*12000);g.player.body:setLinearVelocity(0,0)
   end)
  end
- print('ok  online/offline twins off the planet: '..(Fields.oneMap('jupiter','io') and 'nav mesh leg to a moon' or 'system space chain')..', cycler stop to the pass')
+ print('ok  online/offline twins off the planet: '..'nav mesh leg to a moon'..', cycler stop to the pass')
 end

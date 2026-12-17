@@ -18,7 +18,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
-| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers (see `tools/probes/README.md`) |
+| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers, rockjobs (see `tools/probes/README.md`) |
 | Cycler crowd (16 ships catching one hull; `CROWD=24` for more, `CROWD_FROM=ring` or `belt` for Providence's or Ceres's stop down through the belt; about 1 min) | `love . --cyclercrowd` |
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
 | Ships through the belt on the nav mesh (six out to a hideout across Providence's belt, careful and reckless; about 1 min) | `love . --spacerocktest` |

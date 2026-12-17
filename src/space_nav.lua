@@ -134,11 +134,11 @@ local function fieldsOf(planet)
 		if not sys.still then x, y = SN.toWheel(planet, x, y, 0) end
 		local F = Fields[id]
 		-- A map built into this planet's (T.mergedPlanetSpace,
-		-- T.mergedMoons) is open to the mesh too, with T.navMeshLocal: only
+		-- T.mergedMoons) is open to the mesh too: only
 		-- the body itself and its pull band (block) keep the mesh out. Its
 		-- rock is still its own business (the terrain reads none there).
 		local block = F.radius
-		if T.navMeshLocal and (Fields.merged(id) or Fields.mergedMoon(id)) then
+		if (Fields.merged(id) or Fields.mergedMoon(id)) then
 			local R = F.planetR or 0
 			block = R > 0 and R + min(T.surfacePullRange, R * 0.5) + T.navPullClear or 0
 		end
@@ -439,7 +439,7 @@ function build(planet, version)
 		a.edges[#a.edges + 1] = e
 		b.edges[#b.edges + 1] = r
 	end
-	-- Round each open body (a map built into the planet's: T.navMeshLocal)
+	-- Round each open body (a map built into the planet's)
 	-- the mesh is rings, finest at the body's pull band and opening out ring
 	-- by ring (T.navInnerGrowth) until they're as far apart as the lattice,
 	-- which carries on from there: one mesh, graded, with no line where a
@@ -534,27 +534,9 @@ function build(planet, version)
 		end
 		::nextBody::
 	end
-	-- the buoy chains (Game:buildSystemSpace lays them along the same runs).
-	-- With T.navMeshLocal they're only scenery: the mesh runs through their
-	-- corridors (kept clear of rock, so cheap to fly) without nodes of its
-	-- own along them.
+	-- (the buoy chains are only scenery: the mesh runs through their
+	-- corridors, kept clear of rock, without nodes of its own along them)
 	local chains = {}
-	for _, l in ipairs(T.navMeshLocal and {} or Fields.spaceLinks(planet)) do
-		local ax, ay, bx, by, len = Fields.spaceEnds(l[1], l[2], 0)
-		if not sys.still then ax, ay = SN.toWheel(planet, ax, ay, 0); bx, by = SN.toWheel(planet, bx, by, 0) end
-		-- (the ends on each map's door ring, not right on its edge)
-		local ux, uy = (bx - ax) / len, (by - ay) / len
-		local step = T.navBubblePad + 500
-		ax, ay, bx, by = ax + ux * step, ay + uy * step, bx - ux * step, by - uy * step
-		len = len - 2 * step
-		local count = max(1, floor(len / T.spaceBuoySpacing))
-		local chain = {}
-		for k = 0, count do
-			local t = k / count
-			chain[#chain + 1] = add(ax + (bx - ax) * t, ay + (by - ay) * t, l.bare and "lane" or "buoy", k == 0 and l[1] or k == count and l[2] or nil)
-		end
-		chains[#chains + 1] = chain
-	end
 	-- in a belt, the cyclers' corridors from the planet's map to where the
 	-- arcs come by, and a stop at each foot
 	local foot = require("src.cyclers").laneFoot(planet)

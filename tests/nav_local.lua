@@ -1,12 +1,12 @@
--- Legs inside a planet's map on the system nav mesh (T.navMeshLocal,
--- src/space_flight.lua SF.way): between two of Earth's stations on far
+-- Legs inside a planet's map on the system nav mesh (src/space_flight.lua
+-- SF.way): between two of Earth's stations on far
 -- sides of the planet, the record's way goes round Earth on the mesh, never
 -- through its pull band, offline and flown live, and gets there in about
 -- the leg's time.
 return function()
  local T,Fields=require('src.tuning'),require('src.fields')
- if not (T.navMeshLocal and Fields.merged('earth')) then
-  print('ok  local nav mesh: off (T.navMeshLocal or one map per planet)')
+ if not Fields.merged('earth') then
+  print('ok  local nav mesh: off (one map per planet)')
   return
  end
  local A,L,Ship=require('src.alife'),require('src.locations'),require('src.ship')
@@ -79,6 +79,28 @@ return function()
  -- (and in about when its record gets in: it keeps to the leg clock, B-094)
  assert(math.abs(steps/120-way.time)<way.time*.25,('the live ship took %.0f s on a %.0f s leg'):format(steps/120,way.time))
  g:remove(e,true);g.alifeOnline[r.id]=nil;g.universe.npcs[r.id]=nil
- print(('ok  local nav mesh: %s to %s round Earth, %d points, %.0f s by the mesh, flown live in %.0f s, lowest %.0f px (band %.0f)'):format(
-  a,b,#way.pts,way.time,steps/120,math.min(low,lowLive),block))
+ -- a job out on the far side of the planet (a wreck, loot, a rock) is
+ -- joined to the mesh too: the offline approach goes round, not through
+ local Actions=require('src.npc_actions')
+ local j={id='npc/navjob',ship=ship,speed=r.speed,affiliation='estates',route={a,b},index=2,fuelClock=clock,
+  state='travel',area='earth',depart=clock,arrive=clock+1000}
+ local ax,ay=L.position(a,clock)
+ local bx,by=L.position(b,clock)
+ j.task={kind='navjob'}
+ local ctx={r=j,u=g.universe,clock=clock,game=g}
+ Actions.request(ctx,{kind='approach',target={provider='location',id=b}})
+ j.action.rebase=nil
+ local pos=function(t) return Actions.position(j,t) end
+ Actions.step(ctx)
+ local act=assert(j.action,'the job approach ended at once')
+ assert(act.navWay,'a far job approach in Earth\'s map has no way on the mesh')
+ local lowJob=math.huge
+ for k=0,40 do
+  local x,y=pos(act.started+(act.arriveAt-act.started)*k/40)
+  if x then lowJob=math.min(lowJob,math.sqrt(x*x+y*y)) end
+ end
+ assert(lowJob>block-600,('a job approach dips to %.0f px from Earth, its band ends at %.0f'):format(lowJob,block))
+ g.universe.npcs[j.id]=nil
+ print(('ok  local nav mesh: %s to %s round Earth, %d points, %.0f s by the mesh, flown live in %.0f s, lowest %.0f px (band %.0f); a job approach round it too (%.0f s)'):format(
+  a,b,#way.pts,way.time,steps/120,math.min(low,lowLive),block,act.arriveAt-act.started))
 end

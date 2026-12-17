@@ -94,16 +94,6 @@ function A.capture(game,e,remote)
   r.pose,r.offset,r.docking,r.savedOnline=nil,nil,nil,nil
   return
  end
- if e.alifeSpace and r.state=='transit' and r.transit and r.transit.space then
-  -- out in a system space: its place along the chain sets the leg's clock
-  local x,y=e.body:getPosition()
-  local t=r.transit
-  local duration=t.length/t.speed
-  r.depart=clock-A.spaceProgress(r,x,y,clock)*duration;r.arrive=r.depart+duration
-  t.departure=nil
-  r.pose,r.offset,r.docking,r.savedOnline=nil,nil,nil,nil
-  return
- end
  if e.alifeEgress then
   local x,y=e.body:getPosition(); local vx,vy=e.body:getLinearVelocity()
   local previous=r.transit.departure
@@ -385,7 +375,7 @@ local function bindRoute(game,e,r)
   if not stop then
    stop={kind=place.kind,locationId=id,removed=false,body={getPosition=function() return L.position(id,game.universe.clock) end,
     getLinearVelocityFromWorldPoint=function() return L.velocity(id,game.universe.clock) end}}
-   if place.cycler and T.navMeshLocal then
+   if place.cycler then
     -- (the planet's cycler node is nowhere to fly to: reached where the
     -- ship is, and the trip flies it on to its hull, src/npc_cycler.lua)
     stop.body={getPosition=function() return e.body:getPosition() end,
@@ -422,7 +412,7 @@ function A.wake(game,r,crossing)
  local s=r.ship
  local lane=A.laneSample(game,r,game.universe.clock)
  local aboard=CT.aboardSample(game,r,game.universe.clock)
- local space=A.spaceSample(game,r,game.universe.clock) or CT.sample(game,r,game.universe.clock) or aboard
+ local space=CT.sample(game,r,game.universe.clock) or aboard
  local chase=not aboard and CT.here(game,r)
  local egress=not space and not chase and A.egressSample(game,r,game.universe.clock)
  local battle=not egress and not lane and not space and Encounters.battlePose(game,r)
@@ -461,11 +451,6 @@ function A.wake(game,r,crossing)
  elseif chase then
   -- on a cycler leg out here (CT.steer, src/ai.lua)
   e.alifeCycler=true;e.alifeEgress=true;e.intent=Ship.emptyIntent()
-  r.transit.departure=nil
- elseif space then
-  -- flying the buoy chain (steered by A.spaceHeading, src/ai.lua)
-  e.alifeSpace=true;e.alifeEgress=true;e.intent=Ship.emptyIntent()
-  e.egressHeading=space.heading;e.egressSpeed=space.speed
   r.transit.departure=nil
  elseif egress then
   e.driverProtected=r.transit.kind=='driver' or nil

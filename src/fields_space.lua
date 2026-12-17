@@ -67,10 +67,10 @@ end
 -- The map an area is built in: its planet's for a merged moon, else its own.
 function Fields.mapOf(id) return Fields.mergedMoon(id) or id end
 -- Whether two different areas are one stretch of open space (a planet and
--- its moons in one map on the nav mesh, T.navMeshLocal): ships fly
+-- its moons in one map on the nav mesh): ships fly
 -- straight from one to the other over the mesh, with no departure gate.
 function Fields.oneMap(a, b)
-	if not T.navMeshLocal or not a or not b or a == b then return false end
+	if not a or not b or a == b then return false end
 	local m = Fields.mapOf(a)
 	return m == Fields.mapOf(b) and Fields.merged(m) ~= nil
 end

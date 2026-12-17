@@ -3,18 +3,17 @@
 	docs/world/space-nav.md): one way of following a route for every ship
 	out in a system space, online and offline.
 
-	A leg across a space is a route on the mesh between two places, picked
-	for the ship's own profile. Its time is the route's (the terrain's
+	A leg between two places of a planet's map (its stations, buoys,
+	outposts; the planet and its moons are one map) is a way on the mesh,
+	picked for the ship's own profile as the leg starts (SF.way). Its time is the route's (the terrain's
 	slowdown included), so the record's leg clock and the woken ship agree.
 	Along it, how far a ship has got is measured in time, not distance: a
 	stretch through the belt takes longer than the same length in the open.
 
-	Online (SF.steer) the ship aims a little ahead along its route, a few
-	hundred px to its own side of it (so the two ways pass and a crowd
-	doesn't fly in one line), and picks its mode from the rock where it is:
-	in the open it cruises and may burn; in rock it keeps to the speed it
-	can still dodge at, plans round the real rocks near it, and never
-	lights the afterburner.
+	Online (src/ai.lua, a stop's approach) the ship aims a little ahead along its
+	way, a few hundred px to its own side of it (so the two ways pass and
+	a crowd doesn't fly in one line), at the pace that keeps it on its
+	record's leg clock (SF.pace).
 ]]
 
 local T = require("src.tuning")
@@ -30,92 +29,17 @@ function SF.profile(r)
 	return SN.profile(r and r.ship, r and r.speed, r and r.navCaution)
 end
 
--- The route of a leg between two bodies of a space, as points in the
--- wheel frame with the share of the leg's time at each (0 at the start, 1
--- at the end), and the leg's time for this profile. Kept per pair and
--- profile key.
-local legs = setmetatable({}, { __mode = "k" })
-function SF.leg(planet, from, to, p)
-	local m = SN.mesh(planet)
-	if not m then return end
-	local byMesh = legs[m]
-	if not byMesh then byMesh = {}; legs[m] = byMesh end
-	local key = from .. ">" .. to .. ">" .. p.key
-	local leg = byMesh[key]
-	if leg then return leg end
-	-- From where the leg leaves its map to where it comes into the next:
-	-- the gates on each map's edge facing the other (Fields.spaceEnds, the
-	-- same ends the chain between them runs), a little out from each edge.
-	-- (Any door of either map would do for the mesh, but the map's own leg
-	-- before and after starts and ends at its gate: a route out of a door on
-	-- the far side showed the ship jump round the map.)
-	local ax, ay, bx, by, len = Fields.spaceEnds(from, to, 0)
-	if not ax or len <= 0 then return end
-	if not T.systemSpace[planet].still then ax, ay = SN.toWheel(planet, ax, ay, 0); bx, by = SN.toWheel(planet, bx, by, 0) end
-	local ux, uy = (bx - ax) / len, (by - ay) / len
-	local step = T.navBubblePad + 500
-	local sx, sy, ex, ey = ax + ux * step, ay + uy * step, bx - ux * step, by - uy * step
-	local way, total, times = SN.path(m, sx, sy, ex, ey, p)
-	-- (no way on the mesh, and straight there runs through a body: the
-	-- caller keeps the old chain rather than a leg that never ends)
-	if not way or not total or total == math.huge then return end
-	local pts, at = { { ax, ay }, { sx, sy } }, { 0, 0 }
-	for i, q in ipairs(way) do pts[#pts + 1] = q; at[#at + 1] = times[i] end
-	pts[#pts + 1] = { bx, by }; at[#at + 1] = total
-	for i = 1, #at do at[i] = total > 0 and at[i] / total or (i - 1) / max(1, #at - 1) end
-	leg = { pts = pts, at = at, time = total, from = from, to = to }
-	byMesh[key] = leg
-	return leg
-end
-
--- A record's leg across its space, if it's on one. Kept on the record's
--- transit (t.navLeg, saved with it) the first time it's asked for, so the
--- leg it set out on stays its leg: a mesh rebuilt as a hideout comes or
--- goes, or a record whose pace or caution has changed since, would
--- otherwise find another route under the same leg clock and jump to it.
-local function copyLeg(leg)
-	local pts, at = {}, {}
-	for i, q in ipairs(leg.pts) do pts[i] = { q[1], q[2] }; at[i] = leg.at[i] end
-	return { pts = pts, at = at, time = leg.time, from = leg.from, to = leg.to }
-end
-function SF.of(r)
-	local t = r and r.state == "transit" and r.transit
-	if not (t and t.space) then return end
-	local kept = t.navLeg
-	if kept and kept.from == t.from and kept.to == t.to then return kept, t.space end
-	local leg = SF.leg(t.space, t.from, t.to, SF.profile(r))
-	if not leg then return end
-	t.navLeg = copyLeg(leg)
-	return t.navLeg, t.space
-end
-
--- The length of a leg at its pace that takes as long as the route: what
--- the leg clock divides by its speed. With the record on the leg (its
--- transit from and to these), the leg is kept on it (SF.of).
-function SF.length(planet, from, to, r)
-	local t = r and r.transit
-	local leg
-	if t and t.space == planet and t.from == from and t.to == to and r.state == "transit" then
-		t.navLeg = nil
-		leg = SF.of(r)
-	else
-		leg = SF.leg(planet, from, to, SF.profile(r))
-	end
-	if not leg then return end
-	return leg.time * max(1, r and r.speed or SN.profile(nil).cruise)
-end
-
--- The planet whose map, open to the mesh, an area is in (T.navMeshLocal:
--- the planet's own map, or a moon built into it), if it is.
+-- The planet whose map, open to the mesh, an area is in (the planet's
+-- own map, or a moon built into it), if it is.
 function SF.meshPlanet(area)
-	if not (T.navMeshLocal and area and Fields[area]) then return end
+	if not (area and Fields[area]) then return end
 	local planet = Fields.mapOf(area)
 	if Fields.merged(planet) and T.systemSpace[planet] then return planet end
 end
 
 -- A leg between two points of one map open to the mesh (between its
 -- stations, buoys and gates): the mesh's way for this record's profile,
--- as SF.leg gives one (points with the share of its time at each, from
+-- (points with the share of its time at each, from
 -- (ax, ay), and its time). Nil when the mesh has none: the old way then.
 -- (to: a location id instead of bx, by: the way to where it will be when
 -- the ship gets there, at clock plus the way's time.) The ends are where
@@ -228,16 +152,8 @@ function SF.side(r)
 	return T.navLaneMin + k * (T.navLaneMax - T.navLaneMin)
 end
 
--- Where a record on its leg is, from its leg clock (f, a share of the
--- leg's time): on its side of the route.
-function SF.sample(planet, leg, r, f, clock)
-	local x, y, ux, uy = SF.point(planet, leg, f, clock)
-	local n = SF.side(r)
-	return x - uy * n, y + ux * n, ux, uy
-end
-
--- The same along a leg between places in a map open to the mesh (a
--- record's navWay): on its own side of the way, coming in to the way
+-- Where a record on its way between places in a map open to the mesh
+-- is (its navWay, f a share of the leg's time): on its own side of the way, coming in to the way
 -- itself at each end (the stops it leaves and makes for). Offline
 -- (src/alife_place.lua journeyPoint) and online (src/ai.lua) alike, so
 -- ships going opposite ways between two stations pass instead of meeting
@@ -270,39 +186,6 @@ function SF.pace(way, r, f, clock)
 	local due = max(0, min(1, (clock - r.depart) / span))
 	local k = max(T.navPaceMin, min(T.navPaceMax, 1 + T.navPaceGain * (due - f)))
 	return planned * k
-end
-
--- Which way and how fast a ship on its leg wants to go (src/ai.lua):
--- the point it aims at, the speed it may fly at there, whether it is in
--- rock (so: no burner, and a plan round the rock near it), and the
--- route's heading there.
-function SF.steer(game, e, r)
-	local leg, planet = SF.of(r)
-	if not leg then return end
-	local clock = game.universe.clock
-	local x, y = e.body:getPosition()
-	local vx, vy = e.body:getLinearVelocity()
-	local f = SF.progress(planet, leg, x, y, clock)
-	local len = max(1, leg.time * max(1, r.speed or 600))
-	local look = max(T.navLook, sqrt(vx * vx + vy * vy) * 2)
-	local g = f + look / len
-	local tx, ty, ux, uy
-	if g >= 1 then
-		-- the end of the route: on through the door into the map
-		local cx, cy = Fields.bodyCenter(leg.to, clock)
-		tx, ty = cx, cy
-		ux, uy = 0, 0
-	else
-		tx, ty, ux, uy = SF.sample(planet, leg, r, g, clock)
-	end
-	local wx, wy = SN.toWheel(planet, x, y, clock)
-	local cover, boulders = SN.terrain(planet, wx, wy)
-	local speed = math.huge
-	if cover > 0 then
-		speed = require("src.rock_pace").safeSpeed(r.ship, cover)
-	end
-	local rock = cover >= T.navRockCover or boulders > 0
-	return tx, ty, speed, rock, ux, uy
 end
 
 return SF

@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-087 now), checked against `main` just before merging.
+used anywhere in this file (B-097 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -19,12 +19,11 @@ One direction at a time. The core loop holds well enough to build on, so the
 focus is the ownership climb (build order under **Direction**). Much of the
 backend exists; what's missing is what owning lets you do, and a way to hire.
 
-- **B-086** NPC buy orders, and munitions not stocked everywhere. The Armory storefront (`src/stockpile.lua`) is a stopgap and not the intended design: NPCs should place buy orders like the player (`src/buy_orders.lua`) to get ammo delivered to their base, so stations don't all stock every kind. The open problem is a gameplay inconsistency between what the player and NPCs can buy where. Comes back after the NPC pathing fixes.
-- **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`). Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
+- **B-086** NPC buy orders, and munitions not stocked everywhere. The Armory storefront (`src/stockpile.lua`) is a stopgap and not the intended design: NPCs should place buy orders like the player (`src/buy_orders.lua`) to get ammo delivered to their base, so stations don't all stock every kind. The open problem is a gameplay inconsistency between what the player and NPCs can buy where. The NPC pathing fixes it waited on are in (system-space nav mesh, one map per planet), so it is free to pick up.
+- **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`), as regions of their planet's one map flown to over the nav mesh. Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only.
 - **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
-- **B-089** Mining out in system space: drill sites are travel-graph nodes inside a map (`area/drill/N`, `Fields.miningSources`), so any mining placed out in the open space (rings, belts) can't be routed to the same way. Use dynamic nodes in the planet's area, like forward bases out in the space (`Fields.setBaseNodes`), instead of special zones.
 - **B-084** What each station can make: a per-station list of the industry it's able to run, from its design and body (a smelter can't become a farm). Today facilities are fixed per station and there's no such list. Needed before B-065's last step.
 - **B-065** Setting a station's industry: once you own a whole station (`Stakes.ownsAll`), choose what it runs from its B-084 list. Only stations with no industry and no homes sell outright (freeports today; more with B-085).
 
@@ -33,7 +32,7 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
-- **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler drops a wave of ships at once.
+- **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler dropped a wave of ships at once; cyclers have no stops now, so re-check before fixing.
 
 ## Economy balance
 
@@ -125,12 +124,11 @@ Content and flavour, after ownership.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.
-- **B-032** Cyclers: life aboard (markets, bars, jobs), hull collisions, speed tuning ([cyclers.md](world/cyclers.md)).
+- **B-032** Cyclers: life aboard (markets, bars, jobs) and speed tuning (the hull is no longer solid, so collisions are settled) ([cyclers.md](world/cyclers.md)).
 - **B-034** Per-faction berth rent, so Jove charges more and impounds sooner. The design is in the project's `notes/designs/berth-rent.md`.
 - **B-019** Police raids on stations with heavy drug use ([drug-crises.md](world/drug-crises.md)).
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
 - **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. The Captains tab (see status) lists who's docked and talks to them; the bar would add a place, regulars and things to do there. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
 - **B-095** Nav searches off the sim step: mesh rebuilds are now spread over steps, but a search (up to about 6 ms) still runs inline when a leg starts. The header of `src/space_nav.lua` says it's plain Lua so the route worker (`src/worker.lua`) can run it, but nothing sends it there yet.
-- **B-093** The system-space nav rework, stages 4 to 6: the travel graph asking the mesh for system-space legs (deleting the old chain geometry), jobs out in the rock as temporary nodes, and hires routing on it ([space-nav.md](world/space-nav.md)).
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.

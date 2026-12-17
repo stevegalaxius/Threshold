@@ -372,8 +372,8 @@ local function trade(game, e, dt)
 		fx, fy = fx or 0, fy or 0
 		local rx, ry = cvx - fx, cvy - fy
 		local want = math.sqrt(rx * rx + ry * ry)
-		-- In the belt's rock (src/space_nav.lua's terrain) it flies as any
-		-- ship there does (AI.flyNav): no faster than it can dodge, round the
+		-- In the belt's rock (src/space_nav.lua's terrain) it flies
+		-- carefully: no faster than it can dodge, round the
 		-- rock near it by a plan, and never on the burner. A crowd leaving
 		-- Providence's stop burned sideways out of the cleared corridor and
 		-- into the rock with nothing but last-moment steering to save it.
@@ -421,10 +421,8 @@ local function trade(game, e, dt)
 		-- for everyone else)
 		if speed > (e.npcCruise or 600) and not waiting and not rock then Nav.boost(e, dx, dy, speed, math.huge, clearWay, 0, true)
 		else e.aiBoost = false; it.boost = false end
-	elseif e.alifeSpace and e.alifeRecord and require("src.space_flight").of(e.alifeRecord) then
-		AI.flyNav(game, e, e.alifeRecord)
 	elseif e.alifeEgress then
-		local a = e.alifeSpace and require("src.alife").spaceHeading(game, e) or e.egressHeading or e.body:getAngle()
+		local a = e.egressHeading or e.body:getAngle()
 		local dx, dy = cos(a), sin(a)
 		local speed = e.egressSpeed or e.npcCruise or ai.cruise or T.traderCruise
 		local mx,my,scale,danger,clear=Nav.steer(game,e,dx,dy,speed,0,0,{brake=brakeAccel(e)})
@@ -553,8 +551,7 @@ local function trade(game, e, dt)
 		local w = game:wellAt(sx, sy)
 		if w ~= game:wellAt(x, y) then w = nil end
 		local gateApproach = not queued and e.alifeId and (stop.kind == "moon_gate" or e.taskWorker and stop.kind == "driver") and e.travelGraph
-		-- On the nav mesh's way to this stop (T.navMeshLocal,
-		-- src/space_flight.lua SF.way): aim a little ahead along it until
+		-- On the nav mesh's way to this stop (src/space_flight.lua SF.way): aim a little ahead along it until
 		-- the stop is close, then in as before.
 		local rec = e.alifeRecord
 		local wayPace
@@ -884,42 +881,6 @@ end
 
 AI.trade=trade
 
--- Out in a system space on a leg of the nav mesh (src/space_flight.lua):
--- along its route, on its own side of it. In the open it cruises and
--- burns when the way is clear; in rock it keeps to the speed it can still
--- dodge at, plans round the rock near it (Nav.waypoint) and never burns.
--- (A crowd of cycler ships burning sideways out of a cleared corridor into
--- the belt is what this is for: one way of flying for every ship here.)
-function AI.flyNav(game, e, r)
-	local it, ai = e.intent, e.def.ai
-	local x, y = e.body:getPosition()
-	local tx, ty, safe, rock = require("src.space_flight").steer(game, e, r)
-	if not tx then return end
-	local cruise = e.egressSpeed or e.npcCruise or ai.cruise or T.traderCruise
-	local w = game.space and T.moonOrbitPeriod > 0 and not T.systemSpace[game.space.system].still and 2 * math.pi / T.moonOrbitPeriod or 0
-	-- (the wheel's current where it is: the route turns with the moons)
-	local fx, fy = -y * w, x * w
-	local hx, hy, detour = tx, ty, false
-	if rock then
-		hx, hy, detour = Nav.waypoint(game, e, tx, ty)
-		hx, hy = hx or tx, hy or ty
-	end
-	local ux, uy, leg = norm(hx - x, hy - y)
-	local want = math.min(cruise, safe)
-	if rock then
-		want = math.min(want, sqrt(60 ^ 2 + brakeAccel(e) * math.max(0, leg - 100)))
-		if detour then want = math.min(want, safe * 0.8) end
-	end
-	e.navAim = { x = hx, y = hy, sx = tx, sy = ty }
-	local mx, my, scale, danger, clear = Nav.steer(game, e, ux, uy, want, fx, fy, { brake = brakeAccel(e), horizon = ai.horizon, distance = leg })
-	want = want * scale
-	AI.driveVelocity(e, fx + mx * want, fy + my * want, mx, my, ai.throttle)
-	Nav.boost(e, mx, my, want, leg, clear, danger, not rock)
-	it.firePrimary = false
-	local a = e.body:getAngle()
-	it.aimX, it.aimY = x + cos(a) * 300, y + sin(a) * 300
-end
-
 function AI.think(game, e, dt)
 	e.recoveryWeapon,e.recoveryTarget=nil,nil
 	e.aiFightTarget=nil
@@ -1181,6 +1142,30 @@ end
 -- A hire keeping station: on its slot off the player's wing (or its hold
 -- point), matching the player's velocity once there. False when it
 -- should do something else (fight, dock, follow its route).
+function AI.hireWay(game,e,r,x,y,sx,sy,d)
+	local SF=require("src.space_flight")
+	local planet=d>T.hireNavFar and SF.meshPlanet(game.fieldId)
+	if not planet then e.hireWay=nil;return end
+	local clock=game.universe.clock
+	local hw=e.hireWay
+	if hw and hw.way then
+		local last=hw.way.pts[#hw.way.pts]
+		local ex,ey=require("src.space_nav").toSpace(planet,last[1],last[2],clock)
+		if (ex-sx)^2+(ey-sy)^2>(d*T.hireNavDrift)^2 then hw=nil end
+	end
+	if not hw or (not hw.way and clock>=hw.retry) then
+		hw={way=SF.way(planet,x,y,sx,sy,r,nil,clock),f=0,retry=clock+2}
+		e.hireWay=hw
+	end
+	if not hw.way then return end
+	local f=max(hw.f,SF.progress(planet,hw.way,x,y,clock));hw.f=f
+	local vx,vy=e.body:getLinearVelocity()
+	local len=max(1,hw.way.time*max(1,r.speed or 600))
+	local g=f+max(T.navLook,sqrt(vx*vx+vy*vy)*2)/len
+	if g>=1 then return end
+	return SF.point(planet,hw.way,g,clock)
+end
+
 function AI.wing(game,e,r,dt)
 	local target=Security.target(game,e)
 	local sx,sy,pvx,pvy,face=Hires.station(game,e,r,target~=nil)
@@ -1194,7 +1179,14 @@ function AI.wing(game,e,r,dt)
 	local dx,dy=sx-x,sy-y
 	local d=sqrt(dx*dx+dy*dy)
 	local want=min(T.hireCatchUp,d*T.hireWingGain)
+	-- Far behind in a planet's map: catch up along a way on the nav mesh,
+	-- round the planet and through the thinner rock, aiming a little ahead
+	-- on it, rather than straight at the slot through whatever's between.
+	-- Planned again once the slot has moved well off the way's end.
+	local ax,ay=AI.hireWay(game,e,r,x,y,sx,sy,d)
+	if ax then dx,dy=ax-x,ay-y;local l=sqrt(dx*dx+dy*dy);ax,ay=dx/max(1,l),dy/max(1,l) end
 	local ux,uy=d>1 and dx/d or 0,d>1 and dy/d or 0
+	if ax then ux,uy=ax,ay end
 	local nmx,nmy,scale=ux,uy,1
 	if d>T.hireWingSlack then nmx,nmy,scale=Nav.steer(game,e,ux,uy,want,pvx,pvy,{brake=brakeAccel(e)}) end
 	local wvx,wvy=pvx+nmx*want*scale,pvy+nmy*want*scale

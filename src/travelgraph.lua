@@ -117,26 +117,13 @@ function G.transit(from,to,clock)
  if a.kind=='driver' and b.kind=='driver' and a.area~=b.area then
   return {kind='driver',from=a.area,to=b.area,length=Fields.laneLength(Fields.distance(a.area,b.area,clock or 0))}
  end
- if a.kind~='moon_gate' or b.kind~='moon_gate' or a.destination~=b.area or b.destination~=a.area then return nil end
- -- across a system space: along the buoy chain, edge to edge
- -- (src/system_space.lua; the same length at every clock)
- if a.space and a.space==b.space then
-  local _,_,_,_,length=Fields.spaceEnds(a.area,b.area,0)
-  local ma=Fields.moons[a.area]
-  return {from=a.area,to=b.area,space=a.space,moon=ma and a.area or b.area,length=length}
- end
- local moon=Fields.moons[a.area] and Fields.laneEnd(a.area)==b.area and a.area
-  or Fields.moons[b.area] and Fields.laneEnd(b.area)==a.area and b.area
- if moon then return {from=a.area,to=b.area,moon=moon,length=Fields.moons[moon].gap} end
- local ma,mb=Fields.moons[a.area],Fields.moons[b.area]
- if ma and mb and ma.parent==mb.parent then
-  local _,length=Fields.moonLink(a.area,b.area)
-  return {from=a.area,to=b.area,moon=a.area,length=length}
- end
+ -- (a planet and its moons are one map on the nav mesh: no lanes or
+ -- buoy-chain legs between them, Fields.oneMap)
+ return nil
 end
 
--- Shared inter-region itinerary. Local legs always use declared connections;
--- moons use paired gates, planets the cyclers.
+-- Shared inter-region itinerary: inside a planet's map straight over the
+-- nav mesh, between planets the cyclers.
 -- Planning a route walks every node's line of sight, and the economy asks
 -- for every station pair each tick: that burst was a multi-second stall.
 -- Answers are reused for a minute of game time (corridors rotate slowly),
@@ -214,28 +201,14 @@ plan=function(source,target,clock,exact,live)
  -- a planet and its moons in one map on the nav mesh: straight there
  -- (src/space_flight.lua flies it), no gates between
  if Fields.oneMap(a.area,b.area) then return {source,target} end
+ -- and between two places of one such map that ships fly to over the
+ -- mesh: straight there too, with no buoys to fly by on the way
+ if a.area==b.area and G.meshPair(source,target) then return {source,target} end
  if a.area~=b.area then
   -- (a moon in its planet's map on the mesh leaves as the planet does: it
   -- flies straight to the planet's cycler stop, say, and on from there)
   local function open(area) local m=Fields.mapOf(area);return Fields.oneMap(area,m) and m or area end
   local aa,bb=open(a.area),open(b.area)
-  local moon=Fields.moons[aa]
-  local other=Fields.moons[bb]
-  -- (a wildcat hideout is flown to and from its planet, like a moon: below)
-  -- (in a system space, only sisters a buoy chain links: the rest go by
-  -- way of the planet, below)
-  if moon and other and moon.parent==other.parent and not moon.hideout
-   and (not Fields.systemOf(aa) and not Fields.systemOf(bb) or Fields.spaceLinked(aa,bb)) then
-   return join(sub(source,aa..'/to_'..bb),sub(bb..'/to_'..aa,target))
-  end
-  if moon then
-   local out=Fields.laneEnd(aa)
-   return join(sub(source,aa..'/to_'..out),sub(out..'/to_'..aa,target))
-  end
-  moon=Fields.moons[bb]
-  if moon then
-   return join(sub(source,moon.parent..'/to_'..bb),sub(bb..'/to_'..moon.parent,target))
-  end
   -- Between planets: the cyclers, from one planet's cycler node to the
   -- other's (G.transit plans the trip itself when the ship gets there).
   -- Nobody flies to those nodes: the trip starts from the place before
@@ -247,9 +220,8 @@ plan=function(source,target,clock,exact,live)
    -- (straight on the nav mesh, where the planet's map is open to it: no
    -- buoys or stops to fly by on the way; a planet in a map of its own
    -- still goes by its own graph to and from its cycler node)
-   local mesh=require('src.tuning').navMeshLocal
-   local left=mesh and Fields.merged(aa) and (source==fa and {fa} or {source,fa}) or sub(source,fa)
-   local right=mesh and Fields.merged(bb) and (target==fb and {fb} or {fb,target}) or sub(fb,target)
+   local left=Fields.merged(aa) and (source==fa and {fa} or {source,fa}) or sub(source,fa)
+   local right=Fields.merged(bb) and (target==fb and {fb} or {fb,target}) or sub(fb,target)
    return join(left,right)
   end
   -- (Planet maps have no mass drivers now, so this finds none; it is the
@@ -406,12 +378,68 @@ function G.neighbours(graph,id,clock)
  return result
 end
 
+-- Whether a leg between two places is flown over the system nav mesh
+-- (src/space_flight.lua SF.way): both in one planet's map open to it, and
+-- neither a mass driver, a cycler stop or gate, a cloud city or the
+-- Heaven-Ladder's anchors in the planet's pull, which keep their own ways.
+local function meshPlace(p)
+ return p and p.kind~='driver' and p.kind~='moon_gate' and not p.cycler and not p.radial
+  and not (p.motion and p.motion.type=='cloud')
+end
+function G.meshPair(from,to)
+ local a,b=L.byId[from],L.byId[to]
+ if not (meshPlace(a) and meshPlace(b)) then return end
+ local SF=require('src.space_flight')
+ local planet=SF.meshPlanet(a.area)
+ if planet and planet==SF.meshPlanet(b.area) then return planet end
+end
+-- How long a leg over the mesh takes at speed, leaving at clock: the mesh's
+-- flying time for a plain ship at its cruise, scaled to the speed. Kept per
+-- pair for T.navPlanKeep s of game time (the stations move slowly on their
+-- orbits), so the many what-if plans (the economy's, upkeep's) cost one
+-- search per pair, not one per question.
+local meshTimes,meshTimesAt={},nil
+function G.meshTime(from,to,clock,speed)
+ local planet=G.meshPair(from,to)
+ if not planet then return end
+ clock=clock or 0
+ local T=require('src.tuning')
+ if not meshTimesAt or clock<meshTimesAt or clock-meshTimesAt>T.navPlanKeep then meshTimes,meshTimesAt={},clock end
+ local key=from..'>'..to
+ local t=meshTimes[key]
+ if not t then
+  local SF,SN=require('src.space_flight'),require('src.space_nav')
+  local ax,ay=L.position(from,clock)
+  local bx,by=L.position(to,clock)
+  local w=SF.way(planet,ax,ay,bx,by,nil,nil,clock)
+  -- (no way on the mesh: straight, at cruise)
+  t=w and w.time*SN.profile(nil).cruise or sqrt((bx-ax)^2+(by-ay)^2)
+  meshTimes[key]=t
+ end
+ return t/(speed or 600)
+end
+
 local function searchRoute(graph,from,to,clock,speed,exact,nearest)
  assert(speed==nil or speed>0,'travel speed must be positive')
  local starts=graph.destinations[from]
  local goals=nearest and to or graph.destinations[to]
  if exact and starts and goals then starts,goals={from},{to} end
  if not starts or not goals then return nil,'destination is outside this local graph' end
+ -- In a map open to the nav mesh the travel graph asks the mesh: one
+ -- leg straight there, as long as the mesh says (the nearest of several
+ -- goals, for a range estimate).
+ if G.meshPair(starts[1],goals[1]) then
+  local best,bs,bg
+  for _,a in ipairs(starts) do for _,b in ipairs(goals) do
+   local d=G.meshTime(a,b,clock,speed)
+   if d and (not best or d<best) then best,bs,bg=d,a,b end
+  end end
+  if best then
+   if nearest then return best end
+   local leg=bs~=bg and {{edge={from=bs,to=bg,direct=true},duration=best}} or {}
+   return {from=from,to=to,start=bs,finish=bg,legs=leg,duration=best,plannedAt=clock}
+  end
+ end
  local s=snapshot(graph,clock)
  local ends=graph.ends
  local through=false

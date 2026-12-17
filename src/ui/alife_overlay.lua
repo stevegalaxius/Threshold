@@ -79,9 +79,9 @@ function O.npcs(game)
    elseif game.lane then local p=A.laneSample(game,r,clock);if p then x,y=p.x,p.y end
    elseif require('src.fields').holds(game,r.area) and r.state~='transit' then x,y=A.point(r,clock)
    elseif planet and r.state=='transit' then
-    local p=r.transit and r.transit.space==planet and A.spacePoint(r,clock)
-    -- (or on a cycler leg here: flying, waiting, or aboard a passing hull)
-    if not p and r.transit and r.transit.kind=='cycler' then
+    local p
+    -- (on a cycler leg here: flying, waiting, or aboard a passing hull)
+    if r.transit and r.transit.kind=='cycler' then
      p=require('src.npc_cycler').point(r,clock)
      if p and p.planet~=planet then p=nil end
     end
@@ -113,8 +113,7 @@ function O.draw(game,toScreen,font)
  -- screen space: the world pass leaves its zoom-scaled line width behind
  lg.setLineWidth(1)
  -- simulation connections
- -- (a map open to the system nav mesh, T.navMeshLocal: its ships plan on
- -- the mesh, drawn below, with its stations, buoys and gates as places on
+ -- (a map open to the system nav mesh: its ships plan on the mesh, drawn below, with its stations, buoys and gates as places on
  -- it; the old per-map travel graph isn't drawn over it)
  local onMesh=st.overlay and not game.lane and require('src.space_flight').meshPlanet(game.fieldId)
  local view=st.overlay and not game.lane and not onMesh and Graph.build(game.fieldId)
