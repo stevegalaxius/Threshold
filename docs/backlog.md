@@ -33,6 +33,8 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
+- **B-096** Ships at burner speed in clear space don't steer round loose rock in time. In `love . --spacerocktest` with `CROWD=12 --seed 3`, one ship leaving Providence (Providence) died 10 s out, 12 km from the station and nowhere near the belt (terrain cover 0): its leg ran at the record's pace times the catch-up (`SF.pace`, up to 1.6x, about 2200 px/s), a 31 px loose rock (`T.spaceDebris`) streamed in 4.7 km ahead, `Nav.steer` reported no danger until 1.5 km, flickered back to clear, and only swerved at 350 px. One hit of 190 killed it. Caution (`navCaution`) plays no part: it only weighs belt boulders when the route is chosen. Look at the steering horizon against small rock at that speed, and whether the catch-up pace should stay under the hull's cruise outside the mesh's rock.
+- **B-097** `love . --dockroutes` fails on some seeds: with `--seed 2`, npc/dockleave5 turns back twice leaving Providence (Providence). Seed 1 passes. It already failed on seed 2 at the merge of #264 and passed at the merge of #259, so it came in with the way-clock or nav changes between them (B-094, B-095 or #264).
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler drops a wave of ships at once.
 
 ## Economy balance

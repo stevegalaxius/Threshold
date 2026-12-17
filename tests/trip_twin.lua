@@ -54,8 +54,9 @@ return function()
  end
  print('ok  online/offline twins: same trip, same way, close together')
 
- -- The same check on the legs that leave a planet's map: down a moon lane,
- -- along a buoy chain in system space, and out from a cycler stop to the
+ -- The same check on the legs that leave a planet's map or cross it: over
+ -- the nav mesh to a moon built into it (a buoy chain in system space when
+ -- the moons are maps of their own), and out from a cycler stop to the
  -- hull's pass. Each has its own offline sample (A.laneSample,
  -- A.spaceSample, CT.sample); the woken ship must follow it.
  local Fields=require('src.fields')
@@ -80,9 +81,10 @@ return function()
   return e
  end
 
- -- a buoy chain in system space: Jupiter to Io, halfway along (on the
- -- nav mesh, T.navMeshLocal, one leg straight across Jupiter's map from
- -- its station to Io's, a third of the way)
+ -- Jupiter to Io: on the nav mesh (T.navMeshLocal, today's tuning) one
+ -- leg straight across Jupiter's map from its station to Io's, a third of
+ -- the way; with the moons in maps of their own, a buoy chain in system
+ -- space, halfway along
  if Fields.oneMap('jupiter','io') then
   local g=Game.new({field='jupiter',preview=true})
   g.autosaveOff=true
@@ -190,5 +192,5 @@ return function()
    g.player.body:setPosition(x+x/d*12000,y+y/d*12000);g.player.body:setLinearVelocity(0,0)
   end)
  end
- print('ok  online/offline twins off the planet: moon lane, system space chain, cycler stop to the pass')
+ print('ok  online/offline twins off the planet: '..(Fields.oneMap('jupiter','io') and 'nav mesh leg to a moon' or 'system space chain')..', cycler stop to the pass')
 end

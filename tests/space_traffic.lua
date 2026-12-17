@@ -1,6 +1,8 @@
--- NPC traffic in a system space (src/system_space.lua): no gates, routes
--- only along the buoy chains, and a ship between two bodies flies its
--- chain for real when you're out there, into the map at the far end.
+-- NPC traffic between a planet and its moons. With the moons built into
+-- the planet's map (T.mergedMoons, T.navMeshLocal) there are no gates: a
+-- trip from moon to moon is one leg over the nav mesh. The old model (a
+-- system space with buoy chains between separate maps) is kept below for
+-- when those flags are off; with today's tuning it doesn't run.
 return function()
  local Game=require('src.game')
  local Fields=require('src.fields')
