@@ -1127,7 +1127,7 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 				if act.load then ok, why = B.load(game, st, act.load) else ok, why = B.unload(game, st) end
 				if ok then
 					Hangar.sel = game.player
-					game:toast(act.load and "SHIP LOADED ONTO BERTH" or "SHIP UNLOADED", 1.2)
+					game:toast(why or (act.load and "SHIP LOADED ONTO BERTH" or "SHIP UNLOADED"), 1.2)
 				else game:toast(why, 1.4) end
 			elseif act and act.move then
     local ok,why=game:moveStationShip(game.player.dockState.station,act.move,act.outside)

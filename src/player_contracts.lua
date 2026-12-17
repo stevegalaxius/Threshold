@@ -48,7 +48,8 @@ local function detach(game,r,changed)
  r.ship=nil;r.credits=nil
 end
 local function supported(o)
- -- Mining, salvage and police duties stay NPC work by design.
+ -- Mining, salvage and police duties stay NPC work by design (a whole wreck
+ -- the player hauls to a salvage yard is sold there, src/wreck_haul.lua).
  -- (not a buy order of the player's own: src/buy_orders.lua)
  if o.kind=='passenger' then return L.byId[o.source] and L.byId[o.target] and true or false end
  -- a dealer's restock, or an NPC buyer's spare to its home station or its

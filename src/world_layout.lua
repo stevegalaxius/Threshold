@@ -337,7 +337,7 @@ W.stations = {
 	},
 	hollows = {
 		-- breakers' yard off the night side; a fence the Estates would rather not see
-		{ id = "station:hollows_1", size = "minor", role = "salvage", food = {use=8}, water = {use=4}, uses = { fence = true }, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:hollows_1", name = "Hollows Breakers", layout = "utility_exchange" },
+		{ id = "station:hollows_1", size = "minor", role = "salvage", food = {use=8}, water = {use=4}, uses = { fence = true }, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:hollows_1", name = "Hollows Breakers", layout = "utility_exchange" },
 	},
 	ishtar = {
 		-- exotic plants for the terraformed surface below, and the luxury trade
@@ -361,7 +361,7 @@ W.stations = {
 	},
 	graveyard = {
 		-- strips centuries of dead satellites
-		{ id = "station:graveyard_1", size = "minor", role = "salvage", food = {use=8}, water = {use=4}, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:graveyard_1", name = "Graveyard Breakers", layout = "utility_exchange" },
+		{ id = "station:graveyard_1", size = "minor", role = "salvage", food = {use=8}, water = {use=4}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:graveyard_1", name = "Graveyard Breakers", layout = "utility_exchange" },
 	},
 	liberty = {
 		-- officially independent, plainly Zhuhai's: where belt traffic meets Mars
@@ -397,7 +397,7 @@ W.stations = {
 	},
 	spur = {
 		-- name open: breaks raided and repossessed hulls
-		{ id = "station:spur_1", position = { x = -2600, y = 0 }, size = "minor", role = "salvage", food = {use=8}, water = {use=4}, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:spur_1", name = "Spur Salvage", layout = "utility_exchange" },
+		{ id = "station:spur_1", position = { x = -2600, y = 0 }, size = "minor", role = "salvage", food = {use=8}, water = {use=4}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:spur_1", name = "Spur Salvage", layout = "utility_exchange" },
 		-- name open: rebuilds what the salvage yard next door breaks
 		{ id = "station:spur_2", position = { x = 2600, y = 0 }, size = "minor", role = "shipyard", food = {use=8}, water = {use=4}, services = { "market", "shipyard", "hangar", "repair" }, spin = -0.03, marketId = "market:spur_2", name = "Spur Yard", layout = "jovian_works" },
 	},
@@ -435,7 +435,7 @@ W.stations = {
 	},
 	ragbone = {
 		-- independent breakers' yard
-		{ id = "station:ragbone_1", size = "minor", role = "salvage", food = {use=8}, water = {use=4}, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:ragbone_1", name = "Rag and Bone", layout = "utility_exchange" },
+		{ id = "station:ragbone_1", size = "minor", role = "salvage", food = {use=8}, water = {use=4}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:ragbone_1", name = "Rag and Bone", layout = "utility_exchange" },
 	},
 	noquarter = {
 		-- a pirates' market outside both Bowman and the Brand

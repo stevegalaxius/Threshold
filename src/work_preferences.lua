@@ -13,7 +13,9 @@ local W={profiles={
  -- wildcats do one thing (src/wildcats.lua)
  wildcat={transport=0,salvage=0,mine=0,raid=9}, -- too criminal to haul freight; dark-access haulers smuggle
  generalist={transport=1,passenger=2,salvage=1,mine=1,patrol=1,satrefuel=1,satlaunch=1},
- ship_hauler={ship_delivery=9,transport=1},
+ -- berth ships: moving new ships and hauling whole wrecks to the breakers are
+ -- their two trades, weighted alike
+ ship_hauler={ship_delivery=9,salvage=9,transport=1},
  -- bounty hunters live off site bounties (src/wildcats.lua) and sweep
  -- wrecks for the wreck bounty in between
  bounty_hunter={site_bounty=9,salvage=3,transport=0,patrol=0},

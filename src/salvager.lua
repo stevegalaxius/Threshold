@@ -125,12 +125,35 @@ function S.pieces(u,clock)
   local target=L.station(area,'trade') or L.station(root,'trade')
   if target then list[#list+1]={area=area,root=root,id=id,target=target,value=value,hullOnly=value==(hull or 0) and (hull or 0)>0} end
  end
+ -- a dead ship still mostly in one piece is listed whole, bound for a
+ -- salvage yard: a crew with a berth that fits hauls it there, others
+ -- shoot it apart (src/wreck_haul.lua)
+ local Haul=require('src.wreck_haul')
+ local yards={}
+ local function whole(kind,rec,area,id)
+  local w=Haul.describe(kind,rec,area,id)
+  if not w or w.frac<T.wreckHaulMinFrac then return false end
+  local f=Fields[area];if not f or f.instance then return false end
+  local root=Fields.moons[area] and Fields.moons[area].parent or area
+  if not S.hasWork(root) then return false end
+  local target=L.station(area,'trade') or L.station(root,'trade')
+  local yard=target and Haul.nearestYard(target,clock,yards)
+  if not yard then return false end
+  list[#list+1]={area=area,root=root,id=w.key,target=target,value=Haul.value(w.hull,w.intact,w.frac),
+   whole=true,hull=w.hull,intact=w.intact,frac=w.frac,yard=yard}
+  return true
+ end
+ local scene=Haul.scene.game
+ local loaded=scene and scene.universe==u and scene.fieldId
  for id,w in pairs(u.alifeWrecks or {}) do
-  if clock<w.expires then add(w.area,'w:'..id,holdValue(w.lootHold or w.ship and w.ship.hold,not w.lootHold and w.ship and w.ship.cargo or nil),hullValue(w)) end
+  if clock<w.expires and not whole('combat',w,w.area,id) then add(w.area,'w:'..id,holdValue(w.lootHold or w.ship and w.ship.hold,not w.lootHold and w.ship and w.ship.cargo or nil),hullValue(w)) end
  end
  for area,a in pairs(u.areas or {}) do for _,o in ipairs(a.objects or {}) do
-  if (o.kind=='husk' or o.kind=='container') and o.hold then add(area,'o:'..tostring(o.id),holdValue(o.hold)) end
+  if (o.kind=='husk' or o.kind=='container') and o.hold and not (area~=loaded and whole('objects',o,area,o.id)) then add(area,'o:'..tostring(o.id),holdValue(o.hold)) end
  end end
+ if loaded then
+  for _,e in ipairs(scene.entities or {}) do if e.kind=='husk' then whole('live',e,loaded,e.id) end end
+ end
  for id,record in pairs(require('src.loose').records(u)) do
   if record.kind=='loot' and not record.site and (record.count or 0)>0 then add(record.area,'l:'..tostring(id),itemValue(record.item,record.count)) end
  end
@@ -141,25 +164,39 @@ function S.refresh(u,clock)
  local specs={}
  for _,p in ipairs(S.pieces(u,clock)) do
   specs[#specs+1]={kind='salvage',source=p.target,target=p.target,system=p.root,item=p.id,piece=p.id,
-   pieceArea=p.area,value=p.value,hullOnly=p.hullOnly or nil,cooldown=30}
+   pieceArea=p.area,value=p.value,hullOnly=p.hullOnly or nil,cooldown=30,
+   whole=p.whole,hull=p.hull,intact=p.intact,frac=p.frac,yard=p.yard}
  end
  Tasks.sync(u,'salvage',specs,function(o)return o.kind=='salvage' end)
  -- a listing kept from the last refresh takes what its piece is worth now
  local now={} for _,spec in ipairs(specs) do now[spec.piece]=spec end
  for _,o in pairs(Tasks.state(u).offers) do
   local spec=o.kind=='salvage' and o.piece and now[o.piece]
-  if spec then o.value,o.hullOnly=spec.value,spec.hullOnly end
+  if spec then
+   o.value,o.hullOnly=spec.value,spec.hullOnly
+   o.whole,o.hull,o.intact,o.frac,o.yard=spec.whole,spec.hull,spec.intact,spec.frac,spec.yard
+  end
  end
 end
 function S.seed(game) S.refresh(game.universe,game.universe.clock) end
 Tasks.register('salvage',{
  requires={capabilities={'cargo'}},
  docks=function(r,id) return L.canonical(id)==L.canonical(r.salvageGoal) end,
- nextAction=Scavenge.nextAction,
+ nextAction=function(ctx)
+  if ctx.r.task and ctx.r.task.haul then return require('src.wreck_haul').nextAction(ctx) end
+  return Scavenge.nextAction(ctx)
+ end,
+ actionEnded=function(ctx,a,status,reason)
+  if a.operation=='clamp' and status=='failed' then Tasks.release(ctx.u,ctx.r,reason or 'wreck gone',ctx.clock) end
+ end,
+ -- docked short of the yard with a wreck aboard: on to the yard
+ continue=function(c) return require('src.wreck_haul').continue(c) end,
  pickedUp=Scavenge.pickedUp,
  stay=function() return T.salvagerStay end,
  before=function(c)
   local r,game,clock=c.r,c.game or {universe=c.u},c.clock
+  if r.ship and r.ship.carried then require('src.wreck_haul').dropOrphans(c.game,r) end
+  if r.task and r.task.haul then return require('src.wreck_haul').toYard(c) end
   if r.salvageReturn or not r.area then return end
   local done=Scavenge.done(r,clock)
   if not done and units(r)>0 and not (r.action and r.action.kind=='work') and clock>=(r.salvageCheckAt or 0) then
@@ -176,6 +213,13 @@ Tasks.register('salvage',{
   local area=L.get(node).area
   local root=Fields.moons[area] and Fields.moons[area].parent or area
   if o.system~=root or not L.byId[o.target] then return false end
+  -- a whole wreck: a crew with a berth that fits hauls it to a yard; one
+  -- without shoots it only while no carrier works salvage here
+  if o.whole then
+   local Haul=require('src.wreck_haul')
+   if L.byId[o.yard or ''] and require('src.berths').free(Haul.carrierOf(r),o.hull) then return true end
+   if Haul.carrierIn(u,Fields.systemOf(o.pieceArea),o.hull,u.clock) then return false end
+  end
   -- only where there's salvage to collect, and not more crews than pieces:
   -- an always-open board sent haulers on thousands of empty sweeps an hour
   local pieces,crews=require('src.offline_loot').supply(u,o.pieceArea or L.get(o.target).area,u.clock)
@@ -202,11 +246,23 @@ Tasks.register('salvage',{
   if not t.route then return false end
   if #t.route==1 then t.route[2]=t.route[1] end
   r.lastSalvageTarget=t.target;t.phase='collecting'
+  -- with a berth that takes it, the crew hauls the wreck whole
+  if t.whole and L.byId[t.yard or ''] and require('src.berths').free(require('src.wreck_haul').carrierOf(r),t.hull) then t.haul=true;t.tries=0 end
   r.salvageGoal=t.target;r.salvageReturn=nil
   return true
  end,
  plan=function(t)return copy(t.route) end,
+ release=function(u,r,t)
+  -- a hauled wreck that never reached the yard is lost with the job
+  if not t.haul or t.settled then return end
+  -- (off the live ship too: folding it back into its record would put the
+  -- wreck back on a berth no job empties)
+  local Haul=require('src.wreck_haul')
+  if r.state~='dead' and Haul.onBerth(r,t) then Haul.unload(nil,r,t.berth) end
+  r.salvageReturn,r.salvageGoal=nil,nil
+ end,
  complete=function(u,r,t,node,clock,game)
+  if t.haul then return require('src.wreck_haul').complete(u,r,t,node,clock,game) end
   if node~=t.target then return false end
   -- Use the real scene's market helpers even when this NPC is remote.
   S.sell(assert(game,'salvager needs its current game context'),r,node,clock)

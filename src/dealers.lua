@@ -37,6 +37,10 @@ function D.def(st)
 	local mk = require("src.stockpile").definition(st)
 	if mk and mk.dealer then return mk.dealer end
  local place=require('src.locations').byId[require('src.stockpile').key(st)]
+ -- a salvage yard's lot: only the wrecks it refits (src/wreck_haul.lua)
+ if place and require('src.wreck_haul').isYard(place.id) then
+  return {name='Refit yard',hulls={},lots=require('data.industry').usedShips.lots,usedOnly=true,refit=true}
+ end
  -- a used lot only where there's a yard to sell from, and a small one:
  -- the dealerships are where the ships are
  local yard=false;for _,sv in ipairs(place and place.services or {}) do if sv=='shipyard' then yard=true end end
@@ -152,7 +156,7 @@ function D.state(u, st)
 	if not s then
 		s = { lots = {}, next = clock + (def.restock or 10) * HOUR, soldToField = true }
 		u.dealers[key] = s
-		local opening=def.usedOnly and (D.buildsShips(key) and 0 or 1) or cap
+		local opening=def.refit and 0 or def.usedOnly and (D.buildsShips(key) and 0 or 1) or cap
 		for _=1,opening do
    local lot=def.usedOnly and D.rollUsed(def,s) or D.roll(def,s);local parking=require('src.dealer_parking').plan(u,key,lot.hull,1,(not def.usedOnly and D.buildsShips(key) or #s.lots%2==0) and 'outside' or 'inside')[1]
    if parking then lot.bay,lot.mooring=parking.bay,parking.mooring;s.lots[#s.lots+1]=lot end

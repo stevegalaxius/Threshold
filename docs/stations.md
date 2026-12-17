@@ -83,7 +83,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Hollows Breakers | `station:hollows_1` |  | salvage, minor | market, hangar, repair | water | utility_exchange |  |
+| Hollows Breakers | `station:hollows_1` |  | salvage, minor | market, shipyard, hangar, repair | water | utility_exchange |  |
 
 ### Perihelion, Mercury space
 
@@ -146,7 +146,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Graveyard Breakers | `station:graveyard_1` | The Estates | salvage, minor | market, hangar, repair | water | utility_exchange |  |
+| Graveyard Breakers | `station:graveyard_1` | The Estates | salvage, minor | market, shipyard, hangar, repair | water | utility_exchange |  |
 
 ### Earth-Moon L5, Earth space
 
@@ -276,7 +276,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Spur Salvage | `station:spur_1` | The Brand | salvage, minor | market, hangar, repair | water | utility_exchange |  |
+| Spur Salvage | `station:spur_1` | The Brand | salvage, minor | market, shipyard, hangar, repair | water | utility_exchange |  |
 | Spur Yard | `station:spur_2` | The Brand | shipyard, minor | market, shipyard, hangar, repair | water | jovian_works |  |
 
 ## Antichthon
@@ -444,7 +444,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 
 | Station | Id | Faction | Role | Services | Facilities | Layout | Notes |
 |---|---|---|---|---|---|---|---|
-| Rag and Bone | `station:ragbone_1` |  | salvage, minor | market, hangar, repair | water | utility_exchange |  |
+| Rag and Bone | `station:ragbone_1` |  | salvage, minor | market, shipyard, hangar, repair | water | utility_exchange |  |
 
 ## Neptune
 
