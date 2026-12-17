@@ -15,6 +15,8 @@ Last checked against `main`: 2026-12-08.
 - 37 hulls (`data/ships/`), including drones and the cargo pod. Slot-matched modules (`data/modules.lua`).
 - Wrecks you can loot or drill for steel, and parts you can shoot off.
 - Death: you wake as a clone at the last station you docked at for a flat `T.cloneFee` (credits can go negative). You keep everything you own; the ship's hold and surviving modules stay in its wreck for you to recover. It's marked YOUR WRECK on the local map, and salvage crews leave it alone for `T.wreckClaimTime` (pirates don't), online and offline (`src/offline_loot.lua`). You wake in a ship you have parked there, or in a free Clone Shuttle (`data/ships/clone_shuttle.lua`) if you have none (`Game:respawn`, `src/world.lua`).
+- NPC steering gives loose rock and wrecks extra room that grows with speed (`T.aiLooseMarginShare`, B-096): a ship at full pace no longer meets a small rock it judged clear a moment before.
+- A ship leaving a station ahead of its record's clock flies at cruise until it is `T.navPaceClear` px clear of the hull (B-097); crawling there left it to the station's spin.
 - Patch kits as field repair (`src/item_use.lua`), with Q as the hotkey.
 
 ### World

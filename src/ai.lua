@@ -584,6 +584,16 @@ local function trade(game, e, dt)
 				end
 				-- (and at its record's pace, to the end: B-094)
 				if f < 1 then wayPace = SF.pace(navWay, rec, f, clock) end
+				-- (but never held back by it while still by the station it
+				-- left: ahead of its clock it crawled at a fraction of cruise
+				-- past the spinning hull, which swept it round and back, B-097;
+				-- the clock takes the time back further out)
+				local cruise = e.npcCruise or ai.cruise or T.traderCruise
+				local from = previous and previous.body and not previous.removed and previous
+				if wayPace and wayPace < cruise and from then
+					local px, py = from.body:getPosition()
+					if (x - px) ^ 2 + (y - py) ^ 2 < (T.navPaceClear + (from.radius or 0)) ^ 2 then wayPace = cruise end
+				end
 			end
 		end
 		if gateApproach then

@@ -384,6 +384,10 @@ T.alifeSweepStep = 1 / 120 -- offline record visits are spread over the tick in 
 T.securityThink, T.securityRange = 0.5, 6000
 T.aggressionWindow = 90 -- game seconds to retain recent attacks for local response
 T.aiSteerEvery, T.aiClearance = 0.2, 12
+-- Steering keeps this share of the way covered between two looks
+-- (speed x aiSteerEvery) as extra room round loose rock and wrecks
+-- (src/local_navigation.lua Nav.steer, B-096).
+T.aiLooseMarginShare = 1
 -- A turn-helm hull slides with no side thrust: past this much speed
 -- error across its route it turns its engines onto the error (px/s), and
 -- goes back to facing the route once the error is under the release.
@@ -870,6 +874,10 @@ T.navLaneMin, T.navLaneMax, T.navLook, T.navRockCover = 250, 800, 5000, 0.002
 -- times how far behind the clock it is (as a share of the leg), held
 -- between navPaceMin and navPaceMax of the planned pace.
 T.navPaceGain, T.navPaceMin, T.navPaceMax = 4, 0.4, 1.6
+-- Within navPaceClear px of the hull of the station it left, a ship ahead of
+-- its record's clock still flies at cruise (src/ai.lua): crawling there left
+-- it to the station's spin (B-097).
+T.navPaceClear = 3000
 -- Nav mesh work kept off any one sim step (src/space_nav.lua, B-095): a
 -- rebuild after a hideout opens or closes runs navRebuildSlice terrain
 -- samples a step (0: all at once, as a first build does); a profile's

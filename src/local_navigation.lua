@@ -398,6 +398,11 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
  local geometry=obstacles(game,e,reach,options.ignore,options.allowSurface)
  local a=e.body:getAngle();local c,s=cos(a),sin(a)
  local radius=e.hull.radius+T.aiClearance
+ -- Loose rock gets a wider berth the faster the ship goes: between two
+ -- steering looks it covers speed x aiSteerEvery, and a way that only just
+ -- missed a small rock on one look was into it on the next (B-096: a ship
+ -- at 2200 px/s saw a 31 px rock as clear until 350 px off).
+ local looseMargin=speed*T.aiSteerEvery*T.aiLooseMarginShare
  -- Something loose already overlapping this one (two ships woken on the
  -- same spot, or the wreck of one) blocks every heading at time 0, which
  -- left the ship crawling at the minimum speed for ever, drifting off with
@@ -485,7 +490,7 @@ function Nav.steer(game,e,ux,uy,want,flowX,flowY,options)
        and maxx+max(0,rx*time)>=o.minx-1e-6 and minx+min(0,rx*time)<=o.maxx+1e-6
        and maxy+max(0,ry*time)>=o.miny-1e-6 and miny+min(0,ry*time)<=o.maxy+1e-6 then
         for _,offset in ipairs(offsets) do
-         local hit=Sweep.sweepCircle(x+c*offset,y+s*offset,radius,o,rx,ry,time)
+         local hit=Sweep.sweepCircle(x+c*offset,y+s*offset,g.loose and not g.scenery and radius+looseMargin or radius,o,rx,ry,time)
          if hit and hit<time then time=hit;if time==0 then return 0 end end
         end
        end
