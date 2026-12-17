@@ -400,6 +400,8 @@ function B.stepTow(game, p, o, dt)
 			local w = WH.whole(game, o)
 			if not w then B.stopTow(o) return "lost" end
 			rec = WH.takeOff(game, game.universe, w)
+			-- (the player's berths keep live holds, like any carried ship)
+			if rec.hold then rec.hold = Hold.deserialize(rec.hold) end
 			require("src.wreck_bounty").cleared(game, p, o, game.fieldId)
 		else
 			rec = Ship.record(o)

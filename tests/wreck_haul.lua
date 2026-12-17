@@ -208,6 +208,10 @@ return function(game)
  for _=1,60*30 do game:step(1/60);if not p.towTarget then break end end
  local slot2;for i,rec in pairs(p.carried or {}) do if rec.wreck then slot2=i end end
  assert(slot2 and h2.removed,'whole wreck not clamped onto the player\'s berth')
+ -- a save keeps it a wreck (src/world.lua saveShip)
+ local state=game:saveState()
+ local savedRec=state.player and state.player.ship.carried and state.player.ship.carried[tostring(slot2)]
+ assert(savedRec and savedRec.wreck and savedRec.wreck.value,'a wreck on the player\'s berth is saved as a plain ship')
  -- (yard here is the trade station the wrecks were listed from, not a yard)
  local ok2,why2=Bm.unload(game,yard)
  assert(not ok2 and why2=='ONLY A SALVAGE YARD BUYS WRECKS','a wreck unloaded somewhere other than a yard: '..tostring(why2))

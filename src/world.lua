@@ -429,6 +429,8 @@ function saveShip(rec)
 		repairOrder=rec.repairOrder,
 		hold = rec.hold and Hold.serialize(rec.hold) or nil, cargo = rec.cargo,
 		carried = require('src.berths').save(rec.carried, saveShip),
+		-- a wreck riding to a salvage yard stays a wreck (src/wreck_haul.lua)
+		wreck = rec.wreck and Persistence.copy(rec.wreck) or nil,
 	}
 end
 
@@ -480,6 +482,7 @@ function loadShip(t)
 		repairOrder=t.repairOrder,
 		hold = t.hold and Hold.deserialize(t.hold, known) or nil, cargo = t.cargo,
 		carried = require('src.berths').load_saved(t.carried, loadShip),
+		wreck = t.wreck,
 	}
 end
 

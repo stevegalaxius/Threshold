@@ -250,7 +250,9 @@ function WH.process(u,node,rec,clock,game)
    Hold.placeStack(shelf,{id=id,n=n,resale=clock+T.resaleTime})
   end
  end
- local h=rec.hold and Hold.deserialize(rec.hold)
+ -- (an NPC's berth keeps a saved hold, the player's a live one)
+ local live=rec.hold and rec.hold.grids and rec.hold.grids[1] and rec.hold.grids[1].cells
+ local h=live and rec.hold or rec.hold and Hold.deserialize(rec.hold)
  for id,n in pairs(h and Hold.totals(h) or rec.cargo or {}) do stock(id,n) end
  local hull=data.hulls[rec.hull]
  local w=rec.wreck or {}
