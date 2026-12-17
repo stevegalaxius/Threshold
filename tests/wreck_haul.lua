@@ -105,6 +105,8 @@ return function(game)
  local husk=game:spawnHusk(ship,px+30000,py,0,0,0,0);ship.body:destroy()
  husk.origin={npc='test/live'}
  WH.tick(game)
+ WH.tick({sideScene=true,universe=u})
+ assert(WH.scene.game==game,'a map open beside yours took over as the loaded map for whole wrecks')
  local found=offerFor(WH.describe('live',husk,game.fieldId,husk.id).key)
  if found then
   local w=WH.find(u,clock,game,found.piece,found.pieceArea)
@@ -125,5 +127,68 @@ return function(game)
  u.npcs[carrierRec.id]=nil
  assert(not WH.leftForCarriers(u,w3,w3.area,clock+2),'a whole wreck kept from the shooters with no carrier about')
  u.alifeWrecks['test/haul3']=nil;Salvager.refresh(u,clock)
- print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers')
+ -- a refreshed listing follows its piece: whole and hull come and go with it
+ local w4=wreck('test/haul4')
+ local o4=offerFor('w:test/haul4')
+ assert(o4 and o4.whole and o4.hull==small,'whole wreck not listed whole')
+ o4.whole,o4.hull=nil,nil
+ Salvager.refresh(u,clock)
+ assert(o4.whole and o4.hull==small,'a refreshed whole listing lost its hull')
+ w4.part=true   -- (a broken-off part is never hauled whole)
+ Salvager.refresh(u,clock)
+ assert(not o4.whole and not o4.hull and not o4.yard,'a listing no longer whole still reads whole')
+ u.alifeWrecks['test/haul4']=nil;Salvager.refresh(u,clock)
+ -- a hauler awake in the map: a released job takes the wreck off the live
+ -- ship too, so folding the ship back into its record doesn't bring it back
+ -- (and hold the berth for good)
+ local function clamped(id)
+  wreck(id)
+  local o=offerFor('w:'..id)
+  local r={id='npc/test_wreck_hauler',ship={hull=carrier,carried={},cargo={}},credits=0,node=o.source,state='docked',
+   area=L.byId[o.source].area,workProfile='scavenger',route={o.source,o.source},index=1}
+  u.npcs[r.id]=r
+  local t=copy(o)
+  assert(def.prepare(u,r,t,o.source,clock) and t.haul,'crew with a fitting berth not set to haul the wreck')
+  o.owner,o.state=r.id,'reserved';r.task=t
+  local ctx={u=u,r=r,clock=clock,game=game}
+  local target=Actions.targets.wreck.resolve(ctx,{id=t.piece,area=t.pieceArea})
+  assert(Actions.operations.clamp.offline(ctx,target,T.wreckClampTime,{progress=0})=='done','wreck not clamped on')
+  return r,t,ctx
+ end
+ local r5,t5=clamped('test/haul5')
+ local e5=Ship.new(game,{hull=carrier,x=px+60000,y=py})
+ e5.alifeId=r5.id;e5.intent=e5.intent or Ship.emptyIntent()
+ game.entities[#game.entities+1]=e5;game.alifeOnline[r5.id]=e5
+ WH.mirror(game,r5)
+ assert(e5.carried and e5.carried[t5.berth],'live hauler not showing the wreck on its berth')
+ r5.state='idle'
+ Tasks.release(u,r5,'test',clock)
+ assert(not r5.ship.carried,'released job left the wreck on the record\'s berth')
+ assert(not (e5.carried and next(e5.carried)),'released job left the wreck on the live hauler\'s berth')
+ require('src.alife').capture(game,e5,false)
+ assert(not r5.ship.carried,'a released wreck came back when the live hauler was folded into its record')
+ -- (and one left over on a berth from an older save is dropped)
+ r5.ship.carried={[1]={hull=small,wreck={intact=true},haul='task/gone'}}
+ def.before({u=u,r=r5,clock=clock,game=game})
+ assert(not r5.ship.carried,'a wreck from a job the hauler no longer holds kept its berth')
+ game.alifeOnline[r5.id]=nil;game:remove(e5);u.npcs[r5.id]=nil
+ -- docked short of the yard with the wreck aboard: on to the yard from
+ -- there, and written off if there's no way there for T.wreckHaulGiveUp
+ local r6,t6,ctx6=clamped('test/haul6')
+ def.before(ctx6)
+ assert(t6.phase=='selling' and t6.target==t6.yard,'docked hauler not bound for the yard with its wreck')
+ local plan=def.continue and def.continue({u=u,r=r6,node=r6.node,clock=clock,game=game})
+ assert(plan and plan.route and plan.route[#plan.route]==t6.yard,'docked hauler has no route on to the yard')
+ local G=require('src.travelgraph');local live=G.live
+ G.live=function() end
+ local ok,err=pcall(function()
+  local wait=def.continue({u=u,r=r6,node=r6.node,clock=clock,game=game})
+  assert(wait and wait.wait and r6.task==t6,'a hauler with no way to the yard gave up at once')
+  def.continue({u=u,r=r6,node=r6.node,clock=clock+T.wreckHaulGiveUp,game=game})
+  assert(not r6.task and not r6.ship.carried,'a hauler with no way to the yard kept its wreck')
+ end)
+ G.live=live
+ assert(ok,err)
+ u.npcs[r6.id]=nil;Salvager.refresh(u,clock)
+ print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers; released or stranded hauls let go')
 end

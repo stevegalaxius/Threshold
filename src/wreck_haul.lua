@@ -228,8 +228,13 @@ function WH.leftForCarriers(u,record,area,clock)
 end
 -- The loaded map, for whole wrecks lying in it (set from the map's A-Life
 -- chores, src/alife_game.lua; the salvage board itself only has the universe).
+-- A map open beside it (src/side_maps.lua) runs the same chores, so only
+-- the map you're in counts: the board would flip between the two.
 WH.scene=setmetatable({},{__mode='v'})
-function WH.tick(game) WH.scene.game=game end
+function WH.tick(game)
+ if game.sideScene or game.preview then return end
+ WH.scene.game=game
+end
 -- The yard ------------------------------------------------------------------
 -- A wreck rec (a ship record marked rec.wreck) sold to yard station `node`.
 -- Returns what became of it: 'refurbished' (on the lot) or 'scrapped'.
@@ -269,16 +274,47 @@ end
 
 -- The job -----------------------------------------------------------------------
 local function carrierOf(r) return {hull=data.hulls[r.ship.hull],carried=r.ship.carried or {}} end
--- Keep a hauler awake in the scene in step with its record's berths.
+-- Keep a hauler that is awake in step with its record's berths, in
+-- whichever map has it: the one given, or the loaded map and those beside
+-- it. (Folding a live ship back into its record copies its berths over the
+-- record's, so a wreck left on the live ship would come back.)
 local function mirror(game,r)
- for _,e in ipairs(game and game.entities or {}) do
-  if e.alifeId==r.id and not e.removed then
-   e.carried=r.ship.carried and copy(r.ship.carried) or nil
-   require('src.ship').updateMass(e)
+ local Live=require('src.live_ships')
+ local seen={}
+ local function sync(e)
+  if not e or e.removed or seen[e] then return end
+  seen[e]=true
+  e.carried=r.ship.carried and copy(r.ship.carried) or nil
+  require('src.ship').updateMass(e)
+ end
+ for _,g in ipairs({game or false,WH.scene.game or false}) do
+  if g then
+   if g.alifeOnline then sync((Live.find(g,r.id))) end
+   for _,e in ipairs(g.entities or {}) do if e.alifeId==r.id then sync(e) end end
   end
  end
 end
 WH.mirror=mirror
+-- Take wreck rec off r's berths (the record's and the live ship's).
+local function unload(game,r,slot)
+ local carried=r.ship.carried
+ if not (carried and carried[slot]) then return end
+ carried[slot]=nil
+ if not next(carried) then r.ship.carried=nil end
+ mirror(game,r)
+end
+WH.unload=unload
+-- A wreck on a berth whose haul is no job this ship still holds would hold
+-- that berth for good (a save from before wrecks were taken off the live
+-- ship too): it goes, lost with the job it came with.
+function WH.dropOrphans(game,r)
+ local carried=r.ship and r.ship.carried
+ if not carried then return end
+ local Agenda=require('src.npc_agenda')
+ for slot,rec in pairs(carried) do
+  if rec.wreck and not (rec.haul and Agenda.holds(r,rec.haul)) then unload(game,r,slot) end
+ end
+end
 
 -- Take the wreck off the map onto a free berth. True once it's aboard.
 local function clamp(ctx,w)
@@ -372,7 +408,9 @@ function WH.nextAction(ctx)
  r.taskStatus='flying out to a wreck'
  return {kind='work',operation='clamp',target={provider='wreck',id=t.piece,area=t.pieceArea}}
 end
--- Clamped on: off to the yard.
+-- Clamped on: off to the yard. Out in space it turns for the yard at once;
+-- docked, or with no way there from where it is, it sets off from its next
+-- stop (WH.continue).
 function WH.toYard(ctx)
  local r,t=ctx.r,ctx.r.task
  if t.phase~='loaded' then return end
@@ -381,8 +419,36 @@ function WH.toYard(ctx)
  r.salvageGoal=t.yard;r.salvageReturn=true
  r.taskStatus='hauling a wreck to the breakers'
  if r.state=='docked' then return end
- if require('src.npc').travel(game,r,t.yard,ctx.clock) then t.route=copy(r.route)
- else r.taskStatus='no route to the breakers' end
+ if require('src.npc').travel(game,r,t.yard,ctx.clock) then t.route=copy(r.route);return end
+ -- (no way from here: dock where it was going, and try from there)
+ local stop=r.route and r.route[#r.route]
+ if stop and L.get(stop).kind=='station' then r.salvageGoal=stop end
+ r.taskStatus='no route to the breakers'
+end
+-- Docked short of the yard with a wreck aboard: the route on from here. With
+-- none for T.wreckHaulGiveUp, the job ends and the wreck is lost with it.
+function WH.continue(c)
+ local u,r,t=c.u,c.r,c.r.task
+ if not t or not t.haul or (t.phase~='loaded' and t.phase~='selling') then return end
+ local node=L.canonical(c.node)
+ if node==L.canonical(t.yard) then return end
+ local clock=c.clock
+ local Access=require('src.npc_access')
+ local route=L.byId[t.yard or ''] and Access.canStop(r,t.yard,u) and G.live(node,t.yard,clock)
+ if route then
+  if #route==1 then route[2]=route[1] end
+  t.phase='selling';t.target=t.yard;t.route=copy(route);t.strandedSince=nil
+  r.salvageGoal=t.yard;r.salvageReturn=true
+  r.taskStatus='hauling a wreck to the breakers'
+  return {route=route}
+ end
+ t.strandedSince=t.strandedSince or clock
+ if clock-t.strandedSince>=T.wreckHaulGiveUp then
+  require('src.tasks').release(u,r,'no route to the breakers',clock)
+  return {wait=T.alifeLocalTick}
+ end
+ r.taskStatus='no route to the breakers'
+ return {wait=T.freightStallTime}
 end
 -- Docked: at the yard it sells; back at the local station without the
 -- wreck it goes out again a few times, then gives up.
@@ -397,9 +463,7 @@ function WH.complete(u,r,t,station,clock,game)
  local rec=WH.onBerth(r,t)
  if not rec then require('src.tasks').release(u,r,'wreck lost',clock);return false end
  WH.process(u,L.canonical(station),rec,clock,game)
- r.ship.carried[t.berth]=nil
- if not next(r.ship.carried) then r.ship.carried=nil end
- mirror(game,r)
+ unload(game,r,t.berth)
  local pay=require('src.accounts').pay(u,L.canonical(station),t.value or 0,'bought')
  r.credits=(r.credits or 0)+pay
  r.salvageEarnings=(r.salvageEarnings or 0)+pay

@@ -172,7 +172,10 @@ function S.refresh(u,clock)
  local now={} for _,spec in ipairs(specs) do now[spec.piece]=spec end
  for _,o in pairs(Tasks.state(u).offers) do
   local spec=o.kind=='salvage' and o.piece and now[o.piece]
-  if spec then o.value,o.hullOnly,o.intact,o.frac,o.yard=spec.value,spec.hullOnly,spec.intact,spec.frac,spec.yard end
+  if spec then
+   o.value,o.hullOnly=spec.value,spec.hullOnly
+   o.whole,o.hull,o.intact,o.frac,o.yard=spec.whole,spec.hull,spec.intact,spec.frac,spec.yard
+  end
  end
 end
 function S.seed(game) S.refresh(game.universe,game.universe.clock) end
@@ -186,10 +189,13 @@ Tasks.register('salvage',{
  actionEnded=function(ctx,a,status,reason)
   if a.operation=='clamp' and status=='failed' then Tasks.release(ctx.u,ctx.r,reason or 'wreck gone',ctx.clock) end
  end,
+ -- docked short of the yard with a wreck aboard: on to the yard
+ continue=function(c) return require('src.wreck_haul').continue(c) end,
  pickedUp=Scavenge.pickedUp,
  stay=function() return T.salvagerStay end,
  before=function(c)
   local r,game,clock=c.r,c.game or {universe=c.u},c.clock
+  if r.ship and r.ship.carried then require('src.wreck_haul').dropOrphans(c.game,r) end
   if r.task and r.task.haul then return require('src.wreck_haul').toYard(c) end
   if r.salvageReturn or not r.area then return end
   local done=Scavenge.done(r,clock)
@@ -241,7 +247,7 @@ Tasks.register('salvage',{
   if #t.route==1 then t.route[2]=t.route[1] end
   r.lastSalvageTarget=t.target;t.phase='collecting'
   -- with a berth that takes it, the crew hauls the wreck whole
-  if t.whole and require('src.berths').free(require('src.wreck_haul').carrierOf(r),t.hull) then t.haul=true;t.tries=0 end
+  if t.whole and L.byId[t.yard or ''] and require('src.berths').free(require('src.wreck_haul').carrierOf(r),t.hull) then t.haul=true;t.tries=0 end
   r.salvageGoal=t.target;r.salvageReturn=nil
   return true
  end,
@@ -249,9 +255,10 @@ Tasks.register('salvage',{
  release=function(u,r,t)
   -- a hauled wreck that never reached the yard is lost with the job
   if not t.haul or t.settled then return end
+  -- (off the live ship too: folding it back into its record would put the
+  -- wreck back on a berth no job empties)
   local Haul=require('src.wreck_haul')
-  local rec=r.state~='dead' and Haul.onBerth(r,t)
-  if rec then r.ship.carried[t.berth]=nil;if not next(r.ship.carried) then r.ship.carried=nil end end
+  if r.state~='dead' and Haul.onBerth(r,t) then Haul.unload(nil,r,t.berth) end
   r.salvageReturn,r.salvageGoal=nil,nil
  end,
  complete=function(u,r,t,node,clock,game)
