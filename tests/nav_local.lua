@@ -74,6 +74,8 @@ return function()
  local x,y=e.body:getPosition()
  assert((x-tx)^2+(y-ty)^2<4000^2,('the ship never got near %s: %.0f px off after %.0f s (leg %.0f s)'):format(b,math.sqrt((x-tx)^2+(y-ty)^2),steps/120,way.time))
  assert(lowLive>R+300,('the live ship came down to %.0f px from Earth (surface %.0f)'):format(lowLive,R))
+ -- (and in about when its record gets in: it keeps to the leg clock, B-094)
+ assert(math.abs(steps/120-way.time)<way.time*.25,('the live ship took %.0f s on a %.0f s leg'):format(steps/120,way.time))
  g:remove(e,true);g.alifeOnline[r.id]=nil;g.universe.npcs[r.id]=nil
  print(('ok  local nav mesh: %s to %s round Earth, %d points, %.0f s by the mesh, flown live in %.0f s, lowest %.0f px (band %.0f)'):format(
   a,b,#way.pts,way.time,steps/120,math.min(low,lowLive),block))

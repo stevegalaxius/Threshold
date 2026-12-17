@@ -34,7 +34,6 @@ Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler drops a wave of ships at once.
-- **B-094** Live ships on a local leg over the nav mesh arrive far off their record's time: in `love . --spacerocktest` (Providence out to a merged wildcat hideout) they land up to 263 s off a 501 s leg (careful) and 336 s off 380 s (reckless). The test skips the time check for merged maps, as `tests/nav_local.lua` does, because live ships fly local legs at their own pace, boost and all. So a record offline and its woken ship disagree about when it gets in (design rule 2).
 
 ## Economy balance
 

@@ -260,9 +260,23 @@ local function edgeCost(e, p)
 	local width = 2 * (T.rockPaceRockR + (p.ship and p.ship.radius or 60)) + 600
 	c = t + e.boulders * e.len * width / 1e6 * p.caution
 	e.cost[p.key] = c
+	-- (the flying time alone, kept beside the cost: B-094)
+	e.cost[p.key .. "|t"] = t
 	return c
 end
 SN.edgeCost = edgeCost
+
+-- How long a profile really takes to fly an edge: its cost without the
+-- caution. The caution's seconds choose the route (a careful ship goes
+-- round the boulders), but no ship spends them, so a record timed by the
+-- cost got in long after its woken twin (B-094).
+local function edgeTime(e, p)
+	local t = e.cost[p.key .. "|t"]
+	if t then return t end
+	edgeCost(e, p)
+	return e.cost[p.key .. "|t"]
+end
+SN.edgeTime = edgeTime
 
 -- A segment passes through a bubble (other than the one it starts or ends at)?
 local function crossesBubble(f, ax, ay, bx, by, pad)
@@ -604,18 +618,22 @@ SN.joins = joins
 -- wreck, the player), both in the wheel frame: each end joined to the mesh
 -- nodes near it, then searched. Returns a list of { x, y } points (the
 -- start left out, the end last) and the time.
-function SN.path(m, x, y, tx, ty, p)
+-- (flying: give back the time a ship really takes along the route, for a
+-- record's way between places, B-094; otherwise its cost, the caution's
+-- seconds included, as the cycler and space-leg planners were tuned to)
+function SN.path(m, x, y, tx, ty, p, flying)
 	local planet = m.planet
-	local starts = {}
+	local starts, startTime = {}, {}
 	for _, e in ipairs(joins(m, planet, x, y)) do
 		local c = edgeCost(e, p)
-		if c < (starts[e.to] or huge) then starts[e.to] = c end
+		if c < (starts[e.to] or huge) then starts[e.to], startTime[e.to] = c, edgeTime(e, p) end
 	end
-	local ends = {}
+	local ends, endTime = {}, {}
 	for _, e in ipairs(joins(m, planet, tx, ty)) do
 		-- the way back out of the end node to the target, costed the same
 		local back = { to = e.to, len = e.len, cover = e.cover, boulders = e.boulders, cost = {} }
 		ends[e.to] = edgeCost(back, p)
+		endTime[e.to] = edgeTime(back, p)
 	end
 	-- (straight there, if that's no slower than the mesh: a short hop)
 	local direct = { to = false, len = max(1, sqrt((tx - x) ^ 2 + (ty - y) ^ 2)), cover = {}, boulders = 0, cost = {} }
@@ -631,22 +649,30 @@ function SN.path(m, x, y, tx, ty, p)
 		local c = ends[n]
 		return c ~= nil, c
 	end, p, tx, ty)
-	if not path or straight <= time then return { { tx, ty } }, straight, { straight } end
-	-- (and the time at each point, for flying it by time: src/space_flight.lua)
+	if not path or straight <= time then
+		if straight == huge or not flying then return { { tx, ty } }, straight, { straight } end
+		local t = edgeTime(direct, p)
+		return { { tx, ty } }, t, { t }
+	end
+	local stretch = flying and edgeTime or edgeCost
+	-- (and the time at each point, for flying it by time:
+	-- src/space_flight.lua; flying time, not the cost the route was picked
+	-- by, so the record's clock is the pace a woken ship really keeps)
 	local out, at = {}, {}
-	local t = starts[path[1]]
+	local t = flying and startTime[path[1]] or starts[path[1]]
 	for i, n in ipairs(path) do
 		if i > 1 then
 			for _, e in ipairs(path[i - 1].edges) do
-				if e.to == n then t = t + edgeCost(e, p); break end
+				if e.to == n then t = t + stretch(e, p); break end
 			end
 		end
 		out[#out + 1] = { n.x, n.y }
 		at[#at + 1] = t
 	end
+	t = flying and t + (endTime[path[#path]] or 0) or time
 	out[#out + 1] = { tx, ty }
-	at[#at + 1] = time
-	return out, time, at
+	at[#at + 1] = t
+	return out, t, at
 end
 
 -- The nodes of a route as points, for drawing and for flying it.
