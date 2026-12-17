@@ -196,6 +196,19 @@ places as yellow rings.
    the chain steering), the moon lanes between a planet and its moons, the
    `T.navMeshLocal` switch and the cycler code's hand-built corridor ways are
    gone. **Built.**
-5. Jobs out in the rock (mining, salvage, minor stations) as temporary nodes,
-   with a belt soak that counts rock deaths per job.
-6. Hires route on the mesh to catch up with you.
+5. Jobs out in the rock: a work or approach move (a wreck, loot, a rock, a
+   quarry's belt spot) further than `T.navJobFar` from the ship in a planet's
+   map is joined to the mesh for its own search (`src/npc_actions.lua`):
+   offline the record follows `SF.way` at the way's time (`a.navWay` on the
+   action), online the ship aims `T.navLook` ahead along the same way, then
+   goes straight in. With the planet, moons, outposts, hideouts and quarries
+   in one map, a drill site or belt spot anywhere in it is already a place
+   the mesh reaches, so no separate temporary nodes are needed. The belt
+   soak is `love . --probe rockjobs`: it watches working and travelling ships
+   in Providence's and Ceres's maps and counts rock deaths and damage by job
+   (14 ships, none hurt, at the time of writing). **Built.**
+6. Hires catch up on the mesh: a hire more than `T.hireNavFar` from its
+   slot in a planet's map flies a mesh way toward it (`AI.hireWay` in
+   `src/ai.lua`), planned again once the slot has moved off the way's end
+   by `T.hireNavDrift` of the distance. Checked in `tests/hires.lua` (round
+   Earth, never through its pull band). **Built.**

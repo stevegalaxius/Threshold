@@ -1142,6 +1142,30 @@ end
 -- A hire keeping station: on its slot off the player's wing (or its hold
 -- point), matching the player's velocity once there. False when it
 -- should do something else (fight, dock, follow its route).
+function AI.hireWay(game,e,r,x,y,sx,sy,d)
+	local SF=require("src.space_flight")
+	local planet=d>T.hireNavFar and SF.meshPlanet(game.fieldId)
+	if not planet then e.hireWay=nil;return end
+	local clock=game.universe.clock
+	local hw=e.hireWay
+	if hw and hw.way then
+		local last=hw.way.pts[#hw.way.pts]
+		local ex,ey=require("src.space_nav").toSpace(planet,last[1],last[2],clock)
+		if (ex-sx)^2+(ey-sy)^2>(d*T.hireNavDrift)^2 then hw=nil end
+	end
+	if not hw or (not hw.way and clock>=hw.retry) then
+		hw={way=SF.way(planet,x,y,sx,sy,r,nil,clock),f=0,retry=clock+2}
+		e.hireWay=hw
+	end
+	if not hw.way then return end
+	local f=max(hw.f,SF.progress(planet,hw.way,x,y,clock));hw.f=f
+	local vx,vy=e.body:getLinearVelocity()
+	local len=max(1,hw.way.time*max(1,r.speed or 600))
+	local g=f+max(T.navLook,sqrt(vx*vx+vy*vy)*2)/len
+	if g>=1 then return end
+	return SF.point(planet,hw.way,g,clock)
+end
+
 function AI.wing(game,e,r,dt)
 	local target=Security.target(game,e)
 	local sx,sy,pvx,pvy,face=Hires.station(game,e,r,target~=nil)
@@ -1155,7 +1179,14 @@ function AI.wing(game,e,r,dt)
 	local dx,dy=sx-x,sy-y
 	local d=sqrt(dx*dx+dy*dy)
 	local want=min(T.hireCatchUp,d*T.hireWingGain)
+	-- Far behind in a planet's map: catch up along a way on the nav mesh,
+	-- round the planet and through the thinner rock, aiming a little ahead
+	-- on it, rather than straight at the slot through whatever's between.
+	-- Planned again once the slot has moved well off the way's end.
+	local ax,ay=AI.hireWay(game,e,r,x,y,sx,sy,d)
+	if ax then dx,dy=ax-x,ay-y;local l=sqrt(dx*dx+dy*dy);ax,ay=dx/max(1,l),dy/max(1,l) end
 	local ux,uy=d>1 and dx/d or 0,d>1 and dy/d or 0
+	if ax then ux,uy=ax,ay end
 	local nmx,nmy,scale=ux,uy,1
 	if d>T.hireWingSlack then nmx,nmy,scale=Nav.steer(game,e,ux,uy,want,pvx,pvy,{brake=brakeAccel(e)}) end
 	local wvx,wvy=pvx+nmx*want*scale,pvy+nmy*want*scale

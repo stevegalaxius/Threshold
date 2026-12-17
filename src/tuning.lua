@@ -447,6 +447,11 @@ T.hireLeash = 3000           -- px from the player past which a hire breaks off 
 T.hireLossKeep = 8           -- hires lost (killed, quit) the roster remembers
 T.hireDeathLoyalty = .35     -- loyalty each hire loses when the player dies; at zero it walks out
 T.hireEscortRange = 4000     -- px: a following hire this close to the player travels with it (src/hires.lua)
+-- A hire further than hireNavFar px from its slot in a planet's map
+-- catches up along a way on the nav mesh (AI.hireWay, src/ai.lua), planned
+-- again once the slot has moved more than hireNavDrift of the distance off
+-- the way's end.
+T.hireNavFar, T.hireNavDrift = 8000, 0.35
 T.hireEscortSettle = 1       -- s between moving its record's node along with the player
 T.hireFeeHours = 1           -- a recruit's signing fee, in hours of its wage (src/npc_chat.lua)
 T.recruitMinAttitude = 0      -- what a captain must think of you (Rep.attitude) to sign on

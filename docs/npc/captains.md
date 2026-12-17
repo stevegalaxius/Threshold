@@ -184,7 +184,10 @@ an order; pay, loyalty and the offline plan stay in `src/squads.lua`
   where it is and flies after you); it starts again once it's back on your
   wing. On your map a hire is never put to sleep for distance
   (`updateTrafficBodies`), and `AI.wing` uses the afterburner to catch up
-  (`T.hireCatchUp`).
+  (`T.hireCatchUp`). More than `T.hireNavFar` off its slot in a planet's
+  map it flies a way on the nav mesh toward it (`AI.hireWay`), round the
+  planet and through the thinner rock rather than straight
+  ([space-nav.md](../world/space-nav.md)).
 - **Catching up.** A hire not flying with you routes offline to
   `S.playerNode`: your dock, else `Hires.place`. Docked with you, they
   launch when you do. On a cycler's hull it waits where it is and routes to

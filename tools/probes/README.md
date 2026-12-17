@@ -27,6 +27,7 @@ mining, economy, arbiter, population) for N game hours, then print a summary.
 | `chunks` | .15 h live | Drill chunks that come into the map on a ship, ships inside a chunk for over 5 s, chunks lifted out of ships; beside a drill in four mining maps, or `--save <path>` to replay a save's map | Changing drills, chunk placement or how NPCs wake |
 | `fob` | 3 h | One of your forward bases past Callisto in Jupiter's space: a buy order and a refuel sent out to it, who takes each, and when they land | Changing forward bases out in system space or their travel nodes |
 | `wreckhaul` | 6 h | Whole wrecks on the salvage board, taken, clamped on and sold; what each salvage yard scrapped or refitted | Changing wreck hauling, berth haulers or the yards ([wreck-hauling.md](../../docs/npc/wreck-hauling.md)) |
+| `rockjobs` | .2 h live | In Providence's and Ceres's maps, after an hour offline, keeps beside one working or travelling NPC at a time (a minute each) and counts rock deaths and rock damage by the job it was on | Changing the nav mesh, rock pace or how jobs out in the rock are flown ([space-nav.md](../../docs/world/space-nav.md)) |
 | `leak` | ~4 min live | Frame and update cost, garbage, draw calls, bodies and growing tables while waves of enemies spawn and die; per-function profile | Hunting the slowdown after fights (backlog B-015) |
 
 `leak` runs in a live session with god mode on, spawning four gunners every 20 s and

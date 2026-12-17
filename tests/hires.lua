@@ -63,6 +63,33 @@ return function()
   local back,side=Hires.slot(1);local b2,s2=Hires.slot(2)
   assert(back==b2 and side==-s2,'the first pair is not either side of the player')
  end
+ -- far behind on the other side of the planet: it catches up round the
+ -- planet on the nav mesh, never through it (AI.hireWay)
+ local roundAway
+ do
+  local Fields=require('src.fields')
+  local R=Fields[g.fieldId].planetR or 0
+  if R>0 and require('src.space_flight').meshPlanet(g.fieldId) then
+   local band=R+math.min(T.surfacePullRange,R*.5)
+   local far=band+12000
+   local ox,oy=p.body:getPosition()
+   p.body:setPosition(far,0);p.body:setLinearVelocity(0,0);p.intent.thrust=0
+   e.body:setPosition(-far,0);e.body:setLinearVelocity(0,0)
+   local low=math.huge
+   for _=1,40*60 do
+    g:step(1/60)
+    p.body:setPosition(far,0);p.body:setLinearVelocity(0,0)
+    if e.removed or not e.body or e.body:isDestroyed() then break end
+    local x,y=e.body:getPosition();low=math.min(low,math.sqrt(x*x+y*y))
+    if (x-far)^2+y^2<4000^2 then break end
+   end
+   assert(e.hireWay and e.hireWay.way,'a hire far behind round the planet planned no way on the mesh')
+   assert(low>band,('a hire catching up came down to %.0f px from the planet, its band ends at %.0f'):format(low,band))
+   roundAway=low
+   p.body:setPosition(ox,oy);e.body:setPosition(ox+300,oy);e.body:setLinearVelocity(0,0);e.hireWay=nil
+   px,py=ox,oy
+  end
+ end
  -- orders: hold, dock, home, back to follow; each one the plan follows
  assert(Hires.command(g,r,'hold') and r.hireOrder=='hold' and r.hireHold,'hold order not kept')
  assert(L.byId[r.hireHold],'hold point is not a place')
@@ -173,5 +200,5 @@ return function()
   u.squadsNext=nil;Squads.update(g,u.clock)
   assert(#u.hireLosses==n+1,'a killed hire was reported twice')
  end
- print(('ok  hires: allied, defend%s, wing slot, five orders, lane, travels with you, deaths (%d lost listed)'):format(other and ' and attack' or ' (no stranger awake to attack)',#u.hireLosses))
+ print(('ok  hires: allied, defend%s, wing slot, catch up round the planet%s, five orders, lane, travels with you, deaths (%d lost listed)'):format(other and ' and attack' or ' (no stranger awake to attack)',roundAway and (' (lowest %.0f px)'):format(roundAway) or ' (no mesh here)',#u.hireLosses))
 end
