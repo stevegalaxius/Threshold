@@ -53,7 +53,7 @@ return function()
    local r=Fields[id].radius
    if T.navMeshLocal and (Fields.merged(id) or Fields.mergedMoon(id)) then
     local R=Fields[id].planetR or 0
-    r=R>0 and R+math.min(T.surfacePullRange,R*.5)+300 or 0
+    r=R>0 and R+math.min(T.surfacePullRange,R*.5)+T.navPullClear or 0
    end
    bodies[#bodies+1]={x=bx,y=by,r=r}
   end

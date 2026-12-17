@@ -140,7 +140,7 @@ local function fieldsOf(planet)
 		local block = F.radius
 		if T.navMeshLocal and (Fields.merged(id) or Fields.mergedMoon(id)) then
 			local R = F.planetR or 0
-			block = R > 0 and R + min(T.surfacePullRange, R * 0.5) + 300 or 0
+			block = R > 0 and R + min(T.surfacePullRange, R * 0.5) + T.navPullClear or 0
 		end
 		local open = block < F.radius
 		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = F.radius, block = block, open = open, rock = open and ownRock(F) or nil }
@@ -223,7 +223,7 @@ function SN.terrain(planet, x, y)
 			local share = Fields.ringShape(band, rr)
 			for _, b in ipairs(f.bodies) do
 				local d2 = (x - b.x) ^ 2 + (y - b.y) ^ 2
-				if d2 < (b.r + 1500) ^ 2 then share = 0 break end
+				if d2 < (b.r + T.navBodyRockClear) ^ 2 then share = 0 break end
 				if band.across and d2 < (b.r + T.beltHalo) ^ 2 then
 					local t = (sqrt(d2) - b.r) / T.beltHalo
 					share = min(share, share * (0.5 + 0.5 * t))

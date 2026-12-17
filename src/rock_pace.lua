@@ -21,7 +21,7 @@ local profiles = {}   -- area -> { bin = px, cover = { [ring] = share } }
 -- two ships of one hull with other thrusters handle differently, and a
 -- loadout changed in place since is worked out again.
 local handling = setmetatable({}, { __mode = 'k' })
-local NOFIT = {}
+local NOFIT = {}   -- hull -> an empty fit of its own
 local function sameFit(kept, fit)
  for k, v in pairs(fit) do if kept[k] ~= v then return false end end
  for k, v in pairs(kept) do if fit[k] ~= v then return false end end
@@ -31,7 +31,10 @@ local function handlingOf(ship)
  local data = require('src.data')
  local hull = ship and data.hulls[ship.hull]
  if not hull then return 300, T.rockReactTurn, 60 end
- local fit = ship.loadout or hull.loadout or NOFIT
+ -- (a hull with no fit at all keeps its own slot, so ships of two such
+ -- hulls don't keep pushing each other's answer out)
+ local fit = ship.loadout or hull.loadout or NOFIT[ship.hull]
+ if not fit then fit = {}; NOFIT[ship.hull] = fit end
  local kept = handling[fit]
  if kept and kept.hull == ship.hull and sameFit(kept.fit, fit) then
   local h = kept.h

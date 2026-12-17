@@ -547,7 +547,7 @@ function CT.fromAt(lane,clock)
   -- off a station, from just clear of it (away from the planet), not
   -- from inside it
   local def=L.stationDefinition(id)
-  local R=(def and def.radius or 1500)+T.cyclerHullClear
+  local R=(def and def.radius or T.stationRadiusDefault)+T.cyclerHullClear
   local d=sqrt(x*x+y*y)
   -- (a station at the map's middle, Providence's own: out to one side)
   if d>1 then x,y=x+x/d*R,y+y/d*R else x,y=x+R,y end
@@ -773,7 +773,7 @@ function CT.clearOfHull(game,p,clock)
   if hx then
    hx,hy=Fields.bodyCenter(id,clock)
    local dx,dy=p.x-hx,p.y-hy
-   local R=(L.stationDefinition('station:'..id).radius or 1500)+T.cyclerHullClear
+   local R=(L.stationDefinition('station:'..id).radius or T.stationRadiusDefault)+T.cyclerHullClear
    if dx*dx+dy*dy<R*R then
     local hv=max(1,sqrt(hvx*hvx+hvy*hvy))
     local nx,ny=-hvy/hv,hvx/hv
@@ -820,7 +820,7 @@ local function followWay(e,s,x,y,speed,through,due,clock)
   e.cyclerWaySeg,e.cyclerWay=s,best
  end
  local k=e.cyclerWay
- while k<#pts-1 and (pts[k]-x)^2+(pts[k+1]-y)^2<1500^2 do k=k+2 end
+ while k<#pts-1 and (pts[k]-x)^2+(pts[k+1]-y)^2<T.cyclerWayReach^2 do k=k+2 end
  e.cyclerWay=k
  local last=k>=#pts-1
  local tx,ty=pts[k],pts[k+1]
