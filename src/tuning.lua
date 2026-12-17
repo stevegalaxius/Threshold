@@ -263,6 +263,11 @@ T.cyclerMergeSlack = 1500
 -- A ship undocking aboard a hull crosses out into the space only once it's
 -- cyclerHullClear px past the station's edge (src/alife_game.lua).
 T.cyclerHullClear = 1500
+-- A station with no radius of its own is taken as stationRadiusDefault px
+-- across from its middle (cycler starts and the hull clear check,
+-- src/npc_cycler.lua). A ship flying a cycler's way counts a way point
+-- reached once it's within cyclerWayReach px of it.
+T.stationRadiusDefault, T.cyclerWayReach = 1500, 1500
 T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- Each ship's way out to its merge runs up to cyclerWaySpread px to one
 -- side of the shared way, easing out and back over cyclerWayRamp px at
@@ -840,6 +845,10 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- Over an open planet's map the mesh keeps navPullClear px past the body's
+-- pull band; belt rock is never laid within navBodyRockClear px of a body
+-- (src/space_nav.lua).
+T.navPullClear, T.navBodyRockClear = 300, 1500
 -- With the planet's moons and its own map built into one (T.mergedMoons),
 -- the nav mesh covers those maps too, round each body's pull band, and the
 -- legs between places in them are planned on it (src/space_flight.lua

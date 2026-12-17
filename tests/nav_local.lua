@@ -23,7 +23,7 @@ return function()
   if d>best then best,a,b=d,list[i],list[j] end
  end end
  local R=Fields.earth.planetR
- local block=R+math.min(T.surfacePullRange,R*.5)+300
+ local block=R+math.min(T.surfacePullRange,R*.5)+T.navPullClear
  local ship=Ship.record(g.player)
  -- (at the pace the game gives this hull)
  local r={id='npc/navlocal',ship=ship,speed=require('src.npc').travelSpeed(ship),affiliation='estates',

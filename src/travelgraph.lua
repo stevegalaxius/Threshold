@@ -244,13 +244,13 @@ plan=function(source,target,clock,exact,live)
   local fa,fb=Fields[aa].cyclerStopId,Fields[bb].cyclerStopId
   if fa and fb and not Cy.trip(aa,bb,clock or 0) then fa=nil end
   if fa and fb then
-   -- (straight on the nav mesh: no buoys or stops to fly by on the way)
-   if require('src.tuning').navMeshLocal then
-    local route=source==fa and {fa,fb} or {source,fa,fb}
-    if target~=fb then route[#route+1]=target end
-    return route
-   end
-   return join(sub(source,fa),sub(fb,target))
+   -- (straight on the nav mesh, where the planet's map is open to it: no
+   -- buoys or stops to fly by on the way; a planet in a map of its own
+   -- still goes by its own graph to and from its cycler node)
+   local mesh=require('src.tuning').navMeshLocal
+   local left=mesh and Fields.merged(aa) and (source==fa and {fa} or {source,fa}) or sub(source,fa)
+   local right=mesh and Fields.merged(bb) and (target==fb and {fb} or {fb,target}) or sub(fb,target)
+   return join(left,right)
   end
   -- (Planet maps have no mass drivers now, so this finds none; it is the
   -- skeleton of the planet lanes, kept for a later non-cycler way between
