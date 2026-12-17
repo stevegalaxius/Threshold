@@ -227,7 +227,25 @@ local function start(r,clock,index,entryX,entryY)
    -- ship woken partway out of Providence's big wheel inside its rings)
    if from.kind=='station' then ax,ay=CT.fromAt({fromId=leg.from},clock) end
    local bx,by=L.position(leg.to,clock)
-   way=SF.way(planet,ax,ay,bx,by,r,leg.to,clock)
+   -- (searched on the route thread, B-095: with one, the leg is timed
+   -- the old way below for now, and takes the way and its time when the
+   -- answer comes, if it's still on this leg)
+   local inline,wait=true,{from=leg.from,to=leg.to,depart=r.depart}
+   SF.waiting[r]=nil
+   SF.wayAsync(planet,ax,ay,bx,by,r,leg.to,clock,function(w)
+    if inline then way=w or false;return end
+    if SF.waiting[r]~=wait then return end
+    SF.waiting[r]=nil
+    if not w or r.state~='travel' or r.depart~=wait.depart or r.navWay then return end
+    w.from,w.to=wait.from,wait.to
+    r.navWay=w
+    r.arrive=wait.depart+w.time
+    -- (its turn at the chokepoint rebooked for the new time: a booking
+    -- replaces the ship's own old one)
+    require('src.queue').leg(r)
+   end)
+   inline=false
+   if way==nil then SF.waiting[r]=wait end
   end
   if way then
    way.from,way.to=leg.from,leg.to

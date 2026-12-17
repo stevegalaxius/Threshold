@@ -212,8 +212,10 @@ function A.move(ctx,target,stand,keepDistance,sight,holdHeading)
   local key=target.entity or target.record or target
   local jw=e.jobWay
   if not jw or jw.key~=key then
-   local w=SF.way(planet,x,y,gx,gy,ctx.r,nil,ctx.game.universe.clock)
-   jw={key=key,way=w,f=0};e.jobWay=jw
+   jw={key=key,f=0};e.jobWay=jw
+   -- (on the route thread when there is one, B-095: straight in until
+   -- the way comes)
+   SF.wayAsync(planet,x,y,gx,gy,ctx.r,nil,ctx.game.universe.clock,function(w) jw.way=w end)
   end
   if jw.way then
    local clock=ctx.game.universe.clock
@@ -303,8 +305,12 @@ local function interaction(ctx,a,elapsed,approachOnly)
   local planet=far>T.navJobFar and require('src.space_flight').meshPlanet(ctx.r.area)
   if planet then
    local gx,gy=target.x-dx/far*stand,target.y-dy/far*stand
-   local w=require('src.space_flight').way(planet,x,y,gx,gy,ctx.r,nil,ctx.clock)
-   if w then a.navWay=w;a.navPlanet=planet;a.arriveAt=ctx.clock+math.max(1,w.time) end
+   -- (on the route thread when there is one, B-095: straight timed until
+   -- the way comes, then the way's time from when it set off)
+   local origin,started=a.origin,a.started
+   require('src.space_flight').wayAsync(planet,x,y,gx,gy,ctx.r,nil,ctx.clock,function(w)
+    if w and a.origin==origin and a.started==started then a.navWay=w;a.navPlanet=planet;a.arriveAt=started+math.max(1,w.time) end
+   end)
   end
  end
  local dx,dy=target.x-a.origin.x,target.y-a.origin.y

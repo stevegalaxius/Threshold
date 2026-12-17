@@ -1154,8 +1154,11 @@ function AI.hireWay(game,e,r,x,y,sx,sy,d)
 		if (ex-sx)^2+(ey-sy)^2>(d*T.hireNavDrift)^2 then hw=nil end
 	end
 	if not hw or (not hw.way and clock>=hw.retry) then
-		hw={way=SF.way(planet,x,y,sx,sy,r,nil,clock),f=0,retry=clock+2}
+		-- (on the route thread when there is one, B-095: it closes straight
+		-- until the way comes)
+		hw={f=0,retry=clock+2}
 		e.hireWay=hw
+		SF.wayAsync(planet,x,y,sx,sy,r,nil,clock,function(w) hw.way=w end)
 	end
 	if not hw.way then return end
 	local f=max(hw.f,SF.progress(planet,hw.way,x,y,clock));hw.f=f

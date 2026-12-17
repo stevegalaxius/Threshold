@@ -140,7 +140,20 @@ slice, and swaps in when done; a second change meanwhile starts it over.
 hideout version too, so it can't outlive a change. Records from an old save
 with no `r.navWay` get theirs at most `T.navLazyWays` a step. Search profiles
 round braking to `T.navProfileBrakeStep`, so ships of near-alike hulls share
-cached legs. Searches still run inline when a leg starts (B-095).
+cached legs.
+
+The searches for a leg setting off, a job approach out in the rock (online
+and offline) and a hire catching up run on the route thread
+(`SF.wayAsync`, the `navWay` job in `src/worker_jobs.lua`): until the
+answer comes, a leg is timed the old way and drawn straight, then takes
+the way and its time (and rebooks its turn at the chokepoint); a job or
+hire flies straight. With no thread (tests, tools) the answer comes at
+once, the same as before. The thread is sent the hideouts and forward
+bases as it starts, and answers "stale" (searched on the main thread)
+if its hideouts are behind. Still inline (B-095): cycler plans, which
+skip any hull they couldn't reach even straight at full speed before
+searching, and `G.meshTime` on a cache miss. `love . --probe navframes`
+times every step and the searches inside it.
 
 ## Flying it
 

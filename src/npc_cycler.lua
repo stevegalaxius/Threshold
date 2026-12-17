@@ -31,6 +31,7 @@ local L=require('src.locations')
 local Cyclers=require('src.cyclers')
 local CT={}
 local sqrt,atan2,cos,sin,abs,ceil,min,max=math.sqrt,math.atan2,math.cos,math.sin,math.abs,math.ceil,math.min,math.max
+local floor=math.floor
 
 local function wrap(a) return (a+math.pi)%(2*math.pi)-math.pi end
 
@@ -353,9 +354,17 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
    end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
-   way=wayOut(planet,x,y,m.x,m.y,t,speed,r,lane)
-   -- there before the hull's slow stretch begins, with a berth free
-   if t+departTime(way,speed,r)<=m.ta and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then break end
+   -- there before the hull's slow stretch begins, with a berth free.
+   -- (a hull it can't reach even straight there at full speed, or with no
+   -- berth, is passed over before the mesh search: a plan tried up to 40
+   -- hulls, a search each, and stalled a frame by up to 40 ms, B-095. No
+   -- way is quicker than straight at the fastest pace, so the hull picked
+   -- is the same)
+   local soonest={time=sqrt((m.x-x)^2+(m.y-y)^2)/max(speed,floor(speed/50+.5)*50)}
+   if t+departTime(soonest,speed,r)<=m.ta and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then
+    way=wayOut(planet,x,y,m.x,m.y,t,speed,r,lane)
+    if t+departTime(way,speed,r)<=m.ta then break end
+   end
    after=leg.depart+1;leg=nil
    ::continue::
   end

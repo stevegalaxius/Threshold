@@ -75,15 +75,18 @@ return function()
    local ox,oy=p.body:getPosition()
    p.body:setPosition(far,0);p.body:setLinearVelocity(0,0);p.intent.thrust=0
    e.body:setPosition(-far,0);e.body:setLinearVelocity(0,0)
-   local low=math.huge
+   local low,planned=math.huge,false
    for _=1,40*60 do
     g:step(1/60)
     p.body:setPosition(far,0);p.body:setLinearVelocity(0,0)
     if e.removed or not e.body or e.body:isDestroyed() then break end
     local x,y=e.body:getPosition();low=math.min(low,math.sqrt(x*x+y*y))
+    -- (seen on the way, not at the end: once near its slot it drops the
+    -- way, and whether that step came before the end was luck)
+    planned=planned or (e.hireWay and e.hireWay.way and true)
     if (x-far)^2+y^2<4000^2 then break end
    end
-   assert(e.hireWay and e.hireWay.way,'a hire far behind round the planet planned no way on the mesh')
+   assert(planned,'a hire far behind round the planet planned no way on the mesh')
    assert(low>band,('a hire catching up came down to %.0f px from the planet, its band ends at %.0f'):format(low,band))
    roundAway=low
    p.body:setPosition(ox,oy);e.body:setPosition(ox+300,oy);e.body:setLinearVelocity(0,0);e.hireWay=nil
