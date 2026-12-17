@@ -105,6 +105,7 @@ local function routeAU(o,clock)
  o.routeAU=math.floor(au*100+.5)/100
  return o.routeAU
 end
+P.routeAU=routeAU
 -- The journey's two parts, measured along the route when the contract is
 -- posted: o.flown, the pixels flown under the ship's own power (local
 -- legs and moon lanes), and o.fixed, the seconds no engine can shorten

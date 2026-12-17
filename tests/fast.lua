@@ -1527,10 +1527,12 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(#homes>=3,'expected the authored residential stations')
   local clock0=u.clock
   -- Four hours of posting with nobody taking anything: demand stays
-  -- under each station's cap, every residential station posts a trip to
-  -- another planet, return commutes come up, and unwanted offers make way
+  -- under each station's cap, trips to other planets come up at about the
+  -- share the stations' routes give them, every residential station has
+  -- one it can post, return commutes come up, and unwanted offers make way
   -- for new ones instead of holding the board.
   local inter,ret,seenIds,any={}, false,{},nil
+  local interPosts,allPosts=0,0
   local posted0=P.state(u).posted
   for clock=clock0,clock0+4*3600,60 do
    u.clock=clock;P.update(u,clock)
@@ -1538,16 +1540,30 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
    for _,o in ipairs(P.offers(u)) do
     if not seenIds[o.id] then
      seenIds[o.id]=true;any=o
+     if o.home then allPosts=allPosts+1 end
      assert(o.party>=1 and o.party<=T.passengerMaxParty,'party size out of range')
      assert(o.flown and o.fixed and o.fixed>0,'passenger journey not measured')
-     if o.home and (o.routeAU or 0)>0 then inter[o.home]=true;assert(P.baseFare(o)>P.baseFare({party=o.party,routeAU=0,flown=0,fixed=0}),'a trip between planets pays no more than none') end
+     if o.home and (o.routeAU or 0)>0 then inter[o.home]=true;interPosts=interPosts+1;assert(P.baseFare(o)>P.baseFare({party=o.party,routeAU=0,flown=0,fixed=0}),'a trip between planets pays no more than none') end
      if o.home and o.target==o.home then ret=true end
     end
     assert(o.state~='available' or o.expires>u.clock-1,'expired offer still on the board')
    end
   end
   assert(any,'no passenger contracts posted')
-  for _,id in ipairs(homes) do if not inter[id] then local m='' for _,r in ipairs(P.config(id).routes) do local rt=require('src.transport').route(id,r.to,u.clock) m=m..r.to..'='..tostring(rt and #rt)..' ' end error(m) end end
+  -- (which route a post takes is a weighted draw, so a station with few
+  -- trips off its planet can go four hours without one by chance, about
+  -- one run in 30: check the share across all stations, and that a station
+  -- that drew none has a route off its planet it could have drawn)
+  assert(interPosts>=allPosts*.1,('only %d of %d passenger trips went to another planet'):format(interPosts,allPosts))
+  for _,id in ipairs(homes) do
+   if not inter[id] then
+    local can=false
+    for _,r in ipairs(P.config(id).routes or {}) do
+     if require('src.transport').route(id,r.to,u.clock) and P.routeAU({source=id,target=r.to},u.clock)>0 then can=true end
+    end
+    assert(can,id..' has no passenger route to another planet')
+   end
+  end
   assert(ret,'no return trips posted')
   -- (with a full board and no takers, stale offers were replaced: posting
   -- went on well past the stations' combined cap)
