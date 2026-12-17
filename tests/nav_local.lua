@@ -24,7 +24,9 @@ return function()
  end end
  local R=Fields.earth.planetR
  local block=R+math.min(T.surfacePullRange,R*.5)+300
- local r={id='npc/navlocal',ship=Ship.record(g.player),speed=900,affiliation='estates',
+ local ship=Ship.record(g.player)
+ -- (at the pace the game gives this hull)
+ local r={id='npc/navlocal',ship=ship,speed=require('src.npc').travelSpeed(ship),affiliation='estates',
   route={a,b},index=1,fuelClock=clock,state='docked',area='earth',node=a}
  r.ship.cargo={}
  r.ship.fuelCharge=T.reactorFuelEnergy
