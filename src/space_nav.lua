@@ -116,11 +116,16 @@ local function ownCover(rock, d)
 end
 SN.ownRock, SN.ownCover = ownRock, ownCover
 
--- The terrain's fixed parts for one space, worked out once.
+-- The terrain's fixed parts for one space, worked out once for the
+-- hideouts open now. (Kept by that set: a cache filled by a ship's rock
+-- check before a hideout opened was otherwise used to build the next
+-- mesh, which then missed the new hideout.)
 local fixed = {}
+local versionOf
 local function fieldsOf(planet)
+	local version = versionOf(planet)
 	local f = fixed[planet]
-	if f then return f end
+	if f and f.version == version then return f end
 	local sys = T.systemSpace[planet]
 	f = { bodies = {}, lanes = {}, bands = {} }
 	for _, id in ipairs(Fields.systemBodies(planet, true)) do
@@ -166,6 +171,7 @@ local function fieldsOf(planet)
 		local area, boulder = splitBig(small, big)
 		f.bands[#f.bands + 1] = { band = band, area = area, boulder = boulder }
 	end
+	f.version = version
 	fixed[planet] = f
 	return f
 end
@@ -241,7 +247,11 @@ function SN.profile(ship, cruise, caution)
 	caution = caution or T.navCaution
 	local hull = ship and ship.hull or "?"
 	local brake = ship and require("src.rock_pace").handling(ship) or 0
-	return { key = hull .. ":" .. floor(brake) .. ":" .. cruise .. ":" .. caution, ship = ship, cruise = cruise, caution = caution }
+	-- (handling to the nearest T.navProfileBrakeStep: fits that brake
+	-- about alike share their searches and edge costs, B-095)
+	local step = T.navProfileBrakeStep
+	brake = floor(brake / step + 0.5) * step
+	return { key = hull .. ":" .. brake .. ":" .. cruise .. ":" .. caution, ship = ship, cruise = cruise, caution = caution }
 end
 
 -- How long a profile takes over an edge, with its risk folded in as time.
@@ -293,27 +303,110 @@ end
 -- The mesh of one space. Built lazily, kept per planet and the hideouts
 -- open at the time (they come and go: Fields.setHideouts).
 local meshes = {}
-local function versionOf(planet)
+function versionOf(planet)
 	local v = {}
 	for _, h in ipairs(Fields.hideoutsOf(planet)) do v[#v + 1] = h end
 	return table.concat(v, ",")
 end
 
+-- A rebuild after a hideout opens or closes is spread over sim steps
+-- (B-095): the build counts its work (terrain samples) and, run as a job
+-- by SN.step, pauses every T.navRebuildSlice of them. In between the old
+-- mesh serves; legs already under way keep their own route anyway
+-- (t.navLeg, r.navWay). A first build, with no old mesh to serve, runs
+-- whole as before. The slice is counted in work, not wall time, so a run
+-- comes out the same on any machine.
+local rebuilding = {}
+local building
+local function work(n)
+	local job = building
+	if not job then return end
+	job.done = job.done + n
+	if job.done >= T.navRebuildSlice then
+		job.done = 0
+		coroutine.yield()
+	end
+end
+
+local build
 function SN.mesh(planet)
 	local sys = T.systemSpace[planet]
 	if not sys then return nil end
 	local version = versionOf(planet)
 	local m = meshes[planet]
-	if m and m.version == version then return m end
-	if m then SN.forget(planet) end
+	if m and m.version == version then
+		rebuilding[planet] = nil
+		return m
+	end
+	if m and T.navRebuildSlice > 0 then
+		local job = rebuilding[planet]
+		if not (job and job.version == version) then
+			rebuilding[planet] = { version = version, done = 0, co = coroutine.create(function() return build(planet, version) end) }
+		end
+		return m
+	end
+	rebuilding[planet] = nil
+	m = build(planet, version)
+	meshes[planet] = m
+	return m
+end
+
+-- Each sim step (Game:step): a slice of every rebuild under way. A rebuild
+-- that finished takes the old mesh's place; one whose hideouts changed
+-- again under it starts over at the next SN.mesh.
+SN.steps = 0
+function SN.step(u)
+	SN.steps = SN.steps + 1
+	-- (when this universe came to be stepped: legs begun before then are
+	-- a save's, src/space_flight.lua SF.wayOf)
+	if u and u ~= SN.universe then SN.universe, SN.since = u, u.clock end
+	for planet, job in pairs(rebuilding) do
+		if job.version ~= versionOf(planet) then
+			rebuilding[planet] = nil
+		else
+			building = job
+			local ok, m = coroutine.resume(job.co)
+			building = nil
+			if not ok then
+				rebuilding[planet] = nil
+				error(m)
+			elseif coroutine.status(job.co) == "dead" then
+				rebuilding[planet] = nil
+				meshes[planet] = m
+			end
+		end
+	end
+end
+
+-- A rebuild under way, finished now (a test, or anything that must see
+-- the new hideouts at once).
+function SN.finish(planet)
+	local job = rebuilding[planet]
+	if not job then return SN.mesh(planet) end
+	rebuilding[planet] = nil
+	if job.version ~= versionOf(planet) then meshes[planet] = nil; return SN.mesh(planet) end
+	while coroutine.status(job.co) ~= "dead" do
+		building = job
+		local ok, m = coroutine.resume(job.co)
+		building = nil
+		if not ok then error(m) end
+		if coroutine.status(job.co) == "dead" then meshes[planet] = m end
+	end
+	return meshes[planet]
+end
+function SN.rebuilding(planet) return rebuilding[planet] ~= nil end
+
+function build(planet, version)
+	local sys = T.systemSpace[planet]
 	local f = fieldsOf(planet)
 	local R = sys.radius
 	local S = max(T.navSpacingMin, min(T.navSpacingMax, R / T.navCells))
-	m = { planet = planet, version = version, spacing = S, nodes = {}, places = {}, grid = {}, routes = {} }
+	local m = { planet = planet, version = version, spacing = S, nodes = {}, places = {}, grid = {}, routes = {} }
 	local nodes = m.nodes
 	local function add(x, y, kind, place)
 		local n = { i = #nodes + 1, x = x, y = y, kind = kind, place = place, edges = {} }
 		n.cover, n.boulders, n.inside = SN.terrain(planet, x, y)
+		work(1)
 		nodes[n.i] = n
 		local gx, gy = floor(x / S), floor(y / S)
 		local key = gx .. ":" .. gy
@@ -333,6 +426,7 @@ function SN.mesh(planet)
 		local dx, dy = b.x - a.x, b.y - a.y
 		local len = sqrt(dx * dx + dy * dy)
 		local n = max(1, floor(len / samples + 0.5))
+		work(n)
 		local cover, boulders = {}, 0
 		for k = 1, n do
 			local t = (k - 0.5) / n
@@ -482,6 +576,7 @@ function SN.mesh(planet)
 	-- 3. the edges: each node to its neighbours, never through a map
 	local reach2 = (S * T.navLinkReach) ^ 2
 	for _, a in ipairs(nodes) do
+		work(1)
 		local gx, gy = floor(a.x / S), floor(a.y / S)
 		for cx = gx - 2, gx + 2 do for cy = gy - 2, gy + 2 do
 			for _, b in ipairs(m.grid[cx .. ":" .. cy] or {}) do
@@ -494,10 +589,9 @@ function SN.mesh(planet)
 			end
 		end end
 	end
-	meshes[planet] = m
 	return m
 end
-function SN.drop(planet) meshes[planet] = nil; SN.forget(planet) end
+function SN.drop(planet) meshes[planet] = nil; rebuilding[planet] = nil; SN.forget(planet) end
 
 -- A small binary heap of (node, cost) for the searches.
 local function push(h, n, c)

@@ -487,6 +487,8 @@ function Game:step(dt, sample)
 	self.navStamp = (self.navStamp or 0) + 1
 	-- (hideouts that came or went since: built into or dropped from this map)
 	if self.regionsVersion ~= Fields.hideoutsVersion then self:syncRegions() end
+	-- (and a slice of any nav mesh rebuild under way: src/space_nav.lua)
+	if not self.sideScene then require("src.space_nav").step(self.universe) end
 
 	self.time = self.time + dt
 	if self.universe and not self.sideScene then

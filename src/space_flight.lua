@@ -145,6 +145,7 @@ end
 -- src/alife.lua start), if it has one for that leg.
 -- A leg begun some other way (a record placed on it, an old save) gets
 -- its way here, the first time it's asked for, keeping the leg's times.
+local lazyStep, lazyLeft = -1, 0
 function SF.wayOf(r, from, to)
 	if not (r and from and to and r.area) then return end
 	local planet = SF.meshPlanet(r.area)
@@ -152,6 +153,14 @@ function SF.wayOf(r, from, to)
 	local w = r.navWay
 	if w and w.from == from and w.to == to then return w, planet end
 	if r.state ~= "travel" or not r.depart then return end
+	-- (legs from a save made before ways were kept, a few a step: they
+	-- all ask at once as the save loads, each a search of up to a few ms,
+	-- B-095; the rest are drawn straight until their turn)
+	if SN.since and r.depart < SN.since and SN.universe and SN.universe.npcs[r.id] == r then
+		if SN.steps ~= lazyStep then lazyStep, lazyLeft = SN.steps, T.navLazyWays end
+		if lazyLeft <= 0 then return end
+		lazyLeft = lazyLeft - 1
+	end
 	local L = require("src.locations")
 	local a, b = L.byId[from], L.byId[to]
 	if not (a and b) or Fields.mapOf(a.area) ~= planet or Fields.mapOf(b.area) ~= planet

@@ -138,6 +138,37 @@ return function()
   assert(SF.of(r)==kept,'a record\'s nav leg changed when its mesh was rebuilt')
   assert(r.transit.navLeg==kept and kept.pts~=SF.leg(planet,link[1],link[2],SF.profile(r)).pts,'a record\'s nav leg is shared with the cache')
  end
+ -- a rebuild after the hideouts change is spread over steps (B-095): the
+ -- old mesh serves meanwhile, each step does a slice, and the new mesh
+ -- is the one a build all at once gives
+ local slices,worst=0,0
+ if T.navRebuildSlice>0 then
+  local planet='ring'
+  local m0=assert(SN.mesh(planet),'no mesh for Providence')
+  local was=Fields.hideoutsOf
+  Fields.hideoutsOf=function(p) if p==planet then return {'navtest_hideout'} end return was(p) end
+  local ok,err=pcall(function()
+   assert(SN.mesh(planet)==m0 and SN.rebuilding(planet),'a hideout change rebuilt the mesh in one go')
+   while SN.rebuilding(planet) do
+    local t=os.clock();SN.step();worst=math.max(worst,os.clock()-t)
+    slices=slices+1
+    assert(slices<20000,'a mesh rebuild never finished')
+   end
+   local m1=SN.mesh(planet)
+   assert(m1~=m0 and m1.version=='navtest_hideout','the rebuilt mesh never took the old one\'s place')
+   -- the same hideouts built all at once give the same mesh
+   SN.drop(planet)
+   local slice=T.navRebuildSlice
+   T.navRebuildSlice=0
+   local m2=SN.mesh(planet)
+   T.navRebuildSlice=slice
+   assert(#m1.nodes==#m2.nodes,('the spread rebuild has %d nodes, the one at once %d'):format(#m1.nodes,#m2.nodes))
+  end)
+  Fields.hideoutsOf=was
+  SN.drop(planet)
+  assert(ok,err)
+  assert(slices>1,'the rebuild ran in one step')
+ end
  -- ships going opposite ways along one way keep to opposite sides of it
  do
   local way={pts={{0,0},{10000,0}},at={0,1},time=10}
@@ -150,6 +181,6 @@ return function()
   assert(math.abs(y0)<1,'a way\'s side doesn\'t come in to its stop')
  end
  print(('ok  space nav: %d legs between maps start and end at their gates'):format(legs))
- print(('ok  space nav: terrain reads %d of Saturn\'s rings as its map lays them; legs kept on the record; each way on its own side'):format(rings))
+ print(('ok  space nav: terrain reads %d of Saturn\'s rings as its map lays them; legs kept on the record; each way on its own side; a rebuild spread over %d steps (%.1f ms at most)'):format(rings,slices,worst*1000))
  print(('ok  space nav: terrain matches the laid rock at %d spots in Providence\'s space; every place reaches every other in %d spaces'):format(checked,spaces))
 end

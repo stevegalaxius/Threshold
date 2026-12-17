@@ -129,8 +129,18 @@ hull with other thrusters weigh the rock differently.
 Measured with the probe (one mesh per planet, rings round each body): a mesh
 is 1,760 to 3,670 nodes (Saturn and Jupiter the biggest) and builds in 30 to
 60 ms; a route between places takes about 1 to 3 ms; a point-to-point search
-takes 0.4 to 1.7 ms on average, under 6 ms at worst. All of it runs on the sim
-step for now (B-095).
+takes 0.4 to 1.7 ms on average, under 6 ms at worst.
+
+The first mesh for a planet is built when it's first asked for. After that a
+hideout opening or closing doesn't rebuild it in one go: `SN.mesh` keeps
+serving the old mesh and starts a rebuild that `SN.step` (called from
+`Game:step`) runs a slice at a time, `T.navRebuildSlice` terrain samples per
+slice, and swaps in when done; a second change meanwhile starts it over.
+`SN.finish(planet)` completes one at once. The terrain cache is keyed by the
+hideout version too, so it can't outlive a change. Records from an old save
+with no `r.navWay` get theirs at most `T.navLazyWays` a step. Search profiles
+round braking to `T.navProfileBrakeStep`, so ships of near-alike hulls share
+cached legs. Searches still run inline when a leg starts (B-095).
 
 ## Flying it
 
