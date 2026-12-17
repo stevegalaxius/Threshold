@@ -1,0 +1,103 @@
+# Station industry, buy orders and ownership
+
+The plan that joins B-084 (what each station can make), B-086 (NPC buy
+orders, munitions not stocked everywhere) and B-065 (setting the industry of
+a station you own). Nothing here is built yet; this is the design to build
+against. Game time is game hours (`u.clock` in seconds; the economy's rates
+are per hour, `E.halfLife` four hours).
+
+## The shared gap
+
+A station's economy is fixed data nobody controls. Facilities are hardcoded
+per station in `src/world_layout.lua`, nothing records what a station could
+run, and NPCs can only buy what is already on a shelf, so every station has
+to carry every munition (the Armory storefront in `src/stockpile.lua`). The
+player alone has buy orders (`src/buy_orders.lua`).
+
+## Owner, slots, standing orders
+
+Every station works the same way, whoever owns it:
+
+1. **Slots (B-084).** Industry slots come from the station's layout and the
+   body it orbits. Facilities fill slots.
+2. **Owner (B-065).** Whoever controls the station (its faction, or the
+   player at 100%, `Stakes.ownsAll`) chooses what fills them.
+3. **Standing orders (B-086).** Everything a station needs, plant inputs and
+   supplies for the captains based there, goes on the one freight board as
+   buy orders paid from a named account, the same orders the player places.
+
+### Capability list (B-084)
+
+- Recipes in `data/industry.lua` get `needs`: a slot kind (refinery, fab,
+  farm, chem, yard, skimmer, mine) and a body tag where it matters (gas
+  giant for skimming, surface for mines, ice for cracking).
+- Each layout in `data/stations/` declares its slots by kind and size.
+- `Industry.capabilities(station)` lists the recipes whose needs are met. A
+  test checks that every station's present facilities fit its list;
+  `docs/stations.md` gets a column for it. No behaviour change.
+
+### One buy-order system (B-086)
+
+- A buy order gets a buyer: the player, a station account or an NPC record.
+  Delivery lands in player storage, the station's shelves, or a locker kept
+  for the NPC at its home.
+- Station input demand (`src/economy.lua`) becomes station-buyer orders.
+- NPC captains short of a munition order it to their home station and pick
+  it up when they dock there, online and offline alike.
+- An Armory shelf exists only where the station makes munitions, is a full
+  market, or has open orders from its regulars. Elsewhere the player sees
+  what NPCs see: no shelf, but an order can be placed.
+
+### Retooling (B-065, and factions later)
+
+Retooling a slot costs money, downtime and equipment. The equipment is
+itself a buy order, delivered by haulers like any other freight. The player
+retools stations they own outright; factions use the same call to answer
+lasting shortages and gluts.
+
+## Stability
+
+Retooling closes the loop the economy lacks: today production is fixed, so
+when supply and demand drift apart nothing moves to close the gap. A loop
+that reacts too fast overshoots and swings, so:
+
+- **Act slowly, on trends.** A faction retools only after a shortage or glut
+  has lasted many game hours, one slot at a time, then waits a cooldown.
+- **Equipment as freight.** A retool has to win haulers, so it can't move
+  faster than the freight network can carry it.
+- **Buffers in hours of use.** Stock targets scale with how fast a station
+  uses a good, so short outages are absorbed without retooling.
+- **Floors.** Each faction keeps a minimum of its strategic goods and won't
+  retool them away.
+- **Shocks pay.** A shortage raises prices and posts orders, so fixing it is
+  work for the player and the NPCs: disruption makes jobs instead of only
+  breaking things.
+
+### Baseline (seed 1, `love . --probe shock`)
+
+| Shock | Result |
+|---|---|
+| Steel mill at Heaven-Ladder (Mars), the biggest, off 3 h | No dip: fill 98-100%, stations short 0-3 throughout |
+| Same mill off for good, 10 h | World steel stock still grows, 2808 to 5553: the other mills more than cover it |
+| Flare maker at Abaddon (Titan), the only one, off 4 h | No change: no station falls short |
+| Small-missile maker at Gilgal Arsenal (Titan), the only one, off for good | Stock flat at 4464; use is near zero, so cover runs from about 1200 h to 14000 h |
+
+So the economy today is not fragile but slack: goods pile up (B-048), use is
+thin, and losing even a sole supplier changes nothing a player would see. 45
+goods have a single maker, but buffers this deep hide it. The first job of
+the rework is therefore to make demand real (NPC munition orders, buffers
+sized in hours of use rather than fixed lots) so shocks register at all;
+the stability rules above matter once the slack is gone. Re-run the probe
+after each step: a healthy result is a visible dip that recovers in a few
+game hours.
+
+## Order of work
+
+1. B-084: slots and the capability list.
+2. Buyer on buy orders; station orders through it; NPC munition orders and
+   the Armory rule; buffers in hours of use.
+3. B-065: retool pane for owned stations, equipment as orders.
+4. Faction retooling under the stability rules.
+
+Run the `threshold-economy-check` skill and the shock probe before and after
+steps 2 to 4.
