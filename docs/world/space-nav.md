@@ -173,15 +173,15 @@ offline alike:
   (`Nav.waypoint`), and no afterburner.
 
 Check: `love . --spacerocktest` opens a hideout off to the side of
-Providence's space (Providence) and flies six ships out to it from the
-planet's map, through the belt, twice: once careful (the default caution) and
-once reckless (`navCaution = 0`). It fails on a death, a ship that never
-arrives, or (with the hideout a map of its own) an arrival more than a
-quarter of the leg off the record's time. With the hideout built into the
-planet's map (`T.mergedHideouts`) the leg is local and its time isn't checked
-(B-094). At the time of writing (merged): no ships died, the reckless ships
-lost 90 armour to rock, and arrivals were 263 and 336 s off on 501 and 380 s
-legs.
+Providence's space, at a spot where a reckless ship's way out runs through the
+belt, and flies up to six ships out to it from the planet's map, twice: once
+careful (the default caution) and once reckless (`navCaution = 0`). Ships fly
+at the pace the game gives their hull (`NPC.travelSpeed`), so the test follows
+any change to hulls, engines or cruise. It fails on a death, a ship that never
+arrives, or an arrival more than a quarter of the leg off the record's time.
+At the time of writing, seeds 1, 2, 4 and 5 pass with arrivals within 10 s
+of the record; on seed 3 one reckless ship died to a single rock hit at
+731 px/s.
 
 ## Seeing it
 

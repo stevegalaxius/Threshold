@@ -4,6 +4,25 @@
 -- their mesh routes (src/space_flight.lua) through the rock. Fails on a
 -- death or a ship that never arrives; prints the damage they took and how
 -- their time compared with their record's.
+-- How much of a record's way out (in twentieths) runs through rock.
+local function rockyOf(r,merged)
+ local A,SF,SN,T=require('src.alife'),require('src.space_flight'),require('src.space_nav'),require('src.tuning')
+ local rocky=0
+ if merged then
+  assert(r.navWay,'no nav route out to the hideout')
+  for k=1,20 do
+   local x,y=A.point(r,r.depart+(r.arrive-r.depart)*(k-.5)/20)
+   if SN.terrain('ring',SN.toWheel('ring',x,y,0))>=T.navRockCover then rocky=rocky+1 end
+  end
+ else
+  local leg=assert(SF.of(r),'no nav route out to the hideout')
+  for k=1,20 do
+   local x,y=SF.point('ring',leg,(k-.5)/20,0)
+   if SN.terrain('ring',x,y)>=T.navRockCover then rocky=rocky+1 end
+  end
+ end
+ return rocky
+end
 return function()
  local Game=require('src.game')
  local Fields=require('src.fields')
@@ -21,15 +40,30 @@ return function()
  for _,i in pairs(Sites.list(u)) do Sites.close(u,i,g) end
  -- (one off to the side, so the straight way out crosses the belt rather
  -- than running up the cleared cycler corridor)
+ -- (and where a reckless ship's way out, at the pace the game gives the
+ -- hull, really goes through the belt: a fast hull can go round it)
+ local function crosses(h)
+  SN.finish('ring')
+  local merged=Fields.oneMap('ring',h)
+  local ship=Ship.record(g.player)
+  local c={id='npc/rockprobe',navCaution=0,ship=ship,speed=require('src.npc').travelSpeed(ship),affiliation='estates',
+   route=merged and {L.station('ring','trade'),h..'/holding'} or {'ring/to_'..h,h..'/holding'},index=1,fuelClock=u.clock}
+  c.ship.cargo={};c.ship.fuelCharge=T.reactorFuelEnergy
+  u.npcs[c.id]=c
+  A.start(c,u.clock,2)
+  local ok,rocky=pcall(rockyOf,c,merged)
+  u.npcs[c.id]=nil
+  return ok and rocky>=4
+ end
  local inst,h
  for _=1,40 do
   inst=assert(Sites.spawn(u,'wildcat_hideout',{home='ring'}),'no hideout spot off Providence')
   h=Sites.fieldId(inst.id,1)
   local hx,hy=Fields.bodyCenter(h,0)
-  if math.abs(hx)>math.abs(hy) then break end
+  if math.abs(hx)>math.abs(hy) and crosses(h) then break end
   Sites.close(u,inst,g);inst=nil
  end
- assert(inst,'no hideout off to the side of Providence')
+ assert(inst,'no hideout off to the side of Providence with the belt on the way')
  -- (a new hideout changes the world's layout, which the next map load
  -- reconciles every record's route against: do it now, not on the
  -- ships set off below when the hideout's map is built ahead of them)
@@ -52,7 +86,10 @@ return function()
   local t0=u.clock
   b=g.player.body
   for i=1,N do
-   local c={id='npc/rock'..tag..i,navCaution=caution,ship=Ship.record(g.player),speed=900,affiliation='estates',route=route,index=1,fuelClock=t0}
+   local ship=Ship.record(g.player)
+   -- (at the pace the game gives this hull, so the record's clock follows
+   -- any change to hulls, engines or NPC cruise)
+   local c={id='npc/rock'..tag..i,navCaution=caution,ship=ship,speed=require('src.npc').travelSpeed(ship),affiliation='estates',route=route,index=1,fuelClock=t0}
    c.ship.cargo={};c.ship.fuelCharge=T.reactorFuelEnergy
    u.npcs[c.id]=c
    -- (a few seconds apart, as ships leave a station)
@@ -60,20 +97,7 @@ return function()
    recs[i]=c
   end
   -- how much of the way is through rock: the point of the test
-  local rocky=0
-  if merged then
-   local way=assert(recs[1].navWay,'no nav route out to the hideout')
-   for k=1,20 do
-    local x,y=A.point(recs[1],recs[1].depart+(recs[1].arrive-recs[1].depart)*(k-.5)/20)
-    if SN.terrain('ring',SN.toWheel('ring',x,y,0))>=T.navRockCover then rocky=rocky+1 end
-   end
-  else
-  local leg=assert(SF.of(recs[1]),'no nav route out to the hideout')
-  for k=1,20 do
-   local x,y=SF.point('ring',leg,(k-.5)/20,0)
-   if SN.terrain('ring',x,y)>=T.navRockCover then rocky=rocky+1 end
-  end
-  end
+  local rocky=rockyOf(recs[1],merged)
   local plan=recs[1].arrive-recs[1].depart
   local function centre()
    local sx,sy,n=0,0,0
