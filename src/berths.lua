@@ -186,8 +186,19 @@ function B.unload(game, st, slot)
 	if not slot then
 		for i in pairs(carried) do slot = math.max(slot or 0, i) end
 	end
+	-- at a salvage yard, a wreck aboard is sold first (src/wreck_haul.lua)
+	local WH = require("src.wreck_haul")
+	local yard = WH.isYard(require("src.stockpile").key(st))
+	if yard then
+		for i, r in pairs(carried) do if r.wreck and (not slot or i == slot) then
+			local paid, why = WH.sellPlayer(game, st, i)
+			if not paid then return false, why end
+			return true, ("WRECK SOLD FOR %d CR"):format(paid)
+		end end
+	end
 	local rec = slot and carried[slot]
 	if not rec then return false, "NOTHING ON YOUR BERTHS" end
+	if rec.wreck then return false, "ONLY A SALVAGE YARD BUYS WRECKS" end
 	-- a dealer's ship under contract goes to its lot (src/player_contracts.lua)
 	if rec.delivery then return false, "THAT SHIP IS UNDER CONTRACT" end
 	local parking = game:shipParkingFit(st, rec.hull, rec)
@@ -334,12 +345,17 @@ end
 -- in, turned to the berth's heading, and clamped on when it gets there.
 B.TOW_SPEED, B.CATCH = 45, 10
 
-function B.towable(p, o)
-	return o and o.unpiloted and not o.dead and not o.removed and B.free(p, o.hull.id)
+-- (or a whole wreck, for a salvage yard: src/wreck_haul.lua)
+function B.towable(p, o, game)
+	if not o or o.dead or o.removed then return nil end
+	if o.kind == "husk" then
+		return game and require("src.wreck_haul").whole(game, o) and B.free(p, o.hull.id) or nil
+	end
+	return o.unpiloted and B.free(p, o.hull.id)
 end
 
-function B.startTow(p, o)
-	local slot = B.towable(p, o)
+function B.startTow(p, o, game)
+	local slot = B.towable(p, o, game)
 	if not slot then return false end
 	o.berthTow = slot
 	for _, f in ipairs(o.body:getFixtures()) do f:setMask(require("src.tuning").collideShip) end
@@ -377,10 +393,20 @@ function B.stepTow(game, p, o, dt)
 	o.body:setAngularVelocity(p.body:getAngularVelocity() + da * 2)
 	if d < B.CATCH and math.abs(da) < 0.15 then
 		local Ship = require("src.ship")
-		local rec = Ship.record(o)
-		rec.bay, rec.mooring = nil, nil
+		local rec
+		if o.kind == "husk" then
+			-- a whole wreck, to sell at a salvage yard (src/wreck_haul.lua)
+			local WH = require("src.wreck_haul")
+			local w = WH.whole(game, o)
+			if not w then B.stopTow(o) return "lost" end
+			rec = WH.takeOff(game, game.universe, w)
+			require("src.wreck_bounty").cleared(game, p, o, game.fieldId)
+		else
+			rec = Ship.record(o)
+			rec.bay, rec.mooring = nil, nil
+			game:remove(o)
+		end
 		p.carried[slot] = rec
-		game:remove(o)
 		Ship.updateMass(p)
 		return "done"
 	end

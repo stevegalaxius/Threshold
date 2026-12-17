@@ -190,5 +190,30 @@ return function(game)
  G.live=live
  assert(ok,err)
  u.npcs[r6.id]=nil;Salvager.refresh(u,clock)
- print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers; released or stranded hauls let go')
+ -- the player: tractors a whole wreck onto its own berth, then sells it at
+ -- a salvage yard's hangar
+ local p=game.player
+ if p.dockState then game:undock() end
+ local saved2={hull=p.hull,loadout=p.loadout,carried=p.carried}
+ p.hull=data.hulls[carrier];p.loadout=copy(data.hulls[carrier].loadout or {});p.carried={}
+ local Bm=require('src.berths')
+ local px2,py2=p.body:getPosition()
+ local s2=Ship.new(game,{hull=small,x=px2+250,y=py2})
+ local h2=game:spawnHusk(s2,px2+250,py2,0,0,0,0);s2.body:destroy()
+ h2.origin={npc='test/player_wreck'}
+ h2.body:setLinearVelocity(p.body:getLinearVelocity())
+ assert(Bm.towable(p,h2,game),'a whole wreck is not towable onto the player\'s berth')
+ assert(Bm.startTow(p,h2,game),'player tow of a whole wreck did not start')
+ p.towTarget=h2
+ for _=1,60*30 do game:step(1/60);if not p.towTarget then break end end
+ local slot2;for i,rec in pairs(p.carried or {}) do if rec.wreck then slot2=i end end
+ assert(slot2 and h2.removed,'whole wreck not clamped onto the player\'s berth')
+ -- (yard here is the trade station the wrecks were listed from, not a yard)
+ local ok2,why2=Bm.unload(game,yard)
+ assert(not ok2 and why2=='ONLY A SALVAGE YARD BUYS WRECKS','a wreck unloaded somewhere other than a yard: '..tostring(why2))
+ local credits=u.credits
+ local ok3,why3=Bm.unload(game,yards[1])
+ assert(ok3 and u.credits>credits and not p.carried[slot2],'player wreck not sold at the yard: '..tostring(why3))
+ p.hull,p.loadout,p.carried=saved2.hull,saved2.loadout,saved2.carried
+ print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers; released or stranded hauls let go; the player hauls and sells one')
 end

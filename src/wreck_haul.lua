@@ -317,12 +317,9 @@ function WH.dropOrphans(game,r)
 end
 
 -- Take the wreck off the map onto a free berth. True once it's aboard.
-local function clamp(ctx,w)
- local u,r,t=ctx.u,ctx.r,ctx.r.task
- local game=ctx.game or {universe=u}
- local e=ctx.e
- local slot=Berths.free(e or carrierOf(r),w.hull)
- if not slot then return false,'no free berth fits the wreck' end
+-- Wreck w (WH.find or WH.whole) off the map, as a ship record for a berth
+-- (rec.wreck set, drawn dull). game: the map it may lie in.
+function WH.takeOff(game,u,w)
  local rec=w.record
  local ship={hull=w.hull,loadout={},cargo={},armor=0}
  if w.kind=='combat' then
@@ -341,8 +338,26 @@ local function clamp(ctx,w)
  end
  -- drawn dull on the berth: a dead hull, not a ship for sale
  local c=ship.color or {.6,.6,.6}
- ship.wreck={intact=w.intact,frac=w.frac,key=w.key,color=copy(c)}
+ ship.wreck={intact=w.intact,frac=w.frac,key=w.key,color=copy(c),value=WH.value(w.hull,w.intact,w.frac)}
  ship.color={(c[1] or .6)*.5,(c[2] or .6)*.5,(c[3] or .6)*.5}
+ -- what fire it can still soak up on the berth before it's knocked off
+ local hull=data.hulls[w.hull]
+ ship.armor=require('src.stats').compute(hull,hull.loadout).armor*T.huskToughness*(w.frac or 1)
+ return ship
+end
+-- A husk in game's map that is a whole wreck (one a berth can take), or nil.
+function WH.whole(game,e)
+ local w=e and e.kind=='husk' and describe('live',e,game.fieldId,e.id)
+ if w and w.frac>=T.wreckHaulMinFrac then return w end
+end
+local function clamp(ctx,w)
+ local u,r,t=ctx.u,ctx.r,ctx.r.task
+ local game=ctx.game or {universe=u}
+ local e=ctx.e
+ local slot=Berths.free(e or carrierOf(r),w.hull)
+ if not slot then return false,'no free berth fits the wreck' end
+ local rec=w.record
+ local ship=WH.takeOff(game,u,w)
  ship.haul=t.id
  if e then
   e.carried=e.carried or {};e.carried[slot]=ship
@@ -388,6 +403,22 @@ Actions.registerOperation('clamp',{
  offline=work,
  missing=function(ctx,a) if a.clamped then return 'done' end return 'failed','wreck gone' end,
 })
+
+-- The player sells wreck rec off berth `slot` to yard station st (docked
+-- there). Same price and scrap or refit as for a crew. Returns the pay.
+function WH.sellPlayer(game,st,slot)
+ local p,u=game.player,game.universe
+ local rec=p.carried and p.carried[slot]
+ if not (rec and rec.wreck) then return nil,'NO WRECK ON THAT BERTH' end
+ local key=require('src.stockpile').key(st)
+ if not WH.isYard(key) then return nil,'ONLY A SALVAGE YARD BUYS WRECKS' end
+ WH.process(u,key,rec,u.clock,game)
+ p.carried[slot]=nil
+ require('src.ship').updateMass(p)
+ local pay=require('src.accounts').pay(u,key,rec.wreck.value or 0,'bought')
+ u.credits=(u.credits or 0)+pay
+ return pay
+end
 
 -- The salvage job's whole-wreck path (src/salvager.lua calls these when
 -- its task has t.haul set) --------------------------------------------------

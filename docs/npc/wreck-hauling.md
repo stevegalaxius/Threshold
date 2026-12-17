@@ -23,9 +23,13 @@ The salvage board (`S.pieces`) lists each wreck, container and bit of loose carg
 
 - **A crew with a free berth that fits** takes the whole wreck as a haul (`t.haul`). In the wreck's area it holds alongside for `T.wreckClampTime` (operation `clamp`, target provider `wreck`, the same online and offline), and the wreck comes off the map onto the berth as a ship record with `rec.wreck` set, drawn dull. Clearing it pays the usual wreck bounty (`src/wreck_bounty.lua`). The crew then flies to the yard and sells it; docked short of the yard (it clamped on just before docking, or had no way there from where it was) it sets off again from there (`WH.continue`), and with no way to the yard for `T.wreckHaulGiveUp` the job ends and the wreck is written off. A job that ends without the sale takes the wreck off the berth of the record and of the live ship alike (`WH.unload`), so folding the live ship back into its record can't bring it back; a wreck on a berth from a job the ship no longer holds is dropped (`WH.dropOrphans`). A carrier that dies drops its wrecks as wrecks again.
 - **A crew without one** shoots a whole wreck apart for what spills, like any wreck, but only while no carrier that could take it works salvage in that planet system (`WH.leftForCarriers`, checked when a crew takes the job and when it picks what to shoot). With a carrier about, whole wrecks are the carrier's; with none, nothing piles up.
-- **Carriers:** any NPC that works salvage and flies a hull with berths. Ship movers (`ship_hauler`) take salvage between deliveries. A planet whose system has a salvage yard wants one berth hauler (`WH.berthsWanted`, added to the hauler population's ship-mover target).
+- **Carriers:** any NPC that works salvage and flies a hull with berths. Berth ships (`ship_hauler`) have two trades weighted alike: moving new ships and salvage. A planet whose system has a salvage yard wants one berth hauler (`WH.berthsWanted`, added to the hauler population's ship-mover target).
 
 The yard pays `T.wreckHaulIntactRate` of the hull's stock price for an intact wreck, `T.wreckHaulScrapRate` times the share left for one missing pieces, never less than its steel.
+
+## The player
+
+Flying a ship with berths, hold the tractor beam on a whole wreck (one the board would list as whole) and it is reeled onto a free berth that fits, the same as an unpiloted ship (`B.towable`, `B.stepTow`); a tap still opens its loot. It rides as a wreck record, with armour of its own, and if it is shot off it drops as a wreck again. Docked at a salvage yard, the hangar's unload sells it to the yard (`WH.sellPlayer`): the same price a crew gets, and the same scrap or refit. Anywhere else it stays aboard ("only a salvage yard buys wrecks").
 
 ## Scrap or refit
 

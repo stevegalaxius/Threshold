@@ -302,6 +302,12 @@ function Game:updatePickups(dt)
 		-- an unpiloted ship under the cursor, with a berth of yours it fits:
 		-- hold the beam to reel it aboard (src/berths.lua)
 		local berthShip
+		-- (or a whole wreck under it, to haul to a salvage yard: src/wreck_haul.lua)
+		local hl = self.hoverLoot
+		if pressed and not best and hl and hl.kind == "husk" and require("src.berths").count(p.hull) > 0 then
+			if require("src.berths").towable(p, hl, self) then berthShip = hl
+			elseif require("src.wreck_haul").whole(self, hl) then self:toast("NO FREE BERTH FITS THE WRECK", 1.2) end
+		end
 		if pressed and not best and not self.hoverLoot then
 			local B = require("src.berths")
 			for _, o in ipairs(self.entities) do
@@ -323,8 +329,8 @@ function Game:updatePickups(dt)
 		end
 		local bs = press and press.berthShip
 		if bs and it.tractor and self.time - press.t >= T.tapTime and p.towTarget ~= bs and not bs.removed then
-			if require("src.berths").startTow(p, bs) then
-				p.towTarget = bs
+			if require("src.berths").startTow(p, bs, self) then
+				p.towTarget = bs;press.towed = true
 				self:toast("TRACTORING ONTO YOUR BERTH", 1.2)
 			end
 		end
@@ -334,7 +340,7 @@ function Game:updatePickups(dt)
 				p.towTarget = e
 				e.stow = Ship.canFit(p, e.item, 1) >= 1
 				if not e.stow then self:toast("TOO BIG FOR YOUR HOLD: TOWING", 1.4) end
-			elseif released and (held < T.tapTime or e.kind == "husk") then
+			elseif released and (held < T.tapTime or e.kind == "husk") and not press.towed then
 				self.openLoot = e
 			end
 		end
