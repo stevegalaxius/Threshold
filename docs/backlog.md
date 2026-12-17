@@ -34,6 +34,7 @@ Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler drops a wave of ships at once.
+- **B-094** Live ships on a local leg over the nav mesh arrive far off their record's time: in `love . --spacerocktest` (Providence out to a merged wildcat hideout) they land up to 263 s off a 501 s leg (careful) and 336 s off 380 s (reckless). The test skips the time check for merged maps, as `tests/nav_local.lua` does, because live ships fly local legs at their own pace, boost and all. So a record offline and its woken ship disagree about when it gets in (design rule 2).
 
 ## Economy balance
 
@@ -131,5 +132,6 @@ Content and flavour, after ownership.
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
 - **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. The Captains tab (see status) lists who's docked and talks to them; the bar would add a place, regulars and things to do there. Options in the project's `notes/designs/docked-interactions.md`.
 - **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
+- **B-095** Nav mesh work off the sim step: `SN.mesh` builds (30 to 60 ms) and searches (up to about 6 ms each) run inline. A hideout opening or closing rebuilds its planet's whole mesh mid-game, and records loaded from an old save without `r.navWay` each search the first time they're drawn. The header of `src/space_nav.lua` says it's plain Lua so the route worker (`src/worker.lua`) can run it, but nothing sends it there yet.
 - **B-093** The system-space nav rework, stages 4 to 6: the travel graph asking the mesh for system-space legs (deleting the old chain geometry), jobs out in the rock as temporary nodes, and hires routing on it ([space-nav.md](world/space-nav.md)).
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.

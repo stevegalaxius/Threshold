@@ -95,6 +95,61 @@ return function()
    end
   end
  end
+ -- inside a map built into its planet's (open to the mesh), the terrain
+ -- reads the map's own rock: Saturn's rings, against the ice its map lays
+ local rings=0
+ if T.navMeshLocal and Fields.merged('saturn') then
+  local g=Game.new({field='saturn',preview=true})
+  -- (over the whole of each wide ring, away from its edges: one spot in
+  -- a thin ring holds too few pieces to say)
+  local pad=2000
+  for _,band in ipairs(Fields.saturn.rockBands) do
+   local d=(band[1]+band[2])/2
+   local r1,r2=band[1]+pad,band[2]-pad
+   if r2-r1>8000 and band[3]>0 then
+    local area=0
+    for _,list in ipairs({g.entities,g.sleepers or {}}) do
+     for _,e in ipairs(list) do
+      if e.kind=='asteroid' and not e.removed and e.radius<=T.rockPaceBigRock then
+       local ex,ey
+       if list==g.entities then ex,ey=e.body:getPosition() else ex,ey=g:sleeperPos(e) end
+       local q=ex*ex+ey*ey
+       if q>=r1*r1 and q<r2*r2 and g:areaAt(ex,ey)=='saturn' then area=area+math.pi*e.radius^2 end
+      end
+     end
+    end
+    local real=area/(math.pi*(r2*r2-r1*r1))
+    local want=SN.terrain('saturn',0,-d)
+    if os.getenv('NAVDEBUG') then print(('   saturn ring at %.0f: nav %.4f laid %.4f'):format(d,want,real)) end
+    assert(want>0,'the nav terrain reads no rock in Saturn\'s rings')
+    assert(real>want*0.6 and real<want*1.6,('nav terrain in Saturn\'s ring at %.0f says cover %.4f, the map laid %.4f'):format(d,want,real))
+    rings=rings+1
+   end
+  end
+ end
+ -- a record's leg across a space is kept on it: the mesh rebuilt under it
+ -- (a hideout come or gone) doesn't move it
+ local link=Fields.spaceLinks('jupiter')[1] or Fields.spaceLinks('ring')[1]
+ if link then
+  local planet=Fields.spaceLinks('jupiter')[1] and 'jupiter' or 'ring'
+  local r={id='npc/navkeep',state='transit',speed=600,ship={hull='mule'},transit={space=planet,from=link[1],to=link[2]}}
+  local kept=assert(SF.of(r),'no nav leg for a record on '..link[1]..' to '..link[2])
+  SN.drop(planet)
+  assert(SF.of(r)==kept,'a record\'s nav leg changed when its mesh was rebuilt')
+  assert(r.transit.navLeg==kept and kept.pts~=SF.leg(planet,link[1],link[2],SF.profile(r)).pts,'a record\'s nav leg is shared with the cache')
+ end
+ -- ships going opposite ways along one way keep to opposite sides of it
+ do
+  local way={pts={{0,0},{10000,0}},at={0,1},time=10}
+  local r={id='npc/side'}
+  local _,y1=SF.sampleWay('jupiter',way,r,.5,0)
+  local back={pts={{10000,0},{0,0}},at={0,1},time=10}
+  local _,y2=SF.sampleWay('jupiter',back,r,.5,0)
+  assert(y1*y2<0,'two ways along one line on the same side')
+  local _,y0=SF.sampleWay('jupiter',way,r,0,0)
+  assert(math.abs(y0)<1,'a way\'s side doesn\'t come in to its stop')
+ end
  print(('ok  space nav: %d legs between maps start and end at their gates'):format(legs))
+ print(('ok  space nav: terrain reads %d of Saturn\'s rings as its map lays them; legs kept on the record; each way on its own side'):format(rings))
  print(('ok  space nav: terrain matches the laid rock at %d spots in Providence\'s space; every place reaches every other in %d spaces'):format(checked,spaces))
 end

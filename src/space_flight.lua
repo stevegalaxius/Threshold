@@ -56,7 +56,9 @@ function SF.leg(planet, from, to, p)
 	local step = T.navBubblePad + 500
 	local sx, sy, ex, ey = ax + ux * step, ay + uy * step, bx - ux * step, by - uy * step
 	local way, total, times = SN.path(m, sx, sy, ex, ey, p)
-	if not way then return end
+	-- (no way on the mesh, and straight there runs through a body: the
+	-- caller keeps the old chain rather than a leg that never ends)
+	if not way or not total or total == math.huge then return end
 	local pts, at = { { ax, ay }, { sx, sy } }, { 0, 0 }
 	for i, q in ipairs(way) do pts[#pts + 1] = q; at[#at + 1] = times[i] end
 	pts[#pts + 1] = { bx, by }; at[#at + 1] = total
@@ -66,17 +68,39 @@ function SF.leg(planet, from, to, p)
 	return leg
 end
 
--- A record's leg across its space, if it's on one.
+-- A record's leg across its space, if it's on one. Kept on the record's
+-- transit (t.navLeg, saved with it) the first time it's asked for, so the
+-- leg it set out on stays its leg: a mesh rebuilt as a hideout comes or
+-- goes, or a record whose pace or caution has changed since, would
+-- otherwise find another route under the same leg clock and jump to it.
+local function copyLeg(leg)
+	local pts, at = {}, {}
+	for i, q in ipairs(leg.pts) do pts[i] = { q[1], q[2] }; at[i] = leg.at[i] end
+	return { pts = pts, at = at, time = leg.time, from = leg.from, to = leg.to }
+end
 function SF.of(r)
 	local t = r and r.state == "transit" and r.transit
 	if not (t and t.space) then return end
-	return SF.leg(t.space, t.from, t.to, SF.profile(r)), t.space
+	local kept = t.navLeg
+	if kept and kept.from == t.from and kept.to == t.to then return kept, t.space end
+	local leg = SF.leg(t.space, t.from, t.to, SF.profile(r))
+	if not leg then return end
+	t.navLeg = copyLeg(leg)
+	return t.navLeg, t.space
 end
 
 -- The length of a leg at its pace that takes as long as the route: what
--- the leg clock divides by its speed.
+-- the leg clock divides by its speed. With the record on the leg (its
+-- transit from and to these), the leg is kept on it (SF.of).
 function SF.length(planet, from, to, r)
-	local leg = SF.leg(planet, from, to, SF.profile(r))
+	local t = r and r.transit
+	local leg
+	if t and t.space == planet and t.from == from and t.to == to and r.state == "transit" then
+		t.navLeg = nil
+		leg = SF.of(r)
+	else
+		leg = SF.leg(planet, from, to, SF.profile(r))
+	end
 	if not leg then return end
 	return leg.time * max(1, r and r.speed or SN.profile(nil).cruise)
 end
@@ -94,16 +118,21 @@ end
 -- as SF.leg gives one (points with the share of its time at each, from
 -- (ax, ay), and its time). Nil when the mesh has none: the old way then.
 -- (to: a location id instead of bx, by: the way to where it will be when
--- the ship gets there, at clock plus the way's time)
+-- the ship gets there, at clock plus the way's time.) The ends are where
+-- they are in the space at clock; the way is kept in the mesh's wheel
+-- frame, as SF.point and SF.progress read it.
 function SF.way(planet, ax, ay, bx, by, r, to, clock)
+	clock = clock or 0
 	if to then
 		local L = require("src.locations")
-		local w = SF.way(planet, ax, ay, bx, by, r)
+		local w = SF.way(planet, ax, ay, bx, by, r, nil, clock)
 		if not w then return end
 		bx, by = L.position(to, clock + w.time)
 	end
 	local m = SN.mesh(planet)
 	if not m then return end
+	ax, ay = SN.toWheel(planet, ax, ay, clock)
+	bx, by = SN.toWheel(planet, bx, by, clock)
 	local pts, time, times = SN.path(m, ax, ay, bx, by, SF.profile(r))
 	if not pts or not time or time == math.huge then return end
 	local out, at = { { ax, ay } }, { 0 }
@@ -134,7 +163,7 @@ function SF.wayOf(r, from, to)
 	local al = r.arrivalLeg
 	if al and al.from == from and al.to == to and al.x then ax, ay = al.x, al.y end
 	local bx, by = L.position(to, r.arrive or r.depart)
-	w = SF.way(planet, ax, ay, bx, by, r)
+	w = SF.way(planet, ax, ay, bx, by, r, nil, r.depart)
 	if not w then return end
 	w.from, w.to = from, to
 	r.navWay = w
@@ -195,6 +224,18 @@ end
 function SF.sample(planet, leg, r, f, clock)
 	local x, y, ux, uy = SF.point(planet, leg, f, clock)
 	local n = SF.side(r)
+	return x - uy * n, y + ux * n, ux, uy
+end
+
+-- The same along a leg between places in a map open to the mesh (a
+-- record's navWay): on its own side of the way, coming in to the way
+-- itself at each end (the stops it leaves and makes for). Offline
+-- (src/alife_place.lua journeyPoint) and online (src/ai.lua) alike, so
+-- ships going opposite ways between two stations pass instead of meeting
+-- head on, and a woken ship is where its record was drawn.
+function SF.sampleWay(planet, way, r, f, clock)
+	local x, y, ux, uy = SF.point(planet, way, f, clock)
+	local n = SF.side(r) * math.sin(math.pi * max(0, min(1, f)))
 	return x - uy * n, y + ux * n, ux, uy
 end
 
