@@ -163,10 +163,10 @@ function A.install(Game)
     -- (one coming in through a gate is this map's too: visited only every
     -- remote tick, it turned up seconds of flight inside the boundary)
     local inbound=r.state=='transit' and r.transit and r.transit.to==self.fieldId and not self.lane
-    if localArea or outside and A.pastEdge(r,clock) or inbound or A.laneDirection(self,r) or A.spaceDirection(self,r) or CT.sample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
+    if localArea or outside and A.pastEdge(r,clock) or inbound or A.laneDirection(self,r) or CT.sample(self,r,clock) or force or remoteDue(self,id,r,remote) then A.advance(r,clock,self.universe,self) end
     local incoming=takeLocalApproach(self,r,clock,px,py)
     if incoming then A.wake(self,r,incoming);return end
-    local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or CT.sample(self,r,clock) or CT.aboardSample(self,r,clock)
+    local lane=A.laneSample(self,r,clock) or CT.sample(self,r,clock) or CT.aboardSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
     localArea=self:holds(r.area) and not self.lane
     -- out past the map's edge it wakes in the space, not here
@@ -296,7 +296,7 @@ function A.install(Game)
  -- forward base out in the system space (A.pastEdge): out of the map past
  -- its edge, back into it a little inside (so it doesn't flicker across).
  local function baseCrossing(game,e,r,x,y)
-  if e.alifeEgress or e.alifeSpace or e.alifeCycler or e.alifeLane or r.state=='transit' then return end
+  if e.alifeEgress or e.alifeCycler or e.alifeLane or r.state=='transit' then return end
   -- (a hire flying with the player crosses when the player does: src/hires.lua)
   if r.escort then return end
   local F=Fields[r.area]
@@ -316,7 +316,7 @@ function A.install(Game)
    if not e.removed and e.body and not e.body:isDestroyed() then x,y=e.body:getPosition()
    else e.removed=true end
    local target,dx,dy
-   if x and not e.dead and e.alifeEgress and not e.alifeSpace and not e.alifeCycler and not (e.driverProtected and A.shotBlocked(self,e))
+   if x and not e.dead and e.alifeEgress and not e.alifeCycler and not (e.driverProtected and A.shotBlocked(self,e))
     and clearOfHull(self,x,y) then
     target,dx,dy=A.crossingTarget(self,records[id])
    end
@@ -362,20 +362,6 @@ function A.install(Game)
     A.capture(self,e,false)
     self:remove(e,true)
     self.alifeOnline[id]=nil
-   elseif e.alifeSpace and A.spaceArrived(e,records[id],clock) then
-    -- off the buoy chain into the map it was bound for: on with its next
-    -- leg there, crossing into that map if it's alive beside us
-    A.capture(self,e,true)
-    local r=records[id]
-    local nextIndex=r.index%#r.route+1
-    local target,dx,dy=self:trafficNeighbour(r.transit.to)
-    start(r,clock,nextIndex)
-    if target and target:holds(r.area) then cross(self,target,e,r,dx,dy)
-    else self:remove(e,true); self.alifeOnline[id]=nil end
-   elseif e.alifeSpace and not (records[id] and A.spaceDirection(self,records[id])) then
-    -- its record left the chain under it (redirected): the record has
-    -- already moved on, so the ship just goes
-    self:remove(e,true); self.alifeOnline[id]=nil
    elseif e.alifeLane and select(1,self:toLane(e.body:getPosition()))*e.cruiseDir>=self.lane.half then
     A.capture(self,e,true)
     local r=records[id]

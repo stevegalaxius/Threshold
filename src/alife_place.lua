@@ -23,7 +23,7 @@ local function journeyPoint(r,p,clock)
  -- Keep it in the record so repeated sampling and save/load never reshuffle it.
  if r.spread==nil then r.spread=(love.math.random()*2-1)*T.alifeSpread end
  local leg=edge(r)
- -- on the nav mesh's way (T.navMeshLocal, src/space_flight.lua): along it
+ -- on the nav mesh's way (src/space_flight.lua): along it
  -- by time, and drawn in toward where its stop has got to since the way
  -- was planned
  local SF=require('src.space_flight')
@@ -88,7 +88,7 @@ local function pathTime(path,clock,speed)
   local a,b=L.get(path[i-1]),L.get(path[i])
   -- (to and from a planet's cycler node takes no time: the trip itself
   -- flies from the place before it, src/alife.lua start)
-  if T.navMeshLocal and (a.cycler and true or false)~=(b.cycler and true or false) then
+  if (a.cycler and true or false)~=(b.cycler and true or false) then
   elseif Fields.oneMap(a.area,b.area) then
    local ax,ay=L.position(a.id,clock);local bx,by=L.position(b.id,clock)
    t=t+math.sqrt((ax-bx)^2+(ay-by)^2)/speed
@@ -337,83 +337,10 @@ function A.laneSample(game,r,clock)
   vy=anchor and entry.vy or math.sin(a)*speed,heading=a,n=n,dir=dir,speed=speed,along=along,anchor=anchor}
 end
 
--- Out in a system space (src/system_space.lua), a ship between two bodies
--- flies the buoy chain between their maps' edges. These place it on that
--- chain from its leg's clock, the online twin of the offline timer: the
--- wheel is rigid, so the chain's length never changes, only where it is.
-function A.spaceDirection(game,r)
- local t=r.state=='transit' and r.transit
- return t and t.space and game.space and game.space.system==t.space or nil
-end
--- (each ship keeps to its own side of the chain, so the two ways pass)
-local function spaceSide(r) return 700+math.abs(r.spread or 0) end
--- The leg's route on the nav mesh (src/space_flight.lua), when it has one;
--- the straight chain is the fallback.
-local function navLeg(r)
- local SF=require('src.space_flight')
- local leg,planet=SF.of(r)
- return leg,planet,SF
-end
-function A.spaceSample(game,r,clock)
- if not A.spaceDirection(game,r) then return end
- return A.spacePoint(r,clock)
-end
--- (the same, for anyone: the system map draws it from anywhere)
-function A.spacePoint(r,clock)
- local t=r.state=='transit' and r.transit
- if not t or not t.space then return end
- local f=math.max(0,math.min(1,(legClock(r,clock)-r.depart)/math.max(.01,r.arrive-r.depart)))
- local speed=t.speed or r.speed
- local w=T.moonOrbitPeriod>0 and not T.systemSpace[t.space].still and 2*math.pi/T.moonOrbitPeriod or 0
- local leg,planet,SF=navLeg(r)
- if leg then
-  local x,y,ux,uy=SF.sample(planet,leg,r,f,clock)
-  return {x=x,y=y,vx=ux*speed-y*w,vy=uy*speed+x*w,heading=math.atan2(uy,ux),f=f,speed=speed}
- end
- local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
- local ux,uy=(bx-ax)/len,(by-ay)/len
- local n=spaceSide(r)
- local x,y=ax+(bx-ax)*f-uy*n,ay+(by-ay)*f+ux*n
- return {x=x,y=y,vx=ux*speed-y*w,vy=uy*speed+x*w,heading=math.atan2(uy,ux),f=f,speed=speed}
-end
--- How far along its leg a ship at (x, y) is (0 to 1, a share of its time).
-function A.spaceProgress(r,x,y,clock)
- local leg,planet,SF=navLeg(r)
- if leg then return SF.progress(planet,leg,x,y,clock) end
- local t=r.transit
- local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
- return math.max(0,math.min(1,((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(len*len)))
-end
--- Which way a ship flying the chain steers: at a point a little further
--- along its side of the chain, and at the end into the map it's bound for.
--- (Ships on a nav mesh route steer by src/space_flight.lua instead.)
-function A.spaceHeading(game,e)
- local r=e.alifeRecord
- local t=r and r.state=='transit' and r.transit
- if not t or not t.space then return end
- local x,y=e.body:getPosition()
- local clock=game.universe.clock
- local ax,ay,bx,by,len=Fields.spaceEnds(t.from,t.to,clock)
- local ux,uy=(bx-ax)/len,(by-ay)/len
- local f=math.min(1,A.spaceProgress(r,x,y,clock)+6000/len)
- local n=spaceSide(r)
- local tx,ty=ax+(bx-ax)*f-uy*n,ay+(by-ay)*f+ux*n
- if f>=1 then tx,ty=bx+ux*3000,by+uy*3000 end
- return math.atan2(ty-y,tx-x)
-end
--- A ship flying the chain has reached the map it's bound for.
-function A.spaceArrived(e,r,clock)
- local t=r and r.state=='transit' and r.transit
- if not t or not t.space then return end
- local x,y=e.body:getPosition()
- local cx,cy=Fields.bodyCenter(t.to,clock)
- return (x-cx)^2+(y-cy)^2<(Fields[t.to].radius-T.spaceHandoff)^2
-end
 -- Where a crossing ship goes next: the lane it's on, or the system space
--- (where a ship off to catch a cycler goes too).
+-- a ship off to catch a cycler goes out into.
 function A.crossingTarget(game,r)
  local t=r and r.transit
- if t and t.space then return game:trafficNeighbour('space_'..t.space,r) end
  if t and t.kind=='cycler' then
   -- off a hull's station, out into the space it's passing through
   if Cyclers.isHull(game.fieldId) then

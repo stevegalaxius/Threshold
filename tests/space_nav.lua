@@ -48,10 +48,10 @@ return function()
   local bodies={}
   for _,id in ipairs(Fields.systemBodies(planet,true)) do
    local bx,by=Fields.bodyCenter(id,0)
-   -- (a map built into the planet's is open to the mesh, T.navMeshLocal:
-   -- only its body and pull band are kept out)
+   -- (a map built into the planet's is open to the mesh: only its body
+   -- and pull band are kept out)
    local r=Fields[id].radius
-   if T.navMeshLocal and (Fields.merged(id) or Fields.mergedMoon(id)) then
+   if (Fields.merged(id) or Fields.mergedMoon(id)) then
     local R=Fields[id].planetR or 0
     r=R>0 and R+math.min(T.surfacePullRange,R*.5)+T.navPullClear or 0
    end
@@ -71,34 +71,21 @@ return function()
   end end
   spaces=spaces+1
  end
- -- a leg between two maps starts and ends at the gates the maps' own legs
- -- use (where the buoy chain meets each edge), so a ship leaving one map
- -- isn't drawn jumping round it, or round the next
+ -- the travel graph asks the mesh: two of Earth's stations are one leg
+ -- apart, and the plan's time is the mesh's
  local SF=require('src.space_flight')
- local legs=0
- for planet in pairs(T.systemSpace) do
-  for _,l in ipairs(Fields.spaceLinks(planet)) do
-   for _,pair in ipairs({{l[1],l[2]},{l[2],l[1]}}) do
-    local leg=assert(SF.leg(planet,pair[1],pair[2],SN.profile({hull='mule'},600)),'no nav leg '..pair[1]..' to '..pair[2])
-    for _,c in ipairs({1000,50000}) do
-     local ax,ay,bx,by=Fields.spaceEnds(pair[1],pair[2],c)
-     local x0,y0=SF.point(planet,leg,0,c);local x1,y1=SF.point(planet,leg,1,c)
-     -- (and the map's own departure point is that gate, at any clock)
-     local gate=require('src.locations').byId[pair[1]..'/to_'..pair[2]]
-     if gate then
-      local gx,gy=require('src.locations').position(gate.id,c);local cx,cy=Fields.frameOffset(pair[1],c)
-      assert((gx+cx-ax)^2+(gy+cy-ay)^2<100^2,('%s\'s departure to %s is %.0f px from where its leg leaves, at clock %d'):format(pair[1],pair[2],math.sqrt((gx+cx-ax)^2+(gy+cy-ay)^2),c))
-     end
-     assert((x0-ax)^2+(y0-ay)^2<100^2 and (x1-bx)^2+(y1-by)^2<100^2,'nav leg '..pair[1]..' to '..pair[2]..' doesn\'t start and end at the gates')
-    end
-    legs=legs+1
-   end
-  end
- end
+ local G,L=require('src.travelgraph'),require('src.locations')
+ local list=L.stations('earth')
+ local a,b=list[1],list[#list]
+ local path=assert(G.plan(a,b,0),'no plan between two of Earth\'s stations')
+ assert(#path==2,'a plan inside Earth\'s map is not one leg: '..table.concat(path,' '))
+ local route=assert(G.route(G.build('earth'),a,b,0,600),'no route between two of Earth\'s stations')
+ local want=G.meshTime(a,b,0,600)
+ assert(want and math.abs(route.duration-want)<1e-6,'the route\'s time is not the mesh\'s')
  -- inside a map built into its planet's (open to the mesh), the terrain
  -- reads the map's own rock: Saturn's rings, against the ice its map lays
  local rings=0
- if T.navMeshLocal and Fields.merged('saturn') then
+ if Fields.merged('saturn') then
   local g=Game.new({field='saturn',preview=true})
   -- (over the whole of each wide ring, away from its edges: one spot in
   -- a thin ring holds too few pieces to say)
@@ -126,17 +113,6 @@ return function()
     rings=rings+1
    end
   end
- end
- -- a record's leg across a space is kept on it: the mesh rebuilt under it
- -- (a hideout come or gone) doesn't move it
- local link=Fields.spaceLinks('jupiter')[1] or Fields.spaceLinks('ring')[1]
- if link then
-  local planet=Fields.spaceLinks('jupiter')[1] and 'jupiter' or 'ring'
-  local r={id='npc/navkeep',state='transit',speed=600,ship={hull='mule'},transit={space=planet,from=link[1],to=link[2]}}
-  local kept=assert(SF.of(r),'no nav leg for a record on '..link[1]..' to '..link[2])
-  SN.drop(planet)
-  assert(SF.of(r)==kept,'a record\'s nav leg changed when its mesh was rebuilt')
-  assert(r.transit.navLeg==kept and kept.pts~=SF.leg(planet,link[1],link[2],SF.profile(r)).pts,'a record\'s nav leg is shared with the cache')
  end
  -- a rebuild after the hideouts change is spread over steps (B-095): the
  -- old mesh serves meanwhile, each step does a slice, and the new mesh
@@ -180,7 +156,7 @@ return function()
   local _,y0=SF.sampleWay('jupiter',way,r,0,0)
   assert(math.abs(y0)<1,'a way\'s side doesn\'t come in to its stop')
  end
- print(('ok  space nav: %d legs between maps start and end at their gates'):format(legs))
- print(('ok  space nav: terrain reads %d of Saturn\'s rings as its map lays them; legs kept on the record; each way on its own side; a rebuild spread over %d steps (%.1f ms at most)'):format(rings,slices,worst*1000))
+ print(('ok  space nav: plans inside a map are one leg timed by the mesh (%.0f s across Earth)'):format(want))
+ print(('ok  space nav: terrain reads %d of Saturn\'s rings as its map lays them; each way on its own side; a rebuild spread over %d steps (%.1f ms at most)'):format(rings,slices,worst*1000))
  print(('ok  space nav: terrain matches the laid rock at %d spots in Providence\'s space; every place reaches every other in %d spaces'):format(checked,spaces))
 end

@@ -129,87 +129,6 @@ end
 -- How fast a record's ship crosses open space on a cycler leg.
 function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 
--- A way kept clear of the space's other bubbles (moons, the quarry,
--- hideouts) as well as the planet: each stretch that would cross one,
--- where that body is when the ship gets there (they turn on the wheel), is
--- bent round it like the planet. A few rounds, since a detour can meet
--- another body. t0 and speed time the way.
--- In a belt: the way out to a merge and back in follows the buoyed
--- corridor straight up or down from the planet's map (src/system_space.lua)
--- to where the arcs come by, instead of cutting through the rock.
-local function viaCorridor(planet,ax,ay,bx,by,R,outward)
- local foot=Cyclers.laneFoot(planet)
- if not foot then return around(ax,ay,bx,by,R) end
- -- From one side of the belt to the other (off a hull above it, on to a
- -- stop or a hull below): round the planet close in would be through the
- -- thick of the rock, so out of the corridor on this side, round outside
- -- the belt, and in down the corridor on the far side.
- local sa,sb=ay>=0 and 1 or -1,by>=0 and 1 or -1
- if sa~=sb then
-  local band=Fields.ringBands(planet)[1]
-  local Ro=max(foot,(band and band[2] or 0)+T.cyclerLaneClear)
-  local pts={ax,ay,0,sa*foot}
-  -- (round whichever way the two ends lean, east or west)
-  local lean=(ax+bx)<0 and -1 or 1
-  pts[#pts+1]=0;pts[#pts+1]=sa*Ro
-  local n=8
-  for i=1,n-1 do
-   local a=math.pi/2*sa-lean*sa*math.pi*i/n
-   pts[#pts+1]=cos(a)*Ro*1.02;pts[#pts+1]=sin(a)*Ro*1.02
-  end
-  pts[#pts+1]=0;pts[#pts+1]=sb*Ro
-  pts[#pts+1]=0;pts[#pts+1]=sb*foot
-  pts[#pts+1]=bx;pts[#pts+1]=by
-  return pts
- end
- local far=outward and by or ay
- local side=far>=0 and 1 or -1
- local base=Fields[planet].radius+T.cyclerStopClear
- if outward then
-  local pts=around(ax,ay,0,side*base,R)
-  pts[#pts+1]=0;pts[#pts+1]=side*foot
-  pts[#pts+1]=bx;pts[#pts+1]=by
-  return pts
- end
- local pts={ax,ay,0,side*foot}
- local tail=around(0,side*base,bx,by,R)
- for i=1,#tail do pts[#pts+1]=tail[i] end
- return pts
-end
-
-local function clearOfBodies(pts,planet,t0,speed)
- local bodies=Fields.systemBodies(planet,true)
- if #bodies<2 then return pts end
- for _=1,6 do
-  local out,bent,s={pts[1],pts[2]},false,0
-  for i=3,#pts,2 do
-   local ax,ay,bx,by=pts[i-2],pts[i-1],pts[i],pts[i+1]
-   local dx,dy=bx-ax,by-ay
-   local len=sqrt(dx*dx+dy*dy)
-   local way
-   for k=2,#bodies do
-    local id=bodies[k]
-    local cx,cy=Fields.bodyCenter(id,t0+(s+len/2)/speed)
-    local R=Fields[id].radius+T.cyclerMoonClear
-    -- (never round a ring that holds either end: the stop or a merge spot)
-    R=min(R,sqrt((ax-cx)^2+(ay-cy)^2)-1,sqrt((bx-cx)^2+(by-cy)^2)-1)
-    local u=max(0,min(1,((cx-ax)*dx+(cy-ay)*dy)/max(1,len*len)))
-    local qx,qy=ax+dx*u-cx,ay+dy*u-cy
-    if R>0 and qx*qx+qy*qy<R*R then way=around(ax,ay,bx,by,R,cx,cy);break end
-   end
-   if way then
-    bent=true
-    for j=3,#way do out[#out+1]=way[j] end
-   else out[#out+1],out[#out+2]=bx,by end
-   s=s+len
-  end
-  pts=out
-  if not bent then break end
- end
- return pts
-end
-CT.clearOfBodies=clearOfBodies
-
 -- A way from a to b across a planet's space on the nav mesh
 -- (src/space_nav.lua, docs/world/space-nav.md): through the corridors where
 -- they serve, round the rock or through its thinner parts where they don't,
@@ -250,8 +169,7 @@ local function navWay(planet,ax,ay,bx,by,t0,speed,r)
 end
 CT.navWay=navWay
 -- The way out to a merge (or between two points, inward) a ship flies:
--- on the mesh, spread to its own lane; the corridor-and-detour way when
--- the mesh has none.
+-- on the mesh, spread to its own lane.
 local function wayOut(planet,ax,ay,bx,by,t,speed,r,lane)
  local clear=Fields[planet].radius+T.cyclerStopClear
  local w=navWay(planet,ax,ay,bx,by,t,speed,r)
@@ -260,12 +178,13 @@ local function wayOut(planet,ax,ay,bx,by,t,speed,r,lane)
   s.time=w.time
   return s
  end
- return clearOfBodies(spreadWay(viaCorridor(planet,ax,ay,bx,by,clear,true),lane,clear*.5),planet,t,speed)
+ -- (no way on the mesh: round the planet, the one thing it can't cross)
+ return spreadWay(around(ax,ay,bx,by,clear),lane,clear*.5)
 end
 local function wayIn(planet,ax,ay,bx,by,t,speed,r)
  local w=navWay(planet,ax,ay,bx,by,t,speed,r)
  if w then return w end
- return clearOfBodies(viaCorridor(planet,ax,ay,bx,by,Fields[planet].radius+T.cyclerStopClear,false),planet,t,speed)
+ return around(ax,ay,bx,by,Fields[planet].radius+T.cyclerStopClear)
 end
 
 -- Each ship's own place in a merge: how far to one side of the pass
@@ -587,7 +506,7 @@ function CT.hold(r,route,at)
  -- (planned from the place before the cycler node, where the trip sets
  -- out from: src/alife.lua start)
  local fx,fy
- if T.navMeshLocal and k>1 then fx,fy=CT.fromAt({fromId=route[k-1]},at+travel) end
+ if k>1 then fx,fy=CT.fromAt({fromId=route[k-1]},at+travel) end
  local plan=CT.plan(r,L.byId[route[k]].area,L.byId[route[k+1]].area,at+travel,fx,fy)
  if not plan then return end
  local spare=plan[1].t1-plan[1].t0

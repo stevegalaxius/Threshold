@@ -240,28 +240,10 @@ Jupiter.
 - **Saves.** A save made out in space is written as the nearest bubble's
   map, with you outside its edge, which puts you straight back out in
   the space on load.
-- **No gates.** The system's links (`Fields.spaceLinks`) are the planet to
-  each moon and the buoy-chain neighbours round the ring. A moon's
-  sisters (`Fields.siblingMoons`) are only the ones a chain links it to.
-  - Each link's departure is a point on the map's open edge facing the
-    body it's for (still `moon_gate` locations inside, marked `space`).
-    It turns with the wheel and isn't drawn or listed on the local map.
-  - Routes between moons with no chain go by way of the planet (Io to
-    Callisto runs through Jupiter's map).
-- **NPC traffic.** A link's leg (`G.transit`, `space = planet`) is as long
-  as the chain, edge to edge (`Fields.spaceEnds`). The wheel is rigid, so
-  that never changes, and offline the leg is a plain timer at the ship's
-  speed.
-  - Online, out in the space, a ship on a leg is placed along its chain
-    from the leg's clock (`A.spaceSample`), on its own side so the two
-    ways pass. It's woken when near, steers along the chain
-    (`A.spaceHeading`), and when it reaches the far map crosses into it if
-    that map is alive beside you (`updateTrafficBodies`).
-  - A ship leaving a map flies off the edge at its departure and crosses
-    into the space if it's alive beside you (`A.crossingTarget`).
-  - Crossings change the ship's velocity into the new frame, as yours do.
-  - A ship's place on the chain sets its leg's clock when it's put back
-    to sleep.
+- **No gates.** The planet, its moons, outposts and hideouts are one map:
+  NPC traffic between them is one leg over the nav mesh
+  ([space-nav.md](space-nav.md)). The buoy chains along the system's links
+  (`Fields.spaceLinks`) are scenery with rock-free corridors.
 
 `tests/open_edge.lua` checks that crossing out of Jupiter and into Io
 keeps your speed and position, and that saving out in space works.

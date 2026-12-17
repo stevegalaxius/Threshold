@@ -421,10 +421,8 @@ local function trade(game, e, dt)
 		-- for everyone else)
 		if speed > (e.npcCruise or 600) and not waiting and not rock then Nav.boost(e, dx, dy, speed, math.huge, clearWay, 0, true)
 		else e.aiBoost = false; it.boost = false end
-	elseif e.alifeSpace and e.alifeRecord and require("src.space_flight").of(e.alifeRecord) then
-		AI.flyNav(game, e, e.alifeRecord)
 	elseif e.alifeEgress then
-		local a = e.alifeSpace and require("src.alife").spaceHeading(game, e) or e.egressHeading or e.body:getAngle()
+		local a = e.egressHeading or e.body:getAngle()
 		local dx, dy = cos(a), sin(a)
 		local speed = e.egressSpeed or e.npcCruise or ai.cruise or T.traderCruise
 		local mx,my,scale,danger,clear=Nav.steer(game,e,dx,dy,speed,0,0,{brake=brakeAccel(e)})
@@ -553,8 +551,7 @@ local function trade(game, e, dt)
 		local w = game:wellAt(sx, sy)
 		if w ~= game:wellAt(x, y) then w = nil end
 		local gateApproach = not queued and e.alifeId and (stop.kind == "moon_gate" or e.taskWorker and stop.kind == "driver") and e.travelGraph
-		-- On the nav mesh's way to this stop (T.navMeshLocal,
-		-- src/space_flight.lua SF.way): aim a little ahead along it until
+		-- On the nav mesh's way to this stop (src/space_flight.lua SF.way): aim a little ahead along it until
 		-- the stop is close, then in as before.
 		local rec = e.alifeRecord
 		local wayPace

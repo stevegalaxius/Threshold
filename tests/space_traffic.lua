@@ -1,8 +1,6 @@
 -- NPC traffic between a planet and its moons. With the moons built into
--- the planet's map (T.mergedMoons, T.navMeshLocal) there are no gates: a
--- trip from moon to moon is one leg over the nav mesh. The old model (a
--- system space with buoy chains between separate maps) is kept below for
--- when those flags are off; with today's tuning it doesn't run.
+-- the planet's map (T.mergedMoons) there are no gates: a trip from moon
+-- to moon is one leg over the nav mesh.
 return function()
  local Game=require('src.game')
  local Fields=require('src.fields')
@@ -13,8 +11,8 @@ return function()
  local Ship=require('src.ship')
  local T=require('src.tuning')
  local g,b
- if Fields.oneMap('jupiter','io') then
-  -- One map on the nav mesh (T.navMeshLocal): Jupiter and its moons are
+ do
+  -- One map on the nav mesh: Jupiter and its moons are
   -- open space, with no departures between them. A trip from Io to
   -- Callisto is one leg, flown straight over the mesh, never a crossing.
   for _,area in ipairs(Fields.systemBodies('jupiter')) do
@@ -38,97 +36,6 @@ return function()
   g.autosaveOff=true
   b=g.player.body
   print(('ok  system space traffic: no departures in Jupiter\'s map, Io to Callisto one leg of %d points, %.0f s'):format(#r.navWay.pts,r.arrive))
- else
- -- The graph: a link edge to edge along the chain, no lane where no chain runs.
- local lane=assert(G.transit('jupiter/to_io','io/to_jupiter',0),'no way from Jupiter to Io')
- local _,_,_,_,len=Fields.spaceEnds('jupiter','io',0)
- assert(lane.space=='jupiter' and math.abs(lane.length-len)<1,'Jupiter to Io is not the buoy chain')
- for _,area in ipairs(Fields.systemBodies('jupiter')) do
-  for _,place in ipairs(L.list(area)) do
-   if place.kind=='moon_gate' and not place.oneway and not place.cycler then
-    assert(place.space=='jupiter' and Fields.spaceLinked(area,place.destination),
-     'departure with no buoy chain: '..place.id)
-   end
-  end
- end
- assert(not Fields.spaceLinked('io','callisto'),'expected Io and Callisto not to be neighbours')
- local io,callisto=L.station('io','trade'),L.station('callisto','trade')
- local path=table.concat(assert(G.plan(io,callisto,0),'no route Io to Callisto'),' ')
- assert(path:find('io/to_jupiter',1,true) and path:find('jupiter/to_callisto',1,true),
-  'Io to Callisto did not go by way of Jupiter: '..path)
-
- -- Online: out in Jupiter's space, a hauler halfway along the chain to Io.
- g=Game.new({field='jupiter',preview=true})
- g.autosaveOff=true
- b=g.player.body
- local R=g.arenaRadius
- local ix,iy=Fields.bodyCenter('io',g.universe.clock)
- local d=math.sqrt(ix*ix+iy*iy)
- local ux,uy=ix/d,iy/d
- g.player.intent.thrust=0
- b:setPosition(ux*(R+T.spaceHandoff+500),uy*(R+T.spaceHandoff+500))
- b:setLinearVelocity(0,0)
- for _=1,4 do
-  g:step(1/120)
-  if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
- end
- assert(g.fieldId==Fields.spaceMap('jupiter'),'not out in Jupiter space: '..g.fieldId)
- b=g.player.body
- local r={id='npc/chain',ship=Ship.record(g.player),speed=1200,affiliation='estates',
-  route={'jupiter/to_io','io/to_jupiter',io},index=2,fuelClock=g.universe.clock}
- r.ship.cargo={}
- r.ship.fuelCharge=T.reactorFuelEnergy
- g.universe.npcs={[r.id]=r}
- g.alifeOnline={}
- local clock=g.universe.clock
- A.start(r,clock,2)
- assert(r.state=='transit' and r.transit.space=='jupiter','leg to Io is not a system space crossing')
- local duration=r.transit.length/r.transit.speed
- r.depart=clock-0.5*duration;r.arrive=r.depart+duration
- local s=assert(A.spaceSample(g,r,clock),'no place on the chain')
- local function follow(e)
-  local x,y=e.body:getPosition()
-  local vx,vy=e.body:getLinearVelocity()
-  local v=math.max(1,math.sqrt(vx*vx+vy*vy))
-  b:setPosition(x-vx/v*2500+vy/v*2500,y-vy/v*2500-vx/v*2500)
-  b:setLinearVelocity(vx,vy)
- end
- b:setPosition(s.x+2000,s.y)
- g:alifeVisit(r.id,r,clock,s.x+2000,s.y,0,true)
- local e=assert(g.alifeOnline[r.id],'hauler on the chain not woken near you')
- assert(e.alifeSpace,'woken hauler is not flying the chain')
- local start=clock
- local steps=0
- -- (with Io a region of this map the hauler is woken again here as it
- -- arrives, so the loop ends on the record coming off the chain)
- while g.alifeOnline[r.id] and not (r.state=='travel' and r.area=='io') and steps<120*30 do
-  steps=steps+1
-  g:step(1/120)
-  g.pendingSpace=nil
-  g:updateSpaceStaging()
-  if not e.removed then follow(e) end
-  if steps%6==0 then
-   local px,py=b:getPosition()
-   g:updateTrafficBodies(g.universe.clock,px,py)
-  end
- end
- assert(r.area=='io' and (Fields.mergedMoon('io') or not g.alifeOnline[r.id]),'hauler never reached Io')
- assert(r.state=='travel' and r.area=='io','hauler did not carry on in Io: '..tostring(r.state)..' '..tostring(r.area))
- local took=g.universe.clock-start
- assert(took>duration*0.2 and took<duration*1.5,('hauler took %.1f s for a %.1f s half chain'):format(took,duration/2))
- -- With the moons merged into Jupiter's map (T.mergedMoons) Io is a region
- -- of this map, so the hauler comes back into it here instead of in a side
- -- scene once the bodies are next brought up to date.
- if Fields.mergedMoon('io') then
-  assert(g.alifeOnline[r.id],'hauler did not carry on in Io\'s region')
-  -- (the test's record is in no universe: its ship goes, as the side
-  -- scene it went into would)
-  g:remove(g.alifeOnline[r.id],true);g.alifeOnline[r.id]=nil
- else
-  local side=g.space.sides.io
-  assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[r.id],'hauler did not cross into Io\'s map')
- end
- print(('ok  system space traffic: chains only, Io to Callisto via Jupiter, hauler flew the chain into Io in %.1f s'):format(took))
  end
 
  -- Between planets NPCs ride the cyclers (src/cyclers.lua): a route leaves

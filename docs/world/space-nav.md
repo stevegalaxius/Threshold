@@ -52,7 +52,7 @@ change. It's in the space's wheel frame (laid at clock 0; `SN.toSpace` and
 Nodes need not be clear: an edge through the thick of a belt is slow, not
 forbidden.
 
-**Planets and moons open to the mesh** (`T.navMeshLocal`, on). With a planet's
+**Planets and moons open to the mesh.** With a planet's
 own map and its moons built into one map (`T.mergedPlanetSpace`,
 `T.mergedMoons`), those maps aren't holes in the mesh any more. Only each
 body and its pull band keep it out (`block`). Round each such body the mesh is
@@ -89,7 +89,7 @@ mesh for such a map, with its places as rings. Checked by
 two of Earth's stations on far sides of the planet goes round it on the mesh,
 offline and flown live, and gets there within 25% of the leg's time.
 
-**Buoy chains are scenery** with `T.navMeshLocal`: the mesh has no nodes along them, and runs through their corridors (kept clear of rock) like anywhere else.
+**Buoy chains are scenery**: the mesh has no nodes along them, and runs through their corridors (kept clear of rock) like anywhere else.
 
 **No departures between a planet and its moons.** In such a map the planet and
 its moons are one open space (`Fields.oneMap`): no `to_<moon>`, `to_<planet>`
@@ -144,16 +144,9 @@ cached legs. Searches still run inline when a leg starts (B-095).
 
 ## Flying it
 
-`src/space_flight.lua` flies a leg across a space on the mesh, online and
+`src/space_flight.lua` flies a leg inside a planet's map on the mesh, online and
 offline alike:
 
-- A leg between two bodies (`r.transit.space`) is the mesh route for the
-  record's profile (`SF.profile`: its ship, its pace, `r.navCaution`). Its
-  length for the leg clock is the route's time at the record's speed, so the
-  terrain's slowdown is in the offline time too (`A.start` in `src/alife.lua`).
-  The route is kept on the record's transit (`t.navLeg`, saved with it) as
-  the leg starts, so a mesh rebuilt mid-leg (a hideout come or gone) or a
-  record whose pace has changed since keeps the route its clock was set by.
 - A leg between places in a map open to the mesh keeps its way on the
   record (`r.navWay`, in the mesh's wheel frame). Offline and online, a ship
   flies it on its own side (`SF.sampleWay`: `SF.side` to the left of the
@@ -197,10 +190,15 @@ places as yellow rings.
 3. Cycler ways on the mesh, rock mode for cycler ships, staggered
    departures and a crawl out of the waiting crowd ([cyclers.md](cyclers.md)).
    **Built.**
-4. The travel graph asks the mesh for every leg across a system space, and
-   the old straight-chain geometry (and the cycler code's hand-built ways)
-   goes. **Mostly built** for legs inside a planet's one map (`T.navMeshLocal`);
-   deleting the old geometry is left (B-093).
+4. The travel graph asks the mesh: inside a planet's map (the planet and its
+   moons, outposts and hideouts are one map) a plan between two places is one
+   leg straight there (`G.meshPair`), and its time is the mesh's flying time
+   (`G.meshTime`, kept `T.navPlanKeep` s), so route choice, upkeep and
+   freight estimates agree with the way flown. The old chain legs between
+   separate maps of one space (`transit.space`, `SF.leg`, `A.spacePoint` and
+   the chain steering), the moon lanes between a planet and its moons, the
+   `T.navMeshLocal` switch and the cycler code's hand-built corridor ways are
+   gone. **Built.**
 5. Jobs out in the rock (mining, salvage, minor stations) as temporary nodes,
    with a belt soak that counts rock deaths per job.
 6. Hires route on the mesh to catch up with you.

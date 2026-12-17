@@ -322,9 +322,6 @@ T.rockPaceSamples = 400
 -- pass, a ship keeps at least this far outside the map, going round it
 -- rather than back across it (src/npc_cycler.lua).
 T.cyclerStopClear = 3000
--- ... and this far clear of every moon's (or quarry's, or hideout's)
--- map, where that body is when the ship gets there.
-T.cyclerMoonClear = 2500
 -- How fast a ship crosses open space to and from a pass (px/s, at least:
 -- one that cruises faster keeps its own speed). Ships boost out there, so
 -- a merge point round the far side of a big planet isn't minutes away.
@@ -853,11 +850,6 @@ T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
 -- pull band; belt rock is never laid within navBodyRockClear px of a body
 -- (src/space_nav.lua).
 T.navPullClear, T.navBodyRockClear = 300, 1500
--- With the planet's moons and its own map built into one (T.mergedMoons),
--- the nav mesh covers those maps too, round each body's pull band, and the
--- legs between places in them are planned on it (src/space_flight.lua
--- SF.way). False keeps the old per-map travel graph's arcs for those legs.
-T.navMeshLocal = true
 -- Round such a body the mesh is rings, the first navInnerSpacing px apart
 -- just off its pull band, each next one navInnerGrowth times further out
 -- until they're as far apart as the lattice; each node is linked to those
@@ -886,6 +878,10 @@ T.navPaceClear = 3000
 -- find at most navLazyWays of them a step (the rest are drawn straight
 -- until their turn).
 T.navRebuildSlice, T.navProfileBrakeStep, T.navLazyWays = 400, 25, 2
+-- Route planning asks the mesh how long a leg takes (src/travelgraph.lua
+-- G.meshTime) and keeps each answer this long (s of game time): the
+-- stations move slowly on their orbits.
+T.navPlanKeep = 600
 T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000

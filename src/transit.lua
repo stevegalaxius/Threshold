@@ -474,7 +474,7 @@ function Game:trafficNeighbour(area, record)
 	local function matches(scene)
 		if scene ~= self and scene.space and scene.space.core and area == "space_" .. scene.fieldId then return true end
 		return scene ~= self and scene:holds(area) and
-			(not record or require("src.alife").laneDirection(scene,record) or require("src.alife").spaceDirection(scene,record)
+			(not record or require("src.alife").laneDirection(scene,record)
 			 or require("src.npc_cycler").here(scene,record))
 	end
 	if matches(root) then return root,x,y end
@@ -564,13 +564,13 @@ function Game:prewakeScene(scene, fx, fy)
 	scene:updateTrafficBodies(clock, fx, fy)
 	for id, r in pairs(u.npcs or {}) do
 		if not self.alifeOnline[id] and not self:sideOwns(id) and
-			(r.area == scene.fieldId or ALife.laneDirection(scene, r) or ALife.spaceDirection(scene, r)
+			(r.area == scene.fieldId or ALife.laneDirection(scene, r)
 			 or CT.sample(scene, r, clock) or CT.aboardSample(scene, r, clock)) then
 			ALife.advance(r, clock, u, scene)
 			local x, y
 			-- (ships out in a system space on a cycler leg too: seen from
 			-- aboard a passing hull, flying in to board it)
-			local sample = ALife.laneSample(scene, r, clock) or ALife.spaceSample(scene, r, clock)
+			local sample = ALife.laneSample(scene, r, clock)
 				or CT.sample(scene, r, clock)
 				-- (and ships riding a hull, docked at its station: seen from
 				-- out in the space it's passing, not only once you're aboard)

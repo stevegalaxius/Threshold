@@ -176,9 +176,6 @@ local function start(r,clock,index,entryX,entryY)
   end
   r.state='transit'; r.area=nil; r.transit=lane
   lane.speed=lane.kind=='driver' and T.laneFlow or r.speed
-  -- across a system space: the nav mesh's route, rock and all, sets how
-  -- long it takes (src/space_flight.lua)
-  if lane.space then lane.length=require('src.space_flight').length(lane.space,lane.from,lane.to,r) or lane.length end
   -- (a cycler trip gets in when its plan says, waits and all:
   -- src/npc_cycler.lua)
   if lane.kind=='cycler' then
@@ -197,10 +194,10 @@ local function start(r,clock,index,entryX,entryY)
   r.state='travel'; r.area=to.area; r.transit=nil
   r.navWay=nil
   r.cyclerFrom=nil
-  -- in a map open to the nav mesh (T.navMeshLocal): the mesh's way round
+  -- in a map open to the nav mesh (src/space_flight.lua): the mesh's way round
   -- the planet and its moons, its time the leg's (src/space_flight.lua)
   local SF=require('src.space_flight')
-  if to.cycler and not from.cycler and T.navMeshLocal then
+  if to.cycler and not from.cycler then
    -- On to the cyclers: the trip itself flies the ship from here to its
    -- hull (src/npc_cycler.lua), so this leg to the planet's cycler node
    -- takes no time and goes nowhere.
@@ -211,7 +208,7 @@ local function start(r,clock,index,entryX,entryY)
    r.driverState,r.cityExit=nil,nil
    return
   end
-  if from.cycler and not to.cycler and T.navMeshLocal then
+  if from.cycler and not to.cycler then
    -- Off the cyclers: the trip flew the ship to (or toward) the place
    -- after the far node; on from wherever it is.
    local ex,ey=entryX,entryY

@@ -5,21 +5,13 @@
 -- death or a ship that never arrives; prints the damage they took and how
 -- their time compared with their record's.
 -- How much of a record's way out (in twentieths) runs through rock.
-local function rockyOf(r,merged)
- local A,SF,SN,T=require('src.alife'),require('src.space_flight'),require('src.space_nav'),require('src.tuning')
+local function rockyOf(r)
+ local A,SN,T=require('src.alife'),require('src.space_nav'),require('src.tuning')
  local rocky=0
- if merged then
-  assert(r.navWay,'no nav route out to the hideout')
-  for k=1,20 do
-   local x,y=A.point(r,r.depart+(r.arrive-r.depart)*(k-.5)/20)
-   if SN.terrain('ring',SN.toWheel('ring',x,y,0))>=T.navRockCover then rocky=rocky+1 end
-  end
- else
-  local leg=assert(SF.of(r),'no nav route out to the hideout')
-  for k=1,20 do
-   local x,y=SF.point('ring',leg,(k-.5)/20,0)
-   if SN.terrain('ring',x,y)>=T.navRockCover then rocky=rocky+1 end
-  end
+ assert(r.navWay,'no nav route out to the hideout')
+ for k=1,20 do
+  local x,y=A.point(r,r.depart+(r.arrive-r.depart)*(k-.5)/20)
+  if SN.terrain('ring',SN.toWheel('ring',x,y,0))>=T.navRockCover then rocky=rocky+1 end
  end
  return rocky
 end
@@ -97,7 +89,7 @@ return function()
    recs[i]=c
   end
   -- how much of the way is through rock: the point of the test
-  local rocky=rockyOf(recs[1],merged)
+  local rocky=rockyOf(recs[1])
   local plan=recs[1].arrive-recs[1].depart
   local function centre()
    local sx,sy,n=0,0,0
@@ -106,8 +98,7 @@ return function()
   end
   b=g.player.body
   local p
-  if merged then local x,y=A.point(recs[1],u.clock);p={x=x,y=y}
-  else p=assert(A.spacePoint(recs[1],u.clock)) end
+  do local x,y=A.point(recs[1],u.clock);p={x=x,y=y} end
   b:setPosition(p.x+9000,p.y);b:setLinearVelocity(0,0)
   local function wake()
    local px,py=b:getPosition()
@@ -175,7 +166,7 @@ return function()
     for id,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() then
      local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity();local r=u.npcs[id]
      local hx,hy=Fields.bodyCenter(h,u.clock)
-     print(('  %4.0f %s at %.0f,%.0f v%.0f f%s to hideout %.0f state %s'):format(u.clock-t0,id,x,y,math.sqrt(vx*vx+vy*vy),merged and '-' or ('%.2f'):format(A.spaceProgress(r,x,y,u.clock)),math.sqrt((x-hx)^2+(y-hy)^2),r.state))
+     print(('  %4.0f %s at %.0f,%.0f v%.0f f%s to hideout %.0f state %s'):format(u.clock-t0,id,x,y,math.sqrt(vx*vx+vy*vy),'-',math.sqrt((x-hx)^2+(y-hy)^2),r.state))
     end end
    end
    local cx,cy=centre()
