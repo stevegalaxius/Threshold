@@ -153,6 +153,7 @@ end
 local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
  r.arrivalLeg,r.driverArrival,r.cyclerHold,r.legTurn=nil,nil,nil,nil
+ r.navWay=nil
  r.waitingBerth=nil;r.dockBerth=nil;r.dockPlaced=nil
  r.dockSupplies=nil
  r.nextDecisionAt=nil
@@ -161,7 +162,7 @@ local function start(r,clock,index,entryX,entryY)
  local leg=edge(r)
  local from,to=L.get(leg.from),L.get(leg.to)
  local inbound=r.state=='transit' and r.transit and r.transit.kind=='driver' and r.transit.to==to.area and r.transit
- if from.area~=to.area then
+ if from.area~=to.area and not Fields.oneMap(from.area,to.area) then
   local lane=Graph.transit(leg.from,leg.to,clock)
   if not lane then
    -- Two nodes in different regions with no direct lane between them (a
@@ -185,7 +186,29 @@ local function start(r,clock,index,entryX,entryY)
   -- just off a mass driver's lane: wakes come in along its rail (below)
   r.driverArrival=(inbound and from.kind=='driver') and clock or nil
   r.state='travel'; r.area=to.area; r.transit=nil
+  r.navWay=nil
+  -- in a map open to the nav mesh (T.navMeshLocal): the mesh's way round
+  -- the planet and its moons, its time the leg's (src/space_flight.lua)
+  local SF=require('src.space_flight')
+  local planet=not r.driverArrival and from.kind~='driver' and to.kind~='driver' and not (from.motion and from.motion.type=='cloud') and not (to.motion and to.motion.type=='cloud') and SF.meshPlanet(to.area)
+  local way
+  if planet then
+   local ax,ay=L.position(leg.from,clock)
+   local bx,by=L.position(leg.to,clock)
+   way=SF.way(planet,ax,ay,bx,by,r,leg.to,clock)
+  end
+  if way then
+   way.from,way.to=leg.from,leg.to
+   r.navWay=way
+   r.arrive=clock+way.time
+  elseif from.area~=to.area then
+   -- (between a planet and its moon with no way on the mesh: straight)
+   local ax,ay=L.position(leg.from,clock)
+   local bx,by=L.position(leg.to,clock)
+   r.arrive=clock+math.max(.1,math.sqrt((bx-ax)^2+(by-ay)^2)/r.speed)
+  else
   r.arrive=clock+math.max(.1,Graph.length(graph(r.area),leg,clock)/legSpeed(r,leg,clock))
+  end
  end
  r.offset,r.pose,r.docking,r.savedOnline=nil,nil,nil,nil
  if r.driverArrival then
@@ -214,7 +237,7 @@ local function takeLocalApproach(game,r,clock,px,py)
  x,y=x+math.cos(b)*speed*remaining,y+math.sin(b)*speed*remaining
  if (x-px)^2+(y-py)^2>T.alifeNear^2 then return end
  local nextIndex=r.index%#r.route+1
- if L.get(r.route[nextIndex]).area~=game.fieldId or game:trafficNeighbour("lane",r) then return end
+ if not require('src.fields').holds(game,L.get(r.route[nextIndex]).area) or game:trafficNeighbour("lane",r) then return end
  start(r,clock,nextIndex,x,y)
  if not r.arrivalLeg then
   r.arrive=r.arrive+remaining

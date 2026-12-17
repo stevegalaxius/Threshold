@@ -41,7 +41,7 @@ local Sides = require("src.side_maps")
 
 return function(Game)
 
-local function spaceId(planet) return "space_" .. planet end
+local function spaceId(planet) return Fields.spaceMap(planet) end
 
 -- The buoy chains' runs at this clock, for keeping rock off them, and in
 -- a belt the cyclers' lanes across it (src/cyclers.lua, wider: a hull's
@@ -77,10 +77,13 @@ end
 -- Lay out the space: loose rock clear of every bubble and corridor (and a
 -- planet's ring, if it has one: Saturn's), and a chain of nav buoys from
 -- the planet's edge out to each moon's.
-function Game:buildSystemSpace(planet)
+-- core: this is the planet's own map, already built, with the space built
+-- round it (T.mergedPlanetSpace): it keeps its map's radius, and the
+-- planet isn't a bubble in it.
+function Game:buildSystemSpace(planet, core)
 	local sys = T.systemSpace[planet]
-	self.space = { system = planet, sides = {} }
-	self.arenaRadius = sys.radius
+	self.space = { system = planet, sides = {}, core = core or nil, radius = sys.radius }
+	if not core then self.arenaRadius = sys.radius end
 	local bodies = {}
 	for _, id in ipairs(Fields.systemBodies(planet, true)) do
 		local x, y = Fields.bodyCenter(id, self.universe and self.universe.clock or 0)
@@ -374,7 +377,7 @@ function Game:updateSystemSpace(dt)
 		for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
 			-- (a cycler you haven't matched speed with goes by: Cyclers.boardable)
-			if (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2
+			if id ~= self.fieldId and not Fields.mergedMoon(id) and (x - cx) ^ 2 + (y - cy) ^ 2 < (Fields[id].radius - T.spaceHandoff) ^ 2
 				and (not Fields[id].cycler or Cyclers.boardable(id, clock, p.body:getLinearVelocity())) then
 				self.pendingSpace = id
 				return
@@ -439,7 +442,7 @@ local function exchange(space, bubble, bubbleId, cx, cy, vx, vy)
 	if space.released or bubble.released then return end
 	local R = Fields[bubbleId].radius
 	local out2, in2 = (R + T.spaceObjectHandoff) ^ 2, (R - T.spaceObjectHandoff) ^ 2
-	local spaceId = "space_" .. space.space.system
+	local spaceId = space.fieldId
 	for i = #bubble.entities, 1, -1 do
 		local e = bubble.entities[i]
 		if e and P.selected(e) and not e.dead and not e.removed and e.body and not e.body:isDestroyed() then
@@ -493,6 +496,7 @@ function Game:updateSpaceStaging()
 		self:updateRing(x, y)
 		local here = {}
 		for _, id in ipairs(Fields.systemBubbles(self.space.system, clock)) do
+			if id == self.fieldId or Fields.mergedMoon(id) then goto nextBubble end
 			here[id] = true
 			local cx, cy = Fields.bodyCenter(id, clock)
 			local d = sqrt((x - cx) ^ 2 + (y - cy) ^ 2) - Fields[id].radius
@@ -511,6 +515,7 @@ function Game:updateSpaceStaging()
 				if side.scene then side.scene:releaseScene() end
 				self.space.sides[id] = nil
 			end
+			::nextBubble::
 		end
 		-- a cycler that has left the space goes with it
 		for id, side in pairs(self.space.sides) do
@@ -626,7 +631,7 @@ function Game:crossSpace(to)
 		self.spaceTrail, self.spaceStage = nil, nil
 		-- the space sits at -c from this map
 		local vx, vy = Fields.bodyVelocity(here, clock)
-		local bubble = handoff(self, spaceId(planet), scene, -cx, -cy, -vx, -vy)
+		local bubble = handoff(self, scene.fieldId or spaceId(planet), scene, -cx, -cy, -vx, -vy)
 		self.space.sides[here] = { scene = bubble, x = cx, y = cy }
 	else
 		local side = self.space and self.space.sides[to]
@@ -646,7 +651,8 @@ function Game:crossSpace(to)
 		local space = handoff(self, to, scene, cx, cy, vx, vy)
 		-- (keeping its streamed rock: without it the space had no ring
 		-- left when you came back out)
-		space.space = { system = space.space.system, sides = {}, ring = space.space.ring }
+		space.space = { system = space.space.system, sides = {}, ring = space.space.ring,
+			core = space.space.core, radius = space.space.radius }
 		self.spaceTrail = { scene = space, x = -cx, y = -cy }
 	end
 	-- name the space you're now in (src/hud.lua fades it in and out)
@@ -660,7 +666,8 @@ end
 -- you where you are relative to it (outside its edge), and how fast that
 -- map is moving.
 function Game:spaceSaveFrame()
-	if not self.space then return end
+	-- (the planet's map with the space in it saves as itself)
+	if not self.space or self.space.core then return end
 	local p = self.player
 	local x, y = 0, 0
 	if p and p.body and not p.body:isDestroyed() then x, y = p.body:getPosition() end

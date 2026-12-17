@@ -937,7 +937,8 @@ local function drawSystemSpace(game, overlay)
 		local ox, oy = 0, 0
 		if not game.space then ox, oy = Fields.bodyCenter(game.fieldId, clock) end
 		for _, id in ipairs(Fields.systemBodies(planet)) do
-			if id ~= game.fieldId and not live[id] then
+			-- (a moon built into this map is drawn as what's in it)
+			if id ~= game.fieldId and not live[id] and not require('src.fields').holds(game,id) then
 				local cx, cy = Fields.bodyCenter(id, clock)
 				drawFieldWorld(game, Fields[id], cx - ox, cy - oy)
 			end

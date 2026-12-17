@@ -251,7 +251,8 @@ local function planetField(o)
             for _,id in ipairs(field.stationIds) do Locations.spawnStation(game,id) end
             for _,id in ipairs(field.buoyIds) do
                 local buoy=game:spawnBuoy(0,0,id);local m=Locations.get(id).motion
-                game:setOrbit(buoy,m.cx or 0,m.cy or 0,Locations.rate(m)*m.radius)
+                local ox,oy=Fields.center(Locations.get(id).area)
+                game:setOrbit(buoy,(m.cx or 0)+ox,(m.cy or 0)+oy,Locations.rate(m)*m.radius)
             end
             if o.extra then o.extra(game,R) end
 
@@ -894,6 +895,9 @@ function Fields.configureLocations(area)
 			end
 			for _, sister in ipairs(moon and Fields.siblingMoons(area) or {}) do ways[#ways + 1] = sister end
 			for _, to in ipairs(ways) do
+				-- (none between bodies of one map on the nav mesh: it's all
+				-- open space, flown straight across: Fields.oneMap)
+				if Fields.oneMap(area, to) then goto nextWay end
 				local ax, ay, bx, by = Fields.spaceEnds(area, to, 0)
 				add("to_" .. to, "Departure to " .. Fields[to].name, "moon_gate",
 					-- (turning with the wheel, but a belt's space holds still:
@@ -903,6 +907,7 @@ function Fields.configureLocations(area)
 					{ type = "orbit", radius = F.radius, phase = math.atan2(by - ay, bx - ax),
 						rate = P and P > 0 and not T.systemSpace[planet].still and 2 * pi / P or 0 }, nil, to)
 				F.locations[#F.locations].space = planet
+				::nextWay::
 			end
 			moon = nil
 		elseif moon then gate(Fields.laneEnd(area), area, true) end

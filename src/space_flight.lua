@@ -81,6 +81,66 @@ function SF.length(planet, from, to, r)
 	return leg.time * max(1, r and r.speed or SN.profile(nil).cruise)
 end
 
+-- The planet whose map, open to the mesh, an area is in (T.navMeshLocal:
+-- the planet's own map, or a moon built into it), if it is.
+function SF.meshPlanet(area)
+	if not (T.navMeshLocal and area and Fields[area]) then return end
+	local planet = Fields.mapOf(area)
+	if Fields.merged(planet) and T.systemSpace[planet] then return planet end
+end
+
+-- A leg between two points of one map open to the mesh (between its
+-- stations, buoys and gates): the mesh's way for this record's profile,
+-- as SF.leg gives one (points with the share of its time at each, from
+-- (ax, ay), and its time). Nil when the mesh has none: the old way then.
+-- (to: a location id instead of bx, by: the way to where it will be when
+-- the ship gets there, at clock plus the way's time)
+function SF.way(planet, ax, ay, bx, by, r, to, clock)
+	if to then
+		local L = require("src.locations")
+		local w = SF.way(planet, ax, ay, bx, by, r)
+		if not w then return end
+		bx, by = L.position(to, clock + w.time)
+	end
+	local m = SN.mesh(planet)
+	if not m then return end
+	local pts, time, times = SN.path(m, ax, ay, bx, by, SF.profile(r))
+	if not pts or not time or time == math.huge then return end
+	local out, at = { { ax, ay } }, { 0 }
+	for i, q in ipairs(pts) do out[#out + 1] = { q[1], q[2] }; at[#at + 1] = times[i] or time end
+	for i = 1, #at do at[i] = time > 0 and min(1, at[i] / time) or (i - 1) / max(1, #at - 1) end
+	return { pts = out, at = at, time = max(0.1, time) }
+end
+
+-- A record's way for the leg it's on now (r.navWay, set as the leg starts:
+-- src/alife.lua start), if it has one for that leg.
+-- A leg begun some other way (a record placed on it, an old save) gets
+-- its way here, the first time it's asked for, keeping the leg's times.
+function SF.wayOf(r, from, to)
+	if not (r and from and to and r.area) then return end
+	local planet = SF.meshPlanet(r.area)
+	if not planet then return end
+	local w = r.navWay
+	if w and w.from == from and w.to == to then return w, planet end
+	if r.state ~= "travel" or not r.depart then return end
+	local L = require("src.locations")
+	local a, b = L.byId[from], L.byId[to]
+	if not (a and b) or Fields.mapOf(a.area) ~= planet or Fields.mapOf(b.area) ~= planet
+		or a.kind == "driver" or b.kind == "driver" or a.motion.type == "cloud" or b.motion.type == "cloud" or r.driverArrival then
+		return
+	end
+	local ax, ay = L.position(from, r.depart)
+	-- (a leg flown in from where the ship was, not from its last stop)
+	local al = r.arrivalLeg
+	if al and al.from == from and al.to == to and al.x then ax, ay = al.x, al.y end
+	local bx, by = L.position(to, r.arrive or r.depart)
+	w = SF.way(planet, ax, ay, bx, by, r)
+	if not w then return end
+	w.from, w.to = from, to
+	r.navWay = w
+	return w, planet
+end
+
 -- Where a share f (of the leg's time) along a leg is, in the space at
 -- this clock, and which way the route runs there (a unit vector).
 function SF.point(planet, leg, f, clock)

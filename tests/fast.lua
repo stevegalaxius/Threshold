@@ -82,7 +82,10 @@ return function(game)
  require("tests.aggression")()
  require("tests.encounter_handoff")()
  require("tests.open_edge")()
+ require("tests.merged_space")()
+ require("tests.nav_local")()
  require("tests.space_nav")()
+ require("tests.float_origin")()
  require("tests.space_traffic")()
  require("tests.loaded_freight")()
  require("tests.cargo_tags")()
@@ -109,6 +112,9 @@ return function(game)
    end
    local cx,cy=fixture:getShape():computeMass(1)
    local x,y=city.body:getWorldPoint(cx,cy)
+   -- (you near it: a station far from you is out of the physics,
+   -- Game:streamStations, and nothing is woken there)
+   g.player.body:setPosition(x+(city.radius or 0)+3000,y);g:streamStations()
    local nx,ny=require('src.local_navigation').clearWake(g,g.player,x,y)
    assert(fixture:testPoint(x,y) and not fixture:testPoint(nx,ny),'wake inside Olympus hull')
   end
@@ -677,7 +683,7 @@ return function(game)
   local R0=game.arenaRadius+T.spaceHandoff+500
   p.body:setPosition(0,-R0);p.body:setLinearVelocity(0,0)
   for _=1,4 do game:step(1/120);if game.pendingSpace then local to=game.pendingSpace;game.pendingSpace=nil;game:crossSpace(to) end end
-  assert(game.fieldId=='space_jupiter','not out in Jupiter space: '..game.fieldId)
+  assert(game.fieldId==require('src.fields').spaceMap('jupiter'),'not out in Jupiter space: '..game.fieldId)
   p=game.player;p.dockState=nil;game.state='playing'
   local ok,why=Sat.canDeploy(game,p,'passive')
   assert(not ok and why:match('orbit'),'a satellite put up in system space: '..tostring(why))
@@ -725,20 +731,25 @@ return function(game)
   -- flying back inside Jupiter's map it leaves the space
   do
    local rec
-   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not game.alifeOnline[q.id] then rec=q;break end end
+   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not q.assault and not q.squad and not q.task and not game.alifeOnline[q.id] then rec=q;break end end
+   -- (not one on an assault or in a squad: their own orders say where they wake)
    if rec then
     rec.state,rec.node,rec.route,rec.index,rec.action,rec.queue,rec.docking='idle',target,{target},1,nil,nil,nil
     rec.readyAt=u.clock+600
+    -- (holding there, not off on the next job the board offers it)
+    local worker=rec.taskWorker;rec.taskWorker=nil
     -- (where the record has it holding, off the node)
     local bx,by=require('src.alife').point(rec,u.clock)
     assert(require('src.alife').pastEdge(rec,u.clock),'a ship at the base not counted out past Jupiter\'s map')
     game.player.body:setPosition(bx+300,by)
     game:updateALife(true)
     local woke=game.alifeOnline[rec.id]
-    assert(woke and not woke.removed,'a ship at the base not woken out in the space')
+    assert(woke and not woke.removed,('a ship at the base not woken out in the space: %s state %s task %s assault %s squad %s encounter %s'):format(
+     rec.id,tostring(rec.state),tostring(rec.task and rec.task.kind),tostring(rec.assault~=nil),tostring(rec.squad),tostring(rec.encounter~=nil)))
     woke.body:setPosition(0,Fields.jupiter.radius-T.spaceHandoff-200)
     game:updateTrafficBodies(u.clock,bx,by)
     assert(not game.alifeOnline[rec.id],'a ship back inside Jupiter\'s map kept in the space')
+    rec.taskWorker=worker
     game.alifeBaseRec=rec
    else print('    (no idle Jupiter ship for the base wake check)') end
   end
@@ -820,7 +831,11 @@ return function(game)
       local clock=k*1800
       local x,y=Sat.slotPoint(u,r,clock)
       for _,sid in ipairs(F.stationIds or {}) do
+       -- (slots are round their own body; a merged moon's stations are
+       -- placed in its planet's map, T.mergedMoons)
        local sx,sy=L.position(sid,clock)
+       local cx,cy=Fields.center(id)
+       sx,sy=sx-cx,sy-cy
        local d=math.sqrt((sx-x)^2+(sy-y)^2)
        assert(d>=needs(sid),('%s comes within %.0f of %s, inside its %.0f of room'):format(slot.id,d,sid,needs(sid)))
       end

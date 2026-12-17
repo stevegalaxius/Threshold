@@ -47,14 +47,22 @@ return function()
   local p=SN.profile({hull='mule'},600)
   local bodies={}
   for _,id in ipairs(Fields.systemBodies(planet,true)) do
-   local bx,by=Fields.bodyCenter(id,0);bodies[#bodies+1]={x=bx,y=by,r=Fields[id].radius}
+   local bx,by=Fields.bodyCenter(id,0)
+   -- (a map built into the planet's is open to the mesh, T.navMeshLocal:
+   -- only its body and pull band are kept out)
+   local r=Fields[id].radius
+   if T.navMeshLocal and (Fields.merged(id) or Fields.mergedMoon(id)) then
+    local R=Fields[id].planetR or 0
+    r=R>0 and R+math.min(T.surfacePullRange,R*.5)+300 or 0
+   end
+   bodies[#bodies+1]={x=bx,y=by,r=r}
   end
   for _,n in ipairs(m.nodes) do
    for _,e in ipairs(n.edges) do
     local dx,dy=e.to.x-n.x,e.to.y-n.y
     for _,b in ipairs(bodies) do
      local t=math.max(0,math.min(1,((b.x-n.x)*dx+(b.y-n.y)*dy)/math.max(1,dx*dx+dy*dy)))
-     assert((n.x+dx*t-b.x)^2+(n.y+dy*t-b.y)^2>=b.r*b.r,'a nav edge in '..planet..' runs through a map')
+     assert((n.x+dx*t-b.x)^2+(n.y+dy*t-b.y)^2>=b.r*b.r,'a nav edge in '..planet..' runs through a map (or a body)')
     end
    end
   end
@@ -78,7 +86,7 @@ return function()
      -- (and the map's own departure point is that gate, at any clock)
      local gate=require('src.locations').byId[pair[1]..'/to_'..pair[2]]
      if gate then
-      local gx,gy=require('src.locations').position(gate.id,c);local cx,cy=Fields.bodyCenter(pair[1],c)
+      local gx,gy=require('src.locations').position(gate.id,c);local cx,cy=Fields.frameOffset(pair[1],c)
       assert((gx+cx-ax)^2+(gy+cy-ay)^2<100^2,('%s\'s departure to %s is %.0f px from where its leg leaves, at clock %d'):format(pair[1],pair[2],math.sqrt((gx+cx-ax)^2+(gy+cy-ay)^2),c))
      end
      assert((x0-ax)^2+(y0-ay)^2<100^2 and (x1-bx)^2+(y1-by)^2<100^2,'nav leg '..pair[1]..' to '..pair[2]..' doesn\'t start and end at the gates')

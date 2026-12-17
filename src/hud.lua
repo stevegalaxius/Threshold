@@ -177,6 +177,11 @@ local function drawTopBar(game)
 		lg.setFont(font(12))
 		lg.setColor(DIM)
 		local where = game.field.name
+		-- in a moon built into its planet's map (T.mergedMoons): the moon
+		if game.regions and game.player and not game.player.dead then
+			local area = game:areaAt(game.player.body:getPosition())
+			if area ~= game.fieldId and Fields[area] then where = Fields[area].name end
+		end
 		-- aboard a cycler: where it is on its loop (src/cyclers.lua)
 		if game.field.cycler and game.universe then
 			local Cyclers = require("src.cyclers")

@@ -136,7 +136,7 @@ function A.install(Game)
   end
   if detach and self.alifeActiveArea==self.fieldId then
    for _,r in pairs(self.universe.npcs or {}) do
-    if r.area==self.fieldId then r.pose,r.docking,r.savedOnline=nil,nil,nil end
+    if self:holds(r.area) then r.pose,r.docking,r.savedOnline=nil,nil,nil end
    end
    self.alifeActiveArea=nil
   end
@@ -156,7 +156,7 @@ function A.install(Game)
  function Game:alifeVisit(id,r,clock,px,py,remote,force)
    -- (a record the map ahead has woken is that map's: src/transit.lua)
    if not self.alifeOnline[id] and not (self.sideOwns and self:sideOwns(id)) then
-    local localArea=r.area==self.fieldId and not self.lane
+    local localArea=self:holds(r.area) and not self.lane
     if localArea then require('src.dock_room').place(self.universe,r) end
     -- (one of this planet's out past its map, at a base in the space)
     local outside=self.space and self.space.system==r.area
@@ -168,7 +168,7 @@ function A.install(Game)
     if incoming then A.wake(self,r,incoming);return end
     local lane=A.laneSample(self,r,clock) or A.spaceSample(self,r,clock) or CT.sample(self,r,clock) or CT.aboardSample(self,r,clock)
     local egress=A.egressSample(self,r,clock)
-    localArea=r.area==self.fieldId and not self.lane
+    localArea=self:holds(r.area) and not self.lane
     -- out past the map's edge it wakes in the space, not here
     local out=outside and A.pastEdge(r,clock)
     if localArea and T.systemSpace[self.fieldId] and A.pastEdge(r,clock) then localArea=false end
@@ -301,9 +301,11 @@ function A.install(Game)
   if r.escort then return end
   local F=Fields[r.area]
   if not F or not F.radius or not T.systemSpace[r.area] then return end
+  -- (the space is built round the planet's map: nothing to cross into)
+  if game.space and game.space.core then return end
   local d2=x*x+y*y
   if game.space then return game.space.system==r.area and d2<(F.radius-T.spaceHandoff)^2 end
-  return game.fieldId==r.area and not game.lane and d2>F.radius^2
+  return require('src.fields').holds(game,r.area) and not game.lane and d2>F.radius^2
  end
  function Game:updateTrafficBodies(clock,px,py)
   local records=self.universe.npcs or {}
@@ -348,7 +350,7 @@ function A.install(Game)
     local r=records[id]
     local target,dx,dy=self:trafficNeighbour(r.transit.to)
     start(r,clock,r.index%#r.route+1)
-    if target and r.area==target.fieldId then cross(self,target,e,r,dx,dy)
+    if target and target:holds(r.area) then cross(self,target,e,r,dx,dy)
     else self:remove(e,true); self.alifeOnline[id]=nil end
    elseif e.dead then
     -- Normal reap must still produce the wreck and death effects.
@@ -366,7 +368,7 @@ function A.install(Game)
     local nextIndex=r.index%#r.route+1
     local target,dx,dy=self:trafficNeighbour(r.transit.to)
     start(r,clock,nextIndex)
-    if target and r.area==target.fieldId then cross(self,target,e,r,dx,dy)
+    if target and target:holds(r.area) then cross(self,target,e,r,dx,dy)
     else self:remove(e,true); self.alifeOnline[id]=nil end
    elseif e.alifeSpace and not (records[id] and A.spaceDirection(self,records[id])) then
     -- its record left the chain under it (redirected): the record has
@@ -378,7 +380,7 @@ function A.install(Game)
     local nextIndex=r.index%#r.route+1
     local target,dx,dy=self:trafficNeighbour(L.get(r.route[nextIndex]).area)
     start(r,clock,nextIndex,target and x+dx,target and y+dy)
-    if target and r.area==target.fieldId then cross(self,target,e,r,dx,dy)
+    if target and target:holds(r.area) then cross(self,target,e,r,dx,dy)
     else self:remove(e,true); self.alifeOnline[id]=nil end
    elseif e.alifeDepart then
     local vx,vy=e.body:getLinearVelocity()
@@ -495,7 +497,7 @@ function A.install(Game)
   local due={}
   for _,id in ipairs(ids) do
    local r=records[id]
-   if r.area==self.fieldId or r.state=='transit' and r.transit and r.transit.to==self.fieldId then due[#due+1]=id end
+   if self:holds(r.area) or r.state=='transit' and r.transit and self:holds(r.transit.to) then due[#due+1]=id end
   end
   self.alifeDueIds,self.alifeDueSkip=due,{}
   self.alifeRemoteSlot=(self.alifeRemoteSlot or 0)+1

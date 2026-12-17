@@ -49,9 +49,12 @@ function Lo.write(game,record,p)
   if record.site then require('src.mining').advanceProduction(game.universe,game.universe.clock,record.site) end
   Lo.records(game.universe)[record.id]=nil;return
  end
- record.x,record.y,record.vx,record.vy,record.count=p.x,p.y,p.vx,p.vy,p.count
+ -- (in its area's own coordinates: a merged moon's, Fields.center)
+ local ox,oy=require('src.fields').center(record.area)
+ record.x,record.y,record.vx,record.vy,record.count=p.x-ox,p.y-oy,p.vx,p.vy,p.count
  record.spin,record.clock=p.spin,game.universe.clock
  record.orbit=persistence().orbit(game,p.x,p.y)
+ if record.orbit and (ox~=0 or oy~=0) then record.orbit.x,record.orbit.y=record.orbit.x-ox,record.orbit.y-oy end
 end
 
 -- Offline consumers (salvagers, pirates) see every loot record in an area that

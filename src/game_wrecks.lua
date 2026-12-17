@@ -41,7 +41,7 @@ function Game:reap()
 			self:breakAsteroid(e)          -- reads the body, so before destroying it
 			e.body:destroy()
 			e.removed = true
-		elseif e.fleeing and not e.dead and e.body:getX() ^ 2 + e.body:getY() ^ 2 > (self.arenaRadius + 600) ^ 2 then
+		elseif e.fleeing and not e.dead and e.body:getX() ^ 2 + e.body:getY() ^ 2 > ((self.space and self.space.core and self.space.radius or self.arenaRadius) + 600) ^ 2 then
 			-- A fleeing enemy that made it well past the edge is gone for good;
 			-- a wildcat that runs regroups at its post; a hunter gives up
 			-- on the site (src/wildcats.lua)

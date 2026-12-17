@@ -160,9 +160,11 @@ T.siteArriveSpeed = 600
 -- (px). Maps used to carry a ring of loose rock this far out past their
 -- edge; every map is in a system space now, so that's gone.
 T.mapOuter = 16000
--- share of a map's radius, in from its edge, over which the current eases
--- off to nothing (so it's still at the edge and beyond)
-T.edgeCurrentFade = 0.3
+-- The current reaches as far out as the body's map once did (its radius),
+-- easing off to nothing over this share of that reach, from well inside
+-- it: a taper with distance, with no line where it stops (and so it's
+-- still where a moon's own current takes over)
+T.edgeCurrentFade = 0.6
 -- how fast the Heaven-Ladder's ring and elevators turn about Mars, in radians a second. They run
 -- against the planet's current (which turns clockwise on screen).
 T.elevatorSpin = 0.006
@@ -347,6 +349,11 @@ T.cityDriftAcross, T.cityDriftAcrossPeriod, T.cityDriftUp = 2500, 330, 260
 -- wake inside sleepNear; checked every sleepEvery steps.
 -- A-Life prototype, separate from the debris sleep band.
 T.alifeNear, T.alifeFar = 18000, 22000
+-- A station this far (px, past its hull) from you is taken out of the
+-- physics, and put back once it's within the second figure
+-- (Game:streamStations). Beyond where live ships are woken, so none meets
+-- one out of the physics.
+T.stationStreamOut, T.stationStreamIn = 28000, 25000
 T.alifeMoonEvery = 3  -- one in this many traders takes an eligible moon round trip
 -- Legs between stops on one orbit follow it (src/alife.lua followOrbit):
 -- a carrot this many radians ahead while the ship is within this fraction
@@ -767,13 +774,33 @@ T.hideoutGap = 30000
 -- An outpost's bubble (Fields.outposts): one minor station and a little rock.
 T.outpostRadius = 18000
 T.hideoutSpread = 90000
-T.moonOrbitPeriod = 3 * 3600
+-- The moons hold still round their planet (0). A period in seconds turns them
+-- as one rigid wheel; that put every moon's stations in a moving frame for
+-- little gameplay, and a still system can later become one continuous world.
+T.moonOrbitPeriod = 0
 -- how much further a system space's maps stretch their open space (on top
 -- of T.mapScale), debris thinned to keep the same counts
 T.spaceMapStretch = 1.6
 -- how far past a map's edge you cross into space, or inside it you cross
 -- back (px; either way, so you never flicker at the line)
 T.spaceHandoff = 600
+-- Floating origin (src/float_origin.lua): in a system space the physics
+-- origin moves to the player once they're this far from it (px, on each
+-- axis), snapped to a grid; 0 turns it off.
+T.floatOriginRebase, T.floatOriginGrid = 40000, 10000
+-- One world per planet, first slice (docs/world/one-space-per-planet.md):
+-- the planet's own map and its system space are built as one map, so
+-- flying out past the planet's edge is no handoff. Moons, outposts and
+-- hideouts are still bubbles. False brings back the planet's map and its
+-- space as two maps with a handoff between them.
+T.mergedPlanetSpace = true
+-- Second slice: each moon's map built into its planet's too, at its place
+-- (Fields.center), so only cyclers, outposts and hideouts are still
+-- bubbles. Needs T.mergedPlanetSpace and still moons (T.moonOrbitPeriod 0).
+-- False brings back each moon as a map of its own. A save made with it on
+-- keeps its moons' things in the planet's map, so turning it off later
+-- leaves them where they were saved, away from the moon.
+T.mergedMoons = true
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200
@@ -804,6 +831,16 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- With the planet's moons and its own map built into one (T.mergedMoons),
+-- the nav mesh covers those maps too, round each body's pull band, and the
+-- legs between places in them are planned on it (src/space_flight.lua
+-- SF.way). False keeps the old per-map travel graph's arcs for those legs.
+T.navMeshLocal = true
+-- Round such a body the mesh is rings, the first navInnerSpacing px apart
+-- just off its pull band, each next one navInnerGrowth times further out
+-- until they're as far apart as the lattice; each node is linked to those
+-- within navInnerReach spacings of its ring.
+T.navInnerSpacing, T.navInnerGrowth, T.navInnerReach = 4000, 1.25, 1.6
 -- Flying it (src/space_flight.lua): each ship keeps navLaneMin to
 -- navLaneMax px to its own side of its route, aims navLook px (or two
 -- seconds) ahead along it, and flies in rock mode (dodge speed, a plan

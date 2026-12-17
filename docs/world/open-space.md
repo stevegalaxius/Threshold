@@ -108,12 +108,14 @@ Jupiter.
   `Fields.bodyCenter(id, clock)`: its orbit distance from
   `T.systemSpace.jupiter.orbits` (Io 160k, Europa 215k, Ganymede 270k,
   Callisto 340k px), starting on the bearing of Jupiter's old gate to it.
-  - The moons turn round Jupiter together as one rigid wheel, once every
-    `T.moonOrbitPeriod` (3 hours; `Fields.systemTurn`). Callisto moves at
-    about 200 px/s, Io about 90.
-  - It isn't how real moons orbit, but the distances between the bodies
-    never change. The buoy chains hold their shape, and offline travel
-    times stay fixed.
+  - The moons hold still round Jupiter (`T.moonOrbitPeriod` is 0), each
+    on its starting bearing; their stations still orbit them inside their
+    maps. The wheel is still there to turn on: a period in seconds turns
+    every moon, hideout, buoy chain and space base round the planet
+    together as one rigid wheel (`Fields.systemTurn`). It was turned off
+    because it put every moon's stations in a moving frame for little
+    gameplay, and a still system can later become one continuous world
+    ([one-space-per-planet.md](one-space-per-planet.md)).
   - Each side scene's offset follows its body every frame. Crossing into
     or out of a moon's map turns your velocity into the new frame
     (`Fields.bodyVelocity`), so nothing jumps; saves out in space store
@@ -155,6 +157,48 @@ Jupiter.
     speed, controls and camera carry over, and the map you left stays
     alive beside you as a side scene.
   - The space has a soft brake only at its own outer edge.
+- **One map per planet.** With `T.mergedPlanetSpace` (on), a planet's own map is built with its system
+  space round it (`Fields.merged`, `Game:buildSystemSpace(planet, true)`,
+  which marks `game.space.core`): the space's rock, buoys and ring, and
+  what was saved out there, go into the planet's map, which saves them as
+  its own. Flying out past the planet's edge is no crossing. Moons,
+  outposts, hideouts and cyclers are still bubbles, and from one of them
+  the map round you is the planet's (`Fields.spaceMap`). NPC crossings
+  between the planet and the space are woken again in place
+  (`trafficNeighbour` returns the map itself), forward bases out past the
+  edge belong to `space_<planet>` as before (`Sat.spaceOf`), and rock pace
+  counts only the planet's own map. Checked by `tests/merged_space.lua`
+  (in `--test`, or `--mergedtest`); the rest of the suite, the cycler, hire,
+  docking and belt checks and the live smoke test pass with it on too.
+- **Moons in the planet's map.** With `T.mergedMoons` (on; needs
+  `T.mergedPlanetSpace` and still moons) each moon is built into its
+  planet's map too, as a region at its place (`Fields.mergedMoon`,
+  `Fields.mapOf`, `Game:buildRegion` in `src/game_regions.lua`). An area
+  keeps its own coordinates round its body, and `Fields.center(area)` is
+  where that origin sits in the map: `L.position` adds it, so stations,
+  buoys, records and mining sites are all in the map's coordinates, and
+  `L.localPosition` gives the place round its own body for the offline
+  rules that measure heights and bearings. A map holds several areas
+  (`Game:holds`, `Game:areaAt`); each region has its own well, so the
+  current, the surface pull and sleeping rock use `Game:wellAt(x, y)`,
+  and the air and impacts run once per well (`Game:eachWell`). Loading a
+  moon (`loadField('io')`) loads its planet's map with you at the moon,
+  and an old save's moon area is folded into the planet's map when it's
+  built. Only cyclers, outposts and wildcat hideouts are still bubbles;
+  hideouts come and go with their sites after the map is built. Checked
+  by the Io part of `tests/merged_space.lua`, the hauler into Io in
+  `tests/space_traffic.lua` and the smoke test's Luna and Milliways steps.
+- **Floating origin.** Box2D keeps positions in 32-bit floats, which
+  step in 0.03 px at 500k px and freeze a slow drift altogether near
+  1M px. In a system space the physics origin moves to the player once
+  they're `T.floatOriginRebase` (40k px) from it on either axis, snapped
+  to `T.floatOriginGrid` (`src/float_origin.lua`, called from the end of
+  `Game:step`). Game code never sees it: the module wraps every LÖVE
+  physics call that takes or gives a world point (body positions, world
+  and local points, forces at a point, queries, ray casts, contact
+  points, new bodies), so all positions stay in true coordinates. A
+  world never rebased pays only a flag check. Checked in
+  `tests/float_origin.lua`.
 - **Staging.** Bubbles you come up on are built a slice per frame
   (`updateSpaceStaging`, the lane's `laneStageBudget` and
   `laneStageAhead`). They're let go once you're `laneDropBehind` clear.

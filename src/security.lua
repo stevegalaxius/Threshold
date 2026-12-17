@@ -29,10 +29,10 @@ end
 -- planet, judged from where they are now (buoys orbit at different speeds).
 local function nearestBuoys(area,from,clock)
  local field=Fields[area];local list={}
- local x,y=L.position(from,clock or 0);local a=math.atan2(y,x)
+ local x,y=L.localPosition(from,clock or 0);local a=math.atan2(y,x)
  for _,id in ipairs(field.buoyIds) do
   if id~=from then
-   local xx,yy=L.position(id,clock or 0)
+   local xx,yy=L.localPosition(id,clock or 0)
    local d=math.abs((math.atan2(yy,xx)-a+math.pi)%(2*math.pi)-math.pi)
    list[#list+1]={id,d}
   end
@@ -312,7 +312,9 @@ function S.hostile(game,e,o)
  local other=actor.alifeRecord
  -- whoever shoots a squadmate or the flagship answers to the whole group
  if r and (r.squad or r.battlegroup) and require('src.squads').attackedAlly(game,e,o) then return true end
- local grant=Access.policeGrant(r,game.fieldId)
+ -- (the area it's in: a merged moon's in its planet's map, T.mergedMoons)
+ local area=r and require('src.fields').holds(game,r.area) and r.area or e.body and game:areaAt(e.body:getPosition()) or game.fieldId
+ local grant=Access.policeGrant(r,area)
  if grant and actor.isPlayer then
   local Rep=require('src.reputation')
   local u=game.universe
@@ -320,13 +322,13 @@ function S.hostile(game,e,o)
   if require('src.contraband').wanted(u,grant.issuer) then return true end
   return Rep.hostile(Rep.goodwill(u,r)+Rep.standing(u,grant.issuer)-Rep.heat(u,r.node))
  end
- if Access.defending(r,game.fieldId) then
+ if Access.defending(r,area) then
   -- Defenders use the same relationship that crews plan around.
-  if S.intercepts(game.universe,r,other,game.fieldId) then return true end
+  if S.intercepts(game.universe,r,other,area) then return true end
   local victim=o.aiFightTarget or actor.aiFightTarget
   if not victim or victim.dead or victim.removed or victim.dockState or victim.fleeing
    or actor.fleeing then return false end
-  if S.reportedRaid(game.universe,other,Combat.controller(victim).alifeRecord,game.fieldId,game.universe.clock) then return true end
+  if S.reportedRaid(game.universe,other,Combat.controller(victim).alifeRecord,area,game.universe.clock) then return true end
   local lastAttack=o.aggressedAt or actor.aggressedAt
   return Combat.sceneEnemy(o) and lastAttack~=nil and game.time-lastAttack<30
  end

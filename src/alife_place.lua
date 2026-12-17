@@ -23,6 +23,20 @@ local function journeyPoint(r,p,clock)
  -- Keep it in the record so repeated sampling and save/load never reshuffle it.
  if r.spread==nil then r.spread=(love.math.random()*2-1)*T.alifeSpread end
  local leg=edge(r)
+ -- on the nav mesh's way (T.navMeshLocal, src/space_flight.lua): along it
+ -- by time, and drawn in toward where its stop has got to since the way
+ -- was planned
+ local SF=require('src.space_flight')
+ local way,planet=SF.wayOf(r,leg.from,leg.to)
+ if way then
+  local x,y=SF.point(planet,way,p,clock)
+  -- (the way ends where the stop is due to be as the leg ends; a leg whose
+  -- end has moved since, re-timed, is drawn in to where it's now due)
+  local e=way.pts[#way.pts]
+  local tx,ty=L.position(leg.to,r.arrive or clock)
+  x,y=x+(tx-e[1])*p,y+(ty-e[2])*p
+  return Graph.withSpread(x,y,p,r.spread)
+ end
  -- a record with no area of its own (between areas, or one that no longer
  -- exists) is drawn on the graph of where its leg is going
  local g=Fields[r.area or ''] and graph(r.area) or graph(L.get(leg.to).area)
@@ -67,7 +81,10 @@ local function pathTime(path,clock,speed)
  local t=0
  for i=2,#(path or {}) do
   local a,b=L.get(path[i-1]),L.get(path[i])
-  if a.area==b.area then t=t+Graph.length(graph(a.area),{from=path[i-1],to=path[i]},clock)/speed
+  if Fields.oneMap(a.area,b.area) then
+   local ax,ay=L.position(a.id,clock);local bx,by=L.position(b.id,clock)
+   t=t+math.sqrt((ax-bx)^2+(ay-by)^2)/speed
+  elseif a.area==b.area then t=t+Graph.length(graph(a.area),{from=path[i-1],to=path[i]},clock)/speed
   else
    local lane=Graph.transit(path[i-1],path[i],clock)
    t=t+(lane and (lane.duration or (lane.length or 0)/speed) or 0)
@@ -244,15 +261,18 @@ function A.aboveSurface(r,x,y,clock)
   for _,id in ipairs({leg.from,leg.to}) do
    local place=L.byId[id]
    if place and place.area==r.area then
-    local ex,ey=L.position(id,clock);safe=math.min(safe,math.sqrt(ex*ex+ey*ey))
+    local ex,ey=L.localPosition(id,clock);safe=math.min(safe,math.sqrt(ex*ex+ey*ey))
    end
   end
  end
  safe=math.max(safe,R+300)
+ -- (measured round the body: a merged moon's sits off its map's middle)
+ local cx,cy=Fields.center(r.area)
+ x,y=x-cx,y-cy
  local d=math.sqrt(x*x+y*y)
- if d>=safe then return x,y end
- if d<1 then return safe,0 end
- return x/d*safe,y/d*safe
+ if d>=safe then return x+cx,y+cy end
+ if d<1 then return safe+cx,cy end
+ return x/d*safe+cx,y/d*safe+cy
 end
 function A.sample(r,clock)
  local x,y=A.point(r,clock)
@@ -281,7 +301,7 @@ function A.shotBlocked(game,e)
 end
 function A.egressSample(game,r,clock)
  local entry=r.state=='transit' and r.transit.departure
- if not entry or game.lane or entry.area~=game.fieldId then return end
+ if not entry or game.lane or not require('src.fields').holds(game,entry.area) then return end
  local elapsed=math.max(0,clock-entry.clock)
  return {x=entry.x+entry.vx*elapsed,y=entry.y+entry.vy*elapsed,
   vx=entry.vx,vy=entry.vy,heading=math.atan2(entry.vy,entry.vx)}

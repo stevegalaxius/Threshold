@@ -44,8 +44,8 @@ return function()
  assert(r.escort,'the hire is not flying with you')
  do local h=Live.here(g,r.id);h.body:setPosition(R-3000-9000,0);h.body:setLinearVelocity(0,0) end
  g.player.body:setPosition(R+T.spaceHandoff+300,0);g.player.body:setLinearVelocity(0,0)
- for _=1,240 do step(1);if g.fieldId=='space_earth' then break end end
- assert(g.fieldId=='space_earth','did not cross into Earth space: '..g.fieldId)
+ for _=1,240 do step(1);if g.fieldId==require('src.fields').spaceMap('earth') then break end end
+ assert(g.fieldId==require('src.fields').spaceMap('earth'),'did not cross into Earth space: '..g.fieldId)
  local caught
  for i=1,120*90 do
   g.player.body:setLinearVelocity(0,0);step(1)
@@ -118,9 +118,9 @@ return function()
   local he2=Live.here(g,r.id)
   if he2 and not he2.dockState then he2.body:setPosition(px-px/d*400,py-py/d*400);he2.body:setLinearVelocity(px/d*1500,py/d*1500) end
   step(1)
-  if g.fieldId=='space_'..nst.planet then break end
+  if g.fieldId==require('src.fields').spaceMap(nst.planet) then break end
  end
- assert(g.fieldId=='space_'..nst.planet,'did not fly off the cycler into '..nst.planet..' space: '..g.fieldId)
+ assert(g.fieldId==require('src.fields').spaceMap(nst.planet),'did not fly off the cycler into '..nst.planet..' space: '..g.fieldId)
  step(240)
  assert(r.escort and Live.here(g,r.id),'the hire did not come off the cycler with you')
  print('ok  hire rides a cycler with you: out into Earth space, aboard, docked, the ride, and off with you into '..nst.planet..' space')

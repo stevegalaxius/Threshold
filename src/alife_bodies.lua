@@ -174,7 +174,16 @@ function A.capture(game,e,remote)
   if g.nodes[leg.from] and g.nodes[leg.to] then r.area=g.area end
   local duration,p
   local known=g.nodes[leg.from] and g.nodes[leg.to]
-  if known then
+  local SF=require('src.space_flight')
+  local way,planet=SF.wayOf(r,leg.from,leg.to)
+  if way then
+   -- (a leg from a planet to its moon: no one area's graph holds both
+   -- ends, but the mesh's way does)
+   r.area=L.get(leg.to).area
+   -- on the nav mesh's way: how far along it, by its time
+   duration=way.time
+   p=SF.progress(planet,way,x,y,clock)
+  elseif known then
    local a=arrivalLeg(r)
    duration=math.max(.1,Graph.length(g,leg,clock,a)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock,a)
@@ -188,7 +197,7 @@ function A.capture(game,e,remote)
   -- still reads finished. Handed back on this leg, its offset had nothing
   -- left to fade over and the dot jumped back onto the line at once: on
   -- the next leg it goes on from where it is.
-  if known and p>=.8 and A.cornerLeg(r,g,x,y,clock,p) then
+  if known and not way and p>=.8 and A.cornerLeg(r,g,x,y,clock,p) then
    leg=edge(r);duration=math.max(.1,Graph.length(g,leg,clock)/A.legSpeed(r,leg,clock,g.area))
    p=Graph.project(g,leg,x,y,clock)
   end
@@ -197,7 +206,7 @@ function A.capture(game,e,remote)
   p=math.min(.99,p)
   if r.encounter then r.encounter.progress=p end
   r.depart=clock-p*duration; r.arrive=r.depart+duration
-  if known then
+  if known or way then
    local bx,by=journeyPoint(r,p,clock)
    local sx,sy=A.spread(r);r.offset={x=x-bx-sx,y=y-by-sy,progress=p}
   end
@@ -245,7 +254,7 @@ local function passLane(game,route,k)
  local function bearing(node)
   if not node or L.get(node).area~=area then return nil end
   local x,y=L.position(node,game.universe.clock)
-  local w=game.well
+  local w=game:wellAt(x,y)
   return math.atan2(y-(w and w.y or 0),x-(w and w.x or 0))
  end
  local to=bearing(nextId);if not to then return nil end
@@ -285,14 +294,20 @@ end
 local function followOrbit(game,e,stop)
  -- only our own waypoint tables: a real entity's body is Box2D userdata
  -- (and the entity itself is what the ship docks with)
- local w=game.well;if not w or type(stop.body)~='table' or not stop.body.getPosition then return end
+ if not (game.well or game.regions) or type(stop.body)~='table' or not stop.body.getPosition then return end
  local previousTurn
  local get=stop.body.getPosition
  local r=e.alifeRecord
  stop.body.getPosition=function(self,...)
   local tx,ty=get(self,...)
   if not tx or not e.body or e.dead or e.removed then return tx,ty end
+  -- (a leg on the nav mesh's way follows that instead: src/ai.lua)
+  if e.alifeRecord and e.alifeRecord.navWay then return tx,ty end
   local sx,sy=e.body:getPosition()
+  -- (round the well both ship and stop are in: none between a planet and
+  -- one of its merged moons, T.mergedMoons, where the ship flies straight)
+  local w=game:wellAt(tx,ty)
+  if not w or w~=game:wellAt(sx,sy) then return tx,ty end
   local ax,ay,bx,by=sx-w.x,sy-w.y,tx-w.x,ty-w.y
   local rs,rt=math.sqrt(ax*ax+ay*ay),math.sqrt(bx*bx+by*by)
   if rt<1 or math.abs(rs-rt)>rt*T.alifeArcBand then return tx,ty end
@@ -352,7 +367,7 @@ local function bindRoute(game,e,r)
   -- a place with several bodies here: the one where its record's track
   -- leads (L.position), not the one nearest the ship as it wakes, which
   -- could be another and turn the ship round
-  local stop=place.area==game.fieldId and game:locationEntity(id,L.position(id,game.universe.clock))
+  local stop=require('src.fields').holds(game,place.area) and game:locationEntity(id,L.position(id,game.universe.clock))
   if stop and place.kind=='station' and not dockingStop(r,id,game.universe) then
    local station=stop
    local lane=passLane(game,r.route,k)
@@ -369,7 +384,7 @@ local function bindRoute(game,e,r)
   if not stop then
    stop={kind=place.kind,locationId=id,removed=false,body={getPosition=function() return L.position(id,game.universe.clock) end,
     getLinearVelocityFromWorldPoint=function() return L.velocity(id,game.universe.clock) end}}
-   if place.area==game.fieldId and place.kind=='moon_gate' then
+   if require('src.fields').holds(game,place.area) and place.kind=='moon_gate' then
     stop.body={getPosition=function()
      local x,y=L.position(id,game.universe.clock)
      local radius=math.sqrt(x*x+y*y)

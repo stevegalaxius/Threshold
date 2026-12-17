@@ -45,6 +45,47 @@ change. It's in the space's wheel frame (laid at clock 0; `SN.toSpace` and
 Nodes need not be clear: an edge through the thick of a belt is slow, not
 forbidden.
 
+**Planets and moons open to the mesh** (`T.navMeshLocal`, on). With a planet's
+own map and its moons built into one map (`T.mergedPlanetSpace`,
+`T.mergedMoons`), those maps aren't holes in the mesh any more. Only each
+body and its pull band keep it out (`block`). Round each such body the mesh is
+rings, the first `T.navInnerSpacing` px apart just off the pull band, each next
+`T.navInnerGrowth` times further out until they're as far apart as the lattice,
+which carries on from there (each ring node linked to those within
+`T.navInnerReach` of its ring's spacing). The lattice and other bodies' rings
+give way where a body's rings are finer, so the mesh is one graded net with no
+line where the map's edge was. The ring nearest the old edge stands for the
+body as a place (`SN.route`). The map's rock is still its
+own business: the terrain reads none there, and live ships slow for the real
+rock by `rock_pace.here` as before.
+
+A leg between two places in such a map (stations, buoys, gates, cycler stops;
+not mass drivers or cloud cities) is planned on the mesh as it starts
+(`SF.way` in `src/space_flight.lua`, kept on the record as `r.navWay`): from
+the place it leaves to where the next stop will be when the leg ends. Its
+time is the leg's. Offline, the record is drawn along it by time
+(`journeyPoint`); online, `src/ai.lua` aims `T.navLook` px ahead along it
+(never back) until the stop is close, then flies in as before, and the old
+orbit-arc steering is off for it. A leg begun some other way gets its way the
+first time it's asked for (`SF.wayOf`). The A-Life overlay draws only the
+mesh for such a map, with its places as rings. Checked by
+`tests/nav_local.lua` (in `--test`, or `love . --navlocaltest`): a leg between
+two of Earth's stations on far sides of the planet goes round it on the mesh,
+offline and flown live, and gets there.
+
+**Buoy chains are scenery** with `T.navMeshLocal`: the mesh has no nodes along them, and runs through their corridors (kept clear of rock) like anywhere else.
+
+**No departures between a planet and its moons.** In such a map the planet and
+its moons are one open space (`Fields.oneMap`): no `to_<moon>`, `to_<planet>`
+or sister departures are laid out, `G.plan` gives a single leg between places
+on different bodies, and `A.start` makes it a local leg on the mesh, its
+record's area the one it's going to. A moon's ships leave for other planets
+by the planet's cycler stops, flying straight there. A save with routes,
+service visits or round trips through the old departures is rerouted on load
+(`src/world_reconcile.lua`). Checked in `tests/space_traffic.lua` (Io to
+Callisto in one leg) and `tests/trip_twin.lua` (the same leg offline and flown
+live, Jupiter to Io).
+
 ## Costs and profiles
 
 `SN.profile(ship, cruise, caution)` weighs the mesh for one kind of ship. An

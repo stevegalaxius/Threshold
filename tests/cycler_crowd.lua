@@ -29,7 +29,7 @@ return function()
   g:step(1/120)
   if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
  end
- assert(g.fieldId=='space_'..P,'not out in '..P..' space: '..g.fieldId)
+ assert(g.fieldId==require('src.fields').spaceMap(P),'not out in '..P..' space: '..g.fieldId)
  local from,to=L.station(start,'trade'),L.station(dest,'trade')
  local route=assert(G.plan(from,to,1000),'no route '..start..' to '..dest)
  local at

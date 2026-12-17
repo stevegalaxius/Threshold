@@ -245,12 +245,14 @@ function M.rockPosition(resource,clock)
  return resource.x+resource.vx*travel,resource.y+resource.vy*travel,
   resource.vx*math.exp(-damping*elapsed),resource.vy*math.exp(-damping*elapsed)
 end
+-- (in the map's coordinates: a site's own are its area's, Fields.center)
 local function pointAtBody(site,game)
  local parent
+ local ox,oy=Fields.center(site.area)
  for _,e in ipairs(game.entities) do
   if site.planet and e.kind=='planet' and e.landable or not site.planet and e.giant then
    local x,y=e.body:getPosition()
-   if (x-site.x)^2+(y-site.y)^2<1 then parent=e;break end
+   if (x-site.x-ox)^2+(y-site.y-oy)^2<1 then parent=e;break end
   end
  end
  local radius=site.radius
@@ -267,7 +269,7 @@ local function pointAtBody(site,game)
    end
   end
  end
- return site.x+nx*radius,site.y+ny*radius,nx,ny
+ return site.x+ox+nx*radius,site.y+oy+ny*radius,nx,ny
 end
 -- Fixed average production rate, independent of scene visibility or update
 -- frequency. Only outstanding resources count against the site's buffer.
@@ -322,7 +324,9 @@ function M.captureResources(game)
    if live.kind=='rock' then
     local e=live.object
     if not e.removed and not e.dead and not e.body:isDestroyed() then
-     r.x,r.y=e.body:getPosition();r.vx,r.vy=e.body:getLinearVelocity()
+     -- (kept in its area's own coordinates: a merged moon's, Fields.center)
+     local ox,oy=Fields.center(r.area)
+     r.x,r.y=e.body:getPosition();r.x,r.y=r.x-ox,r.y-oy;r.vx,r.vy=e.body:getLinearVelocity()
      if game.well then r.orbitRate=(r.x*r.vy-r.y*r.vx)/max(1,r.x*r.x+r.y*r.y) end
      r.angle,r.spin,r.hp=e.body:getAngle(),e.body:getAngularVelocity(),e.hp
      r.drilled=e.drilled
@@ -401,8 +405,9 @@ function M.materialize(game)
   if view>near then near,far=view,view+(T.sleepFar-T.sleepNear) end
  end
  for id,r in pairs(state.resources) do
-  if r.area==game.fieldId and not game.miningLive[id] then
+  if require('src.fields').holds(game,r.area) and not game.miningLive[id] then
    local x,y,vx,vy=M.position(r,game.universe.clock)
+   do local ox,oy=Fields.center(r.area);x,y=x+ox,y+oy end
    -- A rock only comes in where its whole outline is clear of every
    -- fixture (ships by their real hulls, docked or not), or it lands on
    -- a ship and the collision traps it.
@@ -592,7 +597,7 @@ function M.draw(game,px)
  if not state then return end
  local lg=love.graphics
  for _,site in pairs(state.sites) do
-  if site.area==game.fieldId then
+  if require('src.fields').holds(game,site.area) then
    local x,y,nx,ny=pointAtBody(site,game)
    local cx,cy=game.camera.x,game.camera.y
    if math.abs(x-cx)<love.graphics.getWidth()/game.camera.zoom and math.abs(y-cy)<love.graphics.getHeight()/game.camera.zoom then

@@ -30,13 +30,17 @@ return function()
   Sites.close(u,inst,g);inst=nil
  end
  assert(inst,'no hideout off to the side of Providence')
+ -- (a new hideout changes the world's layout, which the next map load
+ -- reconciles every record's route against: do it now, not on the
+ -- ships set off below when the hideout's map is built ahead of them)
+ require('src.alife').seed(g)
  local b=g.player.body
  b:setPosition(0,g.arenaRadius+T.spaceHandoff+500);b:setLinearVelocity(0,0)
  for _=1,4 do
   g:step(1/120)
   if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
  end
- assert(g.fieldId=='space_ring','not out in Providence space: '..g.fieldId)
+ assert(g.fieldId==require('src.fields').spaceMap('ring'),'not out in Providence space: '..g.fieldId)
  local function run(tag,caution)
   g.universe.npcs={};g.alifeOnline={}
   local route={'ring/to_'..h,h..'/holding'}

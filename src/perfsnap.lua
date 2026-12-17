@@ -6,7 +6,7 @@ local sections = { "ships_and_station_guns", "sleepers", "alife", "navigation_an
 local header = table.concat({
 	"alife_stage: 0=none 1=mining 2=population 3=board 4=economy/quests/news 5=NPC synchronization 6=encounters/squads/wildcats 7=history",
 	"frame_ms,update_ms,draw_ms,present_ms,other_ms,raw_dt_ms,loop_accumulator_ms,step_count,step_total_ms,update_outside_steps_ms,step_times_ms,"
-		.. table.concat(sections, "_ms,") .. "_ms,npc_sweep_ms,economy_pump_ms,station_maintenance_ms,alife_stage"
+		.. table.concat(sections, "_ms,") .. "_ms,npc_sweep_ms,economy_pump_ms,station_maintenance_ms,alife_stage,side_maps"
 }, "\n") .. "\n"
 
 local function sceneSummary(game)
@@ -91,6 +91,18 @@ local function frameRow(f)
 		end
 		columns[#columns + 1] = table.concat(values, " ")
 	end
+	-- the maps beside you, section by section (Game:stepSides): summed over
+	-- the frame's steps, e.g. "earth.box2d=4.1 earth.bodies=900"
+	local sides = {}
+	for _, sample in ipairs(f.steps) do
+		for k, v in pairs(sample.sides or {}) do
+			sides[k] = (k:match("%.bodies$") or k:match("%.contacts$")) and v or (sides[k] or 0) + v
+		end
+	end
+	local sl = {}
+	for k, v in pairs(sides) do if v >= 0.05 then sl[#sl + 1] = ("%s=%.2f"):format(k, v) end end
+	table.sort(sl)
+	columns[#columns + 1] = table.concat(sl, " ")
 	return ("%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%s,%d,%.3f,%.3f,%s"):format(
 		f.frame, f.update, f.draw, f.present or 0, f.frame - f.update - f.draw - (f.present or 0),
 		f.rawDelta, f.accumulator and ("%.3f"):format(f.accumulator) or "", #durations, total,

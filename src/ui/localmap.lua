@@ -8,7 +8,7 @@ local Map = {}
 local lg = love.graphics
 local colors = {
  station={.55,.92,1}, buoy={.5,.65,.75}, driver={1,.75,.3},
- moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.55,.8,.95}, container={.7,.85,.45}
+ moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
 }
 
 function Map.isOpen(game) return game.localMap ~= nil end
@@ -88,7 +88,7 @@ end
 function Map.update(game)
  local m=game.localMap
  if not m then return end
- if m.area~=game.fieldId or m.lane~=game.lane then Map.open(game); m=game.localMap end
+ if not require('src.fields').holds(game,m.area) or m.lane~=game.lane then Map.open(game); m=game.localMap end
  local w,h=lg.getDimensions()
  if m.width~=w or m.height~=h then Map.fit(game) end
  if m.drag then
@@ -223,7 +223,7 @@ function Map.draw(game)
  local name=game.lane and (Fields[game.trip.from].name..' / '..Fields[game.trip.to].name) or f.name
  local planet,sx,sy=systemFrame(game)
  if planet then
-  local here=game.space and 'open space' or f.name
+  local here=game.space and not game.space.core and 'open space' or f.name
   lg.print('SYSTEM MAP  /  '..Fields[planet].name..' system  /  '..here,24,22)
  else
  lg.print('LOCAL MAP  /  '..name,24,22)
@@ -314,7 +314,11 @@ function Map.draw(game)
    bx,by=bx+sx,by+sy
    local x,y=Map.toScreen(game,bx,by)
    local here=id==game.fieldId
-   lg.setColor(.3,.55,.65,here and .35 or .2); lg.circle('line',x,y,F.radius*scale,128)
+   -- (no edge for a body built into its planet's map: it's open space
+   -- all round, T.mergedPlanetSpace, T.mergedMoons)
+   if not (Fields.merged(id) or Fields.mergedMoon(id)) then
+    lg.setColor(.3,.55,.65,here and .35 or .2); lg.circle('line',x,y,F.radius*scale,128)
+   end
    if F.planetR then
     lg.setColor(.09,.16,.2); lg.circle('fill',x,y,math.max(2,F.planetR*scale),96)
     lg.setColor(.35,.55,.65,.6); lg.circle('line',x,y,math.max(2,F.planetR*scale),96)
@@ -325,7 +329,8 @@ function Map.draw(game)
     for _,place in ipairs(Locations.list(id)) do
      if place.kind=='station' and not place.space then
       local lx,ly=Locations.position(place.id,clock)
-      local qx,qy=Map.toScreen(game,lx+bx,ly+by)
+      local fx,fy=Fields.frameOffset(id,clock)
+      local qx,qy=Map.toScreen(game,lx+fx+sx,ly+fy+sy)
       lg.setColor(colors.station[1],colors.station[2],colors.station[3],.45)
       lg.rectangle('line',qx-2,qy-2,4,4)
      end
@@ -389,7 +394,11 @@ function Map.draw(game)
  Live.each(game,function(e,ex,ey)
   if colors[e.kind] and (e.kind=='husk' or e.kind=='satellite' or e.kind=='container' or e.kind=='ship' and not e.alifeId) and e~=game.player then
    local x,y=Map.toScreen(game,ex,ey)
-   lg.setColor(colors[e.kind]); lg.circle('line',x,y,2)
+   lg.setColor(colors[e.kind])
+   -- (a satellite as a small cross: as a ring it read as one of the nav
+   -- overlay's places, which are blue rings too)
+   if e.kind=='satellite' then lg.line(x-2.5,y,x+2.5,y);lg.line(x,y-2.5,x,y+2.5)
+   else lg.circle('line',x,y,2) end
    -- your own wreck: marked so you can find your way back to it
    if e.kind=='husk' and e.origin and e.origin.player then
     lg.setColor(HUD.GOLD or {1,.8,.3}); lg.circle('line',x,y,6); lg.print('YOUR WRECK',x+8,y-6)

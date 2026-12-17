@@ -52,7 +52,7 @@ end
 local function areaOffset(game,area,clock)
  local planet,sx,sy=require('src.ui.localmap').systemFrame(game)
  if not planet or not area or not Fields[area] or Fields.systemOf(area)~=planet then return end
- local cx,cy=Fields.bodyCenter(area,clock)
+ local cx,cy=Fields.frameOffset(area,clock)
  return cx+sx,cy+sy
 end
 O.areaOffset=areaOffset
@@ -77,7 +77,7 @@ function O.npcs(game)
    local x,y
    if e then x,y=e.body:getPosition();x,y=x+ox,y+oy
    elseif game.lane then local p=A.laneSample(game,r,clock);if p then x,y=p.x,p.y end
-   elseif r.area==game.fieldId and r.state~='transit' then x,y=A.point(r,clock)
+   elseif require('src.fields').holds(game,r.area) and r.state~='transit' then x,y=A.point(r,clock)
    elseif planet and r.state=='transit' then
     local p=r.transit and r.transit.space==planet and A.spacePoint(r,clock)
     -- (or on a cycler leg here: flying, waiting, or aboard a passing hull)
@@ -113,7 +113,11 @@ function O.draw(game,toScreen,font)
  -- screen space: the world pass leaves its zoom-scaled line width behind
  lg.setLineWidth(1)
  -- simulation connections
- local view=st.overlay and not game.lane and Graph.build(game.fieldId)
+ -- (a map open to the system nav mesh, T.navMeshLocal: its ships plan on
+ -- the mesh, drawn below, with its stations, buoys and gates as places on
+ -- it; the old per-map travel graph isn't drawn over it)
+ local onMesh=st.overlay and not game.lane and require('src.space_flight').meshPlanet(game.fieldId)
+ local view=st.overlay and not game.lane and not onMesh and Graph.build(game.fieldId)
  if view then
   -- authored links only (gates, drivers, ladders): ordinary nodes fly by
   -- line of sight and would fill the map with lines
@@ -152,8 +156,23 @@ function O.draw(game,toScreen,font)
        lg.line(n.sx,n.sy,e.to.sx,e.to.sy)
       end
      end
-     if n.place then lg.setColor(1,.9,.4,.9);lg.circle('line',n.sx,n.sy,4) end
+     -- (a map open to the mesh is a place by its outer ring, not drawn:
+     -- its stations and gates are, below)
+     if n.place and not (m.open and m.open[n.place]) then lg.setColor(1,.9,.4,.9);lg.circle('line',n.sx,n.sy,4) end
     end
+   end
+   -- this map's places on the mesh: its stations, buoys and gates (and
+   -- its moons'), as places like the mesh's own
+   if onMesh then
+    lg.setColor(1,.9,.4,.9)
+    local function mark(area)
+     for _,place in ipairs(L.list(area)) do
+      local x,y=toScreen(game,L.position(place.id,clock))
+      lg.circle('line',x,y,place.kind=='station' and 6 or 4)
+     end
+    end
+    mark(game.fieldId)
+    for id in pairs(game.regions or {}) do mark(id) end
    end
   end
  end
@@ -197,7 +216,7 @@ function O.draw(game,toScreen,font)
     if i==first and (r.state=='travel' or r.state=='transit') and not e then
      start=math.max(0,math.min(1,(clock-(r.depart or clock))/math.max(.01,(r.arrive or clock)-(r.depart or clock))))
     end
-    if a.area~=b.area then
+    if a.area~=b.area and not Fields.oneMap(a.area,b.area) then
      -- a crossing: along its chain, or nowhere to draw (a lane, a driver)
      local planet,sx,sy=require('src.ui.localmap').systemFrame(game)
      if not planet or not Fields.spaceLinked(a.area,b.area) then break end
@@ -205,7 +224,7 @@ function O.draw(game,toScreen,font)
      local x,y=toScreen(game,bx+sx,by+sy);pts[#pts+1]=x;pts[#pts+1]=y
     else
      local ox,oy=0,0
-     if a.area~=game.fieldId then
+     if not require('src.fields').holds(game,a.area) then
       ox,oy=areaOffset(game,a.area,clock)
       if not ox then break end
      end
@@ -240,7 +259,7 @@ function O.draw(game,toScreen,font)
    local last=r.route[#r.route]
    local place=L.byId[last]
    local ox,oy
-   if place and place.area==game.fieldId then ox,oy=0,0 elseif place then ox,oy=areaOffset(game,place.area,clock) end
+   if place and require('src.fields').holds(game,place.area) then ox,oy=0,0 elseif place then ox,oy=areaOffset(game,place.area,clock) end
    if ox then
     local x,y=L.position(last,clock);x,y=toScreen(game,x+ox,y+oy);lg.setColor(1,.85,.4,.8);lg.circle('line',x,y,6)
    end
