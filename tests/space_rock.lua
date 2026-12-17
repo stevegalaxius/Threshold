@@ -120,9 +120,20 @@ return function()
    end
   end
   local rockHits=0
+  local hitsIn,deaths={belt=0,clear=0},{}
   local crowd={};for _,c in ipairs(recs) do crowd[c.id]=true end
   local off=require('src.events').on('hit',function(e,amount,source,cause)
-   if e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then rockHits=rockHits+amount end
+   if e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then
+    rockHits=rockHits+amount
+    -- (where it was hit: in the belt's rock, which a reckless ship's
+    -- route chose, or in clear space, where caution changes nothing and
+    -- only its steering round loose rock can save it)
+    local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity()
+    local cover=SN.terrain('ring',SN.toWheel('ring',x,y,u.clock))
+    local where=cover>=T.navRockCover and 'belt' or 'clear'
+    hitsIn[where]=hitsIn[where]+amount
+    if e.dead or e.armor<=0 then deaths[#deaths+1]=('%s in %s %.0f s out at %.0f px/s'):format(e.alifeId,where,u.clock-t0,math.sqrt(vx*vx+vy*vy)) end
+   end
    if os.getenv('ROCK_LOG') and e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity();print('  HIT',e.alifeId,u.clock-t0,math.floor(x),math.floor(y),math.floor(math.sqrt(vx*vx+vy*vy)),amount,source.radius,bodies[e.alifeId] and bodies[e.alifeId].woke and u.clock-bodies[e.alifeId].woke) end
   end)
   local steps=0
@@ -185,8 +196,9 @@ return function()
     else worst=math.max(worst,math.abs(arrived[c.id]-c.arrive)) end
    end
   end
-  print(('space rock (%s): %d ships woken, way %.0f%% through rock, leg %.0f s by the record; %d dead, %d never arrived, armor lost %.0f (rock %.0f), arrivals within %.0f s of the record'):format(
-   tag,n,rocky*5,plan,dead,late,hurt,rockHits,worst))
+  print(('space rock (%s): %d ships woken, way %.0f%% through rock, leg %.0f s by the record; %d dead, %d never arrived, armor lost %.0f (rock %.0f: %.0f in the belt, %.0f in clear space), arrivals within %.0f s of the record'):format(
+   tag,n,rocky*5,plan,dead,late,hurt,rockHits,hitsIn.belt,hitsIn.clear,worst))
+  for _,d in ipairs(deaths) do print('  died: '..d) end
 
   assert(n>0,'no ship woke on the way out')
   assert(dead==0,dead..' ships died flying through the belt')
