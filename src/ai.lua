@@ -557,6 +557,7 @@ local function trade(game, e, dt)
 		-- src/space_flight.lua SF.way): aim a little ahead along it until
 		-- the stop is close, then in as before.
 		local rec = e.alifeRecord
+		local wayPace
 		if rec and not queued and stop.locationId and rec.navWay then
 			local SF = require("src.space_flight")
 			local previous = route[(e.routeIndex-2)%#route+1]
@@ -581,6 +582,8 @@ local function trade(game, e, dt)
 					-- (on its own side of the way: SF.sampleWay)
 					hx, hy = SF.sampleWay(planet, navWay, rec, g, clock)
 				end
+				-- (and at its record's pace, to the end: B-094)
+				if f < 1 then wayPace = SF.pace(navWay, rec, f, clock) end
 			end
 		end
 		if gateApproach then
@@ -778,8 +781,14 @@ local function trade(game, e, dt)
 			local RP = require("src.rock_pace")
 			want = min(want, RP.here(game, e, rec.ship))
 			-- (how fast it's really going, for its offline twins' pace)
-			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(require('src.fields').holds(game,rec.area) and rec.area or game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
+			if rec.state == 'travel' and rec.speed and rec.speed > 0 and not wayPace then RP.observe(require('src.fields').holds(game,rec.area) and rec.area or game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
 		end
+		-- On a record's way it keeps to the record's clock, not its own
+		-- cruise and boost: a woken ship got in minutes before its record
+		-- (B-094). (The rock still slows it below: that's in the way's time.)
+		-- (It may still burn to catch up, when the clock asks for more than
+		-- its cruise.)
+		if wayPace then want, boosting = min(want, wayPace), boosting and wayPace > (e.npcCruise or ai.cruise or T.traderCruise) end
 		if approach then
 			-- on its planned way in: the route sets the pace, and it's clear
 			-- of the hull by construction

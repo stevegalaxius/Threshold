@@ -856,6 +856,11 @@ T.navInnerSpacing, T.navInnerGrowth, T.navInnerReach = 4000, 1.25, 1.6
 -- round the rock near it, no burner) where the cover is navRockCover or
 -- more, or there are boulders.
 T.navLaneMin, T.navLaneMax, T.navLook, T.navRockCover = 250, 800, 5000, 0.002
+-- A woken ship on a record's way keeps to the record's leg clock
+-- (SF.pace, B-094): its planned pace on the stretch, times 1 plus navPaceGain
+-- times how far behind the clock it is (as a share of the leg), held
+-- between navPaceMin and navPaceMax of the planned pace.
+T.navPaceGain, T.navPaceMin, T.navPaceMax = 4, 0.4, 1.6
 T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000

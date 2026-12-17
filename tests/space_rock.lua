@@ -167,10 +167,9 @@ return function()
   assert(n>0,'no ship woke on the way out')
   assert(dead==0,dead..' ships died flying through the belt')
   assert(late==0,late..' ships never reached the hideout')
-  -- (a local leg over the mesh is flown at the ship's own pace, boost and
-  -- all, as tests/nav_local.lua's is: only a space leg keeps the record's
-  -- time)
-  assert(merged or worst<plan*.25,('ships arrived %.0f s off their record\'s time, on a %.0f s leg'):format(worst,plan))
+  -- (a local leg over the mesh keeps to its record's clock too, B-094;
+  -- in thick rock a live ship can still fall a little behind)
+  assert(worst<plan*.25,('ships arrived %.0f s off their record\'s time, on a %.0f s leg'):format(worst,plan))
   return rocky
  end
  run('careful')

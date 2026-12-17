@@ -70,15 +70,24 @@ A leg between two places in such a map (stations, buoys, gates;
 not mass drivers or cloud cities) is planned on the mesh as it starts
 (`SF.way` in `src/space_flight.lua`, kept on the record as `r.navWay`): from
 the place it leaves to where the next stop will be when the leg ends. Its
-time is the leg's. Offline, the record is drawn along it by time
+time is the leg's: the time a ship really takes to fly it
+(`SN.path(..., flying)`), not the cost the route was picked by, whose
+caution seconds no ship spends. Offline, the record is drawn along it by time
 (`journeyPoint`); online, `src/ai.lua` aims `T.navLook` px ahead along it
 (never back) until the stop is close, then flies in as before, and the old
-orbit-arc steering is off for it. A leg begun some other way gets its way the
+orbit-arc steering is off for it. Online it also keeps to the record's leg
+clock (`SF.pace`): the way's planned pace on the stretch it's on, faster
+when it's behind the clock and slower when ahead (`T.navPaceGain`,
+between `T.navPaceMin` and `T.navPaceMax` of the plan), burning only to
+catch up. So a woken ship gets in when its record does: in
+`--spacerocktest` the careful ships land within a second of their
+record's time and the reckless ones, slowed more by the real rock, within
+about 50 s of a 380 s leg (both checked, to 25%). A leg begun some other way gets its way the
 first time it's asked for (`SF.wayOf`). The A-Life overlay draws only the
 mesh for such a map, with its places as rings. Checked by
 `tests/nav_local.lua` (in `--test`, or `love . --navlocaltest`): a leg between
 two of Earth's stations on far sides of the planet goes round it on the mesh,
-offline and flown live, and gets there.
+offline and flown live, and gets there within 25% of the leg's time.
 
 **Buoy chains are scenery** with `T.navMeshLocal`: the mesh has no nodes along them, and runs through their corridors (kept clear of rock) like anywhere else.
 
@@ -112,7 +121,10 @@ hull with other thrusters weigh the rock differently.
   to the target, so it keeps going past the first end node it reaches until
   nothing left can beat the best. A path with no way on the mesh that
   would run through a body comes back with time `math.huge`; callers fall
-  back to the old way then.
+  back to the old way then. With `flying` set (a record's way between
+  places) the time and the time at each point are the flying time along
+  the route; otherwise they're its cost, as the cycler and space-leg
+  planners use.
 
 Measured with the probe (one mesh per planet, rings round each body): a mesh
 is 1,760 to 3,670 nodes (Saturn and Jupiter the biggest) and builds in 30 to

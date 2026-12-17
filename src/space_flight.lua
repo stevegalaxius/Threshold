@@ -133,7 +133,7 @@ function SF.way(planet, ax, ay, bx, by, r, to, clock)
 	if not m then return end
 	ax, ay = SN.toWheel(planet, ax, ay, clock)
 	bx, by = SN.toWheel(planet, bx, by, clock)
-	local pts, time, times = SN.path(m, ax, ay, bx, by, SF.profile(r))
+	local pts, time, times = SN.path(m, ax, ay, bx, by, SF.profile(r), true)
 	if not pts or not time or time == math.huge then return end
 	local out, at = { { ax, ay } }, { 0 }
 	for i, q in ipairs(pts) do out[#out + 1] = { q[1], q[2] }; at[#at + 1] = times[i] or time end
@@ -237,6 +237,30 @@ function SF.sampleWay(planet, way, r, f, clock)
 	local x, y, ux, uy = SF.point(planet, way, f, clock)
 	local n = SF.side(r) * math.sin(math.pi * max(0, min(1, f)))
 	return x - uy * n, y + ux * n, ux, uy
+end
+
+-- How fast a woken ship on a record's way should fly to stay on its
+-- record's leg clock (src/ai.lua): the way's planned pace on the stretch
+-- it's on (the stretch's length over its share of the leg's time), a
+-- little faster when it's behind the clock and slower when ahead. So it
+-- gets in when its record says, as the record drawn offline does (design
+-- rule 2), rather than at its own cruise and boost (B-094). f is how far
+-- along the way it is (SF.progress). Nil when the leg has no clock.
+function SF.pace(way, r, f, clock)
+	local span = r and r.arrive and r.depart and r.arrive - r.depart
+	if not (span and span > 0) then return end
+	local pts, at = way.pts, way.at
+	local i = 2
+	while i < #pts and at[i] < f do i = i + 1 end
+	local a, b = pts[i - 1], pts[i]
+	if not b then return end
+	local share = (at[i] or 1) - (at[i - 1] or 0)
+	local len = sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+	if share <= 0 or len <= 0 then return end
+	local planned = len / (share * span)
+	local due = max(0, min(1, (clock - r.depart) / span))
+	local k = max(T.navPaceMin, min(T.navPaceMax, 1 + T.navPaceGain * (due - f)))
+	return planned * k
 end
 
 -- Which way and how fast a ship on its leg wants to go (src/ai.lua):
