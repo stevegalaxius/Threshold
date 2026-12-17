@@ -111,7 +111,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
-- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
+- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners ([questlines.md](world/questlines.md)). Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
   1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.
   2. *The predicament.* The questgiver faces a real problem their own principles don't seem able to resolve, not an excuse invented to justify misconduct.
   3. *The threshold.* The questgiver chooses a solution that violates one of those principles. They don't necessarily hide it, and may explain exactly why they think it's necessary.
