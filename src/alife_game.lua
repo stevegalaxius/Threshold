@@ -349,7 +349,9 @@ function A.install(Game)
     A.capture(self,e,true)
     local r=records[id]
     local target,dx,dy=self:trafficNeighbour(r.transit.to)
-    start(r,clock,r.index%#r.route+1)
+    -- (on from where the ship is: off the cycler it flew toward the place
+    -- after the far node, src/alife.lua start)
+    start(r,clock,r.index%#r.route+1,x,y)
     if target and target:holds(r.area) then cross(self,target,e,r,dx,dy)
     else self:remove(e,true); self.alifeOnline[id]=nil end
    elseif e.dead then
@@ -386,7 +388,10 @@ function A.install(Game)
     local vx,vy=e.body:getLinearVelocity()
     A.capture(self,e,true)
     local r=records[id]
-    start(r,clock,r.index%#r.route+1)
+    -- (off to the cyclers, its trip sets out from where the ship is)
+    local nx=L.get(r.route[r.index%#r.route+1])
+    if nx and nx.cycler then start(r,clock,r.index%#r.route+1,x,y)
+    else start(r,clock,r.index%#r.route+1) end
     if not r.transit then
      -- the record's next leg isn't the crossing the ship reached (its
      -- itinerary changed under it): hand it to the record, which has
@@ -394,6 +399,8 @@ function A.install(Game)
      self:remove(e,true);self.alifeOnline[id]=nil
     else
     e.alifeDepart=nil; e.alifeEgress=true; e.route=nil
+    -- (off to catch a cycler: out here it flies its plan, CT.steer)
+    if r.transit.kind=='cycler' then e.alifeCycler=true end
     e.egressHeading=e.driverProtected and math.atan2(vy,vx) or math.atan2(y,x); e.egressSpeed=e.driverProtected and r.transit.speed or e.npcCruise
     e.intent=Ship.emptyIntent()
     A.capture(self,e,true)

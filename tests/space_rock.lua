@@ -41,9 +41,13 @@ return function()
   if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
  end
  assert(g.fieldId==require('src.fields').spaceMap('ring'),'not out in Providence space: '..g.fieldId)
+ -- (a hideout built into Providence's map, T.mergedHideouts: an ordinary
+ -- leg over the mesh from Providence's station, no departure)
+ local merged=Fields.oneMap('ring',h)
+ local hold=h..'/holding'
  local function run(tag,caution)
   g.universe.npcs={};g.alifeOnline={}
-  local route={'ring/to_'..h,h..'/holding'}
+  local route=merged and {L.station('ring','trade'),hold} or {'ring/to_'..h,hold}
   local recs,bodies={},{}
   local t0=u.clock
   b=g.player.body
@@ -55,12 +59,20 @@ return function()
    A.start(c,t0-4*(i-1),2)
    recs[i]=c
   end
-  local leg=assert(SF.of(recs[1]),'no nav route out to the hideout')
   -- how much of the way is through rock: the point of the test
   local rocky=0
+  if merged then
+   local way=assert(recs[1].navWay,'no nav route out to the hideout')
+   for k=1,20 do
+    local x,y=A.point(recs[1],recs[1].depart+(recs[1].arrive-recs[1].depart)*(k-.5)/20)
+    if SN.terrain('ring',SN.toWheel('ring',x,y,0))>=T.navRockCover then rocky=rocky+1 end
+   end
+  else
+  local leg=assert(SF.of(recs[1]),'no nav route out to the hideout')
   for k=1,20 do
    local x,y=SF.point('ring',leg,(k-.5)/20,0)
    if SN.terrain('ring',x,y)>=T.navRockCover then rocky=rocky+1 end
+  end
   end
   local plan=recs[1].arrive-recs[1].depart
   local function centre()
@@ -69,12 +81,14 @@ return function()
    if n>0 then return sx/n,sy/n end
   end
   b=g.player.body
-  local p=assert(A.spacePoint(recs[1],u.clock))
+  local p
+  if merged then local x,y=A.point(recs[1],u.clock);p={x=x,y=y}
+  else p=assert(A.spacePoint(recs[1],u.clock)) end
   b:setPosition(p.x+9000,p.y);b:setLinearVelocity(0,0)
   local function wake()
    local px,py=b:getPosition()
    for _,c in ipairs(recs) do
-    if not bodies[c.id] and c.state=='transit' then
+    if not bodies[c.id] and (c.state=='transit' or merged and c.state=='travel') then
      g:alifeVisit(c.id,c,u.clock,px,py,0,true)
      local e=g.alifeOnline[c.id]
      if e then bodies[c.id]={e=e,hp=e.armor,low=e.armor,woke=u.clock} end
@@ -85,6 +99,7 @@ return function()
   local crowd={};for _,c in ipairs(recs) do crowd[c.id]=true end
   local off=require('src.events').on('hit',function(e,amount,source,cause)
    if e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then rockHits=rockHits+amount end
+   if os.getenv('ROCK_LOG') and e and e.alifeId and crowd[e.alifeId] and source and source.kind=='asteroid' then local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity();print('  HIT',e.alifeId,u.clock-t0,math.floor(x),math.floor(y),math.floor(math.sqrt(vx*vx+vy*vy)),amount,source.radius,bodies[e.alifeId] and bodies[e.alifeId].woke and u.clock-bodies[e.alifeId].woke) end
   end)
   local steps=0
   wake()
@@ -98,6 +113,13 @@ return function()
    local live=0
    for id,o in pairs(bodies) do
     local e=o.e
+    -- (in one map with it, it's there once it's close: then it goes)
+    if merged and not e.removed and e.body and not e.body:isDestroyed() and not e.dead then
+     local x,y=e.body:getPosition();local tx,ty=L.position(hold,u.clock)
+     if (x-tx)^2+(y-ty)^2<2500^2 then
+      arrived[id]=u.clock;o.gone=u.clock;g:remove(e,true);g.alifeOnline[id]=nil
+     end
+    end
     if not e.removed and e.body and not e.body:isDestroyed() and not e.dead then
      live=live+1
      if e.armor<o.low then o.low=e.armor end
@@ -108,11 +130,17 @@ return function()
      if r and r.state~='transit' and r.state~='dead' then arrived[id]=u.clock end
     end
    end
+   if os.getenv('ROCK_LOG') and steps==240 then
+    for id,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() then
+     local r=u.npcs[id];local ds=e.dockState
+     print('  DBGW',id,r.state,r.index,r.route[r.index],ds and ds.phase,ds and ds.station and ds.station.locationId,e.dockExit and 'exit',e.launch and 'launch',e.queued and 'queued',r.queue and 'q',e.routeIndex,e.route and #e.route,e.body:isActive(),e.aiVelocity and e.aiVelocity.x)
+    end end
+   end
    if os.getenv('ROCK_LOG') and steps%(120*30)==0 then
     for id,o in pairs(bodies) do local e=o.e if e.body and not e.body:isDestroyed() then
      local x,y=e.body:getPosition();local vx,vy=e.body:getLinearVelocity();local r=u.npcs[id]
      local hx,hy=Fields.bodyCenter(h,u.clock)
-     print(('  %4.0f %s at %.0f,%.0f v%.0f f%.2f to hideout %.0f state %s'):format(u.clock-t0,id,x,y,math.sqrt(vx*vx+vy*vy),A.spaceProgress(r,x,y,u.clock),math.sqrt((x-hx)^2+(y-hy)^2),r.state))
+     print(('  %4.0f %s at %.0f,%.0f v%.0f f%s to hideout %.0f state %s'):format(u.clock-t0,id,x,y,math.sqrt(vx*vx+vy*vy),merged and '-' or ('%.2f'):format(A.spaceProgress(r,x,y,u.clock)),math.sqrt((x-hx)^2+(y-hy)^2),r.state))
     end end
    end
    local cx,cy=centre()
@@ -139,7 +167,10 @@ return function()
   assert(n>0,'no ship woke on the way out')
   assert(dead==0,dead..' ships died flying through the belt')
   assert(late==0,late..' ships never reached the hideout')
-  assert(worst<plan*.25,('ships arrived %.0f s off their record\'s time, on a %.0f s leg'):format(worst,plan))
+  -- (a local leg over the mesh is flown at the ship's own pace, boost and
+  -- all, as tests/nav_local.lua's is: only a space leg keeps the record's
+  -- time)
+  assert(merged or worst<plan*.25,('ships arrived %.0f s off their record\'s time, on a %.0f s leg'):format(worst,plan))
   return rocky
  end
  run('careful')

@@ -1,5 +1,5 @@
 -- A crowd catching one cycler (love . --cyclercrowd): sixteen ships leave
--- Jupiter's cycler stop together for the same hull, woken round you, and
+-- Io's station (no stop on the way: src/alife.lua start) for the same hull, woken round you, and
 -- fly out, merge and board for real. Before each had a lane of its own
 -- out (npc_cycler.lua spreadWay) and steered round traffic (ai.lua), they
 -- flew it nose to tail and wrecked each other in collisions and exhaust.
@@ -15,8 +15,8 @@ return function()
  local T=require('src.tuning')
  local N=tonumber(os.getenv("CROWD") or 16)
  _G.CROWD_LOG=os.getenv("CROWD_LOG")
- -- (CROWD_FROM=ring: the crowd leaving Providence's stop down through the
- -- belt instead; CROWD_FROM=belt for Ceres)
+ -- (CROWD_FROM=ring: the crowd leaving Providence's station down through
+ -- the belt instead; CROWD_FROM=belt for Ceres)
  local P=os.getenv("CROWD_FROM") or 'jupiter'
  local start=({jupiter='io',ring='ring',belt='belt'})[P] or P
  local dest=P=='jupiter' and 'mars' or 'jupiter'
@@ -38,9 +38,10 @@ return function()
  local clock=g.universe.clock+5
  local t0
  for _=1,30 do
-  local p=assert(CT.plan({id='npc/crowd1',speed=1200},P,dest,clock))
+  local fx,fy=CT.fromAt({fromId=from},clock)
+  local p=assert(CT.plan({id='npc/crowd1',speed=1200},P,dest,clock,fx,fy))
   local fly=p[2].t1-p[2].t0
-  -- (room for the whole crowd to come out to the stop first, one every
+  -- (room for the whole crowd to come out of the station first, one every
   -- couple of seconds, as they do leaving their stations: CT.hold)
   t0=p[3].m.ta-fly-3-2*N-T.cyclerDepartSpread
   if t0>=clock and fly<300 then break end
@@ -55,7 +56,7 @@ return function()
  CT.berths=function() return N end
  local recs={}
  for i=1,N do
-  local c={id='npc/crowd'..i,ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=at,fuelClock=t0,startAt=t0+2*(i-1)}
+  local c={id='npc/crowd'..i,ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=at,fuelClock=t0,startAt=t0+2*(i-1),cyclerFrom=from}
   c.ship.cargo={};c.ship.fuelCharge=T.reactorFuelEnergy
   recs[i]=c
  end

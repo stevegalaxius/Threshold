@@ -45,14 +45,15 @@ function Fields.merged(id)
 	if T.mergedPlanetSpace and id and T.systemSpace[id] and Fields["space_" .. id] then return id end
 end
 -- With T.mergedMoons, a moon whose map is built into its planet's (a
--- moon of a merged planet, on the still wheel; not an outpost, hideout or
--- cycler): the planet's id, else nil.
+-- moon of a merged planet, on the still wheel, or an outpost or wildcat
+-- hideout there; not a cycler): the planet's id, else nil.
 function Fields.mergedMoon(id)
 	if not T.mergedMoons or T.moonOrbitPeriod > 0 then return end
 	local m = Fields.moons[id]
 	-- (a wildcat hideout comes and goes with its site after the map is
-	-- built: it stays a map of its own beside the space)
-	if not m or m.outpost or m.hideout then return end
+	-- built: the map builds and drops its region as it does,
+	-- Game:syncRegions)
+	if not m or m.outpost and not T.mergedOutposts or m.hideout and not T.mergedHideouts then return end
 	local planet = Fields.merged(m.parent)
 	if planet and T.systemSpace[planet].orbits[id] then return planet end
 end

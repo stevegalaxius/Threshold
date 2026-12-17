@@ -59,7 +59,7 @@ body as a place (`SN.route`). The map's rock is still its
 own business: the terrain reads none there, and live ships slow for the real
 rock by `rock_pace.here` as before.
 
-A leg between two places in such a map (stations, buoys, gates, cycler stops;
+A leg between two places in such a map (stations, buoys, gates;
 not mass drivers or cloud cities) is planned on the mesh as it starts
 (`SF.way` in `src/space_flight.lua`, kept on the record as `r.navWay`): from
 the place it leaves to where the next stop will be when the leg ends. Its
@@ -80,7 +80,8 @@ its moons are one open space (`Fields.oneMap`): no `to_<moon>`, `to_<planet>`
 or sister departures are laid out, `G.plan` gives a single leg between places
 on different bodies, and `A.start` makes it a local leg on the mesh, its
 record's area the one it's going to. A moon's ships leave for other planets
-by the planet's cycler stops, flying straight there. A save with routes,
+as the planet's do: straight from their station over the mesh to their
+cycler hull, with no stop on the way ([cyclers.md](cyclers.md)). A save with routes,
 service visits or round trips through the old departures is rerouted on load
 (`src/world_reconcile.lua`). Checked in `tests/space_traffic.lua` (Io to
 Callisto in one leg) and `tests/trip_twin.lua` (the same leg offline and flown

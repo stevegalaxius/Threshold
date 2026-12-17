@@ -49,6 +49,9 @@ return function()
  b0:setPosition(x0+1500,y0);b0:setLinearVelocity(0,0)
  g:alifeVisit(r.id,r,clock,x0+1500,y0,0,true)
  local e=assert(g.alifeOnline[r.id],'ship on the local leg not woken')
+ -- (you only watch from beside it, set down wherever it is: rock it
+ -- passes would otherwise kill you)
+ g.player.invulnerable=true
  local steps,lowLive,tx,ty=0,math.huge
  local limit=math.ceil(way.time*1.6*120)
  while steps<limit do

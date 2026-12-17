@@ -70,7 +70,8 @@ function A.capture(game,e,remote)
   -- in the fight)
   local x,y=e.body:getPosition()
   local g=r.garrison or r.assault
-  g.x,g.y=x,y;r.pose=nil
+  local cx,cy=require('src.wildcats').frame(r)
+  g.x,g.y=x-cx,y-cy;r.pose=nil
   return
  end
  if r.waitingForHome then
@@ -384,7 +385,12 @@ local function bindRoute(game,e,r)
   if not stop then
    stop={kind=place.kind,locationId=id,removed=false,body={getPosition=function() return L.position(id,game.universe.clock) end,
     getLinearVelocityFromWorldPoint=function() return L.velocity(id,game.universe.clock) end}}
-   if require('src.fields').holds(game,place.area) and place.kind=='moon_gate' then
+   if place.cycler and T.navMeshLocal then
+    -- (the planet's cycler node is nowhere to fly to: reached where the
+    -- ship is, and the trip flies it on to its hull, src/npc_cycler.lua)
+    stop.body={getPosition=function() return e.body:getPosition() end,
+     getLinearVelocityFromWorldPoint=function() return e.body:getLinearVelocity() end}
+   elseif require('src.fields').holds(game,place.area) and place.kind=='moon_gate' then
     stop.body={getPosition=function()
      local x,y=L.position(id,game.universe.clock)
      local radius=math.sqrt(x*x+y*y)

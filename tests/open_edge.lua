@@ -37,14 +37,23 @@ return function()
    local hx,hy=Fields.bodyCenter(h,0)
    assert(math.sqrt(hx*hx+hy*hy)+Fields[h].radius<sys.radius,'hideout past the edge of the space: '..h)
    for _,l in ipairs(Fields.spaceLinks(planet)) do assert(l[1]~=h and l[2]~=h,'buoys out to '..h) end
-   assert(G.transit(planet..'/to_'..h,h..'/to_'..planet,0),'no departure between '..planet..' and '..h)
+   -- (built into its planet's map, T.mergedHideouts: open space, no gate)
+   if Fields.oneMap(planet,h) then
+    assert(not L.byId[planet..'/to_'..h],'a departure to '..h..' in one open map')
+   else
+    assert(G.transit(planet..'/to_'..h,h..'/to_'..planet,0),'no departure between '..planet..' and '..h)
+   end
   end
   local a,b=Sites.fieldId(made[2].id,1),Sites.fieldId(made[3].id,1)
   local ax,ay=Fields.bodyCenter(a,0);local bx,by=Fields.bodyCenter(b,0)
   assert((ax-bx)^2+(ay-by)^2>(2*Fields[a].radius)^2,'two hideouts on top of each other')
   local st=L.station('jupiter','trade')
   local route=table.concat(assert(G.plan(st,a..'/holding',0),'no route out to a Jupiter hideout'),' ')
-  assert(route:find('jupiter/to_'..a,1,true),'a Jupiter hideout not reached from Jupiter: '..route)
+  if Fields.oneMap('jupiter',a) then
+   assert(route==st..' '..a..'/holding','a Jupiter hideout not flown to straight: '..route)
+  else
+   assert(route:find('jupiter/to_'..a,1,true),'a Jupiter hideout not reached from Jupiter: '..route)
+  end
   Sites.close(hu,made[2],hg)
   assert(not Fields[a] and not L.byId[a..'/holding'] and not L.byId['jupiter/to_'..a],'a closed hideout stayed in the space')
   for _,inst in ipairs(made) do if Sites.list(hu)[inst.id] then Sites.close(hu,inst,hg) end end

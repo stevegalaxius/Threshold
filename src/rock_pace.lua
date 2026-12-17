@@ -142,7 +142,18 @@ function P.here(game, e, ship)
   end
   return true
  end)
- return P.safeSpeed(ship, rock / (math.pi * r * r))
+ local v = P.safeSpeed(ship, rock / (math.pi * r * r))
+ -- Out in the system space round the planet's own map (one map with it,
+ -- T.mergedPlanetSpace), most of the belt's rock is asleep and in no
+ -- query: the space's terrain says how much is there, as it does for the
+ -- ships flying it on a cycler leg (src/ai.lua).
+ if game.space and game.space.core and not (x * x + y * y < (game.field.radius or 0) ^ 2 or game:areaAt(x, y) ~= game.fieldId) then
+  local SN = require("src.space_nav")
+  local planet = game.space.system
+  local cover = SN.terrain(planet, SN.toWheel(planet, x, y, game.universe.clock))
+  if cover > 0 then v = math.min(v, P.safeSpeed(ship, cover)) end
+ end
+ return v
 end
 
 function P.forget(area) profiles[area] = nil end

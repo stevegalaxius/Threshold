@@ -302,7 +302,7 @@ function Sites.tick(game, clock)
 	require("src.satellites").bindNodes(u)
 	if clock >= (u.sitePruneNext or 0) then
 		u.sitePruneNext = clock + 30
-		Sites.prune(u, game.fieldId, game)
+		Sites.prune(u, game.playerArea and game:playerArea() or game.fieldId, game)
 	end
 	-- (a save from before sites were public: show its hidden ones)
 	if not u.sitesPublic then
@@ -469,7 +469,7 @@ function Sites.panel(game, Slab)
 	for _, inst in ipairs(Sites.visible(u)) do
 		if Slab.Button(("Warp into %s near %s"):format(Sites.name(inst), Fields[inst.home].name), { W = 290 }) then game:enterSite(inst.id) end
 	end
-	local id, n = Sites.of(game.fieldId)
+	local id, n = Sites.of(game:playerArea())
 	if id then
 		Slab.Text(("In %s, pocket %d"):format(id, n))
 		if Slab.Button("Clear pocket enemies", { W = 290 }) then game:clearEnemies() end
@@ -576,14 +576,17 @@ end
 
 -- Each step in a pocket: mark it cleared, and work the gates.
 function Game:updateSites(dt)
-	local siteId, n = Sites.of(self.fieldId)
+	-- (the pocket you're in: a hideout's is a region of its planet's map,
+	-- T.mergedHideouts)
+	local here = self:playerArea()
+	local siteId, n = Sites.of(here)
 	-- finished and expired sites close once you're out of them (not on the
 	-- lane, where turning back would need the pocket you left)
 	if not siteId then
 		self.siteSettled = nil
-		if not self.field.transit and self.sitesPrunedIn ~= self.fieldId then
-			self.sitesPrunedIn = self.fieldId
-			Sites.prune(self.universe, self.fieldId, self)
+		if not self.field.transit and self.sitesPrunedIn ~= here then
+			self.sitesPrunedIn = here
+			Sites.prune(self.universe, here, self)
 		end
 		return
 	end
@@ -592,14 +595,14 @@ function Game:updateSites(dt)
 	if not inst then return end
 	local state = inst.pockets[n] or {}
 	inst.pockets[n] = state
-	if self.siteSettled ~= self.fieldId and self.player and not self.player.dead then
-		self.siteSettled = self.fieldId
+	if self.siteSettled ~= here and self.player and not self.player.dead then
+		self.siteSettled = here
 		-- nobody comes up inside a rock (rocks may be laid after they woke)
 		require("src.wildcats").unstick(self)
 	end
 	if not state.cleared and (Sites.template(inst).pockets[n] or {}).approach then state.cleared = true end
 	if not state.cleared then
-		local left = require("src.wildcats").held(self.universe, self.fieldId)
+		local left = require("src.wildcats").held(self.universe, here)
 		for _, e in ipairs(self.entities) do
 			if left then break end
 			if e.kind == "ship" and e.siteEnemy and not e.dead and not e.removed then left = true end

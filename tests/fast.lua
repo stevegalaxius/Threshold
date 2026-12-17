@@ -731,8 +731,9 @@ return function(game)
   -- flying back inside Jupiter's map it leaves the space
   do
    local rec
-   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not q.assault and not q.squad and not q.task and not game.alifeOnline[q.id] then rec=q;break end end
-   -- (not one on an assault or in a squad: their own orders say where they wake)
+   for _,q in pairs(u.npcs or {}) do if q.area=='jupiter' and (q.state=='docked' or q.state=='idle' or q.state=='travel') and not q.encounter and not q.assault and not q.squad and not q.task and not game.alifeOnline[q.id] and not require('src.npc_access').capabilities(q).armed then rec=q;break end end
+   -- (not one on an assault or in a squad: their own orders say where they
+   -- wake; and unarmed, or the wildcat hunts can take it off to a hideout)
    if rec then
     rec.state,rec.node,rec.route,rec.index,rec.action,rec.queue,rec.docking='idle',target,{target},1,nil,nil,nil
     rec.readyAt=u.clock+600
@@ -1881,9 +1882,11 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
    end
    local armor=0;for _,c in ipairs(W.crew(gu,site.id)) do armor=armor+c.ship.armor end
    g:enterSite(site.id);run(g,2)
-   assert(g.fieldId==hideout,'not in the hideout')
+   -- (built into its planet's map, T.mergedHideouts: that map, holding it)
+   assert(g:holds(hideout),'not in the hideout')
    -- in and out across the open space from the planet: no driver either way
    local G=require('src.travelgraph')
+   local Fields_=require('src.fields')
    local station=require('src.locations').stations(site.home)[1]
    local into=G.plan(station,hideout..'/holding',gu.clock)
    assert(into,'no route into the hideout')
@@ -1894,7 +1897,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
     assert(require('src.locations').get(id).kind~='driver','a route into a hideout used a driver')
     if id==site.home..'/to_'..hideout then via=true end
    end
-   assert(via,'a route into a hideout did not fly out from its planet')
+   assert(via or Fields_.oneMap(site.home,hideout),'a route into a hideout did not fly out from its planet')
    for _,id in ipairs(out) do assert(require('src.locations').get(id).kind~='driver','a route out of a hideout used a driver') end
    local live={hunter=0,enemy=0}
    for _,e in ipairs(g.entities) do
@@ -1924,15 +1927,15 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(Fields[first] and Fields.systemOf(first)=='mars','pocket 1 not out in Mars space')
   assert(Fields[Sites.fieldId(inst.id,2)] and not Fields.systemOf(Sites.fieldId(inst.id,2)),'pocket 2 not a map of its own')
   g:enterSite(inst.id);run(g,1)
-  assert(g.fieldId==first,'not in pocket 1')
+  assert(g:holds(first),'not in pocket 1')
   local inward,exit=false,false
-  for _,e in ipairs(g.entities) do if e.gate then
+  for _,e in ipairs(g.entities) do if type(e.gate)=='table' then
    if e.gate.to==2 then inward=true end
    if e.gate.to=='exit' then exit=true end
   end end
   assert(inward and not exit,'pocket 1 gates wrong')
   g:throughGate({site=inst.id,pocket=3,to='exit'});run(g,1)
-  assert(g.fieldId==first,'deep exit gate did not lead back to pocket 1: '..tostring(g.fieldId))
+  assert(g:holds(first),'deep exit gate did not lead back to pocket 1: '..tostring(g.fieldId))
   Sites.close(u,inst,g)
   assert(not Fields[Sites.fieldId(inst.id,2)],'closed site left its pockets')
   print('ok  sites: dungeon out in system space, gates in, exit back to its first pocket')

@@ -19,6 +19,14 @@ local Fields = require("src.fields")
 
 return function(Game)
 
+-- The area the player is in: a region's (a merged moon, outpost or
+-- hideout) when inside one, else this map's.
+function Game:playerArea()
+	local p = self.player
+	if p and p.body and not p.dead and not p.body:isDestroyed() then return self:areaAt(p.body:getPosition()) end
+	return self.fieldId
+end
+
 -- Whether area is built in this map: its own, or a merged moon of it.
 function Game:holds(area)
 	return area ~= nil and (area == self.fieldId or Fields.mapOf(area) == self.fieldId)
@@ -120,8 +128,49 @@ function Game:buildRegion(id)
 	end
 	if well then well.x, well.y, well.R = well.x + cx, well.y + cy, F.radius end
 	self.regions = self.regions or {}
+	-- (what it made, to take away again if the region goes: a hideout's)
+	local made = {}
+	for i = e0 + 1, #self.entities do made[#made + 1] = self.entities[i] end
+	local slept = {}
+	for i = s0 + 1, #sl do slept[#slept + 1] = sl[i] end
 	self.regions[id] = { id = id, cx = cx, cy = cy, R = F.radius, well = well, field = F,
-		beltLanes = lanes, rockKeepOut = keep }
+		beltLanes = lanes, rockKeepOut = keep, made = made, slept = slept }
+end
+
+-- Build or drop the regions of hideouts that came or went since this map
+-- was built (Fields.setHideouts, as wildcat sites open and close).
+function Game:syncRegions()
+	if self.regionsVersion == Fields.hideoutsVersion or not Fields.merged(self.fieldId) then return end
+	self.regionsVersion = Fields.hideoutsVersion
+	for id, r in pairs(self.regions or {}) do
+		if Fields[id] ~= r.field or Fields.mergedMoon(id) ~= self.fieldId then self:dropRegion(id) end
+	end
+	for _, m in ipairs(Fields.systemBodies(self.fieldId, true)) do
+		if Fields.mergedMoon(m) and not (self.regions and self.regions[m]) then
+			self:buildRegion(m)
+			-- (its satellites, as a map loaded with it would have them)
+			require("src.satellites").populateRegion(self, m)
+		end
+	end
+end
+function Game:dropRegion(id)
+	local r = self.regions and self.regions[id]
+	if not r then return end
+	self.regions[id] = nil
+	-- (what it made may have gone to sleep since, or woken: each from
+	-- wherever it is now)
+	local gone = {}
+	for _, e in ipairs(r.made or {}) do gone[e] = true end
+	for _, e in ipairs(r.slept or {}) do gone[e] = true end
+	local sl = self.sleepers or {}
+	local View = require("src.sleeping_debris_view")
+	for i = #sl, 1, -1 do
+		local e = sl[i]
+		if gone[e] then gone[e] = nil; View.remove(sl, e); table.remove(sl, i) end
+	end
+	for e in pairs(gone) do
+		if not e.removed and e ~= self.player and not e.alifeId and e.body and e.body.isDestroyed then self:remove(e, true) end
+	end
 end
 
 end

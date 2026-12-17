@@ -78,5 +78,24 @@ return function()
  end)
  T.mergedPlanetSpace=was
  if not ok then error(err,0) end
+ -- Outposts are regions of their planet's map too (T.mergedOutposts):
+ -- each loads as that map, its station there at its place.
+ if T.mergedOutposts then
+  local L=require('src.locations')
+  local n=0
+  for id,o in pairs(Fields.outposts) do
+   if Fields.mergedMoon(id) then
+    local og=require('src.game').new({field=id,preview=true});og.autosaveOff=true
+    assert(og.fieldId==o.parent,id..' did not load as '..o.parent..'\'s map: '..tostring(og.fieldId))
+    for _,sid in ipairs(Fields[id].stationIds or {}) do
+     local x,y=L.position(sid,og.universe.clock)
+     assert(og:areaAt(x,y)==id,sid..' is not inside '..id..' in '..o.parent..'\'s map')
+     assert(og:locationEntity(sid,x,y),sid..' was not built in '..o.parent..'\'s map')
+    end
+    n=n+1
+   end
+  end
+  print(('ok  merged outposts: %d outposts load as regions of their planet\'s map'):format(n))
+ end
  print('ok  merged planet space: Jupiter\'s map holds its space, out past its edge is no crossing, Io crossed into and back out')
 end

@@ -447,30 +447,9 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
   -- for a hull that isn't in sight. (A ship docked at a station waits
   -- there instead: CT.hold.)
   local go=m.ta-departTime(way,speed,r)
-  -- (changing loops with a long wait for the next hull: off where it got
-  -- off is just empty space, so it waits at the planet's cycler stop
-  -- instead, where traffic gathers)
-  local sx,sy=CT.stop(planet,t,m.x,m.y)
-  local atStop=(x-sx)^2+(y-sy)^2<1000^2
-  local viaStop
-  if not atStop and go-t>T.cyclerTransferWait then
-   local inWay=wayIn(planet,x,y,sx,sy,t,speed,r)
-   local tIn=t+wayTime(inWay,speed)
-   local outWay=wayOut(planet,sx,sy,m.x,m.y,tIn,speed,r,lane)
-   local go2=m.ta-departTime(outWay,speed,r)
-   if go2>=tIn then
-    viaStop=true
-    segs[#segs+1]={kind='fly',planet=planet,t0=t,t1=tIn,pts=inWay,toStop=true}
-    -- (out from its own place round the stop)
-    local ox,oy,f=CT.waitOffset(r,go2-tIn,heading(outWay))
-    local w2=wayOut(planet,sx+ox,sy+oy,m.x,m.y,tIn,speed,r,lane)
-    local go3=m.ta-departTime(w2,speed,r)
-    if go3>=tIn then outWay,go2=w2,go3 else ox,oy=0,0 end
-    segs[#segs+1]={kind='wait',planet=planet,t0=tIn,t1=go2,x=sx,y=sy,ox=ox,oy=oy}
-    segs[#segs+1]={kind='fly',planet=planet,t0=go2,t1=m.ta,pts=outWay}
-   end
-  end
-  if not viaStop then
+  -- (changing loops, it waits where it got off: there's no stop to
+  -- gather at)
+  do
    local ox,oy,f=CT.waitOffset(r,go-t,heading(way))
    if ox~=0 or oy~=0 then
     local w2=wayOut(planet,x+ox,y+oy,m.x,m.y,t,speed,r,lane)
@@ -502,7 +481,10 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
     x,y=x+nx*T.cyclerMergeLead,y+ny*T.cyclerMergeLead
    end
    way=wayIn(to,x,y,sx,sy,off,speed,r)
-   segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+wayTime(way,speed),pts=way,home=true}
+   -- (station: straight on to the place after the far node, not through
+   -- the map's edge)
+   segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+wayTime(way,speed),pts=way,home=true,
+    station=toId and L.byId[toId] and not L.byId[toId].cycler or nil}
    return segs
   end
  end
@@ -555,9 +537,21 @@ end
 -- and ends at the stop the route goes on from; picking afresh could name
 -- another stop and jump the ship across the planet.
 function CT.fromAt(lane,clock)
+ -- (where the ship really was, online, as it set out)
+ if lane.fromX then return lane.fromX,lane.fromY,lane.toId end
  local id=lane.fromId
  if not (id and L.byId[id]) then return end
  local x,y=L.position(id,clock)
+ local p=L.byId[id]
+ if p.kind=='station' then
+  -- off a station, from just clear of it (away from the planet), not
+  -- from inside it
+  local def=L.stationDefinition(id)
+  local R=(def and def.radius or 1500)+T.cyclerHullClear
+  local d=sqrt(x*x+y*y)
+  -- (a station at the map's middle, Providence's own: out to one side)
+  if d>1 then x,y=x+x/d*R,y+y/d*R else x,y=x+R,y end
+ end
  return x,y,lane.toId
 end
 function CT.start(r,lane,clock,prefer)
@@ -590,7 +584,11 @@ function CT.hold(r,route,at)
  local prefix={}
  for i=1,k do prefix[i]=route[i] end
  local travel=require('src.alife').pathTime(prefix,at,max(100,r.speed or 1000))
- local plan=CT.plan(r,L.byId[route[k]].area,L.byId[route[k+1]].area,at+travel)
+ -- (planned from the place before the cycler node, where the trip sets
+ -- out from: src/alife.lua start)
+ local fx,fy
+ if T.navMeshLocal and k>1 then fx,fy=CT.fromAt({fromId=route[k-1]},at+travel) end
+ local plan=CT.plan(r,L.byId[route[k]].area,L.byId[route[k+1]].area,at+travel,fx,fy)
  if not plan then return end
  local spare=plan[1].t1-plan[1].t0
  -- (leaving early by the margin, and more on a longer way to the stop:
@@ -852,7 +850,7 @@ local function steer(game,e)
  local clock=game.universe.clock
  local x,y=e.body:getPosition()
  local speed=math.max(CT.flySpeed(r),e.npcCruise or 600)
- if s.kind=='fly' and s.home then return followWay(e,s,x,y,speed,true) end
+ if s.kind=='fly' and s.home then return followWay(e,s,x,y,speed,not s.station) end
  local ride,k=cyclerTarget(plan,i)
  local m=ride and plan[k-1] and plan[k-1].m
  if not m then return end
@@ -861,10 +859,15 @@ local function steer(game,e)
   -- (easing out from among the ships still waiting round the stop, at a
   -- crawl, before speeding up: one leaving at its full pace rammed the
   -- ones it passed)
-  local d0=math.sqrt((x-s.pts[1])^2+(y-s.pts[2])^2)
-  local v=math.sqrt(vx*vx+vy*vy)
-  local cap=T.cyclerDepartCrawl+math.max(0,d0-T.cyclerWaitSpread*1.5)*.5
-  if v>cap then vx,vy=vx/v*cap,vy/v*cap end
+  -- (only out of a crowd that waited there: one straight off a station's
+  -- runway is already clear, and a crawl near a moon left it to its pull)
+  local prev=plan[i-1]
+  if prev and prev.kind=='wait' and prev.t1-prev.t0>T.cyclerCrowdWait then
+   local d0=math.sqrt((x-s.pts[1])^2+(y-s.pts[2])^2)
+   local v=math.sqrt(vx*vx+vy*vy)
+   local cap=T.cyclerDepartCrawl+math.max(0,d0-T.cyclerWaitSpread*1.5)*.5
+   if v>cap then vx,vy=vx/v*cap,vy/v*cap end
+  end
   return vx,vy
  end
  if s.kind=='wait' then
@@ -920,7 +923,12 @@ function CT.check(game,e,r,clock)
  local x,y=e.body:getPosition()
  if s.kind=='fly' and s.home then
   local R=Fields[s.planet].radius-T.spaceHandoff
-  return x*x+y*y<R*R and 'arrived' or 'flying'
+  if x*x+y*y<R*R then return 'arrived' end
+  -- (one bound for a place out past the planet's own map, a moon's
+  -- station on the mesh, say: in once it's close)
+  local n=#s.pts
+  if s.station and (x-s.pts[n-1])^2+(y-s.pts[n])^2<T.cyclerArriveNear^2 then return 'arrived' end
+  return 'flying'
  end
  local ride,k=cyclerTarget(plan,i)
  if not ride then return 'gone' end

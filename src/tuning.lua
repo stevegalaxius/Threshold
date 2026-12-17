@@ -234,6 +234,9 @@ T.cyclerBeltWindow = 0.35
 -- Slack for a ship flying out to its merge point: arriving this many s
 -- early (and its run allowed 15% over), so it's settled before the hull.
 T.cyclerFlySettle = 10
+-- Off a cycler, bound for a place out past the planet's own map (a moon's
+-- station): how close counts as there, on as an ordinary leg
+T.cyclerArriveNear = 3000
 -- A hull's own map (the cycler in open space, a moving bubble during a
 -- pass): its radius in px, and how close to the hull's speed a ship has
 -- to be to cross into it (catch up and you're swept along; otherwise it
@@ -272,6 +275,8 @@ T.cyclerDepartSpread = 40
 -- ...and fly out from among the waiting ships at no more than this (px/s)
 -- until cyclerWaitSpread * 1.5 px out, speeding up past it.
 T.cyclerDepartCrawl = 250
+-- (the crawl only after a wait longer than this, s: shorter, no crowd formed)
+T.cyclerCrowdWait = 20
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.
@@ -801,6 +806,10 @@ T.mergedPlanetSpace = true
 -- keeps its moons' things in the planet's map, so turning it off later
 -- leaves them where they were saved, away from the moon.
 T.mergedMoons = true
+-- Outposts built into their planet's map as regions too, like its moons
+T.mergedOutposts = true
+-- And the wildcat hideouts, built and dropped as their sites come and go
+T.mergedHideouts = true
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200
