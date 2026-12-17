@@ -372,8 +372,8 @@ local function trade(game, e, dt)
 		fx, fy = fx or 0, fy or 0
 		local rx, ry = cvx - fx, cvy - fy
 		local want = math.sqrt(rx * rx + ry * ry)
-		-- In the belt's rock (src/space_nav.lua's terrain) it flies as any
-		-- ship there does (AI.flyNav): no faster than it can dodge, round the
+		-- In the belt's rock (src/space_nav.lua's terrain) it flies
+		-- carefully: no faster than it can dodge, round the
 		-- rock near it by a plan, and never on the burner. A crowd leaving
 		-- Providence's stop burned sideways out of the cleared corridor and
 		-- into the rock with nothing but last-moment steering to save it.
@@ -880,42 +880,6 @@ local function trade(game, e, dt)
 end
 
 AI.trade=trade
-
--- Out in a system space on a leg of the nav mesh (src/space_flight.lua):
--- along its route, on its own side of it. In the open it cruises and
--- burns when the way is clear; in rock it keeps to the speed it can still
--- dodge at, plans round the rock near it (Nav.waypoint) and never burns.
--- (A crowd of cycler ships burning sideways out of a cleared corridor into
--- the belt is what this is for: one way of flying for every ship here.)
-function AI.flyNav(game, e, r)
-	local it, ai = e.intent, e.def.ai
-	local x, y = e.body:getPosition()
-	local tx, ty, safe, rock = require("src.space_flight").steer(game, e, r)
-	if not tx then return end
-	local cruise = e.egressSpeed or e.npcCruise or ai.cruise or T.traderCruise
-	local w = game.space and T.moonOrbitPeriod > 0 and not T.systemSpace[game.space.system].still and 2 * math.pi / T.moonOrbitPeriod or 0
-	-- (the wheel's current where it is: the route turns with the moons)
-	local fx, fy = -y * w, x * w
-	local hx, hy, detour = tx, ty, false
-	if rock then
-		hx, hy, detour = Nav.waypoint(game, e, tx, ty)
-		hx, hy = hx or tx, hy or ty
-	end
-	local ux, uy, leg = norm(hx - x, hy - y)
-	local want = math.min(cruise, safe)
-	if rock then
-		want = math.min(want, sqrt(60 ^ 2 + brakeAccel(e) * math.max(0, leg - 100)))
-		if detour then want = math.min(want, safe * 0.8) end
-	end
-	e.navAim = { x = hx, y = hy, sx = tx, sy = ty }
-	local mx, my, scale, danger, clear = Nav.steer(game, e, ux, uy, want, fx, fy, { brake = brakeAccel(e), horizon = ai.horizon, distance = leg })
-	want = want * scale
-	AI.driveVelocity(e, fx + mx * want, fy + my * want, mx, my, ai.throttle)
-	Nav.boost(e, mx, my, want, leg, clear, danger, not rock)
-	it.firePrimary = false
-	local a = e.body:getAngle()
-	it.aimX, it.aimY = x + cos(a) * 300, y + sin(a) * 300
-end
 
 function AI.think(game, e, dt)
 	e.recoveryWeapon,e.recoveryTarget=nil,nil

@@ -882,6 +882,10 @@ T.navRebuildSlice, T.navProfileBrakeStep, T.navLazyWays = 400, 25, 2
 -- G.meshTime) and keeps each answer this long (s of game time): the
 -- stations move slowly on their orbits.
 T.navPlanKeep = 600
+-- A job out in a planet's map further than this (px) from the ship (a
+-- wreck, loot, a rock) is flown to over the nav mesh, offline and online
+-- (src/npc_actions.lua); nearer ones straight, by local steering.
+T.navJobFar = 6000
 T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000

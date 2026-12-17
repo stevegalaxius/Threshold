@@ -180,7 +180,10 @@ function U.plan(r,clock,e,u)
   local ret=go and Graph.route(g,station,at,clock,r.speed)
   if go and ret then out,back=go,ret;route={at,prev} else crossing=false end
  elseif crossing then crossing=false
- elseif not idle and not trip and L.get(prev).kind~='driver' and L.get(prev).kind~='moon_gate' then
+ elseif not idle and not trip and L.get(prev).kind~='driver' and L.get(prev).kind~='moon_gate' and L.canonical(station)~=L.canonical(at) then
+  -- (never when the station is the stop it's flying to anyway: the way
+  -- back and on again can't beat flying on, and a plan's time a little
+  -- under the leg's own turned a ship round just out of its station)
   -- Not far off the node it left, with the station behind it: turn round
   -- there too, instead of flying on to `at` first and doubling back.
   local span=math.max(.01,r.arrive-r.depart);local p=math.max(0,math.min(1,(clock-r.depart)/span))

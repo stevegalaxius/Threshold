@@ -96,6 +96,13 @@ function A.position(r,clock)
  if a.rebase then return a.rebase.x,a.rebase.y end
  if not a.origin or not a.goal then return end
  local p=math.max(0,math.min(1,(clock-a.started)/math.max(.001,(a.arriveAt or a.started)-a.started)))
+ -- (along its way on the mesh, if it has one, and from its end on to a
+ -- target that has drifted since)
+ if a.navWay and a.navPlanet then
+  local x,y=require('src.space_flight').point(a.navPlanet,a.navWay,p,clock)
+  if p>=1 then return a.goal.x,a.goal.y end
+  return x,y
+ end
  return arcPoint(r,a.origin.x,a.origin.y,a.goal.x,a.goal.y,p)
 end
 function A.actorPosition(ctx)
@@ -163,13 +170,13 @@ function A.step(ctx)
  local a=ctx.r.action;if not a then return false end
  if a.job~=(ctx.r.task and (ctx.r.task.id or ctx.r.task.kind)) then A.cancel(ctx,'job changed');return false end
  if a.pausedAt then
-  a.pausedAt,a.pauseReason=nil,nil;a.origin,a.goal,a.arriveAt=nil,nil,nil
+  a.pausedAt,a.pauseReason=nil,nil;a.origin,a.goal,a.arriveAt,a.navWay=nil,nil,nil,nil
   a.started=ctx.clock;a.lastClock=ctx.clock;a.lastWork=ctx.clock
  end
  local mode=ctx.e and 'online' or 'offline'
  if a.mode and a.mode~=mode and A.definitions[a.kind].positioning then
   local x,y=A.actorPosition(ctx)
-  a.rebase=x and {x=x,y=y} or nil;a.origin,a.goal,a.arriveAt=nil,nil,nil
+  a.rebase=x and {x=x,y=y} or nil;a.origin,a.goal,a.arriveAt,a.navWay=nil,nil,nil,nil
   a.started=ctx.clock;a.lastClock=ctx.clock;a.lastWork=ctx.clock
  end
  a.mode=mode
@@ -195,7 +202,29 @@ function A.move(ctx,target,stand,keepDistance,sight,holdHeading)
  end
  local Nav=require('src.local_navigation')
  local gx,gy=target.x-ux*stand,target.y-uy*stand
- local wx,wy=Nav.waypoint(ctx.game,e,gx,gy,{ignore=target.entity,cx=target.x,cy=target.y,stand=stand,sight=sight})
+ -- Far out to a job in a planet's map: along a way on the nav mesh (as
+ -- the record goes offline), aiming a little ahead on it, then straight
+ -- in once near. The way is planned once per target and kept.
+ local ax,ay=gx,gy
+ local SF=require('src.space_flight')
+ local planet=d>T.navJobFar and ctx.r and SF.meshPlanet(ctx.r.area)
+ if planet then
+  local key=target.entity or target.record or target
+  local jw=e.jobWay
+  if not jw or jw.key~=key then
+   local w=SF.way(planet,x,y,gx,gy,ctx.r,nil,ctx.game.universe.clock)
+   jw={key=key,way=w,f=0};e.jobWay=jw
+  end
+  if jw.way then
+   local clock=ctx.game.universe.clock
+   local f=math.max(jw.f,SF.progress(planet,jw.way,x,y,clock));jw.f=f
+   local vx,vy=e.body:getLinearVelocity()
+   local len=math.max(1,jw.way.time*math.max(1,ctx.r.speed or 600))
+   local g=f+math.max(T.navLook,math.sqrt(vx*vx+vy*vy)*2)/len
+   if g<1 then ax,ay=SF.point(planet,jw.way,g,clock) end
+  end
+ else e.jobWay=nil end
+ local wx,wy=Nav.waypoint(ctx.game,e,ax,ay,{ignore=target.entity,cx=target.x,cy=target.y,stand=stand,sight=sight})
  if not wx then return false,true end
  local rx,ry=wx-x,wy-y;local leg=math.max(.001,math.sqrt(rx*rx+ry*ry))
  local want=math.min(require('src.npc').liveCruise(e),leg*.8,math.sqrt(2*Nav.brakeAccel(e)*leg))
@@ -262,10 +291,21 @@ local function interaction(ctx,a,elapsed,approachOnly)
  end
  if not a.origin then
   local x,y=A.actorPosition(ctx);if not x then return 'failed','no position' end
-  a.rebase=nil
+  a.rebase=nil;a.navWay=nil
   a.origin={x=x,y=y};a.started=ctx.clock
   local d=A.arcLength(ctx.r,x,y,target.x,target.y)
   a.arriveAt=ctx.clock+math.max(1,(d-stand)/math.max(1,ctx.r.speed))
+  -- A job out in the rock (a wreck, a drift of loot, a rock to crack) is
+  -- joined to the nav mesh for its own short search: the way round the
+  -- planet and through the thinner rock, as long as the mesh says.
+  local dx,dy=target.x-x,target.y-y
+  local far=math.sqrt(dx*dx+dy*dy)
+  local planet=far>T.navJobFar and require('src.space_flight').meshPlanet(ctx.r.area)
+  if planet then
+   local gx,gy=target.x-dx/far*stand,target.y-dy/far*stand
+   local w=require('src.space_flight').way(planet,x,y,gx,gy,ctx.r,nil,ctx.clock)
+   if w then a.navWay=w;a.navPlanet=planet;a.arriveAt=ctx.clock+math.max(1,w.time) end
+  end
  end
  local dx,dy=target.x-a.origin.x,target.y-a.origin.y
  local d=math.max(1,math.sqrt(dx*dx+dy*dy))

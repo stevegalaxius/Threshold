@@ -153,17 +153,14 @@ offline alike:
   way's direction, coming in to the way at each end), so ships going
   opposite ways between two stations pass instead of meeting head on.
 - Progress along a leg is a share of its time, not its length (`SF.progress`,
-  `SF.point`). `A.spacePoint`, `A.spaceProgress` and the wake use it, so a ship
-  wakes on its route, on its own side.
+  `SF.point`). `A.point` and the wake use it, so a ship wakes on its way, on
+  its own side.
 - Each ship keeps `T.navLaneMin` to `T.navLaneMax` px to its own side of its
   route, by id, so the two ways pass and a crowd spreads out without leaving a
   corridor.
-- Online, `AI.flyNav` (`src/ai.lua`) aims `T.navLook` px (or two seconds)
-  ahead along the route. In the open it cruises and burns when the way is
-  clear. Where the cover is `T.navRockCover` or more, or there are boulders,
-  it flies in rock mode: no faster than the hull can dodge at
-  (`rock_pace.safeSpeed`), a plan round the real rock near it
-  (`Nav.waypoint`), and no afterburner.
+- Online, a stop's approach in `src/ai.lua` aims `T.navLook` px (or two
+  seconds) ahead along the way at the record's pace (`SF.pace`), and the
+  real rock slows it as it does any live ship (`rock_pace.here`).
 
 Check: `love . --spacerocktest` opens a hideout off to the side of
 Providence's space, at a spot where a reckless ship's way out runs through the

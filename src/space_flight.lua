@@ -10,7 +10,7 @@
 	Along it, how far a ship has got is measured in time, not distance: a
 	stretch through the belt takes longer than the same length in the open.
 
-	Online (AI.flyNav, src/ai.lua) the ship aims a little ahead along its
+	Online (src/ai.lua, a stop's approach) the ship aims a little ahead along its
 	way, a few hundred px to its own side of it (so the two ways pass and
 	a crowd doesn't fly in one line), at the pace that keeps it on its
 	record's leg clock (SF.pace).
