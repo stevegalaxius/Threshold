@@ -204,7 +204,7 @@ end
 -- arrived far too fast and rammed the hull or sank past it.
 local function stopBrake(game,e,x,y,sx,sy)
  local brake=brakeAccel(e)
- local w=game.well
+ local w=game:wellAt(sx,sy)
  if not w then return brake end
  local dx,dy,d=sx-x,sy-y,sqrt((sx-x)^2+(sy-y)^2)
  if d<1 then return brake end
@@ -378,7 +378,8 @@ local function trade(game, e, dt)
 		-- Providence's stop burned sideways out of the cleared corridor and
 		-- into the rock with nothing but last-moment steering to save it.
 		local rock, clearWay = false, true
-		if game.space and want > 1 and not waiting then
+		-- (not in the planet's own map round it, nor over a moon built into it)
+		if game.space and want > 1 and not waiting and not (game.space.core and (x * x + y * y < (game.field.radius or 0) ^ 2 or game:areaAt(x, y) ~= game.fieldId)) then
 			local SN = require("src.space_nav")
 			local planet = game.space.system
 			local wx, wy = SN.toWheel(planet, x, y, game.universe.clock)
@@ -547,8 +548,44 @@ local function trade(game, e, dt)
 		-- the chord (which would run through the rock belt): aim a little
 		-- way ahead along the circle until the stop is close.
 		local hx, hy = sx, sy
-		local w = game.well
+		-- (round the well both are in: from a planet's well to a merged
+		-- moon's, T.mergedMoons, the chord)
+		local w = game:wellAt(sx, sy)
+		if w ~= game:wellAt(x, y) then w = nil end
 		local gateApproach = not queued and e.alifeId and (stop.kind == "moon_gate" or e.taskWorker and stop.kind == "driver") and e.travelGraph
+		-- On the nav mesh's way to this stop (T.navMeshLocal,
+		-- src/space_flight.lua SF.way): aim a little ahead along it until
+		-- the stop is close, then in as before.
+		local rec = e.alifeRecord
+		local wayPace
+		if rec and not queued and stop.locationId and rec.navWay then
+			local SF = require("src.space_flight")
+			local previous = route[(e.routeIndex-2)%#route+1]
+			local navWay, planet = SF.wayOf(rec, previous and previous.locationId, stop.locationId)
+			if navWay then
+				-- (never the orbit arc: its way round can be the other way)
+				gateApproach, w = false, nil
+				local clock = game.universe.clock
+				-- (never back along it: the stop's drift, drawn into the aim
+				-- below, would otherwise pull where the ship projects to back
+				-- with it, and the ship after that)
+				-- (the way ends where the stop will be as the leg ends, so it's
+				-- flown as planned, then straight in once close)
+				if e.navWayOf ~= navWay then e.navWayOf, e.navWayF = navWay, 0 end
+				local f = SF.progress(planet, navWay, x, y, clock)
+				f = max(f, e.navWayF or 0)
+				e.navWayF = f
+				local len = max(1, navWay.time * max(1, rec.speed or 600))
+				local look = max(T.navLook, sqrt(vx * vx + vy * vy) * 2)
+				local g = min(1, f + look / len)
+				if g < 1 and d > T.navLook then
+					-- (on its own side of the way: SF.sampleWay)
+					hx, hy = SF.sampleWay(planet, navWay, rec, g, clock)
+				end
+				-- (and at its record's pace, to the end: B-094)
+				if f < 1 then wayPace = SF.pace(navWay, rec, f, clock) end
+			end
+		end
 		if gateApproach then
 			local G = require("src.travelgraph")
 			local previous = route[(e.routeIndex-2)%#route+1]
@@ -744,8 +781,14 @@ local function trade(game, e, dt)
 			local RP = require("src.rock_pace")
 			want = min(want, RP.here(game, e, rec.ship))
 			-- (how fast it's really going, for its offline twins' pace)
-			if rec.state == 'travel' and rec.speed and rec.speed > 0 then RP.observe(game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
+			if rec.state == 'travel' and rec.speed and rec.speed > 0 and not wayPace then RP.observe(require('src.fields').holds(game,rec.area) and rec.area or game.fieldId, sqrt(vx * vx + vy * vy) / rec.speed) end
 		end
+		-- On a record's way it keeps to the record's clock, not its own
+		-- cruise and boost: a woken ship got in minutes before its record
+		-- (B-094). (The rock still slows it below: that's in the way's time.)
+		-- (It may still burn to catch up, when the clock asks for more than
+		-- its cruise.)
+		if wayPace then want, boosting = min(want, wayPace), boosting and wayPace > (e.npcCruise or ai.cruise or T.traderCruise) end
 		if approach then
 			-- on its planned way in: the route sets the pace, and it's clear
 			-- of the hull by construction

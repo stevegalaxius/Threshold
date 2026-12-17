@@ -39,6 +39,61 @@ function Fields.systemOf(id)
 	return planet
 end
 function Fields.openEdge(id) return Fields.systemOf(id) ~= nil end
+-- With T.mergedPlanetSpace, a planet's own map holds its system space too:
+-- the planet's id if id is such a planet, else nil.
+function Fields.merged(id)
+	if T.mergedPlanetSpace and id and T.systemSpace[id] and Fields["space_" .. id] then return id end
+end
+-- With T.mergedMoons, a moon whose map is built into its planet's (a
+-- moon of a merged planet, on the still wheel, or an outpost or wildcat
+-- hideout there; not a cycler): the planet's id, else nil.
+function Fields.mergedMoon(id)
+	if not T.mergedMoons or T.moonOrbitPeriod > 0 then return end
+	local m = Fields.moons[id]
+	-- (a wildcat hideout comes and goes with its site after the map is
+	-- built: the map builds and drops its region as it does,
+	-- Game:syncRegions)
+	if not m or m.outpost and not T.mergedOutposts or m.hideout and not T.mergedHideouts then return end
+	local planet = Fields.merged(m.parent)
+	if planet and T.systemSpace[planet].orbits[id] then return planet end
+end
+-- Whether game's map holds area: also for the stand-in tables some callers
+-- pass as a game, which are only ever one area (Game:holds otherwise).
+function Fields.holds(game, area)
+	if not game then return false end
+	if game.holds then return game:holds(area) end
+	return area ~= nil and game.fieldId == area
+end
+-- The map an area is built in: its planet's for a merged moon, else its own.
+function Fields.mapOf(id) return Fields.mergedMoon(id) or id end
+-- Whether two different areas are one stretch of open space (a planet and
+-- its moons in one map on the nav mesh, T.navMeshLocal): ships fly
+-- straight from one to the other over the mesh, with no departure gate.
+function Fields.oneMap(a, b)
+	if not T.navMeshLocal or not a or not b or a == b then return false end
+	local m = Fields.mapOf(a)
+	return m == Fields.mapOf(b) and Fields.merged(m) ~= nil
+end
+-- Where an area's own coordinates have their origin in the map it's built
+-- in: a merged moon's centre in its planet's map, else 0, 0. Everything
+-- about an area (its locations, records, rock) is in the map's coordinates.
+function Fields.center(id)
+	if Fields.mergedMoon(id) then return Fields.bodyCenter(id, 0) end
+	return 0, 0
+end
+-- What to add to a point in an area's locations (L.position) to put it in
+-- its system space's coordinates: the body's centre, less any of it
+-- L.position already carries (a merged moon's, Fields.center).
+function Fields.frameOffset(id, clock)
+	local bx, by = Fields.bodyCenter(id, clock)
+	local cx, cy = Fields.center(id)
+	return bx - cx, by - cy
+end
+-- The map that is a planet's system space: its own map when merged, else
+-- the space's own (space_<planet>).
+function Fields.spaceMap(planet)
+	return Fields.merged(planet) or ("space_" .. planet)
+end
 -- The bodies of a system space: the planet, then its moons in order, and
 -- with all, its wildcat hideouts after them (out past the moons, on no
 -- chart and with no buoys: Fields.hideouts).

@@ -10,6 +10,33 @@ return function()
  local CT=require('src.npc_cycler')
  local Ship=require('src.ship')
  local T=require('src.tuning')
+ local g,b
+ if Fields.oneMap('jupiter','io') then
+  -- One map on the nav mesh (T.navMeshLocal): Jupiter and its moons are
+  -- open space, with no departures between them. A trip from Io to
+  -- Callisto is one leg, flown straight over the mesh, never a crossing.
+  for _,area in ipairs(Fields.systemBodies('jupiter')) do
+   for _,place in ipairs(L.list(area)) do
+    assert(not (place.kind=='moon_gate' and place.destination and Fields.oneMap(area,place.destination)),
+     'a departure between bodies of one map: '..place.id)
+   end
+  end
+  local io,callisto=L.station('io','trade'),L.station('callisto','trade')
+  local path=assert(G.plan(io,callisto,0),'no route Io to Callisto')
+  assert(#path==2 and path[1]==io and path[2]==callisto,'Io to Callisto is not one leg: '..table.concat(path,' '))
+  local r={id='npc/across',ship={hull=require('src.data').npcProfiles.hauler.hull,loadout={},cargo={}},speed=1200,affiliation='estates',
+   route={io,callisto},index=2,fuelClock=0}
+  A.start(r,0,2)
+  assert(r.state=='travel' and r.area=='callisto' and r.navWay,'Io to Callisto is not a leg on the mesh: '..tostring(r.state))
+  local ax,ay=L.position(io,0);local bx,by=L.position(callisto,r.arrive)
+  local mx,my=A.journeyPoint(r,.5,r.arrive/2)
+  local d=math.sqrt((bx-ax)^2+(by-ay)^2)
+  assert(math.sqrt((mx-ax)^2+(my-ay)^2)<d and math.sqrt((mx-bx)^2+(my-by)^2)<d,'halfway from Io to Callisto is off between them')
+  g=Game.new({field='jupiter',preview=true})
+  g.autosaveOff=true
+  b=g.player.body
+  print(('ok  system space traffic: no departures in Jupiter\'s map, Io to Callisto one leg of %d points, %.0f s'):format(#r.navWay.pts,r.arrive))
+ else
  -- The graph: a link edge to edge along the chain, no lane where no chain runs.
  local lane=assert(G.transit('jupiter/to_io','io/to_jupiter',0),'no way from Jupiter to Io')
  local _,_,_,_,len=Fields.spaceEnds('jupiter','io',0)
@@ -29,9 +56,9 @@ return function()
   'Io to Callisto did not go by way of Jupiter: '..path)
 
  -- Online: out in Jupiter's space, a hauler halfway along the chain to Io.
- local g=Game.new({field='jupiter',preview=true})
+ g=Game.new({field='jupiter',preview=true})
  g.autosaveOff=true
- local b=g.player.body
+ b=g.player.body
  local R=g.arenaRadius
  local ix,iy=Fields.bodyCenter('io',g.universe.clock)
  local d=math.sqrt(ix*ix+iy*iy)
@@ -43,7 +70,7 @@ return function()
   g:step(1/120)
   if g.pendingSpace then local to=g.pendingSpace;g.pendingSpace=nil;g:crossSpace(to) end
  end
- assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
+ assert(g.fieldId==Fields.spaceMap('jupiter'),'not out in Jupiter space: '..g.fieldId)
  b=g.player.body
  local r={id='npc/chain',ship=Ship.record(g.player),speed=1200,affiliation='estates',
   route={'jupiter/to_io','io/to_jupiter',io},index=2,fuelClock=g.universe.clock}
@@ -70,7 +97,9 @@ return function()
  assert(e.alifeSpace,'woken hauler is not flying the chain')
  local start=clock
  local steps=0
- while g.alifeOnline[r.id] and steps<120*30 do
+ -- (with Io a region of this map the hauler is woken again here as it
+ -- arrives, so the loop ends on the record coming off the chain)
+ while g.alifeOnline[r.id] and not (r.state=='travel' and r.area=='io') and steps<120*30 do
   steps=steps+1
   g:step(1/120)
   g.pendingSpace=nil
@@ -81,13 +110,24 @@ return function()
    g:updateTrafficBodies(g.universe.clock,px,py)
   end
  end
- assert(not g.alifeOnline[r.id],'hauler never reached Io')
+ assert(r.area=='io' and (Fields.mergedMoon('io') or not g.alifeOnline[r.id]),'hauler never reached Io')
  assert(r.state=='travel' and r.area=='io','hauler did not carry on in Io: '..tostring(r.state)..' '..tostring(r.area))
  local took=g.universe.clock-start
  assert(took>duration*0.2 and took<duration*1.5,('hauler took %.1f s for a %.1f s half chain'):format(took,duration/2))
- local side=g.space.sides.io
- assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[r.id],'hauler did not cross into Io\'s map')
+ -- With the moons merged into Jupiter's map (T.mergedMoons) Io is a region
+ -- of this map, so the hauler comes back into it here instead of in a side
+ -- scene once the bodies are next brought up to date.
+ if Fields.mergedMoon('io') then
+  assert(g.alifeOnline[r.id],'hauler did not carry on in Io\'s region')
+  -- (the test's record is in no universe: its ship goes, as the side
+  -- scene it went into would)
+  g:remove(g.alifeOnline[r.id],true);g.alifeOnline[r.id]=nil
+ else
+  local side=g.space.sides.io
+  assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[r.id],'hauler did not cross into Io\'s map')
+ end
  print(('ok  system space traffic: chains only, Io to Callisto via Jupiter, hauler flew the chain into Io in %.1f s'):format(took))
+ end
 
  -- Between planets NPCs ride the cyclers (src/cyclers.lua): a route leaves
  -- by one planet's cycler stop and comes in by the other's, and the leg
@@ -107,60 +147,71 @@ return function()
   local trip=Cyclers.trip('jupiter','mars',clock)
   assert(r.state=='transit' and r.transit.kind=='cycler','the leg between cycler stops is not a cycler trip')
   local plan=assert(r.transit.plan,'a cycler leg has no plan')
-  -- (or first in to the stop to wait there, when the hull's boarding point
-  -- is away from where the ship is: npc_cycler.lua viaStop)
-  local w=plan[1].kind=='fly' and plan[1].toStop and 2 or 1
+  local w=1
   assert(plan[w].kind=='wait' and plan[w+1].kind=='fly' and plan[w+2].kind=='merge' and plan[w+3].kind=='ride' and plan[#plan].kind=='fly' and plan[#plan].home,'a cycler plan is not wait, fly, merge, ride, fly in')
   for i=2,#plan do assert(plan[i].t0>=plan[i-1].t1-1e-6 and plan[i].t1>=plan[i].t0,'cycler plan segments out of order') end
   assert(math.abs(r.arrive-plan[#plan].t1)<1e-6 and r.arrive>=trip.arrive,'a cycler trip does not keep its plan')
   assert(not require('src.reactor_fuel').needsPropulsion(r),'a ship riding a cycler burns fuel')
   print(('ok  cycler traffic: Io to Mars rides from Jupiter, in after %.0f min on %d loop(s)'):format((r.arrive-clock)/60,#trip.legs))
 
-  -- Online, out in Jupiter's space, the whole way from the cycler stop: a
-  -- ship flies round the map to where its hull's slow stretch starts,
+  -- Online, out in Jupiter's space, the whole way from Io's station (no
+  -- stop on the way: src/alife.lua start): a ship flies over the mesh to
+  -- where its hull's slow stretch starts,
   -- waits, burns along the pass as the hull comes up, catches it and goes
   -- aboard (the record rides on). It never jumps.
   local CT=require('src.npc_cycler')
+  local at0
   local function fresh(id,index)
    local c={id=id,ship=Ship.record(g.player),speed=1200,affiliation='estates',route=route,index=index,fuelClock=g.universe.clock}
    c.ship.cargo={};c.ship.fuelCharge=T.reactorFuelEnergy
+   c.cyclerFrom=from
    return c
   end
   -- (a start that leaves just enough time to get there)
   local function pick(at,id)
-   -- (a departure whose merge isn't far round the planet from the stop;
-   -- boarding is out on the drift in from the edge, so it's a few minutes)
+   -- (a departure whose merge isn't far from Io's station)
    local probe
    for _=1,30 do
-    probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at))
+    local fx,fy=L.position(from,at)
+    probe=assert(CT.plan({id=id,speed=1200},'jupiter','mars',at,fx,fy))
     local fly=probe[2].t1-probe[2].t0
     local t0=probe[3].m.ta-fly-3
-    if t0>=at and fly<300 then return t0,probe end
+    -- (the station moves, so check the departure still holds planned
+    -- from the moment it leaves)
+    if t0>=at and fly<300 then
+     local d=fresh(id,at0);A.start(d,t0,at0)
+     local again=d.transit and d.transit.plan
+     if again and again[3].kind=='merge' and again[4].depart==probe[4].depart then return t0,again end
+    end
     at=probe[4].depart+1
    end
    error('no departure from Jupiter with a short way out to its merge')
   end
+  at0=at
   local t0,probe=pick(g.universe.clock+5,'npc/catch')
   g.universe.clock=t0
   g:step(1/120);g.pendingSpace=nil
-  assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
+  assert(g.fieldId==Fields.spaceMap('jupiter'),'not out in Jupiter space: '..g.fieldId)
   local c=fresh('npc/catch',at)
   g.universe.npcs={[c.id]=c};g.alifeOnline={}
   A.start(c,g.universe.clock,at)
   local plan=c.transit.plan
   local ride=plan[4]
   assert(plan[3].kind=='merge' and ride.kind=='ride' and ride.depart==probe[4].depart,'not booked on the hull it was meant to catch')
-  assert(plan[1].t1-plan[1].t0<4,'a ship leaving just in time waits out at the stop')
+  assert(plan[1].t1-plan[1].t0<4,'a ship leaving just in time waits out by the station')
   local w=assert(CT.sample(g,c,g.universe.clock),'a ship leaving for its cycler has no place in the space')
-  local sx,sy=CT.stop('jupiter',g.universe.clock,plan[3].m.x,plan[3].m.y)
-  assert((w.x-sx)^2+(w.y-sy)^2<100^2,'a ship leaving for its cycler does not start at the stop')
+  local sx,sy=L.position(from,g.universe.clock)
+  assert((w.x-sx)^2+(w.y-sy)^2<6000^2,'a ship leaving for its cycler does not start by its station')
   assert(CT.describe(c,g.universe.clock):find('out to'),'monitor line: '..CT.describe(c,g.universe.clock))
   b=g.player.body
   local function watch(e)
    -- keep pace beside it, too far off to be swept aboard yourself
    local x,y=e.body:getPosition()
    local d=math.sqrt(x*x+y*y)
-   b:setPosition(x+x/d*12000,y+y/d*12000);b:setLinearVelocity(0,0)
+   b=g.player.body
+   -- (to its side round the planet: straight out from it, a ship coming
+   -- in to a moon's station put you down on the moon)
+   b:setPosition(x-y/d*12000,y+x/d*12000);b:setLinearVelocity(0,0)
   end
   local wd=math.sqrt(w.x*w.x+w.y*w.y)
   local ox,oy=w.x+w.x/wd*12000,w.y+w.y/wd*12000
@@ -203,7 +254,7 @@ return function()
   assert(c.state=='transit' and CT.point(c,g.universe.clock).aboard,'boarded ship is not aboard offline')
   assert(CT.describe(c,g.universe.clock):find('aboard'),'monitor line: '..CT.describe(c,g.universe.clock))
   assert(require('src.alife_trace').controller(g,c):find('^cycler: aboard'),'controller: '..require('src.alife_trace').controller(g,c))
-  print(('ok  cycler catch: flew out from the stop, merged onto the pass and boarded %.1f s into the merge'):format(g.universe.clock-plan[3].m.ta))
+  print(('ok  cycler catch: flew out from the station, merged onto the pass and boarded %.1f s into the merge'):format(g.universe.clock-plan[3].m.ta))
 
   -- Aboard: it crosses into the hull's map beside us and docks at the
   -- hull's station, its record still on its cycler leg.
@@ -270,7 +321,7 @@ return function()
    b:setPosition(hx+15000,hy);b:setLinearVelocity(hvx,hvy)
   end
   for _=1,4 do g:step(1/120);g.pendingSpace=nil;g:updateSpaceStaging();byHull() end
-  assert(g.fieldId=='space_jupiter','not out in Jupiter space: '..g.fieldId)
+  assert(g.fieldId==Fields.spaceMap('jupiter'),'not out in Jupiter space: '..g.fieldId)
   local rside=assert(g.space.sides[rid],'the hull\'s map is not beside us')
   local rs=rside.scene
   local sx0,sy0=L.position('station:'..rid,g.universe.clock)
@@ -280,6 +331,9 @@ return function()
   assert(CT.sample(g,h,g.universe.clock)==nil,'ship docked aboard is also out in the space')
   steps=0
   local left,he=false,nil
+  -- (watching from beside it: nothing out there to kill you, the test is
+  -- of the ship)
+  g.player.invulnerable=true
   while h.state=='transit' and steps<120*400 do
    steps=steps+1
    g:step(1/120)
@@ -295,10 +349,14 @@ return function()
    end
   end
   assert(left,'ship never came out of the hull\'s map into the space')
-  assert(h.state=='travel' and h.area=='jupiter','ship off its cycler did not carry on in Jupiter: '..tostring(h.state)..' '..tostring(h.area))
+  -- (on the mesh it flies straight on to Io: Fields.oneMap)
+  assert(h.state=='travel' and (h.area=='jupiter' or Fields.oneMap('jupiter','io') and h.area=='io'),'ship off its cycler did not carry on in Jupiter: '..tostring(h.state)..' '..tostring(h.area))
+  -- (with Jupiter's map built round the space, T.mergedPlanetSpace, it's
+  -- the map we're in)
   local side=g.space.sides.jupiter
-  assert(side and side.scene and side.scene.alifeOnline and side.scene.alifeOnline[h.id],'ship off its cycler did not cross into Jupiter\'s map')
-  print(('ok  cycler arrival: undocked aboard, out of the hull, round to the stop and into Jupiter\'s map in %.0f s'):format(steps/120))
+  local js=Fields.merged('jupiter') and g or side and side.scene
+  assert(js and js.alifeOnline and js.alifeOnline[h.id],'ship off its cycler did not cross into Jupiter\'s map')
+  print(('ok  cycler arrival: undocked aboard, out of the hull, on toward Io and into Jupiter\'s map in %.0f s'):format(steps/120))
 
   -- Docked with a cycler to catch, a ship stays docked until it's time to
   -- go and meet the hull, and gets out to the pass with little to spare.
@@ -325,7 +383,7 @@ return function()
   assert(d.state=='transit' and d.transit.kind=='cycler','a ship leaving for its cycler never reached the stop')
   local dw=d.transit.plan[1]
   assert(dw.t1-dw.t0<T.cyclerHoldMargin*3+10,('a ship that waited docked still waits %.0f s out in space'):format(dw.t1-dw.t0))
-  print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare at the stop'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
+  print(('ok  cycler hold: docked %.0f s at %s (Jupiter), then %.0f s spare out by the station'):format(leave-at,L.byId[jroute[1]].name,dw.t1-dw.t0))
 
   -- A departure with every berth booked passes ships on to the next.
   local keep=CT.universe;CT.universe=g.universe

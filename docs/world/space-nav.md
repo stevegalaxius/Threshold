@@ -18,10 +18,17 @@ laying it:
   `src/rock_pace.lua` uses for a ship's safe speed;
 - **boulders** per million px²: rock bigger than `T.rockPaceBigRock`, which a
   ship steers round rather than threads;
-- the map it's in, if any (a map's own rock is the map's business).
+- the map it's in, if any. A map of its own is a hole in the mesh and
+  reads no rock. A map built into the planet's (open to the mesh, below)
+  reads the rock it lays itself (its belt or a gas giant's rings, and the
+  loose rock past its station track: `rockBands` and `looseRock` on the
+  field, from `Fields` planetField), so a way through Saturn's rings costs
+  what the live ship's slowdown for the real ice does. Where a moon's map
+  overlaps its planet's, the moon's holds the point, as in `Game:areaAt`.
 
 The test checks it against the rock the space really lays at several spots
-in Providence's space (within about 10% there).
+in Providence's space (within about 10% there), and against the ice
+Saturn's own map lays in two of its rings.
 
 Any new source of rock in a system space must add itself to `SN.terrain`,
 or the mesh can't see it.
@@ -45,23 +52,95 @@ change. It's in the space's wheel frame (laid at clock 0; `SN.toSpace` and
 Nodes need not be clear: an edge through the thick of a belt is slow, not
 forbidden.
 
+**Planets and moons open to the mesh** (`T.navMeshLocal`, on). With a planet's
+own map and its moons built into one map (`T.mergedPlanetSpace`,
+`T.mergedMoons`), those maps aren't holes in the mesh any more. Only each
+body and its pull band keep it out (`block`). Round each such body the mesh is
+rings, the first `T.navInnerSpacing` px apart just off the pull band, each next
+`T.navInnerGrowth` times further out until they're as far apart as the lattice,
+which carries on from there (each ring node linked to those within
+`T.navInnerReach` of its ring's spacing). The lattice and other bodies' rings
+give way where a body's rings are finer, so the mesh is one graded net with no
+line where the map's edge was. The ring nearest the old edge stands for the
+body as a place (`SN.route`). The map's rock is still its
+own business: the terrain reads none there, and live ships slow for the real
+rock by `rock_pace.here` as before.
+
+A leg between two places in such a map (stations, buoys, gates;
+not mass drivers or cloud cities) is planned on the mesh as it starts
+(`SF.way` in `src/space_flight.lua`, kept on the record as `r.navWay`): from
+the place it leaves to where the next stop will be when the leg ends. Its
+time is the leg's: the time a ship really takes to fly it
+(`SN.path(..., flying)`), not the cost the route was picked by, whose
+caution seconds no ship spends. Offline, the record is drawn along it by time
+(`journeyPoint`); online, `src/ai.lua` aims `T.navLook` px ahead along it
+(never back) until the stop is close, then flies in as before, and the old
+orbit-arc steering is off for it. Online it also keeps to the record's leg
+clock (`SF.pace`): the way's planned pace on the stretch it's on, faster
+when it's behind the clock and slower when ahead (`T.navPaceGain`,
+between `T.navPaceMin` and `T.navPaceMax` of the plan), burning only to
+catch up. So a woken ship gets in when its record does: in
+`--spacerocktest` the careful ships land within a second of their
+record's time and the reckless ones, slowed more by the real rock, within
+about 50 s of a 380 s leg (both checked, to 25%). A leg begun some other way gets its way the
+first time it's asked for (`SF.wayOf`). The A-Life overlay draws only the
+mesh for such a map, with its places as rings. Checked by
+`tests/nav_local.lua` (in `--test`, or `love . --navlocaltest`): a leg between
+two of Earth's stations on far sides of the planet goes round it on the mesh,
+offline and flown live, and gets there within 25% of the leg's time.
+
+**Buoy chains are scenery** with `T.navMeshLocal`: the mesh has no nodes along them, and runs through their corridors (kept clear of rock) like anywhere else.
+
+**No departures between a planet and its moons.** In such a map the planet and
+its moons are one open space (`Fields.oneMap`): no `to_<moon>`, `to_<planet>`
+or sister departures are laid out, `G.plan` gives a single leg between places
+on different bodies, and `A.start` makes it a local leg on the mesh, its
+record's area the one it's going to. A moon's ships leave for other planets
+as the planet's do: straight from their station over the mesh to their
+cycler hull, with no stop on the way ([cyclers.md](cyclers.md)). A save with routes,
+service visits or round trips through the old departures is rerouted on load
+(`src/world_reconcile.lua`). Checked in `tests/space_traffic.lua` (Io to
+Callisto in one leg) and `tests/trip_twin.lua` (the same leg offline and flown
+live, Jupiter to Io).
+
 ## Costs and profiles
 
 `SN.profile(ship, cruise, caution)` weighs the mesh for one kind of ship. An
 edge costs the time to fly it at `min(cruise, safe speed in its cover)` for
 that hull, plus the boulders its path is likely to meet times `caution`
 (seconds, default `T.navCaution`). So a nimble miner takes a short cut through
-rock that a freighter goes round.
+rock that a freighter goes round. A profile is keyed by the ship's handling
+(`rock_pace.handling`, from its fit), not only its hull: two ships of one
+hull with other thrusters weigh the rock differently.
 
 - `SN.route(m, a, b, p)`: between two places, searched once per profile and
   kept.
 - `SN.path(m, x, y, tx, ty, p)`: from any point to any point (a job out in the
   rock, a wreck, the player), each end joined to nearby nodes; straight there
-  when that's no slower.
+  when that's no slower. The search counts the last stretch from the mesh
+  to the target, so it keeps going past the first end node it reaches until
+  nothing left can beat the best. A path with no way on the mesh that
+  would run through a body comes back with time `math.huge`; callers fall
+  back to the old way then. With `flying` set (a record's way between
+  places) the time and the time at each point are the flying time along
+  the route; otherwise they're its cost, as the cycler and space-leg
+  planners use.
 
-Measured with the probe: a mesh is 1,700 to 2,900 nodes and builds in 15 to
-60 ms; a route between places takes about 1 ms; a point-to-point search takes
-0.3 to 0.7 ms on average, under 8 ms at worst.
+Measured with the probe (one mesh per planet, rings round each body): a mesh
+is 1,760 to 3,670 nodes (Saturn and Jupiter the biggest) and builds in 30 to
+60 ms; a route between places takes about 1 to 3 ms; a point-to-point search
+takes 0.4 to 1.7 ms on average, under 6 ms at worst.
+
+The first mesh for a planet is built when it's first asked for. After that a
+hideout opening or closing doesn't rebuild it in one go: `SN.mesh` keeps
+serving the old mesh and starts a rebuild that `SN.step` (called from
+`Game:step`) runs a slice at a time, `T.navRebuildSlice` terrain samples per
+slice, and swaps in when done; a second change meanwhile starts it over.
+`SN.finish(planet)` completes one at once. The terrain cache is keyed by the
+hideout version too, so it can't outlive a change. Records from an old save
+with no `r.navWay` get theirs at most `T.navLazyWays` a step. Search profiles
+round braking to `T.navProfileBrakeStep`, so ships of near-alike hulls share
+cached legs. Searches still run inline when a leg starts (B-095).
 
 ## Flying it
 
@@ -72,6 +151,14 @@ offline alike:
   record's profile (`SF.profile`: its ship, its pace, `r.navCaution`). Its
   length for the leg clock is the route's time at the record's speed, so the
   terrain's slowdown is in the offline time too (`A.start` in `src/alife.lua`).
+  The route is kept on the record's transit (`t.navLeg`, saved with it) as
+  the leg starts, so a mesh rebuilt mid-leg (a hideout come or gone) or a
+  record whose pace has changed since keeps the route its clock was set by.
+- A leg between places in a map open to the mesh keeps its way on the
+  record (`r.navWay`, in the mesh's wheel frame). Offline and online, a ship
+  flies it on its own side (`SF.sampleWay`: `SF.side` to the left of the
+  way's direction, coming in to the way at each end), so ships going
+  opposite ways between two stations pass instead of meeting head on.
 - Progress along a leg is a share of its time, not its length (`SF.progress`,
   `SF.point`). `A.spacePoint`, `A.spaceProgress` and the wake use it, so a ship
   wakes on its route, on its own side.
@@ -86,12 +173,15 @@ offline alike:
   (`Nav.waypoint`), and no afterburner.
 
 Check: `love . --spacerocktest` opens a hideout off to the side of
-Providence's space (Providence) and flies six ships out to it from the
-planet's map, through the belt, twice: once careful (the default caution) and
-once reckless (`navCaution = 0`). It fails on a death, a ship that never
+Providence's space, at a spot where a reckless ship's way out runs through the
+belt, and flies up to six ships out to it from the planet's map, twice: once
+careful (the default caution) and once reckless (`navCaution = 0`). Ships fly
+at the pace the game gives their hull (`NPC.travelSpeed`), so the test follows
+any change to hulls, engines or cruise. It fails on a death, a ship that never
 arrives, or an arrival more than a quarter of the leg off the record's time.
-At the time of writing, no ships died, a reckless ship lost 4 armour to rock,
-and arrivals were within 28 to 47 s on 355 and 242 s legs.
+At the time of writing, seeds 1, 2, 4 and 5 pass with arrivals within 10 s
+of the record; on seed 3 one reckless ship died to a single rock hit at
+731 px/s.
 
 ## Seeing it
 

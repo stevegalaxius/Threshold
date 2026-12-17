@@ -105,6 +105,7 @@ local function routeAU(o,clock)
  o.routeAU=math.floor(au*100+.5)/100
  return o.routeAU
 end
+P.routeAU=routeAU
 -- The journey's two parts, measured along the route when the contract is
 -- posted: o.flown, the pixels flown under the ship's own power (local
 -- legs and moon lanes), and o.fixed, the seconds no engine can shorten
@@ -118,7 +119,7 @@ local function measure(o,clock)
  for i=2,#route do
   local a,b=L.byId[route[i-1]],L.byId[route[i]]
   if a and b then
-   if a.area==b.area then
+   if a.area==b.area or Fields.oneMap(a.area,b.area) then
     local ax,ay=L.position(a.id,clock);local bx,by=L.position(b.id,clock)
     flown=flown+math.sqrt((ax-bx)^2+(ay-by)^2)
    else

@@ -17,23 +17,41 @@ local profiles = {}   -- area -> { bin = px, cover = { [ring] = share } }
 -- long it takes to start a dodge (a hull that turns to steer has to swing
 -- its nose round first). From its fit alone, so a record offline gets the
 -- same answer as its woken ship.
-local handling = {}
+-- Kept per fit (the loadout table, weakly, with a copy of what was in it):
+-- two ships of one hull with other thrusters handle differently, and a
+-- loadout changed in place since is worked out again.
+local handling = setmetatable({}, { __mode = 'k' })
+local NOFIT = {}   -- hull -> an empty fit of its own
+local function sameFit(kept, fit)
+ for k, v in pairs(fit) do if kept[k] ~= v then return false end end
+ for k, v in pairs(kept) do if fit[k] ~= v then return false end end
+ return true
+end
 local function handlingOf(ship)
  local data = require('src.data')
  local hull = ship and data.hulls[ship.hull]
  if not hull then return 300, T.rockReactTurn, 60 end
- local key = ship.hull
- local h = handling[key]
- if h then return h[1], h[2], h[3] end
+ -- (a hull with no fit at all keeps its own slot, so ships of two such
+ -- hulls don't keep pushing each other's answer out)
+ local fit = ship.loadout or hull.loadout or NOFIT[ship.hull]
+ if not fit then fit = {}; NOFIT[ship.hull] = fit end
+ local kept = handling[fit]
+ if kept and kept.hull == ship.hull and sameFit(kept.fit, fit) then
+  local h = kept.h
+  return h[1], h[2], h[3]
+ end
  local s = require('src.stats').compute(hull, ship.loadout or hull.loadout)
  local m = math.max(1, (s.mass or 1) * T.massScale)
  local turn = false -- NPCs always fly strafe helm (Ship.turnHelm)
  local force = math.max((s.retroThrust or 0) * T.sideScale, turn and 0 or (s.sideThrust or 0) * T.sideScale, (s.thrust or 0) * .5)
  local brake = math.max(30, force * T.FORCE_PER_KN * T.thrustScale / m)
- h = { brake, turn and T.rockReactTurn or T.rockReactStrafe, hull.radius or 60 }
- handling[key] = h
+ local h = { brake, turn and T.rockReactTurn or T.rockReactStrafe, hull.radius or 60 }
+ local copy = {}
+ for k, v in pairs(fit) do copy[k] = v end
+ handling[fit] = { hull = ship.hull, fit = copy, h = h }
  return h[1], h[2], h[3]
 end
+P.handling = handlingOf
 
 -- The fastest a ship can fly through rock of this cover and still dodge:
 -- reacting, then braking, inside a share of the open run between rocks
@@ -55,13 +73,24 @@ end
 -- while the player is elsewhere too.
 function P.build(game)
  local area = game and game.fieldId
- if not area or game.lane or game.space then return end
+ if not area or game.lane or game.space and not game.space.core then return end
+ -- this map's own area, and each moon built into it (T.mergedMoons), each
+ -- by distance from its own body
+ local areas = { [area] = { x = game.well and game.well.x or 0, y = game.well and game.well.y or 0,
+  R = game.space and game.field.radius or math.huge } }
+ for id, reg in pairs(game.regions or {}) do areas[id] = { x = reg.cx, y = reg.cy, R = reg.R } end
  local bin = T.rockPaceBin
- local sum = {}
- local w = game.well
- local wx, wy = w and w.x or 0, w and w.y or 0
+ local sums = {}
  local function add(x, y, radius)
-  local i = math.floor(math.sqrt((x - wx) ^ 2 + (y - wy) ^ 2) / bin) + 1
+  -- (only rock in an area's own map: the space built round a planet's map
+  -- has its own terrain, src/space_nav.lua)
+  local id = game.regions and game:areaAt(x, y) or area
+  local a = areas[id]
+  local d = math.sqrt((x - a.x) ^ 2 + (y - a.y) ^ 2)
+  if d > a.R then return end
+  local sum = sums[id] or {}
+  sums[id] = sum
+  local i = math.floor(d / bin) + 1
   sum[i] = (sum[i] or 0) + math.pi * radius * radius
  end
  for _, e in ipairs(game.entities or {}) do
@@ -70,15 +99,20 @@ function P.build(game)
  for _, e in ipairs(game.sleepers or {}) do
   if counts(e) and not e.removed then local x, y = game:sleeperPos(e); add(x, y, e.radius) end
  end
- local cover = {}
- for i, a in pairs(sum) do cover[i] = a / (math.pi * bin * bin * (i * i - (i - 1) * (i - 1))) end
- profiles[area] = { bin = bin, cover = cover }
+ for id in pairs(areas) do
+  local cover = {}
+  for i, a in pairs(sums[id] or {}) do cover[i] = a / (math.pi * bin * bin * (i * i - (i - 1) * (i - 1))) end
+  profiles[id] = { bin = bin, cover = cover }
+ end
 end
 
 -- The map's cover at (x, y) (planet at the origin); 0 for a map never built.
 function P.cover(area, x, y)
  local p = profiles[area]
  if not p then return 0 end
+ -- (round the area's own body: a merged moon's sits off its map's middle)
+ local cx, cy = require('src.fields').center(area)
+ x, y = x - cx, y - cy
  return p.cover[math.floor(math.sqrt(x * x + y * y) / p.bin) + 1] or 0
 end
 
@@ -126,7 +160,18 @@ function P.here(game, e, ship)
   end
   return true
  end)
- return P.safeSpeed(ship, rock / (math.pi * r * r))
+ local v = P.safeSpeed(ship, rock / (math.pi * r * r))
+ -- Out in the system space round the planet's own map (one map with it,
+ -- T.mergedPlanetSpace), most of the belt's rock is asleep and in no
+ -- query: the space's terrain says how much is there, as it does for the
+ -- ships flying it on a cycler leg (src/ai.lua).
+ if game.space and game.space.core and not (x * x + y * y < (game.field.radius or 0) ^ 2 or game:areaAt(x, y) ~= game.fieldId) then
+  local SN = require("src.space_nav")
+  local planet = game.space.system
+  local cover = SN.terrain(planet, SN.toWheel(planet, x, y, game.universe.clock))
+  if cover > 0 then v = math.min(v, P.safeSpeed(ship, cover)) end
+ end
+ return v
 end
 
 function P.forget(area) profiles[area] = nil end

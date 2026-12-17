@@ -30,11 +30,11 @@ local function identify(game, object)
 end
 
 local function orbit(game, x, y)
-	local w = game.well
+	local w = game.wellAt and game:wellAt(x, y) or game.well
 	if not w then return end
 	local r = math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2)
 	if r < 1 then return end
-	return { x = w.x, y = w.y, radius = w.radius, rate = game:currentSpeed(r) / r }
+	return { x = w.x, y = w.y, radius = w.radius, rate = game:currentSpeed(r, w) / r }
 end
 
 -- Lightweight orbital catch-up without remote physics. Rigid objects keep
@@ -96,7 +96,7 @@ function P.previewPositions(game)
  for _,r in ipairs(area.objects) do result.objects[r.id]=advanced(game,r,elapsed) end
  local Loose=require('src.loose')
  for id,record in pairs(Loose.records(game.universe)) do
-  if record.area==game.fieldId and record.kind=='loot' then
+  if require('src.fields').holds(game,record.area) and record.kind=='loot' then
    local x,y,vx,vy=Loose.position(record,game.universe.clock)
    result.pickups[id]={x=x,y=y,vx=vx,vy=vy,item=record.item,count=record.count}
   end
@@ -176,7 +176,7 @@ function P.install(Game)
 		end
 		local Loose = require("src.loose")
 		for _, record in pairs(Loose.records(self.universe)) do
-			if record.area == self.fieldId and record.kind == "loot" then
+			if self:holds(record.area) and record.kind == "loot" then
 				local rx, ry = Loose.position(record, self.universe.clock)
 				if (rx - x) ^ 2 + (ry - y) ^ 2 < (20 + margin) ^ 2 then return false end
 			end
@@ -231,13 +231,18 @@ function P.install(Game)
 		e.body:setPosition(x, y)
 	end
 
-	function Game:restoreArea(snapshot)
+	-- keep: add the snapshot's objects to what's here instead of replacing
+	-- it (a second area restored into the same map: the system space's,
+	-- round a planet's own map with T.mergedPlanetSpace)
+	function Game:restoreArea(snapshot, keep)
 		if not snapshot then return end
 		-- Replace the generated baseline, even when the saved list is empty.
-		for i = #self.entities, 1, -1 do
-			if selected(self.entities[i]) then self:remove(self.entities[i]) end
+		if not keep then
+			for i = #self.entities, 1, -1 do
+				if selected(self.entities[i]) then self:remove(self.entities[i]) end
+			end
+			self.pickups = {}
 		end
-		self.pickups = {}
 		for _, saved in ipairs(snapshot.objects or {}) do
 			self:restoreObject(advanced(self, saved, math.max(0, self.universe.clock - snapshot.capturedAt)))
 		end

@@ -48,7 +48,8 @@ local function validRoute(r)
   if not L.byId[id] then return false end
   if i>1 then
    local from=r.route[i-1];local a,b=L.get(from),L.get(id)
-   if a.area~=b.area then if not G.transit(from,id,0) then return false end
+   if F.oneMap(a.area,b.area) then -- (straight across: no gate)
+   elseif a.area~=b.area then if not G.transit(from,id,0) then return false end
    elseif from~=id then
     local linked=false
     for _,edge in ipairs(G.neighbours(G.build(a.area),from,0)) do
@@ -81,6 +82,8 @@ function R.begin(u,r,clock,start)
  r.tripRoute,r.onRoundTrip,r.tripDestination,r.tradeHome=nil,nil,nil,nil
  if keep then r.taskWorker=true end
  r.driverState,r.cityExit,r.docking,r.repairReturn=nil,nil,nil,nil
+ -- (a service visit's way back to a route that's being replaced)
+ r.service=nil
  if not home then
   r.waitingForHome=true;r.worldRecovery=nil;r.taskStatus='waiting for a home station'
   r.state='idle';r.area=region;r.node=node;r.route={node,node};r.index=1;r.untilTime=clock+10
@@ -156,6 +159,12 @@ function R.prepare(game,start)
    local home=H.get(r)
    local invalid=not validRoute(r) or not taskValid(r.task) or r.waitingForHome
    for _,id in ipairs(r.route or {}) do if not samePlace(u,id) then invalid=true end end
+   -- (a route kept to go back to, a service visit's or a round trip's,
+   -- through a place that's gone: the departures between a planet and its
+   -- moons, say, once they're one open space)
+   local saved=r.service and r.service.saved
+   for _,id in ipairs(saved and saved.route or {}) do if not L.byId[id] then invalid=true end end
+   for _,id in ipairs(r.tripRoute or {}) do if not L.byId[id] then invalid=true end end
    if oldHome and oldHome~=home then invalid=true end
    if home and not r.roamingHome and L.get(home).area~=r.home then invalid=true end
    if invalid then R.begin(u,r,clock,start) end

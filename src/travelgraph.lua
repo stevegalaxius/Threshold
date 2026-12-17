@@ -211,39 +211,46 @@ plan=function(source,target,clock,exact,live)
   for _,id in ipairs(right) do left[#left+1]=id end
   return left
  end
+ -- a planet and its moons in one map on the nav mesh: straight there
+ -- (src/space_flight.lua flies it), no gates between
+ if Fields.oneMap(a.area,b.area) then return {source,target} end
  if a.area~=b.area then
-  local moon=Fields.moons[a.area]
-  local other=Fields.moons[b.area]
+  -- (a moon in its planet's map on the mesh leaves as the planet does: it
+  -- flies straight to the planet's cycler stop, say, and on from there)
+  local function open(area) local m=Fields.mapOf(area);return Fields.oneMap(area,m) and m or area end
+  local aa,bb=open(a.area),open(b.area)
+  local moon=Fields.moons[aa]
+  local other=Fields.moons[bb]
   -- (a wildcat hideout is flown to and from its planet, like a moon: below)
   -- (in a system space, only sisters a buoy chain links: the rest go by
   -- way of the planet, below)
   if moon and other and moon.parent==other.parent and not moon.hideout
-   and (not Fields.systemOf(a.area) and not Fields.systemOf(b.area) or Fields.spaceLinked(a.area,b.area)) then
-   return join(sub(source,a.area..'/to_'..b.area),sub(b.area..'/to_'..a.area,target))
+   and (not Fields.systemOf(aa) and not Fields.systemOf(bb) or Fields.spaceLinked(aa,bb)) then
+   return join(sub(source,aa..'/to_'..bb),sub(bb..'/to_'..aa,target))
   end
   if moon then
-   local out=Fields.laneEnd(a.area)
-   return join(sub(source,a.area..'/to_'..out),sub(out..'/to_'..a.area,target))
+   local out=Fields.laneEnd(aa)
+   return join(sub(source,aa..'/to_'..out),sub(out..'/to_'..aa,target))
   end
-  moon=Fields.moons[b.area]
+  moon=Fields.moons[bb]
   if moon then
-   return join(sub(source,moon.parent..'/to_'..b.area),sub(b.area..'/to_'..moon.parent,target))
+   return join(sub(source,moon.parent..'/to_'..bb),sub(bb..'/to_'..moon.parent,target))
   end
-  -- Between planets: the cyclers, from one cycler stop to the other
-  -- (G.transit plans the trip itself when the ship gets there).
-  -- (each end by the stop nearest where its cycler comes by: out at the
-  -- one facing the boarding point, in at the one facing where it gets off)
+  -- Between planets: the cyclers, from one planet's cycler node to the
+  -- other's (G.transit plans the trip itself when the ship gets there).
+  -- Nobody flies to those nodes: the trip starts from the place before
+  -- the first and ends at the place after the second (src/alife.lua).
   local Cy=require('src.cyclers')
-  local trip=Fields[a.area].cyclerStopId and Fields[b.area].cyclerStopId and Cy.trip(a.area,b.area,clock or 0)
-  local fa,fb
-  if trip then
-   local first,last=trip.legs[1],trip.legs[#trip.legs]
-   local bx,by=Cy.boardPoint(first)
-   local ox,oy=Cy.alightPoint(last)
-   fa,fb=Cy.stopNear(a.area,bx,by,clock),Cy.stopNear(b.area,ox,oy,clock)
-  end
+  local fa,fb=Fields[aa].cyclerStopId,Fields[bb].cyclerStopId
+  if fa and fb and not Cy.trip(aa,bb,clock or 0) then fa=nil end
   if fa and fb then
-   return join(sub(source,fa),sub(fb,target))
+   -- (straight on the nav mesh, where the planet's map is open to it: no
+   -- buoys or stops to fly by on the way; a planet in a map of its own
+   -- still goes by its own graph to and from its cycler node)
+   local mesh=require('src.tuning').navMeshLocal
+   local left=mesh and Fields.merged(aa) and (source==fa and {fa} or {source,fa}) or sub(source,fa)
+   local right=mesh and Fields.merged(bb) and (target==fb and {fb} or {fb,target}) or sub(fb,target)
+   return join(left,right)
   end
   -- (Planet maps have no mass drivers now, so this finds none; it is the
   -- skeleton of the planet lanes, kept for a later non-cycler way between
@@ -257,7 +264,7 @@ plan=function(source,target,clock,exact,live)
    end
    return best
   end
-  local from,to=driver(a.area,source,true),driver(b.area,target,false)
+  local from,to=driver(aa,source,true),driver(bb,target,false)
   if not from or not to then return end
   return join(sub(source,from),sub(to,target))
  end

@@ -37,14 +37,23 @@ return function()
    local hx,hy=Fields.bodyCenter(h,0)
    assert(math.sqrt(hx*hx+hy*hy)+Fields[h].radius<sys.radius,'hideout past the edge of the space: '..h)
    for _,l in ipairs(Fields.spaceLinks(planet)) do assert(l[1]~=h and l[2]~=h,'buoys out to '..h) end
-   assert(G.transit(planet..'/to_'..h,h..'/to_'..planet,0),'no departure between '..planet..' and '..h)
+   -- (built into its planet's map, T.mergedHideouts: open space, no gate)
+   if Fields.oneMap(planet,h) then
+    assert(not L.byId[planet..'/to_'..h],'a departure to '..h..' in one open map')
+   else
+    assert(G.transit(planet..'/to_'..h,h..'/to_'..planet,0),'no departure between '..planet..' and '..h)
+   end
   end
   local a,b=Sites.fieldId(made[2].id,1),Sites.fieldId(made[3].id,1)
   local ax,ay=Fields.bodyCenter(a,0);local bx,by=Fields.bodyCenter(b,0)
   assert((ax-bx)^2+(ay-by)^2>(2*Fields[a].radius)^2,'two hideouts on top of each other')
   local st=L.station('jupiter','trade')
   local route=table.concat(assert(G.plan(st,a..'/holding',0),'no route out to a Jupiter hideout'),' ')
-  assert(route:find('jupiter/to_'..a,1,true),'a Jupiter hideout not reached from Jupiter: '..route)
+  if Fields.oneMap('jupiter',a) then
+   assert(route==st..' '..a..'/holding','a Jupiter hideout not flown to straight: '..route)
+  else
+   assert(route:find('jupiter/to_'..a,1,true),'a Jupiter hideout not reached from Jupiter: '..route)
+  end
   Sites.close(hu,made[2],hg)
   assert(not Fields[a] and not L.byId[a..'/holding'] and not L.byId['jupiter/to_'..a],'a closed hideout stayed in the space')
   for _,inst in ipairs(made) do if Sites.list(hu)[inst.id] then Sites.close(hu,inst,hg) end end
@@ -101,12 +110,18 @@ return function()
   assert(count(mx,my,T.spaceCorridor*0.4)==0,'belt rock left on the chain to the quarry')
   -- and it carries on into the quarry's own map, out of the rock to the
   -- depot, with room round its drill rocks
+  -- (built into the belt's map when merged, T.mergedMoons: at its place,
+  -- its lanes in its own coordinates)
   local q=Game.new({field='ceres_quarry',preview=true});q.autosaveOff=true
-  local lanes=assert(q.beltLanes and #q.beltLanes>0 and q.beltLanes,'no lane cut through the Ceres quarry')
+  local reg=q.regions and q.regions.ceres_quarry
+  local qox,qoy=Fields.center('ceres_quarry')
+  local qlanes=reg and reg.beltLanes or q.beltLanes
+  local lanes=assert(qlanes and #qlanes>0 and qlanes,'no lane cut through the Ceres quarry')
   for _,list in ipairs({q.entities,q.sleepers or {}}) do
    for _,e in ipairs(list) do
-    if e.kind=='asteroid' and not e.giant then
-     local x,y=e.body:getPosition()
+    local x,y
+    if e.kind=='asteroid' and not e.giant then x,y=e.body:getPosition();x,y=x-qox,y-qoy end
+    if x and x*x+y*y<Fields.ceres_quarry.radius^2 then
      assert(not Fields.onLane(lanes,x,y,T.spaceCorridor),'rock on the lane through the Ceres quarry')
      for _,s2 in ipairs(Fields.ceres_quarry.miningAsteroids) do
       assert((x-s2.x)^2+(y-s2.y)^2>(s2.radius+T.quarryDrillRoom)^2,'rock crowding a drill rock')
@@ -173,7 +188,10 @@ return function()
    if cg.pendingSpace then local to=cg.pendingSpace;cg.pendingSpace=nil;cg:crossSpace(to) end
    cb=cg.player.body
   end
-  assert(cg.fieldId=='space_'..id,'did not cross out of '..id..': '..cg.fieldId)
+  -- (with the space built round the planet's map there's nothing to
+  -- cross: T.mergedPlanetSpace)
+  if Fields.merged(id) then assert(cg.fieldId==id and cg.space and cg.space.core,'flying out of '..id..' left its map: '..cg.fieldId)
+  else assert(cg.fieldId=='space_'..id,'did not cross out of '..id..': '..cg.fieldId) end
  end
  -- Cyclers (src/cyclers.lua): a hull passing a planet is a moving bubble
  -- in its space. Catch it in its slow stretch and you cross into its map,
@@ -290,6 +308,9 @@ return function()
   if e.sleep and not e.sleep.still then x,y=g:sleeperPos(e) else x,y=e.body.x,e.body.y end
   if x and onLine(x,y) then e.removed=true end
  end
+ -- (with the space built round Jupiter's map, T.mergedPlanetSpace, there's
+ -- no crossing out of it: tests/merged_space.lua checks that instead)
+ if not Fields.merged('jupiter') then
  g.player.intent.thrust=0
  b:setPosition(-ux*(R-25000),-uy*(R-25000))
  b:setLinearVelocity(ux*1500,uy*1500)
@@ -380,5 +401,6 @@ return function()
   local back=wg.entities[#wg.entities]
   assert(back.kind=='husk' and back.body:getWorld()==wg.world,'the wreck did not come back into Jupiter\'s map')
   print('ok  system space: a wreck past a map\'s edge goes into the space, is kept there, and drifts back in')
+ end
  end
 end

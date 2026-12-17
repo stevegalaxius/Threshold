@@ -63,7 +63,7 @@ function S.lines(game,mx,my)
  local done=S.progress(game,e) or 0
  if done<1 then return {{('SCANNING %s  %d%%'):format(name,math.floor(done*100))}} end
  local C=require('src.contraband')
- local owner=require('src.reputation').ofArea(game.fieldId)
+ local owner=require('src.reputation').ofArea(game:areaAt(e.body:getPosition()))
  local open,packed=C.contents(e)
  local out={{'SCAN: '..name}}
  local rows={}

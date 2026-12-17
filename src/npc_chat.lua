@@ -236,7 +236,7 @@ function Chat.mark(game,f)
  local area=m.area or areaOfStation(m.station)
  if not sameSystem(area,game.fieldId) then return false end
  local HUD=require('src.hud')
- if area==game.fieldId and m.station then HUD.navTarget=L().byId[m.station].name
+ if require('src.fields').holds(game,area) and m.station then HUD.navTarget=L().byId[m.station].name
  else HUD.navTarget=bodyName(area) end
  return true
 end

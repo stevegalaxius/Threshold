@@ -20,8 +20,8 @@ Where other systems hook in (one call each; change the three files above, not th
 
 | Where | What it does with cyclers |
 |---|---|
-| `src/travelgraph.lua` | Route edges between two planets' cycler stops, timed by `Cyclers.trip`. |
-| `src/npc.lua` | An NPC waits docked until its hull is due (`CT.hold`); one idle out at a drill or a buoy waits there the same way. Ships that do wait at the stop spread out round it (`CT.waitPoint`). |
+| `src/travelgraph.lua` | Route edges between two planets' cycler nodes, timed by `Cyclers.trip`. On the nav mesh a route is `place, planet A's node, planet B's node, place`: nobody flies to the nodes (see **No stops** below). |
+| `src/npc.lua` | An NPC waits docked until its hull is due (`CT.hold`); one idle out at a drill or a buoy waits there the same way. Ships that do wait out in the space spread out round where they wait (`CT.waitPoint`). |
 | `src/alife_bodies.lua` | Waking: a record on a cycler leg gets a body in the space (`CT.sample`) or aboard (`CT.aboardSample`). |
 | `src/alife_game.lua` | Each step: `CT.check` says flying, boarded or arrived, and the ship crosses into the hull's map or the planet's. |
 | `src/transit.lua` | Which neighbouring map a crossing ship goes to (`trafficNeighbour`). |
@@ -30,7 +30,7 @@ Where other systems hook in (one call each; change the three files above, not th
 | `src/docking.lua` | Docking at a hull's station; NPCs stay docked until their stop. |
 | `src/hud.lua`, `src/ui/localmap.lua`, `src/ui/cargo.lua` | Showing hulls and where you are on a loop. |
 
-Tests: `tests/space_traffic.lua` flies an NPC from the stop to boarding;
+Tests: `tests/space_traffic.lua` flies an NPC from Io's station to boarding and back off the hull toward Io;
 `tests/trip_twin.lua` checks that a woken ship flies the same way as its
 offline plan (the cycler fly-out included).
 
@@ -119,16 +119,29 @@ offline plan (the cycler fly-out included).
   stand-in riding the pass; that made catching a hull, and a crowd merging
   onto one, a fight with its piers.) Hulls turn at `T.cyclerSpin` from the
   clock (`Cyclers.angle`, `clockSpin` in `Game:updateRotors`).
+- **No stops.** There used to be eight cycler stops round each planet's
+  map edge (two in a belt), flown to before every trip and back from after
+  it. With the nav mesh over the whole system they went: each planet keeps
+  one hidden node (`<planet>/cycler_stop`, never drawn) only so routes have
+  somewhere to change onto the cyclers. The leg to it takes no time
+  (`src/alife.lua start` remembers where the ship was in `r.cyclerFrom`);
+  the trip's way out (`CT.plan`) starts just clear of that station
+  (`CT.fromAt`), or online wherever the ship undocked, and goes straight
+  over the mesh to its merge. At the far end the way in goes to the place
+  after the far node (`lane.toId`), and the ship carries on to it as an
+  ordinary leg once it's in the planet's map or `T.cyclerArriveNear` from
+  it. A ship changing loops waits where it got off. Old saves with the
+  removed stops in their routes are rerouted by `src/world_reconcile.lua`.
 - **NPCs board at the bubble's edge, not at the hull.** The merge ends
   `T.cyclerMergeLead` px ahead of the hull (`CT.mergePoint`), speeds
   matched, so the ship crosses into the hull's map well clear of the
   station. Getting off, the way in starts that far to the hull's side
-  (the stop's side), and a ship undocking aboard crosses out into the space
+  (the side the ship is going), and a ship undocking aboard crosses out into the space
   only once it's `T.cyclerHullClear` past the station. In a belt, a way
   from one side of the band to the other (off a hull above it, on to a
-  stop or a hull below) goes up its own corridor, round outside the belt,
+  station or a hull below) goes up its own corridor, round outside the belt,
   and down the far corridor, never round the planet through the rock.
-- **Ways on the nav mesh.** Every way out to a merge and back in to a stop
+- **Ways on the nav mesh.** Every way out to a merge and back in to a station
   is a route on the system space's nav mesh (`CT.navWay`, `src/space_nav.lua`,
   [space-nav.md](space-nav.md)) for the ship's own handling: down the
   cleared corridors where they serve, through the rock where that's quicker
@@ -141,7 +154,7 @@ offline plan (the cycler fly-out included).
 - **Crowds.** A dozen or more ships catching one hull used to fly out nose
   to tail on one way and die in each other's exhaust. Now (all by id, so
   online and offline agree): docked ships leave up to `T.cyclerHoldStagger`
-  s apart (`CT.hold`); at the stop each eases out to its own place in a
+  s apart (`CT.hold`); where it waits each eases out to its own place in a
   disc of `T.cyclerWaitSpread` (`CT.waitOffset`, `CT.waitPoint`), quick off
   the spot so the next one out doesn't land on it, and flies on from
   there; its way out runs in its own lane up to `T.cyclerWaySpread` to one
@@ -154,7 +167,7 @@ offline plan (the cycler fly-out included).
   like any trader's, relative to the hull's pace while merging, and a ship
   waiting only nudges (`T.cyclerWaitThrottle`) or coasts, so its burn
   doesn't scorch its neighbours. `love . --cyclercrowd` (`tests/cycler_crowd.lua`)
-  flies 16 ships (`CROWD=24` for more) onto one hull from Jupiter's stop, or
+  flies 16 ships (`CROWD=24` for more) onto one hull from Io's station, or
   Providence's or Ceres's (`CROWD_FROM=ring` or `belt`): down through the belt.
   `CROWD_HITS=1` prints each ram. With the nav mesh, the stagger and the
   crawl out, each of the three loses 1 armour (Providence's lost 308

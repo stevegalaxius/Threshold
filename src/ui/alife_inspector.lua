@@ -28,7 +28,7 @@ local function matches(game,id,r,find)
  if gone then return false end
  if I.search~='' and not (id:find(I.search,1,true) or (r.label or ''):find(I.search,1,true) or (r.area or ''):find(I.search,1,true)) then return false end
  if f=='all' then return true end
- if f=='here' then return r.area==game.fieldId end
+ if f=='here' then return require('src.fields').holds(game,r.area) end
  if f=='online' then return e~=nil end
  if f=='stranded' then return r.fuelStatus=='stranded' end
  if f=='service' then return r.service~=nil end

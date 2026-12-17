@@ -160,9 +160,11 @@ T.siteArriveSpeed = 600
 -- (px). Maps used to carry a ring of loose rock this far out past their
 -- edge; every map is in a system space now, so that's gone.
 T.mapOuter = 16000
--- share of a map's radius, in from its edge, over which the current eases
--- off to nothing (so it's still at the edge and beyond)
-T.edgeCurrentFade = 0.3
+-- The current reaches as far out as the body's map once did (its radius),
+-- easing off to nothing over this share of that reach, from well inside
+-- it: a taper with distance, with no line where it stops (and so it's
+-- still where a moon's own current takes over)
+T.edgeCurrentFade = 0.6
 -- how fast the Heaven-Ladder's ring and elevators turn about Mars, in radians a second. They run
 -- against the planet's current (which turns clockwise on screen).
 T.elevatorSpin = 0.006
@@ -232,6 +234,9 @@ T.cyclerBeltWindow = 0.35
 -- Slack for a ship flying out to its merge point: arriving this many s
 -- early (and its run allowed 15% over), so it's settled before the hull.
 T.cyclerFlySettle = 10
+-- Off a cycler, bound for a place out past the planet's own map (a moon's
+-- station): how close counts as there, on as an ordinary leg
+T.cyclerArriveNear = 3000
 -- A hull's own map (the cycler in open space, a moving bubble during a
 -- pass): its radius in px, and how close to the hull's speed a ship has
 -- to be to cross into it (catch up and you're swept along; otherwise it
@@ -258,6 +263,11 @@ T.cyclerMergeSlack = 1500
 -- A ship undocking aboard a hull crosses out into the space only once it's
 -- cyclerHullClear px past the station's edge (src/alife_game.lua).
 T.cyclerHullClear = 1500
+-- A station with no radius of its own is taken as stationRadiusDefault px
+-- across from its middle (cycler starts and the hull clear check,
+-- src/npc_cycler.lua). A ship flying a cycler's way counts a way point
+-- reached once it's within cyclerWayReach px of it.
+T.stationRadiusDefault, T.cyclerWayReach = 1500, 1500
 T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- Each ship's way out to its merge runs up to cyclerWaySpread px to one
 -- side of the shared way, easing out and back over cyclerWayRamp px at
@@ -270,6 +280,8 @@ T.cyclerDepartSpread = 40
 -- ...and fly out from among the waiting ships at no more than this (px/s)
 -- until cyclerWaitSpread * 1.5 px out, speeding up past it.
 T.cyclerDepartCrawl = 250
+-- (the crawl only after a wait longer than this, s: shorter, no crowd formed)
+T.cyclerCrowdWait = 20
 -- Docked at a station with a cycler to catch, an NPC stays docked until
 -- it's time to go and meet the hull (any wait longer than the margin)
 -- away; it leaves cyclerHoldMargin s early.
@@ -347,6 +359,11 @@ T.cityDriftAcross, T.cityDriftAcrossPeriod, T.cityDriftUp = 2500, 330, 260
 -- wake inside sleepNear; checked every sleepEvery steps.
 -- A-Life prototype, separate from the debris sleep band.
 T.alifeNear, T.alifeFar = 18000, 22000
+-- A station this far (px, past its hull) from you is taken out of the
+-- physics, and put back once it's within the second figure
+-- (Game:streamStations). Beyond where live ships are woken, so none meets
+-- one out of the physics.
+T.stationStreamOut, T.stationStreamIn = 28000, 25000
 T.alifeMoonEvery = 3  -- one in this many traders takes an eligible moon round trip
 -- Legs between stops on one orbit follow it (src/alife.lua followOrbit):
 -- a carrot this many radians ahead while the ship is within this fraction
@@ -767,13 +784,37 @@ T.hideoutGap = 30000
 -- An outpost's bubble (Fields.outposts): one minor station and a little rock.
 T.outpostRadius = 18000
 T.hideoutSpread = 90000
-T.moonOrbitPeriod = 3 * 3600
+-- The moons hold still round their planet (0). A period in seconds turns them
+-- as one rigid wheel; that put every moon's stations in a moving frame for
+-- little gameplay, and a still system can later become one continuous world.
+T.moonOrbitPeriod = 0
 -- how much further a system space's maps stretch their open space (on top
 -- of T.mapScale), debris thinned to keep the same counts
 T.spaceMapStretch = 1.6
 -- how far past a map's edge you cross into space, or inside it you cross
 -- back (px; either way, so you never flicker at the line)
 T.spaceHandoff = 600
+-- Floating origin (src/float_origin.lua): in a system space the physics
+-- origin moves to the player once they're this far from it (px, on each
+-- axis), snapped to a grid; 0 turns it off.
+T.floatOriginRebase, T.floatOriginGrid = 40000, 10000
+-- One world per planet, first slice (docs/world/one-space-per-planet.md):
+-- the planet's own map and its system space are built as one map, so
+-- flying out past the planet's edge is no handoff. Moons, outposts and
+-- hideouts are still bubbles. False brings back the planet's map and its
+-- space as two maps with a handoff between them.
+T.mergedPlanetSpace = true
+-- Second slice: each moon's map built into its planet's too, at its place
+-- (Fields.center), so only cyclers, outposts and hideouts are still
+-- bubbles. Needs T.mergedPlanetSpace and still moons (T.moonOrbitPeriod 0).
+-- False brings back each moon as a map of its own. A save made with it on
+-- keeps its moons' things in the planet's map, so turning it off later
+-- leaves them where they were saved, away from the moon.
+T.mergedMoons = true
+-- Outposts built into their planet's map as regions too, like its moons
+T.mergedOutposts = true
+-- And the wildcat hideouts, built and dropped as their sites come and go
+T.mergedHideouts = true
 -- A wreck or base goes from a map into the system space once it's this
 -- far (px) past the map's edge, and back in once it's this far inside.
 T.spaceObjectHandoff = 200
@@ -804,12 +845,39 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- Over an open planet's map the mesh keeps navPullClear px past the body's
+-- pull band; belt rock is never laid within navBodyRockClear px of a body
+-- (src/space_nav.lua).
+T.navPullClear, T.navBodyRockClear = 300, 1500
+-- With the planet's moons and its own map built into one (T.mergedMoons),
+-- the nav mesh covers those maps too, round each body's pull band, and the
+-- legs between places in them are planned on it (src/space_flight.lua
+-- SF.way). False keeps the old per-map travel graph's arcs for those legs.
+T.navMeshLocal = true
+-- Round such a body the mesh is rings, the first navInnerSpacing px apart
+-- just off its pull band, each next one navInnerGrowth times further out
+-- until they're as far apart as the lattice; each node is linked to those
+-- within navInnerReach spacings of its ring.
+T.navInnerSpacing, T.navInnerGrowth, T.navInnerReach = 4000, 1.25, 1.6
 -- Flying it (src/space_flight.lua): each ship keeps navLaneMin to
 -- navLaneMax px to its own side of its route, aims navLook px (or two
 -- seconds) ahead along it, and flies in rock mode (dodge speed, a plan
 -- round the rock near it, no burner) where the cover is navRockCover or
 -- more, or there are boulders.
 T.navLaneMin, T.navLaneMax, T.navLook, T.navRockCover = 250, 800, 5000, 0.002
+-- A woken ship on a record's way keeps to the record's leg clock
+-- (SF.pace, B-094): its planned pace on the stretch, times 1 plus navPaceGain
+-- times how far behind the clock it is (as a share of the leg), held
+-- between navPaceMin and navPaceMax of the planned pace.
+T.navPaceGain, T.navPaceMin, T.navPaceMax = 4, 0.4, 1.6
+-- Nav mesh work kept off any one sim step (src/space_nav.lua, B-095): a
+-- rebuild after a hideout opens or closes runs navRebuildSlice terrain
+-- samples a step (0: all at once, as a first build does); a profile's
+-- handling is rounded to navProfileBrakeStep so fits that brake about
+-- alike share their routes; and records from an old save without a way
+-- find at most navLazyWays of them a step (the rest are drawn straight
+-- until their turn).
+T.navRebuildSlice, T.navProfileBrakeStep, T.navLazyWays = 400, 25, 2
 T.laneBuoysHidden = 2   -- a belt map's lane buoys nearest the hub each way, kept as waypoints but not drawn
 -- half the width of the corridor kept clear of rock along each buoy chain
 T.spaceCorridor = 3000

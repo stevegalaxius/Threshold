@@ -154,7 +154,7 @@ function P.spawn(game,area,role,nearPlayer)
  if #anchors==0 then anchors=nodes end
  local node=anchors[love.math.random(#anchors)]
  local x,y
- local localArea=area==game.fieldId and not game.lane
+ local localArea=require('src.fields').holds(game,area) and not game.lane
  if nearPlayer and localArea then x,y=entryPoint(game) end
  if x then
   local distance=math.huge
@@ -182,8 +182,14 @@ function P.spawn(game,area,role,nearPlayer)
    local a=love.math.random()*math.pi*2;local distance=200+love.math.random()*500
    local sx,sy=nx+math.cos(a)*distance,ny+math.sin(a)*distance
    -- never inside the planet (or its pull zone): stations ring it closely
-   local w=game.well;local surface=w and w.radius+math.min(T.surfacePullRange,w.radius*.5)+300 or 0
-   if sx*sx+sy*sy<(game.arenaRadius-200)^2 and sx*sx+sy*sy>surface*surface and clearArrival(game,sx,sy,150) then x,y=sx,sy;break end
+   -- (round the body the node is at: a merged moon's, T.mergedMoons, in
+   -- its planet's map)
+   local w=game:wellAt(nx,ny);local surface=w and w.radius+math.min(T.surfacePullRange,w.radius*.5)+300 or 0
+   local reg=game.regions and game.regions[L.get(node).area]
+   local cx,cy,R=reg and reg.cx or 0,reg and reg.cy or 0,reg and reg.R or game.arenaRadius
+   local d2=(sx-cx)^2+(sy-cy)^2
+   local ws2=w and (sx-w.x)^2+(sy-w.y)^2 or math.huge
+   if d2<(R-200)^2 and ws2>surface*surface and clearArrival(game,sx,sy,150) then x,y=sx,sy;break end
   end
   if not x then return nil,'No clear space for an NPC arrival.' end
  end

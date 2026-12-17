@@ -64,7 +64,8 @@ function L.motionPosition(m, clock)
 	if m.type == "fixed" then return m.x, m.y, 0 end
  if m.type=='mining' then
   local angle=-pi/2
-  if m.home then local hx,hy=L.position(m.home,0);angle=math.atan2(hy-m.y,hx-m.x) end
+  -- (in the area's own coordinates, like m.x, m.y)
+  if m.home then local hx,hy=L.motionPosition(L.get(m.home).motion,0);angle=math.atan2(hy-m.y,hx-m.x) end
   if m.planet then angle=angle+pi end
   -- off to one side of the drill's spoil field, never in its line of fire
   local distance=m.radius+T.mineWorkAltitude
@@ -80,7 +81,23 @@ function L.motionPosition(m, clock)
 	return (m.cx or 0) + cos(a) * m.radius, (m.cy or 0) + sin(a) * m.radius, a
 end
 
-function L.position(id,clock) return L.motionPosition(L.get(id).motion,clock) end
+-- In the coordinates of the map the location's area is built in (a merged
+-- moon's are its planet's: Fields.center).
+function L.position(id,clock)
+ local place=L.get(id)
+ local x,y,a=L.motionPosition(place.motion,clock)
+ local cx,cy=Fields.center(place.area)
+ if cx~=0 or cy~=0 then x,y=x+cx,y+cy end
+ return x,y,a
+end
+
+-- Where a place is round its own body (0, 0 at the planet or moon), as
+-- the offline rules measure heights and bearings: L.position less the
+-- body's centre in its map (a merged moon's, T.mergedMoons).
+function L.localPosition(id,clock)
+ local place=L.get(id)
+ return L.motionPosition(place.motion,clock)
+end
 
 -- Non-docking visits to cloud cities stay above the gravity band. Follow the
 -- city's bearing rather than its runway, which is intentionally below it.
@@ -194,7 +211,8 @@ function L.spawnStation(game,id)
  else
   station=game:spawnStation(def.id,0,0,place.spin or 0,false,id)
   station.surfaceMine=place.adapter=='surface_mine' or nil
-  if place.motion.type=='orbit' then game:setOrbit(station,place.motion.cx or 0,place.motion.cy or 0,L.rate(place.motion)*place.motion.radius) end
+  local ox,oy=Fields.center(place.area)
+  if place.motion.type=='orbit' then game:setOrbit(station,(place.motion.cx or 0)+ox,(place.motion.cy or 0)+oy,L.rate(place.motion)*place.motion.radius) end
  end
  return station
 end
@@ -202,7 +220,7 @@ end
 function L.install(Game)
 	function Game:bindLocation(e, id)
 		local location = L.get(id)
-		assert(location.area == self.fieldId, "binding a location from another area")
+		assert(location.area == self.fieldId or Fields.mapOf(location.area) == self.fieldId, "binding a location from another area")
 		e.locationId = id
 		if e.kind == "station" then e.key, e.name = id, location.name;require("src.dealer_parking").bind(self.universe,self,e) end
 		local clock = self.universe.clock

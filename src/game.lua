@@ -28,6 +28,8 @@ local Fuel = require("src.reactor_fuel")
 local ItemUse = require("src.item_use")
 local Mining = require("src.mining")
 
+local FloatOrigin = require("src.float_origin")
+
 local Game = {}
 Game.__index = Game
 
@@ -43,6 +45,7 @@ function Game.new(opts)
  end
 	local self = setmetatable({}, Game)
 	love.physics.setMeter(64)
+	FloatOrigin.install()
 	self.world = love.physics.newWorld(0, 0, true)
 	self.world:setCallbacks(function(...) self:beginContact(...) end)
 
@@ -138,7 +141,7 @@ function Game:releaseScene(forget)
 	end
 	for _, e in ipairs(self.entities or {}) do e.removed = true end
 	for _, e in ipairs(self.sleepers or {}) do e.removed = true end
-	if self.world and not self.world:isDestroyed() then self.world:destroy() end
+	if self.world and not self.world:isDestroyed() then FloatOrigin.forget(self.world); self.world:destroy() end
 end
 
 -- Building a map over several frames (Game:stageField): the spawners hand
@@ -157,6 +160,7 @@ end
 -- stage.scene is the finished side scene.
 function Game:stageField(id, trip)
 	local universe = self.universe
+	id = Fields.mapOf(id)
 	local stage = {}
 	stage.co = coroutine.create(function()
 		local scene = Game.new({ field = id, universe = universe, preview = true, trip = trip })
@@ -186,10 +190,10 @@ end
 
 -- One step of a side scene: everything in it moves on with the universe's
 -- clock (which the player's own game advances), with no player in it.
-function Game:stepScene(dt, time)
+function Game:stepScene(dt, time, sample)
 	if self.released then return end
 	self.time = time - dt
-	self:step(dt)
+	self:step(dt, sample)
 	self:ageEffects(dt)
 	self.lastClock = self.universe.clock
 	if self.focus and self.universe.clock >= (self.miningNext or 0) then
@@ -208,6 +212,24 @@ function Game:loadField(id, opts)
 	self:returnNearbyDebris()
 	self.borrowedDebris = nil
 	opts = opts or {}
+	-- a moon built into its planet's map (T.mergedMoons) is loaded as that
+	-- map, with a place given in the moon's own coordinates moved out to it
+	local planet = Fields.mergedMoon(id)
+	if planet then
+		local at = opts.at
+		local cx, cy = Fields.center(id)
+		if at and at.x then
+			local moved = {}
+			for k, v in pairs(at) do moved[k] = v end
+			moved.x, moved.y = at.x + cx, at.y + cy
+			opts = setmetatable({ at = moved }, { __index = opts })
+		elseif not (at and (at.station or at.driver)) and not opts.prepared then
+			-- (nowhere given: the moon's own spawn point, not the planet's)
+			local sp = Fields[id].spawn
+			opts = setmetatable({ at = { x = sp[1] + cx, y = sp[2] + cy, angle = -math.pi / 2 } }, { __index = opts })
+		end
+		id = planet
+	end
 	if self.universe then Cyclers.setClock(self.universe.clock) end
 	require("src.comms").reset(true)   -- conversations hold this map's ships
 	Mining.unload(self)
@@ -232,7 +254,7 @@ function Game:loadField(id, opts)
 		if not adoptingCurrent then
 			for _, e in ipairs(self.entities) do e.removed = true end
 			for _, e in ipairs(self.sleepers or {}) do e.removed = true end
-			if not self.world:isDestroyed() then self.world:destroy() end
+			if not self.world:isDestroyed() then FloatOrigin.forget(self.world); self.world:destroy() end
 		end
 	end
 	self.world = opts.prepared and opts.prepared.world or love.physics.newWorld(0, 0, true)
@@ -249,7 +271,7 @@ function Game:loadField(id, opts)
 	if self.field.dark and self.universe and not self.preview then require("src.dark").discover(self.universe, id) end
 	self.arenaRadius = self.field.radius or 10000
 	self.well, self.lane, self.driverMenu, self.ladder = nil, nil, nil, nil
-	self.space, self.spaceBuoys = nil, nil
+	self.space, self.spaceBuoys, self.regions = nil, nil, nil
 	self.beltLanes, self.rockKeepOut = nil, nil
 	if not self.field.transit then self.trip = nil end
 	self.stationCount = 0
@@ -257,7 +279,7 @@ function Game:loadField(id, opts)
 		local scene = opts.prepared
 		for _, key in ipairs({ "entities", "sleepers", "sleepTick", "projectiles", "pickups", "effects",
 			"contacts", "well", "moonGates", "stationCount", "idCounter", "ladder", "miningLive", "pickupBodies", "lane", "arenaRadius",
-			"space", "spaceBuoys" }) do
+			"space", "spaceBuoys", "regions" }) do
 			self[key] = scene[key]
 		end
 		-- A-Life ships the scene already had flying (woken ahead of you)
@@ -280,6 +302,25 @@ function Game:loadField(id, opts)
 		self:restoreArea(self.restoringArea)
 		if Game.staging then Game.staging.noYield = nil end
 		self.restoringArea = nil
+		-- the planet's map with its system space round it
+		-- (T.mergedPlanetSpace): the space's rock, buoys and ring, and
+		-- what was saved out there. Saved from now on as this map's.
+		if Fields.merged(id) then
+			self:buildSystemSpace(id, true)
+			-- and its moons, each at its place (T.mergedMoons)
+			-- (its outposts and hideouts too: T.mergedOutposts, T.mergedHideouts)
+			for _, m in ipairs(Fields.systemBodies(id, true)) do
+				if Fields.mergedMoon(m) then self:buildRegion(m) end
+			end
+			self.regionsVersion = Fields.hideoutsVersion
+			local spaceArea = self.universe and self.universe.areas and self.universe.areas["space_" .. id]
+			if spaceArea then
+				if Game.staging then Game.staging.noYield = true end
+				self:restoreArea(spaceArea, true)
+				if Game.staging then Game.staging.noYield = nil end
+				if not self.preview then self.universe.areas["space_" .. id] = nil end
+			end
+		end
 		require("src.satellites").populate(self)
 		self:spawnFieldEnemies()
 	end
@@ -444,6 +485,10 @@ end
 function Game:step(dt, sample)
 	-- one stamp per step: per-step caches (src/local_navigation.lua) key on it
 	self.navStamp = (self.navStamp or 0) + 1
+	-- (hideouts that came or went since: built into or dropped from this map)
+	if self.regionsVersion ~= Fields.hideoutsVersion then self:syncRegions() end
+	-- (and a slice of any nav mesh rebuild under way: src/space_nav.lua)
+	if not self.sideScene then require("src.space_nav").step(self.universe) end
 
 	self.time = self.time + dt
 	if self.universe and not self.sideScene then
@@ -510,7 +555,7 @@ function Game:step(dt, sample)
 	self:updateRunwayPush(dt)
 	self:updateDebrisClear(dt)
 	self:updateLane(dt)
-	self:updateAtmosphere(dt)
+	self:eachWell(function() self:updateAtmosphere(dt) end)
 	self:updateCrush(dt)
 	self:updateDrivers(dt)
 	self:updateSites(dt)
@@ -519,6 +564,9 @@ function Game:step(dt, sample)
 	self:updateSystemSpace(dt)
 	-- the player's hires on its wing cross with it (src/hires.lua)
 	if not self.sideScene and not self.preview then require("src.hires").update(self) end
+	-- (every quarter second: stations far from you out of the physics)
+	self.streamTick = (self.streamTick or 0) - 1
+	if self.streamTick <= 0 then self.streamTick = 30; self:streamStations() end
 	self:updateOrbits(dt)
 	self:updateCities(dt)
 	self:updateTow(dt)
@@ -529,7 +577,7 @@ function Game:step(dt, sample)
 	if sample then markStep(sample, "box2d") end
 	require("src.exhaust_damage").update(self,dt)
 	if sample then markStep(sample, "exhaust") end
-	self:planetImpacts()
+	self:eachWell(function() self:planetImpacts() end)
 	self:updateDocking(dt)
 	self:resolveContacts()
 	Weapons.updateProjectiles(self, dt)
@@ -537,7 +585,7 @@ function Game:step(dt, sample)
 	self:reap()
 	if sample then markStep(sample, "contacts_and_cleanup") end
 	if self.sideScene then return end
-	self:stepSides(dt)
+	self:stepSides(dt, sample)
 	if sample then markStep(sample, "side_scenes") end
 	self:updateCover(dt)
 	-- Into a lane: seamless (src/transit.lua), unless the launch had to cut
@@ -568,6 +616,18 @@ function Game:step(dt, sample)
 		self.pendingSpace = nil
 		self:crossSpace(to)
 		self.resetClock = true
+	end
+	-- (and any that came or went during it, before anything reads the map:
+	-- a save made now)
+	if self.regionsVersion ~= Fields.hideoutsVersion then self:syncRegions() end
+	-- Out in a system space the player can be 500k px from its origin,
+	-- where Box2D's floats step coarsely: keep the physics origin near them
+	-- (src/float_origin.lua; true coordinates don't change).
+	FloatOrigin.refresh()
+	local p = self.player
+	if p and p.body and not p.dead and not self.sideScene and self.space then
+		local x, y = p.body:getPosition()
+		FloatOrigin.rebase(self.world, x, y)
 	end
 end
 
@@ -601,6 +661,7 @@ end
 -- (src/system_space.lua) has none: past its edge you're out in the space,
 -- which has its own edge.
 function Game:edgeRadius()
+	if self.space and self.space.core then return self.space.radius end
 	if self.field and not self.field.transit and Fields.openEdge(self.fieldId) then return math.huge end
 	return self.arenaRadius
 end
@@ -765,6 +826,7 @@ require("src.transit_lane")(Game)
 require("src.game_giants")(Game)
 require("src.moons")(Game)
 require("src.system_space")(Game)
+require("src.game_regions")(Game)
 require("src.sites").install(Game)
 require("src.computers")(Game)
 require("src.market")(Game)

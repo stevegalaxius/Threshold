@@ -613,7 +613,7 @@ function E.syncOnline(game)
      e.aggressor,e.combatTarget,e.securityThink=foe,foe,game.time+T.securityThink
     end
    elseif game.universe.clock-(f.clock or 0)>T.alifeStay or f.target=='player' and not p
-    or rec and (rec.state=='dead' or rec.state=='escaped' or rec.area~=game.fieldId) or not rec and f.target~='player' then
+    or rec and (rec.state=='dead' or rec.state=='escaped' or not require('src.fields').holds(game,rec.area)) or not rec and f.target~='player' then
     r.liveFight=nil
    end
   end
@@ -622,7 +622,7 @@ function E.syncOnline(game)
  if game.lane then return end
  local wake,seen,queue={},{},{}
  local function add(r)
-  if active(r) and r.area==game.fieldId and not seen[r.id] then
+  if active(r) and require('src.fields').holds(game,r.area) and not seen[r.id] then
    seen[r.id]=true;queue[#queue+1]=r
    if not Live.awake(game,r.id) then wake[r.id]=r end
   end
@@ -707,7 +707,7 @@ function E.materialize(game,px,py,clock)
  local u=game.universe
  for id,w in pairs(u.alifeWrecks or {}) do
   if clock>=w.expires then u.alifeWrecks[id]=nil
-  elseif px and not game.lane and w.area==game.fieldId then
+  elseif px and not game.lane and require('src.fields').holds(game,w.area) then
    local x,y=G.wreckPoint(w,clock)
    if (x-px)^2+(y-py)^2<T.alifeNear^2 and (w.design or w.container) then
     -- a saved wreck that isn't a ship's: a wrecked hideout (its design's
