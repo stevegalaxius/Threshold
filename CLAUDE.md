@@ -32,6 +32,9 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Live game for Claude (MCP bridge) | `love . --bridge` (see `docs/tools/mcp-bridge.md`) |
 
 The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per frame.
+**The game clock runs in real time**: `u.clock` is seconds, and a game hour is a real hour of
+play. There is no calendar or day cycle to speak of. Size anything the player waits on
+(build times, downtime, timers) in minutes, not hours or days.
 For any economy change (recipes, facilities, station layout, freight tuning) use the
 `threshold-economy-check` skill before and after.
 

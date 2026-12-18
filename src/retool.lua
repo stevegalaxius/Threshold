@@ -4,7 +4,7 @@
 	station's slots (src/station_slots.lua, B-084).
 
 	A retool takes three things: T.retoolCost from the owner up front; the
-	old plant shut at once and the slot idle at least T.retoolHours; and
+	old plant shut at once and the slot idle at least T.retoolMinutes; and
 	T.retoolTools crates of industrial tools on the station's shelf. The
 	station wants the tools like any other good (E.target asks
 	Retool.wants), so haulers bring them off the one freight board. When
@@ -150,7 +150,7 @@ function R.start(u, key, slot, add)
 	s.installed[key] = f
 	u.credits = u.credits - T.retoolCost
 	s.jobs[key] = { slot = slot.kind, add = add, from = slot.type, at = u.clock or 0,
-		ready = (u.clock or 0) + T.retoolHours * 3600, tools = add and T.retoolTools or 0 }
+		ready = (u.clock or 0) + T.retoolMinutes * 60, tools = add and T.retoolTools or 0 }
 	R.apply(u)
 	return true, s.jobs[key]
 end

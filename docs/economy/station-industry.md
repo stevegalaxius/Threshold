@@ -96,7 +96,7 @@ Every station works the same way, whoever owns it:
 every station shows its slots and what runs in each; at a station you own
 outright, each slot has Change (cycle through what it could take, or
 empty) and Retool. A retool costs `T.retoolCost` up front, shuts the old
-plant at once, and finishes once `T.retoolHours` have passed and
+plant at once, and finishes once `T.retoolMinutes` have passed and
 `T.retoolTools` crates of industrial tools are on the station's shelf. The
 station wants the tools like any good (`E.target` asks `Retool.wants`), so
 haulers bring them; they are used up when the plant starts. The new plant

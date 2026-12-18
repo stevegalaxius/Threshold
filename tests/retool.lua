@@ -24,7 +24,7 @@ return function()
 	-- may open with some on its shelf: clear them)
 	local have = Stock.count(u, k, Retool.TOOLS)
 	if have > 0 then assert(Stock.take(u, k, Retool.TOOLS, have)) end
-	u.clock = u.clock + T.retoolHours * 3600 + 1
+	u.clock = u.clock + T.retoolMinutes * 60 + 1
 	Retool.update(u, u.clock)
 	assert(u.retool.jobs[k], "the retool finished without its tools")
 	Stock.add(u, k, Retool.TOOLS, T.retoolTools)

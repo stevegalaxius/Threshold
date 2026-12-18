@@ -156,14 +156,14 @@ local function drawSlots(game, st, mx, my, x, y, w)
 	local job = u.retool and u.retool.jobs[k]
 	local note
 	if job then
-		local left = max(0, math.ceil((job.ready - (u.clock or 0)) / 3600))
+		local left = max(0, math.ceil((job.ready - (u.clock or 0)) / 60))
 		local have = require("src.stockpile").count(u, k, Retool.TOOLS)
-		note = ("Refitting a %s slot%s: %d h left, industrial tools %d/%d on hand"):format(job.slot,
+		note = ("Refitting a %s slot%s: %d min left, industrial tools %d/%d on hand"):format(job.slot,
 			job.add and (" for " .. plant(job.add)) or "", left, min(have, job.tools), job.tools)
 		lg.setColor(WAIT)
 	elseif owner then
-		note = ("A retool costs %s, %d crates of industrial tools delivered, and at least %d h idle."):format(
-			HUD.credits(T.retoolCost), T.retoolTools, T.retoolHours)
+		note = ("A retool costs %s, %d crates of industrial tools delivered, and at least %d min idle."):format(
+			HUD.credits(T.retoolCost), T.retoolTools, T.retoolMinutes)
 	else
 		note = "What this station's design and body let it run. Own the whole station to retool it."
 	end
