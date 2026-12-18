@@ -170,7 +170,7 @@ local function fill(r,e,h,cargo,u,key)
    -- what this stop couldn't give, a captain with a home orders there
    -- (B-086): the home station's want grows, and its shelf with it. A
    -- vagrant with no home just buys wherever it's sold.
-   if missing<wanted and r.homeStation then require('src.economy').demand(u,r.homeStation,id,wanted-missing) end
+   if missing<wanted then S.order(u,r,id,wanted-missing) end
   end
   if missing>0 and u and key and (id==Fuel.item() or require('src.ammunition').byItem[id]) then
    local budget=affordable(r,u,key,id,missing)
@@ -189,6 +189,49 @@ local function fill(r,e,h,cargo,u,key)
   end
  end
  return added,retry,creditLimited
+end
+-- A captain short of a munition at a stop orders it (B-086): one with a
+-- forward base of its own orders it into the base's locker
+-- (src/buy_orders.lua B.placeNpc), one with a home station records it as
+-- demand there (its Armory shelves it and freight brings it), and a vagrant
+-- with neither orders nothing.
+function S.order(u,r,id,n)
+ if not u or n<=0 then return end
+ local base=require('src.npc_assets').base(u,r)
+ if base and require('src.buy_orders').placeNpc(u,r,id,n,base.id) then return end
+ if base then return end
+ if r.homeStation then require('src.economy').demand(u,r.homeStation,id,n) end
+end
+-- Munitions out of r's base locker ("sat:<id>" storage), up to its reserve
+-- targets: what its own orders delivered there. Returns how many moved.
+function S.fromLocker(r,u,key,e)
+ local storage=require('src.stalls').storage(u,key)
+ local Ammo=require('src.ammunition')
+ local h=e and e.hold or r.ship.hold and Hold.deserialize(r.ship.hold)
+ local cargo=e and e.cargo or (h and Hold.totals(h)) or r.ship.cargo or {}
+ local moved=0
+ for id,target in pairs(S.targets(r,e)) do
+  if Ammo.byItem[id] then
+   local n=math.min(target-(cargo[id] or 0),Hold.count(storage,id))
+   if n>0 and h then n=Hold.add(h,id,n,{pristine=true}) or 0 end
+   if n>0 then Hold.take(storage,id,n);cargo[id]=(cargo[id] or 0)+n;moved=moved+n end
+  end
+ end
+ if moved>0 then
+  if e then Ship.updateMass(e);r.ship.cargo=copy(e.cargo);r.ship.hold=e.hold and Hold.serialize(e.hold) or nil
+  else r.ship.cargo=cargo;if h then r.ship.hold=Hold.serialize(h) end end
+ end
+ return moved
+end
+-- Is r low on a munition its base locker holds?
+function S.lockerWaiting(r,u,key)
+ local storage=require('src.stalls').storage(u,key)
+ local Ammo=require('src.ammunition')
+ local cargo=r.ship.cargo or {}
+ for id,target in pairs(S.targets(r)) do
+  if Ammo.byItem[id] and (cargo[id] or 0)<target*T.npcAmmoThreshold and Hold.count(storage,id)>0 then return true end
+ end
+ return false
 end
 -- A ship joining the world arrives already stocked to its own reserve
 -- targets (ammunition, flares, fuel), out of the abstract arrival rather

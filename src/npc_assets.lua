@@ -502,14 +502,16 @@ function A.baseVisit(ctx)
    if v>now and (not pick or v>score) then pick,score=rec,v end
   end
  end
- if not pick then return false end
+ -- or munitions it ordered are waiting in the locker and it's low (B-086)
+ local rearm=not pick and require('src.supplies').lockerWaiting(r,u,'sat:'..s.id)
+ if not pick and not rearm then return false end
  local Stop=require('src.sat_stop')
  local spec=Stop.freeBerth(ctx,s,'basevisit')
  if not spec then return false end
  local Actions=require('src.npc_actions')
  local a=Actions.request(ctx,spec);a.fromJob=true
- r.baseSwap=pick.asset
- r.taskStatus='flying out to '..s.name
+ r.baseSwap=pick and pick.asset
+ r.taskStatus=(pick and 'flying out to ' or 'flying out to rearm at ')..s.name
  Actions.step(ctx)
  return true
 end
@@ -520,8 +522,12 @@ require('src.sat_stop').register('basevisit',{
   local u,r=ctx.u,ctx.r
   local s=target.sat
   local key='sat:'..s.id
+  -- whatever brought it out, it takes on the munitions its orders left
+  -- in the locker (src/supplies.lua)
+  local rearmed=require('src.supplies').fromLocker(r,u,key,ctx.e)
   local pick
   for _,rec in ipairs(A.tenants(u,key)) do if rec.owner==r.id and rec.asset==r.baseSwap then pick=rec end end
+  if not r.baseSwap then return rearmed>0 and 'done' or 'failed','nothing in the locker' end
   r.baseSwap=nil
   if not pick then return 'failed','spare gone' end
   if not A.swap(u,r,key,pick,ctx.clock) then return 'failed','no swap' end

@@ -62,7 +62,7 @@ Last checked against `main`: 2026-12-17.
 - Soak log per-station output and use, and report views for supply splits, use, lanes, balance, prices, the economy model and several-seed comparisons (`tools/soaklog/report.py`, [economy-model.md](economy/economy-model.md)).
 - Industry slots (B-084): each station can run what its role, size, layout and body allow, listed by `Industry.capabilities` (`src/station_slots.lua`, Slots column in `docs/stations.md`); the groundwork for setting a station's industry ([station-industry.md](economy/station-industry.md)).
 - Retooling (B-065): a station you own outright changes what a slot runs from its Industry tab, for credits, downtime and industrial tools that haulers deliver (`src/retool.lua`). Drug and medicine use is shown under Services. Stakes, stalls and buy orders now survive a save (they were lost before).
-- NPC munition orders (B-086): captains with a home order what they run short of there, and a station that neither makes munitions nor keeps a full market shelves only what its captains ordered; NPCs and the player buy munitions off the same shelves ([ammunition-economy.md](industry/ammunition-economy.md)).
+- NPC munition orders (B-086): captains with a forward base order what they run short of into its locker (the player's buy-order path, paid by the captain) and rearm there; captains with a home order at home, and a station that neither makes munitions nor keeps a full market shelves only what its captains ordered; NPCs and the player buy munitions off the same shelves ([ammunition-economy.md](industry/ammunition-economy.md)).
 
 ### A-Life (NPCs)
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).

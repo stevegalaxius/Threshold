@@ -80,8 +80,9 @@ Every station works the same way, whoever owns it:
 
 ### One buy-order system (B-086: NPC munition orders built)
 
-Built so far: captains with a home order munitions there and Armories shelve
-what was ordered ([ammunition-economy.md](../industry/ammunition-economy.md)).
+Built so far: captains with a forward base order munitions into its locker
+through the player's buy-order path (paid by the captain); captains with a
+home order there and Armories shelve what was ordered ([ammunition-economy.md](../industry/ammunition-economy.md)).
 The order is the home station's want, not a separate record. Still a plan: a
 buyer field on player buy orders, and station input demand through it.
 
