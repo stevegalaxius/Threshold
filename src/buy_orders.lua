@@ -13,26 +13,54 @@
 	only part of it delivers that part, and the rest goes back on the
 	board.
 
-	State: u.buyOrders = { list = { order, ... }, next = n }
-	  order = { id, item, amount, delivered, target, deliver ("storage" |
-	            "stall"), source, unit (credits per unit held), taskId,
-	            placed, done }
+	NPC captains use the same orders (B-086): a captain's forward base
+	orders the munitions it keeps for its ships (src/npc_assets.lua), paid
+	from the captain's credits and delivered into the base's locker.
+
+	State: u.buyOrders = { list = { order, ... }, next = n }, newest first,
+	one list for every buyer.
+	  order = { id, buyer ("player" or an NPC record id), item, amount,
+	            delivered, target, deliver ("storage" | "stall"), source,
+	            unit (credits per unit held), taskId, placed, done, fob }
 ]]
 local data = require("src.data")
 local L = require("src.locations")
 local Tasks = require("src.tasks")
 local B = {}
+local post
 B.max = 8           -- open orders at once
 B.scope = "player_buy"
 
+-- Older saves kept the player's orders with no buyer and the captains' in
+-- a list of their own (u.buyOrders.npc): folded into the one list here.
 local function state(u)
-	u.buyOrders = u.buyOrders or { list = {}, next = 0 }
-	return u.buyOrders
+	local s = u.buyOrders
+	if not s then s = { list = {}, next = 0, oneList = true }; u.buyOrders = s end
+	if not s.oneList then
+		for _, o in ipairs(s.npc or {}) do s.list[#s.list + 1] = o end
+		s.npc = nil
+		for _, o in ipairs(s.list) do o.buyer = o.buyer or "player" end
+		table.sort(s.list, function(a, b) return (a.placed or 0) > (b.placed or 0) end)
+		s.oneList = true
+	end
+	return s
 end
-function B.list(u) return state(u).list end
-function B.open(u)
+-- A buyer's orders, newest first (the player's when buyer is left out).
+function B.list(u, buyer)
+	buyer = buyer or "player"
 	local out = {}
-	for _, o in ipairs(state(u).list) do if not o.done then out[#out + 1] = o end end
+	for _, o in ipairs(state(u).list) do if o.buyer == buyer then out[#out + 1] = o end end
+	return out
+end
+function B.open(u, buyer)
+	local out = {}
+	for _, o in ipairs(B.list(u, buyer)) do if not o.done then out[#out + 1] = o end end
+	return out
+end
+-- Every order out to a forward base's locker, any buyer's.
+function B.toBase(u, fobId)
+	local out = {}
+	for _, o in ipairs(state(u).list) do if o.fob == fobId then out[#out + 1] = o end end
 	return out
 end
 
@@ -109,14 +137,44 @@ function B.quote(u, item, n, source, target, clock)
 	local goods = (data.items[item].price or 0) * n
 	return math.ceil((goods + freight) / n), goods, freight
 end
--- What's still on its way to a forward base: { [item] = n } over the
--- captains' open orders out to it.
+-- What's still on its way to an NPC's forward base: { [item] = n } over
+-- the captains' open orders out to it.
 function B.inbound(u, fobId)
 	local out = {}
-	for _, o in ipairs(state(u).npc or {}) do
-		if not o.done and o.fob == fobId then out[o.item] = (out[o.item] or 0) + o.amount - o.delivered end
+	for _, o in ipairs(B.toBase(u, fobId)) do
+		if not o.done and o.buyer ~= "player" then out[o.item] = (out[o.item] or 0) + o.amount - o.delivered end
 	end
 	return out
+end
+
+-- Settled orders kept for the record: the player's last few for their
+-- order screen, and a short tail of the captains'.
+local KEEP = { player = 20, npc = 100 }
+local function trim(s)
+	local keep, settled = {}, { player = 0, npc = 0 }
+	for _, o in ipairs(s.list) do
+		local who = o.buyer == "player" and "player" or "npc"
+		if not o.done then keep[#keep + 1] = o
+		elseif settled[who] < KEEP[who] then settled[who] = settled[who] + 1; keep[#keep + 1] = o end
+	end
+	s.list = keep
+end
+-- An order already paid for (unit a unit, by its buyer): the goods are
+-- bought from the source station; the freight goes to the target station,
+-- which pays the hauler on delivery (src/transport.lua).
+post = function(u, o, source, unit, clock)
+	local s = state(u)
+	s.next = s.next + 1
+	o.id = "buy/" .. s.next
+	o.delivered, o.source, o.unit, o.placed = 0, source, unit, clock
+	local _, goods = B.quote(u, o.item, o.amount, source, o.target, clock)
+	local Accounts = require("src.accounts")
+	Accounts.receive(u, source, goods, "sold", o.item)
+	Accounts.receive(u, o.target, math.max(0, unit * o.amount - goods), "freight prepaid", o.item)
+	o.taskId = offer(u, o, o.amount, source, clock).id
+	table.insert(s.list, 1, o)
+	trim(s)
+	return o
 end
 
 -- Place an order. Returns the order, or nil and why. fob: one of the
@@ -137,37 +195,20 @@ function B.place(u, item, n, target, deliver, clock, fob)
 	n = math.min(n, src.have)
 	local unit = B.quote(u, item, n, src.id, target, clock)
 	if (u.credits or 0) < unit * n then return nil, "Not enough credits" end
-	local s = state(u)
-	s.next = s.next + 1
-	local o = { id = "buy/" .. s.next, item = item, amount = n, delivered = 0, target = target, deliver = deliver or "storage",
-		source = src.id, unit = unit, placed = clock, fob = fob }
 	u.credits = u.credits - unit * n
-	-- the goods are bought from the source station; the freight goes to the
-	-- target station, which pays the hauler on delivery (src/transport.lua)
-	local _, goods, freight = B.quote(u, item, n, src.id, target, clock)
-	local Accounts = require("src.accounts")
-	Accounts.receive(u, src.id, goods, "sold", item)
-	Accounts.receive(u, target, math.max(0, unit * n - goods), "freight prepaid", item)
-	local t = offer(u, o, n, src.id, clock)
-	o.taskId = t.id
-	table.insert(s.list, 1, o)
-	while #s.list > 20 do table.remove(s.list) end
-	return o
+	return post(u, { buyer = "player", item = item, amount = n, target = target, deliver = deliver or "storage", fob = fob }, src.id, unit, clock)
 end
 
 function B.get(u, id)
 	for _, o in ipairs(state(u).list) do if o.id == id then return o end end
-	for _, o in ipairs(state(u).npc or {}) do if o.id == id then return o end end
 end
 
--- A captain's order (B-086), out to its forward base's locker: the same
--- freight job as the player's, paid from its credits down to
--- T.npcBaseOrderReserve, kept in u.buyOrders.npc (the player's own list is
--- what the player placed). Returns the order or nil.
+-- A captain's order (B-086), out to its forward base's locker: paid from
+-- its credits down to T.npcBaseOrderReserve. It doesn't count against the
+-- player's B.max or show on their order screen (B.list filters by buyer).
+-- Returns the order or nil and why.
 function B.placeNpc(u, r, item, n, fobId, clock)
 	clock = clock or u.clock or 0
-	local s = state(u)
-	s.npc = s.npc or {}
 	local target = require("src.ship_delivery").fobTarget(u, fobId)
 	if not target or not data.items[item] or n <= 0 then return nil, "no route out to the base" end
 	local src = B.source(u, item, n, target, clock)
@@ -176,21 +217,15 @@ function B.placeNpc(u, r, item, n, fobId, clock)
 	local unit = B.quote(u, item, n, src.id, target, clock)
 	n = math.min(n, math.floor(math.max(0, (r.credits or 0) - require("src.tuning").npcBaseOrderReserve) / unit))
 	if n <= 0 then return nil, "can't pay" end
-	local _, goods = B.quote(u, item, n, src.id, target, clock)
 	r.credits = r.credits - unit * n
-	s.next = s.next + 1
-	local o = { id = "npcbuy/" .. s.next, buyer = r.id, item = item, amount = n, delivered = 0, target = target,
-		deliver = "storage", source = src.id, unit = unit, placed = clock, fob = fobId }
-	local Accounts = require("src.accounts")
-	Accounts.receive(u, src.id, goods, "sold", item)
-	Accounts.receive(u, target, math.max(0, unit * n - goods), "freight prepaid", item)
-	o.taskId = offer(u, o, n, src.id, clock).id
-	-- keep the open ones and the last few settled
-	local keep = {}
-	for _, x in ipairs(s.npc) do if not x.done or #keep < 200 then keep[#keep + 1] = x end end
-	table.insert(keep, 1, o)
-	s.npc = keep
-	return o
+	return post(u, { buyer = r.id, item = item, amount = n, target = target, deliver = "storage", fob = fobId }, src.id, unit, clock)
+end
+
+-- Credits back to whoever paid.
+local function refund(u, o, credits)
+	local npc = o.buyer ~= "player" and u.npcs and u.npcs[o.buyer]
+	if npc then npc.credits = (npc.credits or 0) + credits
+	elseif o.buyer == "player" then u.credits = (u.credits or 0) + credits end
 end
 
 -- Where it is: "open" (on the board), "hauling" (a hauler has it),
@@ -209,8 +244,7 @@ function B.cancel(u, o)
 	local t = o.taskId and offers[o.taskId]
 	if t and t.owner then return false, "A hauler is already carrying it" end
 	if t then offers[o.taskId] = nil end
-	local left = o.amount - o.delivered
-	u.credits = (u.credits or 0) + left * o.unit
+	refund(u, o, (o.amount - o.delivered) * o.unit)
 	o.done = "cancelled"
 	return true
 end
@@ -229,12 +263,9 @@ function B.delivered(u, id, station, item, n, clock)
 		local storage = require("src.stalls").storage(u, key)
 		local put = require("src.inventory.hold").add(storage, item, n) or 0
 		-- storage full: what didn't fit is sold back at the station, and the
-		-- player gets what they paid for it
+		-- buyer gets what they paid for it
 		if put < n and o then
-			-- (a captain's own order refunds the captain)
-			local buyer = o.buyer and u.npcs and u.npcs[o.buyer]
-			if buyer then buyer.credits = (buyer.credits or 0) + (n - put) * o.unit
-			else u.credits = (u.credits or 0) + (n - put) * o.unit end
+			refund(u, o, (n - put) * o.unit)
 			o.overflow = (o.overflow or 0) + (n - put)
 			require("src.stockpile").add(u, key, item, n - put)
 		end

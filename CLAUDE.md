@@ -18,6 +18,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
+| Economy health (a fresh world over 4 game hours: no good's stock climbing, a shock to the most-used goods shows and recovers, prices don't swing, money bounded; about 3 min, `ECON_HOURS=N`) | `love . --econhealth` |
 | Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers, rockjobs, shock (see `tools/probes/README.md`) |
 | Cycler crowd (16 ships catching one hull; `CROWD=24` for more, `CROWD_FROM=ring` or `belt` for Providence's or Ceres's stop down through the belt; about 1 min) | `love . --cyclercrowd` |
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
@@ -36,7 +37,8 @@ The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per 
 play. There is no calendar or day cycle to speak of. Size anything the player waits on
 (build times, downtime, timers) in minutes, not hours or days.
 For any economy change (recipes, facilities, station layout, freight tuning) use the
-`threshold-economy-check` skill before and after.
+`threshold-economy-check` skill before and after, and run `love . --econhealth`
+before and after to see how the economy behaves.
 
 `tests/fast.lua` is the suite. Add a check there only if it is fast; longer
 checks go in their own `tests/*.lua` with a `love . --<flag>`.

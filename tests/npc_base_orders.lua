@@ -17,7 +17,7 @@ return function()
 	u.npcBaseStockAt = nil
 	A.stockBases(u)
 	local o
-	for _, x in ipairs(u.buyOrders and u.buyOrders.npc or {}) do
+	for _, x in ipairs(u.buyOrders and u.buyOrders.list or {}) do
 		local b = x.buyer and u.npcs[x.buyer]
 		if not o and x.fob and not x.done and b and b.ship and S.targets(b)[x.item] then o = x end
 	end
@@ -27,7 +27,7 @@ return function()
 	assert(base, "the order's buyer has no base")
 	local before = credits[r.id]
 	local n = 0
-	for _, x in ipairs(u.buyOrders.npc) do
+	for _, x in ipairs(B.list(u, r.id)) do
 		if x.buyer == r.id and x.item == item and not x.done then n = n + 1 end
 	end
 	assert(o.fob == base.id and o.taskId, "the base's order isn't out to it")
@@ -65,6 +65,11 @@ return function()
 	local rate = E.rate(u, h.homeStation, "missile_s")
 	S.order(u, h, "missile_s", 20)
 	assert(E.rate(u, h.homeStation, "missile_s") > rate, "a home captain's order didn't reach its home station")
-	print(("ok  npc base orders: %s's base orders %d %s, paid, never past its stock; %d taken aboard from the locker; home captains order at home")
+	-- an older save's two lists fold into one, each order naming its buyer
+	u.buyOrders = { list = { { id = "buy/1", item = "flare", amount = 1, delivered = 0, placed = 1 } },
+		npc = { { id = "npcbuy/2", buyer = "npc/1", item = "flare", amount = 1, delivered = 0, placed = 2 } }, next = 2 }
+	assert(#B.list(u) == 1 and B.list(u)[1].buyer == "player" and #B.list(u, "npc/1") == 1 and not u.buyOrders.npc,
+		"an older save's orders didn't fold into one list")
+	print(("ok  npc base orders: %s's base orders %d %s, paid, never past its stock; %d taken aboard from the locker; home captains order at home; one list for every buyer")
 		:format(r.id, o.amount, item, moved))
 end
