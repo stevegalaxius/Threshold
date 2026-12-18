@@ -26,10 +26,16 @@ local workers = { navigation, routes }
 
 local function workerFor(name)
  -- (the hideouts go to the route thread, ahead of the routes that need them)
- return (name == "route" or name == "hideouts") and routes or navigation
+ -- (and the nav mesh's ways, B-095, with the forward bases its places need)
+ return (name == "route" or name == "hideouts" or name == "navWay" or name == "baseNodes") and routes or navigation
 end
 
 local function jobs() return require("src.worker_jobs") end
+
+-- The last hideouts and forward bases sent (B-095): the world is made, and
+-- sends them, before the thread starts, so a thread started later is sent
+-- them first. Without them every nav way it searched came back stale.
+local sticky, stickyOrder = {}, { "hideouts", "baseNodes" }
 local function here(name, args)
 	return jobs()[name](unpack(args, 1, args.n or #args))
 end
@@ -41,6 +47,12 @@ function W.start()
    worker.inbox, worker.outbox = love.thread.newChannel(), love.thread.newChannel()
    worker.thread = love.thread.newThread("src/worker_thread.lua")
    worker.thread:start(worker.inbox, worker.outbox)
+   for _, name in ipairs(stickyOrder) do
+    local args = sticky[name]
+    if args and workerFor(name) == worker then
+     worker.inbox:push({ id = 0, name = name, args = args, n = args.n or #args })
+    end
+   end
   end
  end
 end
@@ -66,6 +78,7 @@ end
 
 function W.ask(name, args, done)
  assert(jobs()[name], "unknown worker job " .. tostring(name))
+ if name == "hideouts" or name == "baseNodes" then sticky[name] = args end
  local worker = workerFor(name)
  if not worker.thread then done(here(name, args)) return end
  worker.nextId = worker.nextId + 1

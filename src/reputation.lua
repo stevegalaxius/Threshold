@@ -207,8 +207,14 @@ end
 
 ---------------------------------------------------------------- ownership
 
+-- (kept per id: the markets ask it for every pair of stations each
+-- economy tick, and the pattern match alone was a tenth of the tick)
+local areaOfId = {}
 function Rep.areaOf(nodeId)
-	return type(nodeId) == "string" and nodeId:match("^%a+:(.-)_%d+$") or nil
+	if type(nodeId) ~= "string" then return nil end
+	local a = areaOfId[nodeId]
+	if a == nil then a = nodeId:match("^%a+:(.-)_%d+$") or false; areaOfId[nodeId] = a end
+	return a or nil
 end
 
 -- The owner as authored (Rep.NODES, then the area's power), before any

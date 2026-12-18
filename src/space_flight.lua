@@ -65,6 +65,33 @@ function SF.way(planet, ax, ay, bx, by, r, to, clock)
 	return { pts = out, at = at, time = max(0.1, time) }
 end
 
+-- SF.way, searched on the route thread (src/worker.lua) when there is one,
+-- so a ship setting off doesn't stall the sim step for the search (up to
+-- tens of ms in the belt, B-095). done(way or nil) comes later, from
+-- Worker.update; with no thread (tests, the headless tools) it comes
+-- before this returns, the same as SF.way. A caller keeps whatever it
+-- did before the way came (straight, or its own estimate) until then,
+-- and checks the answer is still for what it's doing.
+local function slim(r)
+	if not r then return end
+	local s = r.ship
+	return { speed = r.speed, navCaution = r.navCaution,
+		ship = s and { hull = s.hull, loadout = s.loadout, radius = s.radius } or nil }
+end
+function SF.wayAsync(planet, ax, ay, bx, by, r, to, clock, done)
+	local W = require("src.worker")
+	if not W.active("navWay") then return done(SF.way(planet, ax, ay, bx, by, r, to, clock)) end
+	W.ask("navWay", { planet, SN.versionOf(planet), ax, ay, bx, by, slim(r), to, clock, n = 9 }, function(w)
+		-- (the thread's hideouts were behind: search here)
+		if w == "stale" then w = SF.way(planet, ax, ay, bx, by, r, to, clock) end
+		done(w or nil)
+	end)
+end
+
+-- Records waiting on a way from the thread, by the leg it's for (weak, so
+-- nothing of it is saved: a save loaded mid-wait finds its way lazily).
+SF.waiting = setmetatable({}, { __mode = "k" })
+
 -- A record's way for the leg it's on now (r.navWay, set as the leg starts:
 -- src/alife.lua start), if it has one for that leg.
 -- A leg begun some other way (a record placed on it, an old save) gets
@@ -77,6 +104,8 @@ function SF.wayOf(r, from, to)
 	local w = r.navWay
 	if w and w.from == from and w.to == to then return w, planet end
 	if r.state ~= "travel" or not r.depart then return end
+	local wait = SF.waiting[r]
+	if wait and wait.from == from and wait.to == to and wait.depart == r.depart then return end
 	-- (legs from a save made before ways were kept, a few a step: they
 	-- all ask at once as the save loads, each a search of up to a few ms,
 	-- B-095; the rest are drawn straight until their turn)

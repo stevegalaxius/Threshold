@@ -31,6 +31,20 @@ function J.baseNodes(list)
 	return true
 end
 
+-- A ship's way across a system space on the nav mesh (src/space_flight.lua
+-- SF.way, B-095): a search of up to tens of ms, here instead of in the
+-- sim step. `r` is the record cut down to what its profile reads (ship
+-- hull, fit and radius, speed, caution). `version` is the caller's
+-- hideouts for the planet; if the thread's differ it says "stale" and the
+-- caller searches itself. A rebuild under way here is finished first: the
+-- thread can wait, and a way on an old mesh is the thing to avoid.
+function J.navWay(planet, version, ax, ay, bx, by, r, to, clock)
+	local SN = require("src.space_nav")
+	if version ~= SN.versionOf(planet) then return "stale" end
+	SN.finish(planet)
+	return require("src.space_flight").way(planet, ax, ay, bx, by, r, to, clock) or false
+end
+
 -- A way round scenery for one ship (src/local_navigation.lua): the search
 -- over a grid of points between it and where it's going. `flat` is the
 -- obstacles as numbers (src/pathsearch.lua packs and unpacks them).

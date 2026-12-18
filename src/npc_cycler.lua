@@ -31,6 +31,7 @@ local L=require('src.locations')
 local Cyclers=require('src.cyclers')
 local CT={}
 local sqrt,atan2,cos,sin,abs,ceil,min,max=math.sqrt,math.atan2,math.cos,math.sin,math.abs,math.ceil,math.min,math.max
+local floor=math.floor
 
 local function wrap(a) return (a+math.pi)%(2*math.pi)-math.pi end
 
@@ -353,9 +354,17 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
    end
    m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
    if fromStop then x,y=CT.stop(planet,clock,m.x,m.y) end
-   way=wayOut(planet,x,y,m.x,m.y,t,speed,r,lane)
-   -- there before the hull's slow stretch begins, with a berth free
-   if t+departTime(way,speed,r)<=m.ta and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then break end
+   -- there before the hull's slow stretch begins, with a berth free.
+   -- (a hull it can't reach even straight there at full speed, or with no
+   -- berth, is passed over before the mesh search: a plan tried up to 40
+   -- hulls, a search each, and stalled a frame by up to 40 ms, B-095. No
+   -- way is quicker than straight at the fastest pace, so the hull picked
+   -- is the same)
+   local soonest={time=sqrt((m.x-x)^2+(m.y-y)^2)/max(speed,floor(speed/50+.5)*50)}
+   if t+departTime(soonest,speed,r)<=m.ta and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then
+    way=wayOut(planet,x,y,m.x,m.y,t,speed,r,lane)
+    if t+departTime(way,speed,r)<=m.ta then break end
+   end
    after=leg.depart+1;leg=nil
    ::continue::
   end
@@ -507,9 +516,32 @@ function CT.hold(r,route,at)
  -- out from: src/alife.lua start)
  local fx,fy
  if k>1 then fx,fy=CT.fromAt({fromId=route[k-1]},at+travel) end
- local plan=CT.plan(r,L.byId[route[k]].area,L.byId[route[k+1]].area,at+travel,fx,fy)
- if not plan then return end
- local spare=plan[1].t1-plan[1].t0
+ -- A rule, not a plan (B-095): the first hull it can reach with a berth
+ -- free, its flight out to it reckoned straight and stretched by
+ -- cyclerHoldDetour for the way round the rock. Planning the whole trip
+ -- here, the far planet's way in too, was the largest part of the sim's
+ -- slow steps; CT.start plans it properly when the ship sets off.
+ local planet,to=L.byId[route[k]].area,L.byId[route[k+1]].area
+ local t=at+travel
+ local speed=CT.flySpeed(r)
+ local side,extra=CT.offsets(r)
+ local spare,ride
+ local after=t
+ for _=1,40 do
+  local trip=Cyclers.trip(planet,to,after)
+  local leg=trip and trip.legs[1]
+  if not leg then return end
+  local m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
+  local x,y=fx,fy
+  if not x then x,y=CT.stop(planet,t,m.x,m.y) end
+  local go=m.ta-departTime({time=sqrt((m.x-x)^2+(m.y-y)^2)/speed*T.cyclerHoldDetour},speed,r)
+  if go>=t and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then
+   spare,ride=go-t,{loop=leg.loop,hull=leg.hull,depart=leg.depart}
+   break
+  end
+  after=leg.depart+1
+ end
+ if not spare then return end
  -- (leaving early by the margin, and more on a longer way to the stop:
  -- the stations move, so the estimate drifts. Any wait longer than that
  -- is spent docked, not out at the stop.)
@@ -520,7 +552,7 @@ function CT.hold(r,route,at)
  for i=1,#id do n=n+id:byte(i)*i*13 end
  local early=T.cyclerHoldMargin+travel*.25+((n*.381966)%1)*T.cyclerHoldStagger
  if spare<early+5 then return end
- return at+spare-early,CT.firstRide(plan)
+ return at+spare-early,ride
 end
 
 -- The segment a plan is in at clock, and its index.

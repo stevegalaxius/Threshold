@@ -394,6 +394,7 @@ function SN.finish(planet)
 	end
 	return meshes[planet]
 end
+SN.versionOf = versionOf
 function SN.rebuilding(planet) return rebuilding[planet] ~= nil end
 
 function build(planet, version)
