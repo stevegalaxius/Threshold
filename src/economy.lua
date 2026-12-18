@@ -760,6 +760,7 @@ function E.update(u,clock)
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
  require('src.retool').update(u,clock)
+ Stock.refreshArmories(u)
  run(u,clock)
 end
 -- The same update a piece a step. All at once it was the longest step of
@@ -784,6 +785,7 @@ function E.spread(u,clock)
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
  require('src.retool').update(u,clock)
+ Stock.refreshArmories(u)
  -- A piece ends at each station or good, and sooner (pause(true), asked
  -- inside the long loops) once it has done real work: planned a route or
  -- caught up a few stations' production. Counted, not timed, so the same

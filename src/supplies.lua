@@ -164,9 +164,13 @@ local function fill(r,e,h,cargo,u,key)
   if id==Fuel.item() then
    missing=math.min(missing,fuelAvailable(u,key))
   elseif require('src.ammunition').byItem[id] and u and key then
-   missing=math.min(missing,require('src.stockpile').available(u,key,id))
-   -- what the shelf couldn't give still counts as demand there
-   if missing<wanted then require('src.economy').demand(u,type(key)=='table' and key.key or key,id,wanted-missing) end
+   local Stock=require('src.stockpile')
+   -- only off a shelf the player could buy from too
+   missing=Stock.sells(key,id) and math.min(missing,Stock.available(u,key,id)) or 0
+   -- what this stop couldn't give, a captain with a home orders there
+   -- (B-086): the home station's want grows, and its shelf with it. A
+   -- vagrant with no home just buys wherever it's sold.
+   if missing<wanted and r.homeStation then require('src.economy').demand(u,r.homeStation,id,wanted-missing) end
   end
   if missing>0 and u and key and (id==Fuel.item() or require('src.ammunition').byItem[id]) then
    local budget=affordable(r,u,key,id,missing)

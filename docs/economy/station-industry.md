@@ -27,8 +27,8 @@ the rest:
   sane.
 
 Things that held the economy at rest: plants never ran below 25% and
-stations paid for surplus they didn't want (both removed). Munitions and patch kits now open lean too (a half stack per supplies
-station, and a buyer turned away from an empty shelf counts as demand,
+stations paid for surplus they didn't want (both removed). Munitions now open with no fixed reserve and patch kits with a half stack
+per supplies station ( and a buyer turned away from an empty shelf counts as demand,
 `E.demand`); fuel and steel reserves are unchanged. (The
 recorded `data/economy_baseline.lua` is read only by the static model,
 `love . --econmodel`, never by the running game: it shapes the check, not
@@ -78,7 +78,13 @@ Every station works the same way, whoever owns it:
   `tests/station_slots.lua` checks every station's present industry fits,
   and `docs/stations.md` has a Slots column. No behaviour change.
 
-### One buy-order system (B-086)
+### One buy-order system (B-086: NPC munition orders built)
+
+Built so far: captains with a home order munitions there and Armories shelve
+what was ordered ([ammunition-economy.md](../industry/ammunition-economy.md)).
+The order is the home station's want, not a separate record. Still a plan: a
+buyer field on player buy orders, and station input demand through it.
+
 
 - A buy order gets a buyer: the player, a station account or an NPC record.
   Delivery lands in player storage, the station's shelves, or a locker kept

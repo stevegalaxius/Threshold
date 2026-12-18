@@ -480,6 +480,7 @@ T.stakePercentPublic = 40000 -- credits per percent of a busy station
 T.stakePercentPrivate = 15000 -- credits per percent of a quiet one
 T.stakeOfferShare = 0.1      -- share a station in debt puts up
 T.stakeOfferBelow = 30000    -- account balance under which a station offers a stake
+T.armoryOrderRate = 0.1    -- units an hour of a munition a station's captains order before its Armory shelves it (src/stockpile.lua)
 T.retoolCost = 150000       -- credits to retool one slot of a station you own (src/retool.lua)
 T.retoolTools = 12          -- crates of industrial tools the station needs delivered first
 T.retoolMinutes = 20        -- minutes a slot stands idle while it is refitted (the clock runs in real time)

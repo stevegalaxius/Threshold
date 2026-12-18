@@ -162,7 +162,7 @@ function M.ammo(r,u,key,e)
  local loads=e and e.loads or ship.loads or {}
  local cargo=e and e.cargo or ship.cargo or {}
  local Stock=require('src.stockpile');local T=require('src.tuning')
- local function stocked(id) local n=Stock.available(u,key,id);return (n or 0)>0 end
+ local function stocked(id) local n=Stock.sells(key,id) and Stock.available(u,key,id);return (n or 0)>0 end
  local function price(id)
   if type(key)=='table' then return data.items[id].price or 0 end
   return require('src.markets').price(u,key,id)

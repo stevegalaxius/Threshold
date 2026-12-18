@@ -86,11 +86,12 @@ local D={recipes={
 }}
 -- Plain rounds come from the munitions factory; guided rounds (anything
 -- with electronics) from their own works; drones from a drone works.
--- Every supplies station keeps only a starter half stack of each: past
--- that it stocks what its visitors use or went without (src/economy.lua
--- E.demand), so stock grows where the fighting is.
+-- No station keeps a fixed reserve of them (B-086): makers and full
+-- markets stock them, and anywhere else stocks what its own captains order
+-- (src/supplies.lua, src/economy.lua E.demand), so stock grows where the
+-- fighting is.
 local function recipe(item,batch,steel,explosives,electronics,time,group)
- local c={reserve={service='supplies',stacks=.5,excludeProducers=true},id='make_'..item,item=item,batch=batch,cap=batch*8,group=group or (electronics and 'guided_munitions' or 'ammunition'),time=time,
+ local c={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group or (electronics and 'guided_munitions' or 'ammunition'),time=time,
   inputs={{item='steel_plate',n=steel}}}
  if explosives>0 then c.inputs[#c.inputs+1]={item='explosives',n=explosives} end
  if electronics then c.inputs[#c.inputs+1]={item='electronics',n=electronics} end
