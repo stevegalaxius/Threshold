@@ -31,8 +31,9 @@ stations paid for surplus they didn't want (both removed). Still to go: demand c
 new world opens at equilibrium with deep stocks.
 
 The existing goods move onto the engine first, one family at a time:
-munitions (real use from combat, and B-086), then reactor fuel and food,
-then industrial goods. New systems such as luxuries come only after, as
+industrial goods first (they have real use; steel already settles on its
+own), then reactor fuel and food, then munitions, whose use waits on how
+much NPCs fight (a gameplay question, not the engine's). New systems such as luxuries come only after, as
 more data on the same engine. Station industry, NPC buy orders and
 ownership below are uses of the engine, not special cases.
 
