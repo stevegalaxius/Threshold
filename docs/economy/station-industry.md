@@ -138,3 +138,26 @@ game hours.
 
 Run the `threshold-economy-check` skill and the shock probe before and after
 steps 2 to 4.
+
+## Decisions (Dec 2026)
+
+- **Slots come from role and size**, with the body adding mine and skimmer
+  slots, and a layout may add or remove slots where its design calls for
+  it. This gives freeports empty slots, so a station bought outright has
+  something to set (B-065).
+- **No special plant equipment.** A broad commodity, industrial tools, is
+  used by retooling and by some production chains alongside their other
+  inputs.
+- **Only NPCs with a home order munitions.** Established captains order to
+  their home station; a vagabond with no home just buys at another station
+  that has stock. No per-NPC lockers: an order lands on the home station's
+  shelf.
+- **Station accounts can go negative.** Standing orders never stop for want
+  of money; debt has its own consequences (stake offers already open below
+  `T.stakeOfferBelow`). Today `Accounts.canPay` is always true and a
+  station's shortfall is drawn from its faction, so this is close to what
+  exists.
+
+Still open: how thin the faction-level retool logic can stay under design
+rule 6.
+
