@@ -274,6 +274,9 @@ T.cyclerMergeRun, T.cyclerMergeSpread, T.cyclerMergeSide = 6000, 3000, 2500
 -- each end (sampled every cyclerWayStep px), so a crowd catching one hull
 -- flies abreast rather than nose to tail (src/npc_cycler.lua spreadWay).
 T.cyclerWaySpread, T.cyclerWayRamp, T.cyclerWayStep = 1500, 5000, 1500
+-- A ship waiting docked for its hull (CT.hold) reckons its flight out to
+-- the merge as straight, stretched this much for the way round the rock.
+T.cyclerHoldDetour = 1.0
 -- Ships catching one hull set off from the stop over this many seconds,
 -- by id, rather than all at once (src/npc_cycler.lua CT.lead).
 T.cyclerDepartSpread = 40
