@@ -63,8 +63,23 @@ function S.sells(st,item)
  for _,shop in ipairs(S.shops(st)) do for _,e in ipairs(shop.sells or {}) do if e[1]==item then return true end end end
  return false
 end
+-- (a station named by its id, the usual case, finds its list without
+-- working out its market and key again: asked on every stock count, that
+-- was a tenth of the economy tick, B-095. Kept in shopCache, so whatever
+-- clears that clears this too.)
 function S.shops(st)
- local mk=S.definition(st);local cacheKey=S.key(st) or mk
+ if type(st)=='string' then
+  local fast=S.shopCache[st]
+  if fast and fast.ordered==ordered(fast.key) then return fast.shops end
+  local mk=S.definition(st);local key=S.key(st)
+  local shops=S.shopsOf(st,mk,key)
+  if type(key)=='string' then S.shopCache[st]={key=key,ordered=ordered(key),shops=shops} end
+  return shops
+ end
+ return S.shopsOf(st,S.definition(st),S.key(st))
+end
+function S.shopsOf(st,mk,key)
+ local cacheKey=key or mk
  if type(cacheKey)=='string' then cacheKey=cacheKey..'|'..ordered(cacheKey) end
  if S.shopCache[cacheKey] then return S.shopCache[cacheKey] end
  if mk and mk.bare then local shops={};for i,shop in ipairs(mk.shops or {}) do shops[i]=shop end;S.shopCache[cacheKey]=shops;return shops end
@@ -329,7 +344,7 @@ function S.flow(u,key,i,m)
      local shop=shops[S.shopFor(key,c.item)];shop.recipes=shop.recipes or {}
      local progress=shop.recipes[c.id] or {carry=0};shop.recipes[c.id]=progress
      local requested=math.floor((progress.carry or 0)+math.abs(rate)*dt/3600/(c.time or 1)+1e-9)
-     for _,output in ipairs(C.outputs(c)) do if rate>0 then requested=math.min(requested,require('src.industry_outputs').room(u,key,c,output)) end end
+     for _,output in ipairs(C.outputs(c)) do if rate>0 and requested>0 then requested=math.min(requested,require('src.industry_outputs').room(u,key,c,output,requested)) end end
      if rate>0 then for _,input in ipairs(C.inputs(c)) do
       requested=math.min(requested,math.floor((S.available(u,key,input.item)+((progress.credit or {})[input.item] or 0))/input.n+1e-9))
      end end

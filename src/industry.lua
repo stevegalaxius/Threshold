@@ -165,15 +165,18 @@ function I.inputPlan(u,key)
   for _,recipe in ipairs(def.recipes) do
    local c=C.byId[recipe]
    if #(C.inputs(c))>0 then
+    local rate=(c.make[key] or 0)*I.scale(u,key,c)/(c.time or 1)
+    if not c.foodIndependent then rate=rate*require('src.food').output(u,key) end
+    -- (room past what the hours could make changes nothing below: asked
+    -- only that far, a ship's parking plan stops there, B-095)
+    local limit=math.max(1,math.ceil(rate*hours))
     local room=math.huge
     for _,output in ipairs(C.outputs(c)) do
-     local n=O.room(u,key,c,output)
+     local n=O.room(u,key,c,output,limit)
      if c.consumption=='food' then n=n+require('src.food').rates(key)*hours/(output.n or 1) end
      room=math.min(room,n)
     end
     if room>0 then
-     local rate=(c.make[key] or 0)*I.scale(u,key,c)/(c.time or 1)
-     if not c.foodIndependent then rate=rate*require('src.food').output(u,key) end
      local work=math.min(room,rate*hours)
      for _,input in ipairs(C.inputs(c)) do
       allocated[input.item]=(allocated[input.item] or 0)+work*input.n
@@ -198,9 +201,10 @@ function I.produce(u,key,c,requested,progress,roomOverride)
  progress.credit=progress.credit or {}
  local n=math.max(0,math.floor(requested+1e-9))
  for _,output in ipairs(C.outputs(c)) do
-  local room=require('src.industry_outputs').room(u,key,c,output)
-  if roomOverride and output.item==c.item then room=roomOverride end
-  n=math.min(n,room)
+  if n>0 then
+   local room=roomOverride and output.item==c.item and roomOverride or require('src.industry_outputs').room(u,key,c,output,n)
+   n=math.min(n,room)
+  end
  end
  for _,input in ipairs(C.inputs(c)) do
   local available=S.available(u,key,input.item)
@@ -231,7 +235,7 @@ function I.flow(u,key,c,m,dt,rate,roomOverride)
  state.carry=done<whole and 0 or work-whole
  if rate>0 and not roomOverride then
   for _,output in ipairs(require('src.commodities').outputs(c)) do
-   if require('src.industry_outputs').room(u,key,c,output)<1 then state.carry=0 end
+   if require('src.industry_outputs').room(u,key,c,output,1)<1 then state.carry=0 end
   end
  end
  state.budget=nil
@@ -350,7 +354,7 @@ function I.status(u,key,id,c)
   return 'Queued: building '..(next and require('src.data').hulls[next.outputs[1].hull].name or 'another hull')..' first'
  end
  for _,o in ipairs(C.outputs(c)) do
-  if require('src.industry_outputs').room(u,key,c,o)<1 then
+  if require('src.industry_outputs').room(u,key,c,o,1)<1 then
    if o.kind=='ship' then
     local state,dealer=require('src.dealers').state(u,key)
     if state and not require('src.dealers').buildsShips(key) and #state.lots>=(dealer.lots or 6) then return 'Paused: sales lot full' end

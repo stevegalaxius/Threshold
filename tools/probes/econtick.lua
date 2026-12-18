@@ -17,6 +17,11 @@ return function(game)
   for f in s:gmatch('[^;]+') do
    if not seen[f] then seen[f]=true;incl[f]=(incl[f] or 0)+1 end
   end
+  local prev
+  for f in s:gmatch('[^;]+') do
+   if prev and (f:match('stockpile.lua:35%d') or f:match('dealers.lua:2[23]%d')) then local k='caller of '..f..' <- '..prev;incl[k]=(incl[k] or 0)+1 end
+   prev=f
+  end
   local leaf=s:match('([^;]+);$')
   if leaf then self[leaf]=(self[leaf] or 0)+1 end
  end)
@@ -33,6 +38,13 @@ return function(game)
   end
  end
  prof.stop()
+ -- (a fingerprint of the world after the run: a speed-up must leave it the same)
+ local sum,keys=0,{}
+ for key in pairs(u.stations or {}) do keys[#keys+1]=key end;table.sort(keys)
+ local S=require('src.stockpile')
+ for i,key in ipairs(keys) do for _,shop in ipairs(S.shops(key)) do for _,e in ipairs(shop.sells or {}) do sum=(sum+S.count(u,key,e[1])*(i%97+1))%1e9 end end end
+ local offers=0;for _ in pairs(u.tasks and u.tasks.offers or {}) do offers=offers+1 end
+ print(('[econtick] world fingerprint %d, %d offers, %d lots'):format(sum,offers,(function() local n=0 for _,d in pairs(u.dealers or {}) do n=n+#(d.lots or {}) end return n end)()))
  print(('[econtick] %d ticks, %.0f ms each'):format(ticks,tickT/ticks*1000))
  for _,t in ipairs({{'self',self},{'incl',incl}}) do
   local L={};for k,v in pairs(t[2]) do L[#L+1]={k,v} end;table.sort(L,function(a,b) return a[2]>b[2] end)
