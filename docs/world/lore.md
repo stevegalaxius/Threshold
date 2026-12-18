@@ -17,6 +17,8 @@ The setting is dry, satirical and played straight. Institutions present their in
 
 Humanity spread through the solar system slowly and then stopped. There is no faster-than-light travel, no alien life and no lost technology waiting to be found. The system is settled, industrialized and interdependent, but distance still governs it.
 
+That account is now contested. A mummified alien megafauna — enormous, inert, biologically opaque and materially worthless — is caught in Pluto's gravity well. No one can say what it was for, how it lived, or where it came from, and years of study yield nothing. The official line still says there is no alien life, but the body contradicts it, and the powers manage the contradiction rather than resolve it: the Estates file it as unclassifiable debris, the Diwan denies it belongs to anyone. It reads as flesh with no word — the form of something that meant something, with no meaning anyone can get out of it. It is the engine of the four faction questlines ([questlines.md](questlines.md)).
+
 Travel between planets is slow and scheduled. Passengers and bulk cargo travel on cyclers: large ships that follow fixed loops and do not stop. Smaller ships operate within planetary space and handle local traffic and transfers. Each loop has an owner, and that owner controls its schedule and access.
 
 Four states maintain a long equilibrium because none can supply everything it needs and each controls goods, infrastructure or routes the others cannot readily replace. They compete constantly, but a war that stopped the cyclers or destroyed a critical supply chain would hurt the aggressor as much as its enemies.
