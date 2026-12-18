@@ -27,7 +27,9 @@ the rest:
   sane.
 
 Things that held the economy at rest: plants never ran below 25% and
-stations paid for surplus they didn't want (both removed). Still to go: a new world opens at equilibrium with deep stocks. (The
+stations paid for surplus they didn't want (both removed). Munitions and patch kits now open lean too (a half stack per supplies
+station, and a buyer turned away from an empty shelf counts as demand,
+`E.demand`); fuel and steel reserves are unchanged. (The
 recorded `data/economy_baseline.lua` is read only by the static model,
 `love . --econmodel`, never by the running game: it shapes the check, not
 the economy.)
@@ -113,6 +115,7 @@ that reacts too fast overshoots and swings, so:
 | Steel mill at Heaven-Ladder (Mars), the biggest, off 3 h | No dip: fill 98-100%, stations short 0-3 throughout |
 | Same mill off for good, 10 h | World steel stock still grows, 2808 to 5553: the other mills more than cover it |
 | Same, after removing the 25% floor and glut pay | Stock levels off near 3800 by hour 4: the other mills make what is used |
+| Small-missile maker off for good, after munitions keep a starter half stack (was 2 stacks) | World stock opens at 1120 (was 4480) and stays flat: offline NPCs barely fire missiles, so use is still near zero |
 | Flare maker at Abaddon (Titan), the only one, off 4 h | No change: no station falls short |
 | Small-missile maker at Gilgal Arsenal (Titan), the only one, off for good | Stock flat at 4464; use is near zero, so cover runs from about 1200 h to 14000 h |
 

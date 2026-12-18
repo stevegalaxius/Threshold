@@ -97,6 +97,14 @@ end
 function E.consume(u,key,item,n,industrial)
  if n<=0 or not u.clock then return end
  E.stat(u,'used',item,n)
+ E.demand(u,key,item,n,industrial)
+end
+-- Demand a station saw for a good: what was used there, and what a buyer
+-- came for and couldn't get off an empty shelf (src/supplies.lua). Counting
+-- the second is what lets a lean shelf grow: without it a station that
+-- runs out records no use and never orders more.
+function E.demand(u,key,item,n,industrial)
+ if n<=0 or not u.clock then return end
  local m=record(u,key);local e=m[item] or {rate=0,at=u.clock}
  local dt=math.max(0,u.clock-e.at)
  -- an exponentially weighted rate, in units an hour

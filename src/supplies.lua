@@ -165,6 +165,8 @@ local function fill(r,e,h,cargo,u,key)
    missing=math.min(missing,fuelAvailable(u,key))
   elseif require('src.ammunition').byItem[id] and u and key then
    missing=math.min(missing,require('src.stockpile').available(u,key,id))
+   -- what the shelf couldn't give still counts as demand there
+   if missing<wanted then require('src.economy').demand(u,type(key)=='table' and key.key or key,id,wanted-missing) end
   end
   if missing>0 and u and key and (id==Fuel.item() or require('src.ammunition').byItem[id]) then
    local budget=affordable(r,u,key,id,missing)

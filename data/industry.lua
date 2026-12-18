@@ -86,8 +86,11 @@ local D={recipes={
 }}
 -- Plain rounds come from the munitions factory; guided rounds (anything
 -- with electronics) from their own works; drones from a drone works.
+-- Every supplies station keeps only a starter half stack of each: past
+-- that it stocks what its visitors use or went without (src/economy.lua
+-- E.demand), so stock grows where the fighting is.
 local function recipe(item,batch,steel,explosives,electronics,time,group)
- local c={reserve={service='supplies',stacks=2,excludeProducers=true},id='make_'..item,item=item,batch=batch,cap=batch*8,group=group or (electronics and 'guided_munitions' or 'ammunition'),time=time,
+ local c={reserve={service='supplies',stacks=.5,excludeProducers=true},id='make_'..item,item=item,batch=batch,cap=batch*8,group=group or (electronics and 'guided_munitions' or 'ammunition'),time=time,
   inputs={{item='steel_plate',n=steel}}}
  if explosives>0 then c.inputs[#c.inputs+1]={item='explosives',n=explosives} end
  if electronics then c.inputs[#c.inputs+1]={item='electronics',n=electronics} end
@@ -107,7 +110,7 @@ recipe('torp_s',4,1,2,1,2);recipe('torp_m',2,2,3,1,3);recipe('torp_l',1,2,3,2,4)
 recipe('drone_s',4,2,0,2,2,'drones');recipe('drone_m',2,3,0,3,3,'drones');recipe('drone_l',1,4,0,4,4,'drones')
 -- Hull patch kits: steel and a siloxane sealant, made at the munitions
 -- works alongside ammunition and stocked at every station the same way.
-D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=2,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
+D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=.5,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
  inputs={{item='steel_plate',n=1},{item='siloxanes',n=1}}}
 -- Nanite paste for the Armor Repairer: electronics and sealant, made at the
 -- same works and sold where the repairer is.
