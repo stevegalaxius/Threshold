@@ -38,6 +38,22 @@ Goods with no recipe and no base (keys, kits, packages, passengers) keep their
 hand price. Modules and hulls keep theirs too: their recipes size their
 inputs from their price, so deriving one from the other would go round.
 
+## Munitions
+
+Munition recipes hold no typed amounts: their inputs come from each
+munition's stats when the data loads (`src/munition_recipes.lua`, rule in
+`D.munitions` in `data/industry.lua`):
+
+- steel plates: mass x `casing[family]` / `plateTonnes`
+- explosives: damage x (1 + splash / 100) / `warhead` for anything that
+  bursts, damage / `propellant` for solid rounds
+- electronics: mass x `guidance[family]`
+
+So a munition's price follows its size and punch, and a new one needs only
+its stats, a batch and a line. The viewer shows each munition's list price
+over the damage of one hit (Cr / damage) and has the rule's numbers as live
+settings.
+
 ## The viewer
 
 `love . --prices` prints the table and writes `tools/pricing/prices.html`
@@ -46,7 +62,7 @@ it in a browser.
 
 - **Every good**: its hand price, derived price and change, the shortage
   ceiling over its cost (list x `T.priceCrisisMax` / cost: the 7-10x target
-  for drugs), and a bar split into base cost, materials, freight, plant
+  for drugs), credits per damage for ammunition, and a bar split into base cost, materials, freight, plant
   time, markup and premium, with a tick at today's hand price.
 - **A good's panel** (click it): each part of its price and where it comes
   from, the tree of what it's made from with each input's share, what it

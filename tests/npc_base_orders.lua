@@ -42,10 +42,11 @@ return function()
 	-- what it still lacks bids to the makers, but only what the captain can pay for
 	local fobNode = require("src.ship_delivery").fobTarget(u, base.id)
 	local function bid() local n = 0; for _, b in ipairs(A.baseBids(u)) do if b.target == fobNode then n = n + b.amount end end; return n end
-	local had = r.credits
-	r.credits = 0
+	-- (every captain broke: another captain's base can share this one's node)
+	local had = {}
+	for id, x in pairs(u.npcs) do had[id] = x.credits; x.credits = 0 end
 	assert(bid() == 0, "a broke captain's base bids for rounds it can't pay for")
-	r.credits = had
+	for id, x in pairs(u.npcs) do x.credits = had[id] end
 	-- the hauler delivers into the locker; the captain takes it aboard
 	local key = "sat:" .. base.id
 	B.delivered(u, o.id, o.target, item, o.amount, u.clock)

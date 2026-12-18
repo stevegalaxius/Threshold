@@ -68,6 +68,7 @@ Last checked against `main`: 2026-12-17.
 - A maker offers everything over its own use (`E.reserveHours` of it) to freight. It used to hold a full lot back first, so a slow maker never shipped: Haephestus Logistics (Mercury) sat on its titanium plate while buyers paid over 900.
 - Economy health checks, `love . --econhealth`: a fresh world over 4 game hours, judged the same way for every good (stock climbing, a shock to the most-used goods, price swings, money). Not part of `--test` and failing today; first results in [station-industry.md](economy/station-industry.md).
 - Derived prices: a made good's list price is worked out from its cheapest recipe (inputs at their own prices, plus freight over a typical leg, plus a 15–40% markup by tier, times a named premium), so only raw goods' base costs are set by hand (`src/pricing.lua`, `data/pricing.lua`, [pricing.md](economy/pricing.md)). Plant time comes from each recipe's installed capacity. `love . --prices` writes a viewer (`tools/pricing/prices.html`) with each price's parts, the chain map and live settings; it's worked out at load but not applied yet.
+- Munition recipes from the munitions' stats: steel from mass, explosives from warhead (or propellant for solid rounds), electronics from guidance, by family (`src/munition_recipes.lua`, `D.munitions`); the price viewer shows credits per damage and the rule's settings live.
 
 ### A-Life (NPCs)
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).

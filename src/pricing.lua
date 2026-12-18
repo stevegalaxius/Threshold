@@ -195,7 +195,8 @@ function P.export(data)
 	local items, recipes, prices = {}, {}, {}
 	for id, r in pairs(derived) do
 		local d = data.items[id]
-		items[id] = { name = d.name or id, volume = d.volume or 1, hand = d.handPrice or d.price or 0, kind = d.kind }
+		items[id] = { name = d.name or id, volume = d.volume or 1, hand = d.handPrice or d.price or 0, kind = d.kind,
+			damage = d.shot and d.shot.damage, splash = d.shot and d.shot.splash, family = d.family, mass = d.mass }
 		prices[id] = { price = r.price, how = r.how, recipe = r.recipe }
 	end
 	for _, c in ipairs(D.recipes) do
@@ -207,7 +208,8 @@ function P.export(data)
 		if #ins > 0 and #outs > 0 and not c.stockless then
 			local list = {}
 			for _, i in ipairs(ins) do list[#list + 1] = { item = i.item, n = i.n } end
-			recipes[#recipes + 1] = { id = c.id, ins = list, outs = outs, perHour = rates[c.id] or {} }
+			recipes[#recipes + 1] = { id = c.id, ins = list, outs = outs, perHour = rates[c.id] or {},
+				fromStats = c.fromStats, batch = c.batch or 1 }
 		end
 	end
 	local premium = {}
@@ -220,7 +222,7 @@ function P.export(data)
 		freight = { perM3 = T.freightCreditsPerM3 or 0, perM3AU = T.freightCreditsPerM3AU or 0,
 			valueShare = T.freightValueShare or 0, handling = T.freightHandling or 0,
 			handlingPerAU = T.freightHandlingPerAU or 0 },
-		items = items, recipes = recipes, prices = prices,
+		items = items, recipes = recipes, prices = prices, munitions = D.munitions,
 	}
 end
 
