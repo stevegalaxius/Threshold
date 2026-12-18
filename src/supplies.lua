@@ -190,20 +190,19 @@ local function fill(r,e,h,cargo,u,key)
  end
  return added,retry,creditLimited
 end
--- A captain short of a munition at a stop orders it (B-086): one with a
--- forward base of its own orders it into the base's locker
--- (src/buy_orders.lua B.placeNpc), one with a home station records it as
--- demand there (its Armory shelves it and freight brings it), and a vagrant
--- with neither orders nothing.
+-- A captain short of a munition at a stop (B-086): one with a home station
+-- records it as demand there (its Armory shelves it and freight brings it).
+-- One with a forward base of its own needs nothing here: the base keeps its
+-- own stock for its ships and orders it in (src/npc_assets.lua
+-- A.stockBases). A vagrant with neither orders nothing.
 function S.order(u,r,id,n)
  if not u or n<=0 then return end
- local base=require('src.npc_assets').base(u,r)
- if base and require('src.buy_orders').placeNpc(u,r,id,n,base.id) then return end
- if base then return end
+ if require('src.npc_assets').base(u,r) then return end
  if r.homeStation then require('src.economy').demand(u,r.homeStation,id,n) end
 end
 -- Munitions out of r's base locker ("sat:<id>" storage), up to its reserve
--- targets: what its own orders delivered there. Returns how many moved.
+-- targets: the base's own stock, which its orders keep up. Returns how many
+-- moved.
 function S.fromLocker(r,u,key,e)
  local storage=require('src.stalls').storage(u,key)
  local Ammo=require('src.ammunition')

@@ -109,6 +109,15 @@ function B.quote(u, item, n, source, target, clock)
 	local goods = (data.items[item].price or 0) * n
 	return math.ceil((goods + freight) / n), goods, freight
 end
+-- What's still on its way to a forward base: { [item] = n } over the
+-- captains' open orders out to it.
+function B.inbound(u, fobId)
+	local out = {}
+	for _, o in ipairs(state(u).npc or {}) do
+		if not o.done and o.fob == fobId then out[o.item] = (out[o.item] or 0) + o.amount - o.delivered end
+	end
+	return out
+end
 
 -- Place an order. Returns the order, or nil and why. fob: one of the
 -- player's forward bases (src/satellites.lua) to deliver into instead, its
@@ -151,17 +160,14 @@ function B.get(u, id)
 	for _, o in ipairs(state(u).npc or {}) do if o.id == id then return o end end
 end
 
--- A captain's own order (B-086), out to its forward base's locker: the same
+-- A captain's order (B-086), out to its forward base's locker: the same
 -- freight job as the player's, paid from its credits down to
--- T.npcSupplyReserve, kept in u.buyOrders.npc (not the player's list or
--- cap). One open order per captain and good. Returns the order or nil.
+-- T.npcSupplyReserve, kept in u.buyOrders.npc (the player's own list is
+-- what the player placed). Returns the order or nil.
 function B.placeNpc(u, r, item, n, fobId, clock)
 	clock = clock or u.clock or 0
 	local s = state(u)
 	s.npc = s.npc or {}
-	for _, o in ipairs(s.npc) do
-		if not o.done and o.buyer == r.id and o.item == item then return nil, "already ordered" end
-	end
 	local target = require("src.ship_delivery").fobTarget(u, fobId)
 	if not target or not data.items[item] or n <= 0 then return nil, "no route out to the base" end
 	local src = B.source(u, item, n, target, clock)
@@ -181,7 +187,7 @@ function B.placeNpc(u, r, item, n, fobId, clock)
 	o.taskId = offer(u, o, n, src.id, clock).id
 	-- keep the open ones and the last few settled
 	local keep = {}
-	for _, x in ipairs(s.npc) do if not x.done or #keep < 40 then keep[#keep + 1] = x end end
+	for _, x in ipairs(s.npc) do if not x.done or #keep < 200 then keep[#keep + 1] = x end end
 	table.insert(keep, 1, o)
 	s.npc = keep
 	return o
