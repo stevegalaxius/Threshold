@@ -138,7 +138,6 @@ function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 -- on a map's edge (a cycler stop) step out past the edge first, so the
 -- mesh can join them. Carries .time, the mesh's time for it (rock slows
 -- it); nil when the mesh has no way, and the caller falls back.
-local wayCache=setmetatable({},{__mode='k'})
 local function navWay(planet,ax,ay,bx,by,t0,speed,r)
  local SN=require('src.space_nav')
  local m=SN.mesh(planet)
@@ -155,27 +154,7 @@ local function navWay(planet,ax,ay,bx,by,t0,speed,r)
  local wsx,wsy=SN.toWheel(planet,sx,sy,t0)
  local wex,wey=SN.toWheel(planet,ex,ey,t0)
  local p=SN.profile(r and r.ship,speed,r and r.navCaution)
- -- The ends to a grid of T.cyclerWaySnap of the mesh's spacing (a few
- -- thousand px: the search joins its ends to nodes further off than that), and the search kept by them
- -- and the profile: the stops hold still and the hulls keep their
- -- schedule, so a crowd catching one hull asks the same few searches
- -- (each up to a few ms through the belt), B-095. Always searched from
- -- the snapped ends, kept or not, so a plan doesn't depend on what was
- -- asked before it.
- local g=m.spacing*T.cyclerWaySnap
- wsx,wsy=floor(wsx/g+.5)*g,floor(wsy/g+.5)*g
- wex,wey=floor(wex/g+.5)*g,floor(wey/g+.5)*g
- local key=p.key..':'..wsx..':'..wsy..':'..wex..':'..wey
- local kept=wayCache[m]
- if not kept then kept={n=0,ways={}};wayCache[m]=kept end
- local hit=kept.ways[key]
- if not hit then
-  local path,time=SN.path(m,wsx,wsy,wex,wey,p)
-  hit={path=path,time=time}
-  if kept.n>=T.cyclerWayKeep then kept.n,kept.ways=0,{} end
-  kept.ways[key]=hit;kept.n=kept.n+1
- end
- local path,time=hit.path,hit.time
+ local path,time=SN.path(m,wsx,wsy,wex,wey,p)
  if not path or time==math.huge then return end
  local pts={ax,ay}
  local function add(x,y)
