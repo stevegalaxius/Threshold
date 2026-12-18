@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-097 now), checked against `main` just before merging.
+used anywhere in this file (B-111 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -118,11 +118,39 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
   4. *The tempest.* The player helps carry out the decision, perhaps without first understanding its implications. As it develops, the moral cost gets harder to ignore.
   5. *The resolution.* The player sees what the decision achieved, what it cost and what alternatives there were. The questgiver's position is revealed in full, and the game delivers no verdict.
 
+## Gameplay web: flesh out the silos, then tie them together
+
+Salvage, mining, bounty hunting, satellite work, stalls and stakes were each
+built on their own. Each works, but each ends at a payout: nothing one of them
+does makes work for another, so a player who does one never wanders into the
+next, and an NPC keeps one trade for life. The economy is being rebuilt on its
+own, so these items treat prices as an input and leave tuning to that work.
+B-102 to B-105 deepen a silo each, B-106 to B-108 add the missing pieces,
+and B-109 to B-111 are the weave. Build B-109 first, since most of the
+others are rows in it. Each item names the
+systems it feeds, because that link is the point of it.
+
+Deepen what exists:
+- **B-102** Bounty hunting as a player trade. Today warrants (`src/pirate_bounty.lua`) and site bounties (`src/wildcats.lua`) pay the last hit, but there is no way to find a target. Add a bounty board at stations that pay for law (the `wreck_bounty` payer) listing warrants with a last-seen place and time, fed by what captains tell you when hailed and by news; dead or alive, where a disabled raider towed to the paying station pays more and goes to its jail instead of a wreck. Feeds salvage (every kill is a wreck), comms (sightings are a fact captains trade) and B-074 (the pirate's crew remembers who brought it in).
+- **B-103** Satellites that do something. Today they only burn fuel and need refuelling. Give each kind a service to its owner and the system: relay (comms and hail range, news reaches you sooner), survey (marks ore and gold cores in its system's rock, see B-104), traffic (shows ships on the system map, see B-102). Add faults beside fuel: a debris strike or a wildcat raid that wants electronics or a repair kit brought to it, so satellite work buys from the economy. A system whose satellites are down loses those services, which is a reason for someone to go fix them.
+- **B-104** Mining claims and surveys. Ore is free to anyone today. Let a survey (Deep Scanner pass or survey satellite) record a rich field as data cargo, sold to miners and crew bosses or used to stake a claim: a buoy that gives you a cut of what anyone drills there while it stands. Claims are what wildcats raid and what crews fight over, and a claim is a small piece of property (B-067).
+- **B-105** Black boxes and salvage rights. Offline fights already keep a `fight_log` on the wreck record (`src/simulation_history.lua`). Make the flight recorder a salvage item: brought to police it names the killer (a warrant, B-102), to the victim's faction or family it pays and lifts goodwill, to a fence it pays more and buries the story. Add salvage rights on a wreck (whoever tags it first has `T.wreckClaimTime`, the rule the player's own wreck already uses), so salvage has a rivalry.
+
+Add what's missing:
+- **B-106** Insurance. Ships, cargo and owned satellites can be insured at a station for a premium (a running cost for B-072). A loss pays out, and the insurer posts what it wants back: a recovery job on the wreck (salvage), a bounty on the killer (B-102), an investigation when claims look staged. NPC captains insure too, so their losses make the same jobs.
+- **B-107** Information as cargo. Surveys (B-104), black boxes (B-105), satellite logs and sightings become items with a buyer: labs (B-091), news desks, police, fences, miners. Gives the explorer and the snoop a way to earn, and lets news and quests read who knows what.
+- **B-108** Real estate that leans on its neighbours (shape for B-067). Properties earn from the traffic round them: a hangar beside a busy salvage yard rents to haulers, quarters on a mining station fill when its drills pay, a warehouse at a hub stores for buy orders. Income follows the station's health, so a shortage, a raid or a dry belt reaches the owner, and the owner has a reason to post the job that fixes it.
+
+Tie them together:
+- **B-109** Consequence hooks. One small table mapping simulation events (ship destroyed, satellite down, site opened, claim raided, station short, warrant issued, property earning less) to the jobs they post on the shared board, for NPCs and the player alike, with the same rule offline. Most of the weave above is rows in this table, so build it before B-103 to B-108 and add rows as they land. It is the simulation layer of B-004.
+- **B-110** NPC careers that move between trades. A captain's trade should change with its life: a miner whose ship is wrecked takes up salvage to rebuild, a broke hauler turns wildcat, a rich bounty hunter retires to own a stall or a claim, a crew boss buys property. Uses the preference profiles and B-071's crews; the player meets the same captain in a new line of work, and B-074's memory carries over.
+- **B-111** A probe for the weave: `love . --probe web` counts, per game hour, jobs posted by another system's event (B-109) and NPCs who changed trade (B-110), so the web shows up as a number and a soak can say whether it holds.
+
 ## Later
 
 Content and flavour, after ownership.
 
-- **B-010** Combat contracts on the board for the player.
+- **B-010** Combat contracts on the board for the player. Escorts and convoy cover fit here: a hauler carrying something valuable, or a crew boss short of guns, posts the job, and the player or an NPC takes it (B-102's bounty board shares the screen).
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.
 - **B-032** Cyclers: life aboard (markets, bars, jobs) and speed tuning (the hull is no longer solid, so collisions are settled) ([cyclers.md](world/cyclers.md)).
