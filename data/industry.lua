@@ -187,9 +187,9 @@ D.facilities={
  water_wells={policy='adaptive',recipes={'pump_water'}},
  -- adaptive, so ice follows demand instead of piling up at the wells
  ice_wells={policy='adaptive',recipes={'cut_ice'}},
- iron_works={policy='fixed',recipes={'extract_iron_ore'}},
- silicon_refinery={policy='fixed',recipes={'refine_silicon'}},
- acid_works={policy='fixed',recipes={'produce_acids'}},
+ iron_works={policy='adaptive',recipes={'extract_iron_ore'}},
+ silicon_refinery={policy='adaptive',recipes={'refine_silicon'}},
+ acid_works={policy='adaptive',recipes={'produce_acids'}},
  electronics={policy='profit',recipes={'make_electronics'}},
  chemicals={policy='profit',openingInputs={nitrates=.5},recipes={'make_fertilizer','make_explosives'}},
  ammunition={policy='profit',recipes={}},
@@ -204,10 +204,10 @@ D.facilities={
  greenhouse={policy='profit',recipes={'grow_exotic_plants'}},
  alkali_works={policy='adaptive',recipes={'pump_alkalines'}},
  surface_food={policy='adaptive',recipes={'receive_surface_food'}},
- shipworks={policy='fixed',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
- titanium_shipworks={policy='fixed',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=.5,steel_plate=.5},recipes={'assemble_titanium_frames'}},
- composite_shipworks={policy='fixed',openingOutputs={composite_frame=2},openingInputs={composites=.5,siloxanes=.5},recipes={'assemble_composite_frames'}},
- titanium_mine={policy='fixed',recipes={'extract_titanium_ore'}},
+ shipworks={policy='adaptive',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
+ titanium_shipworks={policy='adaptive',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=.5,steel_plate=.5},recipes={'assemble_titanium_frames'}},
+ composite_shipworks={policy='adaptive',openingOutputs={composite_frame=2},openingInputs={composites=.5,siloxanes=.5},recipes={'assemble_composite_frames'}},
+ titanium_mine={policy='adaptive',recipes={'extract_titanium_ore'}},
  titanium_refinery={policy='profit',recipes={'refine_titanium'}},
 }
 -- Ship modules ----------------------------------------------------------
@@ -308,7 +308,7 @@ for _,line in ipairs(D.moduleLineOrder) do
  end
  D.facilities[line..'_works']={policy='profit',recipes=ids}
 end
-D.facilities.metal_extraction={policy='fixed',recipes={'extract_heavy_metals'}}
+D.facilities.metal_extraction={policy='adaptive',recipes={'extract_heavy_metals'}}
 D.facilities.coil_works={policy='profit',recipes={'make_superconducting_coils'}}
 D.facilities.ceramic_works={policy='profit',recipes={'make_thermal_ceramics'}}
 D.facilities.plastic_works={policy='profit',recipes={'make_plastics'}}

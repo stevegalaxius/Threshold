@@ -186,6 +186,18 @@ over two or three runs rather than one. First results (Dec 2026):
 | prices | 1 of 1,220 swinging | 3 of 1,230 |
 | money | +1.4% in the last hour, no subsidy | +1.3%, no subsidy |
 
+After the industrial goods moved onto the engine (every extractor, refinery
+and frame works adaptive, maker shelves and mining depots sized in hours of
+what they ship): hydrocarbons, titanium ore, hull frames and iron ore stop
+climbing. Three runs left 3 or 4 goods: gold ore (mined and bought, used by
+nothing), industrial gases (two small skimmers still filling to their
+minimum shelf of one order each, slow at 5 and 11 an hour) and titanium plate
+(piling at Haephestus Logistics (Mercury) while Thule Prime (Luna, Earth)
+sits short: a haul problem). Empty canisters still don't recover from the
+shock because Heaven-Ladder (Mars) holds about 4,000 that freight doesn't
+move once its press stops, not for want of production. The shock fill dips
+and price swings vary from run to run (0 to 11 swinging prices on one seed).
+
 ## Order of work
 
 1. B-084: slots and the capability list (done).
