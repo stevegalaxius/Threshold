@@ -27,8 +27,10 @@ the rest:
   sane.
 
 Things that held the economy at rest: plants never ran below 25% and
-stations paid for surplus they didn't want (both removed). Still to go: demand comes from a recording, and a
-new world opens at equilibrium with deep stocks.
+stations paid for surplus they didn't want (both removed). Still to go: a new world opens at equilibrium with deep stocks. (The
+recorded `data/economy_baseline.lua` is read only by the static model,
+`love . --econmodel`, never by the running game: it shapes the check, not
+the economy.)
 
 The existing goods move onto the engine first, one family at a time:
 industrial goods first (they have real use; steel already settles on its
