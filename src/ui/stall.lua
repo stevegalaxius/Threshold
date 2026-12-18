@@ -619,7 +619,10 @@ function View.mousepressed(game, mx, my, button)
 		end
 		return true
 	end
-	if f.view then return true end
+	if f.view then
+		if f.view == "industry" and button == 1 then require("src.ui.industry").mousepressed(game, mx, my) end
+		return true
+	end
 	if not f.stall then
 		if button == 1 and inside(f.rent, mx, my) then
 			local s, why = Stall.open(u, f.k)

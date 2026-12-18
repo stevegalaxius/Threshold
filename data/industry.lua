@@ -86,8 +86,12 @@ local D={recipes={
 }}
 -- Plain rounds come from the munitions factory; guided rounds (anything
 -- with electronics) from their own works; drones from a drone works.
+-- No station keeps a fixed reserve of them (B-086): makers and full
+-- markets stock them, and anywhere else stocks what its own captains order
+-- (src/supplies.lua, src/economy.lua E.demand), so stock grows where the
+-- fighting is.
 local function recipe(item,batch,steel,explosives,electronics,time,group)
- local c={reserve={service='supplies',stacks=2,excludeProducers=true},id='make_'..item,item=item,batch=batch,cap=batch*8,group=group or (electronics and 'guided_munitions' or 'ammunition'),time=time,
+ local c={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group or (electronics and 'guided_munitions' or 'ammunition'),time=time,
   inputs={{item='steel_plate',n=steel}}}
  if explosives>0 then c.inputs[#c.inputs+1]={item='explosives',n=explosives} end
  if electronics then c.inputs[#c.inputs+1]={item='electronics',n=electronics} end
@@ -107,7 +111,7 @@ recipe('torp_s',4,1,2,1,2);recipe('torp_m',2,2,3,1,3);recipe('torp_l',1,2,3,2,4)
 recipe('drone_s',4,2,0,2,2,'drones');recipe('drone_m',2,3,0,3,3,'drones');recipe('drone_l',1,4,0,4,4,'drones')
 -- Hull patch kits: steel and a siloxane sealant, made at the munitions
 -- works alongside ammunition and stocked at every station the same way.
-D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=2,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
+D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=.5,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
  inputs={{item='steel_plate',n=1},{item='siloxanes',n=1}}}
 -- Nanite paste for the Armor Repairer: electronics and sealant, made at the
 -- same works and sold where the repairer is.
@@ -235,6 +239,10 @@ D.recipes[#D.recipes+1]={id='make_composites',group='composites',item='composite
  inputs={{item='industrial_plastics',n=1},{item='silicon',n=1}}}
 D.recipes[#D.recipes+1]={id='make_actuators',group='actuators',item='actuators',opening=0,batch=2,cap=128,
  inputs={{item='steel_plate',n=1},{item='superconducting_coils',n=.5},{item='industrial_plastics',n=1}}}
+-- Industrial tools: jigs and cutting heads from the same works, for a
+-- station retooling a plant (src/retool.lua).
+D.recipes[#D.recipes+1]={id='make_industrial_tools',group='actuators',item='industrial_tools',opening=0,batch=1,cap=64,
+ inputs={{item='steel_plate',n=2},{item='actuators',n=.5},{item='electronics',n=.5}}}
 -- Inputs per module, from its mass and list price the way ship parts are:
 -- one steel plate per 4 t, one electronics per 2,500 CR, and an hour of
 -- works time per 10,000 CR (half an hour at least). Which lines exist and
@@ -308,7 +316,7 @@ D.facilities.hydrogen_plastic_works={policy='profit',recipes={'make_plastics_hyd
 -- Silicon comes a long way to Saturn, so keep a longer input buffer.
 D.facilities.siloxane_works={policy='profit',inputHours=3,recipes={'make_siloxanes'}}
 D.facilities.composite_works={policy='profit',inputHours=3,recipes={'make_composites'}}
-D.facilities.actuator_works={policy='profit',inputHours=2,recipes={'make_actuators'}}
+D.facilities.actuator_works={policy='profit',inputHours=2,recipes={'make_actuators','make_industrial_tools'}}
 for _,set in ipairs({D.lineups,D.serviceLineups}) do for maker,hulls in pairs(set) do
  local r={};for i,h in ipairs(hulls) do r[i]='assemble_'..h end
  D.facilities[maker..'_assembly']={policy='orders',recipes=r}
@@ -332,4 +340,68 @@ D.facilities.skim_deuterium.openingInputs={empty_canister=.5}
 D.facilities.crack_ice.openingInputs={water_ice=.5,empty_canister=.5}
 D.reserves={deuterium_canister={service='supplies',minimum=120,openingMultiplier=2},steel_plate={service='repair',minimum=8,openingMultiplier=2}}
 D.consumption={food={recipe='grow_food',facility='farm',item='food_crate',reserveHours=4,transition=3600,minOutput=.25}}
+-- Industry slots (B-084): what each station is able to run. Every facility
+-- type that makes something fills one slot of a kind; a station's slots
+-- come from its role and size, a layout can set its own count for a kind
+-- (its design is built for it), and a facility that digs or skims needs
+-- the body under the station to have the resource. Residents' use (water,
+-- the use_* facilities) takes no slot. See docs/economy/station-industry.md.
+D.slots={
+ -- the slot kind of each facility type (assembly lines are all 'yard')
+ kind={
+  iron_works='extract',titanium_mine='extract',metal_extraction='extract',silicon_refinery='extract',
+  ice_wells='extract',water_wells='extract',extract_hydrocarbons='extract',produce_nitrates='extract',
+  alkali_works='extract',acid_works='extract',surface_food='extract',
+  skim_ammonia='skim',skim_methane='skim',skim_hydrogen='skim',skim_deuterium='skim',skim_gases='skim',
+  roll_steel='refine',titanium_refinery='refine',press_canisters='refine',crack_ice='refine',
+  water_melter='refine',process_nitrates='refine',burn_hydrogen='refine',terraform_water='refine',
+  chemicals='chem',plastic_works='chem',hydrogen_plastic_works='chem',siloxane_works='chem',
+  composite_works='chem',ceramic_works='chem',coil_works='chem',electronics='chem',make_medical='chem',drug_lab='chem',
+  farm='farm',moss_beds='farm',greenhouse='farm',
+  ammunition='fab',guided_munitions='fab',drones='fab',pyrotechnics='fab',guns_works='fab',
+  lasers_works='fab',launchers_works='fab',avionics_works='fab',bays_works='fab',drills_works='fab',
+  pods_works='fab',utility_works='fab',reactors_works='fab',engines_works='fab',actuator_works='fab',
+  shipworks='yard',titanium_shipworks='yard',composite_shipworks='yard',
+ },
+ -- the resource a facility needs from the body it works
+ needs={
+  iron_works='iron',titanium_mine='titanium',metal_extraction='heavy_metals',silicon_refinery='silicon',
+  ice_wells='ice',water_wells='water',extract_hydrocarbons='hydrocarbons',produce_nitrates='nitrates',
+  alkali_works='alkalines',acid_works='acids',surface_food='farmland',
+  skim_ammonia='gas',skim_methane='gas',skim_hydrogen='gas',skim_deuterium='gas',skim_gases='gas',
+ },
+ -- what each body (an area) has to dig or skim
+ bodies={
+  mercury={'iron','silicon','titanium'},venus={'acids'},earth={'farmland','silicon'},luna={'ice','titanium'},
+  phobos={'titanium'},deimos={'iron'},belt={'ice'},ceres_quarry={'heavy_metals'},quarry={'heavy_metals'},
+  jupiter={'gas'},io={'acids','iron'},europa={'alkalines','ice','water'},ganymede={'ice','silicon'},
+  saturn={'gas'},titan={'hydrocarbons','nitrates'},enceladus={'alkalines','ice','water'},
+  uranus={'gas'},titania={'ice'},neptune={'gas'},triton={'hydrocarbons'},
+ },
+ -- slots by role and size ('minor' covers every minor station)
+ roles={
+  industrial={extract=1,skim=2,refine=2,chem=2,farm=1,fab=2},
+  customs={extract=3,refine=1,chem=2,farm=1},
+  trade={extract=2,refine=1,chem=2,farm=1},
+  mining={extract=2,refine=1,yard=1},
+  research={refine=2,chem=1,fab=1},
+  residential={skim=2,refine=1,farm=1,fab=1},
+  shipyard={chem=1,fab=1,yard=1},
+  minor={farm=1},
+ },
+ -- a layout built for a kind of work sets its own count for that kind
+ layouts={
+  cloud_city={skim=5},                                  -- (adapter 'cloud') cities skim their giant
+  customs_1={extract=3,refine=3,chem=3},
+  diwan_works={chem=3,fab=4,yard=2},
+  caliphate_chemworks={chem=2,fab=5},
+  jovian_works={refine=3,fab=2,yard=1},
+  estates_palace={refine=2,yard=2},estates_manor={farm=2,fab=3},
+  estates_gear_farm={farm=2},
+ },
+ -- one-off stations with no layout entry of their own
+ stations={
+  ['station:mars_3']={refine=3,fab=6,yard=2},           -- the Heaven-Ladder's foot
+ },
+}
 return D

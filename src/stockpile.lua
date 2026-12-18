@@ -38,8 +38,34 @@ end
 -- Quartermaster, stocking that list too. Bare markets (satellites) keep
 -- exactly what they list.
 S.QUARTERMASTER={name='Quartermaster',description='Fuel, provisions and repair supplies.'}
+-- Munitions a station's own captains have ordered (B-086): at a station that
+-- neither makes munitions nor keeps a full market, the Armory shelves only
+-- these. Rebuilt every economy minute from what the station uses
+-- (S.refreshArmories), and part of the shop cache's key, so the shelf
+-- follows the orders.
+S.armoryOrders={}
+local function ordered(key) return key and S.armoryOrders[key] or '' end
+function S.refreshArmories(u)
+ local Ammo=require('src.ammunition');local E=require('src.economy');local T=require('src.tuning')
+ local fresh={}
+ for key,p in pairs(L.byId) do if p.kind=='station' then
+  local list={}
+  for _,item in ipairs(Ammo.products) do
+   if E.rate(u,key,item)>=T.armoryOrderRate then list[#list+1]=item end
+  end
+  if #list>0 then table.sort(list);fresh[key]=table.concat(list,',') end
+ end end
+ S.armoryOrders=fresh
+end
+-- Is this good on one of the station's shelves? The player and NPCs buy
+-- only what's shelved.
+function S.sells(st,item)
+ for _,shop in ipairs(S.shops(st)) do for _,e in ipairs(shop.sells or {}) do if e[1]==item then return true end end end
+ return false
+end
 function S.shops(st)
  local mk=S.definition(st);local cacheKey=S.key(st) or mk
+ if type(cacheKey)=='string' then cacheKey=cacheKey..'|'..ordered(cacheKey) end
  if S.shopCache[cacheKey] then return S.shopCache[cacheKey] end
  if mk and mk.bare then local shops={};for i,shop in ipairs(mk.shops or {}) do shops[i]=shop end;S.shopCache[cacheKey]=shops;return shops end
  local sells={}
@@ -77,7 +103,8 @@ function S.shops(st)
  shelveShop(require('src.food').shop())
  shelveShop(require('src.repair_materials').shop())
  shelveShop(require('data.industry').shops.chemicals)
- if full or makesAmmo or not key then shelveShop(Ammo.shop()) end
+ if full or makesAmmo or not key then shelveShop(Ammo.shop())
+ else for item in ordered(key):gmatch('[^,]+') do shelve(item,0) end end
  -- any new industry good gets a real shelf without changing market code
  -- (munitions only where there's an armory)
  for _,recipe in ipairs(require('src.commodities').list) do

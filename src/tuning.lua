@@ -480,6 +480,12 @@ T.stakePercentPublic = 40000 -- credits per percent of a busy station
 T.stakePercentPrivate = 15000 -- credits per percent of a quiet one
 T.stakeOfferShare = 0.1      -- share a station in debt puts up
 T.stakeOfferBelow = 30000    -- account balance under which a station offers a stake
+T.npcBaseStockLoads = 2     -- reserves of each munition an NPC's forward base keeps for its ships (src/npc_assets.lua)
+T.npcBaseOrderReserve = 1000 -- credits a captain keeps back from its base's munition orders, so it can still pay the base's fuel (T.npcBaseUpkeep)
+T.armoryOrderRate = 0.1    -- units an hour of a munition a station's captains order before its Armory shelves it (src/stockpile.lua)
+T.retoolCost = 150000       -- credits to retool one slot of a station you own (src/retool.lua)
+T.retoolTools = 12          -- crates of industrial tools the station needs delivered first
+T.retoolMinutes = 20        -- minutes a slot stands idle while it is refitted (the clock runs in real time)
 T.stakeOfferDays = 7         -- game days an offer stays up
 T.stakePayout = 0.5          -- share of a day's account gain paid out as dividends
 T.stationFloor,T.factionFloor=20000,500000 -- accounts pay down to these; past them the faction, then its home economy, pays (src/accounts.lua)
@@ -1103,9 +1109,6 @@ T.wreckBountyPerSteel=40   -- plus this per steel plate in the hull
 T.oreQuestPremium=1.3       -- ore contracts (src/ore_quests.lua) pay this multiple of the station's price
 T.oreQuestMin=5            -- and are only posted for at least this many units short
 T.oreQuestReserve=40       -- ore a drill home always wants on hand, even one that ships it all on
-T.glutPayMax=.5            -- share of its price a station pays for goods it has no want for (src/markets.lua sellQuote)...
-T.glutPay=.3               -- ...falling to this the further its stock already runs past its want
-T.glutDepthM3=1200         -- (this much surplus already held is as low as it goes)
 T.minerOrePay=.6           -- share of the station's ore price an NPC miner is paid on delivery (src/mining.lua)
 
 -- Playable area: every planet map's open space (edge, belts, rings,

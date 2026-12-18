@@ -372,6 +372,18 @@ function Game:tradeProblem(st, trade)
 		local _, part = next(refused)
 		if part then return Tags.refusal(self.universe, Stock.key(st), part) end
 	end
+	-- a station takes only what it pays for: a good it has no use for
+	-- sells up to its need (src/markets.lua sellQuote), never past it
+	local Markets = require('src.markets')
+	for _, s in ipairs(selling) do
+		if Markets.items[s.id] and not s.inner and not ShipEntry.item(s.id) then
+			local _, paid = Markets.sellQuote(self.universe, Stock.key(st), s.id, s.n, Markets.depot(self.universe, Stock.key(st), s.id))
+			if paid < s.n then
+				local name = (data.items[s.id] or {}).name or s.id
+				return paid > 0 and ("IT ONLY WANTS " .. math.floor(paid) .. " " .. name:upper()) or ("NO USE FOR " .. name:upper() .. " HERE")
+			end
+		end
+	end
 	local th, ts = Hold.clone(self.player.hold), Hold.clone(self:stationStorage(st))
 	for _, s in ipairs(buying) do
 		if not ShipEntry.item(s.id) and not deliver(s, th, ts, Tags.boughtAt(Stock.key(st), s.id)) then return "NO ROOM" end

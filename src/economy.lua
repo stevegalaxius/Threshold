@@ -44,7 +44,7 @@ local Dark=require('src.dark')
 local Rep=require('src.reputation')
 local Blockade=require('src.blockade')
 local Crisis=require('src.crisis')
-local E={scaleMin=.25,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=4*3600,expire=1200,reserveHours=1,scope='economy'}
+local E={scaleMin=0,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=4*3600,expire=1200,reserveHours=1,scope='economy'}
 local useLocalReserve={
  fertilizer=true,explosives=true,medical_supplies=true,water=true,[Food.item]=true,
  superconducting_coils=true,thermal_ceramics=true,
@@ -97,6 +97,14 @@ end
 function E.consume(u,key,item,n,industrial)
  if n<=0 or not u.clock then return end
  E.stat(u,'used',item,n)
+ E.demand(u,key,item,n,industrial)
+end
+-- Demand a station saw for a good: what was used there, and what a buyer
+-- came for and couldn't get off an empty shelf (src/supplies.lua). Counting
+-- the second is what lets a lean shelf grow: without it a station that
+-- runs out records no use and never orders more.
+function E.demand(u,key,item,n,industrial)
+ if n<=0 or not u.clock then return end
  local m=record(u,key);local e=m[item] or {rate=0,at=u.clock}
  local dt=math.max(0,u.clock-e.at)
  -- an exponentially weighted rate, in units an hour
@@ -168,7 +176,9 @@ local function adjust(u,unmet,all)
     local lost=(u.economyMissed and u.economyMissed[key] or {})[c.item] or 0
     local goal=(history.sales+(lost+shelf/2-have)/T.makerRestoreHours)/rated
     goal=math.max(E.scaleMin,math.min(E.scaleMax,goal))
-    v=v<goal and math.min(goal,v*(1+E.scaleStep)) or math.max(goal,v*(1-E.scaleStep))
+    -- a plant with no buyers stops (scaleMin 0); it climbs back by at least
+    -- E.scaleStep a minute, since a multiplicative step from 0 never moves
+    v=v<goal and math.min(goal,math.max(v*(1+E.scaleStep),v+E.scaleStep)) or math.max(goal,v*(1-E.scaleStep))
    end
    t[c.id]=math.max(E.scaleMin,math.min(E.scaleMax,v))
   end
@@ -294,6 +304,8 @@ target=function(u,key,item,supplier)
  local floor=E.floor[item]
  if floor and supportsSupplies(key) then want=math.max(want,floor) end
  want=math.max(want,require('src.reserves').minimum(key,item))
+ -- tools for a retool under way here (src/retool.lua)
+ want=math.max(want,require('src.retool').wants(u,key,item))
  local place=L.byId[key]
  if place then want=math.max(want,place.reserves and place.reserves[item] or 0) end
  return math.ceil(want)
@@ -747,6 +759,9 @@ function E.update(u,clock)
  E.finish(u)
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
+ require('src.retool').update(u,clock)
+ Stock.refreshArmories(u)
+ require('src.npc_assets').stockBases(u)
  run(u,clock)
 end
 -- The same update a piece a step. All at once it was the longest step of
@@ -770,6 +785,9 @@ function E.spread(u,clock)
  if spreading[u] then return E.pump(u) end
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
+ require('src.retool').update(u,clock)
+ Stock.refreshArmories(u)
+ require('src.npc_assets').stockBases(u)
  -- A piece ends at each station or good, and sooner (pause(true), asked
  -- inside the long loops) once it has done real work: planned a route or
  -- caught up a few stations' production. Counted, not timed, so the same

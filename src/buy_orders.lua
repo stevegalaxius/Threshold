@@ -109,6 +109,15 @@ function B.quote(u, item, n, source, target, clock)
 	local goods = (data.items[item].price or 0) * n
 	return math.ceil((goods + freight) / n), goods, freight
 end
+-- What's still on its way to a forward base: { [item] = n } over the
+-- captains' open orders out to it.
+function B.inbound(u, fobId)
+	local out = {}
+	for _, o in ipairs(state(u).npc or {}) do
+		if not o.done and o.fob == fobId then out[o.item] = (out[o.item] or 0) + o.amount - o.delivered end
+	end
+	return out
+end
 
 -- Place an order. Returns the order, or nil and why. fob: one of the
 -- player's forward bases (src/satellites.lua) to deliver into instead, its
@@ -148,6 +157,40 @@ end
 
 function B.get(u, id)
 	for _, o in ipairs(state(u).list) do if o.id == id then return o end end
+	for _, o in ipairs(state(u).npc or {}) do if o.id == id then return o end end
+end
+
+-- A captain's order (B-086), out to its forward base's locker: the same
+-- freight job as the player's, paid from its credits down to
+-- T.npcBaseOrderReserve, kept in u.buyOrders.npc (the player's own list is
+-- what the player placed). Returns the order or nil.
+function B.placeNpc(u, r, item, n, fobId, clock)
+	clock = clock or u.clock or 0
+	local s = state(u)
+	s.npc = s.npc or {}
+	local target = require("src.ship_delivery").fobTarget(u, fobId)
+	if not target or not data.items[item] or n <= 0 then return nil, "no route out to the base" end
+	local src = B.source(u, item, n, target, clock)
+	if not src then return nil, "no station has any to spare" end
+	n = math.min(n, src.have)
+	local unit = B.quote(u, item, n, src.id, target, clock)
+	n = math.min(n, math.floor(math.max(0, (r.credits or 0) - require("src.tuning").npcBaseOrderReserve) / unit))
+	if n <= 0 then return nil, "can't pay" end
+	local _, goods = B.quote(u, item, n, src.id, target, clock)
+	r.credits = r.credits - unit * n
+	s.next = s.next + 1
+	local o = { id = "npcbuy/" .. s.next, buyer = r.id, item = item, amount = n, delivered = 0, target = target,
+		deliver = "storage", source = src.id, unit = unit, placed = clock, fob = fobId }
+	local Accounts = require("src.accounts")
+	Accounts.receive(u, src.id, goods, "sold", item)
+	Accounts.receive(u, target, math.max(0, unit * n - goods), "freight prepaid", item)
+	o.taskId = offer(u, o, n, src.id, clock).id
+	-- keep the open ones and the last few settled
+	local keep = {}
+	for _, x in ipairs(s.npc) do if not x.done or #keep < 200 then keep[#keep + 1] = x end end
+	table.insert(keep, 1, o)
+	s.npc = keep
+	return o
 end
 
 -- Where it is: "open" (on the board), "hauling" (a hauler has it),
@@ -188,7 +231,10 @@ function B.delivered(u, id, station, item, n, clock)
 		-- storage full: what didn't fit is sold back at the station, and the
 		-- player gets what they paid for it
 		if put < n and o then
-			u.credits = (u.credits or 0) + (n - put) * o.unit
+			-- (a captain's own order refunds the captain)
+			local buyer = o.buyer and u.npcs and u.npcs[o.buyer]
+			if buyer then buyer.credits = (buyer.credits or 0) + (n - put) * o.unit
+			else u.credits = (u.credits or 0) + (n - put) * o.unit end
 			o.overflow = (o.overflow or 0) + (n - put)
 			require("src.stockpile").add(u, key, item, n - put)
 		end

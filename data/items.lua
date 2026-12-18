@@ -141,6 +141,7 @@ salvage { id = "siloxanes", name = "Siloxanes", description = "Silicone oils, se
 salvage { id = "composites", name = "Composites", description = "Fibre-reinforced panels laid up in resin on Earth. Lighter than steel and stiffer; frames and housings take all there is.", volume = 0.25, mass = 0.15, price = 300, w = 1, h = 1, stack = 4 }
 salvage { id = "actuators", name = "Actuators", description = "Motors, servos and gimballed mounts from the Martian works. Anything on a ship that turns or reaches has them.", volume = 0.25, mass = 0.4, price = 380, w = 1, h = 1, stack = 4 }
 salvage { id = "thermal_ceramics", name = "Thermal ceramics", description = "Fired silicon tiles cured in acid. Engine nozzles and reactor shielding are lined with them.", volume = 0.25, mass = 0.2, price = 300, w = 1, h = 1, stack = 4 }
+salvage { id = "industrial_tools", name = "Industrial tools", description = "Jigs, dies, cutting heads and calibration rigs. A station retooling a plant for new work needs crates of them.", volume = 0.25, mass = 0.5, price = 420, w = 1, h = 1, stack = 4 }
 
 -- Trade commodities (src/commodities.lua): made at some stations, used up at others.
 salvage { id = "water", name = "Water tank", volume = 0.25, mass = 0.25, price = 60, w = 1, h = 1, stack = 4 }

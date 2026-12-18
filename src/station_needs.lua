@@ -30,8 +30,9 @@ S.list={
 }
 S.byId={};for _,s in ipairs(S.list) do S.byId[s.id]=s end
 
--- Is this facility a station service rather than an industry line?
-function S.isService(facilityId) return facilityId=='water' end
+-- Is this facility a station service rather than an industry line? Water
+-- and what residents use up (drugs, medicine: the use_* lines) are.
+function S.isService(facilityId) return facilityId=='water' or facilityId:match('^use_')~=nil end
 
 -- The station's own use a game hour, without resting crews.
 function S.baseUse(key,id)

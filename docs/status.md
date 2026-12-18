@@ -60,6 +60,9 @@ Last checked against `main`: 2026-12-17.
 - Ships built on steel, titanium or composite frames, made by different powers, so one shortage stalls only some yards ([industry.md](industry/industry.md#frame-materials)).
 - One price-driven economy: every good's price floats with local stock, makers make what they sell, and freight goes wherever the spread pays; logistics hubs anchor their system's prices. The Brand's freeports warehouse contraband (`T.depotStock`); white hubs never stock it (`src/economy.lua` isDepot).
 - Soak log per-station output and use, and report views for supply splits, use, lanes, balance, prices, the economy model and several-seed comparisons (`tools/soaklog/report.py`, [economy-model.md](economy/economy-model.md)).
+- Industry slots (B-084): each station can run what its role, size, layout and body allow, listed by `Industry.capabilities` (`src/station_slots.lua`, Slots column in `docs/stations.md`); the groundwork for setting a station's industry ([station-industry.md](economy/station-industry.md)).
+- Retooling (B-065): a station you own outright changes what a slot runs from its Industry tab, for credits, downtime and industrial tools that haulers deliver (`src/retool.lua`). Drug and medicine use is shown under Services. Stakes, stalls and buy orders now survive a save (they were lost before).
+- NPC munition orders (B-086): a captain's forward base keeps two loads of each munition its ships use and orders the shortfall into its locker (the player's buy-order path, paid by the captain, as many orders as it takes), and the captain rearms there; captains with a home order at home, and a station that neither makes munitions nor keeps a full market shelves only what its captains ordered; NPCs and the player buy munitions off the same shelves ([ammunition-economy.md](industry/ammunition-economy.md)).
 
 ### A-Life (NPCs)
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).

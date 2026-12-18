@@ -486,30 +486,37 @@ end
 function A.baseVisit(ctx)
  local u,r,clock=ctx.u,ctx.r,ctx.clock
  if r.action and r.action.operation=='basevisit' then return true end
- if r.state~='idle' or not r.area or not r.stuckSince or clock-r.stuckSince<T.npcSwapIdle then return false end
+ if r.state~='idle' or not r.area then return false end
  if (r.baseVisitAt or 0)>clock then return false end
  local s=A.base(u,r)
  -- (its base in this map, or out in the system space round it)
  local F=s and require('src.fields')[s.field]
  if not s or s.field~=r.area and not (F and F.space and require('src.fields').systemOf(r.area)==F.space) then return false end
+ -- between jobs and low on munitions its base has in stock: rearm there
+ -- first, as at any shelf (B-086)
+ local rearm=require('src.supplies').lockerWaiting(r,u,'sat:'..s.id)
+ local stuck=r.stuckSince and clock-r.stuckSince>=T.npcSwapIdle
+ if not rearm and not stuck then return false end
  r.baseVisitAt=clock+T.npcAssetCheck
- local spares=A.tenants(u,'sat:'..s.id)
- local now=A.workFor(u,r,r.ship,clock)
  local pick,score
- for _,rec in ipairs(spares) do
-  if rec.owner==r.id then
-   local v=A.workFor(u,r,rec.ship,clock)
-   if v>now and (not pick or v>score) then pick,score=rec,v end
+ if stuck then
+  local spares=A.tenants(u,'sat:'..s.id)
+  local now=A.workFor(u,r,r.ship,clock)
+  for _,rec in ipairs(spares) do
+   if rec.owner==r.id then
+    local v=A.workFor(u,r,rec.ship,clock)
+    if v>now and (not pick or v>score) then pick,score=rec,v end
+   end
   end
  end
- if not pick then return false end
+ if not pick and not rearm then return false end
  local Stop=require('src.sat_stop')
  local spec=Stop.freeBerth(ctx,s,'basevisit')
  if not spec then return false end
  local Actions=require('src.npc_actions')
  local a=Actions.request(ctx,spec);a.fromJob=true
- r.baseSwap=pick.asset
- r.taskStatus='flying out to '..s.name
+ r.baseSwap=pick and pick.asset
+ r.taskStatus=(pick and 'flying out to ' or 'flying out to rearm at ')..s.name
  Actions.step(ctx)
  return true
 end
@@ -520,8 +527,12 @@ require('src.sat_stop').register('basevisit',{
   local u,r=ctx.u,ctx.r
   local s=target.sat
   local key='sat:'..s.id
+  -- whatever brought it out, it takes on the munitions its orders left
+  -- in the locker (src/supplies.lua)
+  local rearmed=require('src.supplies').fromLocker(r,u,key,ctx.e)
   local pick
   for _,rec in ipairs(A.tenants(u,key)) do if rec.owner==r.id and rec.asset==r.baseSwap then pick=rec end end
+  if not r.baseSwap then return rearmed>0 and 'done' or 'failed','nothing in the locker' end
   r.baseSwap=nil
   if not pick then return 'failed','spare gone' end
   if not A.swap(u,r,key,pick,ctx.clock) then return 'failed','no swap' end
@@ -533,6 +544,79 @@ require('src.sat_stop').register('basevisit',{
   return 'done'
  end,
 })
+
+-- What a base keeps for its owner: munition -> rounds (T.npcBaseStockLoads
+-- of what the captain's ship and its spares there carry). Returns the owner
+-- too, or nil when there's nobody to keep stock for.
+function A.baseStock(u,s)
+ local r=u.npcs and u.npcs[s.owner]
+ if not r or r.state=='dead' or r.state=='escaped' or not r.ship then return nil end
+ local Sup,Ammo=require('src.supplies'),require('src.ammunition')
+ local want={}
+ local function add(owner) for id,n in pairs(Sup.targets(owner)) do if Ammo.byItem[id] then want[id]=(want[id] or 0)+n end end end
+ add(r)
+ for _,rec in ipairs(A.tenants(u,'sat:'..s.id)) do if rec.owner==r.id and rec.ship then add({ship=rec.ship}) end end
+ for id,n in pairs(want) do want[id]=math.ceil(n*T.npcBaseStockLoads) end
+ return r,want
+end
+-- A base keeps munitions for its owner's ships (B-086): for each round the
+-- captain's ship and its spares there carry, T.npcBaseStockLoads of their
+-- reserve in the locker, counting what's already on its way. The shortfall
+-- goes out as the captain's buy orders (src/buy_orders.lua B.placeNpc),
+-- as many as it takes; haulers fill them off the one freight board. The
+-- captain rearms from the locker whenever it's at the base (A.baseVisit).
+function A.stockBase(u,s)
+ local r,want=A.baseStock(u,s)
+ if not r then return end
+ local B=require('src.buy_orders')
+ local locker=require('src.stalls').storage(u,'sat:'..s.id)
+ local coming=B.inbound(u,s.id)
+ local Hold=require('src.inventory.hold')
+ for id,n in pairs(want) do
+  local short=n-Hold.count(locker,id)-(coming[id] or 0)
+  -- (a reorder once it's down by half a reserve, not every round fired)
+  if short>=math.max(1,math.ceil(n/T.npcBaseStockLoads/2)) then B.placeNpc(u,r,id,short,s.id) end
+ end
+end
+-- What the NPC bases still lack after their orders, as market bids
+-- (src/markets.lua C.update): the shortfall no station could spare goes to
+-- the good's makers like a station's would, or a base's demand never
+-- reached the chain and a lone small plant stayed small. The captain pays
+-- list price at the maker and the freight on top (BuyOrders.quote), so the
+-- bid pays the maker list price wherever the base is.
+function A.baseBids(u)
+ local out={}
+ local B,Hold=require('src.buy_orders'),require('src.inventory.hold')
+ for _,s in pairs(u.satellites or {}) do
+  if s.kind=='fob' and not s.lost and s.owner and s.owner~='player' then
+   local r,want=A.baseStock(u,s)
+   local target=r and require('src.ship_delivery').fobTarget(u,s.id)
+   if target then
+    local locker=require('src.stalls').storage(u,'sat:'..s.id)
+    local coming=B.inbound(u,s.id)
+    local budget=(r.credits or 0)-T.npcBaseOrderReserve
+    for id,n in pairs(want) do
+     local short=n-Hold.count(locker,id)-(coming[id] or 0)
+     -- (only what the captain can pay for: a broke captain's want isn't a
+     -- buyer, and makers that ran for it only piled stock up)
+     local price=require('src.data').items[id].price or 0
+     local afford=price>0 and math.floor(math.max(0,budget)/price) or short
+     short=math.min(short,afford)
+     if short>0 then out[#out+1]={target=target,item=id,amount=short,price=price,paysFreight=true};budget=budget-short*price end
+    end
+   end
+  end
+ end
+ return out
+end
+function A.stockBases(u)
+ local clock=u.clock or 0
+ if (u.npcBaseStockAt or 0)>clock then return end
+ u.npcBaseStockAt=clock+T.npcAssetCheck
+ for _,s in pairs(u.satellites or {}) do
+  if s.kind=='fob' and not s.lost and s.owner and s.owner~='player' then A.stockBase(u,s) end
+ end
+end
 
 -- Game start: some of each area's bases already up, owned by the most
 -- independent captains living or working there. (A wildcat crew's

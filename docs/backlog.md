@@ -19,24 +19,26 @@ One direction at a time. The core loop holds well enough to build on, so the
 focus is the ownership climb (build order under **Direction**). Much of the
 backend exists; what's missing is what owning lets you do, and a way to hire.
 
-- **B-086** NPC buy orders, and munitions not stocked everywhere. The Armory storefront (`src/stockpile.lua`) is a stopgap and not the intended design: NPCs should place buy orders like the player (`src/buy_orders.lua`) to get ammo delivered to their base, so stations don't all stock every kind. The open problem is a gameplay inconsistency between what the player and NPCs can buy where. The NPC pathing fixes it waited on are in (system-space nav mesh, one map per planet), so it is free to pick up.
 - **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`), as regions of their planet's one map flown to over the nav mesh. Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
+- **B-099** Industrial tools in the economy: today they are made at the actuator works only for retooling (`src/retool.lua`). Give some production chains a use for them alongside their other inputs, and run the `threshold-economy-check` skill before and after. Do it in the same pass as luxury goods (B-090).
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only.
 - **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
-- **B-084** What each station can make: a per-station list of the industry it's able to run, from its design and body (a smelter can't become a farm). Today facilities are fixed per station and there's no such list. Needed before B-065's last step.
-- **B-065** Setting a station's industry: once you own a whole station (`Stakes.ownsAll`), choose what it runs from its B-084 list. Only stations with no industry and no homes sell outright (freeports today; more with B-085).
 
 ## Bugs
 
 Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
+- **B-098** `tests/space_traffic.lua:110` ("a ship leaving just in time waits out by the station") failed once in `love . --test` (seed 1) and passed on two reruns of the same code: the cycler-catch check looks timing-sensitive.
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler dropped a wave of ships at once; cyclers have no stops now, so re-check before fixing.
 
 ## Economy balance
 
 Symptoms from soaks. Pick one up only with a specific proposed change, or when it shows as a real problem in play. Run the `threshold-economy-check` skill before and after.
+
+- **B-100** Captains who own a forward base are mostly broke. The bases seeded at game start go to captains holding 2,000 credits or less, and two loads of missiles cost about 7,000. In a fresh world (seed 1), half of the 25 owners were at or near 0 after an hour, so their bases' shortfalls go unordered and unbid (`NpcAssets.baseBids` bids only what the captain can pay). Look at what base owners earn and spend (shelf rearming, spares, upkeep) before changing the depot itself.
+- **B-101** Drones have one maker, Ashgrove Drone Foundry (Mercury). It splits its time between three drone sizes, and in a fresh world only 1 to 5 small drones exist at any time, at about 6,000 to 7,000 credits each. A second foundry, or a faction retooling a slot toward drones (station-industry plan step 4), would let supply follow demand.
 
 Trade and freight:
 - **B-021** NPC trade runs get rejected: most aged runs are dropped because the target is already stocked (519 per board refresh on a 12-hour seed 1 soak). Start there.
@@ -47,7 +49,7 @@ Trade and freight:
 Mining and production:
 - **B-080** Early-game miner pay: in the first two hours of a fresh world most miners earn nothing until drills and depots get going.
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
-- **B-048** Steel, water, silicon and heavy metals pile up slowly (a plant never runs below `E.scaleMin`); many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
+- **B-048** Many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
 
 Passengers and population:
 - **B-082** Climate holds on more ships: only about 17 of some 380 NPCs have climate seats, so passenger contracts between planets often expire unclaimed. Retune once more hulls or fits carry climate space; re-run `love . --probe passengers` after.
@@ -87,9 +89,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 2. **Crews, quitting and poaching (B-071).** Done (see status).
 3. **Death costs.** Done: you wake as a clone (see status).
 4. **Hire NPCs (B-064).** Done (see status).
-5. **Part ownership (B-065).** Stakes, their pane and the 49% cap on
-   strategic stations are done; setting industry on a station you own outright
-   waits on B-084.
+5. **Part ownership (B-065).** Done: stakes, their pane, the 49% cap on
+   strategic stations, and retooling a station you own outright (see status).
 6. **Whole stations (B-066)**, then **real estate (B-067)**.
 7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
    income sources above once they all exist, not before.
