@@ -31,8 +31,11 @@ carry over: plants never run below `E.scaleMin` (25%), stations pay
 `T.glutPay` for goods they don't want, demand comes from a recording, and a
 new world opens at equilibrium with deep stocks.
 
-Station industry, NPC buy orders and ownership below are uses of the
-engine, not special cases.
+The existing goods move onto the engine first, one family at a time:
+munitions (real use from combat, and B-086), then reactor fuel and food,
+then industrial goods. New systems such as luxuries come only after, as
+more data on the same engine. Station industry, NPC buy orders and
+ownership below are uses of the engine, not special cases.
 
 ## The shared gap
 
