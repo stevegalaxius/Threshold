@@ -1,219 +1,146 @@
 # Faction questlines
 
-The design for the four major-faction questlines (backlog B-070): the Estates, Zhuhai, Jove and
-the Diwan. Each is a self-contained plot in which one ambiguous event — a mummified alien
-megafauna caught in Pluto's gravity well — arrives, and each faction's narrative fails to absorb it
-in a different way. The game delivers no verdict. The point is the player's own threshold: whether
-they go along once the faction's framing has made the compromise sound like the only honest option.
+The design for the four major-faction questlines (backlog B-070): the Estates, Zhuhai, Jove and the Diwan. Each is a self-contained story built around the same ambiguous event — a mummified alien megafauna caught in Pluto's gravity well — where each faction's narrative fails to absorb it in a different way. A movement forms around the contradiction, and each faction eventually attempts to contain it by acting against something it claims to believe.
+
+The central question is what happens when an institution is forced to violate its own principles to preserve itself. The player is an outsider — a freelancer with no faction's account to defend, capable, useful, and sufficiently outside the chain of responsibility to do things official channels cannot. Because the institution cannot dirty its own hands openly, it outsources the act; because the player is just doing contract work, they can tell themselves it is just a signature, a delivery, or a procedure.
+
+The game delivers no verdict. The point is the player's own threshold: whether they go along once the faction's framing has made the compromise sound like the only honest option.
 
 ## The event: the body at Pluto
 
-A mummified alien megafauna is caught in Pluto's gravity well. It is enormous, inert, biologically
-opaque and materially worthless — flesh with no word in it. No one can say what it was for, how it
-lived, or where it came from, and years of study yield nothing. Its origin is contested and, in most
-places, suppressed: the Estates file it as unclassifiable debris, the Diwan denies it belongs to
-anyone, and no account can close it.
+A mummified alien megafauna is caught in Pluto's gravity well. It is enormous, inert, biologically opaque and materially worthless — flesh with no word in it. No one can say what it was for, how it lived, or where it came from, and years of study yield nothing. Its origin is contested and, in most places, suppressed: the Estates file it as unclassifiable debris, the Diwan denies it belongs to anyone, and no account can close it.
 
-Jove built the Pluto run cycler to capitalize on the whale: the loop that reaches Pluto is the
-faction's wager that the body can be turned into something. (Design note: the Pluto run currently
-belongs to the Brand in `data/cyclers.lua`; moving it to Jove is a pending minor code edit, and the
-docs that describe it — `lore.md`, `docs/world/cyclers.md` — should follow that change.)
+Jove built the Pluto run cycler to capitalize on the whale: the loop that reaches Pluto is the faction's wager that the body can be turned into something. (Design note: the Pluto run currently belongs to the Brand in `data/cyclers.lua`; moving it to Jove is a pending minor code edit, and the docs that describe it — `lore.md`, `docs/world/cyclers.md` — should follow that change.)
 
-It is a claim without substance — the form of something that meant something, with no meaning anyone
-can get out of it. Everyone reads it as a sign; no one can read what it says. That unreadability is
-the permanent vacuum the movements form around, and it is why the object never resolves: the fervor
-is about conviction, not truth.
+The body never moves. It stays in Pluto's orbit through all four lines; no faction carries it anywhere and no resolution touches it. Each faction's crisis is local — the movement forms in its own space, around what the body means to its people — and the player's intervention is local too, done through the faction's own account of the body: a record, a purge, a valuation, a seal. Pilgrims and contractors may travel out to Pluto's orbit to be near it, and local movements echo that proximity back home, but the body itself is the absent referent every line acts around, never the object acted on.
 
-> This is a premise change. `lore.md` states there is no alien life and no lost technology waiting to
-> be found. The body makes that account contested rather than false: something made, probably not by
-> us, that cannot be explained or dismissed. The official line still says "no alien life," but the
-> body sits there contradicting it, and the factions manage the contradiction instead of resolving
-> it. `lore.md` (The premise) carries a matching note.
+It is a claim without substance: the form of something that meant something, with no meaning anyone can recover. Everyone reads it as a sign; no one can read what it says. That unreadability is the permanent vacuum the movements form around. Their fervor is about conviction, not truth — and the game never says whether there was anything there to read.
+
+> This is a premise change. `lore.md` states there is no alien life and no lost technology waiting to be found. The body makes that account contested rather than false: something made, probably not by us, that cannot be explained or dismissed. The official line still says "no alien life," but the body sits there contradicting it. The factions manage the contradiction instead of resolving it. `lore.md` (The premise) carries a matching note.
 
 ## The foundation: degeneration is the backdrop
 
-Degeneration is not a beat in these plots; it is the condition they sit on. Every faction's public
-account is already hollow — institutions present interests as principle, and people half-believe
-their own explanations. That hollowing is the vacuum the body fills with meaning. Each line assumes
-it and never re-litigates it:
+Degeneration is not a beat in these plots; it is the condition they sit on. Every faction's public account is already hollow: institutions present interests as principle, and people half-believe their own explanations. The body gives that existing contradiction a focus. Each line assumes the degeneration and never re-litigates it.
 
 | Faction | The idea it runs on | How the account is already hollow |
-|---|---|---|
-| Estates | taste decides what is worth having; command of knowledge is filtered through lineage | the Houses take credit for work they do not do; the experts walk and the knowledge leaves with them |
-| Zhuhai | labour is the only honest thing; output is always ratcheting up | the plan fails, but failure is harder to admit than sabotage, so the shortfall is named as sabotage |
-| Jove | Jove rules no one, it was hired; everything has a price | protection runs only to payers; "the choice was free" is treated as proof even when the buyer has nowhere to go |
-| Diwan | the chosen people; obligation stops at the boundary | output depends on excluded foreign labour the boundary story forbids admitting |
+| --- | --- | --- |
+| Estates | Taste decides what is worth having; command of knowledge is filtered through lineage. | The Houses take credit for work they do not do. Experts leave, and the knowledge leaves with them. |
+| Zhuhai | Labour is the only honest thing; output must always increase. | The plan fails, but failure is harder to admit than sabotage. The shortfall is named as sabotage. |
+| Jove | Jove rules no one; it was hired. Everything has a price. | Protection runs only to payers. "The choice was free" is treated as proof even when the buyer has nowhere to go. |
+| Diwan | The chosen people; obligation stops at the boundary. | Output depends on excluded foreign labour that the boundary story forbids admitting. |
 
-## Structure
+## Structure and the player's role
 
-Four independent lines, one theme. There is no shared crisis state, so no outcome can orphan
-another; each line resolves a local movement, never the body. The body is ambient and never used up —
-it is not a resource one line consumes and leaves the others broken. The connective tissue is the
-near-miss: each movement is wired into the system — loops, trade, debt, chemistry — so it could have
-cascaded to the other powers, and the player contains it. Global stakes, local resolution. The rule
-to hold: **no line resolves or contains the body itself, only its local movement.**
+Four independent lines, one theme. There is no shared crisis state, so no outcome can orphan another. Each line resolves a local movement, never the body; the rule to hold is **no line resolves or contains the body itself, only its local movement**. The body is ambient and never used up — it is not a resource one line consumes and leaves the others broken.
 
-Each arc runs the same causal machine: the body's facet contradicts the faction's idea, a messianic
-movement falls out of the contradiction, the faction hands the player the anointing, the movement
-turns, and the player resolves it. The anointing is the threshold. The faction cannot fill the empty
-body with its own meaning openly — its account is too hollow to carry it — so it asks the player to
-make a meaning stick. In every case the thing anointed tends to transgress or collapse, and the game
-never says whether there was a word to incarnate.
+The connective tissue is the near-miss. Each movement is wired into the wider system — loops, trade, debt, chemistry — so it could have cascaded to the other powers. The player contains it. The near-miss should be visible in play — the player can see which chain would break — and the resolution closes it. Global stakes, local resolution.
 
-## The player as Pontius Pilate
+The player is valuable because they are a freelancer with no formal place in the factions' hierarchies. The underlying mechanism is delegated complicity (the structural subtext of washing one's hands):
 
-The player is the Roman outsider: no dog in the fight, no faction's idea to defend, handed an
-innocent body and asked to do something to it. Each arc is the Passion in political form, and the
-player plays Pilate.
+* **The faction outsources the stain.** Each power needs hands it can disown. An outsider's involvement carries no faction's baggage, and if the intervention fails the institution can point elsewhere.
+* **The player treats it as work.** Because the player has no ideological stake and enters through practical contracts, it is easy to treat each step as ordinary procedure — even while knowing the body itself is inert and harmless.
+* **Refusal is the same basin.** Declining the work is not neutral and does not keep anyone clean. If the player walks away, the faction finds another hand, or the movement proceeds without the player's intervention — what forms is visibly different, not absolved.
 
-- **The interrogation.** The faction brings the body to the player and asks what it is. The player
-  looks and finds no fault — the body is inert, meaningless, harmless. "I find no fault in this man"
-  is the moment the threshold opens: there is nothing here to justify what is about to be done, and
-  doing it anyway is the choice.
-- **The crowd.** Each movement is the crowd that demands a verdict the institutions cannot give. The
-  player does not lead it; the player answers to it. The near-miss cascade is what the crowd becomes
-  if the answer is refused.
-- **The anointing, the inscription.** The faction cannot fill the empty body with its own meaning
-  openly, so it asks the player to make a meaning stick — to write a word onto the body. Anointing is
-  the threshold made mechanical: the player is the one who puts the inscription there.
-- **Washing hands.** The resolution offers the player a way to own the stain or pass it on: conceal,
-  purge, seize, exclude are four ways to hand the act down. Washing hands is the threshold's escape
-  hatch, and the game lets the player take it — but the stain is still there.
-- **No verdict.** The game is Pilate too. It interrogates the body, finds no fault, and does not say
-  what it meant. The player's threshold is the only thing the line is about.
-- **The questgivers are Pilates too.** Each faction's mission-giver is handed the body by their
-  institution and hands the act to the player. The personal register — pilots and mission-givers who
-  experience the body as real and personal while the institutions deny or devalue it — is where this
-  lands: the institution denies, the person believes, and the person asks you to decide.
+Each line follows a common causal structure:
+
+1. **The principle.** The player encounters something genuinely admirable about the faction and sees how its institutions work.
+2. **The predicament.** The body contradicts the faction's account of itself. A movement forms around that contradiction.
+3. **The workaround.** The questgiver approaches the player with a practical request that official channels cannot handle, asking the player to make an acceptable account stick.
+4. **The escalation.** The first intervention creates further problems. The questgiver asks for more, the manufactured solution transgresses or collapses, and the workaround becomes harder to reconcile with the faction's principles.
+5. **The settlement.** The immediate problem is resolved. The player sees what was preserved, what was lost, and what the questgiver has become. The body stays unreadable, and the game delivers no verdict.
+
+The stories should not announce this structure or its subtext. No questgiver explains the theme, and nobody gives a speech about innocence, guilt, or thresholds. The writing stays dry and straight. The meaning should emerge from what people do and what the institutions record.
+
+## The four questgivers
+
+The four characters should have distinct relationships with their institutions and with the player.
+
+| Faction | Questgiver's relationship to the institution | Personal disposition | Relationship to the betrayal |
+| --- | --- | --- | --- |
+| Estates | Subordinate to the institutional role. | Courteous, controlled, guarded. | Knows the institution is compromised and helps pass responsibility to the player. |
+| Diwan | Subordinate to the institutional role. | Polite, formal, difficult to know. | Knows the public account is compromised and uses the player to enforce it. |
+| Jove | A sincere individual operating within a system they believe in. | Personable, candid, treats the player as a professional equal. | Recognizes the compromise and proceeds anyway. |
+| Zhuhai | A sincere individual committed to the collective project. | Personable, capable, trusting, increasingly severe. | Does not recognize the contradiction. Each escalation appears necessary to them. |
+
+The Estates and Diwan questgivers remain subordinate to their institutional roles. They understand the compromises being made and know that responsibility is being passed elsewhere; if the institution goes down, they go down with it. The Jove and Zhuhai questgivers are more personally involved, so their betrayals land through familiarity. The Jove envoy recognizes the distance between their beliefs and their actions and proceeds anyway; the Zhuhai representative never recognizes the contradiction, interpreting every escalation as necessary to protect the collective project.
 
 ## The four facets
 
-The body is one object with several facets. Each faction latches onto the facet that threatens its
-own idea, so the four lines never repeat:
+The body is one object with several facets. Each faction latches onto the facet that threatens its own idea, so the four lines do not repeat.
 
-| Faction | The facet it cannot absorb | The idea it breaks | The betrayal it chooses |
-|---|---|---|---|
-| Estates | it cannot be classified | knowledge belongs to those who inherit it | conceal |
-| Zhuhai | it makes a suppressed people believe | labour is the only honest thing | purge |
-| Jove | it starts a communalist movement in a society of contractors | Jove rules no one, it was hired; everything is a transaction | seize |
-| Diwan | it is an outsider's thing, beyond the boundary | obligation stops at the boundary | exclude |
+| Faction | The facet it cannot absorb | The idea it breaks | The betrayal |
+| --- | --- | --- | --- |
+| Estates | It cannot be classified. | Knowledge belongs to those who inherit it. | Concealment |
+| Zhuhai | It makes a suppressed population believe. | Labour is the only honest thing. | Purge |
+| Jove | It starts a communal movement in a society of contractors. | Jove rules no one; everything is a transaction. | Manufactured valuation |
+| Diwan | It is an outsider's thing, beyond the boundary. | Obligation stops at the boundary. | Exclusion |
+
+The betrayals should differ in kind, not only in name. Each is a distinct way an institution washes its hands of the problem: the Estates conceal through paperwork (reclassification, quiet suppression, a file that never closes); Zhuhai purges through violence and political force (a name, an arrest, an organizer made an example); Jove violates its market principles through process and certification (a lien, an official price for something the market cannot value, signed into existence); the Diwan excludes through distance and procedure (a seal, a boundary enforced, a figure denied entry).
 
 ## The Estates — the masterpiece that cannot be classified
 
-The Estates hold that knowledge belongs to those who inherit it: the Houses classify, steward and
-take credit for everything worth knowing, while the Garden's experts quietly walk out the door and
-the knowledge is not really passed on. When the body arrives — made, deliberate, and unclassifiable,
-outside anything the Houses can place in their account — it breaks that claim at the root. A movement
-forms among the maintainers, the people who actually *keep* things rather than inherit them,
-insisting the body means something on its own and needs no House to authorize it.
+The Estates hold that knowledge belongs to those who inherit it. The Houses classify, steward and take credit for everything worth knowing, while the Garden's experts quietly walk out the door and the knowledge is not really passed on.
 
-The Houses cannot let a maintainer become the anointed reader, so they ask you to either debunk the
-thing as debris or anoint a House scholar to "solve" it and fold the meaning back inside the
-hierarchy. The turn is that the scholar defects, the solution turns out hollow, or the maintainers
-simply walk out carrying the knowledge — the hierarchy inverts on the one thing it claimed to hold.
-You resolve by concealing: the truth is suppressed or the movement breaks, and the local world-state
-shifts, but the body stays unreadable.
+When the body arrives — made, deliberate, and unclassifiable, outside anything the Houses can place in their account — it breaks that claim at the root. A movement forms among the maintainers, the people who actually keep things rather than inherit them, insisting the body means something on its own and needs no House to authorize it.
 
-**Near-miss.** Estates medicine, engineering and avionics cannot be reproduced elsewhere. If the
-knowledge chain breaks while the Houses are busy suppressing a meaning, the supply the whole system
-relies on degrades, and no one can admit they cannot rebuild it.
+The Houses cannot let a maintainer become the recognized authority on the body. They approach the player to establish an acceptable account: debunk the thing as debris, or back a House scholar to "solve" it and fold the meaning back inside the hierarchy. The player may be asked to suppress records, discredit maintainers, remove a troublesome expert, or ratify a scholarly account that is more politically useful than true.
+
+The turn is that the concealment breaks the chain the Houses claim to steward. The scholar defects, the reading turns out hollow, or the maintainers walk out carrying the knowledge — the hierarchy inverts on the one thing it claimed to hold. The questgiver understands the compromise and stays in role to preserve the institution even as the expertise drains away.
+
+**Near-miss.** Estates medicine, engineering and avionics cannot be reproduced elsewhere. If the knowledge chain breaks while the Houses are busy suppressing a meaning, the supply the whole system relies on degrades, and no one can admit they cannot rebuild it.
 
 ## Zhuhai — faith in a thing that labours not
 
-Zhuhai is the state conglomerate: labour is the only honest thing, output always ratchets up, and
-when it falls the cause is saboteurs, never the plan. A pandemic has already tanked output, the
-ratchet forbids admitting failure, and the spokes are dosed with stimulants while saboteurs get named.
-The population is suppressed into pure labour — told that labour is all there is and all that matters.
+Zhuhai is the state conglomerate. Labour is the only honest thing, output always ratchets up, and when it falls the cause is saboteurs, never the plan. A pandemic has already tanked output. The ratchet forbids admitting failure, and the spokes are dosed with stimulants while saboteurs get named. The population is suppressed into pure labour, told that labour is all there is and all that matters.
 
-Then the body arrives, and it makes them believe. The body induces religious belief in the very
-population Zhuhai has spent its history pressing into labour. Faith in a worthless, inert corpse is devotion to
-non-labour — devotion to something that asks nothing, produces nothing, and is not honest by Zhuhai's
-own measure. For a state whose whole claim is that labour is the only honest thing, a people suddenly
-believing in a thing that labours not is the precise opposite of its principle. The repressed returns:
-the doctrine that denied them meaning has produced a people who believe in a thing that is not work.
+Then the body arrives, and it makes them believe. Among the spokes and the suppressed — those who have seen it or stared at its accounts too long — devotion forms toward a worthless, inert corpse: non-labour that asks nothing and produces nothing. Whether the body causes the faith or exhaustion does is never established; what matters is that the doctrine of pure work has produced a people who believe in a thing that labours not.
 
-A movement forms among the spokes and the suppressed who have started to believe — not because the
-body is productive, but because it is believed. Zhuhai asks you to either purge the belief — name the
-heretics who "worship a dead thing instead of working" — or anoint a figure who folds the faith back
-into the plan and proves labour can encompass even this. The turn is that the named heretic is
-sincere and the folding fails: the faith is not about production and cannot be folded into a quota.
-You resolve by purging: the anger is aimed at a scapegoat, the belief is suppressed, or it turns back
-on the faction.
+Zhuhai's representative initially tries to understand or fold the movement into the production system, using the player as an informal go-between. When accommodation fails, the questgiver treats the movement as an existential threat and asks the player to identify organizers, isolate leaders, and help purge it. The named organizer is sincere and cannot be folded into a quota; the questgiver's certainty only hardens as the compromises escalate.
 
-**Near-miss.** Zhuhai is the system's principal heavy manufacturing — steel, frames, hulls. If the
-faith spreads or the purge breaks the spokes, every power's shipbuilding and industry starve, and the
-Mandate's narrative cracks from below.
+**Near-miss.** Zhuhai is the system's principal heavy manufacturer: steel, structural frames, large weapons and heavy hulls. If the faith spreads or the purge breaks the spokes, every power's shipbuilding and industry starve, and the state's political narrative cracks from below.
 
 ## Jove — the movement that is not a transaction
 
-Jove runs on the market: Jove rules no one, it was hired; everyone is a separate contractor and every
-relation is a transaction. It is mid debt-cascade, with the lender of last resort quietly
-contradicting the "hired, not ruler" account. Jove built the Pluto run to capitalize on the body —
-the loop that reaches Pluto is the faction's wager that the whale can be turned into something.
+Jove runs on the market. It rules no one; it was hired. Everyone is a separate contractor and every relation is a transaction. It is mid debt-cascade, with the lender of last resort quietly contradicting the "hired, not ruler" account. Jove built the Pluto run to capitalize on the body — the loop that reaches Pluto is the faction's wager that the whale can be turned into something.
 
-Then the body arrives, and it starts a movement. What gathers at Pluto is communal rather than
-commercial — people come to be near the body, not to trade it — and in a society where every relation
-is a transaction that is the precise opposite of the account. It is also a hole in Jove's books: the
-movement accrues around an asset Jove cannot price or put on a balance sheet, leaving the debt priced
-on value exposed to a thing the market cannot hold.
+Then the body arrives, and it starts a communal movement rather than a commercial one. People gather to be near it rather than trade it, carving a hole in Jove's books where debt-backed value sits exposed to an asset the market cannot price.
 
-Jove's move is distinctive: it cannot monetize the movement, so it monetizes the traffic around it —
-selling access, selling the story, taxing the gathering, speculating on what the fervor is "worth" as
-a narrative. It asks you to either broker the seizure — take control of the site, or install a
-figurehead who prices the movement and keeps it sellable — or let it stand. The turn is that the asset
-turns out unsellable or the figurehead defects — the market cannot hold what it claims to value. You
-resolve by seizing: the movement is monetized and controlled, or it breaks loose.
+Jove's envoy is personable, candid, and initially confident the market can absorb it. First they monetize the traffic — access, story, tolls — but seizure alone is routine arrears and impoundment. The real threshold is certifying a valuation: writing down an invented price for an unpriceable thing and getting a signature that makes it true. The player is asked to broker the seizure, install a sellable figurehead, or sign off on the books.
 
-**Near-miss.** Jove lends to the Estates, taxes Zhuhai's trade, and holds the Diwan as "an unresolved
-balance." If the cascade or the coerced movement gets out, a member station does what the Diwan did
-over tariffs and secedes, the Accord fragments, and the neutrality everyone's trade and cyclers rely
-on collapses.
+The turn is that the certified value collapses: the figurehead defects or the asset proves unsellable at the price signed for it. The envoy understands the failure and the implications, yet proceeds anyway because the alternative looks worse.
+
+**Near-miss.** Jove lends to the Estates, taxes Zhuhai's trade, and holds the Diwan as an unresolved balance. If the cascade or the coerced movement gets out, a member station may do what the Diwan did over tariffs and secede. The Accord fragments, and the neutrality everyone's trade and cyclers rely on collapses.
 
 ## The Diwan — the outsider's thing the covenant cannot hold
 
-The Diwan holds the covenant: obligation stops at the boundary, the people are set apart, and the
-boundary plus a story of manufactured scarcity hide the fact that output actually depends on excluded
-foreign labour. The body arrives as an outsider's thing, made by someone beyond the boundary — and
-the covenant cannot hold it. That is proof something beyond the boundary exists and matters, which
-threatens the whole account.
+The Diwan holds the covenant: obligation stops at the boundary, the people are set apart, and the boundary plus a story of manufactured scarcity hide the fact that output actually depends on excluded foreign labour. The ruling class knows the public account is a fiction and enforces it through others.
 
-A movement forms around an outsider or heretic who says obligation does not stop at the boundary and
-the covenant's edge is a lie — the transgression itself, the figure coming from outside and revealing
-the boundary is false. The Diwan asks you to either enforce the seal — deny the body, exclude the
-figure — or anoint a manufactured rival who renews the old story with a new face. The turn is that the
-genuine figure crosses the boundary and acts outside the covenant, or the puppet collapses, and the
-community splits into despair and a hidden, private faith. You resolve by excluding: the boundary is
-sealed or broken, and the local world-state shifts, but the body's maker is never identified.
+The body arrives as an outsider's thing — proof that something beyond the boundary exists and matters. A movement forms around a dissident or outsider who says the edge is a lie.
 
-**Near-miss.** The Diwan's nitrates, hydrocarbons and missiles are what the powers build explosives,
-fertilizer and weapons from. If word gets out that the boundary is porous — that something from beyond
-it has already arrived and the Trust cannot hold it — that leverage dies, the dependent powers
-renegotiate or hedge, and the equilibrium shifts.
+The Diwan administrator knows the account is compromised and uses the player to enforce the seal without the institution formally admitting the contradiction. The player may be asked to deny entry, remove an organizer, or back a manufactured rival (the faction's candidate, distinct from the genuine outsider, and the two never meet) to renew the old story with a new face.
+
+The turn is that the genuine figure crosses the boundary anyway or the puppet collapses, splitting the community into despair and a hidden, private faith. The administrator stays in role, leaving the institution's contradictions as someone else's burden.
+
+**Near-miss.** The Diwan's nitrates, hydrocarbons and missiles are what the powers build explosives, fertilizer and weapons from. If word gets out that the boundary is porous — that something from beyond it has already arrived and the Trust cannot hold it — that leverage dies. The dependent powers renegotiate or hedge, and the equilibrium shifts.
 
 ## B-070: the five stages
 
-Each arc already runs the five stages; this is how the beats map when built into quests.
+Each arc follows the same broad progression, with the questgiver's stance and the faction's betrayal mode giving each line its own weight.
 
 | Stage | What happens in the line |
-|---|---|
-| 1. The principle | The player meets the faction's idea through its people and institutions, and something there is genuinely admirable. |
-| 2. The predicament | The body arrives and the faction's idea cannot absorb it; a real problem its principles do not resolve. |
-| 3. The threshold | The faction chooses the betrayal — conceal, purge, seize, exclude — and hands the player the anointing, explaining why it is necessary. |
-| 4. The tempest | The player carries out the decision; the movement turns, the anointed thing transgresses or collapses, and the moral cost becomes hard to ignore. |
-| 5. The resolution | The player sees what the decision achieved, what it cost and what alternatives there were. The body stays unreadable and the game delivers no verdict. |
+| --- | --- |
+| 1\. The principle | The player encounters the faction's idea through its people and institutions. Something there is genuinely admirable: the Estates' hierarchy preserves expertise, Zhuhai's production is frighteningly effective, Jove offers room to move, and the Diwan's obligation genuinely works within its boundary. |
+| 2\. The predicament | The body arrives and the faction's idea cannot absorb it. A movement forms around the contradiction. |
+| 3\. The workaround | The questgiver approaches the player with a practical request. The player's independence makes an otherwise difficult action possible. |
+| 4\. The escalation | The first intervention creates further problems. The questgiver asks for more, the manufactured solution transgresses or collapses, and the workaround violates the faction's own principles. |
+| 5\. The settlement | The immediate problem is resolved. The player sees what was preserved, what was lost, and what the questgiver has become. The body stays unreadable, and the game delivers no verdict. |
 
 ## Left to design
 
-- Quest beats per stage, and the questgiver cast: a leader, a journalist and a magnate per faction
-  (`docs/world/notables.md`, `docs/world/world-state.md`). The personal register matters as much as
-  the institutional one — pilots and mission-givers experience the body as real and personal while
-  the institutions deny or devalue it, and the gap between the two is where the story lands.
-- The Pluto run ownership: move it from the Brand to Jove in `data/cyclers.lua` (a pending minor code
-  edit), then update the cycler tables in `lore.md` and `docs/world/cyclers.md` to match.
-- World-state effects for the major outcomes, and which minor stations change hands.
-  `Rep.setOwner(u, node, faction)` moves a station at runtime (B-083, built; nothing calls it yet) and
-  `Rep.setStance` flips a faction pair; notable death or capture already moves stances and output.
-- The evidence the player can gather, so each faction's account of the body is playable rather than
-  told.
-- Whether the body is ever moved, lost or destroyed before any faction settles it — the no-closure
-  endpoint.
+* Quest beats per stage, and the questgiver cast (plus the wider trio of leader, journalist and magnate per faction in `docs/world/notables.md` and `docs/world/world-state.md`).
+* The Pluto run ownership: move it from the Brand to Jove in `data/cyclers.lua` (a pending minor code edit), then update the cycler tables in `lore.md` and `docs/world/cyclers.md` to match.
+* World-state effects for the major outcomes, and which minor stations change hands. `Rep.setOwner(u, node, faction)` moves a station at runtime (B-083, built; nothing calls it yet) and `Rep.setStance` flips a faction pair; notable death or capture already moves stances and output.
+* The evidence the player can gather, so each faction's account of the body is playable rather than told. Evidence is of conduct, never of the body's meaning: who knew what, who suppressed which account, who profited from the fervor.
+* The no-closure endpoint: the body is never moved, lost or destroyed. It stays in Pluto's orbit through all four lines and every resolution.
+* Tone rule: the betrayals execute as administration — reclassification, quota, tariff, seal, certification. No questgiver explains the theme, and nobody gives a speech about thresholds. The horror is bureaucratic and the setting's voice (`lore.md`) stays dry and straight. Keep the Diwan's body prose grounded in administrative/boundary terms (avoiding heavy religious/real-world coding in dialogue and UI).
+* The Brand has no line by design. The cartel's questline is what the other four are already doing: monetizing the unreadable. Milliways (Pluto) is the closest Brand hold to the body; whether that proximity becomes content is future work under B-006.
