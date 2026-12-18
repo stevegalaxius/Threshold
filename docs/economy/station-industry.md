@@ -6,6 +6,34 @@ a station you own). Nothing here is built yet; this is the design to build
 against. Game time is game hours (`u.clock` in seconds; the economy's rates
 are per hour, `E.halfLife` four hours).
 
+## Approach: an engine, not a balance
+
+The economy's design is still growing (luxury goods, B-090; reactors and
+fuels beyond today's one fuel; more to come), so the goal is not a tuned
+economy but an engine any new system plugs into as data, without retuning
+the rest:
+
+- **Demand as data.** A good says who uses it and why: a hull burns its fuel
+  type, a gun its round, a thriving station wants luxuries. The engine turns
+  that into orders on the one freight board. No recorded baseline of demand
+  (`data/economy_baseline.lua`) and no per-good tuning numbers.
+- **Supply as data.** Recipes and station slots say what can be made where;
+  a plant decides whether to run from price and its own stock.
+- **Content-blind health checks.** Tests that hold for any set of goods:
+  no good's stock grows without bound, a lost supplier shows up as a
+  shortage and recovers, prices settle rather than swing, money stays
+  bounded. They judge behaviour, so padding a buffer can't turn them green.
+- **Balance stays loose** until the design settles: numbers only need to be
+  sane.
+
+Things that hold today's economy at rest, and that the engine should not
+carry over: plants never run below `E.scaleMin` (25%), stations pay
+`T.glutPay` for goods they don't want, demand comes from a recording, and a
+new world opens at equilibrium with deep stocks.
+
+Station industry, NPC buy orders and ownership below are uses of the
+engine, not special cases.
+
 ## The shared gap
 
 A station's economy is fixed data nobody controls. Facilities are hardcoded
