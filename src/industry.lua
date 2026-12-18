@@ -5,6 +5,12 @@ function I.installations(key)
  local p=require('src.locations').byId[key]
  return p and p.facilities or {}
 end
+-- What the station is able to run (B-084): facility types its slots and
+-- body allow (src/station_slots.lua).
+function I.capabilities(key)
+ local p=require('src.locations').byId[key]
+ return p and require('src.station_slots').capabilities(p,p.area) or {}
+end
 function I.initial(key)
  local out=require('src.reserves').opening(key);local C=require('src.commodities')
  for _,recipe in ipairs(C.list) do if recipe.opening~=nil then out[recipe.item]=recipe.opening end end

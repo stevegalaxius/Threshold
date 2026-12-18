@@ -24,14 +24,14 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only.
 - **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
-- **B-084** What each station can make ([plan](economy/station-industry.md), with B-086 and B-065): a per-station list of the industry it's able to run, from its design and body (a smelter can't become a farm). Today facilities are fixed per station and there's no such list. Needed before B-065's last step.
-- **B-065** Setting a station's industry ([plan](economy/station-industry.md)): once you own a whole station (`Stakes.ownsAll`), choose what it runs from its B-084 list. Only stations with no industry and no homes sell outright (freeports today; more with B-085).
+- **B-065** Setting a station's industry ([plan](economy/station-industry.md)): once you own a whole station (`Stakes.ownsAll`), choose what it runs from its slots (`Industry.capabilities`, built in B-084). Only stations with no industry and no homes sell outright (freeports today; more with B-085).
 
 ## Bugs
 
 Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
+- **B-098** `tests/space_traffic.lua:110` ("a ship leaving just in time waits out by the station") failed once in `love . --test` (seed 1) and passed on two reruns of the same code: the cycler-catch check looks timing-sensitive.
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler dropped a wave of ships at once; cyclers have no stops now, so re-check before fixing.
 
 ## Economy balance
@@ -89,7 +89,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 4. **Hire NPCs (B-064).** Done (see status).
 5. **Part ownership (B-065).** Stakes, their pane and the 49% cap on
    strategic stations are done; setting industry on a station you own outright
-   waits on B-084.
+   is next: its slot list (B-084) is built.
 6. **Whole stations (B-066)**, then **real estate (B-067)**.
 7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
    income sources above once they all exist, not before.

@@ -8,6 +8,7 @@
 package.path = "./?.lua;" .. package.path
 local W = require("src.world_layout")
 local Rep = require("src.reputation")
+local Slots = require("src.station_slots")
 local PATH = "docs/stations.md"
 
 local function read(path)
@@ -90,8 +91,8 @@ for _, area in ipairs(areas) do
 		body[#body + 1] = ""
 		body[#body + 1] = "### " .. location(area)
 		body[#body + 1] = ""
-		body[#body + 1] = "| Station | Id | Faction | Role | Services | Facilities | Layout | Notes |"
-		body[#body + 1] = "|---|---|---|---|---|---|---|---|"
+		body[#body + 1] = "| Station | Id | Faction | Role | Services | Facilities | Slots | Layout | Notes |"
+		body[#body + 1] = "|---|---|---|---|---|---|---|---|---|"
 		local here = {}
 		for _, s in ipairs(stations) do
 			total = total + 1
@@ -106,8 +107,8 @@ for _, area in ipairs(areas) do
 			local name = s.name or s.id
 			here[#here + 1] = name
 			local role = s.role and (s.role .. (s.size and ", " .. s.size or "")) or (s.size or "")
-			body[#body + 1] = ("| %s | `%s` | %s | %s | %s | %s | %s | %s |"):format(cell(name), s.id, cell(faction), cell(role),
-				cell(table.concat(s.services or {}, ", ")), cell(fac), cell(s.layout or ""), cell(notes[s.id]))
+			body[#body + 1] = ("| %s | `%s` | %s | %s | %s | %s | %s | %s | %s |"):format(cell(name), s.id, cell(faction), cell(role),
+				cell(table.concat(s.services or {}, ", ")), cell(fac), cell(Slots.describe(s, area)), cell(s.layout or ""), cell(notes[s.id]))
 		end
 		index[#index + 1] = ("- **%s**: %s"):format(location(area), table.concat(here, ", "))
 	end

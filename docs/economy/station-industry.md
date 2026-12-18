@@ -61,15 +61,22 @@ Every station works the same way, whoever owns it:
    supplies for the captains based there, goes on the one freight board as
    buy orders paid from a named account, the same orders the player places.
 
-### Capability list (B-084)
+### Capability list (B-084, built)
 
-- Recipes in `data/industry.lua` get `needs`: a slot kind (refinery, fab,
-  farm, chem, yard, skimmer, mine) and a body tag where it matters (gas
-  giant for skimming, surface for mines, ice for cracking).
-- Each layout in `data/stations/` declares its slots by kind and size.
-- `Industry.capabilities(station)` lists the recipes whose needs are met. A
-  test checks that every station's present facilities fit its list;
-  `docs/stations.md` gets a column for it. No behaviour change.
+- Each facility type has a slot kind (`D.slots.kind` in `data/industry.lua`):
+  extract, skim, refine, chem, farm, fab or yard. Residents' use (water,
+  `use_*`) takes no slot.
+- A station's slots come from its role (or `minor` for any minor station),
+  then a layout's own counts for the kinds it is built for, then one-off
+  overrides by station id (the Heaven-Ladder (Mars)). Cloud cities count as
+  layout `cloud_city`.
+- Extract and skim facilities also need their resource on the body
+  (`D.slots.needs`, `D.slots.bodies`): no extract slots where the body has
+  nothing to dig, no skim slots away from a gas giant.
+- `src/station_slots.lua` works it out (`Slots.of`, `capabilities`,
+  `problems`, `describe`); `Industry.capabilities(key)` in game.
+  `tests/station_slots.lua` checks every station's present industry fits,
+  and `docs/stations.md` has a Slots column. No behaviour change.
 
 ### One buy-order system (B-086)
 
@@ -130,7 +137,7 @@ game hours.
 
 ## Order of work
 
-1. B-084: slots and the capability list.
+1. B-084: slots and the capability list (done).
 2. Buyer on buy orders; station orders through it; NPC munition orders and
    the Armory rule; buffers in hours of use.
 3. B-065: retool pane for owned stations, equipment as orders.
