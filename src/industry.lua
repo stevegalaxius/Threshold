@@ -294,8 +294,12 @@ function I.allocate(u,clock,stations,market,dt,pause)
         if driven then
          amount=math.min(amount,math.max(1,math.floor(30/data.items[output.item].volume)))
         end
-        local quote=Transport.quote({source=key,target=bid.target,item=output.item,amount=amount},clock)
-        local unit=price-Transport.payment(quote)/amount
+        -- (a bid that pays the freight itself, an NPC base's, nets the maker its price)
+        local unit=price
+        if not bid.paysFreight then
+         local quote=Transport.quote({source=key,target=bid.target,item=output.item,amount=amount},clock)
+         unit=price-Transport.payment(quote)/amount
+        end
         -- Most recipes have one output. Multi-output recipes are evaluated
         -- against their combined revenue below.
         local minimum=#outputs==1 and cost/output.n or 0

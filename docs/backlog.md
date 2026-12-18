@@ -37,6 +37,9 @@ Fix when they show in play; they don't set the direction.
 
 Symptoms from soaks. Pick one up only with a specific proposed change, or when it shows as a real problem in play. Run the `threshold-economy-check` skill before and after.
 
+- **B-100** Captains who own a forward base are mostly broke. The bases seeded at game start go to captains holding 2,000 credits or less, and two loads of missiles cost about 7,000. In a fresh world (seed 1), half of the 25 owners were at or near 0 after an hour, so their bases' shortfalls go unordered and unbid (`NpcAssets.baseBids` bids only what the captain can pay). Look at what base owners earn and spend (shelf rearming, spares, upkeep) before changing the depot itself.
+- **B-101** Drones have one maker, Ashgrove Drone Foundry (Mercury). It splits its time between three drone sizes, and in a fresh world only 1 to 5 small drones exist at any time, at about 6,000 to 7,000 credits each. A second foundry, or a faction retooling a slot toward drones (station-industry plan step 4), would let supply follow demand.
+
 Trade and freight:
 - **B-021** NPC trade runs get rejected: most aged runs are dropped because the target is already stocked (519 per board refresh on a 12-hour seed 1 soak). Start there.
 - **B-022** NPC haulers go broke: most runs carry about 6 m3 (4% of the bay), so fuel costs more than freight pays. Bigger loads or multi-stop runs are the next lever. Miners also go broke late in long runs.

@@ -39,6 +39,13 @@ return function()
 	A.stockBases(u)
 	local _, want = A.baseStock(u, base)
 	assert((B.inbound(u, base.id)[item] or 0) <= want[item], "the base ordered again for rounds already on their way")
+	-- what it still lacks bids to the makers, but only what the captain can pay for
+	local fobNode = require("src.ship_delivery").fobTarget(u, base.id)
+	local function bid() local n = 0; for _, b in ipairs(A.baseBids(u)) do if b.target == fobNode then n = n + b.amount end end; return n end
+	local had = r.credits
+	r.credits = 0
+	assert(bid() == 0, "a broke captain's base bids for rounds it can't pay for")
+	r.credits = had
 	-- the hauler delivers into the locker; the captain takes it aboard
 	local key = "sat:" .. base.id
 	B.delivered(u, o.id, o.target, item, o.amount, u.clock)

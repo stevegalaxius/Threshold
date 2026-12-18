@@ -481,6 +481,7 @@ T.stakePercentPrivate = 15000 -- credits per percent of a quiet one
 T.stakeOfferShare = 0.1      -- share a station in debt puts up
 T.stakeOfferBelow = 30000    -- account balance under which a station offers a stake
 T.npcBaseStockLoads = 2     -- reserves of each munition an NPC's forward base keeps for its ships (src/npc_assets.lua)
+T.npcBaseOrderReserve = 1000 -- credits a captain keeps back from its base's munition orders, so it can still pay the base's fuel (T.npcBaseUpkeep)
 T.armoryOrderRate = 0.1    -- units an hour of a munition a station's captains order before its Armory shelves it (src/stockpile.lua)
 T.retoolCost = 150000       -- credits to retool one slot of a station you own (src/retool.lua)
 T.retoolTools = 12          -- crates of industrial tools the station needs delivered first

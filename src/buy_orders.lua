@@ -162,7 +162,7 @@ end
 
 -- A captain's order (B-086), out to its forward base's locker: the same
 -- freight job as the player's, paid from its credits down to
--- T.npcSupplyReserve, kept in u.buyOrders.npc (the player's own list is
+-- T.npcBaseOrderReserve, kept in u.buyOrders.npc (the player's own list is
 -- what the player placed). Returns the order or nil.
 function B.placeNpc(u, r, item, n, fobId, clock)
 	clock = clock or u.clock or 0
@@ -174,7 +174,7 @@ function B.placeNpc(u, r, item, n, fobId, clock)
 	if not src then return nil, "no station has any to spare" end
 	n = math.min(n, src.have)
 	local unit = B.quote(u, item, n, src.id, target, clock)
-	n = math.min(n, math.floor(math.max(0, (r.credits or 0) - require("src.tuning").npcSupplyReserve) / unit))
+	n = math.min(n, math.floor(math.max(0, (r.credits or 0) - require("src.tuning").npcBaseOrderReserve) / unit))
 	if n <= 0 then return nil, "can't pay" end
 	local _, goods = B.quote(u, item, n, src.id, target, clock)
 	r.credits = r.credits - unit * n

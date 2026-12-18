@@ -204,6 +204,10 @@ function C.update(u,clock,stations,inbound,pause)
    end
   end
  end
+ -- NPC forward bases bid for what their stock still lacks (B-086)
+ for _,b in ipairs(require('src.npc_assets').baseBids(u)) do
+  if bids[b.item] then bids[b.item][#bids[b.item]+1]=b end
+ end
  state.bids=bids;state.deliveryStock=deliveryStock;state.at=clock
  if pause then pause() end
  require('src.industry').allocate(u,clock,stations,C,dt,pause)

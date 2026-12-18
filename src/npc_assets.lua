@@ -578,6 +578,37 @@ function A.stockBase(u,s)
   if short>=math.max(1,math.ceil(n/T.npcBaseStockLoads/2)) then B.placeNpc(u,r,id,short,s.id) end
  end
 end
+-- What the NPC bases still lack after their orders, as market bids
+-- (src/markets.lua C.update): the shortfall no station could spare goes to
+-- the good's makers like a station's would, or a base's demand never
+-- reached the chain and a lone small plant stayed small. The captain pays
+-- list price at the maker and the freight on top (BuyOrders.quote), so the
+-- bid pays the maker list price wherever the base is.
+function A.baseBids(u)
+ local out={}
+ local B,Hold=require('src.buy_orders'),require('src.inventory.hold')
+ for _,s in pairs(u.satellites or {}) do
+  if s.kind=='fob' and not s.lost and s.owner and s.owner~='player' then
+   local r,want=A.baseStock(u,s)
+   local target=r and require('src.ship_delivery').fobTarget(u,s.id)
+   if target then
+    local locker=require('src.stalls').storage(u,'sat:'..s.id)
+    local coming=B.inbound(u,s.id)
+    local budget=(r.credits or 0)-T.npcBaseOrderReserve
+    for id,n in pairs(want) do
+     local short=n-Hold.count(locker,id)-(coming[id] or 0)
+     -- (only what the captain can pay for: a broke captain's want isn't a
+     -- buyer, and makers that ran for it only piled stock up)
+     local price=require('src.data').items[id].price or 0
+     local afford=price>0 and math.floor(math.max(0,budget)/price) or short
+     short=math.min(short,afford)
+     if short>0 then out[#out+1]={target=target,item=id,amount=short,price=price,paysFreight=true};budget=budget-short*price end
+    end
+   end
+  end
+ end
+ return out
+end
 function A.stockBases(u)
  local clock=u.clock or 0
  if (u.npcBaseStockAt or 0)>clock then return end
