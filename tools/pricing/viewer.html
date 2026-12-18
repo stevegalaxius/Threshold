@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threshold prices</title>
+<!--
+	Derived prices, laid open (src/pricing.lua, data/pricing.lua).
+
+	`love . --prices` writes tools/pricing/prices.html: this page with the
+	game's current data in it. Open that file. (This template on its own asks
+	for a prices.json: PRICES_JSON=file love . --prices writes one.)
+
+	The page works every price out again in the browser, the same way the
+	game does, so you can move a setting and watch everything built on it
+	move. At the game's own settings it must agree with the game: if it
+	doesn't, a banner at the top says which goods differ, so the two can't
+	drift apart quietly. You can also try a recipe's input amounts from a
+	good's panel; "Copy changes as Lua" lists everything you changed.
+-->
+<style>
+.viz-root{
+ color-scheme:light;
+ --surface-0:#f4f5f7;--surface-1:#ffffff;--line:#dde1e6;--grid:#eceff2;
+ --text-primary:#191919;--text-secondary:#666666;--accent:#257de0;--accent-soft:#e3eefb;
+ --s-materials:#257de0;--s-freight:#f47230;--s-plant:#00b894;--s-markup:#f2a600;--s-premium:#ee7fac;--s-base:#8a8f98;
+ --bad:#c0392b;--good:#2f7d4f;
+}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{
+ color-scheme:dark;
+ --surface-0:#111214;--surface-1:#191919;--line:#30343a;--grid:#24272b;
+ --text-primary:#efefef;--text-secondary:#9c9c9c;--accent:#338ced;--accent-soft:#1c2b3d;
+ --s-materials:#338ced;--s-freight:#e76624;--s-plant:#00a888;--s-markup:#d28e05;--s-premium:#e24d8b;--s-base:#767b84;
+ --bad:#ee6b5c;--good:#5cc28a;}}
+:root[data-theme="dark"] .viz-root{
+ color-scheme:dark;
+ --surface-0:#111214;--surface-1:#191919;--line:#30343a;--grid:#24272b;
+ --text-primary:#efefef;--text-secondary:#9c9c9c;--accent:#338ced;--accent-soft:#1c2b3d;
+ --s-materials:#338ced;--s-freight:#e76624;--s-plant:#00a888;--s-markup:#d28e05;--s-premium:#e24d8b;--s-base:#767b84;
+ --bad:#ee6b5c;--good:#5cc28a;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body.viz-root{background:var(--surface-0);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 20px 60px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--text-secondary);margin:0 0 14px}
+.mono,td.num,input[type=number]{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.panel{background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.banner{border-radius:8px;padding:10px 14px;margin-bottom:14px;border:1px solid var(--bad);color:var(--text-primary)}
+.banner b{color:var(--bad)}
+.banner.ok{border-color:var(--line)}
+.banner.ok b{color:var(--good)}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.grow{flex:1 1 0;min-width:0}
+button{font:inherit;border:1px solid var(--line);background:var(--surface-1);color:var(--text-primary);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+input[type=number],input[type=search]{font:inherit;background:var(--surface-0);color:var(--text-primary);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+input[type=number]{width:74px;text-align:right}
+input.changed{border-color:var(--accent);background:var(--accent-soft)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px}
+.knob{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}
+.knob label{color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details>summary{cursor:pointer;font-weight:600;margin:6px 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--text-secondary);font-size:13px;margin:0 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend .tick{width:2px;height:12px;background:var(--text-primary);border-radius:0}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;text-align:left;color:var(--text-secondary);font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+th.num,td.num{text-align:right}
+td{padding:3px 6px;border-bottom:1px solid var(--grid);white-space:nowrap}
+tr.good{cursor:pointer}
+tr.good:hover td{background:var(--accent-soft)}
+tr.sel td{background:var(--accent-soft)}
+td.barcell{width:42%;min-width:220px}
+.bar{position:relative;height:14px}
+.bar .seg{position:absolute;top:0;height:14px}
+.bar .seg:first-child{border-radius:4px 0 0 4px}
+.bar .seg.last{border-radius:0 4px 4px 0}
+.bar .seg.first.last{border-radius:4px}
+.bar .hand{position:absolute;top:-3px;width:2px;height:20px;background:var(--text-primary)}
+.up{color:var(--bad)}.down{color:var(--good)}
+.muted{color:var(--text-secondary)}
+.tierchip{font-size:12px;color:var(--text-secondary)}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;z-index:10;max-width:360px}
+#tip table td{border:0;padding:1px 6px 1px 0}
+svg text{fill:var(--text-primary);font-size:11px}
+svg .edge{stroke:var(--line);stroke-width:1.2;fill:none}
+svg .edge.hot{stroke:var(--accent);stroke-width:2}
+svg .node rect{fill:var(--surface-0);stroke:var(--line)}
+svg .node.hot rect{stroke:var(--accent)}
+svg .node.sel rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+svg .node.dim{opacity:.35}
+svg .node{cursor:pointer}
+svg .colhead{fill:var(--text-secondary);font-size:12px}
+.tree{margin:0;padding-left:18px}
+.tree li{margin:2px 0}
+.tree .tag{color:var(--text-secondary)}
+.detail td{border:0;padding:2px 10px 2px 0}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+textarea{width:100%;height:180px;font:12px ui-monospace,Consolas,monospace;background:var(--surface-0);color:var(--text-primary);border:1px solid var(--line);border-radius:6px}
+.scrollx{overflow-x:auto}
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+<h1>Threshold prices</h1>
+<p class="sub" id="sub">Every made good's price, built from its recipe: materials at their own prices, freight to bring them in, plant time, the tier's markup and any premium.</p>
+<div id="banner"></div>
+
+<div class="panel" id="loadpanel" style="display:none">
+ <p>No data in this page. Run <span class="mono">love . --prices</span> from the repo and open <span class="mono">tools/pricing/prices.html</span>, or pick a <span class="mono">prices.json</span>:</p>
+ <input type="file" id="file" accept=".json">
+</div>
+
+<div id="app" style="display:none">
+<div class="panel">
+ <div class="row" style="justify-content:space-between;align-items:center">
+  <h2 style="margin:0">Settings <span class="muted" style="font-weight:400">(data/pricing.lua: change one and every price built on it moves)</span></h2>
+  <div><button id="reset">Back to the game's settings</button> <button id="export">Copy changes as Lua</button></div>
+ </div>
+ <div class="knobs" id="knobsMain" style="margin-top:10px"></div>
+ <details><summary>Raw goods' base costs</summary><div class="knobs" id="knobsBase"></div></details>
+ <details><summary>Goods' tiers</summary><div class="knobs" id="knobsTier"></div></details>
+ <div id="exportBox" style="display:none;margin-top:10px"><p class="muted">Paste these over the same entries in data/pricing.lua (recipe lines go in data/industry.lua):</p><textarea id="exportText" readonly></textarea></div>
+</div>
+
+<div class="row">
+ <div class="panel grow" style="flex-basis:640px">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+   <h2 style="margin:0">Every good</h2>
+   <input type="search" id="filter" placeholder="Filter goods">
+  </div>
+  <div class="legend">
+   <span><i style="background:var(--s-base)"></i>Base cost</span>
+   <span><i style="background:var(--s-materials)"></i>Materials</span>
+   <span><i style="background:var(--s-freight)"></i>Freight</span>
+   <span><i style="background:var(--s-plant)"></i>Plant time</span>
+   <span><i style="background:var(--s-markup)"></i>Markup</span>
+   <span><i style="background:var(--s-premium)"></i>Premium</span>
+   <span><i class="tick"></i>Hand price today</span>
+  </div>
+  <div class="scrollx"><table id="goods"><thead></thead><tbody></tbody></table></div>
+ </div>
+ <div class="panel" style="flex:0 0 360px;max-width:100%" id="detail"><h2>Pick a good</h2><p class="muted">Click a row or a box in the chain map to see how its price is built and what it feeds.</p></div>
+</div>
+
+<div class="panel">
+ <h2>Chain map <span class="muted" style="font-weight:400">(raw goods on the left; each column is made from columns before it. Click a good to light up what it's made from and what it goes into.)</span></h2>
+ <div class="scrollx"><svg id="map"></svg></div>
+</div>
+</div>
+</div>
+<div id="tip"></div>
+
+<script id="prices-data" type="application/json">null</script>
+<script>
+"use strict";
+let DATA=null, CFG=null, GAME_CFG=null, RECIPES=null, RESULT=null, SEL=null, SORT={key:'price',dir:-1};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fmt=v=>v==null?'-':Number.isInteger(v)?v.toLocaleString():(Math.abs(v)>=100?Math.round(v).toLocaleString():Math.abs(v)>=10?v.toFixed(1):v.toFixed(2));
+
+// ---- the same rule as src/pricing.lua ----
+function freight(item,price,cfg,F){
+ const vol=item.volume||1, au=cfg.legAU||1;
+ const units=Math.max(1,Math.floor((cfg.loadM3||30)/vol));
+ const handling=F.handling+F.handlingPerAU*au;
+ return vol*(F.perM3+F.perM3AU*au)+price*F.valueShare+handling/units;
+}
+function derive(cfg,recipes){
+ const items=DATA.items, F=DATA.freight, by={};
+ for(const r of recipes||RECIPES) for(const o of r.outs){(by[o.item]=by[o.item]||[]).push({r,out:o.n})}
+ const out={}, busy={};
+ function d(id){
+  if(out[id]) return out[id];
+  const it=items[id]; if(!it) return null;
+  if(cfg.base[id]!=null) return out[id]={price:cfg.base[id],how:'base'};
+  const opts=by[id];
+  if(!opts||busy[id]) return {price:it.hand,how:busy[id]?'loop':'hand'};
+  busy[id]=true;
+  const tier=cfg.tier[id]||cfg.defaultTier;
+  let best=null;
+  for(const m of opts){
+   let inputs=0,fr=0,ok=true; const parts={};
+   for(const i of m.r.ins){
+    const r=d(i.item); if(!r||r.how==='loop'){ok=false;break}
+    const per=i.n/m.out;
+    parts[i.item]=(parts[i.item]||0)+per;
+    inputs+=per*r.price; fr+=per*freight(items[i.item]||{},r.price,cfg,F);
+   }
+   if(!ok) continue;
+   const perHour=m.r.perHour[id];
+   const work=cfg.work[id]!=null?cfg.work[id]:(perHour>0?(cfg.plantHour[tier]||0)/perHour:0);
+   if(!best||inputs+fr+work<best.inputs+best.freight+best.work) best={recipe:m.r.id,inputs,freight:fr,work,perHour,parts};
+  }
+  busy[id]=false;
+  if(!best) return out[id]={price:it.hand,how:'hand'};
+  const markup=cfg.markup[tier]||0, premium=cfg.premium[id]?cfg.premium[id].x:1;
+  const raw=(best.inputs+best.freight+best.work)*(1+markup)*premium;
+  best.price=raw>=1?Math.floor(raw+.5):Math.max(.1,Math.floor(raw*10+.5)/10);
+  Object.assign(best,{how:'recipe',tier,markup,premium});
+  return out[id]=best;
+ }
+ for(const id in items) d(id);
+ return out;
+}
+
+// ---- derived views ----
+function depthOf(res){
+ const dep={};
+ function f(id,seen){
+  if(dep[id]!=null) return dep[id];
+  const r=res[id]; if(!r||r.how!=='recipe'||seen[id]) return dep[id]=0;
+  seen[id]=true; let m=0;
+  for(const k in r.parts) m=Math.max(m,f(k,seen)+1);
+  return dep[id]=m;
+ }
+ for(const id in res) f(id,{});
+ return dep;
+}
+function usedIn(res){
+ const u={};
+ for(const id in res){const r=res[id]; if(r.how==='recipe') for(const k in r.parts)(u[k]=u[k]||[]).push(id)}
+ return u;
+}
+function segments(r){
+ if(r.how!=='recipe') return [{k:'base',v:r.price}];
+ const cost=r.inputs+r.freight+r.work, mk=cost*r.markup, pre=(cost+mk)*(r.premium-1);
+ return [{k:'materials',v:r.inputs},{k:'freight',v:r.freight},{k:'plant',v:r.work},{k:'markup',v:mk},{k:'premium',v:pre}].filter(s=>s.v>0);
+}
+const LABEL={base:'Base cost',materials:'Materials',freight:'Freight',plant:'Plant time',markup:'Markup',premium:'Premium'};
+
+// ---- rendering ----
+function knob(container,label,value,game,onset,step,title){
+ const w=document.createElement('div');w.className='knob';
+ w.innerHTML=`<label title="${esc(title||label)}">${esc(label)}</label>`;
+ const inp=document.createElement('input');inp.type='number';inp.step=step||'any';inp.value=value;
+ const mark=()=>inp.classList.toggle('changed',Number(inp.value)!==game);mark();
+ inp.addEventListener('input',()=>{const v=Number(inp.value);if(!isNaN(v)){onset(v);mark();recompute()}});
+ w.appendChild(inp);container.appendChild(w);
+}
+function renderKnobs(){
+ const main=$('#knobsMain'),base=$('#knobsBase'),tierBox=$('#knobsTier');
+ main.innerHTML=base.innerHTML=tierBox.innerHTML='';
+ const tiers=Object.keys(GAME_CFG.markup);
+ for(const t of tiers) knob(main,`${t} markup %`,Math.round(CFG.markup[t]*1000)/10,Math.round(GAME_CFG.markup[t]*1000)/10,v=>CFG.markup[t]=v/100,'1');
+ for(const t of tiers) knob(main,`${t} plant-hour cost`,CFG.plantHour[t]||0,GAME_CFG.plantHour[t]||0,v=>CFG.plantHour[t]=v,'50','credits an hour of one plant costs to run');
+ knob(main,'freight leg (AU)',CFG.legAU,GAME_CFG.legAU,v=>CFG.legAU=v,'0.1');
+ knob(main,'load (m³)',CFG.loadM3,GAME_CFG.loadM3,v=>CFG.loadM3=v,'1');
+ for(const id of Object.keys(GAME_CFG.premium)) knob(main,`${id} premium ×`,CFG.premium[id].x,GAME_CFG.premium[id].x,v=>CFG.premium[id].x=v,'0.1',GAME_CFG.premium[id].why);
+ for(const id of Object.keys(GAME_CFG.base).sort()) knob(base,DATA.items[id]?DATA.items[id].name:id,CFG.base[id],GAME_CFG.base[id],v=>CFG.base[id]=v,'1');
+ const made=Object.keys(DATA.items).filter(id=>RESULT[id]&&RESULT[id].how==='recipe').sort();
+ for(const id of made){
+  const w=document.createElement('div');w.className='knob';
+  w.innerHTML=`<label>${esc(DATA.items[id].name)}</label>`;
+  const s=document.createElement('select');
+  for(const t of tiers){const o=document.createElement('option');o.value=o.textContent=t;s.appendChild(o)}
+  const game=GAME_CFG.tier[id]||GAME_CFG.defaultTier;
+  s.value=CFG.tier[id]||CFG.defaultTier;
+  const mark=()=>s.classList.toggle('changed',s.value!==game);mark();
+  s.addEventListener('change',()=>{CFG.tier[id]=s.value;mark();recompute()});
+  w.appendChild(s);tierBox.appendChild(w);
+ }
+}
+function bar(r,hand,scale){
+ const segs=segments(r);let x=0,h='';
+ segs.forEach((s,i)=>{const w=s.v/scale*100;
+  h+=`<div class="seg${i===0?' first':''}${i===segs.length-1?' last':''}" style="left:calc(${x}% + ${i?1:0}px);width:calc(${w}% - ${i?2:0}px);background:var(--s-${s.k})"></div>`;x+=w});
+ if(hand>0) h+=`<div class="hand" style="left:calc(${Math.min(100,hand/scale*100)}% - 1px)"></div>`;
+ return `<div class="bar">${h}</div>`;
+}
+function rows(){
+ const q=$('#filter').value.trim().toLowerCase();
+ const list=Object.keys(RESULT).filter(id=>DATA.items[id]&&(RESULT[id].how==='recipe'||RESULT[id].how==='base'))
+  .filter(id=>!q||id.includes(q)||DATA.items[id].name.toLowerCase().includes(q));
+ const val=id=>{const r=RESULT[id],h=DATA.items[id].hand;
+  switch(SORT.key){case 'name':return DATA.items[id].name;case 'hand':return h;case 'change':return h>0?r.price/h:0;
+   case 'ceiling':return ceiling(r);case 'tier':return r.tier||'';default:return r.price}};
+ list.sort((a,b)=>{const x=val(a),y=val(b);return (x<y?-1:x>y?1:0)*SORT.dir});
+ return list;
+}
+function ceiling(r){
+ if(r.how!=='recipe') return null;
+ const cost=r.inputs+r.freight+r.work; return cost>0?r.price*DATA.crisisMax/cost:null;
+}
+function renderTable(){
+ const cols=[['name','Good'],['tier','Tier'],['hand','Hand','num'],['price','Derived','num'],['change','Change','num'],['ceiling','Crisis ÷ cost','num'],[null,'Where the price comes from']];
+ $('#goods thead').innerHTML='<tr>'+cols.map(([k,l,c])=>`<th class="${c||''}" data-k="${k||''}" title="${k==='ceiling'?'The most it can sell for in a shortage (list × '+DATA.crisisMax+') over what it costs to make':''}">${l}${SORT.key===k?(SORT.dir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+ const list=rows();
+ $('#goods tbody').innerHTML=list.map(id=>{
+  const r=RESULT[id],it=DATA.items[id],h=it.hand,ch=h>0?(r.price/h-1)*100:null,c=ceiling(r);
+  const scale=Math.max(r.price,h)*1.02||1;
+  return `<tr class="good${SEL===id?' sel':''}" data-id="${esc(id)}"><td>${esc(it.name)}</td><td class="tierchip">${r.how==='base'?'raw':esc(r.tier)}</td>`+
+   `<td class="num">${fmt(h)}</td><td class="num"><b>${fmt(r.price)}</b></td>`+
+   `<td class="num ${ch==null||Math.abs(ch)<.5?'muted':ch>0?'up':'down'}">${ch==null?'-':(ch>0?'+':'')+Math.round(ch)+'%'}</td>`+
+   `<td class="num">${c==null?'<span class="muted">-</span>':c.toFixed(1)+'×'}</td>`+
+   `<td class="barcell">${bar(r,h,scale)}</td></tr>`}).join('');
+}
+function tipFor(id){
+ const r=RESULT[id],it=DATA.items[id];
+ let h=`<b>${esc(it.name)}</b> <span class="muted">${r.how==='base'?'raw good':esc(r.tier)}</span><table>`;
+ for(const s of segments(r)) h+=`<tr><td><span class="swatch" style="background:var(--s-${s.k})"></span>${LABEL[s.k]}</td><td class="num mono">${fmt(s.v)}</td></tr>`;
+ h+=`<tr><td><b>Derived price</b></td><td class="num mono"><b>${fmt(r.price)}</b></td></tr><tr><td class="muted">Hand price today</td><td class="num mono muted">${fmt(it.hand)}</td></tr></table>`;
+ return h;
+}
+function renderDetail(){
+ const box=$('#detail');
+ if(!SEL||!RESULT[SEL]){box.innerHTML='<h2>Pick a good</h2><p class="muted">Click a row or a box in the chain map to see how its price is built and what it feeds.</p>';return}
+ const r=RESULT[SEL],it=DATA.items[SEL],U=usedIn(RESULT)[SEL]||[];
+ let h=`<h2>${esc(it.name)}</h2>`;
+ if(r.how==='base') h+=`<p>Raw good: base cost <b class="mono">${fmt(r.price)}</b>, set in <span class="mono">base</span>.</p>`;
+ else if(r.how==='recipe'){
+  const cost=r.inputs+r.freight+r.work;
+  h+=`<p class="muted">Recipe <span class="mono">${esc(r.recipe)}</span>${r.perHour?`, one plant makes ${fmt(r.perHour)} an hour`:''}.</p><table class="detail">`;
+  for(const s of segments(r)) h+=`<tr><td><span class="swatch" style="background:var(--s-${s.k})"></span>${LABEL[s.k]}</td><td class="num mono">${fmt(s.v)}</td><td class="muted">${
+   s.k==='plant'?(CFG.work[SEL]!=null?'set by hand':`${fmt(CFG.plantHour[r.tier]||0)} an hour ÷ ${fmt(r.perHour)}`):
+   s.k==='markup'?`${esc(r.tier)} +${Math.round(r.markup*100)}%`:s.k==='premium'?`×${r.premium}: ${esc(CFG.premium[SEL].why)}`:
+   s.k==='freight'?`${CFG.legAU} AU in a ${CFG.loadM3} m³ load`:''}</td></tr>`;
+  h+=`<tr><td><b>Price</b></td><td class="num mono"><b>${fmt(r.price)}</b></td><td class="muted">hand ${fmt(it.hand)}</td></tr>`;
+  const c=ceiling(r); if(c) h+=`<tr><td>Shortage ceiling</td><td class="num mono">${fmt(r.price*DATA.crisisMax)}</td><td class="muted">${c.toFixed(1)}× its cost</td></tr>`;
+  h+=`</table><h2 style="margin-top:12px">Made from</h2>${tree(SEL,1,0,{})}`;
+  const rec=RECIPES.find(x=>x.id===r.recipe),grec=DATA.recipes.find(x=>x.id===r.recipe),out=rec.outs.find(o=>o.item===SEL).n;
+  h+=`<h2 style="margin-top:12px">Try the recipe <span class="muted" style="font-weight:400">(inputs per ${fmt(out)} made)</span></h2><table class="detail">`+
+   rec.ins.map((i,k)=>`<tr><td>${esc(DATA.items[i.item]?DATA.items[i.item].name:i.item)}</td><td><input type="number" step="any" data-rec="${esc(rec.id)}" data-k="${k}" value="${i.n}" class="${i.n!==grec.ins[k].n?'changed':''}"></td></tr>`).join('')+'</table>';
+ } else h+=`<p>Kept at its hand price (${esc(r.how)}).</p>`;
+ if(U.length){
+  h+=`<h2 style="margin-top:12px">Goes into</h2><ul class="tree">`+U.map(o=>{const ro=RESULT[o],share=ro.parts[SEL]*r.price/ro.price*100;
+   return `<li><a href="#" data-pick="${esc(o)}">${esc(DATA.items[o].name)}</a> <span class="tag">${fmt(ro.parts[SEL])} each, ${Math.round(share)}% of its price</span></li>`}).join('')+'</ul>';
+ }
+ box.innerHTML=h;
+}
+function tree(id,qty,depth,seen){
+ const r=RESULT[id]; if(!r||r.how!=='recipe'||depth>6) return '';
+ let h='<ul class="tree">';
+ for(const k in r.parts){
+  const rk=RESULT[k],n=r.parts[k]*qty;
+  h+=`<li><a href="#" data-pick="${esc(k)}">${esc(DATA.items[k].name)}</a> <span class="tag">${fmt(n)} × ${fmt(rk.price)} = ${fmt(n*rk.price)}</span>${seen[k]?'':tree(k,n,depth+1,Object.assign({},seen,{[k]:true}))}</li>`;
+ }
+ return h+'</ul>';
+}
+function renderMap(){
+ const svg=$('#map'),dep=depthOf(RESULT),U=usedIn(RESULT);
+ const ids=Object.keys(RESULT).filter(id=>DATA.items[id]&&(RESULT[id].how==='recipe'||RESULT[id].how==='base'&&U[id]));
+ const cols=[];for(const id of ids)(cols[dep[id]]=cols[dep[id]]||[]).push(id);
+ const W=150,GAP=60,H=22,VG=4,TOP=24;
+ // order each column by the average height of its inputs, so lines cross less
+ const pos={};
+ cols.forEach((c,ci)=>{
+  if(ci>0) c.sort((a,b)=>avg(a)-avg(b));else c.sort((a,b)=>RESULT[a].price-RESULT[b].price);
+  c.forEach((id,i)=>pos[id]={x:ci*(W+GAP)+2,y:TOP+i*(H+VG)});
+ });
+ function avg(id){const ks=Object.keys(RESULT[id].parts||{}).filter(k=>pos[k]);return ks.length?ks.reduce((s,k)=>s+pos[k].y,0)/ks.length:0}
+ const width=cols.length*(W+GAP),height=TOP+Math.max(...cols.map(c=>c.length))*(H+VG)+4;
+ svg.setAttribute('width',width);svg.setAttribute('height',height);svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+ const up=new Set(),down=new Set();
+ if(SEL){(function u(id){const r=RESULT[id];if(r&&r.parts)for(const k in r.parts)if(!up.has(k)){up.add(k);u(k)}})(SEL);
+  (function d(id){for(const o of U[id]||[])if(!down.has(o)){down.add(o);d(o)}})(SEL)}
+ const lit=id=>!SEL||id===SEL||up.has(id)||down.has(id);
+ let h=cols.map((c,ci)=>`<text class="colhead" x="${ci*(W+GAP)+2}" y="14">${ci===0?'Raw':'Step '+ci}</text>`).join('');
+ for(const id of ids){const r=RESULT[id];if(!r.parts)continue;
+  for(const k in r.parts){if(!pos[k])continue;const a=pos[k],b=pos[id];
+   const hot=SEL&&((id===SEL||down.has(id))&&(k===SEL||up.has(k)||down.has(k))||(up.has(id)||id===SEL)&&up.has(k))&&lit(id)&&lit(k);
+   const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2,mx=(x1+x2)/2;
+   h+=`<path class="edge${hot?' hot':''}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`}}
+ for(const id of ids){const p=pos[id],r=RESULT[id];
+  const name=DATA.items[id].name,short=name.length>15?name.slice(0,14)+'…':name;
+  h+=`<g class="node${id===SEL?' sel':''}${SEL&&id!==SEL&&lit(id)?' hot':''}${!lit(id)?' dim':''}" data-id="${esc(id)}"><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="4"/>`+
+   `<text x="${p.x+6}" y="${p.y+15}">${esc(short)}</text><text x="${p.x+W-6}" y="${p.y+15}" text-anchor="end" class="mono">${fmt(r.price)}</text></g>`}
+ svg.innerHTML=h;
+}
+function renderAll(){renderTable();renderDetail();renderMap()}
+function recompute(){RESULT=derive(CFG);renderAll();$('#exportBox').style.display='none'}
+function pick(id){SEL=SEL===id?null:id;renderAll()}
+
+// ---- the check: at the game's settings the page must match the game ----
+function checkAgainstGame(){
+ const mine=derive(GAME_CFG,DATA.recipes),bad=[];
+ for(const id in DATA.prices){const g=DATA.prices[id],m=mine[id];
+  if(!m||Math.abs(m.price-g.price)>.051||m.how!==g.how) bad.push(`${id} (game ${g.price}, page ${m?m.price:'none'})`)}
+ $('#banner').innerHTML=bad.length?`<div class="banner"><b>This page disagrees with the game</b> on ${bad.length} good${bad.length>1?'s':''}: ${esc(bad.slice(0,8).join(', '))}${bad.length>8?'…':''}. The rule in src/pricing.lua changed without this page: fix derive() here to match.</div>`
+  :`<div class="banner ok"><b>✓</b> At the game's settings this page agrees with the game on all ${Object.keys(DATA.prices).length} goods. Pricing is <b>${DATA.apply?'on':'off'}</b> in the game (<span class="mono">apply = ${DATA.apply}</span>).</div>`;
+}
+
+function exportLua(){
+ const lines=[],luaNum=v=>String(Math.round(v*10000)/10000);
+ const tbl=(name,obj,game,fn)=>{const ch=Object.keys(obj).some(k=>JSON.stringify(obj[k])!==JSON.stringify(game[k]));
+  if(!ch)return;lines.push(`\t${name} = {`);for(const k of Object.keys(obj).sort())lines.push(`\t\t${k} = ${fn(obj[k])},`);lines.push('\t},')};
+ if(CFG.legAU!==GAME_CFG.legAU)lines.push(`\tlegAU = ${luaNum(CFG.legAU)},`);
+ if(CFG.loadM3!==GAME_CFG.loadM3)lines.push(`\tloadM3 = ${luaNum(CFG.loadM3)},`);
+ tbl('base',CFG.base,GAME_CFG.base,luaNum);tbl('markup',CFG.markup,GAME_CFG.markup,luaNum);tbl('plantHour',CFG.plantHour,GAME_CFG.plantHour,luaNum);
+ const tch=Object.keys(CFG.tier).filter(k=>CFG.tier[k]!==(GAME_CFG.tier[k]||GAME_CFG.defaultTier));
+ if(tch.length){lines.push('\t-- tier changes:');for(const k of tch.sort())lines.push(`\t\t${k} = "${CFG.tier[k]}",`)}
+ for(const id in CFG.premium)if(CFG.premium[id].x!==GAME_CFG.premium[id].x)lines.push(`\t-- premium: ${id} = { x = ${luaNum(CFG.premium[id].x)}, why = "${GAME_CFG.premium[id].why}" },`);
+ for(const rec of RECIPES){const g=DATA.recipes.find(x=>x.id===rec.id);
+  if(JSON.stringify(rec.ins)!==JSON.stringify(g.ins))lines.push(`\t-- data/industry.lua ${rec.id}: inputs={${rec.ins.map(i=>`{item='${i.item}',n=${luaNum(i.n)}}`).join(',')}}`)}
+ return lines.length?lines.join('\n'):'-- nothing changed from the game\'s settings';
+}
+
+function start(d){
+ DATA=d;GAME_CFG=d.cfg;GAME_CFG.work=GAME_CFG.work||{};CFG=clone(GAME_CFG);RECIPES=clone(d.recipes);
+ $('#loadpanel').style.display='none';$('#app').style.display='';
+ RESULT=derive(CFG);checkAgainstGame();renderKnobs();renderAll();
+}
+document.addEventListener('click',e=>{
+ const p=e.target.closest('[data-pick]');if(p){e.preventDefault();pick(p.dataset.pick);return}
+ const tr=e.target.closest('tr.good');if(tr){pick(tr.dataset.id);return}
+ const g=e.target.closest('g.node');if(g){pick(g.dataset.id);return}
+ const th=e.target.closest('th[data-k]');if(th&&th.dataset.k){const k=th.dataset.k;SORT=SORT.key===k?{key:k,dir:-SORT.dir}:{key:k,dir:k==='name'||k==='tier'?1:-1};renderTable()}
+});
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{
+ const t=e.target.closest('tr.good,g.node');
+ if(!t){tip.style.display='none';return}
+ tip.innerHTML=tipFor(t.dataset.id);tip.style.display='block';
+ const x=Math.min(e.clientX+16,innerWidth-tip.offsetWidth-8),y=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8);
+ tip.style.left=x+'px';tip.style.top=y+'px';
+});
+$('#filter').addEventListener('input',renderTable);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.rec)return;
+ const v=Number(t.value);if(isNaN(v)||v<0)return;RECIPES.find(x=>x.id===t.dataset.rec).ins[Number(t.dataset.k)].n=v;recompute()});
+$('#reset').addEventListener('click',()=>{CFG=clone(GAME_CFG);RECIPES=clone(DATA.recipes);renderKnobs();recompute()});
+$('#export').addEventListener('click',()=>{$('#exportText').value=exportLua();$('#exportBox').style.display='';$('#exportText').select();if(navigator.clipboard)navigator.clipboard.writeText($('#exportText').value).catch(()=>{})});
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)start(JSON.parse(await f.text()))});
+const embedded=JSON.parse(document.getElementById('prices-data').textContent);
+if(embedded)start(embedded);else $('#loadpanel').style.display='';
+</script>
+</body>
+</html>

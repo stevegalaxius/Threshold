@@ -20,7 +20,8 @@ return function()
 	end
 	for _, m in pairs(cfg.markup) do assert(m >= 0 and m <= .5, "pricing markup out of 0-50%") end
 
-	local derived = P.derive(data.items, D.recipes, cfg, T)
+	require("src.commodities")
+	local derived = P.derive(data.items, D.recipes, cfg, T, P.plantRates(D.recipes))
 	-- every good a recipe makes from inputs is priced from it (no loops, no
 	-- hand fallback), unless it's a raw good with a base cost
 	for _, c in ipairs(D.recipes) do
@@ -43,7 +44,7 @@ return function()
 	-- one base cost moves what's made from it
 	local up = setmetatable({ base = setmetatable({ iron_ore = cfg.base.iron_ore * 2 }, { __index = cfg.base }) },
 		{ __index = cfg })
-	local bumped = P.derive(data.items, D.recipes, up, T)
+	local bumped = P.derive(data.items, D.recipes, up, T, P.plantRates(D.recipes))
 	assert(bumped.steel_plate.price > derived.steel_plate.price * 1.5, "iron ore's base cost doesn't carry to steel")
 	assert(bumped.hull_frame.price > derived.hull_frame.price * 1.5, "iron ore's base cost doesn't carry to hull frames")
 
@@ -53,6 +54,19 @@ return function()
 			local d = data.items[id]
 			assert(d.price == d.handPrice, id .. " lost its hand price with pricing off")
 		end
+	end
+	-- the viewer's data (love . --prices) carries every derived good and
+	-- what the page needs to rework it; the page itself checks it agrees
+	local ex = P.export(data)
+	for id, r in pairs(derived) do
+		assert(ex.prices[id] and ex.items[id], "viewer data is missing " .. id)
+	end
+	assert(#ex.recipes > 0 and ex.freight and ex.cfg.plantHour, "viewer data is incomplete")
+	local f = io.open("tools/pricing/viewer.html", "r")
+	if f then
+		local page = f:read("*a"); f:close()
+		assert(page:find('<script id="prices-data" type="application/json">null</script>', 1, true),
+			"tools/pricing/viewer.html lost its data slot")
 	end
 	print(("ok  pricing: %d goods derived (apply = %s)"):format((function() local n = 0 for _ in pairs(derived) do n = n + 1 end return n end)(), tostring(cfg.apply)))
 end

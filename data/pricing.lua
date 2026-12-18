@@ -62,9 +62,15 @@ return {
 		exotic_plants = "fancy", amphetamines = "fancy", fentanyl = "fancy", cannabinoid_moss = "fancy",
 	},
 
-	-- Credits per unit for what a plant puts in besides its inputs (energy,
-	-- crew, plant time), for goods whose recipe holds only a little
-	-- material. Added before the markup.
+	-- What an hour of one plant costs to run (energy, crew, upkeep), by
+	-- tier. A good's plant time is this over what one plant makes of it an
+	-- hour (its recipe's installed capacity), so a slow line like drones
+	-- carries a lot of it per unit and a fast one like rounds almost none.
+	plantHour = {
+		bulk = 1000, refined = 1000, component = 1000, munition = 1000, consumable = 1000, fancy = 1000,
+	},
+	-- A good's plant time in credits per unit, set by hand where its
+	-- capacity doesn't say it well. Overrides plantHour.
 	work = {},
 
 	-- Goods worth more than their making, each with its reason. With the

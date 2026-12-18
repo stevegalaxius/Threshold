@@ -2,8 +2,8 @@
 
 List prices for made goods are worked out from their recipes, not typed per
 item. The only prices set by hand are the raw goods' base costs. Code in
-`src/pricing.lua`, settings in `data/pricing.lua`, check with
-`love . --prices`.
+`src/pricing.lua`, settings in `data/pricing.lua`. To see it, run
+`love . --prices` and open `tools/pricing/prices.html` (below).
 
 ## The rule
 
@@ -19,9 +19,12 @@ A made good's price is
   load, at the haulers' terms (`T.freightCreditsPerM3`, `PerM3AU`,
   `ValueShare`, `Handling`, `HandlingPerAU` in `src/tuning.lua`). Bulky,
   cheap inputs cost more to make into goods far from where they're dug.
-- **work**: optional credits per unit for what a plant puts in besides
-  materials (energy, crew, plant time), for goods whose recipe holds only a
-  little material. Empty by default.
+- **work** (plant time): the tier's `plantHour` cost, what an hour of one
+  plant costs to run, over how many units one plant makes an hour (the
+  middle of its installations' capacities in `src/world_layout.lua`, over
+  the recipe's `time`, times its batch). Slow lines (drones, frames) carry a
+  lot of it per unit, fast ones (rounds, canisters) almost none, and a plant
+  sped up or slowed down moves its price. `work[id]` sets one by hand.
 - **tier markup**: 15% to 40% by how much know-how the product takes (bulk,
   refined, component, munition, consumable, fancy). A good without a tier
   line uses `defaultTier`.
@@ -35,13 +38,40 @@ Goods with no recipe and no base (keys, kits, packages, passengers) keep their
 hand price. Modules and hulls keep theirs too: their recipes size their
 inputs from their price, so deriving one from the other would go round.
 
+## The viewer
+
+`love . --prices` prints the table and writes `tools/pricing/prices.html`
+(not committed): `tools/pricing/viewer.html` with today's data in it. Open
+it in a browser.
+
+- **Every good**: its hand price, derived price and change, the shortage
+  ceiling over its cost (list x `T.priceCrisisMax` / cost: the 7-10x target
+  for drugs), and a bar split into base cost, materials, freight, plant
+  time, markup and premium, with a tick at today's hand price.
+- **A good's panel** (click it): each part of its price and where it comes
+  from, the tree of what it's made from with each input's share, what it
+  goes into and how much of their price it makes up, and its recipe's input
+  amounts to try.
+- **Chain map**: raw goods on the left, each column made from the ones
+  before. Clicking a good lights up its whole supply chain and everything
+  built on it.
+- **Settings**: every markup, plant-hour cost, base cost, premium, tier and
+  the freight leg, live. Changed ones are highlighted; "Copy changes as
+  Lua" gives the entries to paste into `data/pricing.lua` (and recipe lines
+  for `data/industry.lua`).
+
+The page reworks the prices itself, so it carries a copy of the rule. At
+the game's own settings it compares its result with the game's for every
+good and says so in a banner at the top; if `src/pricing.lua` changes and
+the page doesn't, the banner lists the goods that differ.
+
 ## Using it
 
 - **Add a product**: give it a recipe. Add a `tier` line if the default
   doesn't fit. `love . --test` fails if a made good can't be priced (a loop,
   or a recipe whose inputs have no price).
-- **Retune**: change a base cost, a markup or the freight leg, then run
-  `love . --prices`. It prints every good's hand price, derived price, the
+- **Retune**: try it in the viewer, copy the changes into
+  `data/pricing.lua`, then run `love . --prices`. It prints every good's hand price, derived price, the
   change and how it was built (`recipe: inputs + freight, tier +markup`).
 - **`apply`**: off, the prices are worked out but the hand prices in
   `data/items.lua` stand (each item keeps `handPrice` either way). On, the
@@ -50,4 +80,5 @@ inputs from their price, so deriving one from the other would go round.
 
 The fast suite (`tests/pricing.lua`) checks that the settings name real
 goods and tiers, every made good is priced from a recipe within its markup,
-and a base cost carries through to what's made from it.
+a base cost carries through to what's made from it, and the viewer's data
+is complete.
