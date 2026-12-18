@@ -283,22 +283,6 @@ local function makesNow(key,item)
  if item==Food.item then local _,make=Food.rates(key);return make>0 end
  return C.makes(key,item)
 end
--- A maker holds back E.lot of a price-driven good before it ships any,
--- but a good whose output shelf is smaller than that (industrial acids
--- cap at 128) could then never spare a load: half its shelf is the most
--- it keeps back.
-local shelfCap={}
-local function shelfReserve(item)
- local cap=shelfCap[item]
- if cap==nil then
-  cap=math.huge
-  for _,c in ipairs(C.list) do for _,output in ipairs(C.outputs(c)) do
-   if output.item==item and output.cap then cap=math.min(cap,output.cap) end
-  end end
-  shelfCap[item]=cap
- end
- return math.floor(cap/2)
-end
 local function makes(key,item)
  if not memo then return makesNow(key,item) end
  if item==Food.item or not L.byId[key] then return makesNow(key,item) end
@@ -590,9 +574,12 @@ local function run(u,clock,pause)
    -- (a buyer orders up to a full lot over its target: a few hours of its
    -- own use, so the fleet moves the same goods in fewer, fuller trips)
    local level=E.orderLevel(u,s,item,want,producer)
-   -- Keep local inputs covered without holding a full lot off small shelves.
-   -- (a depot's stock is all for passing on)
-   local reserve=(producer and not useLocalReserve[item]) and math.min(E.lot,shelfReserve(item)) or level
+   -- A maker keeps E.reserveHours of its own use (want) and offers the
+   -- rest; one that also feeds its own plants keeps its reorder level.
+   -- (Holding a full lot back as well left a slow maker, a titanium
+   -- refinery making 40 an hour, sitting on its whole output while every
+   -- buyer went short. A depot's stock is all for passing on.)
+   local reserve=(producer and not useLocalReserve[item]) and want or level
    spare[s]=have-(isDepot(s,item) and 0 or reserve)
    local coming=have+(inbound[s..'|'..item] or 0)
    if want>0 and coming<want then

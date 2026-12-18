@@ -193,10 +193,16 @@ climbing. Three runs left 3 or 4 goods: gold ore (mined and bought, used by
 nothing), industrial gases (two small skimmers still filling to their
 minimum shelf of one order each, slow at 5 and 11 an hour) and titanium plate
 (piling at Haephestus Logistics (Mercury) while Thule Prime (Luna, Earth)
-sits short: a haul problem). Empty canisters still don't recover from the
+sat short). Empty canisters still don't recover from the
 shock because Heaven-Ladder (Mars) holds about 4,000 that freight doesn't
 move once its press stops, not for want of production. The shock fill dips
 and price swings vary from run to run (0 to 11 swinging prices on one seed).
+
+Then makers stopped holding a full lot back before shipping:
+titanium plate stops piling up, and an 8-hour run shows hydrocarbons,
+silicon and industrial gases levelling off rather than climbing. The canister
+shock recovers on seed 1 but not seed 2 (B-102). When a shock doesn't
+recover, the run lists who is still short and the cheapest stock landed there.
 
 ## Order of work
 

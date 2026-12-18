@@ -156,7 +156,28 @@ return function(game)
   print(('shock   %s: fill %.0f%% before, low %.0f%%, %.0f%% at the end: %s'):format(name,s.before*100,s.low*100,s.last*100,
    not dipped and "didn't show" or back and 'recovered' or "didn't recover"))
   if not dipped then fail('shock',s.item.." shut and nobody fell short (too much slack to notice)")
-  elseif not back then fail('shock',s.item..' still short at the end') end
+  elseif not back then
+   fail('shock',s.item..' still short at the end')
+   -- who's still short, and what the nearest stock would cost them landed
+   local Tr=require('src.transport')
+   local rows={}
+   for _,st in ipairs(stations) do
+    local w=E.target(u,st,s.item) or 0;local h=Stock.count(u,st,s.item)
+    if w>0 and h<w then rows[#rows+1]={st=st,h=h,w=w} end
+   end
+   table.sort(rows,function(a,b) return a.w-a.h>b.w-b.h end)
+   for i=1,math.min(5,#rows) do
+    local r=rows[i];local best,landed
+    for _,src in ipairs(stations) do
+     if src~=r.st and Tr.available(u,src,s.item)>=E.minOrder(s.item) then
+      local n=E.minOrder(s.item)
+      local c=Tr.goodsPrice(u,src,s.item)+Tr.payment(Tr.quote({source=src,target=r.st,item=s.item,amount=n},u.clock))/n
+      if not landed or c<landed then best,landed=src,c end
+     end
+    end
+    print(('          %s %d of %d, pays %.0f; cheapest stock %s at %s landed'):format(r.st,r.h,r.w,M.price(u,r.st,s.item),best or 'none',landed and ('%.0f'):format(landed) or '-'))
+   end
+  end
  end
  if #shocked==0 then fail('shock','nothing in use to shut') end
 
