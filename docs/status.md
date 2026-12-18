@@ -67,6 +67,7 @@ Last checked against `main`: 2026-12-17.
 - Industrial goods follow demand: every extractor, refinery and frame works runs on the adaptive policy (only the water-use and terraforming lines stay fixed); a maker's shelf is `T.makerShelfHours` of its own sales, never under one order (`Economy.makerShelf`); drills, drill crews and belt prospectors stop while their station's ore pile covers what it ships (`Economy.supplyShelf`, replacing the flat `T.drillStockCap`).
 - A maker offers everything over its own use (`E.reserveHours` of it) to freight. It used to hold a full lot back first, so a slow maker never shipped: Haephestus Logistics (Mercury) sat on its titanium plate while buyers paid over 900.
 - Economy health checks, `love . --econhealth`: a fresh world over 4 game hours, judged the same way for every good (stock climbing, a shock to the most-used goods, price swings, money). Not part of `--test` and failing today; first results in [station-industry.md](economy/station-industry.md).
+- Derived prices: a made good's list price is worked out from its cheapest recipe (inputs at their own prices, plus freight over a typical leg, plus a 15–40% markup by tier, times a named premium), so only raw goods' base costs are set by hand (`src/pricing.lua`, `data/pricing.lua`, [pricing.md](economy/pricing.md)). `love . --prices` compares it with the hand prices; it's worked out at load but not applied yet.
 
 ### A-Life (NPCs)
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).

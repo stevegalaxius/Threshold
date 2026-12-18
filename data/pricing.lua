@@ -1,0 +1,78 @@
+--[[
+	Derived prices (src/pricing.lua).
+
+	The only prices set by hand here are the raw goods' base costs: what ore,
+	ice, gas and food cost where they come out of the ground or the air.
+	Every made good's price is worked out from its cheapest recipe
+	(data/industry.lua): its inputs at their own derived prices, plus the
+	freight to bring them in over legAU (a full loadM3 load, at the haulers'
+	terms in src/tuning.lua), plus its tier's markup, times a premium if it
+	has one.
+
+	To add a product: give it a recipe. If the default tier doesn't fit, add
+	a tier line. To retune: change a base cost or a tier's markup and every
+	price built on it moves with it. `love . --prices` prints every good's
+	hand price beside its derived one and how it was built.
+
+	apply: false works the prices out without using them (for --prices and
+	the tests); true writes them over the hand prices in data/items.lua.
+]]
+return {
+	apply = false,
+
+	-- The haul a made good's inputs are priced over: a typical leg between
+	-- neighbouring stations, in a full medium hauler's hold.
+	legAU = 1,
+	loadM3 = 30,
+
+	-- Raw goods, per unit where they're mined, pumped, skimmed or grown.
+	base = {
+		water_ice = 40, iron_ore = 60, silicon = 60, titanium_ore = 90,
+		hydrocarbons = 55, nitrates = 60, industrial_acids = 60, alkalines = 70,
+		heavy_metals = 80, industrial_gases = 90, water = 60, food_crate = 40,
+		gold_ore = 220, cryo_crystal = 180,
+	},
+
+	-- Margin a maker adds over inputs and freight, by how much work and
+	-- know-how the product takes.
+	markup = {
+		bulk = .15,        -- pressed, rolled or filled: canisters, steel, fertilizer
+		refined = .20,     -- chemistry and refining: plastics, siloxanes, titanium plate
+		component = .25,   -- parts: electronics, actuators, coils, frames, tools
+		munition = .25,    -- ammunition, drones
+		consumable = .30,  -- kits and medicine
+		fancy = .40,       -- luxuries and hard-to-grow goods
+	},
+	defaultTier = "refined",
+	tier = {
+		empty_canister = "bulk", hydrogen_canister = "bulk", deuterium_canister = "bulk",
+		steel_plate = "bulk", fertilizer = "bulk", explosives = "bulk",
+		electronics = "component", actuators = "component", composites = "component",
+		superconducting_coils = "component", thermal_ceramics = "component",
+		industrial_tools = "component", hull_frame = "component",
+		titanium_frame = "component", composite_frame = "component",
+		rounds_s = "munition", rounds_m = "munition", airburst_s = "munition", airburst_m = "munition",
+		shell_s = "munition", shell_m = "munition", shell_l = "munition",
+		shot_s = "munition", shot_m = "munition", shot_l = "munition",
+		missile_s = "munition", missile_m = "munition", missile_l = "munition",
+		torp_s = "munition", torp_m = "munition", torp_l = "munition",
+		drone_s = "munition", drone_m = "munition", drone_l = "munition",
+		patch_kit = "consumable", nanite_paste = "consumable", medical_supplies = "consumable",
+		flare = "consumable",
+		exotic_plants = "fancy", amphetamines = "fancy", fentanyl = "fancy", cannabinoid_moss = "fancy",
+	},
+
+	-- Credits per unit for what a plant puts in besides its inputs (energy,
+	-- crew, plant time), for goods whose recipe holds only a little
+	-- material. Added before the markup.
+	work = {},
+
+	-- Goods worth more than their making, each with its reason. With the
+	-- crisis cap (T.priceCrisisMax) on top, a x3 premium on the fancy tier
+	-- puts a drug's worst-case price near 9x what it costs to make.
+	premium = {
+		fentanyl = { x = 3, why = "illegal: the risk of making and moving it" },
+		amphetamines = { x = 3, why = "illegal: the risk of making and moving it" },
+		cannabinoid_moss = { x = 2, why = "grey market, tolerated in places" },
+	},
+}

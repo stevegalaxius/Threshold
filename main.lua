@@ -117,6 +117,7 @@ function love.load(args)
 		end
 	end
  for _,a in ipairs(args or {}) do
+  if a=='--prices' then print(require('src.pricing').report(data));love.event.quit();return end
   if a=='--industrycatalogue' then print(require('src.industry_catalogue').markdown());love.event.quit();return end
  end
 	-- Probes (tools/probes/README.md): love . --probe <name> [--hours N].

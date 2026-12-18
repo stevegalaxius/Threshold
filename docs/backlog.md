@@ -30,6 +30,7 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it.
+- **B-105** `tests/hail.lua:76` ("no answer from ...") failed in 2 of 4 `love . --test` runs (seed 1): the "captain on a call holds still" check picks any nearby ship that isn't busy, but `Chat.ignores` can still turn the hail away. Pick a ship that doesn't ignore you, or clear its reason first.
 - **B-098** `tests/space_traffic.lua:110` ("a ship leaving just in time waits out by the station") failed once in `love . --test` (seed 1) and passed on two reruns of the same code: the cycler-catch check looks timing-sensitive.
 - **B-077** Offline ships waiting their turn in a station's line jump on the map: a leg that ends with the ship still short of its place in line snaps it back to the hold point, and a line place that moves up snaps it forward (`A.trackPoint`, `Q.holdPoint`). Seen at Ceres Dock (Ceres) when a cycler dropped a wave of ships at once; cyclers have no stops now, so re-check before fixing.
 
