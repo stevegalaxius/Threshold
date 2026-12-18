@@ -92,8 +92,9 @@ buyer field on player buy orders, and station input demand through it.
   Delivery lands in player storage, the station's shelves, or a locker kept
   for the NPC at its home.
 - Station input demand (`src/economy.lua`) becomes station-buyer orders.
-- NPC captains short of a munition order it to their home station and pick
-  it up when they dock there, online and offline alike.
+- NPC captains short of a munition order it to their home station (or keep
+  it at their forward base, built) and pick it up when they dock there,
+  online and offline alike.
 - An Armory shelf exists only where the station makes munitions, is a full
   market, or has open orders from its regulars. Elsewhere the player sees
   what NPCs see: no shelf, but an order can be placed.
@@ -174,10 +175,10 @@ steps 2 to 4.
 - **No special plant equipment.** A broad commodity, industrial tools, is
   used by retooling and by some production chains alongside their other
   inputs.
-- **Only NPCs with a home order munitions.** Established captains order to
-  their home station; a vagabond with no home just buys at another station
-  that has stock. No per-NPC lockers: an order lands on the home station's
-  shelf.
+- **Only NPCs with a home or a forward base order munitions.** Established
+  captains order to their home station, where the order lands on the shelf;
+  a captain with a forward base keeps stock in the base's locker instead; a
+  vagabond with neither just buys at another station that has stock.
 - **Station accounts can go negative.** Standing orders never stop for want
   of money; debt has its own consequences (stake offers already open below
   `T.stakeOfferBelow`). Today `Accounts.canPay` is always true and a
