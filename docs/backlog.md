@@ -47,7 +47,7 @@ Trade and freight:
 Mining and production:
 - **B-080** Early-game miner pay: in the first two hours of a fresh world most miners earn nothing until drills and depots get going.
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
-- **B-048** Steel, water, silicon and heavy metals pile up slowly (a plant never runs below `E.scaleMin`); many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
+- **B-048** Many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
 
 Passengers and population:
 - **B-082** Climate holds on more ships: only about 17 of some 380 NPCs have climate seats, so passenger contracts between planets often expire unclaimed. Retune once more hulls or fits carry climate space; re-run `love . --probe passengers` after.

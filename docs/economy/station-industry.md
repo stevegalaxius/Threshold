@@ -26,9 +26,8 @@ the rest:
 - **Balance stays loose** until the design settles: numbers only need to be
   sane.
 
-Things that hold today's economy at rest, and that the engine should not
-carry over: plants never run below `E.scaleMin` (25%), stations pay
-`T.glutPay` for goods they don't want, demand comes from a recording, and a
+Things that held the economy at rest: plants never ran below 25% and
+stations paid for surplus they didn't want (both removed). Still to go: demand comes from a recording, and a
 new world opens at equilibrium with deep stocks.
 
 The existing goods move onto the engine first, one family at a time:
@@ -110,6 +109,7 @@ that reacts too fast overshoots and swings, so:
 |---|---|
 | Steel mill at Heaven-Ladder (Mars), the biggest, off 3 h | No dip: fill 98-100%, stations short 0-3 throughout |
 | Same mill off for good, 10 h | World steel stock still grows, 2808 to 5553: the other mills more than cover it |
+| Same, after removing the 25% floor and glut pay | Stock levels off near 3800 by hour 4: the other mills make what is used |
 | Flare maker at Abaddon (Titan), the only one, off 4 h | No change: no station falls short |
 | Small-missile maker at Gilgal Arsenal (Titan), the only one, off for good | Stock flat at 4464; use is near zero, so cover runs from about 1200 h to 14000 h |
 

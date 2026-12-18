@@ -44,7 +44,7 @@ local Dark=require('src.dark')
 local Rep=require('src.reputation')
 local Blockade=require('src.blockade')
 local Crisis=require('src.crisis')
-local E={scaleMin=.25,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=4*3600,expire=1200,reserveHours=1,scope='economy'}
+local E={scaleMin=0,scaleMax=4,scaleStep=.05,tick=60,lot=120,hours=2,halfLife=4*3600,expire=1200,reserveHours=1,scope='economy'}
 local useLocalReserve={
  fertilizer=true,explosives=true,medical_supplies=true,water=true,[Food.item]=true,
  superconducting_coils=true,thermal_ceramics=true,
@@ -168,7 +168,9 @@ local function adjust(u,unmet,all)
     local lost=(u.economyMissed and u.economyMissed[key] or {})[c.item] or 0
     local goal=(history.sales+(lost+shelf/2-have)/T.makerRestoreHours)/rated
     goal=math.max(E.scaleMin,math.min(E.scaleMax,goal))
-    v=v<goal and math.min(goal,v*(1+E.scaleStep)) or math.max(goal,v*(1-E.scaleStep))
+    -- a plant with no buyers stops (scaleMin 0); it climbs back by at least
+    -- E.scaleStep a minute, since a multiplicative step from 0 never moves
+    v=v<goal and math.min(goal,math.max(v*(1+E.scaleStep),v+E.scaleStep)) or math.max(goal,v*(1-E.scaleStep))
    end
    t[c.id]=math.max(E.scaleMin,math.min(E.scaleMax,v))
   end

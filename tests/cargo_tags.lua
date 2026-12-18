@@ -41,7 +41,7 @@ return function()
  assert(Tags.refusal(u,'station:earth_1',stolen) and not Tags.refusal(u,'station:jupiter_1',stolen),'stolen goods refused in the wrong place')
  -- contracted cargo counts only while that contract is live
  assert(not Tags.refusal(u,'station:earth_1',{kind='contracted',contract='gone'}),'a finished contract still blocks a sale')
- -- A sale through the trade grid (Game:completeTrade): clean steel goes
+ -- A sale through the trade grid (Game:completeTrade): clean silicon goes
  -- into stock and pays; a stack partly stolen from the Estates is turned
  -- down at an Estates station, and sold elsewhere it keeps the stolen part
  -- on the shelf so buying it back doesn't launder it.
@@ -53,19 +53,19 @@ return function()
   local function trade(n,tag)
    local t=Hold.new({{key='sell',name='sell',w=10,h=10},{key='buy',name='buy',w=10,h=10}})
    t.grids[1].tradeOwner,t.grids[2].tradeOwner='player','station'
-   Hold.add(t,'steel_plate',n)
-   if tag then Hold.add(t,'steel_plate',3,{tag=tag}) end
+   Hold.add(t,'silicon',n)
+   if tag then Hold.add(t,'silicon',3,{tag=tag}) end
    for _,s in ipairs(t.grids[1].stacks) do s.owner='player' end
    return t
   end
-  local credits,stock=u.credits,Stock.count(u,'station:earth_1','steel_plate')
+  local credits,stock=u.credits,Stock.count(u,'station:earth_1','silicon')
   local ok,why=g:completeTrade(st,trade(4))
-  assert(ok,'selling clean steel failed: '..tostring(why))
-  assert(u.credits>credits and Stock.count(u,'station:earth_1','steel_plate')==stock+4,'a clean sale neither paid nor stocked the station')
+  assert(ok,'selling clean silicon failed: '..tostring(why))
+  assert(u.credits>credits and Stock.count(u,'station:earth_1','silicon')==stock+4,'a clean sale neither paid nor stocked the station')
   local mixed=trade(4,{kind='stolen',faction='estates'})
   assert(g:tradeProblem(st,mixed),'an Estates station took goods stolen from the Estates')
   local other=trade(4,{kind='stolen',faction='zhuhai'})
-  stock=Stock.count(u,'station:earth_1','steel_plate')
+  stock=Stock.count(u,'station:earth_1','silicon')
   ok,why=g:completeTrade(st,other)
   assert(ok,'selling a stack stolen from someone else failed: '..tostring(why))
   local shelf=0;for _,gr in ipairs(g:stationMarket(st).hold.grids) do for _,s in ipairs(gr.stacks) do shelf=shelf+Tags.tagged(s) end end

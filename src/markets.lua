@@ -68,29 +68,16 @@ function C.depot(u,key,item)
  return belt and math.floor(T.mineDepotM3/require('src.data').items[item].volume) or 0
 end
 -- What a station pays to buy n of a floating good off a seller. A good it
--- uses goes at its (floating) price. One it has no use for: full price only
--- up to extra (a mining depot's ore pile), less for the rest (a glut it has
--- no use for). extra: units on top of its want it still takes at full
--- price (a mining depot's stockpile for freight to draw on). Returns the
--- pay and how many went at the full price.
+-- uses goes at its (floating) price, which already falls as its shelf
+-- fills. One it has no use for it buys only up to extra (a mining depot's
+-- ore pile for freight to draw on) and pays nothing for the rest: paying
+-- for surplus kept goods moving that nobody needed. Returns the pay and how
+-- many went at the full price.
 function C.sellQuote(u,key,item,n,extra)
  local p=C.price(u,key,item)
- -- a good the station uses: its floating price already falls with a full
- -- shelf (stockPrice), so no glut cut on top
  if require('src.economy').target(u,L.canonical(key),item)>0 then return p*n,n end
  local full=math.min(n,C.need(u,key,item,extra))
- local glut=n-full
- if glut<=0 then return p*n,full end
- -- the surplus goes at T.glutPayMax of the price where the station merely
- -- has no use for it, falling to T.glutPay the deeper its pile already
- -- runs past what it wants (T.glutDepthM3 of it is as low as it goes)
- key=L.canonical(key)
- local want=require('src.economy').target(u,key,item)+(extra or 0)
- local over=math.max(0,require('src.stockpile').count(u,key,item)-want)
- local depth=T.glutDepthM3/math.max(.001,require('src.data').items[item].volume or 1)
- local mid=over+glut/2
- local rate=T.glutPayMax-(T.glutPayMax-T.glutPay)*math.min(1,mid/depth)
- return p*full+p*rate*glut,full
+ return p*full,full
 end
 -- Where a station sits in its system's supply chain bends its price:
 --  crisis   a shortage left unserved past T.priceCrisisHours may climb
