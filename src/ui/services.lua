@@ -51,6 +51,7 @@ function View.draw(game, mx, my, x, y, w, h)
 	if #rows == 0 then
 		Station.panel(x, cy, w, 60)
 		text(x + PAD, cy + PAD, w - PAD * 2, "This station uses no food or water.", 15, HUD.DIM)
+		View.drawUse(game, k, x, cy + 60 + GAP, w)
 		return
 	end
 	local cols = w >= 760 and 2 or 1
@@ -74,6 +75,32 @@ function View.draw(game, mx, my, x, y, w, h)
 			text(cx + PAD, ly, cw - PAD * 2, line[1], 13, HUD.DIM)
 			text(cx + PAD, ly, cw - PAD * 2, line[2], 13, HUD.INK, "right")
 		end
+	end
+	View.drawUse(game, k, x, cy + math.ceil(#rows / cols) * (150 + GAP), w)
+end
+
+-- What the residents use up besides food and water: medicine and the drugs
+-- (the use_* lines, src/station_needs.lua isService), a row each.
+function View.drawUse(game, k, x, y, w)
+	local I, C, Stock = require("src.industry"), require("src.commodities"), require("src.stockpile")
+	local data = require("src.data")
+	local u, list = game.universe, {}
+	for id, inst in pairs(I.installations(k)) do
+		if id:match("^use_") then
+			for _, rid in ipairs(I.definition(id, inst).recipes) do
+				local c = C.byId[rid]
+				if c and c.use[k] then list[#list + 1] = { item = c.item, rate = c.use[k] * I.scale(u, k, c) } end
+			end
+		end
+	end
+	if #list == 0 then return end
+	table.sort(list, function(a, b) return a.item < b.item end)
+	Station.panel(x, y, w, 40 + #list * 24)
+	text(x + PAD, y + 10, w - PAD * 2, "RESIDENTS ALSO USE", 13, HUD.DIM)
+	for i, e in ipairs(list) do
+		local ly = y + 34 + (i - 1) * 24
+		text(x + PAD, ly, w - PAD * 2, data.items[e.item] and data.items[e.item].name or e.item, 13, HUD.INK)
+		text(x + PAD, ly, w - PAD * 2, ("%g / h \194\183 %d on hand"):format(floor(e.rate * 10 + 0.5) / 10, Stock.count(u, k, e.item)), 13, HUD.DIM, "right")
 	end
 end
 

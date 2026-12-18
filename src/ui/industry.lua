@@ -9,7 +9,11 @@
 	what it needs (available / on hand) and what it makes (stock / room
 	and the local price, or the ship and where it goes).
 
-	Read-only. src/ui/stall.lua owns the panes.
+	Above the cards, the station's industry slots (src/station_slots.lua,
+	B-084): what each runs. At a station you own outright
+	(Stakes.ownsAll), each slot has Change and Retool buttons
+	(src/retool.lua, B-065). src/ui/stall.lua owns the panes and sends
+	clicks here.
 ]]
 
 local data = require("src.data")
@@ -35,10 +39,13 @@ end
 function View.has(st)
 	if not st then return false end
 	local I, Services = require("src.industry"), require("src.station_needs")
-	for id in pairs(I.installations(require("src.stockpile").key(st))) do
+	local key = require("src.stockpile").key(st)
+	for id in pairs(I.installations(key)) do
 		if not Services.isService(id) then return true end
 	end
-	return false
+	-- an empty station still shows its slots: what it could be made to run
+	local p = key and require("src.locations").byId[key]
+	return p ~= nil and next(require("src.station_slots").of(p, p.area)) ~= nil
 end
 
 local function itemName(id) return data.items[id] and data.items[id].name or id end
@@ -113,6 +120,102 @@ local function cards(game, st)
 	return out
 end
 
+-- The slots panel: a row per slot, with retool buttons where you own the
+-- whole station. View.picks holds a row's chosen plant until you retool.
+View.picks = {}
+local inside = require("src.ui.kit").inside
+local function plant(type) return type and (type:gsub("_", " ")) or "empty" end
+local function pickFor(k, sl, i)
+	local p = View.picks[k .. "|" .. i]
+	if p == nil then return sl.type end
+	return p ~= false and p or nil
+end
+local function slotRows(game, st, x, y, w)
+	local Retool = require("src.retool")
+	local u, k = game.universe, require("src.stockpile").key(st)
+	local owner = require("src.stakes").ownsAll(u, k)
+	local rows = {}
+	for i, sl in ipairs(Retool.slots(u, k)) do
+		local ry = y + 52 + (i - 1) * 30
+		rows[#rows + 1] = { slot = sl, i = i, y = ry,
+			change = owner and { x = x + w - 250, y = ry, w = 110, h = 26 },
+			go = owner and { x = x + w - 130, y = ry, w = 110, h = 26 } }
+	end
+	return rows, k, owner
+end
+local function drawSlots(game, st, mx, my, x, y, w)
+	local Retool, T = require("src.retool"), require("src.tuning")
+	local rows, k, owner = slotRows(game, st, x, y, w)
+	if #rows == 0 then return 0 end
+	local u = game.universe
+	local h = 60 + #rows * 30
+	Station.panel(x, y, w, h)
+	lg.setFont(HUD.font(18)); lg.setColor(HUD.INK)
+	lg.print("Industry slots", x + PAD, y + 10)
+	lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
+	local job = u.retool and u.retool.jobs[k]
+	local note
+	if job then
+		local left = max(0, math.ceil((job.ready - (u.clock or 0)) / 3600))
+		local have = require("src.stockpile").count(u, k, Retool.TOOLS)
+		note = ("Refitting a %s slot%s: %d h left, industrial tools %d/%d on hand"):format(job.slot,
+			job.add and (" for " .. plant(job.add)) or "", left, min(have, job.tools), job.tools)
+		lg.setColor(WAIT)
+	elseif owner then
+		note = ("A retool costs %s, %d crates of industrial tools delivered, and at least %d h idle."):format(
+			HUD.credits(T.retoolCost), T.retoolTools, T.retoolHours)
+	else
+		note = "What this station's design and body let it run. Own the whole station to retool it."
+	end
+	lg.printf(note, x, y + 14, w - PAD, "right")
+	for _, r in ipairs(rows) do
+		local sl = r.slot
+		local pick = pickFor(k, sl, r.i)
+		lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
+		lg.print(sl.kind, x + PAD, r.y + 5)
+		lg.setFont(HUD.font(14)); lg.setColor(sl.type and HUD.INK or HUD.DIM)
+		lg.print(sl.job and ("refitting: " .. plant(sl.job.add)) or plant(sl.type), x + 110, r.y + 4)
+		if pick ~= sl.type then lg.setColor(WAIT); lg.print("to be: " .. plant(pick), x + 380, r.y + 4) end
+		if r.change then
+			Station.button(r.change, "Change", inside(r.change, mx, my), not job and not sl.job)
+			Station.button(r.go, "Retool", inside(r.go, mx, my), pick ~= sl.type and (Retool.canStart(u, k, sl, pick)) or false)
+		end
+	end
+	return h
+end
+
+-- Clicks on the slots panel (Change cycles the plant, Retool starts it).
+function View.mousepressed(game, mx, my)
+	local st = station(game)
+	if not st or not View.area then return end
+	local Retool = require("src.retool")
+	local a = View.area
+	local rows, k = slotRows(game, st, a.x, a.y - View.scroll, a.w)
+	local u = game.universe
+	for _, r in ipairs(rows) do
+		local sl = r.slot
+		if r.change and inside(r.change, mx, my) then
+			-- cycle: what runs now, each type the slot could take, then empty
+			local list = { sl.type or false }
+			for _, t in ipairs(Retool.choices(u, k, sl.kind)) do if t ~= sl.type then list[#list + 1] = t end end
+			if sl.type then list[#list + 1] = false end
+			local cur, at = pickFor(k, sl, r.i) or false, 1
+			for j, t in ipairs(list) do if t == cur then at = j end end
+			View.picks[k .. "|" .. r.i] = list[at % #list + 1]
+			return true
+		end
+		if r.go and inside(r.go, mx, my) then
+			local pick = pickFor(k, sl, r.i)
+			if pick ~= sl.type then
+				local ok, why = Retool.start(u, k, sl, pick)
+				game:toast(ok and "RETOOL STARTED: THE OLD PLANT IS SHUT" or (why or ""):upper(), 2.5)
+				if ok then View.picks = {} end
+			end
+			return true
+		end
+	end
+end
+
 local function cardHeight(card)
 	local h = 58
 	for _, r in ipairs(card.recipes) do h = h + 46 + #r.lines * 18 + 8 end
@@ -126,18 +229,24 @@ function View.draw(game, mx, my, x, y, w, h)
 	if not st then return end
 	if not x then x, y, w, h = Station.body() end
 	local list = cards(game, st)
+	View.area = { x = x, y = y, w = w, h = h }
+	lg.setScissor(x, y, w, h)
+	local top = drawSlots(game, st, mx, my, x, y - View.scroll, w)
+	lg.setScissor()
+	if top > 0 then top = top + GAP end
 	if #list == 0 then
-		Station.panel(x, y, w, h)
+		Station.panel(x, y + top - View.scroll, w, 60)
 		lg.setFont(HUD.font(15)); lg.setColor(HUD.DIM)
-		lg.printf("Nothing is produced here.", x + PAD, y + PAD, w - PAD * 2)
+		lg.printf("Nothing is produced here.", x + PAD, y + top - View.scroll + PAD, w - PAD * 2)
+		View.maxScroll = max(0, top + 60 - h)
 		return
 	end
 	-- two columns of cards, packed top to bottom
 	local cols = w >= 900 and 2 or 1
 	local cw = floor((w - GAP * (cols - 1)) / cols)
 	local colY = {}
-	for i = 1, cols do colY[i] = y - View.scroll end
-	local bottom = y
+	for i = 1, cols do colY[i] = y + top - View.scroll end
+	local bottom = y + top
 	lg.setScissor(x, y, w, h)
 	for _, card in ipairs(list) do
 		local k = 1

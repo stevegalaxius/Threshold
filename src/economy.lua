@@ -304,6 +304,8 @@ target=function(u,key,item,supplier)
  local floor=E.floor[item]
  if floor and supportsSupplies(key) then want=math.max(want,floor) end
  want=math.max(want,require('src.reserves').minimum(key,item))
+ -- tools for a retool under way here (src/retool.lua)
+ want=math.max(want,require('src.retool').wants(u,key,item))
  local place=L.byId[key]
  if place then want=math.max(want,place.reserves and place.reserves[item] or 0) end
  return math.ceil(want)
@@ -757,6 +759,7 @@ function E.update(u,clock)
  E.finish(u)
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
+ require('src.retool').update(u,clock)
  run(u,clock)
 end
 -- The same update a piece a step. All at once it was the longest step of
@@ -780,6 +783,7 @@ function E.spread(u,clock)
  if spreading[u] then return E.pump(u) end
  if clock<(u.economyNext or 0) then return end
  u.economyNext=clock+E.tick
+ require('src.retool').update(u,clock)
  -- A piece ends at each station or good, and sooner (pause(true), asked
  -- inside the long loops) once it has done real work: planned a route or
  -- caught up a few stations' production. Counted, not timed, so the same

@@ -90,12 +90,23 @@ Every station works the same way, whoever owns it:
   market, or has open orders from its regulars. Elsewhere the player sees
   what NPCs see: no shelf, but an order can be placed.
 
-### Retooling (B-065, and factions later)
+### Retooling (B-065 built; factions later)
 
-Retooling a slot costs money, downtime and equipment. The equipment is
-itself a buy order, delivered by haulers like any other freight. The player
-retools stations they own outright; factions use the same call to answer
-lasting shortages and gluts.
+`src/retool.lua`. On the station's Industry tab (`src/ui/industry.lua`)
+every station shows its slots and what runs in each; at a station you own
+outright, each slot has Change (cycle through what it could take, or
+empty) and Retool. A retool costs `T.retoolCost` up front, shuts the old
+plant at once, and finishes once `T.retoolHours` have passed and
+`T.retoolTools` crates of industrial tools are on the station's shelf. The
+station wants the tools like any good (`E.target` asks `Retool.wants`), so
+haulers bring them; they are used up when the plant starts. The new plant
+runs at the type's average capacity elsewhere in the world.
+
+Industrial tools (`industrial_tools`) are made at the actuator works from
+steel, actuators and electronics. Facilities are layout data; a save keeps
+only the stations that changed (`u.retool`), and `Retool.apply` puts them on
+the layout and recompiles the recipe rates. Factions use the same call
+later, under the stability rules below.
 
 ## Stability
 
@@ -140,7 +151,7 @@ game hours.
 1. B-084: slots and the capability list (done).
 2. Buyer on buy orders; station orders through it; NPC munition orders and
    the Armory rule; buffers in hours of use.
-3. B-065: retool pane for owned stations, equipment as orders.
+3. B-065: retool pane for owned stations, tools as orders (done).
 4. Faction retooling under the stability rules.
 
 Run the `threshold-economy-check` skill and the shock probe before and after

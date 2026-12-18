@@ -57,6 +57,8 @@ function Game:newUniverse()
 	self.alifeOnline = {}
 	self.alifeActiveArea = nil
 	self.universe = { stations = {}, areas = {}, nextObjectId = 0, npcs = {}, npcAreas = {}, nextNpcId = 0, home = nil, credits = T.startCredits, clock = 0 }
+	-- a new game's stations run their layout's own industry (src/retool.lua)
+	require('src.retool').apply(self.universe)
 end
 
 -- The lasting record for a station: its storage and its hangar.
@@ -544,6 +546,9 @@ function Game:saveState()
 		helmModes = Persistence.copy(u.helmModes), news = Persistence.copy(u.news), notifications = Persistence.copy(u.notifications),
 		comms = Persistence.copy(u.comms), contraband = Persistence.copy(u.contraband), blockade = Persistence.copy(u.blockade),
 		worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
+		-- station ownership, stalls, buy orders and retools (these weren't saved before)
+		stakes = Persistence.copy(u.stakes), stakeOffers = Persistence.copy(u.stakeOffers), stalls = Persistence.copy(u.stalls),
+		buyOrders = Persistence.copy(u.buyOrders), retool = Persistence.copy(u.retool),
 		wreckContractNotice = self.state == "dead" and self.wreckContractNotice or nil }
 	local p = self.player
 	if p and not p.dead then
@@ -586,6 +591,13 @@ function Game:loadState(state)
 	self.universe.news = Persistence.copy(state.news)
 	self.universe.worldstate = Persistence.copy(state.worldstate)
 	self.universe.notables = Persistence.copy(state.notables)
+	self.universe.stakes = Persistence.copy(state.stakes)
+	self.universe.stakeOffers = Persistence.copy(state.stakeOffers)
+	self.universe.stalls = Persistence.copy(state.stalls)
+	self.universe.buyOrders = Persistence.copy(state.buyOrders)
+	self.universe.retool = Persistence.copy(state.retool)
+	-- retooled stations' facilities, before anything reads the layout
+	require('src.retool').apply(self.universe)
 	self.universe.notifications = Persistence.copy(state.notifications)
 	self.universe.contraband = Persistence.copy(state.contraband)
 	self.universe.blockade = Persistence.copy(state.blockade)

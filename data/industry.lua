@@ -238,6 +238,10 @@ D.recipes[#D.recipes+1]={id='make_composites',group='composites',item='composite
  inputs={{item='industrial_plastics',n=1},{item='silicon',n=1}}}
 D.recipes[#D.recipes+1]={id='make_actuators',group='actuators',item='actuators',opening=0,batch=2,cap=128,
  inputs={{item='steel_plate',n=1},{item='superconducting_coils',n=.5},{item='industrial_plastics',n=1}}}
+-- Industrial tools: jigs and cutting heads from the same works, for a
+-- station retooling a plant (src/retool.lua).
+D.recipes[#D.recipes+1]={id='make_industrial_tools',group='actuators',item='industrial_tools',opening=0,batch=1,cap=64,
+ inputs={{item='steel_plate',n=2},{item='actuators',n=.5},{item='electronics',n=.5}}}
 -- Inputs per module, from its mass and list price the way ship parts are:
 -- one steel plate per 4 t, one electronics per 2,500 CR, and an hour of
 -- works time per 10,000 CR (half an hour at least). Which lines exist and
@@ -311,7 +315,7 @@ D.facilities.hydrogen_plastic_works={policy='profit',recipes={'make_plastics_hyd
 -- Silicon comes a long way to Saturn, so keep a longer input buffer.
 D.facilities.siloxane_works={policy='profit',inputHours=3,recipes={'make_siloxanes'}}
 D.facilities.composite_works={policy='profit',inputHours=3,recipes={'make_composites'}}
-D.facilities.actuator_works={policy='profit',inputHours=2,recipes={'make_actuators'}}
+D.facilities.actuator_works={policy='profit',inputHours=2,recipes={'make_actuators','make_industrial_tools'}}
 for _,set in ipairs({D.lineups,D.serviceLineups}) do for maker,hulls in pairs(set) do
  local r={};for i,h in ipairs(hulls) do r[i]='assemble_'..h end
  D.facilities[maker..'_assembly']={policy='orders',recipes=r}

@@ -24,7 +24,6 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only.
 - **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
-- **B-065** Setting a station's industry ([plan](economy/station-industry.md)): once you own a whole station (`Stakes.ownsAll`), choose what it runs from its slots (`Industry.capabilities`, built in B-084). Only stations with no industry and no homes sell outright (freeports today; more with B-085).
 
 ## Bugs
 
@@ -87,9 +86,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 2. **Crews, quitting and poaching (B-071).** Done (see status).
 3. **Death costs.** Done: you wake as a clone (see status).
 4. **Hire NPCs (B-064).** Done (see status).
-5. **Part ownership (B-065).** Stakes, their pane and the 49% cap on
-   strategic stations are done; setting industry on a station you own outright
-   is next: its slot list (B-084) is built.
+5. **Part ownership (B-065).** Done: stakes, their pane, the 49% cap on
+   strategic stations, and retooling a station you own outright (see status).
 6. **Whole stations (B-066)**, then **real estate (B-067)**.
 7. **Running costs (B-072)**, last: tune rent, storage and fuel against the
    income sources above once they all exist, not before.

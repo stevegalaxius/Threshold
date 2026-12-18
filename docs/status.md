@@ -61,6 +61,7 @@ Last checked against `main`: 2026-12-17.
 - One price-driven economy: every good's price floats with local stock, makers make what they sell, and freight goes wherever the spread pays; logistics hubs anchor their system's prices. The Brand's freeports warehouse contraband (`T.depotStock`); white hubs never stock it (`src/economy.lua` isDepot).
 - Soak log per-station output and use, and report views for supply splits, use, lanes, balance, prices, the economy model and several-seed comparisons (`tools/soaklog/report.py`, [economy-model.md](economy/economy-model.md)).
 - Industry slots (B-084): each station can run what its role, size, layout and body allow, listed by `Industry.capabilities` (`src/station_slots.lua`, Slots column in `docs/stations.md`); the groundwork for setting a station's industry ([station-industry.md](economy/station-industry.md)).
+- Retooling (B-065): a station you own outright changes what a slot runs from its Industry tab, for credits, downtime and industrial tools that haulers deliver (`src/retool.lua`). Drug and medicine use is shown under Services. Stakes, stalls and buy orders now survive a save (they were lost before).
 
 ### A-Life (NPCs)
 - One shared NPC loop for every job: travel, arrive, stay, decide (`src/npc.lua`).
