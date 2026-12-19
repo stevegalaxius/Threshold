@@ -268,7 +268,9 @@ function P.writeViewer(data, path)
 		.. blob:gsub("</", "<\\/") .. "</script>" .. page:sub(at + #slot)
 	path = path or "tools/pricing/prices.html"
 	f = assert(io.open(path, "w")); f:write(page); f:close()
-	print("wrote " .. path .. ": open it in a browser")
+	-- (the table above scrolls past; the chart is the readable version)
+	local full = (love and love.filesystem.getWorkingDirectory and love.filesystem.getWorkingDirectory() .. "/" or "") .. path
+	print(("\n==== Price chart: open %s in a browser ====\n"):format(full))
 end
 
 return P

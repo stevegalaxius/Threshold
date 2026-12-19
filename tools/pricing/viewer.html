@@ -212,7 +212,7 @@ function derive(cfg,recipes){
 function munitionInputs(rec){
  const it=DATA.items[rec.outs[0].item],rule=MUN,fam=it.family,mass=it.mass||0,dmg=it.damage||0,out=[];
  const steel=mass*(rule.casing[fam]||0)/rule.plateTonnes;if(steel>0)out.push({item:'steel_plate',n:steel});
- const ex=(it.splash||0)>0?dmg*(1+it.splash/100)/rule.warhead:dmg/rule.propellant;if(ex>0)out.push({item:'explosives',n:ex});
+ const ex=(it.splash||0)>0?dmg*(1+it.splash/100)/((rule.warheadBy&&rule.warheadBy[it.family])||rule.warhead):dmg/rule.propellant;if(ex>0)out.push({item:'explosives',n:ex});
  const el=mass*(rule.guidance[fam]||0);if(el>0)out.push({item:'electronics',n:el});
  return out.map(i=>({item:i.item,n:Math.max(.001,Math.floor(i.n*rec.batch*1000+.5)/1000)}));
 }

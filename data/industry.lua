@@ -100,17 +100,19 @@ end
 D.munitions={
  -- Steel: the share of a munition's mass that's casing, frame or slug, in
  -- steel plates (plateTonnes each). Guns fire solid slugs; a torpedo is
- -- mostly motor and warhead; a drone is a steel airframe.
+ -- mostly motor and warhead; a drone is a light steel airframe.
  plateTonnes=.5,
- casing={gun=.3,artillery=.3,missile=.4,torpedo=.15,drone=.5},
+ casing={gun=.3,artillery=.3,missile=.4,torpedo=.15,drone=.25},
  -- Explosives: a warhead's strength, damage x (1 + splash / 100), over
  -- what one explosive fills (warhead); a solid round's damage over what one
  -- explosive's worth of propellant drives (propellant).
  warhead=600,
+ -- A torpedo's warhead is a big, simple charge: twice the punch per explosive.
+ warheadBy={torpedo=1200},
  propellant=2000,
  -- Electronics per tonne, for guidance: a missile seeks, a torpedo only
- -- holds its course, a drone flies itself.
- guidance={missile=4,torpedo=.5,drone=1},
+ -- holds its course, a drone flies itself on light avionics.
+ guidance={missile=4,torpedo=.5,drone=.5},
 }
 recipe('rounds_s',200,nil,'ammunition');recipe('rounds_m',100,nil,'ammunition')
 recipe('airburst_s',200,nil,'ammunition');recipe('airburst_m',100,nil,'ammunition')

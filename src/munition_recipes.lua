@@ -4,7 +4,7 @@
 
 	  steel plates  mass x casing[family] / plateTonnes
 	  explosives    a warhead (a shot with splash): damage x (1 + splash /
-	                100) / warhead; a solid round: damage / propellant
+	                100) / warhead (or warheadBy[family]); a solid round: damage / propellant
 	  electronics   mass x guidance[family]
 
 	times its batch. Runs once when the data loads (src/data.lua), before
@@ -20,7 +20,7 @@ function M.perUnit(item, rule)
 	local steel = mass * (rule.casing[fam] or 0) / rule.plateTonnes
 	if steel > 0 then out[#out + 1] = { item = "steel_plate", n = steel } end
 	local dmg = shot.damage or 0
-	local explosives = (shot.splash or 0) > 0 and dmg * (1 + shot.splash / 100) / rule.warhead
+	local explosives = (shot.splash or 0) > 0 and dmg * (1 + shot.splash / 100) / (rule.warheadBy and rule.warheadBy[fam] or rule.warhead)
 		or dmg / rule.propellant
 	if explosives > 0 then out[#out + 1] = { item = "explosives", n = explosives } end
 	local electronics = mass * (rule.guidance[fam] or 0)
