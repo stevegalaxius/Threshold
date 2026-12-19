@@ -6,6 +6,12 @@
 
 local T = {}
 
+-- The money root (data/pricing.lua): credits for one crew-hour of work.
+-- Wages, fees, bounties and upkeep below are counted in it, the same as
+-- every derived goods price, so incomes and costs move together.
+local HOUR = require("data.pricing").hour
+T.hour = HOUR
+
 T.specs = {
 	{ key = "thrustScale",    label = "Thrust",                 min = 0.2, max = 3,    value = 1,    precision = 2 },
 	{ key = "sideScale",      label = "Maneuvering thrusters",   min = 0,   max = 3,    value = 1.5,    precision = 2 },
@@ -412,7 +418,7 @@ T.patrolInspect, T.pirateLinger = 10, 60
 T.patrolDockEvery,T.patrolDockStay,T.patrolStandOff=3,45,450
 -- Squads and battlegroups (src/squads.lua)
 T.squadTick = 2              -- s between squad upkeep passes
-T.policeWage = 4500          -- credits an hour each police ship is paid by its faction: a risky job paid near a hauler's earnings, out of faction tax
+T.policeWage = 3.75 * HOUR   -- credits an hour each police ship is paid by its faction, out of faction tax: a crew of three on hazard pay
 T.squadSweepHold = 20        -- s a squad holds at each stop of its beat
 T.squadRespondCount = 2      -- squads sent when a flagship calls
 T.squadRespondTime = 180     -- s a called squad stays on the call
@@ -423,8 +429,8 @@ T.squadRegroupTries = 3      -- waits before it goes back out under strength
 T.squadHitMemory = 8         -- s a hit on a live ship counts as 'under attack'
 T.flagshipRebuild = 1800     -- s before a lost flagship is replaced
 T.couriersPerSystem = 1      -- faction couriers per owned planet with a service fleet
-T.minerCrewWage = 900        -- credits an hour a crew boss pays each member (each crew 0.8x to 1.2x this)
-T.hunterCrewWage = 1500      -- credits an hour a hunter boss pays each member (each crew 0.8x to 1.2x)
+T.minerCrewWage = .75 * HOUR       -- credits an hour a crew boss pays each member (each crew 0.8x to 1.2x this)
+T.hunterCrewWage = 1.25 * HOUR      -- credits an hour a hunter boss pays each member (each crew 0.8x to 1.2x)
 T.crewFounderAmbition = 0.7  -- ambition from which a captain founds a crew of its own
 T.crewFounderCredits = 20000 -- credits it needs to found one (a busy miner has this in a few hours)
 T.crewHireHours = 6          -- hours of a member's wage a boss must have to take one on
@@ -438,7 +444,7 @@ T.squadPoachMargin = 0.1     -- another crew's wage must beat yours by this shar
 T.squadPoachLoyalty = 0.35   -- below this loyalty a better-paying crew with room takes the member
 T.squadQuitRest = 1800       -- s a ship that quit works alone before joining another crew
 T.hireMax = 4                -- ships the player can hire at once (src/squads.lua)
-T.hireWage = 1200            -- default credits an hour a hire is paid, out of the player's credits
+T.hireWage = HOUR             -- default credits an hour a hire is paid, out of the player's credits
 -- Hires on the player's wing (src/hires.lua, AI.wing in src/ai.lua)
 T.hireWingBack = 260         -- px each pair of hires sits behind the one ahead
 T.hireWingSpread = 240       -- px each pair sits out to the side
@@ -558,7 +564,7 @@ T.npcSwapIdle=90         -- s without work at home before swapping into a spare
 -- spares at a base of their own. Few in civilized space, many out past it.
 T.npcBaseIndependence=.6 -- independence from which a captain wants a base over a hangar
 T.npcBaseSavings=60000   -- savings it needs to buy and put one up
-T.npcBaseUpkeep=400      -- credits a base's owner pays to refuel it, each time it runs low
+T.npcBaseUpkeep=HOUR/3     -- credits a base's owner pays to refuel it, each time it runs low
 T.npcBaseSeedShare=.6    -- of a frontier area's base cap, how many are up at game start
 T.npcBaseSeedWindow=7200 -- s after the start that seeding goes on, as later crews turn up
 T.npcBaseOffMin=4000     -- a base sits this far off a node of its field ...
@@ -632,13 +638,13 @@ T.hoardFenceAt = 30           -- units of stolen goods on a site's hoard that se
 -- paying station; the player's are paid in one lump every bountyNoticeSeconds
 T.bountyNoticeSeconds = 300
 T.huntersPerWildcat = 0.5     -- the hunter population follows the wildcats alive
-T.bountyPerHead, T.bountyPerArmor = 6000, 10
+T.bountyPerHead, T.bountyPerArmor = 5 * HOUR, HOUR / 120
 T.siteSalvageLife = 2700      -- s a cleared site stays open as a salvage area, at most
 T.siteSalvageSlots = 3        -- salvage jobs posted per cleared site, by way of its hideout
 T.hideoutWreckSteel = 40      -- steel a wrecked hideout is cut down to once it's stripped
 T.factionFleetShare = .85     -- chance a faction crew flies the faction's own service hull (where it has any)
 T.pirateWantedHours = 6     -- a pirate who robs a ship where a station keeps the law is wanted this long after its last robbery (src/pirate_bounty.lua)
-T.pirateBountyPerRobbery = 2000 -- each further robbery adds this to its bounty
+T.pirateBountyPerRobbery = HOUR * 5 / 3 -- each further robbery adds this to its bounty
 T.bountySlots = 3             -- hunters the board sends at one site at once
 T.huntersPerSystem = 3        -- bounty hunters per owned system with a trade station
 T.hunterReadyHealth = 0.8     -- share of armour a hunter wants before it takes a bounty
@@ -848,7 +854,7 @@ T.fobNodeMove = 1500
 -- T.fobPxPerAU px of it counts as an AU of route in the freight quote
 -- (src/transport.lua) and the ship-delivery fee (src/ship_delivery.lua),
 -- on top of a flat out-of-the-way charge per m3 of goods or per hull.
-T.fobPxPerAU, T.fobFreightPerM3, T.fobShipFee = 100000, 15, 2500
+T.fobPxPerAU, T.fobFreightPerM3, T.fobShipFee = 100000, HOUR / 80, HOUR * 25 / 12
 -- loose rock in system space (per 100M px^2), and the nav buoys laid
 -- from the planet's edge to each moon's (px apart)
 T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
@@ -952,7 +958,7 @@ T.idleDrain=0.5  -- share of modules' standing powerDraw a ship actually pulls
 T.turnDrain=0.25 -- share of the main-drive load that turning alone costs
 T.orderMinLoad=10   -- the smallest part of a goods order a hauler will take
 T.orderLotHours=4   -- a buyer orders at least this many hours of its own use at once
-T.orderMinFreight=800 -- and an order pays a hauler at least this over an AU (E.minOrder)
+T.orderMinFreight=HOUR*2/3 -- and an order pays a hauler at least this over an AU (E.minOrder)
 T.orderMaxVolume=200 -- cubic metres in one ordinary (not hub-to-hub) order: a median hauler's hold
 T.agendaMaxJobs=4     -- most jobs one NPC holds at once (src/npc_agenda.lua)
 T.agendaHoldPerJob=80 -- m3 of hold per extra job it may hold
@@ -965,7 +971,7 @@ T.unmetShortageAge=300 -- s a buyer stays short before its makers count it as un
 T.unmetShelfLots=4    -- lots a plant may hold while answering unmet demand before it slows (src/economy.lua)
 T.freightLeadTime=1800 -- stock coverage to allow pickup and transit
 T.freightMaxWait=600  -- seconds an order waits for a fuller load before any hauler takes it
-T.freightCreditsPerM3=10 -- base payment per cubic metre delivered
+T.freightCreditsPerM3=HOUR/120 -- base payment per cubic metre delivered
 -- scarcity premium (src/transport.lua): the share of the source-to-target
 -- price gap the destination adds to freight pay, growing by 1x per
 -- freightUrgencyHours its shortage goes unserved (to freightUrgencyMax),
@@ -1026,9 +1032,9 @@ T.npcMissileSalvos=6
 -- freight pay also covers the cargo's worth: this share of its value
 -- (live market price, else list) per unit carried
 T.freightValueShare=.05
-T.freightCreditsPerM3AU=6 -- additional credits per cubic metre per route AU
-T.freightHandlingPerAU=150 -- plus this per route AU (src/transport.lua)
-T.freightHandling=200 -- once per shipment; partial orders earn a proportional share
+T.freightCreditsPerM3AU=HOUR/200 -- additional credits per cubic metre per route AU
+T.freightHandlingPerAU=HOUR/8 -- plus this per route AU (src/transport.lua)
+T.freightHandling=HOUR/6 -- once per shipment; partial orders earn a proportional share
 T.freightListingSeconds=30 -- public listing before NPC reservation
 T.trunkMinHold=250 -- hold a ship needs for bulk work (the "bulk" capability)
 T.playerFirstLookSeconds=180 -- orders placed at the station you're docked at wait this long for you before NPCs may take them
@@ -1056,7 +1062,7 @@ T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1,drug_crisis=1,
 T.questStanding=2        -- giver faction standing for a finished job
 T.questFailStanding=1    -- and lost for a failed or abandoned one
 T.rescueMinAge=60        -- stranded this long before a station posts the rescue
-T.rescueBase=300         -- flat rescue pay, plus the fuel's worth below
+T.rescueBase=HOUR/4       -- flat rescue pay, plus the fuel's worth below
 T.rescueFuelMultiple=3
 T.rescueRange=2500       -- px: you count as the rescuer if you were this close
 T.rescueCredit=120       -- s: ...this recently when it stopped being stranded
@@ -1106,7 +1112,7 @@ T.wreckHaulScrapRate=.05     -- and for one missing pieces (times the share left
 T.wreckCargoRate=.2          -- share of list price a yard pays for cargo left in a wreck
 T.refurbishChance=.4         -- an intact wreck a yard refits and puts on its lot
 T.refurbishCondition=.6      -- armour a refurbished ship leaves the yard with
-T.wreckBountyBase=800      -- CR a system's trade station pays for each ship wreck cleared (src/wreck_bounty.lua)
+T.wreckBountyBase=HOUR*2/3     -- CR a system's trade station pays for each ship wreck cleared (src/wreck_bounty.lua)
 T.wreckBountyPerSteel=40   -- plus this per steel plate in the hull
 T.oreQuestPremium=1.3       -- ore contracts (src/ore_quests.lua) pay this multiple of the station's price
 T.oreQuestMin=5            -- and are only posted for at least this many units short

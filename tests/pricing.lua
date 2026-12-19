@@ -46,7 +46,7 @@ return function()
 		{ __index = cfg })
 	local bumped = P.derive(data.items, D.recipes, up, T, P.plantRates(D.recipes))
 	assert(bumped.steel_plate.price > derived.steel_plate.price * 1.5, "iron ore's base cost doesn't carry to steel")
-	assert(bumped.hull_frame.price > derived.hull_frame.price * 1.5, "iron ore's base cost doesn't carry to hull frames")
+	assert(bumped.hull_frame.price > derived.hull_frame.price * 1.2, "iron ore's base cost doesn't carry to hull frames")
 
 	-- with apply off the hand prices stand
 	if not cfg.apply then

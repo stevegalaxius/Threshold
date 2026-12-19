@@ -5,6 +5,27 @@ item. The only prices set by hand are the raw goods' base costs. Code in
 `src/pricing.lua`, settings in `data/pricing.lua`. To see it, run
 `love . --prices` and open `tools/pricing/prices.html` (below).
 
+## One root: the crew-hour
+
+Every money amount is counted in crew-hours: `hour` in `data/pricing.lua`
+(1,200 credits) is what one hour of one crew member's work costs. Raw goods'
+base costs are the hours one unit takes to get out (iron ore: a twentieth),
+a plant's `plantHour` is its crew (a press one hand, a munitions line four),
+and skimmed deuterium carries a fortieth of an hour for the gas itself.
+
+The wages, freight fees, bounties and upkeep in `src/tuning.lua` are counted
+in the same unit (`T.hour`): police 3.75 hours an hour, a hire 1, a miner's
+crew 0.75, a hunter's 1.25; freight handling a sixth of an hour a shipment;
+a pirate's head 5 hours; a base's refuel a third. So changing `hour` moves
+goods, incomes and costs together, and no price is anchored on what some
+job happens to earn (which would feed back on itself).
+
+Police wages come out of faction accounts (`Accounts.factionPay`).
+`love . --probe payroll` runs the world offline with the squads' upkeep and
+prints each faction's police, the wages asked and paid and its account: on
+seed 1 over two hours every faction paid in full (Estates, 18 ships, about
+81,000 an hour) and none came near its floor.
+
 ## The rule
 
 A made good's price is

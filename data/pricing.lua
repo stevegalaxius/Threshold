@@ -16,21 +16,33 @@
 
 	apply: false works the prices out without using them (for --prices and
 	the tests); true writes them over the hand prices in data/items.lua.
+
+	One root: every money amount here is counted in crew-hours, what one
+	hour of one crew member's work costs (hour). Raw goods are the hours it
+	takes to get one unit out, plants cost their crew's hours, and the
+	wages, freight fees, bounties and upkeep in src/tuning.lua are counted
+	in the same hours. Change hour and goods, incomes and costs all move
+	together.
 ]]
+local hour = 1200
+-- n crew-hours in credits, to the credit
+local function h(n) return math.floor(n * hour + .5) end
 return {
 	apply = false,
+	hour = hour,
 
 	-- The haul a made good's inputs are priced over: a typical leg between
 	-- neighbouring stations, in a full medium hauler's hold.
 	legAU = 1,
 	loadM3 = 30,
 
-	-- Raw goods, per unit where they're mined, pumped, skimmed or grown.
+	-- Raw goods, per unit where they're mined, pumped, skimmed or grown:
+	-- the crew-hours one unit takes (iron ore: twenty an hour).
 	base = {
-		water_ice = 40, iron_ore = 60, silicon = 60, titanium_ore = 90,
-		hydrocarbons = 55, nitrates = 60, industrial_acids = 60, alkalines = 70,
-		heavy_metals = 80, industrial_gases = 90, water = 60, food_crate = 40,
-		gold_ore = 220, cryo_crystal = 180,
+		water_ice = h(1/30), iron_ore = h(1/20), silicon = h(1/20), titanium_ore = h(.075),
+		hydrocarbons = h(1/22), nitrates = h(1/20), industrial_acids = h(1/20), alkalines = h(1/17),
+		heavy_metals = h(1/15), industrial_gases = h(.075), water = h(1/20), food_crate = h(1/30),
+		gold_ore = h(.18), cryo_crystal = h(.15),
 	},
 
 	-- Margin a maker adds over inputs and freight, by how much work and
@@ -62,16 +74,20 @@ return {
 		exotic_plants = "fancy", amphetamines = "fancy", fentanyl = "fancy", cannabinoid_moss = "fancy",
 	},
 
-	-- What an hour of one plant costs to run (energy, crew, upkeep), by
-	-- tier. A good's plant time is this over what one plant makes of it an
+	-- What an hour of one plant costs to run, by tier, as the crew it
+	-- takes: a press runs with one hand, a munitions line with four. A good's plant time is this over what one plant makes of it an
 	-- hour (its recipe's installed capacity), so a slow line like drones
 	-- carries a lot of it per unit and a fast one like rounds almost none.
 	plantHour = {
-		bulk = 1000, refined = 1000, component = 1000, munition = 1000, consumable = 1000, fancy = 1000,
+		bulk = h(1), refined = h(1.5), component = h(2), munition = h(4), consumable = h(2), fancy = h(2),
 	},
 	-- A good's plant time in credits per unit, set by hand where its
 	-- capacity doesn't say it well. Overrides plantHour.
-	work = {},
+	work = {
+		-- skimming or cracking deuterium: the gas itself, which a can's
+		-- price alone left free (a fortieth of a crew-hour a can)
+		deuterium_canister = h(1/40),
+	},
 
 	-- Goods worth more than their making, each with its reason. With the
 	-- crisis cap (T.priceCrisisMax) on top, a x3 premium on the fancy tier
