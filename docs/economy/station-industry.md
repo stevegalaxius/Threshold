@@ -84,14 +84,15 @@ Built so far: a captain's forward base keeps a stock of its ships' munitions
 and orders the shortfall into its locker through the player's buy-order path
 (paid by the captain); captains with a
 home order there and Armories shelve what was ordered ([ammunition-economy.md](../industry/ammunition-economy.md)).
-The order is the home station's want, not a separate record. Still a plan: a
-buyer field on player buy orders, and station input demand through it.
+The order is the home station's want, not a separate record. Buy orders are
+one list where every order names its buyer (the player or an NPC record,
+`src/buy_orders.lua`). Station input demand stays with the economy's own
+allocation pass, which already posts stations' orders and now counts forward
+bases' shortfalls as bids: routing it through buy orders as well was dropped.
 
 
-- A buy order gets a buyer: the player, a station account or an NPC record.
-  Delivery lands in player storage, the station's shelves, or a locker kept
-  for the NPC at its home.
-- Station input demand (`src/economy.lua`) becomes station-buyer orders.
+- A buy order gets a buyer: the player or an NPC record (built). Delivery
+  lands in player storage or stall, or a forward base's locker.
 - NPC captains short of a munition order it to their home station (or keep
   it at their forward base, built) and pick it up when they dock there,
   online and offline alike.
@@ -155,11 +156,59 @@ the stability rules above matter once the slack is gone. Re-run the probe
 after each step: a healthy result is a visible dip that recovers in a few
 game hours.
 
+## Health checks (`love . --econhealth`)
+
+`tests/econ_health.lua` runs a fresh world offline for 4 game hours (about
+3 min; `ECON_HOURS=N` for longer) and judges every good the same way, by
+behaviour, naming no good or station:
+
+- **stock**: no good's world stock is still climbing more than 10% an hour,
+  steadily through the last hour.
+- **shock**: an hour in, the biggest maker of each of the three most-used
+  goods is shut for an hour. Fill (stock against target, over every trade
+  station) has to drop at least 5% and be back to 95% of where it was by the
+  end. A shock nobody notices fails too: that's slack, not health.
+- **prices**: no station price makes 3 or more reversals of 15% in the
+  second half of the run.
+- **money**: the world's money (station and faction accounts, captains, the
+  player) changes less than 5% in the last hour; subsidy drawn is reported.
+
+It isn't part of `love . --test`: it's slow, and today it fails. The same
+seed doesn't yet give the same world from run to run, so compare a change
+over two or three runs rather than one. First results (Dec 2026):
+
+| Check | Seed 1 | Seed 2 |
+|---|---|---|
+| stock | 6 of 96 goods climbing (hydrocarbons, titanium ore and plate, industrial gases, gold ore, hull frames) | the same 6, plus iron ore (7,884 to 19,247) |
+| shock: iron ore, Tunyue Chang (Deimos, Mars) | dips 51% to 46%, recovers | 61% to 54%, recovers |
+| shock: empty canisters, Heaven-Ladder (Mars) | 100% to 58%, still 49% at the end | 92% to 72%, 60% at the end |
+| shock: deuterium canisters, biggest maker | Olympus (Jupiter): 97% to 94%, doesn't show | UAE-4 (Uranus): 97% to 93%, doesn't show |
+| prices | 1 of 1,220 swinging | 3 of 1,230 |
+| money | +1.4% in the last hour, no subsidy | +1.3%, no subsidy |
+
+After the industrial goods moved onto the engine (every extractor, refinery
+and frame works adaptive, maker shelves and mining depots sized in hours of
+what they ship): hydrocarbons, titanium ore, hull frames and iron ore stop
+climbing. Three runs left 3 or 4 goods: gold ore (mined and bought, used by
+nothing), industrial gases (two small skimmers still filling to their
+minimum shelf of one order each, slow at 5 and 11 an hour) and titanium plate
+(piling at Haephestus Logistics (Mercury) while Thule Prime (Luna, Earth)
+sat short). Empty canisters still don't recover from the
+shock because Heaven-Ladder (Mars) holds about 4,000 that freight doesn't
+move once its press stops, not for want of production. The shock fill dips
+and price swings vary from run to run (0 to 11 swinging prices on one seed).
+
+Then makers stopped holding a full lot back before shipping:
+titanium plate stops piling up, and an 8-hour run shows hydrocarbons,
+silicon and industrial gases levelling off rather than climbing. The canister
+shock recovers on seed 1 but not seed 2 (B-102). When a shock doesn't
+recover, the run lists who is still short and the cheapest stock landed there.
+
 ## Order of work
 
 1. B-084: slots and the capability list (done).
-2. Buyer on buy orders; station orders through it; NPC munition orders and
-   the Armory rule; buffers in hours of use.
+2. Buyer on buy orders; NPC munition orders and the Armory rule (done);
+   buffers in hours of use.
 3. B-065: retool pane for owned stations, tools as orders (done).
 4. Faction retooling under the stability rules.
 

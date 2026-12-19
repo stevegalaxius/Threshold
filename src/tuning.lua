@@ -909,7 +909,6 @@ T.spaceCorridor = 3000
 -- (faster than before the chunks shrank, so a drill still yields the same ore
 -- an hour: about 1.3 units a chunk now against 2.1)
 T.drillIntervalMin,T.drillIntervalMax,T.drillCap=1.55,5,18
-T.drillStockCap=600 -- a drill stops while its station holds this much of its ore
 -- drill chunks stay small (iron or ice, never gold), so the belts are where
 -- the big ore rocks are
 T.drillRockMin,T.drillRockMax=24,56
@@ -925,7 +924,7 @@ T.mineWorkSide=1100
 T.minersPerArea,T.miningChunkDamping=3,1.1
 -- m3 of ore a mining station may hold over its own target before its mine
 -- jobs close until freight takes some away (src/mining.lua)
-T.mineDepotM3=600
+T.mineDepotM3=600 -- the most ore a mining depot piles up for freight (Economy.supplyShelf sizes it by what it ships)
 -- a miner fills its hold before heading home, unless the drill has had no
 -- rock for it this long (src/mining.lua)
 T.minerIdleReturn=120
@@ -1183,12 +1182,14 @@ T.passengerHoldComfort=.6   -- a hull's climate compartment with none of its own
 -- Every good the economy moves is price-driven (src/economy.lua,
 -- src/markets.lua): a station's price floats with its own stock plus what
 -- is on its way; a maker makes what it has been selling and refills its
--- own shelf (T.makerShelfLots lots), not by any system-wide tally; and
+-- own shelf (T.makerShelfHours of its sales, at most T.makerShelfLots
+-- lots), not by any system-wide tally; and
 -- freight is posted only where the buyer's price beats the source's price
 -- plus the haul. (The hub-and-customs planner that came before is gone.)
 T.makerShelfLots=4
+T.makerShelfHours=2     -- a maker refills its shelf to this many hours of its sales (E.makerShelf)
 T.makerSalesHours=1     -- a price-driven maker's sales are smoothed over this long
-T.makerRestoreHours=1   -- and it refills its shelf to half of T.makerShelfLots over this long
+T.makerRestoreHours=1   -- and it refills its shelf over this long
 -- a cartel depot (src/economy.lua isDepot: the freeports warehouse
 -- contraband) keeps this many units of each drug to pass on; its price
 -- moves this fraction as far as an ordinary station's, so the spread from

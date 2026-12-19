@@ -103,7 +103,7 @@ function love.load(args)
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul" }
+	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--econhealth"] = "tests.econ_health" }
 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
 	-- measures the service demand it uses (data/economy_baseline.lua).
 	for _, a in ipairs(args or {}) do
@@ -117,6 +117,7 @@ function love.load(args)
 		end
 	end
  for _,a in ipairs(args or {}) do
+  if a=='--prices' then local P=require('src.pricing');print(P.report(data));P.writeViewer(data);love.event.quit();return end
   if a=='--industrycatalogue' then print(require('src.industry_catalogue').markdown());love.event.quit();return end
  end
 	-- Probes (tools/probes/README.md): love . --probe <name> [--hours N].

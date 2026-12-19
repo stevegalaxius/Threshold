@@ -39,11 +39,12 @@ Tasks.register('mine',{
   local boss=sq and sq.leader and sq.leader~=r.id and u.npcs[sq.leader]
   local withBoss=boss and boss.task and boss.task.kind=='mine' and boss.task.target==o.target
   if waiting<crews*T.mineChunksPerCrew and not withBoss then return false end
-  -- mining follows demand: while the home station already holds
-  -- T.mineDepotM3 of this ore beyond its own target, nobody digs more, and
-  -- miners take other work until freight draws the pile down
+  -- mining follows demand: while the home station already holds its
+  -- depot pile beyond its own target (Markets.depot, hours of what it
+  -- ships), nobody digs more, and miners take other work until freight
+  -- draws the pile down
   local over=require('src.stockpile').count(u,o.source,o.item)-require('src.economy').target(u,o.source,o.item)
-  if over*data.items[o.item].volume>=T.mineDepotM3 then return false end
+  if over>=require('src.markets').depot(u,o.source,o.item) then return false end
   if r.ship.hold then return Hold.room(Hold.deserialize(r.ship.hold),o.item,1)>0 end
   local used=0
   for id,n in pairs(r.ship.cargo or {}) do used=used+data.items[id].volume*n end
@@ -74,6 +75,8 @@ Tasks.register('mine',{
   -- (the drill's own gate stops crews once its depot is full)
   local quote=require('src.markets').price(u,node,t.item)*n
   Jobs.deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
+  -- (counted as the station's supply, so its depot pile follows what it ships)
+  local made=u.madeAt or {};u.madeAt=made;local k=L.canonical(node)..'|'..t.item;made[k]=(made[k] or 0)+n
   -- the home station buys the ore it was sent for, at its own price
   local pay=require('src.accounts').pay(u,node,math.floor(quote*T.minerOrePay+.5),'bought',t.item)
   pay=require('src.squads').cut(u,r,pay)
@@ -291,7 +294,12 @@ function M.advanceProduction(u,clock,onlySite)
   local work=carry+dt/period
   local whole=math.floor(work+1e-9)
   local room=max(0,T.drillCap-(counts[id] or 0))
-  if site.home and site.item and require('src.stockpile').count(u,site.home,site.item)>=T.drillStockCap then room=0 end
+  -- (the drill stops with its home's depot pile full, the same gate as its crews)
+  if site.home and site.item then
+   local home=L.canonical(site.home)
+   local over=require('src.stockpile').count(u,home,site.item)-require('src.economy').target(u,home,site.item)
+   if over>=require('src.markets').depot(u,home,site.item) then room=0 end
+  end
   local n=min(whole,room)
   for i=1,n do
    site.sequence=(site.sequence or 0)+1

@@ -205,7 +205,9 @@ function I.produce(u,key,c,requested,progress,roomOverride)
  for _,input in ipairs(C.inputs(c)) do
   local available=S.available(u,key,input.item)
   if progress.budget then available=math.min(available,progress.budget[input.item] or 0) end
-  n=math.min(n,math.floor((available+(progress.credit[input.item] or 0))/input.n+1e-9))
+  -- (whole units only: inputs are taken whole, so a fractional shelf, 0.75
+  -- of a good, can't pay for a batch that takes one)
+  n=math.min(n,math.floor((math.floor(available+1e-9)+(progress.credit[input.item] or 0))/input.n+1e-9))
  end
  for _,input in ipairs(C.inputs(c)) do
   local credit=progress.credit[input.item] or 0

@@ -135,6 +135,47 @@ local function supportsSupplies(id) return require('src.supplies').supports(id) 
 -- speeds up while buyers of what it makes go short and it ships all it
 -- makes, and slows down while its own stock sits unwanted (E.adjust).
 function E.scale(u,key,c) return require('src.industry').scale(u,key,c) end
+-- How big a maker's own shelf is (it refills to half of it): hours of
+-- what it has been selling (T.makerShelfHours), and never under one load a
+-- buyer would take (E.minOrder), so a quiet plant can still fill an order.
+-- At most T.makerShelfLots lots, or what its output bin holds. Sized in
+-- lots alone, every plant held hundreds of units of a good nobody used.
+function E.makerShelf(u,key,c)
+ local t=(u.industry or {})[key] or {}
+ local history=t.makerHistory and t.makerHistory[c.id]
+ local sales=history and history.sales or (c.make[key] or 0)*(t[c.id] or 1)
+ local half=math.max(E.minOrder(c.item),sales*T.makerShelfHours)
+ return math.min(2*half,E.lot*T.makerShelfLots,(c.cap or math.huge)*.9)
+end
+-- What a station has been shipping out of a good it is supplied with
+-- (made there or brought in by miners, u.madeAt), smoothed over
+-- T.makerSalesHours: units an hour. Read lazily, at most once a minute.
+function E.outflow(u,key,item)
+ local all=u.supplyOutflow or {};u.supplyOutflow=all
+ local k=key..'|'..item
+ local h=all[k]
+ local now=u.clock or 0
+ local have=Stock.count(u,key,item)
+ local made=(u.madeAt or {})[k] or 0
+ if not h then h={at=now,have=have,made=made,rate=0};all[k]=h;return 0 end
+ local dt=now-h.at
+ if dt>=60 then
+  local out=math.max(0,(made-h.made)-(have-h.have))*3600/dt
+  h.rate=h.rate+(out-h.rate)*(1-math.exp(-dt/(T.makerSalesHours*3600)))
+  h.at,h.have,h.made=now,have,made
+ end
+ return h.rate
+end
+-- The pile a supply depot (a drill's home, a belt station buying from
+-- quarry crews) keeps past its own want for freight to draw on:
+-- T.makerShelfHours of what it ships, never under two loads a buyer would
+-- take, at most T.mineDepotM3 of it. Sized in a fixed volume alone, the
+-- quarries held thousands of ore nobody was hauling away.
+function E.supplyShelf(u,key,item)
+ local d=require('src.data').items[item]
+ local half=math.max(E.minOrder(item),E.outflow(u,key,item)*T.makerShelfHours)
+ return math.floor(math.min(2*half,T.mineDepotM3/d.volume))
+end
 local function adjust(u,unmet,all)
  u.industry=u.industry or {}
  for _,c in ipairs(C.list) do
@@ -146,10 +187,9 @@ local function adjust(u,unmet,all)
    do
     -- the plant reads only its own sales. It makes what it
     -- has been selling (outflow, smoothed over T.makerSalesHours) plus
-    -- enough to bring its shelf back to half of T.makerShelfLots lots in
+    -- enough to bring its shelf back to half of E.makerShelf in
     -- T.makerRestoreHours, easing E.scaleStep a minute toward that
     local rated=math.max(1,c.make[key] or 0)
-    local shelf=math.min(E.lot*T.makerShelfLots,(c.cap or math.huge)*.9)
     local now=u.clock or 0
     -- A station can run several adaptive recipes during the same tick.
     t.makerHistory=t.makerHistory or {}
@@ -174,6 +214,7 @@ local function adjust(u,unmet,all)
     -- (E.update's missed), worked off over T.makerRestoreHours: sales alone
     -- are capped by the plant's own output, so they never call for more
     local lost=(u.economyMissed and u.economyMissed[key] or {})[c.item] or 0
+    local shelf=E.makerShelf(u,key,c)
     local goal=(history.sales+(lost+shelf/2-have)/T.makerRestoreHours)/rated
     goal=math.max(E.scaleMin,math.min(E.scaleMax,goal))
     -- a plant with no buyers stops (scaleMin 0); it climbs back by at least
@@ -241,22 +282,6 @@ local function makesNow(key,item)
  local place=L.byId[key];if not place then return false end
  if item==Food.item then local _,make=Food.rates(key);return make>0 end
  return C.makes(key,item)
-end
--- A maker holds back E.lot of a price-driven good before it ships any,
--- but a good whose output shelf is smaller than that (industrial acids
--- cap at 128) could then never spare a load: half its shelf is the most
--- it keeps back.
-local shelfCap={}
-local function shelfReserve(item)
- local cap=shelfCap[item]
- if cap==nil then
-  cap=math.huge
-  for _,c in ipairs(C.list) do for _,output in ipairs(C.outputs(c)) do
-   if output.item==item and output.cap then cap=math.min(cap,output.cap) end
-  end end
-  shelfCap[item]=cap
- end
- return math.floor(cap/2)
 end
 local function makes(key,item)
  if not memo then return makesNow(key,item) end
@@ -549,9 +574,12 @@ local function run(u,clock,pause)
    -- (a buyer orders up to a full lot over its target: a few hours of its
    -- own use, so the fleet moves the same goods in fewer, fuller trips)
    local level=E.orderLevel(u,s,item,want,producer)
-   -- Keep local inputs covered without holding a full lot off small shelves.
-   -- (a depot's stock is all for passing on)
-   local reserve=(producer and not useLocalReserve[item]) and math.min(E.lot,shelfReserve(item)) or level
+   -- A maker keeps E.reserveHours of its own use (want) and offers the
+   -- rest; one that also feeds its own plants keeps its reorder level.
+   -- (Holding a full lot back as well left a slow maker, a titanium
+   -- refinery making 40 an hour, sitting on its whole output while every
+   -- buyer went short. A depot's stock is all for passing on.)
+   local reserve=(producer and not useLocalReserve[item]) and want or level
    spare[s]=have-(isDepot(s,item) and 0 or reserve)
    local coming=have+(inbound[s..'|'..item] or 0)
    if want>0 and coming<want then

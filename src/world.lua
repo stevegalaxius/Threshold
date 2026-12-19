@@ -542,7 +542,7 @@ function Game:saveState()
 		sites = Persistence.copy(u.sites), nextSiteId = u.nextSiteId, discovered = Persistence.copy(u.discovered),
 		tasks = Persistence.copy(u.tasks), quests = Persistence.copy(u.quests), jobs = Persistence.copy(u.jobs), npcs = Persistence.copy(u.npcs), npcAreas = Persistence.copy(u.npcAreas), nextNpcId = u.nextNpcId, queues = Persistence.copy(u.queues), satellites = Persistence.copy(u.satellites),
 		nextLooseId = u.nextLooseId, merchants = Persistence.copy(u.merchants), industry = Persistence.copy(u.industry),
-		arbiter = Persistence.copy(u.arbiter), fleetSeeded = Persistence.copy(u.fleetSeeded), satWearAt = u.satWearAt, squads = Persistence.copy(u.squads), accounts = Persistence.copy(u.accounts), wreckBounty = Persistence.copy(u.wreckBounty), madeAt = Persistence.copy(u.madeAt),
+		arbiter = Persistence.copy(u.arbiter), fleetSeeded = Persistence.copy(u.fleetSeeded), satWearAt = u.satWearAt, squads = Persistence.copy(u.squads), accounts = Persistence.copy(u.accounts), wreckBounty = Persistence.copy(u.wreckBounty), madeAt = Persistence.copy(u.madeAt), supplyOutflow = Persistence.copy(u.supplyOutflow),
 		helmModes = Persistence.copy(u.helmModes), news = Persistence.copy(u.news), notifications = Persistence.copy(u.notifications),
 		comms = Persistence.copy(u.comms), contraband = Persistence.copy(u.contraband), blockade = Persistence.copy(u.blockade),
 		worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
@@ -636,6 +636,7 @@ function Game:loadState(state)
 	-- bounties earned but not yet paid out, and what each plant has made
 	self.universe.wreckBounty = Persistence.copy(state.wreckBounty)
 	self.universe.madeAt = Persistence.copy(state.madeAt)
+	self.universe.supplyOutflow = Persistence.copy(state.supplyOutflow)
 	self.universe.satWearAt = state.satWearAt
 	self.universe.nextLooseId = state.nextLooseId or 0  -- loose items keep their ids (src/loose.lua)
 	do -- book the legs under way that never got a turn (src/queue.lua)

@@ -220,6 +220,8 @@ offline plan (the cycler fly-out included).
 
 ## Berths
 
+A ship aboard burns no reactor fuel for the ride, offline as online (`ReactorFuel.advance`): it's berthed, as the player is docked.
+
 A ship books a berth on every leg it's aboard for (`CT.legs`, `CT.book`),
 so ships riding on through a stop and ships boarding there are counted
 together; a departure whose fullest leg is full (`CT.fullest`) is passed

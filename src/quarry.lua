@@ -125,7 +125,7 @@ Tasks.register('quarry',{
   local buyer=Q.buyer(u,r,o.area,o.item)
   if not buyer then return false end
   local over=require('src.stockpile').count(u,buyer,o.item)-require('src.economy').target(u,buyer,o.item)
-  if over*data.items[o.item].volume>=T.mineDepotM3 then return false end
+  if over>=require('src.markets').depot(u,buyer,o.item) then return false end
   return Operations.room(r,o.item)>0
  end,
  feasible=function(u,r,o,node,clock) return require('src.travelgraph').itinerary(node,o.target,clock)~=nil end,
@@ -149,6 +149,7 @@ Tasks.register('quarry',{
   -- quoted before the ore lands: the station pays full for what it still wanted
   local quote=require('src.markets').sellQuote(u,node,t.item,n,require('src.markets').depot(u,node,t.item))
   require('src.jobs').deliver(u,node,t.item,n);require('src.economy').stat(u,'made',t.item,n)
+  local made=u.madeAt or {};u.madeAt=made;local k=L.canonical(node)..'|'..t.item;made[k]=(made[k] or 0)+n
   local pay=require('src.accounts').pay(u,node,math.floor(quote*T.minerOrePay+.5),'bought',t.item)
   pay=require('src.squads').cut(u,r,pay)
   r.credits=(r.credits or 0)+pay;r.miningEarnings=(r.miningEarnings or 0)+pay

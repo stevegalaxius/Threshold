@@ -90,25 +90,41 @@ local D={recipes={
 -- markets stock them, and anywhere else stocks what its own captains order
 -- (src/supplies.lua, src/economy.lua E.demand), so stock grows where the
 -- fighting is.
-local function recipe(item,batch,steel,explosives,electronics,time,group)
- local c={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group or (electronics and 'guided_munitions' or 'ammunition'),time=time,
-  inputs={{item='steel_plate',n=steel}}}
- if explosives>0 then c.inputs[#c.inputs+1]={item='explosives',n=explosives} end
- if electronics then c.inputs[#c.inputs+1]={item='electronics',n=electronics} end
- D.recipes[#D.recipes+1]=c
+-- A munition's inputs come from its own stats (data/items.lua), not typed
+-- here: src/munition_recipes.lua fills each recipe's inputs when the data
+-- loads, by D.munitions below. So a round's cost follows its size and punch,
+-- and a new munition needs only its stats, a batch and a line.
+local function recipe(item,batch,time,group)
+ D.recipes[#D.recipes+1]={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group,time=time,fromStats=true,inputs={}}
 end
-recipe('rounds_s',200,1,1);recipe('rounds_m',100,1,1)
-recipe('airburst_s',200,1,3);recipe('airburst_m',100,1,3)
-recipe('shell_s',24,1,2);recipe('shell_m',12,2,3);recipe('shell_l',12,4,6)
+D.munitions={
+ -- Steel: the share of a munition's mass that's casing, frame or slug, in
+ -- steel plates (plateTonnes each). Guns fire solid slugs; a torpedo is
+ -- mostly motor and warhead; a drone is a steel airframe.
+ plateTonnes=.5,
+ casing={gun=.3,artillery=.3,missile=.4,torpedo=.15,drone=.5},
+ -- Explosives: a warhead's strength, damage x (1 + splash / 100), over
+ -- what one explosive fills (warhead); a solid round's damage over what one
+ -- explosive's worth of propellant drives (propellant).
+ warhead=600,
+ propellant=2000,
+ -- Electronics per tonne, for guidance: a missile seeks, a torpedo only
+ -- holds its course, a drone flies itself.
+ guidance={missile=4,torpedo=.5,drone=1},
+}
+recipe('rounds_s',200,nil,'ammunition');recipe('rounds_m',100,nil,'ammunition')
+recipe('airburst_s',200,nil,'ammunition');recipe('airburst_m',100,nil,'ammunition')
+recipe('shell_s',24,nil,'ammunition');recipe('shell_m',12,nil,'ammunition');recipe('shell_l',12,nil,'ammunition')
+recipe('shot_s',64,nil,'ammunition');recipe('shot_m',32,nil,'ammunition');recipe('shot_l',24,nil,'ammunition')
+-- Guided ammunition, at its own works.
+recipe('missile_s',40,1,'guided_munitions');recipe('missile_m',20,1,'guided_munitions');recipe('missile_l',12,2,'guided_munitions')
+recipe('torp_s',4,2,'guided_munitions');recipe('torp_m',2,3,'guided_munitions');recipe('torp_l',1,4,'guided_munitions')
+-- Drones, at a drone works.
+recipe('drone_s',4,2,'drones');recipe('drone_m',2,3,'drones');recipe('drone_l',1,4,'drones')
 -- Flare charges: a steel casing and a pyrotechnic charge, made at the
 -- Diwan chemical works on Titan (Abaddon).
-recipe('flare',60,1,1,nil,nil,'pyrotechnics')
-recipe('shot_s',64,1,1);recipe('shot_m',32,2,1);recipe('shot_l',24,4,2)
--- Guided ammunition: electronics, steel casing and explosive warheads.
-recipe('missile_s',40,1,1,1,1);recipe('missile_m',20,2,2,1,1);recipe('missile_l',12,4,4,2,2)
-recipe('torp_s',4,1,2,1,2);recipe('torp_m',2,2,3,1,3);recipe('torp_l',1,2,3,2,4)
--- Drones: mostly electronics in a steel frame, no warhead.
-recipe('drone_s',4,2,0,2,2,'drones');recipe('drone_m',2,3,0,3,3,'drones');recipe('drone_l',1,4,0,4,4,'drones')
+D.recipes[#D.recipes+1]={id='make_flare',item='flare',batch=60,cap=480,group='pyrotechnics',
+ inputs={{item='steel_plate',n=1},{item='explosives',n=1}}}
 -- Hull patch kits: steel and a siloxane sealant, made at the munitions
 -- works alongside ammunition and stocked at every station the same way.
 D.recipes[#D.recipes+1]={reserve={service='supplies',stacks=.5,excludeProducers=true},id='make_patch_kit',item='patch_kit',batch=8,cap=64,group='ammunition',
@@ -187,9 +203,9 @@ D.facilities={
  water_wells={policy='adaptive',recipes={'pump_water'}},
  -- adaptive, so ice follows demand instead of piling up at the wells
  ice_wells={policy='adaptive',recipes={'cut_ice'}},
- iron_works={policy='fixed',recipes={'extract_iron_ore'}},
- silicon_refinery={policy='fixed',recipes={'refine_silicon'}},
- acid_works={policy='fixed',recipes={'produce_acids'}},
+ iron_works={policy='adaptive',recipes={'extract_iron_ore'}},
+ silicon_refinery={policy='adaptive',recipes={'refine_silicon'}},
+ acid_works={policy='adaptive',recipes={'produce_acids'}},
  electronics={policy='profit',recipes={'make_electronics'}},
  chemicals={policy='profit',openingInputs={nitrates=.5},recipes={'make_fertilizer','make_explosives'}},
  ammunition={policy='profit',recipes={}},
@@ -204,10 +220,10 @@ D.facilities={
  greenhouse={policy='profit',recipes={'grow_exotic_plants'}},
  alkali_works={policy='adaptive',recipes={'pump_alkalines'}},
  surface_food={policy='adaptive',recipes={'receive_surface_food'}},
- shipworks={policy='fixed',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
- titanium_shipworks={policy='fixed',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=.5,steel_plate=.5},recipes={'assemble_titanium_frames'}},
- composite_shipworks={policy='fixed',openingOutputs={composite_frame=2},openingInputs={composites=.5,siloxanes=.5},recipes={'assemble_composite_frames'}},
- titanium_mine={policy='fixed',recipes={'extract_titanium_ore'}},
+ shipworks={policy='adaptive',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
+ titanium_shipworks={policy='adaptive',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=.5,steel_plate=.5},recipes={'assemble_titanium_frames'}},
+ composite_shipworks={policy='adaptive',openingOutputs={composite_frame=2},openingInputs={composites=.5,siloxanes=.5},recipes={'assemble_composite_frames'}},
+ titanium_mine={policy='adaptive',recipes={'extract_titanium_ore'}},
  titanium_refinery={policy='profit',recipes={'refine_titanium'}},
 }
 -- Ship modules ----------------------------------------------------------
@@ -308,7 +324,7 @@ for _,line in ipairs(D.moduleLineOrder) do
  end
  D.facilities[line..'_works']={policy='profit',recipes=ids}
 end
-D.facilities.metal_extraction={policy='fixed',recipes={'extract_heavy_metals'}}
+D.facilities.metal_extraction={policy='adaptive',recipes={'extract_heavy_metals'}}
 D.facilities.coil_works={policy='profit',recipes={'make_superconducting_coils'}}
 D.facilities.ceramic_works={policy='profit',recipes={'make_thermal_ceramics'}}
 D.facilities.plastic_works={policy='profit',recipes={'make_plastics'}}

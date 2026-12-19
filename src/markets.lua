@@ -54,7 +54,8 @@ function C.need(u,key,item,extra)
  return math.max(0,require('src.economy').target(u,key,item)+(extra or 0)-require('src.stockpile').count(u,key,item))
 end
 -- Plain ore a mining depot takes past its own want, for freight to carry
--- on: a drill's home station, or any station in a belt system. 0 elsewhere.
+-- on: a drill's home station, or any station in a belt system, sized by
+-- what it ships (Economy.supplyShelf). 0 elsewhere.
 function C.depot(u,key,item)
  local Ore=require('src.ore')
  if item~=Ore.items.rock and item~=Ore.items.ice then return 0 end
@@ -65,7 +66,7 @@ function C.depot(u,key,item)
  if not belt then
   for _,site in pairs(require('src.jobs').state(u).sites or {}) do if site.home and L.canonical(site.home)==key then belt=true;break end end
  end
- return belt and math.floor(T.mineDepotM3/require('src.data').items[item].volume) or 0
+ return belt and require('src.economy').supplyShelf(u,key,item) or 0
 end
 -- What a station pays to buy n of a floating good off a seller. A good it
 -- uses goes at its (floating) price, which already falls as its shelf
@@ -119,7 +120,12 @@ function C.shape(u,key,item,target,want,clock,state)
   -- a maker of a price-driven good prices by its own output shelf: dear
   -- when freight has emptied it, cheap when full (src/economy.lua adjust
   -- runs the plant by the same shelf)
-  local fill=math.min(1,require('src.stockpile').count(u,key,item)/(require('src.economy').lot*T.makerShelfLots))
+  local E=require('src.economy')
+  local shelf=E.lot*T.makerShelfLots
+  for _,c in ipairs(require('src.commodities').byItem(item)) do
+   if c.adaptive and (c.make[key] or 0)>0 then shelf=E.makerShelf(u,key,c) end
+  end
+  local fill=math.min(1,require('src.stockpile').count(u,key,item)/math.max(1,shelf))
   return T.makerPriceEmpty-(T.makerPriceEmpty-T.makerPriceFull)*fill
  end
  local E=require('src.economy')

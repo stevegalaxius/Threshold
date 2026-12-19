@@ -31,8 +31,10 @@ JSON* writes `econ_model.json` to the LÖVE save directory for the viewer.
    ships sold) and what the miners bring in.
 2. **Required production**: final demand pushed back up every recipe. Each
    taker draws first on its own system's makers, then the nearest spare
-   capacity anywhere. Fixed plants (wells, farms, shipworks) run at their
-   rated pace whatever anyone wants, so their inputs count at full rate.
+   capacity anywhere. Fixed plants (now only the `use_water` and terraforming
+   lines) run at their rated pace whatever anyone wants, so their inputs
+   count at full rate. Every extractor, refinery and frame works follows
+   demand (policy `adaptive`).
 3. **Load**: required production against rated capacity, per good and per
    facility pool (recipes that share an installation share its units).
 4. **Lanes**: every maker-to-taker link routed the way `src/economy.lua`
