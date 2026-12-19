@@ -7,9 +7,9 @@
 	                set by hand
 	  made good     the cheapest recipe's inputs per unit, each at its own
 	                derived price plus the freight to bring it in over a
-	                typical leg (pricing.legAU), plus plant time (its
-	                tier's plant-hour cost over what one plant makes an
-	                hour, or a work cost the good names), times (1 + its
+	                typical leg (pricing.legAU), plus labour (its tier's
+	                share of those, or a work cost the good names),
+	                times (1 + its
 	                tier's markup), times a named premium if it has one
 
 	So changing one base cost or markup moves everything built from it, and
@@ -26,17 +26,34 @@
 ]]
 local P = {}
 
--- Freight to bring one unit of a good in over legAU, for a full load: the
--- same terms a hauler is quoted (src/transport.lua): per m3, per m3 per AU,
--- a share of the goods' value, and the handling per shipment spread over
--- the load.
+-- The freight terms a price is built on: per m3, per m3 per AU, a share of
+-- the goods' value and handling per shipment. With a hauler model
+-- (pricing.hauler) the per-m3 terms are what the haul costs: its running
+-- cost an hour (crew plus fuel and wear, in crew-hours) over its hold, for
+-- the handling time and the flying time per AU. Live freight pay
+-- (src/tuning.lua) still uses its own terms until derived prices go on.
+function P.terms(cfg, T)
+	local h = cfg.hauler
+	local t = { perM3 = T.freightCreditsPerM3 or 0, perM3AU = T.freightCreditsPerM3AU or 0,
+		valueShare = T.freightValueShare or 0, handling = T.freightHandling or 0,
+		handlingPerAU = T.freightHandlingPerAU or 0 }
+	if h then
+		local perHour = (cfg.hour or 0) * (h.crew + h.upkeep) / (cfg.loadM3 or 30)
+		t.perM3, t.perM3AU = perHour * h.handlingHours, perHour * h.hoursPerAU
+	end
+	return t
+end
+
+-- Freight to bring one unit of a good in over legAU, for a full load: per
+-- m3, per m3 per AU, a share of the goods' value, and the handling per
+-- shipment spread over the load.
 function P.freight(d, price, cfg, T)
+	local f = P.terms(cfg, T)
 	local vol = d.volume or 1
 	local au = cfg.legAU or 1
 	local units = math.max(1, math.floor((cfg.loadM3 or 30) / vol))
-	local handling = (T.freightHandling or 0) + (T.freightHandlingPerAU or 0) * au
-	return vol * ((T.freightCreditsPerM3 or 0) + (T.freightCreditsPerM3AU or 0) * au)
-		+ price * (T.freightValueShare or 0) + handling / units
+	local handling = f.handling + f.handlingPerAU * au
+	return vol * (f.perM3 + f.perM3AU * au) + price * f.valueShare + handling / units
 end
 
 local function makers(recipes)
@@ -113,8 +130,8 @@ function P.derive(items, recipes, cfg, T, rates)
 			if ok then
 				-- plant time: what a plant-hour costs over what it makes an hour
 				local perHour = rates and rates[m.recipe.id] and rates[m.recipe.id][id]
-				local work = cfg.work and cfg.work[id]
-					or (perHour and perHour > 0 and (cfg.plantHour[tier] or 0) / perHour) or 0
+				-- labour: a share of the materials and their freight, by tier
+				local work = cfg.work and cfg.work[id] or (cfg.labour[tier] or 0) * (inputs + freight)
 				if not best or inputs + freight + work < best.inputs + best.freight + best.work then
 					best = { recipe = m.recipe.id, inputs = inputs, freight = freight, work = work,
 						perHour = perHour, parts = parts }
@@ -172,7 +189,7 @@ function P.report(data)
 		local how = r.how
 		if r.how == "recipe" then
 			how = ("%s: inputs %.1f + freight %.1f%s, %s +%d%%%s"):format(r.recipe, r.inputs, r.freight,
-				r.work > 0 and (" + plant %.1f (%s/h)"):format(r.work, r.perHour and ("%.4g"):format(r.perHour) or "set") or "", r.tier,
+				r.work > 0 and (" + labour %.1f"):format(r.work) or "", r.tier,
 				math.floor(r.markup * 100 + .5), r.premium ~= 1 and (" x%.1f premium"):format(r.premium) or "")
 		end
 		lines[#lines + 1] = ("%-24s %8s %8s %7s  %s"):format(id, tostring(hand), tostring(r.price),
@@ -218,10 +235,8 @@ function P.export(data)
 		apply = cfg.apply, crisisMax = T.priceCrisisMax,
 		cfg = { legAU = cfg.legAU, loadM3 = cfg.loadM3, base = cfg.base, markup = cfg.markup,
 			defaultTier = cfg.defaultTier, tier = cfg.tier, premium = premium,
-			plantHour = cfg.plantHour, work = cfg.work or {} },
-		freight = { perM3 = T.freightCreditsPerM3 or 0, perM3AU = T.freightCreditsPerM3AU or 0,
-			valueShare = T.freightValueShare or 0, handling = T.freightHandling or 0,
-			handlingPerAU = T.freightHandlingPerAU or 0 },
+			labour = cfg.labour, hour = cfg.hour, work = cfg.work or {} },
+		freight = P.terms(cfg, T),
 		items = items, recipes = recipes, prices = prices, munitions = D.munitions,
 	}
 end
@@ -268,7 +283,9 @@ function P.writeViewer(data, path)
 		.. blob:gsub("</", "<\\/") .. "</script>" .. page:sub(at + #slot)
 	path = path or "tools/pricing/prices.html"
 	f = assert(io.open(path, "w")); f:write(page); f:close()
-	print("wrote " .. path .. ": open it in a browser")
+	-- (the table above scrolls past; the chart is the readable version)
+	local full = (love and love.filesystem.getWorkingDirectory and love.filesystem.getWorkingDirectory() .. "/" or "") .. path
+	print(("\n==== Price chart: open %s in a browser ====\n"):format(full))
 end
 
 return P

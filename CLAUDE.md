@@ -20,7 +20,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
 | Derived prices: every good's hand price beside the one worked out from its recipe (`data/pricing.lua`); writes the viewer `tools/pricing/prices.html` (each price's parts, the chain map, live settings) | `love . --prices` |
 | Economy health (a fresh world over 4 game hours: no good's stock climbing, a shock to the most-used goods shows and recovers, prices don't swing, money bounded; about 3 min, `ECON_HOURS=N`) | `love . --econhealth` |
-| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers, rockjobs, shock (see `tools/probes/README.md`) |
+| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers, rockjobs, shock, payroll (see `tools/probes/README.md`) |
 | Cycler crowd (16 ships catching one hull; `CROWD=24` for more, `CROWD_FROM=ring` or `belt` for Providence's or Ceres's stop down through the belt; about 1 min) | `love . --cyclercrowd` |
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
 | Ships through the belt on the nav mesh (six out to a hideout across Providence's belt, careful and reckless; about 1 min) | `love . --spacerocktest` |

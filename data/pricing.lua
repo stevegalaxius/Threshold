@@ -16,22 +16,69 @@
 
 	apply: false works the prices out without using them (for --prices and
 	the tests); true writes them over the hand prices in data/items.lua.
+
+	One root: every money amount here is counted in crew-hours, what one
+	hour of one crew member's work costs (hour). Raw goods are the hours it
+	takes to get one unit out, plants cost their crew's hours, and the
+	wages, freight fees, bounties and upkeep in src/tuning.lua are counted
+	in the same hours. Change hour and goods, incomes and costs all move
+	together.
 ]]
+local hour = 1200
+
+-- The raw-goods ladder. How a good is obtained (work and kit per unit):
+-- skimmed or pumped from air or a sea, mined out of rock or ice,
+-- processed (then a chemical step before it's usable), or grown in a
+-- habitat. How scarce it is in the system: plentiful to rare.
+local anchor = 100
+local obtained = { skimmed = 1, mined = 1.15, processed = 1.3, grown = 1.6 }
+local scarcity = { plentiful = 1, common = 1.15, scarce = 1.6, rare = 3.5 }
+local raw = {
+	water = { "skimmed", "plentiful" },
+	water_ice = { "mined", "plentiful" },
+	iron_ore = { "mined", "plentiful" },
+	hydrocarbons = { "skimmed", "common" },
+	silicon = { "processed", "plentiful" },
+	nitrates = { "processed", "common" },
+	industrial_acids = { "processed", "common" },
+	alkalines = { "processed", "common" },
+	industrial_gases = { "skimmed", "scarce" },
+	titanium_ore = { "mined", "scarce" },
+	heavy_metals = { "mined", "scarce" },
+	food_crate = { "grown", "common" },
+	gold_ore = { "mined", "rare" },
+	cryo_crystal = { "mined", "rare" },
+}
+local function ladder(how, scarce) return math.floor(anchor * obtained[how] * scarcity[scarce] + .5) end
+local base = {}
+for id, r in pairs(raw) do base[id] = ladder(r[1], r[2]) end
+-- n crew-hours in credits, to the credit
+local function h(n) return math.floor(n * hour + .5) end
 return {
 	apply = false,
+	hour = hour,
 
 	-- The haul a made good's inputs are priced over: a typical leg between
 	-- neighbouring stations, in a full medium hauler's hold.
 	legAU = 1,
 	loadM3 = 30,
 
-	-- Raw goods, per unit where they're mined, pumped, skimmed or grown.
-	base = {
-		water_ice = 40, iron_ore = 60, silicon = 60, titanium_ore = 90,
-		hydrocarbons = 55, nitrates = 60, industrial_acids = 60, alkalines = 70,
-		heavy_metals = 80, industrial_gases = 90, water = 60, food_crate = 40,
-		gold_ore = 220, cryo_crystal = 180,
-	},
+	-- What a haul costs, the freight built into prices (src/pricing.lua
+	-- P.terms; live freight pay follows once prices go on): a hauler of loadM3 with its
+	-- crew, plus its fuel and wear counted as crew-hours an hour, flies
+	-- hoursPerAU an AU and spends handlingHours docking, loading and
+	-- unloading each run.
+	hauler = { crew = 2, upkeep = 2, hoursPerAU = .5, handlingHours = .25 },
+
+	-- Raw goods: the anchor (a unit of pumped water) times how the good is
+	-- obtained times how scarce it is (ladder below). These are set on
+	-- purpose, by design: drill rates, extraction and wages are tuned to
+	-- fit them, never the other way round.
+	anchor = anchor,
+	obtained = obtained,
+	scarcity = scarcity,
+	raw = raw,
+	base = base,
 
 	-- Margin a maker adds over inputs and freight, by how much work and
 	-- know-how the product takes.
@@ -62,16 +109,21 @@ return {
 		exotic_plants = "fancy", amphetamines = "fancy", fentanyl = "fancy", cannabinoid_moss = "fancy",
 	},
 
-	-- What an hour of one plant costs to run (energy, crew, upkeep), by
-	-- tier. A good's plant time is this over what one plant makes of it an
-	-- hour (its recipe's installed capacity), so a slow line like drones
-	-- carries a lot of it per unit and a fast one like rounds almost none.
-	plantHour = {
-		bulk = 1000, refined = 1000, component = 1000, munition = 1000, consumable = 1000, fancy = 1000,
+	-- Labour: the crew time that goes into one unit, as a share of what its
+	-- materials and their freight cost, by tier. A first-tier good (pressed,
+	-- rolled, refined) takes little work over its materials; a part or a
+	-- luxury takes a lot. It's priced from the goods themselves, never from
+	-- how fast a plant was set to run, so tuning supply can't move a price.
+	labour = {
+		bulk = .10, refined = .15, component = .60, munition = .30, consumable = .30, fancy = .60,
 	},
-	-- A good's plant time in credits per unit, set by hand where its
-	-- capacity doesn't say it well. Overrides plantHour.
-	work = {},
+	-- A good's labour in credits per unit, set by hand where materials
+	-- don't say it (the gas a skimmer takes from the air). Overrides labour.
+	work = {
+		-- the gas a skimmer puts in each can, on the raw ladder
+		hydrogen_canister = ladder("skimmed", "plentiful"),
+		deuterium_canister = ladder("skimmed", "scarce"),
+	},
 
 	-- Goods worth more than their making, each with its reason. With the
 	-- crisis cap (T.priceCrisisMax) on top, a x3 premium on the fancy tier

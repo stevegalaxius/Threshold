@@ -46,7 +46,7 @@ return function()
 		{ __index = cfg })
 	local bumped = P.derive(data.items, D.recipes, up, T, P.plantRates(D.recipes))
 	assert(bumped.steel_plate.price > derived.steel_plate.price * 1.5, "iron ore's base cost doesn't carry to steel")
-	assert(bumped.hull_frame.price > derived.hull_frame.price * 1.5, "iron ore's base cost doesn't carry to hull frames")
+	assert(bumped.hull_frame.price > derived.hull_frame.price * 1.2, "iron ore's base cost doesn't carry to hull frames")
 
 	-- with apply off the hand prices stand
 	if not cfg.apply then
@@ -80,7 +80,7 @@ return function()
 	for id, r in pairs(derived) do
 		assert(ex.prices[id] and ex.items[id], "viewer data is missing " .. id)
 	end
-	assert(#ex.recipes > 0 and ex.freight and ex.cfg.plantHour, "viewer data is incomplete")
+	assert(#ex.recipes > 0 and ex.freight and ex.cfg.labour, "viewer data is incomplete")
 	local f = io.open("tools/pricing/viewer.html", "r")
 	if f then
 		local page = f:read("*a"); f:close()

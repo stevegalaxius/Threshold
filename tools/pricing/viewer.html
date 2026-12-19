@@ -193,7 +193,7 @@ function derive(cfg,recipes){
    }
    if(!ok) continue;
    const perHour=m.r.perHour[id];
-   const work=cfg.work[id]!=null?cfg.work[id]:(perHour>0?(cfg.plantHour[tier]||0)/perHour:0);
+   const work=cfg.work[id]!=null?cfg.work[id]:(cfg.labour[tier]||0)*(inputs+fr);
    if(!best||inputs+fr+work<best.inputs+best.freight+best.work) best={recipe:m.r.id,inputs,freight:fr,work,perHour,parts};
   }
   busy[id]=false;
@@ -210,11 +210,9 @@ function derive(cfg,recipes){
 
 // ---- the same rule as src/munition_recipes.lua ----
 function munitionInputs(rec){
- const it=DATA.items[rec.outs[0].item],rule=MUN,fam=it.family,mass=it.mass||0,dmg=it.damage||0,out=[];
- const steel=mass*(rule.casing[fam]||0)/rule.plateTonnes;if(steel>0)out.push({item:'steel_plate',n:steel});
- const ex=(it.splash||0)>0?dmg*(1+it.splash/100)/rule.warhead:dmg/rule.propellant;if(ex>0)out.push({item:'explosives',n:ex});
- const el=mass*(rule.guidance[fam]||0);if(el>0)out.push({item:'electronics',n:el});
- return out.map(i=>({item:i.item,n:Math.max(.001,Math.floor(i.n*rec.batch*1000+.5)/1000)}));
+ const id=rec.outs[0].item,m=id.match(/^(.*)_([a-z])$/);if(!m)return rec.ins;
+ const bill=MUN.bill[m[1]];if(!bill)return rec.ins;const k=MUN.size[m[2].toUpperCase()]||1;
+ return Object.keys(bill).sort().map(i=>({item:i,n:Math.max(.001,Math.floor(bill[i]*k*rec.batch*1000+.5)/1000)}));
 }
 function applyMunitions(){for(const r of RECIPES)if(r.fromStats)r.ins=munitionInputs(r)}
 
@@ -239,7 +237,7 @@ function usedIn(res){
 function segments(r){
  if(r.how!=='recipe') return [{k:'base',v:r.price}];
  const cost=r.inputs+r.freight+r.work, mk=cost*r.markup, pre=(cost+mk)*(r.premium-1);
- return [{k:'materials',v:r.inputs},{k:'freight',v:r.freight},{k:'plant',v:r.work},{k:'markup',v:mk},{k:'premium',v:pre}].filter(s=>s.v>0);
+ return [{k:'materials',v:r.inputs},{k:'freight',v:r.freight},{k:'labour',v:r.work},{k:'markup',v:mk},{k:'premium',v:pre}].filter(s=>s.v>0);
 }
 const LABEL={base:'Base cost',materials:'Materials',freight:'Freight',plant:'Plant time',markup:'Markup',premium:'Premium'};
 
@@ -257,14 +255,12 @@ function renderKnobs(){
  main.innerHTML=base.innerHTML=tierBox.innerHTML='';
  const tiers=Object.keys(GAME_CFG.markup);
  for(const t of tiers) knob(main,`${t} markup %`,Math.round(CFG.markup[t]*1000)/10,Math.round(GAME_CFG.markup[t]*1000)/10,v=>CFG.markup[t]=v/100,'1');
- for(const t of tiers) knob(main,`${t} plant-hour cost`,CFG.plantHour[t]||0,GAME_CFG.plantHour[t]||0,v=>CFG.plantHour[t]=v,'50','credits an hour of one plant costs to run');
+ for(const t of tiers) knob(main,`${t} labour %`,Math.round((CFG.labour[t]||0)*1000)/10,Math.round((GAME_CFG.labour[t]||0)*1000)/10,v=>CFG.labour[t]=v/100,'1','crew time per unit, as a share of its materials and freight');
  knob(main,'freight leg (AU)',CFG.legAU,GAME_CFG.legAU,v=>CFG.legAU=v,'0.1');
  knob(main,'load (m³)',CFG.loadM3,GAME_CFG.loadM3,v=>CFG.loadM3=v,'1');
  if(MUN){const G=DATA.munitions,mk=(label,val,g,set,step,t)=>knob(main,label,val,g,v=>{set(v);applyMunitions()},step,t);
-  for(const f of Object.keys(G.casing)) mk(`${f} casing share`,MUN.casing[f],G.casing[f],v=>MUN.casing[f]=v,'0.05','share of a munition\'s mass that is steel (D.munitions.casing)');
-  for(const f of Object.keys(G.guidance)) mk(`${f} electronics / t`,MUN.guidance[f],G.guidance[f],v=>MUN.guidance[f]=v,'0.1','electronics per tonne for guidance (D.munitions.guidance)');
-  mk('warhead per explosive',MUN.warhead,G.warhead,v=>MUN.warhead=v,'50','damage x (1 + splash/100) one explosive fills');
-  mk('propellant per explosive',MUN.propellant,G.propellant,v=>MUN.propellant=v,'100','solid-round damage one explosive drives');}
+  for(const z of Object.keys(G.size)) mk(`size ${z} materials x`,MUN.size[z],G.size[z],v=>MUN.size[z]=v,'0.5','times the small size\'s bill (D.munitions.size)');
+  for(const kind of Object.keys(G.bill)) for(const i of Object.keys(G.bill[kind])) mk(`${kind}: ${i} per unit`,MUN.bill[kind][i],G.bill[kind][i],v=>MUN.bill[kind][i]=v,'0.01','bill of materials at size S (D.munitions.bill)');}
  for(const id of Object.keys(GAME_CFG.premium)) knob(main,`${id} premium ×`,CFG.premium[id].x,GAME_CFG.premium[id].x,v=>CFG.premium[id].x=v,'0.1',GAME_CFG.premium[id].why);
  for(const id of Object.keys(GAME_CFG.base).sort()) knob(base,DATA.items[id]?DATA.items[id].name:id,CFG.base[id],GAME_CFG.base[id],v=>CFG.base[id]=v,'1');
  const made=Object.keys(DATA.items).filter(id=>RESULT[id]&&RESULT[id].how==='recipe').sort();
@@ -333,7 +329,7 @@ function renderDetail(){
   const cost=r.inputs+r.freight+r.work;
   h+=`<p class="muted">Recipe <span class="mono">${esc(r.recipe)}</span>${r.perHour?`, one plant makes ${fmt(r.perHour)} an hour`:''}.</p><table class="detail">`;
   for(const s of segments(r)) h+=`<tr><td><span class="swatch" style="background:var(--s-${s.k})"></span>${LABEL[s.k]}</td><td class="num mono">${fmt(s.v)}</td><td class="muted">${
-   s.k==='plant'?(CFG.work[SEL]!=null?'set by hand':`${fmt(CFG.plantHour[r.tier]||0)} an hour ÷ ${fmt(r.perHour)}`):
+   s.k==='labour'?(CFG.work[SEL]!=null?'set by hand':`${Math.round((CFG.labour[r.tier]||0)*100)}% of materials and freight`):
    s.k==='markup'?`${esc(r.tier)} +${Math.round(r.markup*100)}%`:s.k==='premium'?`×${r.premium}: ${esc(CFG.premium[SEL].why)}`:
    s.k==='freight'?`${CFG.legAU} AU in a ${CFG.loadM3} m³ load`:''}</td></tr>`;
   h+=`<tr><td><b>Price</b></td><td class="num mono"><b>${fmt(r.price)}</b></td><td class="muted">hand ${fmt(it.hand)}</td></tr>`;
@@ -410,14 +406,13 @@ function exportLua(){
   if(!ch)return;lines.push(`\t${name} = {`);for(const k of Object.keys(obj).sort())lines.push(`\t\t${k} = ${fn(obj[k])},`);lines.push('\t},')};
  if(CFG.legAU!==GAME_CFG.legAU)lines.push(`\tlegAU = ${luaNum(CFG.legAU)},`);
  if(CFG.loadM3!==GAME_CFG.loadM3)lines.push(`\tloadM3 = ${luaNum(CFG.loadM3)},`);
- tbl('base',CFG.base,GAME_CFG.base,luaNum);tbl('markup',CFG.markup,GAME_CFG.markup,luaNum);tbl('plantHour',CFG.plantHour,GAME_CFG.plantHour,luaNum);
+ tbl('base',CFG.base,GAME_CFG.base,luaNum);tbl('markup',CFG.markup,GAME_CFG.markup,luaNum);tbl('labour',CFG.labour,GAME_CFG.labour,luaNum);
  const tch=Object.keys(CFG.tier).filter(k=>CFG.tier[k]!==(GAME_CFG.tier[k]||GAME_CFG.defaultTier));
  if(tch.length){lines.push('\t-- tier changes:');for(const k of tch.sort())lines.push(`\t\t${k} = "${CFG.tier[k]}",`)}
  for(const id in CFG.premium)if(CFG.premium[id].x!==GAME_CFG.premium[id].x)lines.push(`\t-- premium: ${id} = { x = ${luaNum(CFG.premium[id].x)}, why = "${GAME_CFG.premium[id].why}" },`);
  if(MUN&&JSON.stringify(MUN)!==JSON.stringify(DATA.munitions)){lines.push('\t-- data/industry.lua D.munitions:');
-  lines.push(`\t--  casing={${Object.keys(MUN.casing).map(k=>k+'='+luaNum(MUN.casing[k])).join(',')}},`);
-  lines.push(`\t--  warhead=${luaNum(MUN.warhead)}, propellant=${luaNum(MUN.propellant)},`);
-  lines.push(`\t--  guidance={${Object.keys(MUN.guidance).map(k=>k+'='+luaNum(MUN.guidance[k])).join(',')}},`)}
+  for(const kind of Object.keys(MUN.bill))lines.push(`\t--  ${kind}={${Object.keys(MUN.bill[kind]).map(i=>i+'='+luaNum(MUN.bill[kind][i])).join(',')}},`);
+  lines.push(`\t--  size={${Object.keys(MUN.size).map(z=>z+'='+luaNum(MUN.size[z])).join(',')}},`)}
  for(const rec of RECIPES){if(rec.fromStats)continue;const g=DATA.recipes.find(x=>x.id===rec.id);
   if(JSON.stringify(rec.ins)!==JSON.stringify(g.ins))lines.push(`\t-- data/industry.lua ${rec.id}: inputs={${rec.ins.map(i=>`{item='${i.item}',n=${luaNum(i.n)}}`).join(',')}}`)}
  return lines.length?lines.join('\n'):'-- nothing changed from the game\'s settings';
