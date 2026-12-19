@@ -45,9 +45,13 @@ A made good's price is
   its own derived price. Prices chain: titanium ore sets titanium plate,
   which sets titanium frames.
 - **freight**: bringing those inputs in over `legAU` in a full `loadM3`
-  load, at the haulers' terms (`T.freightCreditsPerM3`, `PerM3AU`,
-  `ValueShare`, `Handling`, `HandlingPerAU` in `src/tuning.lua`). Bulky,
-  cheap inputs cost more to make into goods far from where they're dug.
+  load, at what the haul costs (`hauler` in `data/pricing.lua`, `P.terms`):
+  a crew of 2 plus fuel and wear counted as 2 more crew-hours an hour, half
+  an hour of flying per AU and a quarter hour of docking and handling, over
+  the hold; plus `T.freightValueShare` and the per-shipment handling. Live
+  freight pay (`T.freightCreditsPerM3`, `PerM3AU`) keeps its own terms until
+  derived prices go on: raised alone against today's prices, a 4-hour
+  `--econhealth` left Mars short of food it couldn't afford to haul in.
 - **work** (labour): the crew time in one unit, as the tier's `labour`
   share of its materials and their freight: 10% for bulk goods, 15% refined,
   30% munitions and kits, 60% for parts and luxuries. It comes from the goods

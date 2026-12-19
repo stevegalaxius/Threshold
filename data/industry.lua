@@ -114,7 +114,7 @@ D.munitions={
   -- a light airframe, a warhead, a motor and a seeker
   missile={steel_plate=.1,explosives=.1,electronics=.3},
   -- a big casing, a big warhead and simple guidance
-  torp={steel_plate=.3,explosives=.4,electronics=.2},
+  torp={steel_plate=.2,explosives=.25,electronics=.1},
   -- a small airframe that flies itself (a large one stays under a hull frame's steel)
   drone={steel_plate=.5,electronics=1,actuators=.25},
  },

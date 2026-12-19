@@ -63,6 +63,13 @@ return {
 	legAU = 1,
 	loadM3 = 30,
 
+	-- What a haul costs, the freight built into prices (src/pricing.lua
+	-- P.terms; live freight pay follows once prices go on): a hauler of loadM3 with its
+	-- crew, plus its fuel and wear counted as crew-hours an hour, flies
+	-- hoursPerAU an AU and spends handlingHours docking, loading and
+	-- unloading each run.
+	hauler = { crew = 2, upkeep = 2, hoursPerAU = .5, handlingHours = .25 },
+
 	-- Raw goods: the anchor (a unit of pumped water) times how the good is
 	-- obtained times how scarce it is (ladder below). These are set on
 	-- purpose, by design: drill rates, extraction and wages are tuned to

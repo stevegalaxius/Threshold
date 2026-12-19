@@ -26,17 +26,34 @@
 ]]
 local P = {}
 
--- Freight to bring one unit of a good in over legAU, for a full load: the
--- same terms a hauler is quoted (src/transport.lua): per m3, per m3 per AU,
--- a share of the goods' value, and the handling per shipment spread over
--- the load.
+-- The freight terms a price is built on: per m3, per m3 per AU, a share of
+-- the goods' value and handling per shipment. With a hauler model
+-- (pricing.hauler) the per-m3 terms are what the haul costs: its running
+-- cost an hour (crew plus fuel and wear, in crew-hours) over its hold, for
+-- the handling time and the flying time per AU. Live freight pay
+-- (src/tuning.lua) still uses its own terms until derived prices go on.
+function P.terms(cfg, T)
+	local h = cfg.hauler
+	local t = { perM3 = T.freightCreditsPerM3 or 0, perM3AU = T.freightCreditsPerM3AU or 0,
+		valueShare = T.freightValueShare or 0, handling = T.freightHandling or 0,
+		handlingPerAU = T.freightHandlingPerAU or 0 }
+	if h then
+		local perHour = (cfg.hour or 0) * (h.crew + h.upkeep) / (cfg.loadM3 or 30)
+		t.perM3, t.perM3AU = perHour * h.handlingHours, perHour * h.hoursPerAU
+	end
+	return t
+end
+
+-- Freight to bring one unit of a good in over legAU, for a full load: per
+-- m3, per m3 per AU, a share of the goods' value, and the handling per
+-- shipment spread over the load.
 function P.freight(d, price, cfg, T)
+	local f = P.terms(cfg, T)
 	local vol = d.volume or 1
 	local au = cfg.legAU or 1
 	local units = math.max(1, math.floor((cfg.loadM3 or 30) / vol))
-	local handling = (T.freightHandling or 0) + (T.freightHandlingPerAU or 0) * au
-	return vol * ((T.freightCreditsPerM3 or 0) + (T.freightCreditsPerM3AU or 0) * au)
-		+ price * (T.freightValueShare or 0) + handling / units
+	local handling = f.handling + f.handlingPerAU * au
+	return vol * (f.perM3 + f.perM3AU * au) + price * f.valueShare + handling / units
 end
 
 local function makers(recipes)
@@ -219,9 +236,7 @@ function P.export(data)
 		cfg = { legAU = cfg.legAU, loadM3 = cfg.loadM3, base = cfg.base, markup = cfg.markup,
 			defaultTier = cfg.defaultTier, tier = cfg.tier, premium = premium,
 			labour = cfg.labour, hour = cfg.hour, work = cfg.work or {} },
-		freight = { perM3 = T.freightCreditsPerM3 or 0, perM3AU = T.freightCreditsPerM3AU or 0,
-			valueShare = T.freightValueShare or 0, handling = T.freightHandling or 0,
-			handlingPerAU = T.freightHandlingPerAU or 0 },
+		freight = P.terms(cfg, T),
 		items = items, recipes = recipes, prices = prices, munitions = D.munitions,
 	}
 end
