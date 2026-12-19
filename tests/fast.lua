@@ -94,6 +94,19 @@ return function(game)
  require("tests.dock_traffic")()
  require("tests.wreck_haul")(game)
  require("tests.trip_twin")()
+ -- A ship riding a cycler is berthed aboard it: offline, as online and for
+ -- the player, its reactor burns nothing for the ride.
+ do
+  local g=fresh();local F=require('src.reactor_fuel')
+  local r
+  for _,x in pairs(g.universe.npcs) do if x.ship and x.state~='dead' then r=x;break end end
+  F.advance(r,g.universe.clock,g.universe)
+  r.state,r.transit='transit',{kind='cycler'}
+  local before=F.remaining(r.ship)
+  F.advance(r,g.universe.clock+3600,g.universe)
+  assert(F.remaining(r.ship)==before,'a ship riding a cycler burnt fuel')
+  print('ok  cycler ride burns no fuel')
+ end
  require("tests.tractor_flow")()
  require("tests.docking")()
  require("tests.dock_routes").lanes()

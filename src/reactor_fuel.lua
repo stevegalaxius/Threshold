@@ -137,7 +137,10 @@ function F.advance(r,clock,u)
  local action=r.action
  local positioning=action and require('src.npc_actions').definitions[action.kind].positioning
  if positioning and not action.pausedAt then moving=action.phase~='working' end
- if r.state=='docked' then return F.observe(u,r,clock) end -- dockside maintenance, no flight load
+ -- Docked, or riding a cycler (berthed aboard it, as a live ship and the
+ -- player are), the reactor isn't feeding the ship: no fuel burnt. It used
+ -- to idle the reactor for the whole ride, which was most of a hauler's fuel.
+ if r.state=='docked' or r.state=='transit' and r.transit and r.transit.kind=='cycler' then return F.observe(u,r,clock) end
  -- Offline travel is billed at the AI's average throttle while it flies a
  -- leg (measured from live flights), not a full burn the whole way.
  local ship=r.ship
