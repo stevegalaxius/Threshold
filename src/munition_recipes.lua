@@ -1,30 +1,24 @@
 --[[
-	Munition recipes from the munitions' own stats (D.munitions in
-	data/industry.lua). A recipe marked fromStats gets, per unit made:
-
-	  steel plates  mass x casing[family] / plateTonnes
-	  explosives    a warhead (a shot with splash): damage x (1 + splash /
-	                100) / warhead (or warheadBy[family]); a solid round: damage / propellant
-	  electronics   mass x guidance[family]
-
-	times its batch. Runs once when the data loads (src/data.lua), before
-	prices are worked out from the recipes (src/pricing.lua).
+	Munition recipes from bills of materials (D.munitions in
+	data/industry.lua): what the object is made of per unit at size S, times
+	the size's multiple, times the recipe's batch. Runs once when the data
+	loads (src/data.lua), before prices are worked out from the recipes
+	(src/pricing.lua).
 ]]
 local M = {}
 
--- Inputs per unit for one munition item, or nil if it isn't one.
+-- Inputs per unit for one munition item, or nil if it has no bill.
 function M.perUnit(item, rule)
-	if not item or item.kind ~= "ammo" then return nil end
-	local shot, mass, fam = item.shot or {}, item.mass or 0, item.family
+	if not item or not item.id then return nil end
+	local kind, size = item.id:match("^(.-)_(%a)$")
+	local bill = kind and rule.bill[kind]
+	if not bill then return nil end
+	local k = rule.size[(size or "s"):upper()] or 1
+	local ids = {}
+	for id in pairs(bill) do ids[#ids + 1] = id end
+	table.sort(ids)
 	local out = {}
-	local steel = mass * (rule.casing[fam] or 0) / rule.plateTonnes
-	if steel > 0 then out[#out + 1] = { item = "steel_plate", n = steel } end
-	local dmg = shot.damage or 0
-	local explosives = (shot.splash or 0) > 0 and dmg * (1 + shot.splash / 100) / (rule.warheadBy and rule.warheadBy[fam] or rule.warhead)
-		or dmg / rule.propellant
-	if explosives > 0 then out[#out + 1] = { item = "explosives", n = explosives } end
-	local electronics = mass * (rule.guidance[fam] or 0)
-	if electronics > 0 then out[#out + 1] = { item = "electronics", n = electronics } end
+	for _, id in ipairs(ids) do out[#out + 1] = { item = id, n = bill[id] * k } end
 	return out
 end
 
@@ -33,7 +27,7 @@ function M.apply(data)
 	for _, c in ipairs(D.recipes) do
 		if c.fromStats then
 			local per = assert(M.perUnit(data.items[c.item], D.munitions),
-				("recipe %s: %s is not a munition with stats"):format(c.id, tostring(c.item)))
+				("recipe %s: %s has no bill of materials"):format(c.id, tostring(c.item)))
 			-- (round to a thousandth of a unit per batch: input credits carry the rest)
 			local inputs = {}
 			for _, i in ipairs(per) do

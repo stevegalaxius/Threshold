@@ -70,19 +70,15 @@ inputs from their price, so deriving one from the other would go round.
 
 ## Munitions
 
-Munition recipes hold no typed amounts: their inputs come from each
-munition's stats when the data loads (`src/munition_recipes.lua`, rule in
-`D.munitions` in `data/industry.lua`):
-
-- steel plates: mass x `casing[family]` / `plateTonnes`
-- explosives: damage x (1 + splash / 100) / `warhead` for anything that
-  bursts, damage / `propellant` for solid rounds
-- electronics: mass x `guidance[family]`
-
-So a munition's price follows its size and punch, and a new one needs only
-its stats, a batch and a line. The viewer shows each munition's list price
-over the damage of one hit (Cr / damage) and has the rule's numbers as live
-settings.
+Each kind of munition has a bill of materials for what the object is, per
+unit at size S (`D.munitions.bill` in `data/industry.lua`): a slug and its
+propellant, a shell's casing, charge and fuse, a torpedo's casing, warhead
+and guidance, a drone's airframe, electronics and actuators. Each size up
+doubles it (`D.munitions.size`). `src/munition_recipes.lua` fills the
+recipes from it when the data loads. Combat stats (damage, splash) play no
+part: the price comes from the baseline, and combat is tuned to fit it. A
+new kind of munition needs a bill, a batch and a line. The viewer has every
+bill amount as a live setting.
 
 ## The viewer
 
