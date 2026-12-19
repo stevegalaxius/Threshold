@@ -10,8 +10,7 @@ item. The only prices set by hand are the raw goods' base costs. Code in
 Every money amount is counted in crew-hours: `hour` in `data/pricing.lua`
 (1,200 credits) is what one hour of one crew member's work costs. Raw goods'
 base costs are the hours one unit takes to get out (iron ore: a twentieth),
-a plant's `plantHour` is its crew (a press one hand, a munitions line four),
-and skimmed deuterium carries a fortieth of an hour for the gas itself.
+labour is a share of each good's materials by tier (below), and skimmed deuterium carries a fortieth of an hour for the gas itself.
 
 The wages, freight fees, bounties and upkeep in `src/tuning.lua` are counted
 in the same unit (`T.hour`): police 3.75 hours an hour, a hire 1, a miner's
@@ -40,12 +39,13 @@ A made good's price is
   load, at the haulers' terms (`T.freightCreditsPerM3`, `PerM3AU`,
   `ValueShare`, `Handling`, `HandlingPerAU` in `src/tuning.lua`). Bulky,
   cheap inputs cost more to make into goods far from where they're dug.
-- **work** (plant time): the tier's `plantHour` cost, what an hour of one
-  plant costs to run, over how many units one plant makes an hour (the
-  middle of its installations' capacities in `src/world_layout.lua`, over
-  the recipe's `time`, times its batch). Slow lines (drones, frames) carry a
-  lot of it per unit, fast ones (rounds, canisters) almost none, and a plant
-  sped up or slowed down moves its price. `work[id]` sets one by hand.
+- **work** (labour): the crew time in one unit, as the tier's `labour`
+  share of its materials and their freight: 10% for bulk goods, 15% refined,
+  30% munitions and kits, 60% for parts and luxuries. It comes from the goods
+  alone, never from how fast a plant was set to run (plant speeds were tuned
+  for supply), so supply tuning can't move a price. Later, crew skill,
+  fatigue or upgrades can scale it. `work[id]` sets one by hand (skimmed
+  deuterium's gas).
 - **tier markup**: 15% to 40% by how much know-how the product takes (bulk,
   refined, component, munition, consumable, fancy). A good without a tier
   line uses `defaultTier`.

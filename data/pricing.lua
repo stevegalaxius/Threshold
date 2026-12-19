@@ -74,15 +74,16 @@ return {
 		exotic_plants = "fancy", amphetamines = "fancy", fentanyl = "fancy", cannabinoid_moss = "fancy",
 	},
 
-	-- What an hour of one plant costs to run, by tier, as the crew it
-	-- takes: a press runs with one hand, a munitions line with four. A good's plant time is this over what one plant makes of it an
-	-- hour (its recipe's installed capacity), so a slow line like drones
-	-- carries a lot of it per unit and a fast one like rounds almost none.
-	plantHour = {
-		bulk = h(1), refined = h(1.5), component = h(2), munition = h(4), consumable = h(2), fancy = h(2),
+	-- Labour: the crew time that goes into one unit, as a share of what its
+	-- materials and their freight cost, by tier. A first-tier good (pressed,
+	-- rolled, refined) takes little work over its materials; a part or a
+	-- luxury takes a lot. It's priced from the goods themselves, never from
+	-- how fast a plant was set to run, so tuning supply can't move a price.
+	labour = {
+		bulk = .10, refined = .15, component = .60, munition = .30, consumable = .30, fancy = .60,
 	},
-	-- A good's plant time in credits per unit, set by hand where its
-	-- capacity doesn't say it well. Overrides plantHour.
+	-- A good's labour in credits per unit, set by hand where materials
+	-- don't say it (the gas a skimmer takes from the air). Overrides labour.
 	work = {
 		-- skimming or cracking deuterium: the gas itself, which a can's
 		-- price alone left free (a fortieth of a crew-hour a can)

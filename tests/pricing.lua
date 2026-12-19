@@ -80,7 +80,7 @@ return function()
 	for id, r in pairs(derived) do
 		assert(ex.prices[id] and ex.items[id], "viewer data is missing " .. id)
 	end
-	assert(#ex.recipes > 0 and ex.freight and ex.cfg.plantHour, "viewer data is incomplete")
+	assert(#ex.recipes > 0 and ex.freight and ex.cfg.labour, "viewer data is incomplete")
 	local f = io.open("tools/pricing/viewer.html", "r")
 	if f then
 		local page = f:read("*a"); f:close()
