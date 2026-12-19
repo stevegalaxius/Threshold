@@ -55,22 +55,13 @@ return function()
 			assert(d.price == d.handPrice, id .. " lost its hand price with pricing off")
 		end
 	end
-	-- munition recipes come from the munitions' stats (src/munition_recipes.lua)
+	-- munition recipes are whole units in and out
 	for _, c in ipairs(D.recipes) do
-		if c.fromStats then
-			assert(#c.inputs > 0, c.id .. " has no inputs from its stats")
-			local per = require("src.munition_recipes").perUnit(data.items[c.item], D.munitions)
-			for k, i in ipairs(per) do
-				assert(c.inputs[k].item == i.item and math.abs(c.inputs[k].n - i.n * c.batch) < .001 + 1e-9,
-					c.id .. " inputs don't match its stats")
+		if c.group == "ammunition" or c.group == "guided_munitions" or c.group == "drones" then
+			assert(c.batch == math.floor(c.batch), c.id .. " makes a part of a unit")
+			for _, i in ipairs(c.inputs or {}) do
+				assert(i.n == math.floor(i.n), c.id .. " takes a part of a unit of " .. i.item)
 			end
-		end
-	end
-	for id, d in pairs(data.items) do
-		if d.kind == "ammo" and derived[id] and derived[id].how == "recipe" then
-			local c
-			for _, r in ipairs(D.recipes) do if r.item == id then c = r end end
-			assert(c.fromStats, id .. " is a munition with typed recipe amounts: mark it fromStats")
 		end
 	end
 

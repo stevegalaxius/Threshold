@@ -90,43 +90,37 @@ local D={recipes={
 -- markets stock them, and anywhere else stocks what its own captains order
 -- (src/supplies.lua, src/economy.lua E.demand), so stock grows where the
 -- fighting is.
--- A munition's inputs are a bill of materials for what the object is
--- (D.munitions below), per cubic metre, times the item's own volume:
--- src/munition_recipes.lua fills each recipe's inputs when the data
--- loads. Combat stats play no part: they're tuned to fit the price later.
--- A new kind of munition needs a bill, a batch and a line.
-local function recipe(item,batch,time,group)
- D.recipes[#D.recipes+1]={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group,time=time,fromStats=true,inputs={}}
+-- Munition recipes: whole units in, whole units out. Every size of a kind
+-- takes the same inputs and makes fewer of the bigger ones, by the size
+-- of the object (its volume in data/items.lua). So '4 steel, 5 explosives,
+-- 1 electronics make 32 Shell S, 16 M or 8 L'. Times are set so each line
+-- makes as many an hour as it did.
+local function recipe(item,batch,time,group,inputs)
+ local list={}
+ for _,id in ipairs({'steel_plate','explosives','electronics','actuators'}) do
+  if inputs[id] then list[#list+1]={item=id,n=inputs[id]} end
+ end
+ D.recipes[#D.recipes+1]={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group,time=time,inputs=list}
 end
-D.munitions={
- -- per cubic metre of the munition, by the item's id before its size
- -- (rounds_s -> rounds), times the item's own volume (data/items.lua)
- bill={
-  -- solid slugs and their propellant
-  rounds={steel_plate=1,explosives=.5},
-  -- slugs with proximity fuses and small charges
-  airburst={steel_plate=1,explosives=.8,electronics=.5},
-  -- canisters of shot and their charge
-  shot={steel_plate=1.2,explosives=.4},
-  -- casings, bursting charges and fuses
-  shell={steel_plate=.8,explosives=1,electronics=.2},
-  -- light airframes, warheads, motors and seekers
-  missile={steel_plate=.6,explosives=.6,electronics=1.5},
-  -- mostly motor and fuel tank round a warhead, with simple guidance
-  torp={steel_plate=.3,explosives=.2,electronics=.05},
-  -- small airframes that fly themselves
-  drone={steel_plate=.3,electronics=.3,actuators=.05},
- },
-}
-recipe('rounds_s',200,nil,'ammunition');recipe('rounds_m',100,nil,'ammunition')
-recipe('airburst_s',200,nil,'ammunition');recipe('airburst_m',100,nil,'ammunition')
-recipe('shell_s',24,nil,'ammunition');recipe('shell_m',12,nil,'ammunition');recipe('shell_l',12,nil,'ammunition')
-recipe('shot_s',64,nil,'ammunition');recipe('shot_m',32,nil,'ammunition');recipe('shot_l',24,nil,'ammunition')
--- Guided ammunition, at its own works.
-recipe('missile_s',40,1,'guided_munitions');recipe('missile_m',20,1,'guided_munitions');recipe('missile_l',12,2,'guided_munitions')
-recipe('torp_s',4,2,'guided_munitions');recipe('torp_m',2,3,'guided_munitions');recipe('torp_l',1,4,'guided_munitions')
--- Drones, at a drone works.
-recipe('drone_s',4,2,'drones');recipe('drone_m',2,3,'drones');recipe('drone_l',1,4,'drones')
+recipe('rounds_s',100,0.5,'ammunition',{steel_plate=2,explosives=1})
+recipe('rounds_m',50,0.5,'ammunition',{steel_plate=2,explosives=1})
+recipe('airburst_s',100,0.5,'ammunition',{steel_plate=2,explosives=2,electronics=1})
+recipe('airburst_m',50,0.5,'ammunition',{steel_plate=2,explosives=2,electronics=1})
+recipe('shell_s',32,1.3333,'ammunition',{steel_plate=4,explosives=5,electronics=1})
+recipe('shell_m',16,1.3333,'ammunition',{steel_plate=4,explosives=5,electronics=1})
+recipe('shell_l',8,0.6667,'ammunition',{steel_plate=4,explosives=5,electronics=1})
+recipe('shot_s',40,0.625,'ammunition',{steel_plate=3,explosives=1})
+recipe('shot_m',20,0.625,'ammunition',{steel_plate=3,explosives=1})
+recipe('shot_l',10,0.4167,'ammunition',{steel_plate=3,explosives=1})
+recipe('missile_s',40,1,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
+recipe('missile_m',20,1,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
+recipe('missile_l',8,1.3333,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
+recipe('torp_s',16,8,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
+recipe('torp_m',8,12,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
+recipe('torp_l',4,16,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
+recipe('drone_s',4,2,'drones',{steel_plate=6,electronics=6,actuators=1})
+recipe('drone_m',2,3,'drones',{steel_plate=6,electronics=6,actuators=1})
+recipe('drone_l',1,4,'drones',{steel_plate=6,electronics=6,actuators=1})
 -- Flare charges: a steel casing and a pyrotechnic charge, made at the
 -- Diwan chemical works on Titan (Abaddon).
 D.recipes[#D.recipes+1]={id='make_flare',item='flare',batch=60,cap=480,group='pyrotechnics',

@@ -225,8 +225,7 @@ function P.export(data)
 		if #ins > 0 and #outs > 0 and not c.stockless then
 			local list = {}
 			for _, i in ipairs(ins) do list[#list + 1] = { item = i.item, n = i.n } end
-			recipes[#recipes + 1] = { id = c.id, ins = list, outs = outs, perHour = rates[c.id] or {},
-				fromStats = c.fromStats, batch = c.batch or 1 }
+			recipes[#recipes + 1] = { id = c.id, ins = list, outs = outs, perHour = rates[c.id] or {}, batch = c.batch or 1 }
 		end
 	end
 	local premium = {}
@@ -237,7 +236,7 @@ function P.export(data)
 			defaultTier = cfg.defaultTier, tier = cfg.tier, premium = premium,
 			labour = cfg.labour, hour = cfg.hour, work = cfg.work or {} },
 		freight = P.terms(cfg, T),
-		items = items, recipes = recipes, prices = prices, munitions = D.munitions,
+		items = items, recipes = recipes, prices = prices,
 	}
 end
 

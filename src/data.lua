@@ -1051,9 +1051,7 @@ function data.load()
 		if data.hulls[new] and not data.hulls[old] then data.hulls[old] = data.hulls[new] end
 	end
 	fillYards()
-	-- Munition recipes from the munitions' stats, then made goods' prices
-	-- from their recipes (data/pricing.lua, src/pricing.lua).
-	require("src.munition_recipes").apply(data)
+	-- Made goods' prices from their recipes (data/pricing.lua, src/pricing.lua).
 	require("src.pricing").load(data)
 	crossCheck()
 end

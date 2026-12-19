@@ -158,7 +158,7 @@ textarea{width:100%;height:180px;font:12px ui-monospace,Consolas,monospace;backg
 <script id="prices-data" type="application/json">null</script>
 <script>
 "use strict";
-let DATA=null, CFG=null, GAME_CFG=null, RECIPES=null, MUN=null, RESULT=null, SEL=null, SORT={key:'price',dir:-1};
+let DATA=null, CFG=null, GAME_CFG=null, RECIPES=null, RESULT=null, SEL=null, SORT={key:'price',dir:-1};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -209,14 +209,6 @@ function derive(cfg,recipes){
  return out;
 }
 
-// ---- the same rule as src/munition_recipes.lua ----
-function munitionInputs(rec){
- const id=rec.outs[0].item,m=id.match(/^(.*)_([a-z])$/);if(!m)return rec.ins;
- const bill=MUN.bill[m[1]];if(!bill)return rec.ins;const k=DATA.items[id].volume||1;
- return Object.keys(bill).sort().map(i=>({item:i,n:Math.max(.001,Math.floor(bill[i]*k*rec.batch*1000+.5)/1000)}));
-}
-function applyMunitions(){for(const r of RECIPES)if(r.fromStats)r.ins=munitionInputs(r)}
-
 // ---- derived views ----
 function depthOf(res){
  const dep={};
@@ -259,8 +251,6 @@ function renderKnobs(){
  for(const t of tiers) knob(main,`${t} labour %`,Math.round((CFG.labour[t]||0)*1000)/10,Math.round((GAME_CFG.labour[t]||0)*1000)/10,v=>CFG.labour[t]=v/100,'1','crew time per unit, as a share of its materials and freight');
  knob(main,'freight leg (AU)',CFG.legAU,GAME_CFG.legAU,v=>CFG.legAU=v,'0.1');
  knob(main,'load (m³)',CFG.loadM3,GAME_CFG.loadM3,v=>CFG.loadM3=v,'1');
- if(MUN){const G=DATA.munitions,mk=(label,val,g,set,step,t)=>knob(main,label,val,g,v=>{set(v);applyMunitions()},step,t);
-  for(const kind of Object.keys(G.bill)) for(const i of Object.keys(G.bill[kind])) mk(`${kind}: ${i} per m³`,MUN.bill[kind][i],G.bill[kind][i],v=>MUN.bill[kind][i]=v,'0.01','per m³ of the munition, times its volume (D.munitions.bill)');}
  for(const id of Object.keys(GAME_CFG.premium)) knob(main,`${id} premium ×`,CFG.premium[id].x,GAME_CFG.premium[id].x,v=>CFG.premium[id].x=v,'0.1',GAME_CFG.premium[id].why);
  for(const id of Object.keys(GAME_CFG.base).sort()) knob(base,DATA.items[id]?DATA.items[id].name:id,CFG.base[id],GAME_CFG.base[id],v=>CFG.base[id]=v,'1');
  const made=Object.keys(DATA.items).filter(id=>RESULT[id]&&RESULT[id].how==='recipe').sort();
@@ -338,8 +328,7 @@ function renderDetail(){
   const c=ceiling(r); if(c) h+=`<tr><td>Shortage ceiling</td><td class="num mono">${fmt(r.price*DATA.crisisMax)}</td><td class="muted">${c.toFixed(1)}× its cost</td></tr>`;
   h+=`</table><h2 style="margin-top:12px">Made from</h2>${tree(SEL,1,0,{})}`;
   const rec=RECIPES.find(x=>x.id===r.recipe),grec=DATA.recipes.find(x=>x.id===r.recipe),out=rec.outs.find(o=>o.item===SEL).n;
-  if(rec.fromStats) h+=`<p class="muted" style="margin-top:12px">Its inputs come from its stats (mass ${fmt(it.mass)} t, damage ${it.damage||0}${it.splash?', splash '+it.splash:''}): change them with the munition settings above.</p>`;
-  else h+=`<h2 style="margin-top:12px">Try the recipe <span class="muted" style="font-weight:400">(inputs per ${fmt(out)} made)</span></h2><table class="detail">`+
+  h+=`<h2 style="margin-top:12px">Try the recipe <span class="muted" style="font-weight:400">(inputs per ${fmt(out)} made)</span></h2><table class="detail">`+
    rec.ins.map((i,k)=>`<tr><td>${esc(DATA.items[i.item]?DATA.items[i.item].name:i.item)}</td><td><input type="number" step="any" data-rec="${esc(rec.id)}" data-k="${k}" value="${i.n}" class="${i.n!==grec.ins[k].n?'changed':''}"></td></tr>`).join('')+'</table>';
  } else h+=`<p>Kept at its hand price (${esc(r.how)}).</p>`;
  if(U.length){
@@ -394,8 +383,6 @@ function pick(id){SEL=SEL===id?null:id;renderAll()}
 // ---- the check: at the game's settings the page must match the game ----
 function checkAgainstGame(){
  const mine=derive(GAME_CFG,DATA.recipes),bad=[];
- if(DATA.munitions){const keep=MUN;MUN=DATA.munitions;
-  for(const r of DATA.recipes)if(r.fromStats&&JSON.stringify(munitionInputs(r))!==JSON.stringify(r.ins))bad.push(`${r.id} recipe inputs`);MUN=keep}
  for(const id in DATA.prices){const g=DATA.prices[id],m=mine[id];
   if(!m||Math.abs(m.price-g.price)>.051||m.how!==g.how) bad.push(`${id} (game ${g.price}, page ${m?m.price:'none'})`)}
  $('#banner').innerHTML=bad.length?`<div class="banner"><b>This page disagrees with the game</b> on ${bad.length} good${bad.length>1?'s':''}: ${esc(bad.slice(0,8).join(', '))}${bad.length>8?'…':''}. The rule in src/pricing.lua changed without this page: fix derive() here to match.</div>`
@@ -412,16 +399,13 @@ function exportLua(){
  const tch=Object.keys(CFG.tier).filter(k=>CFG.tier[k]!==(GAME_CFG.tier[k]||GAME_CFG.defaultTier));
  if(tch.length){lines.push('\t-- tier changes:');for(const k of tch.sort())lines.push(`\t\t${k} = "${CFG.tier[k]}",`)}
  for(const id in CFG.premium)if(CFG.premium[id].x!==GAME_CFG.premium[id].x)lines.push(`\t-- premium: ${id} = { x = ${luaNum(CFG.premium[id].x)}, why = "${GAME_CFG.premium[id].why}" },`);
- if(MUN&&JSON.stringify(MUN)!==JSON.stringify(DATA.munitions)){lines.push('\t-- data/industry.lua D.munitions:');
-  for(const kind of Object.keys(MUN.bill))lines.push(`\t--  ${kind}={${Object.keys(MUN.bill[kind]).map(i=>i+'='+luaNum(MUN.bill[kind][i])).join(',')}},`);
-}
- for(const rec of RECIPES){if(rec.fromStats)continue;const g=DATA.recipes.find(x=>x.id===rec.id);
+ for(const rec of RECIPES){const g=DATA.recipes.find(x=>x.id===rec.id);
   if(JSON.stringify(rec.ins)!==JSON.stringify(g.ins))lines.push(`\t-- data/industry.lua ${rec.id}: inputs={${rec.ins.map(i=>`{item='${i.item}',n=${luaNum(i.n)}}`).join(',')}}`)}
  return lines.length?lines.join('\n'):'-- nothing changed from the game\'s settings';
 }
 
 function start(d){
- DATA=d;GAME_CFG=d.cfg;GAME_CFG.work=GAME_CFG.work||{};CFG=clone(GAME_CFG);RECIPES=clone(d.recipes);MUN=d.munitions?clone(d.munitions):null;
+ DATA=d;GAME_CFG=d.cfg;GAME_CFG.work=GAME_CFG.work||{};CFG=clone(GAME_CFG);RECIPES=clone(d.recipes);
  $('#loadpanel').style.display='none';$('#app').style.display='';
  RESULT=derive(CFG);checkAgainstGame();renderKnobs();renderAll();
 }
@@ -443,7 +427,7 @@ $('#filter').addEventListener('input',renderTable);
 $('#group').addEventListener('change',renderTable);
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.rec)return;
  const v=Number(t.value);if(isNaN(v)||v<0)return;RECIPES.find(x=>x.id===t.dataset.rec).ins[Number(t.dataset.k)].n=v;recompute()});
-$('#reset').addEventListener('click',()=>{CFG=clone(GAME_CFG);RECIPES=clone(DATA.recipes);MUN=DATA.munitions?clone(DATA.munitions):null;renderKnobs();recompute()});
+$('#reset').addEventListener('click',()=>{CFG=clone(GAME_CFG);RECIPES=clone(DATA.recipes);renderKnobs();recompute()});
 $('#export').addEventListener('click',()=>{$('#exportText').value=exportLua();$('#exportBox').style.display='';$('#exportText').select();if(navigator.clipboard)navigator.clipboard.writeText($('#exportText').value).catch(()=>{})});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)start(JSON.parse(await f.text()))});
 const embedded=JSON.parse(document.getElementById('prices-data').textContent);

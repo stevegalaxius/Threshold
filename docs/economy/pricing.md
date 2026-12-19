@@ -74,15 +74,12 @@ inputs from their price, so deriving one from the other would go round.
 
 ## Munitions
 
-Each kind of munition has a bill of materials for what the object is, per
-cubic metre (`D.munitions.bill` in `data/industry.lua`): a slug and its
-propellant, a shell's casing, charge and fuse, a torpedo's casing, warhead
-and guidance, a drone's airframe, electronics and actuators. It's multiplied
-by the item's own volume, so a munition's cost follows its size. `src/munition_recipes.lua` fills the
-recipes from it when the data loads. Combat stats (damage, splash) play no
-part: the price comes from the baseline, and combat is tuned to fit it. A
-new kind of munition needs a bill, a batch and a line. The viewer has every
-bill amount as a live setting.
+Munition recipes are plain recipes in `data/industry.lua`: whole units in,
+whole units out. Every size of a kind takes the same inputs and makes fewer
+of the bigger ones, by the object's size (its volume): 4 steel, 5
+explosives and 1 electronics make 32 Shell S, 16 Shell M or 8 Shell L. A
+new kind of munition is one line per size. Combat stats play no part in
+the price.
 
 ## The viewer
 
