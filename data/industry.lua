@@ -91,32 +91,31 @@ local D={recipes={
 -- (src/supplies.lua, src/economy.lua E.demand), so stock grows where the
 -- fighting is.
 -- A munition's inputs are a bill of materials for what the object is
--- (D.munitions below), per unit of its small size, doubled for each size
--- up: src/munition_recipes.lua fills each recipe's inputs when the data
+-- (D.munitions below), per cubic metre, times the item's own volume:
+-- src/munition_recipes.lua fills each recipe's inputs when the data
 -- loads. Combat stats play no part: they're tuned to fit the price later.
 -- A new kind of munition needs a bill, a batch and a line.
 local function recipe(item,batch,time,group)
  D.recipes[#D.recipes+1]={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group,time=time,fromStats=true,inputs={}}
 end
 D.munitions={
- -- each size up takes this many times the small size's materials
- size={S=1,M=2,L=4},
- -- per unit at size S, by the item's id before its size (rounds_s -> rounds)
+ -- per cubic metre of the munition, by the item's id before its size
+ -- (rounds_s -> rounds), times the item's own volume (data/items.lua)
  bill={
-  -- a solid slug and its propellant
-  rounds={steel_plate=.02,explosives=.01},
-  -- a slug with a proximity fuse and a small charge
-  airburst={steel_plate=.02,explosives=.02,electronics=.01},
-  -- a canister of shot and its charge
-  shot={steel_plate=.1,explosives=.05},
-  -- a casing, a bursting charge and a fuse
-  shell={steel_plate=.08,explosives=.1,electronics=.02},
-  -- a light airframe, a warhead, a motor and a seeker
-  missile={steel_plate=.1,explosives=.1,electronics=.3},
-  -- a big casing, a big warhead and simple guidance
-  torp={steel_plate=.2,explosives=.25,electronics=.1},
-  -- a small airframe that flies itself (a large one stays under a hull frame's steel)
-  drone={steel_plate=.5,electronics=1,actuators=.25},
+  -- solid slugs and their propellant
+  rounds={steel_plate=1,explosives=.5},
+  -- slugs with proximity fuses and small charges
+  airburst={steel_plate=1,explosives=.8,electronics=.5},
+  -- canisters of shot and their charge
+  shot={steel_plate=1.2,explosives=.4},
+  -- casings, bursting charges and fuses
+  shell={steel_plate=.8,explosives=1,electronics=.2},
+  -- light airframes, warheads, motors and seekers
+  missile={steel_plate=.6,explosives=.6,electronics=1.5},
+  -- mostly motor and fuel tank round a warhead, with simple guidance
+  torp={steel_plate=.3,explosives=.2,electronics=.05},
+  -- small airframes that fly themselves
+  drone={steel_plate=.3,electronics=.3,actuators=.05},
  },
 }
 recipe('rounds_s',200,nil,'ammunition');recipe('rounds_m',100,nil,'ammunition')

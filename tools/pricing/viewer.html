@@ -212,7 +212,7 @@ function derive(cfg,recipes){
 // ---- the same rule as src/munition_recipes.lua ----
 function munitionInputs(rec){
  const id=rec.outs[0].item,m=id.match(/^(.*)_([a-z])$/);if(!m)return rec.ins;
- const bill=MUN.bill[m[1]];if(!bill)return rec.ins;const k=MUN.size[m[2].toUpperCase()]||1;
+ const bill=MUN.bill[m[1]];if(!bill)return rec.ins;const k=DATA.items[id].volume||1;
  return Object.keys(bill).sort().map(i=>({item:i,n:Math.max(.001,Math.floor(bill[i]*k*rec.batch*1000+.5)/1000)}));
 }
 function applyMunitions(){for(const r of RECIPES)if(r.fromStats)r.ins=munitionInputs(r)}
@@ -260,8 +260,7 @@ function renderKnobs(){
  knob(main,'freight leg (AU)',CFG.legAU,GAME_CFG.legAU,v=>CFG.legAU=v,'0.1');
  knob(main,'load (m³)',CFG.loadM3,GAME_CFG.loadM3,v=>CFG.loadM3=v,'1');
  if(MUN){const G=DATA.munitions,mk=(label,val,g,set,step,t)=>knob(main,label,val,g,v=>{set(v);applyMunitions()},step,t);
-  for(const z of Object.keys(G.size)) mk(`size ${z} materials x`,MUN.size[z],G.size[z],v=>MUN.size[z]=v,'0.5','times the small size\'s bill (D.munitions.size)');
-  for(const kind of Object.keys(G.bill)) for(const i of Object.keys(G.bill[kind])) mk(`${kind}: ${i} per unit`,MUN.bill[kind][i],G.bill[kind][i],v=>MUN.bill[kind][i]=v,'0.01','bill of materials at size S (D.munitions.bill)');}
+  for(const kind of Object.keys(G.bill)) for(const i of Object.keys(G.bill[kind])) mk(`${kind}: ${i} per m³`,MUN.bill[kind][i],G.bill[kind][i],v=>MUN.bill[kind][i]=v,'0.01','per m³ of the munition, times its volume (D.munitions.bill)');}
  for(const id of Object.keys(GAME_CFG.premium)) knob(main,`${id} premium ×`,CFG.premium[id].x,GAME_CFG.premium[id].x,v=>CFG.premium[id].x=v,'0.1',GAME_CFG.premium[id].why);
  for(const id of Object.keys(GAME_CFG.base).sort()) knob(base,DATA.items[id]?DATA.items[id].name:id,CFG.base[id],GAME_CFG.base[id],v=>CFG.base[id]=v,'1');
  const made=Object.keys(DATA.items).filter(id=>RESULT[id]&&RESULT[id].how==='recipe').sort();
@@ -415,7 +414,7 @@ function exportLua(){
  for(const id in CFG.premium)if(CFG.premium[id].x!==GAME_CFG.premium[id].x)lines.push(`\t-- premium: ${id} = { x = ${luaNum(CFG.premium[id].x)}, why = "${GAME_CFG.premium[id].why}" },`);
  if(MUN&&JSON.stringify(MUN)!==JSON.stringify(DATA.munitions)){lines.push('\t-- data/industry.lua D.munitions:');
   for(const kind of Object.keys(MUN.bill))lines.push(`\t--  ${kind}={${Object.keys(MUN.bill[kind]).map(i=>i+'='+luaNum(MUN.bill[kind][i])).join(',')}},`);
-  lines.push(`\t--  size={${Object.keys(MUN.size).map(z=>z+'='+luaNum(MUN.size[z])).join(',')}},`)}
+}
  for(const rec of RECIPES){if(rec.fromStats)continue;const g=DATA.recipes.find(x=>x.id===rec.id);
   if(JSON.stringify(rec.ins)!==JSON.stringify(g.ins))lines.push(`\t-- data/industry.lua ${rec.id}: inputs={${rec.ins.map(i=>`{item='${i.item}',n=${luaNum(i.n)}}`).join(',')}}`)}
  return lines.length?lines.join('\n'):'-- nothing changed from the game\'s settings';

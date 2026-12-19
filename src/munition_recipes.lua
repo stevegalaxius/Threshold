@@ -1,7 +1,7 @@
 --[[
 	Munition recipes from bills of materials (D.munitions in
-	data/industry.lua): what the object is made of per unit at size S, times
-	the size's multiple, times the recipe's batch. Runs once when the data
+	data/industry.lua): what the object is made of per cubic metre, times the
+	item's volume, times the recipe's batch. Runs once when the data
 	loads (src/data.lua), before prices are worked out from the recipes
 	(src/pricing.lua).
 ]]
@@ -10,10 +10,10 @@ local M = {}
 -- Inputs per unit for one munition item, or nil if it has no bill.
 function M.perUnit(item, rule)
 	if not item or not item.id then return nil end
-	local kind, size = item.id:match("^(.-)_(%a)$")
+	local kind = item.id:match("^(.-)_%a$")
 	local bill = kind and rule.bill[kind]
 	if not bill then return nil end
-	local k = rule.size[(size or "s"):upper()] or 1
+	local k = item.volume or 1
 	local ids = {}
 	for id in pairs(bill) do ids[#ids + 1] = id end
 	table.sort(ids)
