@@ -130,13 +130,14 @@ textarea{width:100%;height:180px;font:12px ui-monospace,Consolas,monospace;backg
  <div class="panel grow" style="flex-basis:640px">
   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
    <h2 style="margin:0">Every good</h2>
-   <input type="search" id="filter" placeholder="Filter goods">
+   <span><select id="group"><option value="goods">Commodities</option><option value="ammo">Munitions</option><option value="all">All</option></select>
+   <input type="search" id="filter" placeholder="Filter goods"></span>
   </div>
   <div class="legend">
    <span><i style="background:var(--s-base)"></i>Base cost</span>
    <span><i style="background:var(--s-materials)"></i>Materials</span>
    <span><i style="background:var(--s-freight)"></i>Freight</span>
-   <span><i style="background:var(--s-plant)"></i>Plant time</span>
+   <span><i style="background:var(--s-plant)"></i>Labour</span>
    <span><i style="background:var(--s-markup)"></i>Markup</span>
    <span><i style="background:var(--s-premium)"></i>Premium</span>
    <span><i class="tick"></i>Hand price today</span>
@@ -285,7 +286,9 @@ function bar(r,hand,scale){
 }
 function rows(){
  const q=$('#filter').value.trim().toLowerCase();
+ const g=$('#group').value;
  const list=Object.keys(RESULT).filter(id=>DATA.items[id]&&(RESULT[id].how==='recipe'||RESULT[id].how==='base'))
+  .filter(id=>g==='all'||(g==='ammo')===(DATA.items[id].kind==='ammo'))
   .filter(id=>!q||id.includes(q)||DATA.items[id].name.toLowerCase().includes(q));
  const val=id=>{const r=RESULT[id],h=DATA.items[id].hand;
   switch(SORT.key){case 'name':return DATA.items[id].name;case 'hand':return h;case 'change':return h>0?r.price/h:0;
@@ -438,6 +441,7 @@ document.addEventListener('mousemove',e=>{
  tip.style.left=x+'px';tip.style.top=y+'px';
 });
 $('#filter').addEventListener('input',renderTable);
+$('#group').addEventListener('change',renderTable);
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.rec)return;
  const v=Number(t.value);if(isNaN(v)||v<0)return;RECIPES.find(x=>x.id===t.dataset.rec).ins[Number(t.dataset.k)].n=v;recompute()});
 $('#reset').addEventListener('click',()=>{CFG=clone(GAME_CFG);RECIPES=clone(DATA.recipes);MUN=DATA.munitions?clone(DATA.munitions):null;renderKnobs();recompute()});
