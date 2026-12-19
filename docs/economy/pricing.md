@@ -5,12 +5,20 @@ item. The only prices set by hand are the raw goods' base costs. Code in
 `src/pricing.lua`, settings in `data/pricing.lua`. To see it, run
 `love . --prices` and open `tools/pricing/prices.html` (below).
 
+## Raw goods: the ladder
+
+Raw goods are set on purpose, by design; drill rates, extraction and wages
+are tuned to fit them, never the other way round. Each is `anchor` (100, a
+unit of pumped water) x how it's obtained (skimmed or pumped 1, mined 1.5,
+processed 2, grown 3) x how scarce it is (plentiful 1, common 1.5, scarce 3,
+rare 8), in `raw` in `data/pricing.lua`. Iron ore is mined and plentiful
+(150), food grown and common (450), gold mined and rare (1,200). The gas a
+skimmer puts in a can is on the same ladder (hydrogen 100, deuterium 300).
+
 ## One root: the crew-hour
 
 Every money amount is counted in crew-hours: `hour` in `data/pricing.lua`
-(1,200 credits) is what one hour of one crew member's work costs. Raw goods'
-base costs are the hours one unit takes to get out (iron ore: a twentieth),
-labour is a share of each good's materials by tier (below), and skimmed deuterium carries a fortieth of an hour for the gas itself.
+(1,200 credits) is what one hour of one crew member's work costs. Labour is a share of each good's materials by tier (below), and skimmed deuterium carries a fortieth of an hour for the gas itself.
 
 The wages, freight fees, bounties and upkeep in `src/tuning.lua` are counted
 in the same unit (`T.hour`): police 3.75 hours an hour, a hire 1, a miner's

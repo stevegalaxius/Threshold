@@ -25,6 +25,33 @@
 	together.
 ]]
 local hour = 1200
+
+-- The raw-goods ladder. How a good is obtained (work and kit per unit):
+-- skimmed or pumped from air or a sea, mined out of rock or ice,
+-- processed (then a chemical step before it's usable), or grown in a
+-- habitat. How scarce it is in the system: plentiful to rare.
+local anchor = 100
+local obtained = { skimmed = 1, mined = 1.5, processed = 2, grown = 3 }
+local scarcity = { plentiful = 1, common = 1.5, scarce = 3, rare = 8 }
+local raw = {
+	water = { "skimmed", "plentiful" },
+	water_ice = { "mined", "plentiful" },
+	iron_ore = { "mined", "plentiful" },
+	hydrocarbons = { "skimmed", "common" },
+	silicon = { "processed", "plentiful" },
+	nitrates = { "processed", "common" },
+	industrial_acids = { "processed", "common" },
+	alkalines = { "processed", "common" },
+	industrial_gases = { "skimmed", "scarce" },
+	titanium_ore = { "mined", "scarce" },
+	heavy_metals = { "mined", "scarce" },
+	food_crate = { "grown", "common" },
+	gold_ore = { "mined", "rare" },
+	cryo_crystal = { "mined", "rare" },
+}
+local function ladder(how, scarce) return math.floor(anchor * obtained[how] * scarcity[scarce] + .5) end
+local base = {}
+for id, r in pairs(raw) do base[id] = ladder(r[1], r[2]) end
 -- n crew-hours in credits, to the credit
 local function h(n) return math.floor(n * hour + .5) end
 return {
@@ -36,14 +63,15 @@ return {
 	legAU = 1,
 	loadM3 = 30,
 
-	-- Raw goods, per unit where they're mined, pumped, skimmed or grown:
-	-- the crew-hours one unit takes (iron ore: twenty an hour).
-	base = {
-		water_ice = h(1/30), iron_ore = h(1/20), silicon = h(1/20), titanium_ore = h(.075),
-		hydrocarbons = h(1/22), nitrates = h(1/20), industrial_acids = h(1/20), alkalines = h(1/17),
-		heavy_metals = h(1/15), industrial_gases = h(.075), water = h(1/20), food_crate = h(1/30),
-		gold_ore = h(.18), cryo_crystal = h(.15),
-	},
+	-- Raw goods: the anchor (a unit of pumped water) times how the good is
+	-- obtained times how scarce it is (ladder below). These are set on
+	-- purpose, by design: drill rates, extraction and wages are tuned to
+	-- fit them, never the other way round.
+	anchor = anchor,
+	obtained = obtained,
+	scarcity = scarcity,
+	raw = raw,
+	base = base,
 
 	-- Margin a maker adds over inputs and freight, by how much work and
 	-- know-how the product takes.
@@ -85,9 +113,9 @@ return {
 	-- A good's labour in credits per unit, set by hand where materials
 	-- don't say it (the gas a skimmer takes from the air). Overrides labour.
 	work = {
-		-- skimming or cracking deuterium: the gas itself, which a can's
-		-- price alone left free (a fortieth of a crew-hour a can)
-		deuterium_canister = h(1/40),
+		-- the gas a skimmer puts in each can, on the raw ladder
+		hydrogen_canister = ladder("skimmed", "plentiful"),
+		deuterium_canister = ladder("skimmed", "scarce"),
 	},
 
 	-- Goods worth more than their making, each with its reason. With the
