@@ -8,13 +8,13 @@ item. The only prices set by hand are the raw goods' base costs. Code in
 ## Raw goods: the ladder
 
 Raw goods are set on purpose, by design; drill rates, extraction and wages
-are tuned to fit them, never the other way round. Each is `anchor` (60, a
-unit of pumped water) x how it's obtained (skimmed or pumped 1, mined 1.5,
-processed 2, grown 3) x how scarce it is (plentiful 1, common 1.5, scarce 3,
-rare 8), in `raw` in `data/pricing.lua`. Iron ore is mined and plentiful
-(90), food grown and common (270), gold mined and rare (720). The gas a
-skimmer puts in a can is on the same ladder (hydrogen 60, deuterium 180).
-At 60 the median good is about twice its old hand price.
+are tuned to fit them, never the other way round. Each is `anchor` (100, a
+unit of pumped water) x how it's obtained (skimmed or pumped 1, mined 1.15,
+processed 1.3, grown 1.6) x how scarce it is (plentiful 1, common 1.15,
+scarce 1.6, rare 3.5), in `raw` in `data/pricing.lua`. Iron ore is mined and
+plentiful (115), food grown and common (184), gold mined and rare (403). The
+gas a skimmer puts in a can is on the same ladder (hydrogen 100, deuterium
+160). The median good comes out at about twice its old hand price.
 
 ## One root: the crew-hour
 

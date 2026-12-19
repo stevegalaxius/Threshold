@@ -30,9 +30,9 @@ local hour = 1200
 -- skimmed or pumped from air or a sea, mined out of rock or ice,
 -- processed (then a chemical step before it's usable), or grown in a
 -- habitat. How scarce it is in the system: plentiful to rare.
-local anchor = 60
-local obtained = { skimmed = 1, mined = 1.5, processed = 2, grown = 3 }
-local scarcity = { plentiful = 1, common = 1.5, scarce = 3, rare = 8 }
+local anchor = 100
+local obtained = { skimmed = 1, mined = 1.15, processed = 1.3, grown = 1.6 }
+local scarcity = { plentiful = 1, common = 1.15, scarce = 1.6, rare = 3.5 }
 local raw = {
 	water = { "skimmed", "plentiful" },
 	water_ice = { "mined", "plentiful" },
