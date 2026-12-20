@@ -118,9 +118,9 @@ recipe('missile_l',8,1.3333,'guided_munitions',{steel_plate=2,explosives=2,elect
 recipe('torp_s',16,8,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
 recipe('torp_m',8,12,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
 recipe('torp_l',4,16,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
-recipe('drone_s',4,2,'drones',{steel_plate=6,electronics=6,actuators=1})
-recipe('drone_m',2,3,'drones',{steel_plate=6,electronics=6,actuators=1})
-recipe('drone_l',1,4,'drones',{steel_plate=6,electronics=6,actuators=1})
+recipe('drone_s',4,2,'drones',{steel_plate=5,electronics=5,actuators=1})
+recipe('drone_m',2,3,'drones',{steel_plate=5,electronics=5,actuators=1})
+recipe('drone_l',1,4,'drones',{steel_plate=5,electronics=5,actuators=1})
 -- Flare charges: a steel casing and a pyrotechnic charge, made at the
 -- Diwan chemical works on Titan (Abaddon).
 D.recipes[#D.recipes+1]={id='make_flare',item='flare',batch=60,cap=480,group='pyrotechnics',
