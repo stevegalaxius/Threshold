@@ -69,7 +69,7 @@ function R.consider(game,pirate,target)
    local wc=pirate.alifeId and game.universe.npcs[pirate.alifeId]
    if wc and wc.wildcat then require('src.wildcats').harm(game.universe,wc) end
    if target.isPlayer and wc then require('src.npc_history').note(game.universe,wc,'robbed_you') end
-   require('src.pirate_bounty').robbed(game.universe,wc,game.fieldId)
+   require('src.pirate_bounty').robbed(game.universe,wc,game.fieldId,require('src.live_ships').pose(game,pirate))
    return false
   end
   if Handover.expired(game,d) then

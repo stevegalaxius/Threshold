@@ -47,7 +47,8 @@ load and close once you're out of them.
 8. **Kills are paid.** Once a site has a bounty, each of its wildcats is worth `W.perHead` to
    whoever lands the last hit, wherever it dies. An NPC is paid into its credits. The player's pay
    goes on the same tab as the wreck bounty, collected on the Jobs tab at any station in that
-   system. The Jobs tab lists the system's posted sites.
+   system. Each wildcat of a site under bounty is its own job on the Jobs tab's Bounties pane
+   (`src/bounty_quests.lua`); taken, it marks the hideout on your map.
 9. **Hunters go in.** Bounty hunters (template `hunter`, `T.huntersPerSystem` per owned system)
    take `site_bounty`, fly out to the hideout's door (`W.door`: its holding position) and enter the
    site (`r.assault`). Offline, `W.tick` rolls

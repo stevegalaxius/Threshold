@@ -23,8 +23,9 @@ function P.active(u,r)
  local w=r and r.wanted
  return w and (u.clock or 0)<(w.untilClock or 0) and w or nil
 end
--- A pirate's record robbed a ship in area.
-function P.robbed(u,r,area)
+-- A pirate's record robbed a ship in area, at x, y in that map if known
+-- (else where its record is). The place is the warrant's last sighting.
+function P.robbed(u,r,area,x,y)
  if not r or not area then return end
  local station=require('src.wreck_bounty').payer(area)
  if not station then return end -- nobody keeps the law here
@@ -35,6 +36,8 @@ function P.robbed(u,r,area)
  w.robberies=w.robberies+1
  if not fresh then w.amount=w.amount+T.pirateBountyPerRobbery end
  w.untilClock=clock+T.pirateWantedHours*3600
+ if not x then x,y=require('src.alife').point(r,clock) end
+ w.seen={area=area,x=x,y=y,at=clock}
  r.wanted=w
  if fresh then
   local where=L.byId[station] and L.byId[station].name or station
@@ -50,12 +53,11 @@ end
 function P.death(u,r,killer)
  local w=P.active(u,r)
  if not w then return end
+ local Q=package.loaded['src.quests'];if Q and Q.warrantDeath then Q.warrantDeath(u,r,killer) end
  r.wanted=nil
- if killer=='player' then return require('src.wreck_bounty').payPlayer(u,w.station,w.amount,'head') end
- local k=killer and u.npcs and u.npcs[killer]
+ local k=killer=='player' and 'player' or killer and u.npcs and u.npcs[killer]
  if not k or k==r then return end
- local pay=require('src.accounts').pay(u,w.station,w.amount,'bounty')
- k.credits=(k.credits or 0)+pay;k.bountyEarnings=(k.bountyEarnings or 0)+pay
  u.pirateBountiesPaid=(u.pirateBountiesPaid or 0)+1
+ return require('src.wreck_bounty').payTo(u,w.station,w.amount,'head',k)
 end
 return P

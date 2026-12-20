@@ -716,18 +716,14 @@ function W.death(u,r,killer)
  local k=killer and killer~='player' and u.npcs and u.npcs[killer]
  if k and k.wildcat and not r.wildcat then W.harm(u,k) end
  local inst=r.wildcat and sites(u)[r.wildcat.site]
+ -- (a bounty job held on it ends either way: src/bounty_quests.lua)
+ if inst and inst.bounty then local Q=package.loaded['src.quests'];if Q and Q.warrantDeath then Q.warrantDeath(u,r,killer) end end
  if not inst or not inst.bounty or not (k or killer=='player') then return end
  local station=inst.bounty.station
  local pay=W.perHead(r)
  inst.bounty.paid=(inst.bounty.paid or 0)+1
- if killer=='player' then
-  return require('src.wreck_bounty').payPlayer(u,station,pay,'head')
- end
- if k then
-  pay=require('src.accounts').pay(u,station,pay,'bounty')
-  k.credits=(k.credits or 0)+pay;k.bountyEarnings=(k.bountyEarnings or 0)+pay
-  u.siteBountiesPaid=(u.siteBountiesPaid or 0)+1
- end
+ if k then u.siteBountiesPaid=(u.siteBountiesPaid or 0)+1 end
+ return require('src.wreck_bounty').payTo(u,station,pay,'head',killer=='player' and 'player' or k)
 end
 
 -- Hunters ----------------------------------------------------------------------

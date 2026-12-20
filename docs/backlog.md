@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-097 now), checked against `main` just before merging.
+used anywhere in this file (B-111 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -111,10 +111,15 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet. Waits with B-004.
 
+- **B-111** NPC faction standing. Generalise the courier standing NPCs already keep (`r.courierRep[faction]`, `src/transport.lua`) into `r.standing[faction]`, earned and lost on the player's events (deliveries and lost cargo, bounty kills and wreck clears through `B.payTo`, robberies where a station keeps the law). Then point the NPC gates at it in place of faction affiliation alone: service markups (`A.serviceMarkup`), bases in faction space (`A.allowedIn`), faction satellite jobs spilling over. Police treating NPCs by standing is a separate pass with a soak.
 - **B-074** NPC memory of the player. Started: each captain keeps a log of what passed between you (see status). Left: more kinds (deals, tips, squadmates you killed), and word spreading to its crew, home regulars and faction.
 
 - **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
+  Three quest templates for it, each started by something the simulation already does:
+  - **B-108** Flight recorder. A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.
+  - **B-109** Field survey. An assay office at a belt station (Ceres, Providence, Saturn's rings) posts a survey of a stretch of belt it hasn't charted: fly the cell slowly with a Deep Scanner for about a minute and bring back the chart. A good find can turn into a follow-up (a crew boss buys the chart, or the station posts ore contracts there) and draws prospectors to the cell.
+  - **B-110** Satellite tap. The cartel taps a faction relay and sells what it sees to raiders, so a planet's ships get robbed more often near it. A technician job (or a captain's tip when hailed) points at the relay: lock on, find the tap and pull it, then choose to hand it to police (standing) or sell it back to a fence. Leaving it lets the robberies go on.
 - **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners ([questlines.md](world/questlines.md)). Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
   1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.
   2. *The predicament.* The questgiver faces a real problem their own principles don't seem able to resolve, not an excuse invented to justify misconduct.
