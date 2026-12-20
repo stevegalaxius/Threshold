@@ -2,7 +2,7 @@
 
 What isn't built yet. Ids are permanent (`B-012`); never reuse one. When an
 item ships, delete it here and add one line under **Built** in `status.md`.
-Missing art, names and mission content are expected and not tracked.
+Missing art, names and mission content are expected and not tracked. Quest and lore ideas live in [writing/](writing/README.md); an item here is a missing mechanic a quest needs, never the quest itself.
 
 ## Goal
 
