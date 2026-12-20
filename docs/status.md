@@ -99,6 +99,7 @@ Last checked against `main`: 2026-12-17.
 - A shared UI kit (`src/ui/kit.lua`).
 - Main menu (`src/ui/mainmenu.lua`): the THRESHOLD title over Continue, New Game, Load Game, Settings and Quit; picking a game runs the intro zoom. Save slots (autosave, quick save, slots 1 to 3) are listed with their times; the pause menu saves to and loads from them. A backdrop of rocks and satellites orbiting a planetoid (`src/ui/menu_scene.lua`, decoration only). Settings (fullscreen, VSync, HUD help) live in `settings.lua` in the save folder (`src/settings.lua`). Menu lists are shared in `src/ui/menu_list.lua`.
 - Pirates and wildcats who rob a ship where a station keeps the law are wanted there and carry a bounty (`src/pirate_bounty.lua`).
+- Bounty jobs: every pirate warrant is a job on the Jobs tab's Bounties pane, posted by the station that pays it, with the captain's name, hull, robberies and where it was last seen. Taken, the last sighting (where it last robbed) is marked on your map with a search circle that widens as the sighting ages. Your kill, or a hire's, completes it for standing; the bounty itself still goes to whoever lands the last hit. The job ends with nothing lost if another hunter gets there first or the warrant lapses (`src/warrant_quests.lua`).
 - Station grudges read the saved aggression ring, so they survive saves and match offscreen fights.
 - `Save.upgrade` refuses older saves; saved facility state for a facility that moved or changed is dropped on load (`I.prune`).
 

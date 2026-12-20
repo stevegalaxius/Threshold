@@ -7,9 +7,10 @@
 --                  residential station's passenger demand
 --   Freight        freight shared with NPCs that picks up in this system,
 --                  wherever it goes (src/player_contracts.lua)
---   Bounties       this system's wreck bounty and your tab with it
---                  (src/wreck_bounty.lua), and wildcat sites it has put a
---                  price on (src/wildcats.lua)
+--   Bounties       wanted pirates you can take as bounty jobs
+--                  (src/warrant_quests.lua), this system's wreck bounty and
+--                  your tab with it (src/wreck_bounty.lua), and wildcat
+--                  sites it has put a price on (src/wildcats.lua)
 -- Rows are drawn and clicked by src/ui/job_rows.lua. A row half off the
 -- bottom is drawn clipped rather than dropped.
 local Board=require('src.player_contracts')
@@ -33,9 +34,11 @@ local function entries(game,f)
  local function head(pane,label) local e=out[pane];e[#e+1]={header=label,h=34} end
  local function note(pane,s) local e=out[pane];e[#e+1]={note=s,h=30} end
  local function add(pane,entry) local e=out[pane];e[#e+1]=entry;count[pane]=count[pane]+1 end
- local active,offers=Q.active(u),here and Q.offersInSystem(u,here) or {}
+ local active,all=Q.active(u),here and Q.offersInSystem(u,here) or {}
+ local offers,warrants={},{}
+ for _,q in ipairs(all) do if q.kind=='warrant' then warrants[#warrants+1]=q else offers[#offers+1]=q end end
  local sysName=here and areaName(Q.system(here))
- f.quests,f.questOffers=#active,#offers
+ f.quests,f.questOffers=#active,#all
  -- Your jobs
  head('yours',('%d of %d requests held · %s'):format(#active,T.questMaxActive,t and 'one freight contract' or 'no freight contract'))
  local loss=Board.lossNotice(game)
@@ -80,6 +83,10 @@ local function entries(game,f)
  for _,o in ipairs(freight) do add('freight',{offer=o,h=104}) end
  if #freight==0 then note('freight','No unclaimed freight picks up in this system right now. NPCs use this same board.') end
  -- Bounties
+ if #warrants>0 then
+  head('bounties',('WANTED · %d in the %s system · take the job to see where each was last seen · paid to whoever lands the last hit'):format(#warrants,sysName))
+  for _,q in ipairs(warrants) do add('bounties',{quest=q,h=100}) end
+ end
  local payer=f.payer
  local areas=payer and Bounty.areas(payer) or {}
  if #areas>0 then

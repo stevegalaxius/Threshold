@@ -29,7 +29,7 @@ local function reach(o)
 end
 local function from(f,id) return id==f.here and 'from here' or 'from '..name(id) end
 local function m3(v) return v>=10 and ('%d m3'):format(math.floor(v+.5)) or ('%.1f m3'):format(v) end
-local function minutes(s) s=math.max(0,math.ceil(s));return s>=60 and ('%dm'):format(math.ceil(s/60)) or ('%ds'):format(s) end
+local function minutes(s) s=math.max(0,math.ceil(s));return s>=3600 and ('%dh %02dm'):format(math.floor(s/3600),math.floor(s%3600/60)) or s>=60 and ('%dm'):format(math.ceil(s/60)) or ('%ds'):format(s) end
 local inside = require("src.ui.kit").inside
 local function purpose(o) return o.purpose=='vip' and 'VIP' or o.purpose=='work' and 'commute' or 'visit' end
 local function who(o) return o.notable and ('VIP: %s'):format(o.vipName or 'a notable') or ('Party of %d'):format(o.party) end
@@ -105,6 +105,8 @@ function View.drawQuest(game,f,row)
  local site=q.title~=nil
  local ore=q.kind=='ore_delivery'
  local crisis=q.kind=='drug_crisis' or q.kind=='lounge_supply'
+ local warrant=q.kind=='warrant'
+ if warrant then site=false end
  local title,reward,detail
  local aboard=game.player.cargo[q.item] or 0
  if ore then
@@ -115,6 +117,9 @@ function View.drawQuest(game,f,row)
   title=((q.kind=='lounge_supply' and 'Lounge supply' or 'Crisis supply')..': %d \195\151 %s for %s'):format(left,item(q.item),name(q.giver))
   reward=HUD.credits(q.unit*left)
   detail=('%s · %s each · %d aboard'):format(q.why or 'they need it now',HUD.credits(q.unit),aboard)
+ elseif warrant then
+  title=q.title;reward=HUD.credits(q.unit)
+  detail=(q.detail or '')..(row.active and ' · marked on your map when you are there' or '')
  elseif site then
   title=q.title;reward=HUD.credits(q.unit);detail=q.detail or ''
  elseif rescue then
@@ -128,11 +133,14 @@ function View.drawQuest(game,f,row)
  if row.active then title='YOURS · '..title end
  text(row.x+14,row.y+10,row.w-230,title,15,row.active and HUD.AQUA or HUD.INK)
  right(row.x+14,row.y+10,row.w-28,reward,16,HUD.AQUA)
- local time=row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
+ local time=warrant and ('warrant stands %s more'):format(minutes((row.active and q.deadline or q.expires)-clock)) or row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
  local who=('posted by %s (%s)'):format(name(q.giver),require('src.reputation').tierName(require('src.quests').attitude(u,q.giver)))
  text(row.x+14,row.y+46,row.w-225,detail~='' and (detail..' · '..time) or time,13)
  text(row.x+14,row.y+64,row.w-225,who,12,HUD.DIM)
- if row.active and site then
+ if row.active and warrant then
+  Station.button(row.button,'Hunting',false,false)
+  Station.button(row.abandon,'Abandon',false,true)
+ elseif row.active and site then
   Station.button(row.button,'Use '..item(q.item)..' on site',false,false)
   Station.button(row.abandon,'Abandon',false,true)
  elseif row.active and rescue then
@@ -142,7 +150,7 @@ function View.drawQuest(game,f,row)
   Station.button(row.button,'Deliver',false,f.here==q.giver and aboard>0)
   Station.button(row.abandon,'Abandon',false,true)
  else
-  Station.button(row.button,q.kind=='rescue' and 'Accept rescue' or 'Accept job',false,f.quests<T.questMaxActive)
+  Station.button(row.button,q.kind=='rescue' and 'Accept rescue' or warrant and 'Take bounty' or 'Accept job',false,f.quests<T.questMaxActive)
  end
 end
 -- An offer's last line: why you can't take it, or what to know before you do.

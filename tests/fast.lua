@@ -2038,6 +2038,32 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(not PB.active(u,pirate) and not PB.death(u,pirate,'player'),'a lapsed warrant still paid')
   print(('ok  pirate bounties: wanted after a robbery, %d cr after two, paid to the killer, lapses'):format(amount))
   end
+  do
+  -- bounty jobs: a warrant is posted as a job at its paying station; held,
+  -- it marks the last sighting and is done when the player lands the kill,
+  -- and ends with no standing lost when someone else does
+  local g=fresh();local u=g.universe;local PB=require('src.pirate_bounty');local Q=require('src.quests');local T=require('src.tuning')
+  local area
+  for _,a in ipairs(require('src.fields').list) do if require('src.wreck_bounty').payer(a) then area=a;break end end
+  local pirates={}
+  for _,r in pairs(u.npcs) do if r.ship and r.state~='dead' and #pirates<2 then pirates[#pirates+1]=r end end
+  local function offerFor(r) for id,q in pairs(Q.state(u).offers) do if q.kind=='warrant' and q.subject==r.id then return id,q end end end
+  for i,r in ipairs(pirates) do PB.robbed(u,r,area,1000*i,500) end
+  Q.state(u).next=0;Q.update(u,u.clock,g)
+  local id1,q1=offerFor(pirates[1]);local id2=offerFor(pirates[2])
+  assert(q1 and id2,'a warrant was not posted as a bounty job')
+  assert(q1.giver==PB.active(u,pirates[1]).station and q1.unit==PB.active(u,pirates[1]).amount,'a bounty job is not posted by the paying station for the warrant amount')
+  assert(Q.accept(u,id1,u.clock,g) and Q.accept(u,id2,u.clock,g),'a bounty job could not be taken')
+  local s=Q.warrantSighting(u,q1);assert(s and s.x==1000 and s.area==area,'a bounty job has no last sighting')
+  local Rep=require('src.reputation');local faction=Rep.ofNode(q1.giver)
+  local before=Rep.standing(u,faction)
+  PB.death(u,pirates[1],'player');PB.death(u,pirates[2],nil)
+  Q.state(u).next=0;Q.update(u,u.clock,g)
+  assert(q1.state=='done','the player\'s kill did not complete the bounty job')
+  local q2=Q.state(u).active[id2];assert(not q2,'a bounty job outlived its pirate')
+  assert(Rep.standing(u,faction)>=before,'losing a bounty to someone else cost standing')
+  print('ok  bounty jobs: warrants posted at the paying station, sighting kept, done on your kill')
+  end
  -- Drug crises (src/crisis.lua): a hungry station takes fentanyl at its
  -- peak, posts a crisis delivery, and settles back once fed; a wildcat in
  -- its system turns its moss demand off; police there look harder.
