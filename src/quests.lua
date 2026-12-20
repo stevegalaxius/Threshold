@@ -123,7 +123,9 @@ local function settle(u,q,status,clock,game,text)
   if q.onFailed then require('src.news').apply(u,q.onFailed,{quest=q,game=game}) end
   require('src.events').emit('quest_failed',q)
  end
- if game and game.toast and q.kind=='rescue' then
+ if game and game.toast and (q.kind=='bounty' or q.kind=='wreck_bounty') then
+  game:toast(text or (status=='done' and 'Bounty job done' or 'Bounty job over'),3)
+ elseif game and game.toast and q.kind=='rescue' then
   game:toast(status=='done' and ('Rescue complete: paid %d CR'):format(q.paid or 0) or 'Rescue failed',3)
  elseif game and game.toast and Q.sites and Q.sites[q.kind] then
   game:toast(status=='done' and ('%s: paid %d CR'):format(q.title,q.paid or 0) or (text or 'Job failed'),3)
@@ -211,6 +213,7 @@ function Q.update(u,clock,game)
   else r.strandedSince=nil end
  end
  for _,st in ipairs(ctx.stations) do arbitrate(u,st,clock,ctx,s) end
+ Q.postBounties(u,clock,ctx,game)
 end
 -- Every simulation tick: things that need a closer eye than once a minute.
 function Q.watch(game,clock)
@@ -270,7 +273,8 @@ function Q.accept(u,id,clock,game)
   require('src.ship').addCargo(p,q.item,1)
  end
  s.offers[id]=nil
- q.state='active';q.accepted=clock;q.deadline=clock+(q.kind=='rescue' and T.rescueDeadline or T.questDeadline);q.delivered=0
+ local g=Q.generators[q.kind]
+ q.state='active';q.accepted=clock;q.deadline=g and g.deadline and g.deadline(u,q,clock) or clock+(q.kind=='rescue' and T.rescueDeadline or T.questDeadline);q.delivered=0
  s.active[id]=q
  if q.title then return true,'Accepted: '..q.title end
  if q.kind=='rescue' then return true,'Rescue accepted: bring fuel to the stranded '..(q.name or 'ship')..' in '..q.area end
@@ -315,4 +319,5 @@ require('src.quest_sites')(Q)
 require('src.sat_quests')
 require('src.ore_quests')
 require('src.crisis_quests')
+require('src.bounty_quests')(Q)
 return Q

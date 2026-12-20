@@ -136,6 +136,8 @@ function Game:reap()
 			table.remove(self.entities, i)
 			if not e.drone then
 				local husk = self:spawnHusk(e, x, y, a, vx, vy, w)
+				-- the system's authority puts a price on clearing it (src/wreck_bounty.lua)
+				if husk and e.alifeId and not e.isPlayer then require("src.wreck_bounty").post(self.universe, e.alifeId, self.fieldId, husk.steel, e.hull and e.hull.name) end
 				-- what a ship the player killed carried is stolen from its faction
 				local victim = e.alifeId and self.universe.npcs[e.alifeId]
 				if victim and History.entityId(e.lastHitBy) == "player" and husk and husk.hold then
