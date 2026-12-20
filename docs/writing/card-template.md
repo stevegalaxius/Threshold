@@ -8,6 +8,7 @@
 - **Kind:** dynamic | side questline | faction work | arc | faction kit | lore
 - **Faction / place:** e.g. Jove; Pele Works (Io, Jupiter)
 - **Grows from:** the dynamic quest, notable, captain, station or card this hangs off
+- **Unlocks:** quests, dynamic categories or outcomes this makes possible, and the flag that does it
 - **Needs:** B-### items it waits on (or "nothing, buildable now")
 
 ## Premise

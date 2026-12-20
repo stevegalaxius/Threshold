@@ -35,7 +35,12 @@ simulation from templates; the other three are authored.
 | **Faction work** | A person, with template slots | Standing with one faction | A ladder of jobs that show how that faction does business | B-050, B-070 |
 | **Arc** | A person | Faction work plus world state | The four B-070 lines; changes the world for good | B-070 |
 
-They are layers, and each one feeds the next:
+They are not a strict ladder: any kind can lead to any other. A dynamic quest
+can spawn more dynamic quests, and an authored line can unlock new dynamic
+quest categories or new outcomes for existing ones. Each card records its
+links in both directions (**Grows from**, **Unlocks**); that is enough while
+the set is small, and a map of the whole graph can come later. Roughly how the
+kinds relate:
 
 - **Dynamic quests are the floor.** They use the sim's own state, so they are
   always true. Faction flavour comes from the faction kit (below): the same
