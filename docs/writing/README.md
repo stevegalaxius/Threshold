@@ -25,13 +25,13 @@ become buildable at once.
 
 ## The four kinds of quest
 
-Every quest idea fits one of these. They differ in who writes the specifics:
-a person or the simulation.
+Every quest idea fits one of these. Dynamic quests are written by the
+simulation from templates; the other three are authored.
 
 | Kind | Who writes the specifics | Triggered by | Scale | Backlog |
 |---|---|---|---|---|
 | **Dynamic** | The simulation, from a template | A world condition: a shortage, a crisis, a wreck, a missed summit | One job, minutes long, repeatable | B-069 |
-| **Side quest** | A person | A place, a captain, a notable, or a dynamic quest that went a certain way | A few steps, done once | (cards) |
+| **Side questline** | A person | A place, a person, standing, or a flag from another quest | An authored story of any length, done once; not about the body | (cards) |
 | **Faction work** | A person, with template slots | Standing with one faction | A ladder of jobs that show how that faction does business | B-050, B-070 |
 | **Arc** | A person | Faction work plus world state | The four B-070 lines; changes the world for good | B-070 |
 
@@ -41,10 +41,11 @@ They are layers, and each one feeds the next:
   always true. Faction flavour comes from the faction kit (below): the same
   "station is short of medicine" template reads differently from an Estates
   Chancery clerk than from a Zhuhai quota office.
-- **Side quests hang off things the sim already made.** A rescue where the
-  survivor turns out to owe the Brand. A VIP who asks you to miss the summit.
-  A side quest should name the dynamic quest, notable, station or captain it
-  grows from.
+- **Side questlines are authored stories outside the body problem.** They
+  have their own cast, plot and ending, and can be as long as they need. What
+  keeps them grounded is that their steps run on the same levers as
+  everything else, and their people and places are ones the sim already has
+  (a notable, a station, a captain) or that the card adds to canon.
 - **Faction work teaches the faction.** Before an arc asks the player to do
   something terrible for the Estates, faction work has shown how the Estates
   operate day to day. It is stage 1 of every arc ("the principle") spread over

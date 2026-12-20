@@ -5,7 +5,7 @@
      cards/kit-zhuhai.md. Leave a heading empty rather than padding it. -->
 
 - **Status:** draft | grounded | approved | built | parked | cut
-- **Kind:** dynamic | side | faction work | arc | faction kit | lore
+- **Kind:** dynamic | side questline | faction work | arc | faction kit | lore
 - **Faction / place:** e.g. Jove; Pele Works (Io, Jupiter)
 - **Grows from:** the dynamic quest, notable, captain, station or card this hangs off
 - **Needs:** B-### items it waits on (or "nothing, buildable now")
