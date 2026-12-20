@@ -1207,7 +1207,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(y<0,'free leg should take the shorter way')
  end
  print('ok  routing: no detours, turns round when re-tasked, repair stops rejoin, keeps its way round')
- -- 6. Jobs: wreck bounties pay whoever clears a ship wreck, ore contracts
+ -- 6. Jobs: wreck bounties pay whoever clears a posted ship wreck, ore contracts
  -- go up where drills ship home, and the Jobs tab lays them all out.
  do
   local B=require('src.wreck_bounty')
@@ -1226,6 +1226,15 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(victim,'no NPC ship to wreck')
   local husk=game:spawnHusk(victim,victim.body:getX()+400,victim.body:getY(),0,0,0,0)
   assert(husk.origin,'ship wreck has no origin')
+  -- (the authority posts the bounty where the ship dies: Game reap; this
+  -- husk was made by hand)
+  assert(B.post(u,victim.alifeId,area,husk.steel,'test'),'no wreck bounty posted')
+  -- the posted wreck is listed as a job on the Bounties pane
+  do
+   local Q=require('src.quests');Q.state(u).next=0;Q.update(u,u.clock,game)
+   local listed;for _,q in pairs(Q.state(u).offers) do if q.kind=='wreck_bounty' and q.subject==victim.alifeId then listed=q end end
+   assert(listed and listed.giver==payer and listed.unit==B.rate(husk.steel),'a posted wreck is not on the board at its price')
+  end
   local pieces=0
   for _,e in ipairs(game.entities) do if e.kind=='husk' and e.origin==husk.origin then pieces=pieces+1;e.dead=true;e.drilled=true;e.lastHitBy=game.player end end
   run(game,.1)
@@ -1238,8 +1247,11 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   local npc
   for _,r in pairs(u.npcs) do if r.ship and r.state~='dead' then npc=r;break end end
   local before=npc.credits or 0
+  B.post(u,'test',area,5)
   B.cleared(game,npc,{kind='husk',origin={npc='test'},steel=5},area)
   assert((npc.credits or 0)==before+B.rate(5),'NPC was not paid the wreck bounty')
+  assert(not B.cleared(game,npc,{kind='husk',origin={npc='test'},steel=5},area),'a wreck bounty paid twice')
+  assert(not B.cleared(game,npc,{kind='husk',origin={npc='unposted'},steel=5},area),'a wreck nobody posted paid a bounty')
   assert(not B.cleared(game,npc,{kind='husk',steel=5},area),'a derelict paid a bounty')
   B.notice(u,u.clock+require('src.tuning').bountyNoticeSeconds)
   assert(u.credits==credits+owed and not B.state(u).recent,'bounty not paid out')
@@ -2047,7 +2059,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   for _,a in ipairs(require('src.fields').list) do if require('src.wreck_bounty').payer(a) then area=a;break end end
   local pirates={}
   for _,r in pairs(u.npcs) do if r.ship and r.state~='dead' and #pirates<2 then pirates[#pirates+1]=r end end
-  local function offerFor(r) for id,q in pairs(Q.state(u).offers) do if q.kind=='warrant' and q.subject==r.id then return id,q end end end
+  local function offerFor(r) for id,q in pairs(Q.state(u).offers) do if q.kind=='bounty' and q.subject==r.id then return id,q end end end
   for i,r in ipairs(pirates) do PB.robbed(u,r,area,1000*i,500) end
   Q.state(u).next=0;Q.update(u,u.clock,g)
   local id1,q1=offerFor(pirates[1]);local id2=offerFor(pirates[2])

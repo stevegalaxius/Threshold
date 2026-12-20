@@ -64,8 +64,8 @@ return function(Q)
   local out={}
   for _,q in pairs(Q.state(game.universe).active) do
    local def=Q.sites[q.kind]
-   if q.kind=='warrant' then
-    local x,y,range,label=Q.warrantMarker(game,q)
+   if q.kind=='bounty' or q.kind=='wreck_bounty' then
+    local x,y,range,label=Q.bountyMarker(game,q)
     if x then out[#out+1]={x=x,y=y,range=range,label=label,quest=q} end
    elseif def and require('src.fields').holds(game,q.area) and not q.used then
     local x,y,range,label=def.where(game,q)

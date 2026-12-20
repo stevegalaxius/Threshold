@@ -7,14 +7,12 @@
 --                  residential station's passenger demand
 --   Freight        freight shared with NPCs that picks up in this system,
 --                  wherever it goes (src/player_contracts.lua)
---   Bounties       wanted pirates you can take as bounty jobs
---                  (src/warrant_quests.lua), this system's wreck bounty and
---                  your tab with it (src/wreck_bounty.lua), and wildcat
---                  sites it has put a price on (src/wildcats.lua)
+--   Bounties       every bounty this system's authorities have posted,
+--                  one job each (src/bounty_quests.lua): wanted pirates and
+--                  wildcats, and wrecks they want cleared
 -- Rows are drawn and clicked by src/ui/job_rows.lua. A row half off the
 -- bottom is drawn clipped rather than dropped.
 local Board=require('src.player_contracts')
-local Bounty=require('src.wreck_bounty')
 local Rows=require('src.ui.job_rows')
 local L=require('src.locations')
 local HUD,Station=require('src.hud'),require('src.ui.station')
@@ -36,7 +34,10 @@ local function entries(game,f)
  local function add(pane,entry) local e=out[pane];e[#e+1]=entry;count[pane]=count[pane]+1 end
  local active,all=Q.active(u),here and Q.offersInSystem(u,here) or {}
  local offers,warrants={},{}
- for _,q in ipairs(all) do if q.kind=='warrant' then warrants[#warrants+1]=q else offers[#offers+1]=q end end
+ local wrecks={}
+ for _,q in ipairs(all) do
+  if q.kind=='bounty' then warrants[#warrants+1]=q elseif q.kind=='wreck_bounty' then wrecks[#wrecks+1]=q else offers[#offers+1]=q end
+ end
  local sysName=here and areaName(Q.system(here))
  f.quests,f.questOffers=#active,#all
  -- Your jobs
@@ -84,28 +85,12 @@ local function entries(game,f)
  if #freight==0 then note('freight','No unclaimed freight picks up in this system right now. NPCs use this same board.') end
  -- Bounties
  if #warrants>0 then
-  head('bounties',('WANTED · %d in the %s system · take the job to see where each was last seen · paid to whoever lands the last hit'):format(#warrants,sysName))
+  head('bounties',('WANTED · %d in the %s system · take the job to mark where each was last seen · paid to whoever lands the last hit'):format(#warrants,sysName))
   for _,q in ipairs(warrants) do add('bounties',{quest=q,h=100}) end
  end
- local payer=f.payer
- local areas=payer and Bounty.areas(payer) or {}
- if #areas>0 then
-  head('bounties','WRECK BOUNTY')
-  add('bounties',{bounty=areas,h=84})
- end
- local W=require('src.wildcats')
- local posted={}
- for _,inst in pairs(require('src.sites').list(u)) do
-  if inst.bounty and not inst.done and Q.system(inst.bounty.station)==sys then posted[#posted+1]=inst end
- end
- table.sort(posted,function(a,b) return a.id<b.id end)
- if #posted>0 then
-  head('bounties',('SITE BOUNTIES · %d in the %s system · paid per wildcat to whoever lands the last hit'):format(#posted,sysName))
-  for _,inst in ipairs(posted) do
-   local crew=W.crew(u,inst.id);local each=crew[1] and W.perHead(crew[1]) or T.bountyPerHead
-   count.bounties=count.bounties+1
-   note('bounties',('%s off %s · %d wildcat%s left · about %s each · on the mass driver · %d hunter%s inside'):format(require('src.sites').name(inst),areaName(inst.home),#crew,#crew==1 and '' or 's',HUD.credits(each),#W.hunters(u,inst.id),#W.hunters(u,inst.id)==1 and '' or 's'))
-  end
+ if #wrecks>0 then
+  head('bounties',('WRECKS · %d the authorities want cleared · paid to whoever clears it · take the job to mark it'):format(#wrecks))
+  for _,q in ipairs(wrecks) do add('bounties',{quest=q,h=100}) end
  end
  if #out.bounties==0 then note('bounties','No bounties posted in this system.') end
  return out,count
@@ -115,7 +100,6 @@ function View.layout(game)
  local x,y,w,h=Station.body()
  local here=Board.station(game);local t=Board.active(game)
  local f={x=x,y=y,w=w,h=h,here=here,active=t,rows={}}
- f.payer=here and Bounty.payer(L.get(here).area)
  local lists,count=entries(game,f)
  -- the pane: as picked, or your jobs when you hold any, else the first with something in it
  if not View.pane then
@@ -150,8 +134,6 @@ function View.layout(game)
    elseif e.offer then
     local q,why=Board.quote(game,e.offer)
     f.rows[#f.rows+1]={offer=e.offer,quote=q,why=why,x=x,y=ry,w=w,h=96,button={x=x+w-190,y=ry+48,w=174,h=32}}
-   elseif e.bounty then
-    f.rows[#f.rows+1]={bounty=e.bounty,x=x,y=ry,w=w,h=76}
    else
     f.rows[#f.rows+1]={header=e.header,note=e.note,y=ry}
    end
@@ -159,13 +141,6 @@ function View.layout(game)
   ry=ry+e.h
  end
  return f
-end
-
-local function drawBounty(game,f,row)
- local u=game.universe;Station.panel(row.x,row.y,row.w,row.h)
- local names={};for _,a in ipairs(row.bounty) do names[#names+1]=areaName(a) end
-  text(row.x+14,row.y+10,row.w-28,('%s pays for every ship wreck cleared in %s'):format(name(f.payer),table.concat(names,', ')),14)
-  text(row.x+14,row.y+40,row.w-28,('from %s a wreck, more for bigger hulls · about %d wrecks out there now · drill or shoot them apart, anyone can claim it · paid as you clear them'):format(HUD.credits(Bounty.rate(0)),Bounty.count(game,f.payer)),13,HUD.DIM)
 end
 
 function View.draw(game)
@@ -176,7 +151,6 @@ function View.draw(game)
   if row.activeFreight then Rows.drawActive(game,f,f.active)
   elseif row.quest then Rows.drawQuest(game,f,row)
   elseif row.offer then Rows.drawFreight(game,f,row)
-  elseif row.bounty then drawBounty(game,f,row)
   elseif row.header then text(f.x+14,row.y+10,f.w-28,row.header,14,HUD.DIM)
   elseif row.note then text(f.x+14,row.y+6,f.w-28,row.note,13,HUD.DIM) end
  end

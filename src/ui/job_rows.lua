@@ -105,7 +105,7 @@ function View.drawQuest(game,f,row)
  local site=q.title~=nil
  local ore=q.kind=='ore_delivery'
  local crisis=q.kind=='drug_crisis' or q.kind=='lounge_supply'
- local warrant=q.kind=='warrant'
+ local warrant=q.kind=='bounty' or q.kind=='wreck_bounty'
  if warrant then site=false end
  local title,reward,detail
  local aboard=game.player.cargo[q.item] or 0
@@ -133,12 +133,13 @@ function View.drawQuest(game,f,row)
  if row.active then title='YOURS · '..title end
  text(row.x+14,row.y+10,row.w-230,title,15,row.active and HUD.AQUA or HUD.INK)
  right(row.x+14,row.y+10,row.w-28,reward,16,HUD.AQUA)
- local time=warrant and ('warrant stands %s more'):format(minutes((row.active and q.deadline or q.expires)-clock)) or row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
+ local left=warrant and (row.active and q.deadline or q.expires)-clock
+ local time=warrant and (left>1e6 and 'until the site is cleared' or q.kind=='wreck_bounty' and ('wreck there about %s more'):format(minutes(left)) or ('warrant stands %s more'):format(minutes(left))) or row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
  local who=('posted by %s (%s)'):format(name(q.giver),require('src.reputation').tierName(require('src.quests').attitude(u,q.giver)))
  text(row.x+14,row.y+46,row.w-225,detail~='' and (detail..' · '..time) or time,13)
  text(row.x+14,row.y+64,row.w-225,who,12,HUD.DIM)
  if row.active and warrant then
-  Station.button(row.button,'Hunting',false,false)
+  Station.button(row.button,q.kind=='wreck_bounty' and 'On your map' or 'Hunting',false,false)
   Station.button(row.abandon,'Abandon',false,true)
  elseif row.active and site then
   Station.button(row.button,'Use '..item(q.item)..' on site',false,false)

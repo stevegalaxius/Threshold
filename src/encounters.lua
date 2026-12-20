@@ -380,6 +380,7 @@ local function wreck(u,r,clock,killer)
  require('src.wildcats').death(u,r,killer)
  require('src.pirate_bounty').death(u,r,killer)
  u.alifeWrecks[r.id].historyWreckId=History.wreck(u,r,clock,r.area)
+ do local B=require('src.wreck_bounty');local hull=require('src.data').hulls[r.ship.hull];B.post(u,r.id,r.area,B.steelOf(u.alifeWrecks[r.id]),hull and hull.name) end
  Tasks.release(u,r,'destroyed',clock)
 end
 -- Resolve the volley before changing hulls, so ships destroyed in this

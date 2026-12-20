@@ -1711,7 +1711,7 @@ function Cargo.draw(game)
   end
 		if Cargo.tab == "jobs" then
    Jobs.draw(game)
-   Station.footer('Work posted anywhere in this system, and freight picking up here. NPCs take the same jobs, but not one you hold.', 'Hold up to '..T.questMaxActive..' requests and one freight or passenger contract \194\183 Collect wreck bounties at any station in the system \194\183 Mouse wheel scrolls')
+   Station.footer('Work posted anywhere in this system, and freight picking up here. NPCs take the same jobs, but not one you hold.', 'Hold up to '..T.questMaxActive..' requests and one freight or passenger contract \194\183 Bounties are paid out every few minutes \194\183 Mouse wheel scrolls')
    return
   end
 		if Cargo.tab == "cyclers" then
