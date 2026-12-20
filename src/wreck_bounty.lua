@@ -149,6 +149,9 @@ function B.payPlayer(u,station,pay,what)
  local s=B.state(u);local t=s.recent or {by={},wrecks=0,heads=0,since=u.clock or 0};s.recent=t
  t.by[station]=(t.by[station] or 0)+pay
  if what=='wreck' then t.wrecks=t.wrecks+1 else t.heads=t.heads+1 end
+ -- doing the authority's work earns standing with its faction, job or no job
+ local Rep=require('src.reputation')
+ Rep.addStanding(u,Rep.ofNode(station),what=='wreck' and T.wreckBountyStanding or T.headBountyStanding)
  return pay
 end
 function B.notice(u,clock)

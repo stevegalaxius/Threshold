@@ -10,11 +10,12 @@
 
 	Taking one doesn't change who gets paid: the bounty still goes to
 	whoever lands the last hit or clears the wreck, on your usual bounty
-	payout. What the job gives you is the target marked on your map: a
-	pirate's last sighting with a search circle that widens as it ages, a
-	wildcat's hideout, a wreck where it lies. Your kill or clear (or a hire's
-	kill) completes it for standing with the paying station's faction. Losing
-	it to someone else, or a warrant lapsing, ends it with nothing lost.
+	payout, and standing with the paying station's faction comes with the
+	payout whether you took the job or not (B.payPlayer). What the job gives
+	you is the target marked on your map: a pirate's last sighting with a
+	search circle that widens as it ages, a wildcat's hideout, a wreck where
+	it lies. Your kill or clear (or a hire's kill) completes it; losing it
+	to someone else, or a warrant lapsing, ends it with nothing lost.
 
 	Bounties skip the arbiter's per-station slots (Q.update calls
 	Q.postBounties after it): every posted bounty gets one offer.

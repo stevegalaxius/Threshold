@@ -2073,7 +2073,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   Q.state(u).next=0;Q.update(u,u.clock,g)
   assert(q1.state=='done','the player\'s kill did not complete the bounty job')
   local q2=Q.state(u).active[id2];assert(not q2,'a bounty job outlived its pirate')
-  assert(Rep.standing(u,faction)>=before,'losing a bounty to someone else cost standing')
+  assert(Rep.standing(u,faction)>before,'the player\'s bounty kill earned no standing')
   print('ok  bounty jobs: warrants posted at the paying station, sighting kept, done on your kill')
   end
  -- Drug crises (src/crisis.lua): a hungry station takes fentanyl at its

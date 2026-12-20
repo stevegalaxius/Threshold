@@ -115,7 +115,7 @@ local function settle(u,q,status,clock,game,text)
    require('src.npc_history').note(u,(u.npcs or {})[q.subject],'rescued')
   end
   if Q.sites and Q.sites[q.kind] then local pay=require('src.accounts').pay(u,q.giver,q.unit*q.amount,'quest');u.credits=u.credits+pay;q.paid=pay end
-  if not q.quiet or (q.kind=='bounty' or q.kind=='wreck_bounty') then rep().addStanding(u,faction,T.questStanding) end
+  if not q.quiet then rep().addStanding(u,faction,T.questStanding) end
   if q.onDone then require('src.news').apply(u,q.onDone,{quest=q,game=game}) end
   require('src.events').emit('quest_completed',q)
  else
