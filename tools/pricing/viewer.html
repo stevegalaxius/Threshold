@@ -335,9 +335,13 @@ function renderDetail(){
   const c=ceiling(r); if(c) h+=`<tr><td>Shortage ceiling</td><td class="num mono">${fmt(r.price*DATA.crisisMax)}</td><td class="muted">${c.toFixed(1)}× its cost</td></tr>`;
   h+=`</table><h2 style="margin-top:12px">Made from</h2>${tree(SEL,1,0,{})}`;
   const rec=RECIPES.find(x=>x.id===r.recipe),grec=DATA.recipes.find(x=>x.id===r.recipe),out=rec.outs.find(o=>o.item===SEL).n;
-  h+=`<h2 style="margin-top:12px">Try the recipe <span class="muted" style="font-weight:400">(inputs per ${fmt(out)} made)</span></h2><table class="detail">`+
-   rec.ins.map((i,k)=>`<tr><td>${esc(DATA.items[i.item]?DATA.items[i.item].name:i.item)}</td><td><input type="number" step="any" data-rec="${esc(rec.id)}" data-k="${k}" value="${i.n}" class="${i.n!==grec.ins[k].n?'changed':''}"></td></tr>`).join('')+'</table>';
- } else h+=`<p>Kept at its hand price (${esc(r.how)}).</p>`;
+  const gout=grec.outs.find(o=>o.item===SEL).n,oi=rec.outs.findIndex(o=>o.item===SEL);
+  h+=`<h2 style="margin-top:12px">Try the recipe</h2><p class="muted">One batch uses these and makes the batch size below. Each unit carries its share: the amount divided by the batch size.</p><table class="detail">`+
+   `<tr><td class="muted">Input</td><td class="muted">Per batch</td><td class="num muted">Per unit</td><td class="num muted">Cost per unit</td></tr>`+
+   rec.ins.map((i,k)=>{const ip=RESULT[i.item]?RESULT[i.item].price:0;
+    return `<tr><td>${esc(DATA.items[i.item]?DATA.items[i.item].name:i.item)}</td><td><input type="number" step="any" data-rec="${esc(rec.id)}" data-k="${k}" value="${i.n}" class="${i.n!==grec.ins[k].n?'changed':''}"></td><td class="num mono">${fmt(i.n/out)}</td><td class="num mono">${fmt(i.n/out*ip)}</td></tr>`}).join('')+
+   `<tr><td><b>Batch makes</b></td><td><input type="number" step="1" min="1" data-recout="${esc(rec.id)}" data-k="${oi}" value="${out}" class="${out!==gout?'changed':''}"></td><td></td><td></td></tr></table>`;
+} else h+=`<p>Kept at its hand price (${esc(r.how)}).</p>`;
  if(U.length){
   h+=`<h2 style="margin-top:12px">Goes into</h2><ul class="tree">`+U.map(o=>{const ro=RESULT[o],share=ro.parts[SEL]*r.price/ro.price*100;
    return `<li><a href="#" data-pick="${esc(o)}">${esc(DATA.items[o].name)}</a> <span class="tag">${fmt(ro.parts[SEL])} each, ${Math.round(share)}% of its price</span></li>`}).join('')+'</ul>';
@@ -407,7 +411,8 @@ function exportLua(){
  if(tch.length){lines.push('\t-- tier changes:');for(const k of tch.sort())lines.push(`\t\t${k} = "${CFG.tier[k]}",`)}
  for(const id in CFG.premium)if(CFG.premium[id].x!==GAME_CFG.premium[id].x)lines.push(`\t-- premium: ${id} = { x = ${luaNum(CFG.premium[id].x)}, why = "${GAME_CFG.premium[id].why}" },`);
  for(const rec of RECIPES){const g=DATA.recipes.find(x=>x.id===rec.id);
-  if(JSON.stringify(rec.ins)!==JSON.stringify(g.ins))lines.push(`\t-- data/industry.lua ${rec.id}: inputs={${rec.ins.map(i=>`{item='${i.item}',n=${luaNum(i.n)}}`).join(',')}}`)}
+  if(JSON.stringify(rec.ins)!==JSON.stringify(g.ins))lines.push(`\t-- data/industry.lua ${rec.id}: inputs={${rec.ins.map(i=>`{item='${i.item}',n=${luaNum(i.n)}}`).join(',')}}`);
+  if(JSON.stringify(rec.outs)!==JSON.stringify(g.outs))lines.push(`\t-- data/industry.lua ${rec.id}: makes ${rec.outs.map(o=>`${o.item} x${luaNum(o.n)}`).join(', ')}`)}
  return lines.length?lines.join('\n'):'-- nothing changed from the game\'s settings';
 }
 
@@ -432,6 +437,8 @@ document.addEventListener('mousemove',e=>{
 });
 $('#filter').addEventListener('input',renderTable);
 $('#group').addEventListener('change',renderTable);
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.recout)return;
+ const v=Number(t.value);if(isNaN(v)||v<1)return;RECIPES.find(x=>x.id===t.dataset.recout).outs[Number(t.dataset.k)].n=v;recompute()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.rec)return;
  const v=Number(t.value);if(isNaN(v)||v<0)return;RECIPES.find(x=>x.id===t.dataset.rec).ins[Number(t.dataset.k)].n=v;recompute()});
 $('#reset').addEventListener('click',()=>{CFG=clone(GAME_CFG);RECIPES=clone(DATA.recipes);renderKnobs();recompute()});
