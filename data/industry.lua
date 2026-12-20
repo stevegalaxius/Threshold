@@ -92,8 +92,9 @@ local D={recipes={
 -- fighting is.
 -- Munition recipes: whole units in, whole units out. Every size of a kind
 -- takes the same inputs and makes fewer of the bigger ones, by the size
--- of the object (its volume in data/items.lua). So '4 steel, 5 explosives,
--- 1 electronics make 32 Shell S, 16 M or 8 L'. Times are set so each line
+-- of the object (its volume in data/items.lua). So '3 steel and 2 explosives
+-- make 40 Shell S, 20 M or 10 L' (scatter shot is the same with one
+-- explosive less). Times are set so each line
 -- makes as many an hour as it did.
 local function recipe(item,batch,time,group,inputs)
  local list={}
@@ -106,9 +107,9 @@ recipe('rounds_s',100,0.5,'ammunition',{steel_plate=2,explosives=1})
 recipe('rounds_m',50,0.5,'ammunition',{steel_plate=2,explosives=1})
 recipe('airburst_s',100,0.5,'ammunition',{steel_plate=2,explosives=2,electronics=1})
 recipe('airburst_m',50,0.5,'ammunition',{steel_plate=2,explosives=2,electronics=1})
-recipe('shell_s',32,1.3333,'ammunition',{steel_plate=4,explosives=5,electronics=1})
-recipe('shell_m',16,1.3333,'ammunition',{steel_plate=4,explosives=5,electronics=1})
-recipe('shell_l',8,0.6667,'ammunition',{steel_plate=4,explosives=5,electronics=1})
+recipe('shell_s',40,1.6666,'ammunition',{steel_plate=3,explosives=2})
+recipe('shell_m',20,1.6666,'ammunition',{steel_plate=3,explosives=2})
+recipe('shell_l',10,0.8334,'ammunition',{steel_plate=3,explosives=2})
 recipe('shot_s',40,0.625,'ammunition',{steel_plate=3,explosives=1})
 recipe('shot_m',20,0.625,'ammunition',{steel_plate=3,explosives=1})
 recipe('shot_l',10,0.4167,'ammunition',{steel_plate=3,explosives=1})
@@ -118,9 +119,9 @@ recipe('missile_l',8,1.3333,'guided_munitions',{steel_plate=2,explosives=2,elect
 recipe('torp_s',16,8,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
 recipe('torp_m',8,12,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
 recipe('torp_l',4,16,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
-recipe('drone_s',4,2,'drones',{steel_plate=5,electronics=5,actuators=1})
-recipe('drone_m',2,3,'drones',{steel_plate=5,electronics=5,actuators=1})
-recipe('drone_l',1,4,'drones',{steel_plate=5,electronics=5,actuators=1})
+recipe('drone_s',8,4,'drones',{steel_plate=3,electronics=2,actuators=1})
+recipe('drone_m',4,6,'drones',{steel_plate=3,electronics=2,actuators=1})
+recipe('drone_l',2,8,'drones',{steel_plate=3,electronics=2,actuators=1})
 -- Flare charges: a steel casing and a pyrotechnic charge, made at the
 -- Diwan chemical works on Titan (Abaddon).
 D.recipes[#D.recipes+1]={id='make_flare',item='flare',batch=60,cap=480,group='pyrotechnics',

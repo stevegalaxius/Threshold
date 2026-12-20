@@ -76,8 +76,8 @@ inputs from their price, so deriving one from the other would go round.
 
 Munition recipes are plain recipes in `data/industry.lua`: whole units in,
 whole units out. Every size of a kind takes the same inputs and makes fewer
-of the bigger ones, by the object's size (its volume): 4 steel, 5
-explosives and 1 electronics make 32 Shell S, 16 Shell M or 8 Shell L. A
+of the bigger ones, by the object's size (its volume): 3 steel and 2
+explosives make 40 Shell S, 20 Shell M or 10 Shell L. A
 new kind of munition is one line per size. Combat stats play no part in
 the price.
 
