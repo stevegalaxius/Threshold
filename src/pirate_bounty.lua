@@ -55,11 +55,9 @@ function P.death(u,r,killer)
  if not w then return end
  local Q=package.loaded['src.quests'];if Q and Q.warrantDeath then Q.warrantDeath(u,r,killer) end
  r.wanted=nil
- if killer=='player' then return require('src.wreck_bounty').payPlayer(u,w.station,w.amount,'head') end
- local k=killer and u.npcs and u.npcs[killer]
+ local k=killer=='player' and 'player' or killer and u.npcs and u.npcs[killer]
  if not k or k==r then return end
- local pay=require('src.accounts').pay(u,w.station,w.amount,'bounty')
- k.credits=(k.credits or 0)+pay;k.bountyEarnings=(k.bountyEarnings or 0)+pay
  u.pirateBountiesPaid=(u.pirateBountiesPaid or 0)+1
+ return require('src.wreck_bounty').payTo(u,w.station,w.amount,'head',k)
 end
 return P

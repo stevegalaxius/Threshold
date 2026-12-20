@@ -128,17 +128,33 @@ function B.cleared(game,who,record,area,list)
  B.state(u).posted[id]=nil
  local station,pay=posted.station,posted.amount
  local Q=package.loaded['src.quests'];if Q and Q.wreckCleared then Q.wreckCleared(u,id,who) end
- if who and who.isPlayer then
-  return B.payPlayer(u,station,pay,'wreck')
- end
- local r=who and (who.alifeId and (u.npcs or {})[who.alifeId] or who.ship and who.id and who)
- if r then
-  pay=require('src.accounts').pay(u,station,pay,'bounty')
-  r.credits=(r.credits or 0)+pay;r.bountyEarnings=(r.bountyEarnings or 0)+pay
-  return pay
- end
+ local by=who and (who.isPlayer and 'player' or who.alifeId and (u.npcs or {})[who.alifeId] or who.ship and who.id and who)
+ return B.payTo(u,station,pay,'wreck',by)
 end
 
+-- Pay a bounty to whoever earned it. by: 'player', or the A-Life record
+-- that landed the last hit or cleared the wreck. A kill by the player or
+-- one of their hires is the squad's: the pay is split evenly between the
+-- player and every hire still with them (each hire's share into its own
+-- credits), and the player's share carries the standing (B.payPlayer).
+-- Returns the player's share, if any.
+function B.payTo(u,station,pay,what,by)
+ if not station or not pay or pay<=0 or not by then return end
+ local S=require('src.squads')
+ local squad=by=='player' or S.hiredBy(u,by)
+ if not squad then
+  local got=require('src.accounts').pay(u,station,pay,'bounty')
+  by.credits=(by.credits or 0)+got;by.bountyEarnings=(by.bountyEarnings or 0)+got
+  return
+ end
+ local hires=S.hires(u)
+ local share=pay/(#hires+1)
+ for _,h in ipairs(hires) do
+  local got=require('src.accounts').pay(u,station,share,'bounty')
+  h.credits=(h.credits or 0)+got;h.bountyEarnings=(h.bountyEarnings or 0)+got
+ end
+ return B.payPlayer(u,station,share,what)
+end
 -- The player's bounties run on a rolling payout window, EVE-style: each
 -- kill or wreck adds to a pending tally per paying station, and every
 -- T.bountyNoticeSeconds the whole tally is paid into their credits at once

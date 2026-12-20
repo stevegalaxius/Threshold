@@ -2074,6 +2074,27 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(q1.state=='done','the player\'s kill did not complete the bounty job')
   local q2=Q.state(u).active[id2];assert(not q2,'a bounty job outlived its pirate')
   assert(Rep.standing(u,faction)>before,'the player\'s bounty kill earned no standing')
+  -- a squad kill: a hire's kill pays the player and every hire an even
+  -- share, and the player's share carries the standing
+  do
+   local S=require('src.squads');local B=require('src.wreck_bounty')
+   local pirate,hire
+   for _,r in pairs(u.npcs) do
+    if r.ship and r.state~='dead' and not r.squad and r~=pirates[1] and r~=pirates[2] then
+     if not pirate then pirate=r elseif not hire then hire=r end
+    end
+   end
+   local q=S.playerSquad(u,true);q.members[#q.members+1]=hire.id;hire.squad=q.id;hire.battlegroup=q.group
+   assert(S.hiredBy(u,hire),'test hire not in the player\'s squad')
+   PB.robbed(u,pirate,area);local w=PB.active(u,pirate)
+   local credits,owed0=hire.credits or 0,(B.state(u).recent and B.state(u).recent.by[w.station] or 0)
+   local stand=Rep.standing(u,Rep.ofNode(w.station))
+   local share=PB.death(u,pirate,hire.id)
+   local n=#S.hires(u)+1
+   assert(share and math.abs(share-w.amount/n)<1e-6,'the player\'s share of a squad kill is not an even split')
+   assert(math.abs((hire.credits or 0)-credits-w.amount/n)<1e-6,'the hire was not paid its share')
+   assert(B.state(u).recent.by[w.station]>owed0 and Rep.standing(u,Rep.ofNode(w.station))>stand,'a squad kill gave the player no pay or standing')
+  end
   print('ok  bounty jobs: warrants posted at the paying station, sighting kept, done on your kill')
   end
  -- Drug crises (src/crisis.lua): a hungry station takes fentanyl at its
