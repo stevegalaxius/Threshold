@@ -116,7 +116,7 @@ the page doesn't, the banner lists the goods that differ.
 - **Retune**: try it in the viewer, copy the changes into
   `data/pricing.lua`, then run `love . --prices`. It prints every good's hand price, derived price, the
   change and how it was built (`recipe: inputs + freight, tier +markup`).
-- **`apply`**: off, the prices are worked out but the hand prices in
+- **`apply`**: on (since PR 274). Off, the prices are worked out but the hand prices in
   `data/items.lua` stand (each item keeps `handPrice` either way). On, the
   derived prices replace them at load. Run `love . --econhealth` before and
   after turning it on or making a big change.

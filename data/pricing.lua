@@ -55,7 +55,7 @@ for id, r in pairs(raw) do base[id] = ladder(r[1], r[2]) end
 -- n crew-hours in credits, to the credit
 local function h(n) return math.floor(n * hour + .5) end
 return {
-	apply = false,
+	apply = true,
 	hour = hour,
 
 	-- The haul a made good's inputs are priced over: a typical leg between
