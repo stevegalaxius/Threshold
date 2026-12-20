@@ -213,7 +213,7 @@ function P.export(data)
 	for id, r in pairs(derived) do
 		local d = data.items[id]
 		items[id] = { name = d.name or id, volume = d.volume or 1, hand = d.handPrice or d.price or 0, kind = d.kind,
-			damage = d.shot and d.shot.damage, splash = d.shot and d.shot.splash, family = d.family, mass = d.mass }
+			damage = d.shot and d.shot.damage and d.shot.damage * (d.shot.pellets or 1), splash = d.shot and d.shot.splash, family = d.family, mass = d.mass }
 		prices[id] = { price = r.price, how = r.how, recipe = r.recipe }
 	end
 	for _, c in ipairs(D.recipes) do

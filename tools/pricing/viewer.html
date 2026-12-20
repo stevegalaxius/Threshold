@@ -308,7 +308,7 @@ function renderTable(){
    `<td class="num">${fmt(h)}</td><td class="num"><b>${fmt(r.price)}</b></td>`+
    `<td class="num ${ch==null||Math.abs(ch)<.5?'muted':ch>0?'up':'down'}">${ch==null?'-':(ch>0?'+':'')+Math.round(ch)+'%'}</td>`+
    `<td class="num">${c==null?'<span class="muted">-</span>':c.toFixed(1)+'×'}</td>`+
-   `<td class="num" title="${it.damage?'per hit: '+it.damage+' damage, list price over damage':''}">${perDamage(id)==null?'<span class="muted">-</span>':perDamage(id).toFixed(2)}</td>`+
+   `<td class="num" title="${it.damage?'per shot: '+it.damage+' damage (all pellets), list price over damage':''}">${perDamage(id)==null?'<span class="muted">-</span>':perDamage(id).toFixed(2)}</td>`+
    `<td class="barcell">${bar(r,h,scale)}</td></tr>`}).join('');
 }
 function tipFor(id){
