@@ -36,7 +36,7 @@ local D={recipes={
  -- fittings; composite frames are laid up in composites and sealed with
  -- siloxanes.
  {id='assemble_hull_frames',item='hull_frame',group='shipworks',market=false,storefront=false,opening=0,cap=36,inputs={{item='steel_plate',n=5}}},
- {id='assemble_titanium_frames',item='titanium_frame',group='titanium_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='titanium_plate',n=3},{item='steel_plate',n=1}}},
+ {id='assemble_titanium_frames',item='titanium_frame',group='titanium_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='titanium_plate',n=3}}},
  {id='assemble_composite_frames',item='composite_frame',group='composite_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='composites',n=3},{item='siloxanes',n=1}}},
  -- Titanium comes only from station extraction at Mercury, Luna and Mars
  -- (nobody mines it from rock); refining it is slower and dearer than
@@ -77,7 +77,7 @@ local D={recipes={
  -- plant: it grows only for a station's bid, so it idles until luxury demand
  -- exists (B-090).
  {id='grow_exotic_plants',group='greenhouse',item='exotic_plants',batch=4,cap=24,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
- {id='grow_moss',group='moss_beds',item='cannabinoid_moss',batch=4,cap=40,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
+ {id='grow_moss',group='moss_beds',item='cannabinoid_moss',batch=6,cap=40,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
  {id='use_amphetamines',market=false,item='amphetamines',cap=96,crisis='production_pressure'},
  {id='use_fentanyl',market=false,item='fentanyl',cap=96,crisis='food_shortage'},
  {id='use_moss',market=false,item='cannabinoid_moss',cap=96,crisis='wildcat_threat'},
@@ -116,9 +116,9 @@ recipe('shot_l',10,0.4167,'ammunition',{steel_plate=3,explosives=1})
 recipe('missile_s',40,1,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
 recipe('missile_m',20,1,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
 recipe('missile_l',8,1.3333,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
-recipe('torp_s',16,8,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
-recipe('torp_m',8,12,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
-recipe('torp_l',4,16,'guided_munitions',{steel_plate=6,explosives=4,electronics=1})
+recipe('torp_s',16,8,'guided_munitions',{steel_plate=2,explosives=2,electronics=1})
+recipe('torp_m',8,12,'guided_munitions',{steel_plate=2,explosives=2,electronics=1})
+recipe('torp_l',4,16,'guided_munitions',{steel_plate=2,explosives=2,electronics=1})
 recipe('drone_s',8,4,'drones',{steel_plate=3,electronics=2,actuators=1})
 recipe('drone_m',4,6,'drones',{steel_plate=3,electronics=2,actuators=1})
 recipe('drone_l',2,8,'drones',{steel_plate=3,electronics=2,actuators=1})
@@ -222,7 +222,7 @@ D.facilities={
  alkali_works={policy='adaptive',recipes={'pump_alkalines'}},
  surface_food={policy='adaptive',recipes={'receive_surface_food'}},
  shipworks={policy='adaptive',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
- titanium_shipworks={policy='adaptive',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=.5,steel_plate=.5},recipes={'assemble_titanium_frames'}},
+ titanium_shipworks={policy='adaptive',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=1},recipes={'assemble_titanium_frames'}},
  composite_shipworks={policy='adaptive',openingOutputs={composite_frame=2},openingInputs={composites=.5,siloxanes=.5},recipes={'assemble_composite_frames'}},
  titanium_mine={policy='adaptive',recipes={'extract_titanium_ore'}},
  titanium_refinery={policy='profit',recipes={'refine_titanium'}},
