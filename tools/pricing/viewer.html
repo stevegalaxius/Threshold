@@ -298,7 +298,7 @@ function ceiling(r){
  const cost=r.inputs+r.freight+r.work; return cost>0?r.price*DATA.crisisMax/cost:null;
 }
 function renderTable(){
- const cols=[['name','Good'],['tier','Tier'],['hand','Hand','num'],['price','Derived','num'],['change','Change','num'],['ceiling','Crisis ÷ cost','num'],['perdmg','Cr / damage','num'],[null,'Recipe'],[null,'Where the price comes from']];
+ const cols=[['name','Good'],['tier','Tier'],['hand','Hand','num'],['price','Derived','num'],['change','Change','num'],['ceiling','Crisis ÷ cost','num'],['perdmg','Cr / damage','num'],[null,'Where the price comes from']];
  $('#goods thead').innerHTML='<tr>'+cols.map(([k,l,c])=>`<th class="${c||''}" data-k="${k||''}" title="${k==='ceiling'?'The most it can sell for in a shortage (list × '+DATA.crisisMax+') over what it costs to make':k==='perdmg'?'Ammunition: list price over the damage of one hit':''}">${l}${SORT.key===k?(SORT.dir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
  const list=rows();
  $('#goods tbody').innerHTML=list.map(id=>{
@@ -309,7 +309,6 @@ function renderTable(){
    `<td class="num ${ch==null||Math.abs(ch)<.5?'muted':ch>0?'up':'down'}">${ch==null?'-':(ch>0?'+':'')+Math.round(ch)+'%'}</td>`+
    `<td class="num">${c==null?'<span class="muted">-</span>':c.toFixed(1)+'×'}</td>`+
    `<td class="num" title="${it.damage?'per hit: '+it.damage+' damage, list price over damage':''}">${perDamage(id)==null?'<span class="muted">-</span>':perDamage(id).toFixed(2)}</td>`+
-   `<td class="muted" style="white-space:nowrap">${esc(recipeText(id))}</td>`+
    `<td class="barcell">${bar(r,h,scale)}</td></tr>`}).join('');
 }
 function tipFor(id){
