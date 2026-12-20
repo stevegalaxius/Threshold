@@ -64,13 +64,13 @@ return function(game)
  local before=Rep.standing(u,'estates')
  math.random=function() return 0 end
  ch=Con.inspect(game,police,p,'estates')
- assert(ch.v.units==5 and ch.v.value==5*900,'manifest')
+ assert(ch.v.units==5 and ch.v.value==5*require('src.data').items.fentanyl.price,'manifest')
  Comms.choose(ch,1)                                -- Comply
  assert(ch.node=='scanning','comply should start a scan')
  game.time=game.time+T.inspectScanTime*2+.1;Comms.update(game)
  math.random=real
  assert(ch.node=='caught' and (Hold.totals(p.hold).fentanyl or 0)==0,'contraband not seized')
- assert(u.credits==10000-4500 and Rep.standing(u,'estates')<before,'fine or standing')
+ assert(u.credits==10000-5*require('src.data').items.fentanyl.price*T.inspectFine and Rep.standing(u,'estates')<before,'fine or standing')
  Comms.close(ch)
  -- dumping during an inspection counts as found, and the patrol scoops it up
  Hold.add(p.hold,'fentanyl',2);p.cargo=Hold.totals(p.hold)
@@ -78,10 +78,10 @@ return function(game)
  local pickups=#game.pickups
  require('src.inventory.hold').take(p.hold,'fentanyl',2);p.cargo=Hold.totals(p.hold)
  game:eject(p,'fentanyl',2)
- assert(#game.pickups==pickups and ch.v.dumpedValue==1800,'dumped contraband was not scooped')
+ assert(#game.pickups==pickups and ch.v.dumpedValue==2*require('src.data').items.fentanyl.price,'dumped contraband was not scooped')
  local credits=u.credits
  Comms.choose(ch,1);game.time=game.time+T.inspectScanTime*2+.1;Comms.update(game)
- assert(ch.node=='caught' and u.credits==credits-1800,'dumped contraband was not fined')
+ assert(ch.node=='caught' and u.credits==credits-2*require('src.data').items.fentanyl.price*T.inspectFine,'dumped contraband was not fined')
  Comms.close(ch)
  -- complying and then flying off is running
  local px,py=p.body:getPosition()

@@ -5,6 +5,35 @@ item. The only prices set by hand are the raw goods' base costs. Code in
 `src/pricing.lua`, settings in `data/pricing.lua`. To see it, run
 `love . --prices` and open `tools/pricing/prices.html` (below).
 
+## Raw goods: the ladder
+
+Raw goods are set on purpose, by design; drill rates, extraction and wages
+are tuned to fit them, never the other way round. Each is `anchor` (100, a
+unit of pumped water) x how it's obtained (skimmed or pumped 1, mined 1.15,
+processed 1.3, grown 1.6) x how scarce it is (plentiful 1, common 1.15,
+scarce 1.6, rare 3.5), in `raw` in `data/pricing.lua`. Iron ore is mined and
+plentiful (115), food grown and common (184), gold mined and rare (403). The
+gas a skimmer puts in a can is on the same ladder (hydrogen 100, deuterium
+160). The median good comes out at about twice its old hand price.
+
+## One root: the crew-hour
+
+Every money amount is counted in crew-hours: `hour` in `data/pricing.lua`
+(1,200 credits) is what one hour of one crew member's work costs. Labour is a share of each good's materials by tier (below), and skimmed deuterium carries a fortieth of an hour for the gas itself.
+
+The wages, freight fees, bounties and upkeep in `src/tuning.lua` are counted
+in the same unit (`T.hour`): police 3.75 hours an hour, a hire 1, a miner's
+crew 0.75, a hunter's 1.25; freight handling a sixth of an hour a shipment;
+a pirate's head 5 hours; a base's refuel a third. So changing `hour` moves
+goods, incomes and costs together, and no price is anchored on what some
+job happens to earn (which would feed back on itself).
+
+Police wages come out of faction accounts (`Accounts.factionPay`).
+`love . --probe payroll` runs the world offline with the squads' upkeep and
+prints each faction's police, the wages asked and paid and its account: on
+seed 1 over two hours every faction paid in full (Estates, 18 ships, about
+81,000 an hour) and none came near its floor.
+
 ## The rule
 
 A made good's price is
@@ -16,15 +45,20 @@ A made good's price is
   its own derived price. Prices chain: titanium ore sets titanium plate,
   which sets titanium frames.
 - **freight**: bringing those inputs in over `legAU` in a full `loadM3`
-  load, at the haulers' terms (`T.freightCreditsPerM3`, `PerM3AU`,
-  `ValueShare`, `Handling`, `HandlingPerAU` in `src/tuning.lua`). Bulky,
-  cheap inputs cost more to make into goods far from where they're dug.
-- **work** (plant time): the tier's `plantHour` cost, what an hour of one
-  plant costs to run, over how many units one plant makes an hour (the
-  middle of its installations' capacities in `src/world_layout.lua`, over
-  the recipe's `time`, times its batch). Slow lines (drones, frames) carry a
-  lot of it per unit, fast ones (rounds, canisters) almost none, and a plant
-  sped up or slowed down moves its price. `work[id]` sets one by hand.
+  load, at what the haul costs (`hauler` in `data/pricing.lua`, `P.terms`):
+  a crew of 2 plus fuel and wear counted as 2 more crew-hours an hour, half
+  an hour of flying per AU and a quarter hour of docking and handling, over
+  the hold; plus `T.freightValueShare` and the per-shipment handling. Live
+  freight pay (`T.freightCreditsPerM3`, `PerM3AU`) keeps its own terms until
+  derived prices go on: raised alone against today's prices, a 4-hour
+  `--econhealth` left Mars short of food it couldn't afford to haul in.
+- **work** (labour): the crew time in one unit, as the tier's `labour`
+  share of its materials and their freight: 10% for bulk goods, 15% refined,
+  30% munitions and kits, 60% for parts and luxuries. It comes from the goods
+  alone, never from how fast a plant was set to run (plant speeds were tuned
+  for supply), so supply tuning can't move a price. Later, crew skill,
+  fatigue or upgrades can scale it. `work[id]` sets one by hand (skimmed
+  deuterium's gas).
 - **tier markup**: 15% to 40% by how much know-how the product takes (bulk,
   refined, component, munition, consumable, fancy). A good without a tier
   line uses `defaultTier`.
@@ -40,19 +74,12 @@ inputs from their price, so deriving one from the other would go round.
 
 ## Munitions
 
-Munition recipes hold no typed amounts: their inputs come from each
-munition's stats when the data loads (`src/munition_recipes.lua`, rule in
-`D.munitions` in `data/industry.lua`):
-
-- steel plates: mass x `casing[family]` / `plateTonnes`
-- explosives: damage x (1 + splash / 100) / `warhead` for anything that
-  bursts, damage / `propellant` for solid rounds
-- electronics: mass x `guidance[family]`
-
-So a munition's price follows its size and punch, and a new one needs only
-its stats, a batch and a line. The viewer shows each munition's list price
-over the damage of one hit (Cr / damage) and has the rule's numbers as live
-settings.
+Munition recipes are plain recipes in `data/industry.lua`: whole units in,
+whole units out. Every size of a kind takes the same inputs and makes fewer
+of the bigger ones, by the object's size (its volume): 3 steel and 2
+explosives make 40 Shell S, 20 Shell M or 10 Shell L. A
+new kind of munition is one line per size. Combat stats play no part in
+the price.
 
 ## The viewer
 
@@ -89,7 +116,7 @@ the page doesn't, the banner lists the goods that differ.
 - **Retune**: try it in the viewer, copy the changes into
   `data/pricing.lua`, then run `love . --prices`. It prints every good's hand price, derived price, the
   change and how it was built (`recipe: inputs + freight, tier +markup`).
-- **`apply`**: off, the prices are worked out but the hand prices in
+- **`apply`**: on (since PR 274). Off, the prices are worked out but the hand prices in
   `data/items.lua` stand (each item keeps `handPrice` either way). On, the
   derived prices replace them at load. Run `love . --econhealth` before and
   after turning it on or making a big change.

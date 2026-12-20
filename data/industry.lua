@@ -36,7 +36,7 @@ local D={recipes={
  -- fittings; composite frames are laid up in composites and sealed with
  -- siloxanes.
  {id='assemble_hull_frames',item='hull_frame',group='shipworks',market=false,storefront=false,opening=0,cap=36,inputs={{item='steel_plate',n=5}}},
- {id='assemble_titanium_frames',item='titanium_frame',group='titanium_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='titanium_plate',n=3},{item='steel_plate',n=1}}},
+ {id='assemble_titanium_frames',item='titanium_frame',group='titanium_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='titanium_plate',n=3}}},
  {id='assemble_composite_frames',item='composite_frame',group='composite_shipworks',market=false,storefront=false,opening=0,cap=24,inputs={{item='composites',n=3},{item='siloxanes',n=1}}},
  -- Titanium comes only from station extraction at Mercury, Luna and Mars
  -- (nobody mines it from rock); refining it is slower and dearer than
@@ -77,7 +77,7 @@ local D={recipes={
  -- plant: it grows only for a station's bid, so it idles until luxury demand
  -- exists (B-090).
  {id='grow_exotic_plants',group='greenhouse',item='exotic_plants',batch=4,cap=24,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
- {id='grow_moss',group='moss_beds',item='cannabinoid_moss',batch=4,cap=40,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
+ {id='grow_moss',group='moss_beds',item='cannabinoid_moss',batch=6,cap=40,inputs={{item='fertilizer',n=1},{item='water',n=1}}},
  {id='use_amphetamines',market=false,item='amphetamines',cap=96,crisis='production_pressure'},
  {id='use_fentanyl',market=false,item='fentanyl',cap=96,crisis='food_shortage'},
  {id='use_moss',market=false,item='cannabinoid_moss',cap=96,crisis='wildcat_threat'},
@@ -90,37 +90,38 @@ local D={recipes={
 -- markets stock them, and anywhere else stocks what its own captains order
 -- (src/supplies.lua, src/economy.lua E.demand), so stock grows where the
 -- fighting is.
--- A munition's inputs come from its own stats (data/items.lua), not typed
--- here: src/munition_recipes.lua fills each recipe's inputs when the data
--- loads, by D.munitions below. So a round's cost follows its size and punch,
--- and a new munition needs only its stats, a batch and a line.
-local function recipe(item,batch,time,group)
- D.recipes[#D.recipes+1]={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group,time=time,fromStats=true,inputs={}}
+-- Munition recipes: whole units in, whole units out. Every size of a kind
+-- takes the same inputs and makes fewer of the bigger ones, by the size
+-- of the object (its volume in data/items.lua). So '3 steel and 2 explosives
+-- make 40 Shell S, 20 M or 10 L' (scatter shot is the same with one
+-- explosive less). Times are set so each line
+-- makes as many an hour as it did.
+local function recipe(item,batch,time,group,inputs)
+ local list={}
+ for _,id in ipairs({'steel_plate','explosives','electronics','actuators'}) do
+  if inputs[id] then list[#list+1]={item=id,n=inputs[id]} end
+ end
+ D.recipes[#D.recipes+1]={id='make_'..item,item=item,batch=batch,cap=batch*8,group=group,time=time,inputs=list}
 end
-D.munitions={
- -- Steel: the share of a munition's mass that's casing, frame or slug, in
- -- steel plates (plateTonnes each). Guns fire solid slugs; a torpedo is
- -- mostly motor and warhead; a drone is a steel airframe.
- plateTonnes=.5,
- casing={gun=.3,artillery=.3,missile=.4,torpedo=.15,drone=.5},
- -- Explosives: a warhead's strength, damage x (1 + splash / 100), over
- -- what one explosive fills (warhead); a solid round's damage over what one
- -- explosive's worth of propellant drives (propellant).
- warhead=600,
- propellant=2000,
- -- Electronics per tonne, for guidance: a missile seeks, a torpedo only
- -- holds its course, a drone flies itself.
- guidance={missile=4,torpedo=.5,drone=1},
-}
-recipe('rounds_s',200,nil,'ammunition');recipe('rounds_m',100,nil,'ammunition')
-recipe('airburst_s',200,nil,'ammunition');recipe('airburst_m',100,nil,'ammunition')
-recipe('shell_s',24,nil,'ammunition');recipe('shell_m',12,nil,'ammunition');recipe('shell_l',12,nil,'ammunition')
-recipe('shot_s',64,nil,'ammunition');recipe('shot_m',32,nil,'ammunition');recipe('shot_l',24,nil,'ammunition')
--- Guided ammunition, at its own works.
-recipe('missile_s',40,1,'guided_munitions');recipe('missile_m',20,1,'guided_munitions');recipe('missile_l',12,2,'guided_munitions')
-recipe('torp_s',4,2,'guided_munitions');recipe('torp_m',2,3,'guided_munitions');recipe('torp_l',1,4,'guided_munitions')
--- Drones, at a drone works.
-recipe('drone_s',4,2,'drones');recipe('drone_m',2,3,'drones');recipe('drone_l',1,4,'drones')
+recipe('rounds_s',100,0.5,'ammunition',{steel_plate=2,explosives=1})
+recipe('rounds_m',50,0.5,'ammunition',{steel_plate=2,explosives=1})
+recipe('airburst_s',100,0.5,'ammunition',{steel_plate=2,explosives=2,electronics=1})
+recipe('airburst_m',50,0.5,'ammunition',{steel_plate=2,explosives=2,electronics=1})
+recipe('shell_s',40,1.6666,'ammunition',{steel_plate=3,explosives=2})
+recipe('shell_m',20,1.6666,'ammunition',{steel_plate=3,explosives=2})
+recipe('shell_l',10,0.8334,'ammunition',{steel_plate=3,explosives=2})
+recipe('shot_s',40,0.625,'ammunition',{steel_plate=3,explosives=1})
+recipe('shot_m',20,0.625,'ammunition',{steel_plate=3,explosives=1})
+recipe('shot_l',10,0.4167,'ammunition',{steel_plate=3,explosives=1})
+recipe('missile_s',40,1,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
+recipe('missile_m',20,1,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
+recipe('missile_l',8,1.3333,'guided_munitions',{steel_plate=2,explosives=2,electronics=5})
+recipe('torp_s',16,8,'guided_munitions',{steel_plate=2,explosives=2,electronics=1})
+recipe('torp_m',8,12,'guided_munitions',{steel_plate=2,explosives=2,electronics=1})
+recipe('torp_l',4,16,'guided_munitions',{steel_plate=2,explosives=2,electronics=1})
+recipe('drone_s',8,4,'drones',{steel_plate=3,electronics=2,actuators=1})
+recipe('drone_m',4,6,'drones',{steel_plate=3,electronics=2,actuators=1})
+recipe('drone_l',2,8,'drones',{steel_plate=3,electronics=2,actuators=1})
 -- Flare charges: a steel casing and a pyrotechnic charge, made at the
 -- Diwan chemical works on Titan (Abaddon).
 D.recipes[#D.recipes+1]={id='make_flare',item='flare',batch=60,cap=480,group='pyrotechnics',
@@ -221,7 +222,7 @@ D.facilities={
  alkali_works={policy='adaptive',recipes={'pump_alkalines'}},
  surface_food={policy='adaptive',recipes={'receive_surface_food'}},
  shipworks={policy='adaptive',openingOutputs={hull_frame=2},openingInputs={steel_plate=.5},recipes={'assemble_hull_frames'}},
- titanium_shipworks={policy='adaptive',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=.5,steel_plate=.5},recipes={'assemble_titanium_frames'}},
+ titanium_shipworks={policy='adaptive',openingOutputs={titanium_frame=2},openingInputs={titanium_plate=1},recipes={'assemble_titanium_frames'}},
  composite_shipworks={policy='adaptive',openingOutputs={composite_frame=2},openingInputs={composites=.5,siloxanes=.5},recipes={'assemble_composite_frames'}},
  titanium_mine={policy='adaptive',recipes={'extract_titanium_ore'}},
  titanium_refinery={policy='profit',recipes={'refine_titanium'}},

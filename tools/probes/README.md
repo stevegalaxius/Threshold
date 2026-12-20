@@ -15,6 +15,7 @@ mining, economy, arbiter, population) for N game hours, then print a summary.
 |---|---|---|---|
 | `ammo` | 3 h | Stock, shortages, production and use of rounds and missiles; Mars ammo stations in detail | Tuning ammunition recipes, prices or combat demand |
 | `freight` | 6 h | The freight board over time: offers open, reserved and available, how fast NPCs claim orders, how many expire or are withdrawn | Tuning freight capacity, order sizes or listing times |
+| `payroll` | 2 h | Each faction's police, the wages asked and paid (`Accounts.factionPay`) and its account start and end | Changing police wages, faction tax or the money root (`hour`) |
 | `passengers` | 3 h | Fares posted, delivered and expired; carriers; residents per residential station | Changing passengers, residential stations or berths |
 | `quests` | 3 h | Open delivery and rescue quests every half hour, and ships stranded without fuel | Changing quest generators or the fuel economy |
 | `miners` | 6 h | What NPC miners spend their time on (working rocks, waiting at a drill, other jobs), how mining pay spreads (median, p90, gini) and how many drills sit full | Changing miner AI, drills or ore pay |
