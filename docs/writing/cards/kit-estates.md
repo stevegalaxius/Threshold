@@ -31,9 +31,15 @@ Proposals. Each names the lever that carries it ([levers.md](../levers.md)).
 - **Pay:** credits late and in full; what they really pay in is access: a berth, a shipyard slot, a dealer's better stock, an introduction.
 - **Punish:** you are dropped. Services quietly become "unavailable", the Gazette stops naming you, then names you badly. Never an explicit threat.
 
-## Signature mechanic (proposal, B-050)
+## How they answer
 
-**Introductions.** Estates services above the basic tier (the better shipyard hulls, medical, certain markets) need a sponsor: a House that has vouched for you. You earn one through work; you lose it by association (being seen trading with the Brand, a bad Gazette headline). Being dropped by your sponsor closes those doors at once, even if your raw standing is fine. This makes standing social, not a number you grind.
+**Habit: look away from what is beneath them.** The answer never reaches you.
+
+- **Wrecks:** nobody is paid to deal with them, so anyone may strip them.
+- **Shortages:** concealed.
+- **Company:** a privatized research order with a charitable face (unnamed).
+
+The shared rules and what each needs: [faction-responses.md](faction-responses.md).
 
 ## Who gives the work
 

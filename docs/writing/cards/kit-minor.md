@@ -13,7 +13,7 @@ are where the player goes when no power will have them.
 - **The player is:** a hire. The easiest employer to find, always hiring, most work after something goes wrong. Pays well, pays slowly.
 - **Ordinary business:** reconstruction freight after a fight (freight, shortages); explosives to all four powers (freight); ice and ore (ore delivery); salvage after raids (salvage, wreck haul); quarry patrol (combat, B-010).
 - **Ask, pay, punish:** a clear contract with vague settlement dates; pays in full, eventually; punishes by not calling again.
-- **Signature mechanic (idea):** **delayed settlement**: Concern pay lands after a delay, and can be sold early at a discount (to Black Hexagon).
+- **Rule of its own (idea, not agreed):** **delayed settlement**: Concern pay lands after a delay, and can be sold early at a discount (to Black Hexagon).
 - **Who:** Valentina Roux, Chief Executive, at Horizon Campus (Ceres); Desmond Achebe, editor of the Beltway, at Broken Ridge Logistics Complex (Ceres).
 - **Words:** proud supplier, partner, reconstruction, "on time"; borrows each customer's slogans.
 
@@ -23,7 +23,7 @@ are where the player goes when no power will have them.
 - **The player is:** an outsider who should mind the procedures.
 - **Ordinary business:** gas and fuel freight (freight); carrying staff on rotation (passengers); returning a contractor who left (passengers, choices missing); keeping Brand product out (contraband).
 - **Ask, pay, punish:** a reviewed form; correct pay, on the day; punishes with a polite, permanent refusal.
-- **Signature mechanic (idea):** **conduct record**: one infraction (contraband aboard, a late filing) is remembered on every Bowman station, and services decline until a rotation passes.
+- **Rule of its own (idea, not agreed):** **conduct record**: one infraction (contraband aboard, a late filing) is remembered on every Bowman station, and services decline until a rotation passes.
 - **Who:** Ingrid Bowman-Tsai, Chief Executive, at UAE-L (Uranus).
 - **Words:** rotation, in your long-term interest, reviewed, company housing.
 
@@ -33,6 +33,7 @@ are where the player goes when no power will have them.
 - **The player is:** a seller who needs cash today, or a buyer with nowhere else to go.
 - **Ordinary business:** buying cheap and holding (buy orders); delivering into a shortage at the top of the market (freight, shortages); carrying debt paper (courier); Red Meridian's imported electronics (freight).
 - **Ask, pay, punish:** sparse, impersonal offers; fair price when you're desperate, never when you're not; no police, so nothing is enforced and nothing is forgiven.
+- **Company:** itself, as a logistics firm: salaried pilots in insulated Red Meridian freighters ([faction-responses.md](faction-responses.md)).
 - **Who:** Edith Harland, Managing Director of Red Meridian, at Triton Logistics (Triton, Neptune).
 - **Words:** deposit, estimated, the family, patience.
 
@@ -47,4 +48,4 @@ are where the player goes when no power will have them.
 ## Open questions
 
 - Providence needs a cast: a commissioner and an embassy officer from each power.
-- Are any of the proposed signature mechanics worth building, or are these companies flavour only?
+- Is either rule above worth building, or are these companies flavour only?

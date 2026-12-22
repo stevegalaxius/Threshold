@@ -16,7 +16,7 @@
 
 | Job | What it is | Lever |
 |---|---|---|
-| Arrears collection | Recover a ship or cargo from someone behind on berth rent; it's resold at auction | wreck haul / tow; berth arrears (B-034) |
+| Arrears collection | Recover a ship or cargo from someone behind on berth rent; it's resold at auction | wreck haul / tow; berth rent and impound (built) |
 | Brokering | Find a buyer, take a cut: carry goods between members that won't deal directly | freight, buy orders |
 | Duty runs | Carry Brand-adjacent cargo through Jovian space, legally, with the fee paid | contraband tolerance, freight |
 | Member disputes | One station-state wants another's contract to fail, deniably | freight (deliver late, deliver elsewhere); choices (missing) |
@@ -29,9 +29,15 @@
 - **Pay:** credits, promptly, minus fees. Also discounts, berth credit and stakes.
 - **Punish:** an invoice. Then impoundment, then auction. Nothing personal.
 
-## Signature mechanic (already in the backlog)
+## How they answer
 
-**Berth arrears (B-034).** Per-faction berth rent; Jove charges more and impounds sooner, then advertises the ship for resale. The design is in the project's `notes/designs/berth-rent.md`.
+**Habit: send a bill.** You pay now.
+
+- **Wrecks:** collateral. Buy the claim or pay a fee, or take on the debt yourself.
+- **Debt:** impound and resale. Berth rent and impounding are built and the same everywhere; a higher Jovian rate is B-034.
+- **Company:** the chartered salvage and insurance firm (unnamed).
+
+The shared rules and what each needs: [faction-responses.md](faction-responses.md).
 
 ## Who gives the work
 

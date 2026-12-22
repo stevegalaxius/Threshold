@@ -29,9 +29,14 @@
 - **Pay:** exactly what was agreed, on time, plus access: fences, ports, repairs, intelligence.
 - **Punish:** recovery. Confiscation, exclusion from the network, then violence if cheaper.
 
-## Signature mechanic (already in the backlog)
+## How they answer
 
-**Debt bondage (B-049).** The Brand extends credit easily and collects through what you depend on.
+**Habit:** open. Debt bondage (B-049) points at one: lend easily, then collect through what you depend on.
+
+- **Wrecks:** open.
+- **Shortages:** sells drugs into them.
+
+The shared rules and what each needs: [faction-responses.md](faction-responses.md).
 
 ## Who gives the work
 

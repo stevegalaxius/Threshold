@@ -29,9 +29,15 @@
 - **Pay:** exactly what was agreed. Good work earns permits and allocations, never belonging.
 - **Punish:** a grudge. Permits lapse, prices rise for you alone, patrols become thorough. They never forget and never apologize.
 
-## Signature mechanic (proposal, B-050)
+## How they answer
 
-**The sojourner's permit.** Outsiders trade in Diwan space on a permit: a time-limited entry with an allocation (how much nitrate and hydrocarbon you may buy). Work for the Trust renews and widens it; crossing them shortens or revokes it, and a lapsed permit makes you a trespasser to their patrols. The boundary becomes a thing the player feels every visit, which is what the arc then cracks.
+**Habit: claim a right they grant to nobody else.** They take it now.
+
+- **Wrecks:** the right of recovery. Their crews take Diwan hulls and "Trust property" in anyone's space; an outsider's wreck in theirs is forfeit and sold back.
+- **Shortages:** leverage, described as a burden they bear.
+- **Company:** open. Not resorts: too insular.
+
+The shared rules and what each needs: [faction-responses.md](faction-responses.md).
 
 ## Who gives the work
 
@@ -49,5 +55,4 @@
 
 ## Open questions
 
-- Does the permit replace standing in Diwan space or sit beside it?
 - The foreign labour job is a direct setup for the arc. Keep it, or is it too on the nose?

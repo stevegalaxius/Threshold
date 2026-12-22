@@ -29,9 +29,15 @@
 - **Pay:** standing and recognition first, credits on schedule. A good record makes you a contributor, which means fewer inspections.
 - **Punish:** an investigation. Delays, inspections and impounds; your name in Red Signal as a person of interest.
 
-## Signature mechanic (proposal, B-050)
+## How they answer
 
-**Contribution and suspicion.** Every Zhuhai station tracks a quota. Hauling into a shortfall builds your contribution record (fewer inspections, priority berths). When a quota is missed, the Mandate needs a cause: ships that were near, carrying the short good elsewhere, or with low contribution get flagged as suspects (heat, searches, a fine). Being useful is protection; idle neutrality is suspicious. It rides on existing shortages, heat and inspections, so most of it is wiring, not new systems.
+**Habit: write it down, and need a culprit later.** Nothing happens now.
+
+- **Wrecks:** free to salvage, but every piece is logged. When a shortage hits Mars, past salvagers become suspects.
+- **Shortages:** a saboteur is named.
+- **Company:** open.
+
+The shared rules and what each needs: [faction-responses.md](faction-responses.md).
 
 ## Who gives the work
 
