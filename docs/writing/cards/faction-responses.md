@@ -1,6 +1,6 @@
 # Card: how each faction answers the same event
 
-- **Status:** draft
+- **Status:** parked, 2026-12-22. The wreck rules felt contrived once written out side by side. Don't build from this card; the "How they answer" sections in the kits wait on a new direction.
 - **Kind:** lore (shared by every faction kit)
 - **Replaces:** the "signature mechanic" sections in the first draft of the kits (B-050)
 - **Grows from:** the "Corporations per faction" entry in [inbox.md](../inbox.md)
