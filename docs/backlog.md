@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-111 now), checked against `main` just before merging.
+used anywhere in this file (B-112 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -131,6 +131,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 Content and flavour, after ownership.
 
+- **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the player was on in the opening ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.
@@ -139,6 +140,6 @@ Content and flavour, after ownership.
 - **B-019** Police raids on stations with heavy drug use ([drug-crises.md](world/drug-crises.md)).
 - **B-006** The cartel (the Brand) as a full faction: its hulls, contraband heat and dependency ([cartel.md](world/cartel.md)).
 - **B-027** Things to do while docked: a bar with the NPCs docked there, rumours, dialogue. The Captains tab (see status) lists who's docked and talks to them; the bar would add a place, regulars and things to do there. Options in the project's `notes/designs/docked-interactions.md`.
-- **B-050** Each power answers the same event in its own way, starting with who may salvage a wreck in its space ([faction-responses.md](writing/cards/faction-responses.md)). Replaces the earlier plan of one private mechanic per power. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
+- **B-050** A signature mechanic per power: Jove has berth arrears (B-034), the Brand debt bondage (B-049); the Estates, Zhuhai and the Diwan need one. Related ideas: B-049 Brand debt bondage, B-053 the Concern as war profiteer, B-054 debt between powers, B-055 the Providence commission ([lore.md](world/lore.md)).
 - **B-095** The rest of the nav searches off the sim step: legs, job approaches and hire catch-up now search on the route thread, but a cycler plan still searches inline when a ship sets off (`love . --probe navframes`; the docked wait for a hull, CT.hold, is now a rule with no plan), and so does `G.meshTime` on a cache miss (a few ms in Jupiter's map).
 - Unplanned ideas: B-008 capital ships as stations, B-009 rescaling ship size classes, B-013 a wider editor pass.

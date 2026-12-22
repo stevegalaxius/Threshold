@@ -29,16 +29,6 @@
 - **Pay:** exactly what was agreed. Good work earns permits and allocations, never belonging.
 - **Punish:** a grudge. Permits lapse, prices rise for you alone, patrols become thorough. They never forget and never apologize.
 
-## How they answer
-
-**Habit: claim a right they grant to nobody else.** They take it now.
-
-- **Wrecks:** the right of recovery. Their crews take Diwan hulls and "Trust property" in anyone's space; an outsider's wreck in theirs is forfeit and sold back.
-- **Shortages:** leverage, described as a burden they bear.
-- **Company:** open. Not resorts: too insular.
-
-The shared rules and what each needs: [faction-responses.md](faction-responses.md).
-
 ## Who gives the work
 
 - **Leader:** Grand Vizier Asher ben-Ephraim, at Shiloh (Saturn). Summits only.

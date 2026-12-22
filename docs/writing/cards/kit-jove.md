@@ -29,16 +29,6 @@
 - **Pay:** credits, promptly, minus fees. Also discounts, berth credit and stakes.
 - **Punish:** an invoice. Then impoundment, then auction. Nothing personal.
 
-## How they answer
-
-**Habit: send a bill.** You pay now.
-
-- **Wrecks:** collateral. Buy the claim or pay a fee, or take on the debt yourself.
-- **Debt:** impound and resale. Berth rent and impounding are built and the same everywhere; a higher Jovian rate is B-034.
-- **Company:** the chartered salvage and insurance firm (unnamed).
-
-The shared rules and what each needs: [faction-responses.md](faction-responses.md).
-
 ## Who gives the work
 
 - **Leader:** Councillor Teodor Vey, Presiding Councillor of the Accord, at Olympus (Jupiter). Summits only.

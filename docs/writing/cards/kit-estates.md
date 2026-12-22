@@ -31,16 +31,6 @@ Proposals. Each names the lever that carries it ([levers.md](../levers.md)).
 - **Pay:** credits late and in full; what they really pay in is access: a berth, a shipyard slot, a dealer's better stock, an introduction.
 - **Punish:** you are dropped. Services quietly become "unavailable", the Gazette stops naming you, then names you badly. Never an explicit threat.
 
-## How they answer
-
-**Habit: look away from what is beneath them.** The answer never reaches you.
-
-- **Wrecks:** nobody is paid to deal with them, so anyone may strip them.
-- **Shortages:** concealed.
-- **Company:** a privatized research order with a charitable face (unnamed).
-
-The shared rules and what each needs: [faction-responses.md](faction-responses.md).
-
 ## Who gives the work
 
 - **Leader:** Lord Chancellor Aurelian Vane, at Cytheria (Venus). Summits only.

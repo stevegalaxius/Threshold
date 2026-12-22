@@ -15,15 +15,29 @@ The setting is dry, satirical and played straight. Institutions present their in
 
 ## The premise
 
-Humanity spread through the solar system slowly and then stopped. There is no faster-than-light travel, no alien life and no lost technology waiting to be found. The system is settled, industrialized and interdependent, but distance still governs it.
+Humanity spread through the solar system slowly and then stopped. There is no faster-than-light travel and no lost technology waiting to be found. Until a year or two ago, there was no alien life either. The system is settled, industrialized and interdependent, but distance still governs it.
 
-That account is now contested. A mummified alien megafauna — enormous, inert, biologically opaque and materially worthless — is caught in Pluto's gravity well. No one can say what it was for, how it lived, or where it came from, and years of study yield nothing. The official line still says there is no alien life, but the body contradicts it, and the powers manage the contradiction rather than resolve it: the Estates file it as unclassifiable debris, the Diwan denies it belongs to anyone. It reads as flesh with no word — the form of something that meant something, with no meaning anyone can get out of it. It is the engine of the four faction questlines ([questlines.md](questlines.md)).
+A mummified alien megafauna — enormous, inert, biologically opaque and materially worthless — is in orbit around Pluto. Nobody disputes that it is there or that it was once alive. No one can say what it was for, how it lived, or where it came from, and study has yielded nothing. The argument is over what it means, and each power manages that in its own way: the Estates file it as unclassifiable, the Diwan denies it belongs to anyone. As the game begins, the reactions are coming to a head. It reads as flesh with no word — the form of something that meant something, with no meaning anyone can get out of it. It is the engine of the four faction questlines ([questlines.md](questlines.md)).
 
 Travel between planets is slow and scheduled. Passengers and bulk cargo travel on cyclers: large ships that follow fixed loops and do not stop. Smaller ships operate within planetary space and handle local traffic and transfers. Each loop has an owner, and that owner controls its schedule and access.
 
 Four states maintain a long equilibrium because none can supply everything it needs and each controls goods, infrastructure or routes the others cannot readily replace. They compete constantly, but a war that stopped the cyclers or destroyed a critical supply chain would hurt the aggressor as much as its enemies.
 
 The Brand operates outside that arrangement. It is a cartel with its own territory, commercial network and armed protection. Beyond the four states and the Brand are independent companies, neutral ports, smaller operators and people who work for whoever is paying.
+
+## The opening and the player
+
+A year or two before the game (kept vague on purpose), a small outfit hired a tug crew to catch what looked like a metallic asteroid passing Pluto and push it into orbit. Metal is a prize that far out. It moved too easily for its size, and it was not an asteroid. One of the crew told a journalist on Providence, whose story the major papers picked up, each in its own version. That crew member is the player.
+
+The old Pluto cycler was small and poor, because nobody went there. Once there was something to sell, Jove built a bigger one.
+
+The player learns this at once, from a cutscene and perhaps a few short dialogue scenes before play starts. The script is still to be written.
+
+- **Notable, not important.** The player's name opens doors, first with journalists. They have no answers and no destiny. This is not a savior story.
+- **The event is fixed, the person is blank.** The game states that they flew on the crew, talked, and now fly their own ship. It does not state why they talked or what they have done since. Other people's accounts of them disagree.
+- **Exact about the job, vague about the body.** Who hired the crew, what they flew and what went wrong get straight answers. What the body is, where it came from and why it was passing never do.
+
+Catching drifting rocks is meant to be work the player can do too (B-112).
 
 ## How the system is organised
 
@@ -339,6 +353,7 @@ The order is established; dates and durations are not yet fixed.
 5. The first cyclers begin running and their loops are divided among the powers.
 6. The Estates and Zhuhai build Providence as an act of reconciliation.
 7. The Long Equilibrium begins. It is the present era.
+8. A tug crew pushes the body into orbit around Pluto, and the story gets out. The game begins a year or two later.
 
 ## How the lore maps to play
 

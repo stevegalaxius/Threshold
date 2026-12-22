@@ -33,7 +33,7 @@ are where the player goes when no power will have them.
 - **The player is:** a seller who needs cash today, or a buyer with nowhere else to go.
 - **Ordinary business:** buying cheap and holding (buy orders); delivering into a shortage at the top of the market (freight, shortages); carrying debt paper (courier); Red Meridian's imported electronics (freight).
 - **Ask, pay, punish:** sparse, impersonal offers; fair price when you're desperate, never when you're not; no police, so nothing is enforced and nothing is forgiven.
-- **Company:** itself, as a logistics firm: salaried pilots in insulated Red Meridian freighters ([faction-responses.md](faction-responses.md)).
+- **Company:** itself, as a logistics firm: salaried pilots in insulated Red Meridian freighters.
 - **Who:** Edith Harland, Managing Director of Red Meridian, at Triton Logistics (Triton, Neptune).
 - **Words:** deposit, estimated, the family, patience.
 

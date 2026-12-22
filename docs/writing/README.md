@@ -72,9 +72,6 @@ collects them and adds the quest-facing parts.
 - **How they ask, how they pay, how they punish**: tone of a job offer, what
   they reward besides credits (standing, access, a berth, a stake), what
   failure or betrayal costs you.
-- **How they answer** (B-050): what this faction does about an event that
-  happens everywhere, such as a wreck or a shortage, and the habit behind it.
-  Shared rules are in [`cards/faction-responses.md`](cards/faction-responses.md).
 - **Who gives the work**: which notables, which kinds of station officer, and
   the arc questgiver from `questlines.md`.
 - **Words**: a short list of their vocabulary and the words they never use.

@@ -29,16 +29,6 @@
 - **Pay:** standing and recognition first, credits on schedule. A good record makes you a contributor, which means fewer inspections.
 - **Punish:** an investigation. Delays, inspections and impounds; your name in Red Signal as a person of interest.
 
-## How they answer
-
-**Habit: write it down, and need a culprit later.** Nothing happens now.
-
-- **Wrecks:** free to salvage, but every piece is logged. When a shortage hits Mars, past salvagers become suspects.
-- **Shortages:** a saboteur is named.
-- **Company:** open.
-
-The shared rules and what each needs: [faction-responses.md](faction-responses.md).
-
 ## Who gives the work
 
 - **Leader:** Delegate Wen Shaoqing, Speaker of the Mandate, at Ziwei Huan (Mars). Summits only.
