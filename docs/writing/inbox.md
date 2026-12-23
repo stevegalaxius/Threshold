@@ -26,3 +26,4 @@ if it helps.
   - **The Estates** have no soda ads, so the player notices that ban before anyone mentions it.
   - **Zhuhai's** billboards are quota announcements.
   - **After the ending,** a fallen power's ads stay up with nobody left to take them down.
+- 2026-12-23: **Who gets cloned.** As in EVE Online, the player is privileged enough to have access to cloning and most people can't afford it. Possibly a critique of population control that claims to be ethical and is plainly there to dehumanize and control people. Open: why the player has access when they start as nobody.
