@@ -54,8 +54,18 @@ The stories should not announce this structure or its subtext. No questgiver exp
 ## How a line opens
 
 * Standing with the faction opens its line. The check is simple; the work that earned the standing is where the interest lies.
-* All four lines can be played in one game, in any order. Finishing one can leave other factions wary or hostile, but a player who redeems themselves gets work again. How a hostile faction takes them back is open: today a hostile station offers no quests (`Q.willOffer`).
+* All four lines can be played in one game, in any order. Finishing one can leave other factions wary or hostile, but a player who redeems themselves gets work again. A hostile faction takes them back through a settlement (below).
 * Quest requirements and progress are shown plainly everywhere, with one exception: each faction's line is not announced or listed before it is offered. Once it starts, it shows progress like any other quest.
+
+## The way back: a settlement at Providence
+
+A power that has turned hostile offers no work, so the way back is not a quest. The player goes to its embassy on Providence, neutral ground, and sits down with someone who has their file. The power doesn't want remorse. It needs the matter closed, so someone or something has to pay. The player chooses:
+
+* **Money.** A painful amount. Nobody is hurt.
+* **Property.** A stake or a station is signed over, and the people living there now answer to that power.
+* **A name.** One of the player's hires did it. It costs the player nothing, the hire is arrested, and the rest of the crew knows. The power only accepts someone who was really with the player at the time.
+
+The player leaves at Wary, not forgiven, and earns the rest through normal work. It is what the powers do in their own lines: the institution stays clean because somebody else takes the blame. Nobody in the scene says so.
 
 ## Where it leads: the player becomes the questgiver
 
