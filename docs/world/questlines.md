@@ -110,12 +110,15 @@ The four questgivers sit at one table with the player. Nobody is bidding. Each h
 
 ## The Providence journalist
 
-The one recurring character who belongs to none of the four lines. They broke the first story, about the body, in the opening cutscene.
+The one recurring character who belongs to none of the four lines. They sold the first story, about the body, in the opening cutscene. They are the tempter.
 
-* **They have already made the player's choice.** They printed something true, were right to, and people were hurt by what followed. They never say so. It shows in how they work now: smaller stories, more checking, a little too careful.
-* **They run through the whole game.** Early on they buy small tips from the player. After each line they ask what happened, because the official version is off, and the player can brush them off or lie.
-* **They are where it ends.** If the player brings them proof, they hesitate, and the player has to decide whether to push. They print it if pushed: the decision stays with the player.
+**Journalism brings out the worst in people.** The powers' leaders mostly believe their own accounts, each for their own reasons. The journalists are the ones who mix them. None of them is the honest one, this one included.
+
+* **They run through the whole game.** They buy tips from the player, and after each line they want to know what happened.
+* **They tell the player they are right.** They don't need to lie. They supply the outrage and let the player reach the verdict.
+* **They want the last story.** If the player brings them proof against a power, they take it gladly. It is small, quiet and can't be taken back.
 * **They mirror the opening.** The crew member brought them the first story and the player brings the last.
+* **No twist.** What they want is plain from the first meeting, and the power still deserves what is said about it.
 
 Not in the game yet: Providence has no paper and no journalist. Open: their name, their paper, and what happens if the player kills them, since notables don't come back.
 
