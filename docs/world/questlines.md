@@ -83,6 +83,17 @@ The player destabilizes the system without conquering anything. The equilibrium 
 
 This is direction, not a system design. The details get filled in piece by piece.
 
+## The ending: one lie, laid bare
+
+After all four lines, the player is the only person who knows where every power breaks. Each line's near-miss is that place, and the player is the one who contained it. The ending is a choice to let one through, and the choice can be refused.
+
+* **One power, never more.** The player picks. Picking the one they hate is fine, because they have to live with it.
+* **The collapse is ideological, not physical.** Nobody presses a button that destroys a power. Its lie (each power's entry in [lore.md](lore.md)) is laid bare, the story it hides behind stops working, and the rest of the system reorganizes around that. Its economy and empire come apart as a result.
+* **It is permanent, and the game goes on.** The shortages reach everyone who depended on that power. The player can take advantage of it.
+* **It is an offer, not an explanation.** Like the C-Consciousness in *Shadow of Chernobyl*, it puts a choice to the player that they can reject. Nobody lays out what it means.
+* **Refusing is a real ending.** The end is the beginning: no power falls and the player flies on.
+* **It happens at Milliways (Pluto)**, beside the body, with a nod to the restaurant at the end of the universe. Who makes the offer is open.
+
 ## The four questgivers
 
 The four characters should have distinct relationships with their institutions and with the player.
