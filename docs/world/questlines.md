@@ -92,7 +92,17 @@ After all four lines, the player is the only person who knows where every power 
 * **It is permanent, and the game goes on.** The shortages reach everyone who depended on that power. The player can take advantage of it.
 * **It is an offer, not an explanation.** Like the C-Consciousness in *Shadow of Chernobyl*, it puts a choice to the player that they can reject. Nobody lays out what it means.
 * **Refusing is a real ending.** The end is the beginning: no power falls and the player flies on.
-* **It happens at Milliways (Pluto)**, beside the body, with a nod to the restaurant at the end of the universe. Who makes the offer is open.
+* **It happens over dinner at Milliways (Pluto)**, beside the body, with a nod to the restaurant at the end of the universe. The Brand is only the house: it serves the meal, takes no side and sends everyone a bill. It lives off the four powers' habits and has no reason to want one gone.
+
+### The dinner
+
+The four questgivers sit at one table with the player. Each wants the player to give up one of the others, and each offers a bribe to be spared. The bribe is what that power thinks everybody wants. What is offered, and why, is the choice the player weighs.
+
+* **Why the player.** They did the work in all four lines, so they have proof. They belong to nobody, so it isn't propaganda. They are the only one at the table with nothing riding on which power stands.
+* **Why nobody else.** The powers need each other's goods, and an accusation from a rival is just another headline. The smaller factions live off the balance: Ceres Concern sells to all four, Black Hexagon holds their debts, Providence is neutral only while there are sides.
+* **Wealth is not a condition.** The size of the player's holdings doesn't open the dinner or change the choice. The simulation works out what a collapse does to everyone, the player's stations included.
+* **All four questgivers have to survive their lines**, or leave a successor to take the seat.
+* **References, never named in the game:** *Yojimbo* and *A Fistful of Dollars*, the Last Supper inverted (everyone at the table is Judas), and the Judgment of Paris.
 
 ## The four questgivers
 
