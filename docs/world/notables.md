@@ -6,6 +6,8 @@ Code: `src/notables.lua`, `src/worldstate.lua`. Data: `data/notables.lua`. Gener
 
 A fixed cast of unique named people, three for each of the four powers and the cartel: a journalist (the editor of the faction's paper), a leader, and a magnate who owns real production lines. The corporations are smaller: Ceres Concern and Bowman Atmospherics each have a CEO, and the Beltway (Ceres's paper) has an editor. They are not pilots and they never respawn. When the player kills one (or hands one over to another faction), the world changes for good, Kenshi-style.
 
+**Who gets the writing.** Five of the cast carry the story: the four powers' magnates are the questgivers and the Beltway's editor is the journalist ([questlines.md](questlines.md)). The rest stay thin: a leader needs one belief, an editor needs a voice for their paper.
+
 ## Presence
 
 - **Seat.** Each notable lives at a station. The Jobs tab lists the notables staying where you're docked.

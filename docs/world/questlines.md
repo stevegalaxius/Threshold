@@ -121,11 +121,20 @@ The one recurring character who belongs to none of the four lines. They sold the
 * **They mirror the opening.** The crew member brought them the first story and the player brings the last.
 * **No twist.** What they want is plain from the first meeting, and the power still deserves what is said about it.
 
-Not in the game yet: the Beltway has an editor on Ceres and nobody on Providence. Open: their name, and what happens if the player kills them, since notables don't come back.
+They are the Beltway's existing editor, who would move from Broken Ridge Logistics Complex (Ceres) to Providence. That move is not made yet. Open: what happens if the player kills them, since notables don't come back.
 
 ## The four questgivers
 
 The four characters should have distinct relationships with their institutions and with the player.
+
+They are the four magnates already in the cast ([notables.md](notables.md)), not new characters. Their names are placeholders.
+
+* **Estates:** the head of Mercury's works, the essential place nobody important will visit.
+* **Zhuhai:** the chairman of the Heaven-Ladder (Mars), who has the quotas to meet.
+* **Jove:** the gas baron at Olympus (Jupiter), who deals with the player as an equal.
+* **Diwan:** the head of the brine works at Sinai Deep (Enceladus, Saturn), which would depend on the foreign labour the Diwan denies having.
+
+They ride as VIP passengers, so the player can meet one long before their line starts.
 
 | Faction | Questgiver's relationship to the institution | Personal disposition | Relationship to the betrayal |
 | --- | --- | --- | --- |
