@@ -27,14 +27,15 @@ The Brand operates outside that arrangement. It is a cartel with its own territo
 
 ## The opening and the player
 
-A year or two before the game (kept vague on purpose), a small outfit hired a tug crew to catch what looked like a metallic asteroid passing Pluto and push it into orbit. Metal is a prize that far out. It moved too easily for its size, and it was not an asteroid. One of the crew told a journalist on Providence, whose story the major papers picked up, each in its own version. That crew member is the player.
+A year or two before the game (kept vague on purpose), a small outfit hired a tug crew to catch what looked like a metallic asteroid passing Pluto and push it into orbit. Metal is a prize that far out. It moved too easily for its size, and it was not an asteroid. One of the crew told a journalist on Providence, and the major papers picked the story up, each in its own version.
 
-The old Pluto cycler was small and poor, because nobody went there. Once there was something to sell, Jove built a bigger one.
+Pluto had one cycler, small and poor, because nobody went there. It still runs. Once there was something to sell, Jove built a second, bigger one on the route.
 
-The player learns this at once, from a cutscene and perhaps a few short dialogue scenes before play starts. The script is still to be written.
+The player sees this in a cutscene and perhaps a few short dialogue scenes before play starts, in the manner of the truck intro in *S.T.A.L.K.E.R.: Shadow of Chernobyl*. The script is still to be written.
 
-- **Notable, not important.** The player's name opens doors, first with journalists. They have no answers and no destiny. This is not a savior story.
-- **The event is fixed, the person is blank.** The game states that they flew on the crew, talked, and now fly their own ship. It does not state why they talked or what they have done since. Other people's accounts of them disagree.
+- **The player is not in it.** They have no link to the body, the crew or the journalist. They start as nobody, which is why the powers can use them and deny it. Trust is earned by working.
+- **People push them into being a savior.** The player never claims it and the game never confirms it. By the end they are the only one who has worked inside all four powers, and others read into that whatever they need.
+- **They mirror the body.** Both are blanks that people project meaning onto. Nobody in the game points this out.
 - **Exact about the job, vague about the body.** Who hired the crew, what they flew and what went wrong get straight answers. What the body is, where it came from and why it was passing never do.
 
 Catching drifting rocks is meant to be work the player can do too (B-112).

@@ -44,5 +44,5 @@
 
 ## Open questions
 
-- Questlines.md wants the Pluto run moved from the Brand to Jove; until it is, Jove's arc has no cycler hook at Pluto.
+- Jove's second cycler to Pluto isn't in the game yet; until it is, Jove's arc has no cycler hook there.
 - Which member station-states are rivals? Naming two or three would give disputes a cast.

@@ -120,18 +120,13 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
   - **B-108** Flight recorder. A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.
   - **B-109** Field survey. An assay office at a belt station (Ceres, Providence, Saturn's rings) posts a survey of a stretch of belt it hasn't charted: fly the cell slowly with a Deep Scanner for about a minute and bring back the chart. A good find can turn into a follow-up (a crew boss buys the chart, or the station posts ore contracts there) and draws prospectors to the cell.
   - **B-110** Satellite tap. The cartel taps a faction relay and sells what it sees to raiders, so a planet's ships get robbed more often near it. A technician job (or a captain's tip when hailed) points at the relay: lock on, find the tap and pull it, then choose to hand it to police (standing) or sell it back to a fence. Leaving it lets the robberies go on.
-- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners ([questlines.md](world/questlines.md)). Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
-  1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.
-  2. *The predicament.* The questgiver faces a real problem their own principles don't seem able to resolve, not an excuse invented to justify misconduct.
-  3. *The threshold.* The questgiver chooses a solution that violates one of those principles. They don't necessarily hide it, and may explain exactly why they think it's necessary.
-  4. *The tempest.* The player helps carry out the decision, perhaps without first understanding its implications. As it develops, the moral cost gets harder to ignore.
-  5. *The resolution.* The player sees what the decision achieved, what it cost and what alternatives there were. The questgiver's position is revealed in full, and the game delivers no verdict.
+- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. The theme, the five stages and each faction's line are in [questlines.md](world/questlines.md).
 
 ## Later
 
 Content and flavour, after ownership.
 
-- **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the player was on in the opening ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
+- **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the tug crew was on in the opening cutscene ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.
