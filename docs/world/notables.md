@@ -16,6 +16,8 @@ A fixed cast of unique named people, three for each of the four powers and the c
 
 ## Endings
 
+> **Planned change (B-115):** notables stop being killable in open play. This section describes the game as it is today.
+
 - **Airlock.** With a VIP aboard, eject them from the hold in space. They die, the contract ends unpaid, and what floats away is "Remains in a pressure suit". Their faction booked them onto your ship, so it always knows: it counts as a witnessed killing wherever it happens.
 - **Destroy the transport.** If the player kills an NPC carrying a VIP, the VIP dies.
 - **Hand over.** The powers aren't at odds enough to hold each other's people. The cartel will take anyone's: cancel a VIP contract at a cartel station and they're captured. A power hostile to the cartel (the Estates, the Diwan) will arrest a cartel notable the same way. Same consequences as a death, their faction knows it was you, and the captor warms to you. Cancelling anywhere else just leaves them there.

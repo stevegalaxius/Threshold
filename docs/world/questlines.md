@@ -104,7 +104,7 @@ The four questgivers sit at one table with the player. Nobody is bidding. Each h
 * **Why the player.** They did the work in all four lines, so they have proof. They belong to nobody, so it isn't propaganda.
 * **Why nobody else.** The powers need each other's goods, and an accusation from a rival is just another headline. The smaller factions live off the balance: Ceres Concern sells to all four, Black Hexagon holds their debts, Providence is neutral only while there are sides.
 * **Wealth is not a condition.** The size of the player's holdings doesn't open the dinner or change the choice. The simulation works out what a collapse does to everyone, the player's stations included.
-* **All four questgivers have to survive their lines**, or leave a successor to take the seat.
+* **All four questgivers have to survive their lines.** They can't be killed in open play (B-115).
 * **How the player breaks their word.** They take their proof to the Providence journalist (below). It is small, quiet and can't be taken back.
 * **References, never named in the game:** *Yojimbo* and *A Fistful of Dollars*, the Last Supper inverted (everyone at the table is Judas), and Pontius Pilate.
 
@@ -121,7 +121,7 @@ The one recurring character who belongs to none of the four lines. They sold the
 * **They mirror the opening.** The crew member brought them the first story and the player brings the last.
 * **No twist.** What they want is plain from the first meeting, and the power still deserves what is said about it.
 
-They are the Beltway's existing editor, who would move from Broken Ridge Logistics Complex (Ceres) to Providence. That move is not made yet. Open: what happens if the player kills them, since notables don't come back.
+They are the Beltway's existing editor, who would move from Broken Ridge Logistics Complex (Ceres) to Providence. That move is not made yet.
 
 ## The four questgivers
 
