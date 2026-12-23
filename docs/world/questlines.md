@@ -51,6 +51,22 @@ Each line follows a common causal structure:
 
 The stories should not announce this structure or its subtext. No questgiver explains the theme, and nobody gives a speech about innocence, guilt, or thresholds. The writing stays dry and straight. The meaning should emerge from what people do and what the institutions record.
 
+## Where it leads: the player becomes the questgiver
+
+The four lines ask the game's question, what is the threshold of your moral compass, about someone else's decision. Ownership turns it on the player.
+
+1. **Early on**, the player does the jobs others don't want their name on.
+2. **The lines pay in property**: a stake, or a minor station (B-066, B-083).
+3. **The player's station has the same problems the powers had.** Food runs short, crews burn out, a drug crisis starts. These come from the simulation, not a script. The player can put them right at their own cost, or do what they watched the powers do.
+4. **The player sends someone else.** Hires can be given jobs the way the player was (B-113), so the player can now keep their own hands clean.
+5. **People believe what they see.** Reputation comes from how the player runs their places and carries from one line into the next. There is no morality meter, and the stories people tell don't agree.
+
+The player destabilizes the system without conquering anything. The equilibrium holds because each power controls something the others need, and nobody has a foothold in all four. The player may be the first who does, whatever they intend.
+
+**Decency has to be possible and expensive.** If running a place well always fails, the game has answered its own question. If it is cheap, there is no temptation.
+
+This is direction, not a system design. The details get filled in piece by piece.
+
 ## The four questgivers
 
 The four characters should have distinct relationships with their institutions and with the player.

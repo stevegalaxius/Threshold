@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-112 now), checked against `main` just before merging.
+used anywhere in this file (B-113 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -108,6 +108,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 ### Quests and dialogue (comes last)
 
+- **B-113** Send hires on jobs. Today a hire can follow, hold, dock, go home or attack ([captains.md](npc/captains.md#hires)). Let the player give one a job or quest to do alone, as questgivers do with the player ([questlines.md](world/questlines.md#where-it-leads-the-player-becomes-the-questgiver)). NPCs already take work from the shared board, so start from that. Works offline too.
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet. Waits with B-004.
 
