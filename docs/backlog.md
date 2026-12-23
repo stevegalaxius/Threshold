@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-115 now), checked against `main` just before merging.
+used anywhere in this file (B-116 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -129,6 +129,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 Content and flavour, after ownership.
 
+- **B-116** Billboards in space: ads along the buoy lanes and off some stations, as scenery nothing collides with, like the nav buoys (`Game:spawnBuoy`, `src/game_scenery.lua`). Which ads show depends on who holds the space. The brands are in the writing inbox ([inbox.md](writing/inbox.md)).
 - **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the tug crew was on in the opening cutscene ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
