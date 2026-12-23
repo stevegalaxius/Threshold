@@ -51,6 +51,12 @@ Each line follows a common causal structure:
 
 The stories should not announce this structure or its subtext. No questgiver explains the theme, and nobody gives a speech about innocence, guilt, or thresholds. The writing stays dry and straight. The meaning should emerge from what people do and what the institutions record.
 
+## How a line opens
+
+* Standing with the faction opens its line. The check is simple; the work that earned the standing is where the interest lies.
+* All four lines can be played in one game, in any order. Finishing one can leave other factions wary or hostile, but a player who redeems themselves gets work again. How a hostile faction takes them back is open: today a hostile station offers no quests (`Q.willOffer`).
+* Quest requirements and progress are shown plainly everywhere, with one exception: each faction's line is not announced or listed before it is offered. Once it starts, it shows progress like any other quest.
+
 ## Where it leads: the player becomes the questgiver
 
 The four lines ask the game's question, what is the threshold of your moral compass, about someone else's decision. Ownership turns it on the player.
