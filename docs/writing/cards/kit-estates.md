@@ -41,6 +41,7 @@ Proposals. Each names the lever that carries it ([levers.md](../levers.md)).
 
 ## Words
 
+- **Manner:** continental, French and German, not English. Exclusionary and sure they are exemplary, like Brussels, with the rot in plain sight.
 - **Use:** the Season, a House, favour, introduced, presentable, the Garden, the Chancery, "such a shame".
 - **Never:** price (they say "consideration"), debt (they say "arrangement"), workers (they say "staff"), anything blunt.
 

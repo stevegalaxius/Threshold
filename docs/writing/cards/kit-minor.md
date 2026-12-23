@@ -15,7 +15,7 @@ are where the player goes when no power will have them.
 - **Ask, pay, punish:** a clear contract with vague settlement dates; pays in full, eventually; punishes by not calling again.
 - **Rule of its own (idea, not agreed):** **delayed settlement**: Concern pay lands after a delay, and can be sold early at a discount (to Black Hexagon).
 - **Who:** Valentina Roux, Chief Executive, at Horizon Campus (Ceres); Desmond Achebe, editor of the Beltway, at Broken Ridge Logistics Complex (Ceres).
-- **Words:** proud supplier, partner, reconstruction, "on time"; borrows each customer's slogans.
+- **Words:** proud supplier, partner, reconstruction, "on time"; borrows each customer's slogans. Hearty and self-made, an early twentieth-century British arms firm that owns a tabloid (the Beltway).
 
 ## Bowman Atmospherics (Uranus, Titania)
 

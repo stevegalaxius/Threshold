@@ -124,7 +124,9 @@ Not every entry needs every heading in every future revision. Add a section only
 
 **Economics.** _To write._ Makes: ships and avionics (Mercury, Venus, Earth yards), electronics, medicine, titanium, food. Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Venusian Esteem, at Venus Logistics (Venus). How it pays for itself: _to write_.
 
-**Voice.** Attentive, warm and faintly appalled. The Estates gossip as a form of intelligence gathering. They are condescending by default and prefer to ruin someone through access, reputation or invitation rather than make an explicit threat.
+**The model.** Continental, French and German, not English: an institution in the manner of Brussels. The Estates are less posh than exclusionary. They consider themselves exemplary, the standard everyone else has failed to meet, while the rot in their own system is plain to anyone outside it.
+
+**Voice.** Attentive, correct and faintly appalled. The Estates gossip as a form of intelligence gathering. They are condescending by default and prefer to exclude someone through access, reputation or procedure rather than make an explicit threat.
 
 - "The Chancery has your application. It will be considered if none of the applicants are preferred."
 - "We heard about your last contract... Such a shame."
@@ -264,24 +266,26 @@ These organizations are smaller than the four states, but they are not merely lo
 
 **The idea.** War is a market, and reconstruction is the second half of the same contract.
 
-**How it works.** Ceres Concern sells explosives, the precursors of every shell and warhead in the system, to all four powers in bulk. It is the Brand's business partner, not its banker: it sells the cartel chemistry and buys its services, then sells the powers the material to repair what the Brand's pirates destroy. Its executives move between private management and government advisory positions. The Concern supplies both the conflict and the recovery that follows; its accounts have no moral category for either.
+**The model.** An early twentieth-century British arms firm with a newspaper: Basil Zaharoff at Vickers, Undershaft in Shaw's *Major Barbara*. Hearty, self-made and entirely unashamed.
 
-**Internal order.** The Concern is organized around procurement, contracts and access to officials. Its senior staff know the purchasing systems and political language of every power, often because they have worked inside them. They do not need to agree on a customer's cause to understand what that customer can be made to buy. Commercial loyalty is more important than political alignment.
+**How it works.** Ceres Concern sells explosives, the precursors of every shell and warhead in the system, to all four powers in bulk, and then sells them the material to rebuild. It also owns the Beltway, a tabloid carried at every station. The Concern sells the guns, the paper prints the war fever, and the Concern sells the repairs. It is the Brand's business partner, not its banker: it sells the cartel chemistry and buys its services. Its accounts have no moral category for any of this.
 
-**The bargain.** The Concern supplies explosives, ice, metal, replacement parts and reconstruction stock that the powers need. Its contracts keep factories working and support livelihoods across Ceres. It is reliable, which is why governments keep using it. Its business also benefits when the need for those goods does not go away.
+**Internal order.** The Concern is run by people who made their own fortunes and expect to be admired for it. Its senior staff know the purchasing systems and political language of every power, often because they have worked inside them. They do not need to agree on a customer's cause to understand what that customer can be made to buy. A good order book excuses most things.
 
-**The lie.** The Concern presents itself as the neutral supplier that keeps the Belt working. It does not need to start wars or arrange every attack. It only needs to be useful before, during and after one, and it has a direct financial interest in all three stages.
+**The bargain.** The Concern supplies explosives, ice, metal, replacement parts and reconstruction stock that the powers need. Its contracts keep factories working and support livelihoods across Ceres. It is reliable, which is why governments keep using it. It takes little interest in how its workers live, so long as they are cheering.
 
-**External relations.** The Concern sells to every state and does business with the Brand as an ordinary partner. It borrows the language of each customer without adopting any customer's cause. Its executives can assure one ministry of their patriotism while negotiating a contract with that ministry's enemy.
+**The lie.** The Concern presents itself as the plucky supplier that keeps the Belt working, and the Beltway as the voice of the ordinary spacer. It does not need to start wars or arrange every attack. It only needs to be useful before, during and after one, and to own the paper that says which is coming.
 
-**Dealing with them.** The Concern is one of the easiest employers for a newcomer to find. It is always hiring and has the most work after something goes wrong. It pays well, but slowly. Its police patrol Ceres and the quarries. Contracts are usually clear about the work and less clear about when accounts will settle.
+**External relations.** The Concern sells to every state and does business with the Brand as an ordinary partner. It is a patriot for whichever customer is in the room. What it cannot buy is acceptance from the Estates, who take its deliveries and do not consider it their equal. It minds this more than it admits.
+
+**Dealing with them.** The Concern is one of the easiest employers for a newcomer to find. It is always hiring and has the most work after something goes wrong. It pays well, but slowly, and with a handshake. Its police patrol Ceres and the quarries. Contracts are usually clear about the work and less clear about when accounts will settle.
 
 **Economics.** _To write._ Makes: ice, water, metal, explosives, drills and reactors (Ceres). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none, by design: it sells under contract, not on speculation. How it pays for itself: _to write_.
 
-**Voice.** Everyone's most loyal partner. The Concern is a patriot for whoever it is addressing. It borrows each customer's slogans, flatters each cause and means every word in the moment it says it.
+**Voice.** Hearty, confident and patriotic on everyone's behalf. It borrows each customer's slogans, flatters each cause and means every word in the moment it says it. Bad news is an opportunity and doubt is poor form. The Beltway says the same things louder.
 
 - In the Estates' paper: "Proud supplier to the Estates navy." The same week, in Zhuhai's: "Proud supplier to the Mandate's defence."
-- To a Jovian buyer: "Best rates in the system, and we'll match any quote." To the Diwan: "We stand with the faithful."
+- "Rotten business at the yard. We'll have the steel to you by the next cycler."
 - "We supply your patrols and the people they're fighting. Both contracts are delivered on time."
 
 ### Bowman Atmospherics (Uranus)
