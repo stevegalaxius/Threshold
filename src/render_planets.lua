@@ -9,6 +9,7 @@ local Fields = require("src.fields")
 local data = require("src.data")
 local Icons = require("src.icons")
 local Ship = require("src.ship")
+local Look = require("src.planet_look")
 local HullShape = require("src.hullshape")
 local T = require("src.tuning")
 local lg = love.graphics
@@ -286,7 +287,19 @@ local function drawPlanet(game, e)
 			end
 		end
 	end
+	-- (which look: the planet's own, src/planet_look.lua)
+	local id = (e.look or game.fieldId or ""):lower()
+	local clock = game.universe and game.universe.clock or game.time
 	if e.rock then
+		local look = Look.draw(id, "rock", x, y, R, c, clock, e.rock)
+		if look then
+			lg.setColor(look.high[1], look.high[2], look.high[3], 0.8)
+			lg.setLineWidth(outline(2))
+			lg.push(); lg.translate(x, y)
+			lg.polygon("line", e.rock.outline)
+			lg.pop()
+			return
+		end
 		-- an airless rock: lumpy, cratered, no haze
 		local rk = e.rock
 		if not rk.tris then rk.tris = love.math.triangulate(rk.outline) end
@@ -319,6 +332,7 @@ local function drawPlanet(game, e)
 			bands[i] = { band[1], band[2], ringAlpha(band[3]), f, f }
 		end
 		drawRingNoise(game, x, y, bands)
+		if Look.draw(id, "gas", x, y, R, c, clock) then return end
 		-- a gas giant: see-through bands thickening toward the middle
 		lg.setColor(c[1], c[2], c[3], 1)
 		lg.draw(gasBody(R), x, y)
@@ -327,6 +341,7 @@ local function drawPlanet(game, e)
 		circleOutline(game, x, y, R)
 		return
 	end
+	if Look.draw(id, "air", x, y, R, c, clock) then return end
 	-- atmosphere haze
 	for k = 6, 1, -1 do
 		lg.setColor(c[1], c[2], c[3], 0.05)

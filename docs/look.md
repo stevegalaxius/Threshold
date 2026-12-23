@@ -1,0 +1,34 @@
+# The look: lit vector art
+
+Ships and stations are vector art in the line of Warning Forever and Captain
+Forever: flat shapes with bright outlines, so a hull reads at a glance and you
+can see which part is which. The game grew past those, so the look does too:
+the outlines stay, and light falls on what is inside them.
+
+## Rules
+
+1. **The outline is the ship.** Every hull part keeps its bright outline in its
+   own colour. Light never replaces it or dims it.
+2. **Dark inside, lit by the sun.** The fill stays dark, with a bevel that
+   catches the light as the hull turns. Colour belongs to the lines and lamps.
+3. **Ships outshine the ground.** Planets are detailed but rolled off below the
+   level where things glow. Engines, shots, lamps and bright outlines glow.
+4. **One sun.** `Light.SUN` lights hulls and planets from the same side.
+5. **Looks keep telling the truth.** Air is drawn as deep as it is to fly
+   through, and a gas giant's cloud deck starts where the crush does.
+
+## Where it is
+
+| What | File |
+|---|---|
+| Hull lighting, the glow, the sun's direction | `src/render_light.lua` |
+| Planets and moons: the shader, and each body's colours and numbers in `Look.looks` | `src/planet_look.lua` |
+| The plain planets (setting off, or no shader) | `src/render_planets.lua` |
+| The backdrop of each place | `src/sky.lua` |
+
+New hulls and stations are lit with no extra work: the bevel is worked out from
+each part's outline. `detail` parts are lit without an outline, `glow` parts
+aren't lit. Draw a hull out in the world with `Light.drawHull`; screens
+(hangar, ship sheet, editor) keep the plain `HullShape.draw`.
+
+Settings has a switch each for Detailed planets, Lit hulls and stations, and Glow.

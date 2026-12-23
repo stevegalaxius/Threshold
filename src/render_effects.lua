@@ -162,8 +162,8 @@ local function drawHusk(game, h)
 		local r = game.universe and game.universe.satellites and game.universe.satellites[h.sat]
 		local dry = r and r.fuel and r.fuel <= 0
 		local k = dry and 0.7 or 1.25
-		HullShape.draw(h.hull, h.color, function(c) return dry and { c[1] * 0.7, c[2] * 0.7, c[3] * 0.7 } or c end,
-			function(c) return { min(1, c[1] * k), min(1, c[2] * k), min(1, c[3] * k) } end, outline(1), h.partsLeft)
+		local col = { min(1, h.color[1] * k), min(1, h.color[2] * k), min(1, h.color[3] * k) }
+		require("src.render_light").drawHull(h.hull, col, 0.6, outline(1), Common.screenPx, h.partsLeft)
 		HullShape.drawLights(h.hull, game.time, 1 / game.camera.zoom, h.partsLeft, nil, nil, dry and { damage = 0.85 } or nil)
 		-- a forward base's moored hulls, each on its mooring (Sat.moorings:
 		-- the design's berths, drawn like a carrier's)

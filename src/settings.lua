@@ -9,12 +9,16 @@
 ]]
 local Save = require("src.save")
 
-local Settings = { values = { fullscreen = false, vsync = true, showHelp = true } }
+local Settings = { values = { fullscreen = false, vsync = true, showHelp = true,
+	richPlanets = true, litHulls = true, glow = true } }
 local FILE = "settings.lua"
 
 Settings.LIST = {
 	{ key = "fullscreen", label = "Fullscreen" },
 	{ key = "vsync", label = "VSync" },
+	{ key = "richPlanets", label = "Detailed planets" },
+	{ key = "litHulls", label = "Lit hulls and stations" },
+	{ key = "glow", label = "Glow" },
 	{ key = "showHelp", label = "Controls help on the HUD (H)" },
 }
 
@@ -22,6 +26,9 @@ local function apply(v)
 	if love.window.getFullscreen() ~= v.fullscreen then love.window.setFullscreen(v.fullscreen, "desktop") end
 	love.window.setVSync(v.vsync and 1 or 0)
 	require("src.hud").showHelp = v.showHelp
+	require("src.planet_look").on = v.richPlanets
+	local Light = require("src.render_light")
+	Light.hulls, Light.glow = v.litHulls, v.glow
 end
 
 function Settings.load()

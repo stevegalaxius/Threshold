@@ -2,10 +2,10 @@ local Sides = require("src.side_maps")
 local DebrisView = require("src.sleeping_debris_view")
 local Pose = require("src.render_pose")
 --[[
-	Draws the world. All placeholder art: ships are their hull outlines,
-	asteroids are polygons. The real look (photo collage and drawn art,
-	nearest-neighbor scaled) replaces this later without touching the game
-	code, since nothing here affects the simulation.
+	Draws the world: lit vector art. Ships and stations are their hull
+	outlines over lit fills (src/render_light.lua), planets are shaders
+	(src/planet_look.lua), asteroids are polygons. Nothing here affects the
+	simulation.
 ]]
 
 local data = require("src.data")
@@ -32,6 +32,7 @@ end
 local Ship = require("src.ship")
 local EngineVisual = require("src.engine_visual")
 local T = require("src.tuning")
+local Light = require("src.render_light")
 local HullShape = require("src.hullshape")
 local Fields = require("src.fields")
 
@@ -444,8 +445,6 @@ local function drawStation(game, e)
 	lg.rotate(Pose.angle(e))
 	-- the layout's parts (src/stations.lua), then their windows and beacons
 	local col = e.def.color or { 0.55, 0.63, 0.74 }
-	local function dark(c) return { c[1] * 0.37, c[2] * 0.37, c[3] * 0.37 } end
-	local function same(c) return c end
 	-- rotors first (under the core's docks and piers), each turned about
 	-- its pivot by how far it has come round relative to the core
 	local core = e.body:getAngle()
@@ -456,14 +455,14 @@ local function drawStation(game, e)
 				lg.push()
 				lg.translate(r.x, r.y)
 				lg.rotate(Pose.angle(r) - core)
-				HullShape.draw(e.def, col, dark, same, outline(2), parts, r.x, r.y)
+				Light.drawHull(e.def, col, 0.37, outline(2), Common.screenPx, parts, r.x, r.y)
 				HullShape.drawLights(e.def, game.time, Common.screenPx, parts, r.x, r.y)
 				lg.pop()
 			end
 		end
 	end
 	rotors(false)
-	HullShape.draw(e.def, col, dark, same, outline(2), e.def.staticParts)
+	Light.drawHull(e.def, col, 0.37, outline(2), Common.screenPx, e.def.staticParts)
 	HullShape.drawLights(e.def, game.time, Common.screenPx, e.def.staticParts)
 	rotors(true)
 	-- turrets: a base and barrels, turned to where each is aiming (twice a
@@ -613,8 +612,7 @@ local function drawStation(game, e)
    local dark={tint[1]*.22,tint[2]*.22,tint[3]*.22}
    local weapons=require('src.weapon_visual')
    weapons.drawLoadout(hull,loadout,tint,dark,outline(1.5),false)
-   HullShape.draw(hull,tint,function(c)return {c[1]*.22,c[2]*.22,c[3]*.22}end,
-    function(c)return c end,outline(1.5))
+   Light.drawHull(hull,tint,.22,outline(1.5),Common.screenPx)
    weapons.drawLoadout(hull,loadout,tint,dark,outline(1.5),true)
    lg.pop()
    if forSale[rec] then forSaleSign(pose.x,pose.y,data.hulls[rec.hull],Pose.angle(e)) end
@@ -630,6 +628,9 @@ local function drawCity(game, e)
 	local w = game.well
 	local c = w and w.planet and w.planet.hue or { 0.85, 0.65, 0.45 }
 	local x, y = Pose.position(e)
+	if w and w.planet then
+		c = require("src.planet_look").murk((w.planet.look or ""):lower(), c, math.atan2(y - w.y, x - w.x))
+	end
 	lg.push()
 	lg.translate(x, y)
 	lg.rotate(Pose.angle(e))
@@ -651,8 +652,7 @@ local function drawBuoy(game, e)
   local scale=e.propScale or 1
   local col=def.color or {.55,.63,.74}
   lg.push();lg.translate(x,y);lg.rotate(Pose.angle(e));lg.scale(scale)
-  HullShape.draw(def,col,function(c)return {c[1]*.37,c[2]*.37,c[3]*.37} end,
-   function(c)return c end,outline(2)/scale)
+  Light.drawHull(def,col,.37,outline(2)/scale,Common.screenPx/scale)
   HullShape.drawLights(def,game.time,Common.screenPx/scale)
   lg.pop()
   return
@@ -883,8 +883,7 @@ local function drawShip(game, e)
 	for _, w in ipairs(e.weapons) do
 		if w.mount ~= "turret" then barrel(w) end
 	end
-	HullShape.draw(hull, col, function(c) return { c[1] * 0.22, c[2] * 0.22, c[3] * 0.22 } end,
-		function(c) return c end, outline(2))
+	Light.drawHull(hull, col, 0.22, outline(2), Common.screenPx / (e.drawScale or 1))
 	if not e.unpiloted then   -- nobody aboard: running lights off
 		HullShape.drawLights(hull, game.time, Common.screenPx, nil, nil, nil,
 			{ damage = 1 - (e.armor or e.stats.armor) / math.max(e.stats.armor, 1), flash = e.flash })
@@ -917,7 +916,7 @@ local drawBeams, drawContainer, drawDecoys, drawEffects, drawHusk, drawJobSites,
 local function drawFieldWorld(game, F, px, py)
 	if not F or not F.planetR then return end
 	if F.rocky and not F.rockShape then F.rockShape = Fields.rockShape(F.name, F.planetR, F.lumpy, F.maria) end
-	drawPlanet(game, { radius = F.planetR, hue = F.hue or { 0.9, 0.7, 0.5 }, gas = F.gas, rings = F.rings,
+	drawPlanet(game, { look = F.name, radius = F.planetR, hue = F.hue or { 0.9, 0.7, 0.5 }, gas = F.gas, rings = F.rings,
 		rock = F.rocky and F.rockShape or nil,
 		body = { getPosition = function() return px, py end } })
 end
@@ -1020,7 +1019,15 @@ local function drawSystemSpace(game, overlay)
 	end
 end
 
+-- The world, with the glow of its bright things round it (src/render_light.lua).
+local drawWorld
 function Render.world(game, overlay, boundaryAngle)
+	local glowing = not overlay and Light.beginGlow()
+	drawWorld(game, overlay, boundaryAngle)
+	if glowing then Light.endGlow() end
+end
+
+function drawWorld(game, overlay, boundaryAngle)
 	-- (a live side scene is stepped, so its bodies are where they are)
 	local restorePreview = overlay and not game.live and require("src.preview").begin(game)
 	Common.screenPx = 1 / game.camera.zoom
@@ -1043,7 +1050,7 @@ function Render.world(game, overlay, boundaryAngle)
 				local ex, ey = game:fromLane(side.origin and -game.lane.half or game.lane.half, 0)
 				angle = math.atan2(ey - side.y, ex - side.x)
 			end
-			Render.world(scene, true, angle)
+			drawWorld(scene, true, angle)
 		end
 	end
 	game.camera:apply()

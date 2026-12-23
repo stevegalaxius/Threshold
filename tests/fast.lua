@@ -2281,6 +2281,38 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(S.policeWanted(u,'ring')>0,'Providence fields no police')
   print(('ok  faction police: none for Bowman or Black Hexagon, %d at Providence'):format(S.policeWanted(u,'ring')))
  end
+ -- lit hulls and planets: the shaders build, and every hull and station part
+ -- gets a bevel with no broken corner in it (src/render_light.lua,
+ -- src/planet_look.lua)
+ do
+  local Light=require('src.render_light');local Look=require('src.planet_look')
+  local data=require('src.data');local Fields=require('src.fields')
+  local lg=love.graphics;local n=0
+  for _,set in ipairs({data.hulls,data.stations}) do for id,def in pairs(set) do for _,part in ipairs(def.parts or {}) do
+   local m=Light.bevel(part)
+   for i=1,m:getVertexCount() do local x,y=m:getVertex(i)
+    assert(math.abs(x-part.cx)<=part.reach*2+1 and math.abs(y-part.cy)<=part.reach*2+1,'a broken bevel on '..id) end
+   m:release();n=n+1
+  end end end
+  local canvas=lg.newCanvas(64,64);lg.setCanvas(canvas)
+  local bodies=0
+  for id,F in pairs(Fields) do if type(F)=='table' and F.planetR and not F.transit then
+   local what=F.gas and 'gas' or F.rocky and 'rock' or 'air'
+   lg.clear(0,0,0,0)
+   local rock=F.rocky and Fields.rockShape(F.name,F.planetR,F.lumpy,F.maria)
+   lg.push();lg.translate(32,32);lg.scale(24/F.planetR)
+   assert(Look.draw((F.name or id):lower(),what,0,0,F.planetR,F.hue,1000,rock),'the planet shader does not build')
+   lg.pop();lg.setCanvas()
+   local r,g,b,a=canvas:newImageData():getPixel(24,24)
+   lg.setCanvas(canvas)
+   assert(a>.9 and r+g+b>.1,id..' is not drawn on its day side')
+   bodies=bodies+1
+  end end
+  lg.setCanvas()
+  assert(Light.beginGlow(),'the glow does not build');Light.endGlow()
+  assert(not lg.getCanvas(),'the glow left its canvas on')
+  print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))
+ end
  require('tests.hail')()
  require('tests.hires')()
  print('ALL TESTS PASSED')
