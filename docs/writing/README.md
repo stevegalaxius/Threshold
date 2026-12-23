@@ -127,6 +127,10 @@ from `lore.md` and `CLAUDE.md`.
 
 - Fits the voice: dry, straight, nobody explains the joke or the theme to the
   player. No speeches.
+- Small details do the explaining. A drink, a restaurant or a delivery list
+  shows the player how the world works, so nobody has to tell them. For each
+  one, say what the player knows after seeing it. If a quest relies on a fact
+  about the world, the player should have met it this way first.
 - Institutions act out of interest; the people giving the work have reasons
   that make sense to them.
 - Doesn't contradict `lore.md`, or flags the contradiction as a proposed
