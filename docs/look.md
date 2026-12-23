@@ -14,8 +14,14 @@ the outlines stay, and light falls on what is inside them.
 3. **Ships outshine the ground.** Planets are detailed but rolled off below the
    level where things glow. Engines, shots, lamps and bright outlines glow.
 4. **One sun.** `Light.SUN` lights hulls and planets from the same side.
-5. **Looks keep telling the truth.** Air is drawn as deep as it is to fly
-   through, and a gas giant's cloud deck starts where the crush does.
+5. **Pieces keep their materials.** Paint is matte and keeps its colour; bare
+   metal is darker, grained and flares in the sun. On a ship, parts are metal
+   unless marked primary or secondary; on a station, `detail` parts (masts,
+   trim) are. Trim gets a thin, faint outline.
+6. **Looks keep telling the truth.** Air is drawn as deep as it is to fly
+   through, and a gas giant's clouds are solid from where the crush starts.
+7. **Things in clouds are in them.** A gas giant fades from space to solid cloud
+   with no line at the edge, and the clouds pass in front of a cloud city.
 
 ## Where it is
 
@@ -27,8 +33,7 @@ the outlines stay, and light falls on what is inside them.
 | The backdrop of each place | `src/sky.lua` |
 
 New hulls and stations are lit with no extra work: the bevel is worked out from
-each part's outline. `detail` parts are lit without an outline, `glow` parts
-aren't lit. Draw a hull out in the world with `Light.drawHull`; screens
+each part's outline. `glow` parts aren't lit. Draw a hull out in the world with `Light.drawHull`; screens
 (hangar, ship sheet, editor) keep the plain `HullShape.draw`.
 
 Settings has a switch each for Detailed planets, Lit hulls and stations, and Glow.

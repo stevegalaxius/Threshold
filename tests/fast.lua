@@ -2308,6 +2308,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
    assert(a>.9 and r+g+b>.1,id..' is not drawn on its day side')
    bodies=bodies+1
   end end
+  assert(Look.drawFront('jupiter',0,0,45000,{1,1,1},0,43000,0,3360),'the clouds in front of a city do not draw')
   lg.setCanvas()
   assert(Light.beginGlow(),'the glow does not build');Light.endGlow()
   assert(not lg.getCanvas(),'the glow left its canvas on')

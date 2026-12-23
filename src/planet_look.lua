@@ -4,9 +4,10 @@
 
 	Three kinds: "air" (ground or sea under clouds, with an atmosphere),
 	"rock" (bare ground, on the body's own lumpy outline) and "gas" (thin
-	haze at the cloud tops, then the cloud deck). A gas giant's deck starts
-	where the crush does (Game:spawnGasGiant), so its edge still tells you
-	how deep is too deep, and the cloud cities hang in the haze above it.
+	haze thickening down to a solid cloud deck). A gas giant's clouds are
+	solid from where the crush starts (Game:spawnGasGiant), so they still
+	tell you how deep is too deep. The cloud cities hang in the haze above,
+	with the clouds drawn again in front of their stalks (Look.drawFront).
 
 	To change a body's look, edit its entry; one without gets a look made
 	from its own colour. Every field is optional:
@@ -68,6 +69,8 @@ uniform vec4 spin;      // cos and sin of the ground's turn, then the clouds'
 uniform float kind;     // 0 air, 1 rock, 2 gas
 uniform float haze;     // how far the air reaches, in radii
 uniform float deck;     // where a gas giant's cloud deck starts, in radii
+uniform vec4 front;      // clouds in front (Look.drawFront): start and end, in radii; their grain; how far round
+uniform vec2 middle;     // and round where
 uniform float detail;   // how many layers of noise are bigger than a pixel
 #ifdef PIXEL
 // Smooth noise in 3D from one texture read: the blue of the lattice is the
@@ -120,13 +123,14 @@ vec4 effect(vec4 c, Image tex, vec2 tc, vec2 sc) {
 	float day = smoothstep(-0.45, 0.6, dot(rim, normalize(sun.xy)));
 
 	if (kind < 1.5 && kind > 0.5) r = min(r, 0.999);   // (a lumpy rock's outline is the disc)
+	else if (kind > 1.5) { if (r > 1.0 + haze) discard; }
 	else if (r > 1.0) {
 		float h = (r - 1.0) / haze;
 		if (h > 1.0) discard;
 		float a = (exp(-h * 5.0) * 0.6 + 0.12) * (1.0 - h) * (0.12 + 0.88 * day);
 		return vec4(air * 0.62, a);
 	}
-	vec3 n = vec3(rim * r, sqrt(max(0.0, 1.0 - r * r)));
+	vec3 n = vec3(rim * min(r, 1.0), sqrt(max(0.0, 1.0 - r * r)));
 	float d = dot(n, sun);
 	vec3 q = turn(n, spin.xy) + seed;
 
@@ -141,13 +145,23 @@ vec4 effect(vec4 c, Image tex, vec2 tc, vec2 sc) {
 		col = mix(col, tint, smoothstep(0.52, 0.72, noise(vec3(lat * weather.z * 0.6, 8.5, 1.5)) * 0.6 + fine * 0.4) * 0.7);
 		col *= 0.72 + 0.56 * billow;
 		float light = 0.05 + 0.9 * smoothstep(-0.15, 0.8, d);
-		// the deck's edge billows; above it only thin haze, so what flies or
-		// floats there stands out against the dark
-		float in0 = (deck - r) / (1.0 - deck) + (billow - 0.5) * 0.35;
-		float solid = smoothstep(-0.02, 0.10, in0);
-		float veil = mix(0.16, 0.34, smoothstep(1.0, deck, r)) * (0.25 + 0.75 * day) * (0.7 + 0.6 * billow);
+		// from empty space down to the solid deck in one go: thicker, brighter
+		// and more like the clouds the deeper, with no line at the cloud tops
+		float top = 1.0 + haze;
+		float u = clamp((top - r) / (top - deck), 0.0, 1.0);
+		u = clamp(u + (billow - 0.5) * 0.6 * u * (1.0 - u), 0.0, 1.0);
 		col *= light;
-		return vec4(mix(air * (0.25 + 0.55 * day), col / (1.0 + 0.45 * col), solid), mix(veil, 1.0, solid));
+		col = mix(air * 0.5 * light, col / (1.0 + 0.45 * col), smoothstep(0.1, 0.9, u));
+		float a = u * u * (3.0 - 2.0 * u);
+		if (front.w > 0.0) {
+			// the clouds again, in front of something sunk in them: the same
+			// colour as behind it, so only what they cover shows it
+			float low = clamp((front.x - r) / (front.x - front.y), 0.0, 1.0);
+			low = smoothstep(0.0, 1.0, low + (layers(q * front.z + w * 6.0, 6.0) - 0.5) * 3.2 * low * (1.0 - low));
+			float away = length(p - middle) / front.w;
+			a = max(low, 0.34 * a) * (1.0 - smoothstep(0.8, 1.0, away));
+		}
+		return vec4(col, a);
 	}
 
 	float e = layers(q * 2.6, detail);
@@ -264,10 +278,12 @@ end
 
 local KIND = { air = 0, rock = 1, gas = 2 }
 local square
-local function unitSquare(reach)
+local function unitSquare(reach, x, y)
+	x, y = x or 0, y or 0
 	square = square or lg.newMesh(4, "fan", "stream")
 	local s = reach
-	square:setVertices({ { -s, -s, -s, -s }, { s, -s, s, -s }, { s, s, s, s }, { -s, s, -s, s } })
+	local l, t, r, b = x - s, y - s, x + s, y + s
+	square:setVertices({ { l, t, l, t }, { r, t, r, t }, { r, b, r, b }, { l, b, l, b } })
 	return square
 end
 
@@ -275,22 +291,10 @@ end
 -- (well.atmo, src/game_planets.lua).
 Look.AIR, Look.GAS_AIR = 840, 1500
 
--- The colour of a gas giant's clouds at angle a round it, as lit there: what
--- something sunk in them fades into.
-function Look.murk(id, hue, a)
-	if not (Look.on and ready()) then return hue end
-	local f = lookOf(id, hue, "gas")
-	local s = Light.SUN
-	local day = max(0, min(1, (cos(a) * s[1] + sin(a) * s[2]) / sqrt(s[1] ^ 2 + s[2] ^ 2) * 0.55 + 0.45))
-	local c = {}
-	for i = 1, 3 do c[i] = (f.low[i] + f.high[i]) / 2 * (0.06 + 0.5 * day) end
-	return c
-end
-
 -- Draw a body of radius R at x, y. what: "air", "rock" or "gas"; rock: its
 -- Fields.rockShape. False when it can't (the setting is off, no shader):
 -- the caller draws the plain one. Otherwise the look it used.
-function Look.draw(id, what, x, y, R, hue, clock, rock)
+function Look.draw(id, what, x, y, R, hue, clock, rock, front)
 	local sh = Look.on and ready()
 	if not sh then return false end
 	local f = lookOf(id, hue, what)
@@ -310,7 +314,15 @@ function Look.draw(id, what, x, y, R, hue, clock, rock)
 	lg.setColor(1, 1, 1)
 	lg.setShader(sh)
 	local mesh
-	if what == "rock" then
+	sh:send("front", { 0, 0, 0, 0 })
+	if front then
+		-- (only the square round it)
+		local cx, cy, k = front[1] / R, front[2] / R, front[3] / R
+		local mid = sqrt(cx * cx + cy * cy)
+		sh:send("front", { mid - 0.05 * k, mid - 1.8 * k, R / 420, 5.6 * k })
+		sh:send("middle", { cx, cy })
+		mesh = unitSquare(5.6 * k, cx, cy)
+	elseif what == "rock" then
 		rock.mesh = rock.mesh or outlineMesh(rock.outline, R)
 		mesh = rock.mesh
 	else
@@ -319,6 +331,13 @@ function Look.draw(id, what, x, y, R, hue, clock, rock)
 	lg.draw(mesh, x, y, 0, R, R)
 	lg.setShader()
 	return f
+end
+
+-- A gas giant's clouds in front of a cloud city, so it stands in them: a
+-- thin haze over all of it, thickening until its stalk is lost. dx, dy: the
+-- city from the planet's middle; size: its radius.
+function Look.drawFront(id, x, y, R, hue, clock, dx, dy, size)
+	return Look.draw(id, "gas", x, y, R, hue, clock, nil, { dx, dy, size })
 end
 
 return Look

@@ -24,6 +24,8 @@ Light.SUN = { -0.58, -0.63, 0.52 }
 
 -- A part smaller than this on screen (px from its middle) is drawn flat.
 local SMALLEST = 5
+-- and trim smaller than this gets no line.
+local TRIM = 14
 
 local HULL_GLSL = [[
 varying vec3 normal;
@@ -42,6 +44,7 @@ vec4 position(mat4 transform_projection, vec4 v) {
 uniform vec3 sun;
 uniform float panel;
 uniform float seams;
+uniform float metal;     // 1 bare metal, 0 paint
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
@@ -57,7 +60,13 @@ vec4 effect(vec4 c, Image tex, vec2 tc, vec2 sc) {
 	vec2 f = fract(g);
 	float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
 	float plate = mix(1.0, mix(0.92, 1.08, hash(floor(g))) * mix(0.82, 1.0, smoothstep(0.0, 0.05, edge)), seams);
-	return vec4(c.rgb * (0.35 + 1.25 * lit) * plate + c.rgb * shine * 0.5, c.a);
+	// paint is matte and keeps its colour; bare metal is darker where it faces
+	// away and flares where it catches the sun, with a brushed grain
+	vec3 paint = c.rgb * (0.45 + 1.25 * lit) + c.rgb * shine * 0.35;
+	float grain = mix(1.0, 0.9 + 0.2 * hash(vec2(floor(at.y / panel * 14.0), 3.0)), seams);
+	float sky = smoothstep(0.35, 0.95, lit);
+	vec3 bare = (c.rgb * (0.22 + 1.5 * sky * sky) + mix(c.rgb, vec3(0.62, 0.68, 0.76), 0.6) * shine * 0.6) * grain;
+	return vec4(mix(paint, bare, metal) * plate, c.a);
 }
 #endif
 ]]
@@ -137,6 +146,9 @@ function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy)
 	sh:send("panel", panel)
 	-- (seams only once a plate is more than a few pixels)
 	sh:send("seams", max(0, min(1, (panel / px - 6) / 10)))
+	-- on a ship, parts wear paint or bare metal (src/paint.lua); on a station
+	-- the trim and masts are the metal, and the rest is its colour
+	local ship = col.secondary ~= nil
 	for _, part in ipairs(list) do
 		local c = HullShape.color(part, col)
 		local r, g, b = c[1] * dark, c[2] * dark, c[3] * dark
@@ -151,6 +163,11 @@ function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy)
 		else
 			local m = bevels[part]
 			if not m then m = Light.bevel(part); bevels[part] = m end
+			local bare
+			if part.color or part.tint then bare = false
+			elseif ship then bare = part.paint == nil
+			else bare = part.layer == "detail" end
+			sh:send("metal", bare and 1 or 0)
 			lg.setShader(sh)
 			lg.setColor(r, g, b)
 			lg.draw(m)
@@ -159,6 +176,12 @@ function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy)
 		if part.layer == nil or part.layer == "hull" then
 			lg.setColor(c[1] * 1.15, c[2] * 1.15, c[3] * 1.15)
 			lg.polygon("line", part.shape)
+		elseif part.layer == "detail" and part.reach / px > TRIM then
+			-- (trim: a thinner, fainter line, so it doesn't compete with the hull's)
+			lg.setLineWidth(lineWidth * 0.5)
+			lg.setColor(c[1], c[2], c[3], 0.55)
+			lg.polygon("line", part.shape)
+			lg.setLineWidth(lineWidth)
 		end
 	end
 	if ox then lg.pop() end

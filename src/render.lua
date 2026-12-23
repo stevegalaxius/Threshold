@@ -629,7 +629,10 @@ local function drawCity(game, e)
 	local c = w and w.planet and w.planet.hue or { 0.85, 0.65, 0.45 }
 	local x, y = Pose.position(e)
 	if w and w.planet then
-		c = require("src.planet_look").murk((w.planet.look or ""):lower(), c, math.atan2(y - w.y, x - w.x))
+		-- (the clouds themselves, in front of it)
+		local Look = require("src.planet_look")
+		local clock = game.universe and game.universe.clock or game.time
+		if Look.drawFront((w.planet.look or ""):lower(), w.x, w.y, w.radius, c, clock, x - w.x, y - w.y, e.radius) then return end
 	end
 	lg.push()
 	lg.translate(x, y)
