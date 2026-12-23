@@ -15,15 +15,30 @@ The setting is dry, satirical and played straight. Institutions present their in
 
 ## The premise
 
-Humanity spread through the solar system slowly and then stopped. There is no faster-than-light travel, no alien life and no lost technology waiting to be found. The system is settled, industrialized and interdependent, but distance still governs it.
+Humanity spread through the solar system slowly and then stopped. There is no faster-than-light travel and no lost technology waiting to be found. Until a year or two ago, there was no alien life either. The system is settled, industrialized and interdependent, but distance still governs it.
 
-That account is now contested. A mummified alien megafauna — enormous, inert, biologically opaque and materially worthless — is caught in Pluto's gravity well. No one can say what it was for, how it lived, or where it came from, and years of study yield nothing. The official line still says there is no alien life, but the body contradicts it, and the powers manage the contradiction rather than resolve it: the Estates file it as unclassifiable debris, the Diwan denies it belongs to anyone. It reads as flesh with no word — the form of something that meant something, with no meaning anyone can get out of it. It is the engine of the four faction questlines ([questlines.md](questlines.md)).
+A mummified alien megafauna — enormous, inert, biologically opaque and materially worthless — is in orbit around Pluto. Nobody disputes that it is there or that it was once alive. No one can say what it was for, how it lived, or where it came from, and study has yielded nothing. The argument is over what it means, and each power manages that in its own way: the Estates file it as unclassifiable, the Diwan denies it belongs to anyone. As the game begins, the reactions are coming to a head. It reads as flesh with no word — the form of something that meant something, with no meaning anyone can get out of it. It is the engine of the four faction questlines ([questlines.md](questlines.md)).
 
 Travel between planets is slow and scheduled. Passengers and bulk cargo travel on cyclers: large ships that follow fixed loops and do not stop. Smaller ships operate within planetary space and handle local traffic and transfers. Each loop has an owner, and that owner controls its schedule and access.
 
 Four states maintain a long equilibrium because none can supply everything it needs and each controls goods, infrastructure or routes the others cannot readily replace. They compete constantly, but a war that stopped the cyclers or destroyed a critical supply chain would hurt the aggressor as much as its enemies.
 
 The Brand operates outside that arrangement. It is a cartel with its own territory, commercial network and armed protection. Beyond the four states and the Brand are independent companies, neutral ports, smaller operators and people who work for whoever is paying.
+
+## The opening and the player
+
+A year or two before the game (kept vague on purpose), a small outfit hired a tug crew to catch what looked like a metallic asteroid passing Pluto and push it into orbit. Metal is a prize that far out. It moved too easily for its size, and it was not an asteroid. One of the crew told a journalist on Providence, and the major papers picked the story up, each in its own version.
+
+Pluto had one cycler, small and poor, because nobody went there. It still runs. Once there was something to sell, Jove built a second, bigger one on the route.
+
+The player sees this in a cutscene and perhaps a few short dialogue scenes before play starts, in the manner of the truck intro in *S.T.A.L.K.E.R.: Shadow of Chernobyl*. The script is still to be written.
+
+- **The player is not in it.** They have no link to the body, the crew or the journalist. They start as nobody, which is why the powers can use them and deny it. Trust is earned by working.
+- **People push them into being a savior.** The player never claims it and the game never confirms it. By the end they are the only one who has worked inside all four powers, and others read into that whatever they need.
+- **They mirror the body.** Both are blanks that people project meaning onto. Nobody in the game points this out.
+- **Exact about the job, vague about the body.** Who hired the crew, what they flew and what went wrong get straight answers. What the body is, where it came from and why it was passing never do.
+
+Catching drifting rocks is meant to be work the player can do too (B-112).
 
 ## How the system is organised
 
@@ -109,7 +124,9 @@ Not every entry needs every heading in every future revision. Add a section only
 
 **Economics.** _To write._ Makes: ships and avionics (Mercury, Venus, Earth yards), electronics, medicine, titanium, food. Needs: _to write_. Sells to / buys from: _to write_. Merchant house: Venusian Esteem, at Venus Logistics (Venus). How it pays for itself: _to write_.
 
-**Voice.** Attentive, warm and faintly appalled. The Estates gossip as a form of intelligence gathering. They are condescending by default and prefer to ruin someone through access, reputation or invitation rather than make an explicit threat.
+**The model.** Continental, French and German, not English: an institution in the manner of Brussels. The Estates are less posh than exclusionary. They consider themselves exemplary, the standard everyone else has failed to meet, while the rot in their own system is plain to anyone outside it.
+
+**Voice.** Attentive, correct and faintly appalled. The Estates gossip as a form of intelligence gathering. They are condescending by default and prefer to exclude someone through access, reputation or procedure rather than make an explicit threat.
 
 - "The Chancery has your application. It will be considered if none of the applicants are preferred."
 - "We heard about your last contract... Such a shame."
@@ -249,24 +266,26 @@ These organizations are smaller than the four states, but they are not merely lo
 
 **The idea.** War is a market, and reconstruction is the second half of the same contract.
 
-**How it works.** Ceres Concern sells explosives, the precursors of every shell and warhead in the system, to all four powers in bulk. It is the Brand's business partner, not its banker: it sells the cartel chemistry and buys its services, then sells the powers the material to repair what the Brand's pirates destroy. Its executives move between private management and government advisory positions. The Concern supplies both the conflict and the recovery that follows; its accounts have no moral category for either.
+**The model.** An early twentieth-century British arms firm with a newspaper: Basil Zaharoff at Vickers, Undershaft in Shaw's *Major Barbara*. Hearty, self-made and entirely unashamed.
 
-**Internal order.** The Concern is organized around procurement, contracts and access to officials. Its senior staff know the purchasing systems and political language of every power, often because they have worked inside them. They do not need to agree on a customer's cause to understand what that customer can be made to buy. Commercial loyalty is more important than political alignment.
+**How it works.** Ceres Concern sells explosives, the precursors of every shell and warhead in the system, to all four powers in bulk, and then sells them the material to rebuild. It also owns the Beltway, a tabloid carried at every station. The Concern sells the guns, the paper prints the war fever, and the Concern sells the repairs. It is the Brand's business partner, not its banker: it sells the cartel chemistry and buys its services. Its accounts have no moral category for any of this.
 
-**The bargain.** The Concern supplies explosives, ice, metal, replacement parts and reconstruction stock that the powers need. Its contracts keep factories working and support livelihoods across Ceres. It is reliable, which is why governments keep using it. Its business also benefits when the need for those goods does not go away.
+**Internal order.** The Concern is run by people who made their own fortunes and expect to be admired for it. Its senior staff know the purchasing systems and political language of every power, often because they have worked inside them. They do not need to agree on a customer's cause to understand what that customer can be made to buy. A good order book excuses most things.
 
-**The lie.** The Concern presents itself as the neutral supplier that keeps the Belt working. It does not need to start wars or arrange every attack. It only needs to be useful before, during and after one, and it has a direct financial interest in all three stages.
+**The bargain.** The Concern supplies explosives, ice, metal, replacement parts and reconstruction stock that the powers need. Its contracts keep factories working and support livelihoods across Ceres. It is reliable, which is why governments keep using it. It takes little interest in how its workers live, so long as they are cheering.
 
-**External relations.** The Concern sells to every state and does business with the Brand as an ordinary partner. It borrows the language of each customer without adopting any customer's cause. Its executives can assure one ministry of their patriotism while negotiating a contract with that ministry's enemy.
+**The lie.** The Concern presents itself as the plucky supplier that keeps the Belt working, and the Beltway as the voice of the ordinary spacer. It does not need to start wars or arrange every attack. It only needs to be useful before, during and after one, and to own the paper that says which is coming.
 
-**Dealing with them.** The Concern is one of the easiest employers for a newcomer to find. It is always hiring and has the most work after something goes wrong. It pays well, but slowly. Its police patrol Ceres and the quarries. Contracts are usually clear about the work and less clear about when accounts will settle.
+**External relations.** The Concern sells to every state and does business with the Brand as an ordinary partner. It is a patriot for whichever customer is in the room. What it cannot buy is acceptance from the Estates, who take its deliveries and do not consider it their equal. It minds this more than it admits.
+
+**Dealing with them.** The Concern is one of the easiest employers for a newcomer to find. It is always hiring and has the most work after something goes wrong. It pays well, but slowly, and with a handshake. Its police patrol Ceres and the quarries. Contracts are usually clear about the work and less clear about when accounts will settle.
 
 **Economics.** _To write._ Makes: ice, water, metal, explosives, drills and reactors (Ceres). Needs: _to write_. Sells to / buys from: _to write_. Merchant house: none, by design: it sells under contract, not on speculation. How it pays for itself: _to write_.
 
-**Voice.** Everyone's most loyal partner. The Concern is a patriot for whoever it is addressing. It borrows each customer's slogans, flatters each cause and means every word in the moment it says it.
+**Voice.** Hearty, confident and patriotic on everyone's behalf. It borrows each customer's slogans, flatters each cause and means every word in the moment it says it. Bad news is an opportunity and doubt is poor form. The Beltway says the same things louder.
 
 - In the Estates' paper: "Proud supplier to the Estates navy." The same week, in Zhuhai's: "Proud supplier to the Mandate's defence."
-- To a Jovian buyer: "Best rates in the system, and we'll match any quote." To the Diwan: "We stand with the faithful."
+- "Rotten business at the yard. We'll have the steel to you by the next cycler."
 - "We supply your patrols and the people they're fighting. Both contracts are delivered on time."
 
 ### Bowman Atmospherics (Uranus)
@@ -339,6 +358,7 @@ The order is established; dates and durations are not yet fixed.
 5. The first cyclers begin running and their loops are divided among the powers.
 6. The Estates and Zhuhai build Providence as an act of reconciliation.
 7. The Long Equilibrium begins. It is the present era.
+8. A tug crew pushes the body into orbit around Pluto, and the story gets out. The game begins a year or two later.
 
 ## How the lore maps to play
 

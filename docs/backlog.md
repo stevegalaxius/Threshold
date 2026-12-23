@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-111 now), checked against `main` just before merging.
+used anywhere in this file (B-116 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -108,6 +108,9 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 ### Quests and dialogue (comes last)
 
+- **B-115** Notables can't be killed or handed over in open play. VIP transport stays as a plain passenger job with the same rules for every VIP: no airlock and no hand-overs unless a side quest asks for it (and then they come back, at a cost in standing), and if the player shoots down a ship carrying one they get away in a pod, as they already do from pirates ([notables.md](world/notables.md#endings)). Keep the ledger and its effects (prices, output, patrols, stances) for the faction lines and the ending ([questlines.md](world/questlines.md)) to set off.
+- **B-114** Settling with a hostile power at its embassy on Providence: pay in money, property or a hire who takes the blame ([questlines.md](world/questlines.md#the-way-back-a-settlement-at-providence)). Today a hostile station offers no quests (`Q.willOffer`) and standing only drifts back by 2 an hour. Needs embassies with someone to talk to, a record of which hires were with you when you did it, and a way for a hire to be arrested. Property waits on B-066.
+- **B-113** Send hires on jobs. Today a hire can follow, hold, dock, go home or attack ([captains.md](npc/captains.md#hires)). Let the player give one a job or quest to do alone, as questgivers do with the player ([questlines.md](world/questlines.md#where-it-leads-the-player-becomes-the-questgiver)). NPCs already take work from the shared board, so start from that. Works offline too.
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet. Waits with B-004.
 
@@ -120,17 +123,14 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
   - **B-108** Flight recorder. A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.
   - **B-109** Field survey. An assay office at a belt station (Ceres, Providence, Saturn's rings) posts a survey of a stretch of belt it hasn't charted: fly the cell slowly with a Deep Scanner for about a minute and bring back the chart. A good find can turn into a follow-up (a crew boss buys the chart, or the station posts ore contracts there) and draws prospectors to the cell.
   - **B-110** Satellite tap. The cartel taps a faction relay and sells what it sees to raiders, so a planet's ships get robbed more often near it. A technician job (or a captain's tip when hailed) points at the relay: lock on, find the tap and pull it, then choose to hand it to police (standing) or sell it back to a fence. Leaving it lets the robberies go on.
-- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners ([questlines.md](world/questlines.md)). Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
-  1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.
-  2. *The predicament.* The questgiver faces a real problem their own principles don't seem able to resolve, not an excuse invented to justify misconduct.
-  3. *The threshold.* The questgiver chooses a solution that violates one of those principles. They don't necessarily hide it, and may explain exactly why they think it's necessary.
-  4. *The tempest.* The player helps carry out the decision, perhaps without first understanding its implications. As it develops, the moral cost gets harder to ignore.
-  5. *The resolution.* The player sees what the decision achieved, what it cost and what alternatives there were. The questgiver's position is revealed in full, and the game delivers no verdict.
+- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. The theme, the five stages and each faction's line are in [questlines.md](world/questlines.md).
 
 ## Later
 
 Content and flavour, after ownership.
 
+- **B-116** Billboards in space: ads along the buoy lanes and off some stations, as scenery nothing collides with, like the nav buoys (`Game:spawnBuoy`, `src/game_scenery.lua`). Which ads show depends on who holds the space. The brands are in the writing inbox ([inbox.md](writing/inbox.md)).
+- **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the tug crew was on in the opening cutscene ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.

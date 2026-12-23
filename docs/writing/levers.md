@@ -60,5 +60,7 @@ the system docs hold the detail.
 | A station changing owner (`Rep.setOwner`) | built; nothing calls it yet | `src/reputation.lua` |
 | Two factions' stance changing (`Rep.setStance`) | built | `src/reputation.lua` |
 | A captain remembering what you did | built in part: B-074 for more kinds | `src/npc_history.lua` |
-| A faction's signature mechanic (Jove berth arrears, Brand debt bondage, others) | missing: B-050, B-034, B-049 | |
+| Berth rent, arrears and impound | built, the same everywhere; per faction is B-034 | `src/berth_rent.lua` |
+| A mechanic only one faction has | missing: B-050 | |
+| Debt bondage to the Brand | missing: B-049 | |
 | Police raids on a station | missing: B-019 | |
