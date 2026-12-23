@@ -105,8 +105,19 @@ The four questgivers sit at one table with the player. Nobody is bidding. Each h
 * **Why nobody else.** The powers need each other's goods, and an accusation from a rival is just another headline. The smaller factions live off the balance: Ceres Concern sells to all four, Black Hexagon holds their debts, Providence is neutral only while there are sides.
 * **Wealth is not a condition.** The size of the player's holdings doesn't open the dinner or change the choice. The simulation works out what a collapse does to everyone, the player's stations included.
 * **All four questgivers have to survive their lines**, or leave a successor to take the seat.
-* **Open:** how the player breaks their word.
+* **How the player breaks their word.** They take their proof to the Providence journalist (below). It is small, quiet and can't be taken back.
 * **References, never named in the game:** *Yojimbo* and *A Fistful of Dollars*, the Last Supper inverted (everyone at the table is Judas), and Pontius Pilate.
+
+## The Providence journalist
+
+The one recurring character who belongs to none of the four lines. They broke the first story, about the body, in the opening cutscene.
+
+* **They have already made the player's choice.** They printed something true, were right to, and people were hurt by what followed. They never say so. It shows in how they work now: smaller stories, more checking, a little too careful.
+* **They run through the whole game.** Early on they buy small tips from the player. After each line they ask what happened, because the official version is off, and the player can brush them off or lie.
+* **They are where it ends.** If the player brings them proof, they hesitate, and the player has to decide whether to push. They print it if pushed: the decision stays with the player.
+* **They mirror the opening.** The crew member brought them the first story and the player brings the last.
+
+Not in the game yet: Providence has no paper and no journalist. Open: their name, their paper, and what happens if the player kills them, since notables don't come back.
 
 ## The four questgivers
 
@@ -195,7 +206,6 @@ Each arc follows the same broad progression, with the questgiver's stance and th
 ## Left to design
 
 * Quest beats per stage, and the questgiver cast (plus the wider trio of leader, journalist and magnate per faction in `docs/world/notables.md` and `docs/world/world-state.md`).
-* The Providence journalist who broke the story: Providence has no paper or journalist in the game yet.
 * Jove's second cycler to Pluto: its name, stops and timetable, then `data/cyclers.lua` and the cycler tables in `lore.md` and `docs/world/cyclers.md`. The Brand keeps the old Pluto run.
 * World-state effects for the major outcomes, and which minor stations change hands. `Rep.setOwner(u, node, faction)` moves a station at runtime (B-083, built; nothing calls it yet) and `Rep.setStance` flips a faction pair; notable death or capture already moves stances and output.
 * The evidence the player can gather, so each faction's account of the body is playable rather than told. Evidence is of conduct, never of the body's meaning: who knew what, who suppressed which account, who profited from the fervor.
