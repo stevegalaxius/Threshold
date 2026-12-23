@@ -96,13 +96,17 @@ After all four lines, the player is the only person who knows where every power 
 
 ### The dinner
 
-The four questgivers sit at one table with the player. Each wants the player to give up one of the others, and each offers a bribe to be spared. The bribe is what that power thinks everybody wants. What is offered, and why, is the choice the player weighs.
+The four questgivers sit at one table with the player. Nobody is bidding. Each has already paid the player off at the end of their own line, and each now knows the player took everyone's money and holds everyone's secret. They want the player's word that it stays quiet.
 
-* **Why the player.** They did the work in all four lines, so they have proof. They belong to nobody, so it isn't propaganda. They are the only one at the table with nothing riding on which power stands.
+* **The temptation is judgement.** The player has seen something they find reprehensible and can end it. In the four lines the pull was money and going along. Here it is being right.
+* **It has to be a real temptation.** The powers have earned it, and what the player covered up for them goes on hurting people. Bringing one down hurts everyone who depended on it.
+* **Keeping your word is a choice of equal weight.** The game does not say whether it is mercy, loyalty or cowardice, or whether judging was right.
+* **Why the player.** They did the work in all four lines, so they have proof. They belong to nobody, so it isn't propaganda.
 * **Why nobody else.** The powers need each other's goods, and an accusation from a rival is just another headline. The smaller factions live off the balance: Ceres Concern sells to all four, Black Hexagon holds their debts, Providence is neutral only while there are sides.
 * **Wealth is not a condition.** The size of the player's holdings doesn't open the dinner or change the choice. The simulation works out what a collapse does to everyone, the player's stations included.
 * **All four questgivers have to survive their lines**, or leave a successor to take the seat.
-* **References, never named in the game:** *Yojimbo* and *A Fistful of Dollars*, the Last Supper inverted (everyone at the table is Judas), and the Judgment of Paris.
+* **Open:** how the player breaks their word.
+* **References, never named in the game:** *Yojimbo* and *A Fistful of Dollars*, the Last Supper inverted (everyone at the table is Judas), and Pontius Pilate.
 
 ## The four questgivers
 
