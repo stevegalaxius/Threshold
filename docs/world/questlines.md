@@ -110,17 +110,18 @@ The four questgivers sit at one table with the player. Nobody is bidding. Each h
 
 ## The Providence journalist
 
-The one recurring character who belongs to none of the four lines. They sold the first story, about the body, in the opening cutscene. They are the tempter.
+The one recurring character who belongs to none of the four lines. They sold the first story, about the body, in the opening cutscene. They are the tempter. They work on Providence for the Beltway, Ceres Concern's tabloid and the only paper every station carries.
 
 **Journalism brings out the worst in people.** The powers' leaders mostly believe their own accounts, each for their own reasons. The journalists are the ones who mix them. None of them is the honest one, this one included.
 
 * **They run through the whole game.** They buy tips from the player, and after each line they want to know what happened.
 * **They tell the player they are right.** They don't need to lie. They supply the outrage and let the player reach the verdict.
+* **They make the player a savior.** A savior sells papers, so they print one, whether the player likes it or not. They did the same with the body.
 * **They want the last story.** If the player brings them proof against a power, they take it gladly. It is small, quiet and can't be taken back.
 * **They mirror the opening.** The crew member brought them the first story and the player brings the last.
 * **No twist.** What they want is plain from the first meeting, and the power still deserves what is said about it.
 
-Not in the game yet: Providence has no paper and no journalist. Open: their name, their paper, and what happens if the player kills them, since notables don't come back.
+Not in the game yet: the Beltway has an editor on Ceres and nobody on Providence. Open: their name, and what happens if the player kills them, since notables don't come back.
 
 ## The four questgivers
 
