@@ -7,7 +7,7 @@ what captains say today is in [captains.md](../npc/captains.md#conversation).
 
 ## The mood
 
-STALKER's pilots at the campfire: tired people at work who talk about jobs,
+The people round the campfires in STALKER: tired people at work who talk about jobs,
 money and who didn't come back. You're left to guess what they're like.
 
 ## Writing a line
