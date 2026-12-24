@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-117 now), checked against `main` just before merging.
+used anywhere in this file (B-118 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -104,7 +104,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
-- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`). The fee is fronted against the ships you own, up to a point ([inbox.md](writing/inbox.md), Who gets cloned), so it needs a credit limit and something that happens past it; today credits can go negative without end.
+- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`). The fee is fronted against the ships you own, up to a point ([inbox.md](writing/inbox.md), Who gets cloned), so it needs a credit limit, and past it a plain game over that isn't made into a hard barrier; today credits can go negative without end.
 
 ### Quests and dialogue (comes last)
 
@@ -117,6 +117,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-111** NPC faction standing. Generalise the courier standing NPCs already keep (`r.courierRep[faction]`, `src/transport.lua`) into `r.standing[faction]`, earned and lost on the player's events (deliveries and lost cargo, bounty kills and wreck clears through `B.payTo`, robberies where a station keeps the law). Then point the NPC gates at it in place of faction affiliation alone: service markups (`A.serviceMarkup`), bases in faction space (`A.allowedIn`), faction satellite jobs spilling over. Police treating NPCs by standing is a separate pass with a soak.
 - **B-074** NPC memory of the player. Started: each captain keeps a log of what passed between you (see status). Left: more kinds (deals, tips, squadmates you killed), and word spreading to its crew, home regulars and faction.
 
+- **B-118** Pilots with money come back. Today every NPC pilot killed is gone (`A.pruneGone`, `src/alife_bodies.lua`) and `src/population.lua` sends a new one with its own personality, whatever the dead one had in the bank. Let one who can cover the clone fee return as the same record, with its history and personality, and need a new ship; a broke one dies for good and is replaced as now. Online and offline alike. Check what it does to money and pirate numbers with a soak.
 - **B-117** Rename Estates captains. `data/origins.lua` still gives Earth-born and Venus-born captains English names, but the Estates are French and German in manner ([lore.md](world/lore.md#the-estates-earth-venus-mercury-luna)). Not urgent: do it when captains' names matter in play. Captains already in a save keep the name they have.
 - **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
