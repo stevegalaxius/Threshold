@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-120 now), checked against `main` just before merging.
+used anywhere in this file (B-119 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -24,7 +24,6 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only.
 - **B-119** Joint Research Station (Pluto), a working name: Providence's minor research station in Pluto's space, where all four powers study the whale ([inbox.md](writing/inbox.md)). An outpost like the other minor labs (`Fields.outposts`, `src/world_layout.lua`, `Rep.AREAS`, `data/markets.lua`). The whale isn't in the game yet either. Its work is B-091, and the teams' arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
-- **B-120** Give Keystone Yard Incorporated (Quarry, Providence) to Ceres Concern. It is independent today: `Rep.NODES["station:quarry_1"] = false` in `src/reputation.lua`, while the area already belongs to the Concern. The Concern built Providence and runs the quarry ([inbox.md](writing/inbox.md)). Then run `luajit tools/station_doc.lua`, and rename Quarry Ore Depot in `lore.md`, `kit-minor.md` and `industry.md`.
 - **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
 
 ## Bugs
