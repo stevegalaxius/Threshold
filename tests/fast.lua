@@ -2281,6 +2281,56 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(S.policeWanted(u,'ring')>0,'Providence fields no police')
   print(('ok  faction police: none for Bowman or Black Hexagon, %d at Providence'):format(S.policeWanted(u,'ring')))
  end
+ -- lit hulls and planets: the shaders build, and every hull and station part
+ -- gets a bevel with no broken corner in it (src/render_light.lua,
+ -- src/planet_look.lua)
+ do
+  local Light=require('src.render_light');local Look=require('src.planet_look')
+  local data=require('src.data');local Fields=require('src.fields')
+  local lg=love.graphics;local n=0
+  for _,set in ipairs({data.hulls,data.stations}) do for id,def in pairs(set) do for _,part in ipairs(def.parts or {}) do
+   local m=Light.bevel(part)
+   for i=1,m:getVertexCount() do local x,y=m:getVertex(i)
+    assert(math.abs(x-part.cx)<=part.reach*2+1 and math.abs(y-part.cy)<=part.reach*2+1,'a broken bevel on '..id) end
+   m:release();n=n+1
+  end end end
+  local canvas=lg.newCanvas(64,64);lg.setCanvas(canvas)
+  local bodies=0
+  for id,F in pairs(Fields) do if type(F)=='table' and F.planetR and not F.transit then
+   local what=F.gas and 'gas' or F.rocky and 'rock' or 'air'
+   lg.clear(0,0,0,0)
+   local rock=F.rocky and Fields.rockShape(F.name,F.planetR,F.lumpy,F.maria)
+   lg.push();lg.translate(32,32);lg.scale(24/F.planetR)
+   assert(Look.draw((F.name or id):lower(),what,0,0,F.planetR,F.hue,1000,rock),'the planet shader does not build')
+   lg.pop();lg.setCanvas()
+   local r,g,b,a=canvas:newImageData():getPixel(24,24)
+   lg.setCanvas(canvas)
+   assert(a>.9 and r+g+b>.1,id..' is not drawn on its day side')
+   bodies=bodies+1
+  end end
+  assert(Look.drawFront('jupiter',0,0,45000,{1,1,1},0,43000,0,3360),'the clouds in front of a city do not draw')
+  lg.setCanvas()
+  assert(Light.beginGlow(),'the glow does not build');Light.endGlow()
+  assert(not lg.getCanvas(),'the glow left its canvas on')
+  -- rocks: every kind gets its faces, a cut one too, and a giant its mesh
+  do
+   local RockLook=require('src.rock_look')
+   local on=Light.hulls;Light.hulls=true
+   for _,kind in ipairs{'rock','ice','junk'} do
+    for _,verts in ipairs{{-30,-20,25,-28,34,18,-10,30},{-30,-20,25,-28,34,18}} do
+     assert(RockLook.draw({id=7,debris=kind,radius=36,radius0=40,verts=verts},0,0,1,0,.2,.2,.2,nil,1),'a '..kind..' has no faces')
+    end
+   end
+   local outline={}
+   for j=0,27 do local a=j/28*2*math.pi;outline[#outline+1]=math.cos(a)*900;outline[#outline+1]=math.sin(a)*900 end
+   assert(RockLook.giant({id=1,radius=900,outline=outline,shade=.6,craters={{100,0,90}}}),'a giant asteroid has no mesh')
+   assert(Light.shape({0,0,40,0,40,20,0,20},.2,.2,.2,true,1,9),'a loose shape is not lit')
+   local box=Light.build('test',{{0,0,40,0,40,20,0,20},{5,5,35,5,35,15,5,15,layer='detail'}},true)
+   Light.drawHull(box,{.6,.6,.6},.3,1,1,nil,nil,nil,1)   -- (sooted, as a wreck is)
+   Light.hulls=on
+  end
+  print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))
+ end
  require('tests.hail')()
  require('tests.hires')()
  print('ALL TESTS PASSED')

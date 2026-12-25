@@ -2,7 +2,8 @@
 
 Start with [status.md](status.md) (what is built) and [backlog.md](backlog.md)
 (what isn't, with ids). [stations.md](stations.md) is the generated station
-registry, [manufacturers.md](manufacturers.md) the generated list of ship makers. Each folder holds the docs for one system; the system map in
+registry, [manufacturers.md](manufacturers.md) the generated list of ship makers, and
+[look.md](look.md) the visual style and how planets and hulls are drawn. Each folder holds the docs for one system; the system map in
 `CLAUDE.md` at the repo root maps each system to its source files.
 
 | Folder | What's in it |

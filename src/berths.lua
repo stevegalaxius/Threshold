@@ -227,8 +227,7 @@ function B.draw(e, outline)
 			local dark = { tint[1] * 0.22, tint[2] * 0.22, tint[3] * 0.22 }
 			local loadout = rec.loadout or hull.loadout
 			weapons.drawLoadout(hull, loadout, tint, dark, outline(1.5), false)
-			HullShape.draw(hull, tint, function(c) return { c[1] * 0.22, c[2] * 0.22, c[3] * 0.22 } end,
-				function(c) return c end, outline(1.5))
+			require("src.render_light").drawHull(hull, tint, 0.22, outline(1.5), require("src.render_common").screenPx)
 			weapons.drawLoadout(hull, loadout, tint, dark, outline(1.5), true)
 			lg.pop()
 		end
