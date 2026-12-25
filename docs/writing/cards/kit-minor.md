@@ -7,7 +7,7 @@
 These don't get arcs. They supply faction work and side questlines, and they
 are where the player goes when no power will have them.
 
-## Ceres Concern (Ceres; Quarry Ore Depot, Quarry, Providence)
+## Ceres Concern (Ceres; the Quarry, Providence)
 
 - **Idea:** war is a market, and reconstruction is the second half of the same contract.
 - **The player is:** a hire. The easiest employer to find, always hiring, most work after something goes wrong. Pays well, pays slowly.
