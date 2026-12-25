@@ -15,6 +15,13 @@
 	                              planet with traffic and closes once its
 	                              crew is gone (src/wildcats.lua)
 	  hideout  = true             a wildcat crew's hideout (one pocket)
+	  complex  = true             a deadspace complex: opens on its own at one
+	                              of its homes (Sites.tickComplexes)
+
+	A wild site's first pocket sits out in the system space, flown to.
+	Any other site is a deadspace complex: a mass driver at its spot out
+	past the moons fires you into pocket 1, and its exit gates fire you
+	back out to the driver.
 	  warning  = text on the popup at a gate with warning = true
 	  pockets  = {
 	    { name, radius = map radius, spawn = { x, y } where you arrive,
@@ -36,8 +43,8 @@
 	  },
 	}
 
-	Pocket 1 is flown out of, so a gate to "exit" there isn't built; in a
-	deeper pocket it sends you back to pocket 1.
+	A hideout's pocket 1 is flown out of, so a gate to "exit" there isn't
+	built. In a complex any exit gate fires you back out to its driver.
 ]]
 
 -- The key the raid's vault gate wants: carried by the warden.
@@ -101,8 +108,9 @@ local function approach(name)
 		} }
 end
 
--- Dungeon sites open on an approach: a quiet pocket out in the system
--- space, and the gate in. The gate in warns you first (its text is
+-- Dungeon sites open on an approach: a quiet pocket the driver out in
+-- the system space fires you into, with the gate back beside you and the
+-- gate in. The gate in warns you first (its text is
 -- the template's `warning`): past it there's no way out until the whole
 -- crew is beaten, when the deepest pocket's return gate opens.
 
@@ -120,12 +128,13 @@ site {
 	},
 }
 
--- Dungeon sites (below): chains of pockets for another kind of combat site.
--- They no longer spawn on their own (not wild); wildcats live in hideouts.
+-- Dungeon sites (below): deadspace complexes, chains of pockets behind a
+-- mass driver out in a planet's system space. They open on their own
+-- (complex = true). Their crews count toward the wildcat share.
 
 -- A wildcat camp in a rock field.
 site {
-	id = "wildcat_nest", name = "Wildcat nest", kind = "nest",
+	id = "wildcat_nest", name = "Wildcat nest", kind = "nest", complex = true,
 	color = { 1, 0.75, 0.3 }, home = { "earth", "mars", "venus", "belt" },
 	warning = "Drive plumes and hot reactor signatures behind the gate: a wildcat camp, dug in among the rocks. Whoever runs it has spiked the gate behind you.",
 	pockets = {
@@ -142,7 +151,7 @@ site {
 
 -- A guarded field, then a gate that opens once it's quiet.
 site {
-	id = "smugglers_hollow", name = "Smugglers' hollow", kind = "dungeon",
+	id = "smugglers_hollow", name = "Smugglers' hollow", kind = "dungeon", complex = true,
 	color = { 1, 0.6, 0.25 }, home = { "belt", "mars" },
 	warning = "The gate's transponder answers with a smugglers' handshake. Two chambers of hollowed rock beyond, and somebody's cache at the back of it. The way out is at the far end.",
 	pockets = {
@@ -165,7 +174,7 @@ site {
 
 -- A picket, a yard, the warden with the vault key, the vault.
 site {
-	id = "iron_vault", name = "Iron vault", kind = "raid",
+	id = "iron_vault", name = "Iron vault", kind = "raid", complex = true,
 	color = { 1, 0.3, 0.3 }, home = { "saturn", "jupiter", "uranus" },
 	warning = "An armoured gate chain, four links deep, and a picket already turning to meet you. Whatever the warden keeps in the vault, the only gate home is inside it.",
 	pockets = {

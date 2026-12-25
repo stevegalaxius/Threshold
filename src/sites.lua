@@ -9,6 +9,12 @@
 	Fields.hideouts). Inside, acceleration gates fire you from pocket to
 	pocket, and a deeper pocket's exit gate sends you back to pocket 1.
 
+	That is a wildcat hideout (a wild site). Every other site is a deadspace
+	complex: none of its pockets is out in the space. A mass driver stands
+	at its spot out past the moons instead (Game:syncSiteDrivers) and fires
+	you down a lane into pocket 1; any exit gate inside fires you back out
+	to that driver.
+
 	Saved per site: which pockets are cleared, where you came in from, and
 	when it closes. Containers and wrecks in each pocket persist like any
 	other area's (src/persistence.lua).
@@ -35,7 +41,7 @@ local function hideoutList(u)
 	local list = {}
 	for _, inst in pairs(Sites.list(u)) do
 		local def = Sites.template(inst)
-		if def and inst.spot and T.systemSpace[inst.home] then
+		if def and Sites.flown(inst) and inst.spot and T.systemSpace[inst.home] then
 			list[#list + 1] = { Sites.fieldId(inst.id, 1), inst.home, inst.spot[1], inst.spot[2], inst.id, Sites.name(inst) }
 		end
 	end
@@ -63,10 +69,24 @@ end
 function Sites.freeHideout(u, home)
 	return Fields.hideoutSpot(home, random, taken(u, home)) ~= nil
 end
--- Every site is flown to: its first pocket is out in its planet's system
--- space (there are no mass drivers to fire you there any more).
+-- A wildcat hideout is flown to: its first pocket is out in its planet's
+-- system space. Any other site is a complex, reached by its mass driver.
 function Sites.flown(inst)
-	return Sites.template(inst) ~= nil
+	local def = Sites.template(inst)
+	return def ~= nil and def.wild == true
+end
+function Sites.driven(inst)
+	local def = Sites.template(inst)
+	return def ~= nil and not def.wild
+end
+-- Where a complex's driver stands in its planet's system space at this
+-- clock: its spot, turned with the wheel, and the barrel pointing back in
+-- toward the planet. You come at it from outside, so the shot (and the way
+-- back out) faces home.
+function Sites.driverPose(inst, clock)
+	local a, d = inst.spot[1], inst.spot[2]
+	local x, y = Fields.systemPoint(cos(a) * d, sin(a) * d, clock, inst.home)
+	return x, y, math.atan2(-y, -x)
 end
 
 -- The site and pocket a field id belongs to.
@@ -86,9 +106,11 @@ function Sites.template(inst) return data.sites[inst.template] end
 function Sites.register(inst)
 	local def = Sites.template(inst)
 	if not def then return false end
-	-- (pocket 1's map comes and goes with the space: Sites.syncHideouts)
+	-- (a hideout's pocket 1 comes and goes with the space:
+	-- Sites.syncHideouts; a complex's is a map of its own like the rest)
+	local first = Sites.driven(inst) and 1 or 2
 	for n, pk in ipairs(def.pockets) do
-		if n > 1 then
+		if n >= first then
 		local id = Sites.fieldId(inst.id, n)
 		local field = {
 			instance = true, site = inst.id, pocket = n,
@@ -105,7 +127,7 @@ end
 
 function Sites.unregister(inst)
 	local def = Sites.template(inst)
-	for n = 2, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
+	for n = Sites.driven(inst) and 1 or 2, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
 end
 
 -- Put every saved site's fields back (after loading a save). Sites from
@@ -312,6 +334,7 @@ function Sites.tick(game, clock)
 			if def and def.wild and not inst.done then inst.discovered = true end
 		end
 	end
+	Sites.tickComplexes(u, clock)
 	if clock < (u.siteSpawnNext or 0) then return end
 	-- the first look (a new world or a save without them) fills the share
 	-- at once; after that one site at a time
@@ -333,6 +356,39 @@ function Sites.tick(game, clock)
 		made = Sites.spawn(u, wild[random(#wild)], { home = homes[random(#homes)] }) or made
 	end
 	return made
+end
+
+-- Deadspace complexes (templates with complex = true) open on their own
+-- too, each at one of its template's homes, out past the moons with its
+-- driver: up to T.complexesMax at once and one per planet, a new one every
+-- T.complexEvery or so, each lasting T.complexLife unless finished first.
+function Sites.tickComplexes(u, clock)
+	if clock < (u.complexNext or 0) then return end
+	local first = u.complexNext == nil
+	u.complexNext = clock + T.complexEvery * (0.7 + 0.6 * random())
+	local open, per = 0, {}
+	for _, inst in pairs(Sites.list(u)) do
+		local def = Sites.template(inst)
+		if def and def.complex and not inst.done then open = open + 1; per[inst.home] = true end
+	end
+	for _ = 1, first and T.complexesMax or 1 do
+		if open >= T.complexesMax then return end
+		local picks = {}
+		for _, id in ipairs(data.list.sites) do
+			local def = data.sites[id]
+			if def.complex then
+				local homes = type(def.home) == "table" and def.home or { def.home }
+				for _, h in ipairs(homes) do
+					if not per[h] and T.systemSpace[h] and Sites.freeHideout(u, h) then picks[#picks + 1] = { id, h } end
+				end
+			end
+		end
+		if #picks == 0 then return end
+		local pick = picks[random(#picks)]
+		local inst = Sites.spawn(u, pick[1], { home = pick[2], lifetime = T.complexLife })
+		if not inst then return end
+		open, per[pick[2]] = open + 1, true
+	end
 end
 
 function Sites.timeLeft(u, inst)
@@ -448,9 +504,9 @@ function Sites.build(game, inst, n)
 	local ctx = { inst = inst, n = n, state = inst.pockets[n], restored = game.restoringArea ~= nil }
 	for _, pc in ipairs(pk.pieces or {}) do
 		local b = builders[pc.type]
-		-- (pocket 1 is out in the system space: you fly out of it, so its
-		-- exit gate isn't built)
-		if b and not (n == 1 and pc.type == "gate" and pc.to == "exit") then b(game, pc, ctx) end
+		-- (a hideout's pocket 1 is out in the system space: you fly out of
+		-- it, so its exit gate isn't built)
+		if b and not (n == 1 and pc.type == "gate" and pc.to == "exit" and Sites.flown(inst)) then b(game, pc, ctx) end
 	end
 end
 
@@ -544,6 +600,8 @@ function Game:throughGate(gate)
 		-- (a wildcat site closes only once its crew is beaten: W.cleared)
 		local def = inst and Sites.template(inst)
 		if def and not def.wild and gate.pocket == #def.pockets then inst.done = true end
+		-- out of a complex: back to its driver out in the space
+		if inst and Sites.driven(inst) then self:outOfComplex(inst) return end
 		-- back out to the first pocket, out in the planet's system space
 		-- (gone with its site: the planet itself)
 		if inst and Fields[Sites.fieldId(inst.id, 1)] then self:enterSite(inst.id) return end
@@ -551,6 +609,62 @@ function Game:throughGate(gate)
 		return
 	end
 	self:launchTrip(Sites.fieldId(inst.id, gate.to), nil, { bearing = bearing, length = T.gateLaneLength, gate = true })
+end
+
+-- Fired out of a complex's exit gate: you come out past the muzzle of its
+-- driver in its planet's system space, heading in toward the planet.
+function Game:outOfComplex(inst)
+	local x, y, a = Sites.driverPose(inst, self.universe.clock)
+	local d = T.gateBarrel + T.complexExitGap
+	local v = T.siteArriveSpeed
+	self.flash = { t = 0, life = 0.6 }
+	self:loadField(Fields.spaceMap(inst.home), { player = require("src.ship").record(self.player),
+		at = { x = x + cos(a) * d, y = y + sin(a) * d, angle = a, vx = cos(a) * v, vy = sin(a) * v } })
+	-- (not straight back into the beam)
+	if self.player then self.player.driverCooldown = 3 end
+end
+
+-- The complexes' drivers out in this system space: one at each open
+-- complex's spot, turned with the wheel each step, built when you come
+-- into the space and gone when its complex closes. A driver is scenery
+-- rebuilt from its site, so nothing about it is saved.
+function Game:syncSiteDrivers(dt)
+	local u = self.universe
+	local planet = self.space and self.space.system
+	local want = {}
+	if planet and u then
+		for id, inst in pairs(Sites.list(u)) do
+			if inst.home == planet and inst.spot and not inst.done and Sites.driven(inst) and Fields[Sites.fieldId(id, 1)] then want[id] = inst end
+		end
+	end
+	local clock = u and u.clock or 0
+	local gone, kept = nil, {}
+	for _, e in ipairs(self.entities) do
+		if e.complexDriver and not e.removed then
+			local inst = want[e.site]
+			if inst and not kept[e.site] then
+				kept[e.site] = true
+				local x, y, a = Sites.driverPose(inst, clock)
+				local bx, by = x + cos(a) * e.barrel / 2, y + sin(a) * e.barrel / 2
+				local ox, oy = e.body:getPosition()
+				e.body:setPosition(bx, by)
+				-- (moving with the wheel, so the beam holds you on it)
+				if dt and dt > 0 then e.body:setLinearVelocity((bx - ox) / dt, (by - oy) / dt) end
+				e.angle = a
+			else
+				gone = gone or {}
+				gone[#gone + 1] = e
+			end
+		end
+	end
+	for _, e in ipairs(gone or {}) do self:remove(e) end
+	for id, inst in pairs(want) do
+		if not kept[id] then
+			local x, y, a = Sites.driverPose(inst, clock)
+			local g = self:spawnSiteGate(inst, 0, { x = x, y = y, angle = a, to = 1, name = Sites.name(inst) .. " driver" })
+			g.complexDriver = true
+		end
+	end
 end
 
 function Game:findGate(gate)
@@ -576,6 +690,7 @@ end
 
 -- Each step in a pocket: mark it cleared, and work the gates.
 function Game:updateSites(dt)
+	self:syncSiteDrivers(dt)
 	-- (the pocket you're in: a hideout's is a region of its planet's map,
 	-- T.mergedHideouts)
 	local here = self:playerArea()

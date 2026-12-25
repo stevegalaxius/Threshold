@@ -350,6 +350,19 @@ function Map.draw(game)
     lg.printf(Sites.name(inst) or Fields[id].name,x-100,y-22,200,'center')
    end
   end
+  -- the deadspace complexes' mass drivers: a ring and its name (the
+  -- complex itself is on no map, only the way in)
+  for _,inst in pairs(Sites.list(game.universe)) do
+   if Sites.driven(inst) and inst.home==planet and inst.spot and not inst.done and inst.discovered then
+    local bx,by=Sites.driverPose(inst,clock)
+    local x,y=Map.toScreen(game,bx+sx,by+sy)
+    local c=Sites.color(inst)
+    lg.setColor(c[1],c[2],c[3],.85)
+    lg.circle('line',x,y,5)
+    lg.line(x-8,y,x+8,y)
+    lg.printf(Sites.name(inst),x-100,y-22,200,'center')
+   end
+  end
   -- cyclers passing through (src/cyclers.lua): the whole of the pass
   -- dotted, the hull on it, and how long until it leaves
   local Cyclers=require('src.cyclers')

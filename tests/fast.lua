@@ -1962,29 +1962,44 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   end
   print(('ok  wildcats: crew of %d, raid and home, bounty, %d dead after the hunters%s'):format(#crew,dead,inst.done and ', site cleared' or ''))
  end
- -- Dungeon sites sit out in their planet's system space like hideouts (no
- -- mass driver fires you there): pocket 1 is a body of the space with no
- -- exit gate, the deeper pockets are its own maps, and a deep exit gate
- -- sends you back to pocket 1.
+ -- Dungeon sites are deadspace complexes: no pocket is out in the system
+ -- space. A mass driver at the site's spot fires you into pocket 1 (which
+ -- has its exit gate), and any exit gate fires you back out to the driver.
  do
   local g=fresh();local u=g.universe;local Sites=require('src.sites');local Fields=require('src.fields')
   local inst=assert(Sites.spawn(u,'smugglers_hollow',{home='mars',discovered=true}),'no room for a site off Mars')
   local first=Sites.fieldId(inst.id,1)
-  assert(Fields[first] and Fields.systemOf(first)=='mars','pocket 1 not out in Mars space')
-  assert(Fields[Sites.fieldId(inst.id,2)] and not Fields.systemOf(Sites.fieldId(inst.id,2)),'pocket 2 not a map of its own')
-  g:enterSite(inst.id);run(g,1)
-  assert(g:holds(first),'not in pocket 1')
+  assert(Fields[first] and not Fields.systemOf(first),'pocket 1 of a complex is out in the space')
+  local space=Fields.spaceMap('mars')
+  local x,y=Sites.driverPose(inst,u.clock)
+  g:loadField(space,{player=require('src.ship').record(g.player),at={x=x-math.cos(math.atan2(-y,-x))*1500,y=y-math.sin(math.atan2(-y,-x))*1500,angle=math.atan2(-y,-x)}})
+  run(g,0.2)
+  local drv
+  for _,e in ipairs(g.entities) do if e.complexDriver and e.site==inst.id then drv=e end end
+  assert(drv and drv.gate.to==1,'no driver for the complex out in Mars space')
+  g:throughGate(drv.gate);run(g,1)
+  for _=1,30 do if g:holds(first) then break end;run(g,1) end
+  assert(g:holds(first),'driver did not fire you into pocket 1: '..tostring(g.fieldId))
   local inward,exit=false,false
   for _,e in ipairs(g.entities) do if type(e.gate)=='table' then
    if e.gate.to==2 then inward=true end
    if e.gate.to=='exit' then exit=true end
   end end
-  assert(inward and not exit,'pocket 1 gates wrong')
-  g:throughGate({site=inst.id,pocket=3,to='exit'});run(g,1)
-  assert(g:holds(first),'deep exit gate did not lead back to pocket 1: '..tostring(g.fieldId))
-  Sites.close(u,inst,g)
-  assert(not Fields[Sites.fieldId(inst.id,2)],'closed site left its pockets')
-  print('ok  sites: dungeon out in system space, gates in, exit back to its first pocket')
+  assert(inward and exit,'pocket 1 gates wrong')
+  g:throughGate({site=inst.id,pocket=1,to='exit'});run(g,0.5)
+  assert(g.fieldId==space,'exit gate did not lead back out to the space: '..tostring(g.fieldId))
+  local px,py=g.player.body:getPosition()
+  local dx,dy=Sites.driverPose(inst,u.clock)
+  assert((px-dx)^2+(py-dy)^2<5000^2,'came out of the complex far from its driver')
+  Sites.close(u,inst,g);run(g,0.2)
+  for _,e in ipairs(g.entities) do assert(not (e.complexDriver and e.site==inst.id and not e.removed),'closed complex left its driver') end
+  assert(not Fields[first],'closed site left its pockets')
+  -- and they open on their own
+  local before=0;for _,i in pairs(Sites.list(u)) do if Sites.template(i).complex then before=before+1 end end
+  u.complexNext=nil;Sites.tickComplexes(u,u.clock)
+  local after=0;for _,i in pairs(Sites.list(u)) do if Sites.template(i).complex and not i.done then after=after+1 end end
+  assert(after>0,'no complexes opened on their own')
+  print(('ok  sites: complex behind a driver out in space, in, exit back to the driver, %d open on their own'):format(after))
  end
  -- Frame materials: every built hull names its frame in its own file, the
  -- industry table agrees, and its assembly takes that frame and plate.

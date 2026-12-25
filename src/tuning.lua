@@ -184,6 +184,8 @@ T.driverCooldown = 6
 T.gateLaneLength = 20000   -- between a site's pockets
 -- acceleration gates (src/sites.lua): small single-target mass drivers
 T.gateBarrel, T.gateHalfWidth, T.gateRadius = 520, 46, 300
+-- how far past a complex driver's muzzle you come out of its complex
+T.complexExitGap = 1500
 -- an acceleration gate's shot: out of the barrel at gateExitSpeed, climbing
 -- to gateCoastSpeed (a driver's are driverExitSpeed and driverCoastSpeed)
 T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
@@ -627,6 +629,10 @@ T.population = {
 T.siteShare = 0.09
 T.siteSpawnEvery = 120        -- s between new sites while crews are short of their share
 T.sitesPerPlanet, T.sitesMax = 3, 16
+-- Deadspace complexes (Sites.tickComplexes): reached by a mass driver out
+-- past the moons. One per planet at most, a new one every T.complexEvery s
+-- while there's room, each open T.complexLife s.
+T.complexesMax, T.complexEvery, T.complexLife = 5, 300, 3600
 T.wildcatSortieEvery = 900    -- s between a posted wildcat's raids (give or take 40%)
 T.wildcatSortieTime = 900     -- s a wildcat raids before heading home empty-handed
 T.wildcatIdleHome = 120      -- s a wildcat out raiding waits with no raid to take before heading home
