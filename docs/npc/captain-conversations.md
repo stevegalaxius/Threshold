@@ -28,7 +28,7 @@ Only the next step is offered, never the whole list. Beside it there's at most:
   opens a **warning** if you know of trouble there.
 - **Goodbye.** Stopping early is fine.
 
-So there are three options at most, or four with a warning. The next time you call they've been on another
+So there are three options at most. The next time you call they've been on another
 trip, so the thread starts again with new answers, and step 4 becomes "Do you get back
 to Ganymede much?" for another small thing.
 
