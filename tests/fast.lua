@@ -2324,6 +2324,9 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
    local outline={}
    for j=0,27 do local a=j/28*2*math.pi;outline[#outline+1]=math.cos(a)*900;outline[#outline+1]=math.sin(a)*900 end
    assert(RockLook.giant({id=1,radius=900,outline=outline,shade=.6,craters={{100,0,90}}}),'a giant asteroid has no mesh')
+   assert(Light.shape({0,0,40,0,40,20,0,20},.2,.2,.2,true,1,9),'a loose shape is not lit')
+   local box=Light.build('test',{{0,0,40,0,40,20,0,20},{5,5,35,5,35,15,5,15,layer='detail'}},true)
+   Light.drawHull(box,{.6,.6,.6},.3,1,1,nil,nil,nil,1)   -- (sooted, as a wreck is)
    Light.hulls=on
   end
   print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))

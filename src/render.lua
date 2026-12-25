@@ -344,12 +344,14 @@ local function drawAsteroid(e,time, drawX, drawY)
 			-- a boom out to two long solar wings, each split into cells
 			local r = e.radius
 			local h, w0, w1 = r * 0.16, r * 0.55, r * 1.25
+			local glint = Light.hulls and max(0, cos(Pose.angle(e) * 2 + (e.blink or 0))) ^ 24 or 0
 			lg.setLineWidth(outline(1))
 			lg.setColor(l[1] * s, l[2] * s, l[3] * s, 0.8)
 			lg.line(-w1, 0, w1, 0)
 			for side = -1, 1, 2 do
 				local x0 = side > 0 and w0 or -w1
-				lg.setColor(0.12, 0.2, 0.42)
+				-- the cells flash as they turn through the sun
+				lg.setColor(0.12 + 0.4 * glint, 0.2 + 0.45 * glint, 0.42 + 0.45 * glint)
 				lg.rectangle("fill", x0, -h, w1 - w0, h * 2)
 				lg.setColor(0.35, 0.5, 0.8, 0.7)
 				for k = 1, 3 do
@@ -363,8 +365,10 @@ local function drawAsteroid(e,time, drawX, drawY)
 			lg.arc("line", "open", 0, -r * 0.45, r * 0.22, 0.2, pi - 0.2)
 		end
 		if e.verts then
-			lg.setColor(f[1] * s, f[2] * s, f[3] * s)
-			lg.polygon("fill", e.verts)
+			if e.debris ~= "sat" or not Light.shape(e.verts, f[1] * s * 1.8, f[2] * s * 1.8, f[3] * s * 1.8, true, Common.screenPx, e.radius * 0.3) then
+				lg.setColor(f[1] * s, f[2] * s, f[3] * s)
+				lg.polygon("fill", e.verts)
+			end
 			lg.setColor(l[1] * s, l[2] * s, l[3] * s)
 			lg.setLineWidth(outline(2))
 			lg.polygon("line", e.verts)
@@ -412,8 +416,10 @@ local function drawStructure(game, e)
 		lg.rotate(Pose.angle(e))
 	end
 	local fill = (e.role == "hub") and { 0.2, 0.23, 0.28 } or (e.role == "ladder" or e.role == "tether") and { 0.26, 0.17, 0.13 } or { 0.16, 0.18, 0.22 }
-	lg.setColor(fill)
-	lg.polygon("fill", e.verts)
+	if not Light.shape(e.verts, fill[1], fill[2], fill[3], false, Common.screenPx, 60) then
+		lg.setColor(fill)
+		lg.polygon("fill", e.verts)
+	end
 	lg.setColor(0.5, 0.58, 0.68)
 	lg.setLineWidth(outline(2))
 	lg.polygon("line", e.verts)
@@ -666,6 +672,7 @@ local function drawCity(game, e)
 	lg.pop()
 end
 
+local SUN_AT = math.atan2(Light.SUN[2], Light.SUN[1])
 -- A navigation buoy uses its F2 prop, or the original beacon when unassigned.
 local function drawBuoy(game, e)
 	local x, y = Pose.position(e)
@@ -685,8 +692,13 @@ local function drawBuoy(game, e)
 	lg.setColor(1, 0.75, 0.25, 0.35 * (1 - t))
 	lg.setLineWidth(outline(2))
 	lg.circle("line", x, y, r * (1.5 + t * 6))
-	lg.setColor(0.2, 0.22, 0.26)
-	lg.circle("fill", x, y, r, 6)
+	for k = 0, 5 do
+		-- (six faces of a cap, lit like the rocks')
+		local a, b = k * pi / 3, (k + 1) * pi / 3
+		local lit = Light.hulls and max(0, cos((a + b) / 2 - SUN_AT)) or 0.3
+		lg.setColor(0.13 + 0.24 * lit, 0.145 + 0.26 * lit, 0.17 + 0.29 * lit)
+		lg.polygon("fill", x, y, x + cos(a) * r, y + sin(a) * r, x + cos(b) * r, y + sin(b) * r)
+	end
 	lg.setColor(0.6, 0.66, 0.74)
 	lg.circle("line", x, y, r, 6)
 	lg.setColor(1, 0.75, 0.25, t < 0.15 and 1 or 0.4)
@@ -699,6 +711,27 @@ local function drawBreech(e)
 	local x, y = Pose.position(e)
 	local h = (e.barrel or T.driverBarrel) / 2
 	return x - cos(e.angle) * h, y - sin(e.angle) * h
+end
+
+-- The gun itself as a lit hull: two armoured rails with decking between,
+-- clamped at each joint, a collar at the muzzle and the breech block behind.
+local guns = {}
+local function driverHull(len, hw, dw, wall)
+	local key = len .. ":" .. hw
+	if guns[key] then return guns[key] end
+	local parts = {}
+	local function box(x1, y1, x2, y2, layer, shade)
+		parts[#parts + 1] = { x1, y1, x2, y1, x2, y2, x1, y2, layer = layer, shade = shade }
+	end
+	local rail, c = hw * 0.66, hw * 0.12
+	for k = 0, 6 do box(len * k / 7, -rail, len * (k + 1) / 7, rail, "detail", 0.55) end
+	for side = -1, 1, 2 do
+		parts[#parts + 1] = { 0, side * rail, len, side * rail, len, side * (hw - c), len - c * 2, side * hw, 0, side * hw }
+	end
+	for k = 1, 6 do box(len * k / 7 - hw * 0.09, -hw, len * k / 7 + hw * 0.09, hw, "detail", 0.9) end
+	parts[#parts + 1] = { -wall, -dw, -wall * 0.25, -dw, 0, -hw, 0, hw, -wall * 0.25, dw, -wall, dw }
+	guns[key] = Light.build("driver", parts, true)
+	return guns[key]
 end
 
 local function drawDriver(game, e)
@@ -715,15 +748,8 @@ local function drawDriver(game, e)
 	lg.translate(x, y)
 	lg.rotate(e.angle)
 	-- the barrel: a long armoured rail running out from the breech
-	lg.setColor(0.2, 0.23, 0.28)
-	lg.rectangle("fill", 0, -hw, len, hw * 2)
-	lg.setColor(0.55, 0.63, 0.74)
-	lg.setLineWidth(outline(2))
-	lg.rectangle("line", 0, -hw, len, hw * 2)
-	for k = 1, 6 do
-		local cx = len * k / 7
-		lg.line(cx, -hw, cx, hw)
-	end
+	local dw, wall = hw * 1.3, 60
+	Light.drawHull(driverHull(len, hw, dw, wall), { 0.55, 0.63, 0.74 }, 0.37, outline(2), Common.screenPx)
 	-- coils lighting up down the barrel, faster while it's firing
 	local rate = p and p.launch and 3 or 0.8
 	for i = 0, 9 do
@@ -732,12 +758,11 @@ local function drawDriver(game, e)
 		lg.rectangle("fill", k * len - 8, -hw + 10, 16, hw * 2 - 20)
 	end
 	-- the breech: hazard-striped, lit green while it has you
-	local dw, wall = hw * 1.3, 60
 	lg.setColor(0.09, 0.1, 0.13)
-	lg.rectangle("fill", -wall, -dw, wall, dw * 2)
+	lg.rectangle("fill", -wall * 0.8, -dw * 0.9, wall * 0.45, dw * 1.8)
 	lg.setColor(locked and { 1, 0.3, 0.25 } or busy and { 0.4, 1, 0.55 } or { 0.95, 0.75, 0.25 })
 	for k = -3, 2 do
-		lg.rectangle("fill", -wall, dw * k / 3, wall, dw / 6)
+		lg.rectangle("fill", -wall * 0.8, dw * 0.9 * k / 3, wall * 0.45, dw * 0.9 / 6)
 	end
 	-- runway lights back along the approach, strobes chasing in to the
 	-- breech; off while someone's in it (the gun swings, they'd only mislead)
