@@ -27,6 +27,12 @@ the outlines stay, and light falls on what is inside them.
    stone, rust on iron-bearing ones; ice stays clear and flares where a face
    meets the sun. Rocks never glow, so ore still has to be looked for.
 
+9. **Dead things look dead.** A wreck is lit like a hull, but its paint is
+   burnt grey, soot lies across it and its outline is dim: it must never be
+   taken for a working ship.
+10. **Blasts are light, dust is not.** An explosion adds light and throws
+   streaks to its edge; dust is soft grey puffs.
+
 ## Where it is
 
 | What | File |
@@ -38,7 +44,9 @@ the outlines stay, and light falls on what is inside them.
 | The backdrop of each place | `src/sky.lua` |
 
 New hulls and stations are lit with no extra work: the bevel is worked out from
-each part's outline. `glow` parts aren't lit. Draw a hull out in the world with `Light.drawHull`; screens
+each part's outline. `glow` parts aren't lit. Machinery with no design file
+(acceleration gates, cargo containers) is put together with `Light.build`, and a
+lone polygon (the Heaven-Ladder (Mars)) is filled with `Light.shape`. Draw a hull out in the world with `Light.drawHull`; screens
 (hangar, ship sheet, editor) keep the plain `HullShape.draw`.
 
 Settings has a switch each for Detailed planets, Lit hulls, stations and rocks, and Glow.

@@ -8,6 +8,9 @@
 
 	  Light.SUN                  where the light comes from, everywhere
 	  Light.drawHull(...)        HullShape.draw for things out in the world
+	  Light.shape(...)           fill one polygon the same way, for machinery
+	                             that isn't a hull
+	  Light.build(...)           a hull out of plain polygons, for the same
 	  Light.beginGlow/endGlow    round the world drawing: bright lines, engines
 	                             and lamps bleed a little light (Render.world)
 
@@ -45,13 +48,27 @@ uniform vec3 sun;
 uniform float panel;
 uniform float seams;
 uniform float metal;     // 1 bare metal, 0 paint
+uniform float burn;      // 1 a wreck: sooted, its plates warped
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
 	return fract((q.x + q.y) * q.z);
 }
+float cloud(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 vec4 effect(vec4 c, Image tex, vec2 tc, vec2 sc) {
-	vec3 n = normalize(normal);
+	vec3 n = normal;
+	float soot = 0.0;
+	if (burn > 0.0) {
+		vec2 q = at / panel;
+		n.xy += burn * 0.8 * (vec2(cloud(q * 0.35), cloud(q * 0.35 + 17.0)) - 0.5);
+		soot = burn * smoothstep(0.25, 0.8, 0.7 * cloud(q * 0.13 + 5.0) + 0.2 * cloud(q * 0.4) + 0.1 * cloud(q * 1.5));
+	}
+	n = normalize(n);
 	float lit = max(dot(n, sun), 0.0);
 	float shine = pow(max(dot(n, normalize(sun + vec3(0.0, 0.0, 1.0))), 0.0), 18.0);
 	// plating: brick-laid panels, each a shade of its own
@@ -66,7 +83,7 @@ vec4 effect(vec4 c, Image tex, vec2 tc, vec2 sc) {
 	float grain = mix(1.0, 0.9 + 0.2 * hash(vec2(floor(at.y / panel * 14.0), 3.0)), seams);
 	float sky = smoothstep(0.35, 0.95, lit);
 	vec3 bare = (c.rgb * (0.22 + 1.5 * sky * sky) + mix(c.rgb, vec3(0.62, 0.68, 0.76), 0.6) * shine * 0.6) * grain;
-	return vec4(mix(paint, bare, metal) * plate, c.a);
+	return vec4(mix(paint, bare, metal) * plate * (1.0 - 0.8 * soot), c.a);
 }
 #endif
 ]]
@@ -81,6 +98,7 @@ local function hullShader()
 			local s = Light.SUN
 			local l = sqrt(s[1] ^ 2 + s[2] ^ 2 + s[3] ^ 2)
 			shader:send("sun", { s[1] / l, s[2] / l, s[3] / l })
+			shader:send("burn", 0)
 		end
 	end
 	return shader
@@ -130,8 +148,8 @@ local bevels = setmetatable({}, { __mode = "k" })
 
 -- Like HullShape.draw with a fill of `dark` times the part's colour and the
 -- part's own colour for the outline, lit when the setting is on. px: world
--- units to a screen pixel.
-function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy)
+-- units to a screen pixel. burn: a wreck, 0 to 1 (sooted, its outline dead).
+function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy, burn)
 	local sh = Light.hulls and hullShader()
 	if not sh then
 		return HullShape.draw(hull, col, function(c) return { c[1] * dark, c[2] * dark, c[3] * dark } end,
@@ -141,7 +159,10 @@ function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy)
 	if ox then lg.push(); lg.translate(-ox, -oy) end
 	lg.setLineWidth(lineWidth)
 	-- a station's plates are bigger than a ship's
-	local big = hull.docks ~= nil
+	local big = hull.docks ~= nil or hull.big
+	burn = burn or 0
+	if burn > 0 then sh:send("burn", burn) end
+	local line = 1 - 0.6 * burn
 	local panel = big and 60 or 9
 	sh:send("panel", panel)
 	-- (seams only once a plate is more than a few pixels)
@@ -152,6 +173,11 @@ function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy)
 	for _, part in ipairs(list) do
 		local c = HullShape.color(part, col)
 		local r, g, b = c[1] * dark, c[2] * dark, c[3] * dark
+		if burn > 0 then
+			-- burnt paint: most of its colour has gone
+			local grey, q = (r + g + b) / 3 * 0.85, 0.62 * burn
+			r, g, b = r + (grey * 1.06 - r) * q, g + (grey - g) * q, b + (grey * 0.96 - b) * q
+		end
 		if part.layer == "glow" then
 			lg.setColor(r, g, b)
 			lg.setBlendMode("add")
@@ -174,17 +200,55 @@ function Light.drawHull(hull, col, dark, lineWidth, px, only, ox, oy)
 			lg.setShader()
 		end
 		if part.layer == nil or part.layer == "hull" then
-			lg.setColor(c[1] * 1.15, c[2] * 1.15, c[3] * 1.15)
+			lg.setColor(c[1] * 1.15 * line, c[2] * 1.15 * line, c[3] * 1.15 * line)
 			lg.polygon("line", part.shape)
 		elseif part.layer == "detail" and part.reach / px > TRIM then
 			-- (trim: a thinner, fainter line, so it doesn't compete with the hull's)
 			lg.setLineWidth(lineWidth * 0.5)
-			lg.setColor(c[1], c[2], c[3], 0.55)
+			lg.setColor(c[1] * line, c[2] * line, c[3] * line, 0.55)
 			lg.polygon("line", part.shape)
 			lg.setLineWidth(lineWidth)
 		end
 	end
+	if burn > 0 then sh:send("burn", 0) end
 	if ox then lg.pop() end
+end
+
+-- Fill a polygon that isn't part of a hull (the Heaven-Ladder's arcs, a dead
+-- satellite's body) in the colour set as r, g, b. The bevel is kept for as
+-- long as the verts table is. False when it can't: draw it flat instead.
+local loose = setmetatable({}, { __mode = "k" })
+function Light.shape(verts, r, g, b, bare, px, panel)
+	local sh = Light.hulls and hullShader()
+	if not sh then return false end
+	local m = loose[verts]
+	if m == nil then
+		local ok, tris = pcall(love.math.triangulate, verts)
+		m = ok and Light.bevel({ shape = verts, tris = tris }) or false
+		loose[verts] = m
+	end
+	if not m then return false end
+	sh:send("panel", panel)
+	sh:send("seams", max(0, min(1, (panel / px - 6) / 10)))
+	sh:send("metal", bare and 1 or 0)
+	lg.setShader(sh)
+	lg.setColor(r, g, b)
+	lg.draw(m)
+	lg.setShader()
+	return true
+end
+
+-- A hull for drawHull out of plain shapes, for machinery with no design of
+-- its own. Each part is a polygon with its layer and colour in the same table.
+function Light.build(id, parts, big)
+	local def = { id = id, parts = {}, big = big }
+	for i, p in ipairs(parts) do
+		local s = {}
+		for k, v in ipairs(p) do s[k] = v end
+		def.parts[i] = { shape = s, layer = p.layer, color = p.color, shade = p.shade }
+	end
+	HullShape.prepare(def)
+	return def
 end
 
 -- The glow ---------------------------------------------------------------------

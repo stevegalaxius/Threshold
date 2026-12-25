@@ -12,6 +12,7 @@ local Icons = require("src.icons")
 local Ship = require("src.ship")
 local HullShape = require("src.hullshape")
 local T = require("src.tuning")
+local Light = require("src.render_light")
 local lg = love.graphics
 local cos, sin, floor, max, min, pi, sqrt = math.cos, math.sin, math.floor, math.max, math.min, math.pi, math.sqrt
 
@@ -117,6 +118,21 @@ local function drawTractorBeams(game)
 end
 
 -- Cargo containers: a corrugated box, brighter when it has cargo in it.
+local boxes = {}
+local function containerHull(w, h)
+	local key = w .. ":" .. h
+	if boxes[key] then return boxes[key] end
+	local x, y, t = w / 2, h / 2, w * 0.05
+	local parts = { { -x, -y, x, -y, x, y, -x, y } }
+	-- corrugated sides, and a frame at each end
+	for i = 1, 5 do
+		local lx = -x + w * i / 6
+		parts[#parts + 1] = { lx - t, -y * 0.8, lx + t, -y * 0.8, lx + t, y * 0.8, lx - t, y * 0.8, layer = "detail", color = COLORS.container }
+	end
+	boxes[key] = Light.build("container", parts)
+	return boxes[key]
+end
+
 local function drawContainer(game, e)
 	local x, y = Pose.position(e)
 	lg.push()
@@ -125,6 +141,15 @@ local function drawContainer(game, e)
 	local c = COLORS.container
 	local full = next(e.loot) ~= nil
 	local w, h = e.w, e.h
+	if Light.hulls then
+		-- (an emptied one is dull, as its outline always was)
+		local k = full and 0.9 or 0.45
+		local hull = containerHull(w, h)
+		for i = 2, #hull.parts do hull.parts[i].shade = k end
+		Light.drawHull(hull, { c[1] * k, c[2] * k, c[3] * k }, 0.3, outline(1.5), Common.screenPx)
+		lg.pop()
+		return
+	end
 	lg.setColor(c[1] * 0.18, c[2] * 0.18, c[3] * 0.18)
 	lg.rectangle("fill", -w / 2, -h / 2, w, h)
 	lg.setColor(c[1], c[2], c[3], full and 0.9 or 0.45)
@@ -163,7 +188,7 @@ local function drawHusk(game, h)
 		local dry = r and r.fuel and r.fuel <= 0
 		local k = dry and 0.7 or 1.25
 		local col = { min(1, h.color[1] * k), min(1, h.color[2] * k), min(1, h.color[3] * k) }
-		require("src.render_light").drawHull(h.hull, col, 0.6, outline(1), Common.screenPx, h.partsLeft)
+		Light.drawHull(h.hull, col, 0.6, outline(1), Common.screenPx, h.partsLeft)
 		HullShape.drawLights(h.hull, game.time, 1 / game.camera.zoom, h.partsLeft, nil, nil, dry and { damage = 0.85 } or nil)
 		-- a forward base's moored hulls, each on its mooring (Sat.moorings:
 		-- the design's berths, drawn like a carrier's)
@@ -180,9 +205,14 @@ local function drawHusk(game, h)
 		return
 	end
 	-- a whole wreck, or one part broken off (drawn about its own centre)
-	HullShape.draw(h.hull, h.color, function() return { 0.06, 0.06, 0.07 } end,
-		function(c) return { c[1] * 0.35, c[2] * 0.35, c[3] * 0.35 } end, outline(2),
-		h.part or h.partsLeft, h.part and h.part.cx, h.part and h.part.cy)
+	if Light.hulls then
+		Light.drawHull(h.hull, h.color, 0.3, outline(2), Common.screenPx,
+			h.part or h.partsLeft, h.part and h.part.cx, h.part and h.part.cy, 1)
+	else
+		HullShape.draw(h.hull, h.color, function() return { 0.06, 0.06, 0.07 } end,
+			function(c) return { c[1] * 0.35, c[2] * 0.35, c[3] * 0.35 } end, outline(2),
+			h.part or h.partsLeft, h.part and h.part.cx, h.part and h.part.cy)
+	end
 	local f = sin(game.time * 7 + h.flicker) * sin(game.time * 3.1 + h.flicker * 2)
 	if f > 0.6 then
 		lg.setColor(1, 0.55, 0.2, (f - 0.6) * 2)
@@ -203,14 +233,22 @@ local function drawDrill(game, e, w)
 	end
 	local ex, ey = wx + cos(a) * reach, wy + sin(a) * reach
 	local px = 1 / game.camera.zoom
-	lg.setColor(0.45, 0.47, 0.5)
-	lg.setLineWidth(max(w.w.width or 6, 3 * px))
+	-- the shaft is a round bar: dark, lit along the side toward the sun
+	local bar = max(w.w.width or 6, 3 * px)
+	local side = -sin(a) * Light.SUN[1] + cos(a) * Light.SUN[2]
+	lg.setColor(0.24, 0.25, 0.28)
+	lg.setLineWidth(bar)
 	lg.line(wx, wy, ex, ey)
+	local hx, hy = -sin(a) * side * bar * 0.4, cos(a) * side * bar * 0.4
+	lg.setColor(0.62, 0.65, 0.7)
+	lg.setLineWidth(bar * 0.35)
+	lg.line(wx + hx, wy + hy, ex + hx, ey + hy)
+	lg.setLineWidth(bar * 0.35)
 	-- chain teeth running along the shaft, like a chainsaw
 	if w.firing then
 		local step, off = 7, (game.time * 140) % 7
 		local nx, ny = -sin(a), cos(a)
-		lg.setColor(0.9, 0.85, 0.7)
+		lg.setColor(0.6, 0.56, 0.45)
 		for d = off, reach - 4, step do
 			local cx, cy = wx + cos(a) * d, wy + sin(a) * d
 			lg.line(cx + nx * 3, cy + ny * 3, cx + nx * 5 + cos(a) * 2, cy + ny * 5 + sin(a) * 2)
@@ -219,9 +257,11 @@ local function drawDrill(game, e, w)
 	end
 	local r = w.w.bitSize or (9 + (({ S = 0, M = 4, L = 8 })[w.module.size] or 0))
 	local spin = game.time * 30
-	lg.setColor(0.85, 0.75, 0.45)
 	for k = 0, 2 do
 		local b = spin + k * pi * 2 / 3
+		-- (each blade brightens as it comes round to the light)
+		local lit = 0.65 + 0.35 * sin(b)
+		lg.setColor(0.85 * lit, 0.75 * lit, 0.45 * lit)
 		lg.polygon("fill", ex + cos(a) * r, ey + sin(a) * r,
 			ex + cos(a + pi / 2) * r * 0.6 * cos(b), ey + sin(a + pi / 2) * r * 0.6 * cos(b),
 			ex - cos(a + pi / 2) * r * 0.6 * cos(b), ey - sin(a + pi / 2) * r * 0.6 * cos(b))
@@ -467,8 +507,14 @@ local function drawEffects(game)
 			lg.setColor(c[1], c[2], c[3], 1 - k)
 			lg.rectangle("fill", floor(fx.x), floor(fx.y), 2, 2)
 		elseif fx.kind == "explosion" and fx.dust then
-			lg.setColor(0.6, 0.6, 0.65, (1 - k) * 0.35)
-			lg.circle("fill", fx.x, fx.y, fx.r * (0.5 + k * 0.8))
+			-- a few soft puffs drifting apart, brighter on the sunny side
+			for j = 1, 5 do
+				local a = j * pi * 0.4 + fx.x * 0.37
+				local d = fx.r * (0.15 + 0.5 * k)
+				local lit = 0.42 + 0.14 * (cos(a) * Light.SUN[1] + sin(a) * Light.SUN[2])
+				lg.setColor(lit, lit, lit * 1.08, (1 - k) ^ 1.5 * 0.5)
+				glowAt(fx.x + cos(a) * d, fx.y + sin(a) * d, fx.r * (0.55 + 0.5 * k + 0.06 * j))
+			end
 		elseif fx.kind == "airburst" then
 			lg.setBlendMode('add')
 			lg.setColor(.55,.85,1,(1-k)^2*.65)
@@ -487,11 +533,26 @@ local function drawEffects(game)
 			end
 			lg.setBlendMode('alpha')
 		elseif fx.kind == "explosion" then
-			lg.setColor(1, 0.75, 0.4, (1 - k) * 0.25)
-			lg.circle("fill", fx.x, fx.y, fx.r * (0.3 + k * 0.7))
-			lg.setColor(1, 0.85, 0.6, 1 - k)
-			lg.setLineWidth(3 * (1 - k) + 1)
-			lg.circle("line", fx.x, fx.y, fx.r * (0.4 + k * 0.8))
+			-- a hot heart in an orange bloom, throwing streaks out to the edge
+			-- of the blast
+			local q, x, y, r = 1 - k, fx.x, fx.y, fx.r
+			lg.setBlendMode("add")
+			lg.setColor(1, 0.5, 0.18, q * 0.55)
+			glowAt(x, y, r * (0.8 + k * 0.7))
+			lg.setColor(1, 0.92, 0.72, q * q)
+			glowAt(x, y, r * (0.5 - k * 0.2))
+			lg.setLineWidth(max(1, r * 0.035 * q))
+			local out = 1 - q * q
+			for j = 1, 9 do
+				local h = sin(j * 12.9898 + x * 0.7 + y * 0.3) * 43.7
+				h = h - floor(h)
+				local a = (j + h * 1.6) * pi * 2 / 9
+				local to = r * (0.25 + 0.75 * out) * (0.4 + 0.6 * (h * 7 % 1))
+				lg.setColor(1, 0.8 - 0.35 * k, 0.45 - 0.3 * k, q)
+				lg.line(x + cos(a) * to * (0.35 + 0.5 * k), y + sin(a) * to * (0.35 + 0.5 * k), x + cos(a) * to, y + sin(a) * to)
+			end
+			lg.setLineWidth(1)
+			lg.setBlendMode("alpha")
 		elseif fx.kind == "muzzle" then
 			-- a hot bloom thrown forward from the barrel, gone in a blink
 			local q = 1 - k
