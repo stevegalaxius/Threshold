@@ -35,6 +35,7 @@ the outlines stay, and light falls on what is inside them.
 | Loose rock, ice and scrap, and giant asteroids: flat faces, each lit by how it looks at the sun | `src/rock_look.lua` |
 | Planets and moons: the shader, and each body's colours and numbers in `Look.looks` | `src/planet_look.lua` |
 | The plain planets (setting off, or no shader) | `src/render_planets.lua` |
+| Cyclers under way: engine plumes, and the hull from far off | `src/cycler_look.lua` |
 | The backdrop of each place | `src/sky.lua` |
 
 New hulls and stations are lit with no extra work: the bevel is worked out from
