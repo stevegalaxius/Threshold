@@ -1,5 +1,9 @@
 # Captain fragments
 
+**Set aside (2026-12-25).** The owner found that joined halves read as two
+lines mashed together. Lines should be built from what happened to the captain
+instead; that design is still being worked out.
+
 Halves of sentences that the game would join into what a captain says. The
 voice rules and the design are in [captain-voice.md](captain-voice.md). These
 are drafts to be cut, and nothing reads them yet.
