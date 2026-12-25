@@ -6,76 +6,80 @@ prototype with made-up captains is in the project folder
 (`notes/dialog/captain-conversations.html`), and the owner approved how it feels.
 
 Generate the conversation, not the sentence. Joining facts into one long line
-was tried several ways and always read as written by a machine. Here a captain
-gives one piece of what they know per reply, and the variety comes from what
-they know, what they choose to do with your question, and what you ask next.
+was tried several ways and always read as written by a machine. The variety
+comes from who you're talking to, what has happened to them, and what you've
+done for each other.
 
-## How a reply is made
+## The shape of a call
 
-1. **What they know.** Each captain carries a short list of facts: things that
-   happened to them, and things they were told. A fact has a kind (a queue, an
-   attack, a wreck) and splits into **pieces**: the headline, then one piece per
-   question you could ask about it. A captain who was told about something may
-   have only some of the pieces.
-2. **How open they are.** One number from what they think of you, how this call
-   has gone, and how independent they are. Each piece has a **guard**, the
-   openness it takes to get it. Where a ship was attacked is nearly free; what a
-   price was, or how a friend died, isn't.
-3. **The move.** Open enough, they tell you. If not, personality picks how they
-   hold back:
+A call offers at most four things to say, including goodbye:
 
-   | Captain | Move |
-   |---|---|
-   | Ambitious, and it's worth money | Asks what you'll give for it: credits, or news of your own |
-   | Anything private, or a very independent captain | Shuts the subject down |
-   | Aggressive | Wants to know why you're asking |
-   | Anyone else | Says they don't know |
+1. **Where are you from?** This is how the player learns the world.
+2. **What have you seen out there?** Their news, up to two pieces in a call.
+3. **Something that matters to them right now,** when you have it: "Don't go to
+   Luna, they're searching everybody on the way in". One in a call.
+4. **Goodbye.**
 
-4. **The words.** A short line for that one piece, from a few versions, not the
-   one used last.
+A captain can also want something from you, and their question replaces the menu
+until you answer it.
 
-Three more things make it an exchange:
+**An option is only offered if there's a real answer behind it.** A captain never
+says "I don't know" or "not really". When there's nothing left to say, the option
+isn't there. An earlier version let the player question every detail, and the
+further you went the emptier the answers were.
 
-- **They want things.** Partway through, a captain may ask what you're hauling
-  (ambitious), whether you're going their way (timid, after an attack), or if
-  you have work (short of money).
-- **Patience.** Each question costs some, and news they can use gives some back.
-  At zero they leave.
-- **News travels.** You can repeat what one captain told you to another. It can
-  change where they go, and they remember who warned them. Captains tell each
-  other things too, so news reaches people second-hand with parts missing, and
-  a lie can get back to the one you lied to.
+**Going deeper has to give you more, not less.** A chain is two or three steps
+long, and each step is more personal or more useful than the last. Then it stops.
 
-## Learning how the world works
+## Where they're from
 
-The player should pick up how each power runs its space by talking, without a
-list of topics to work through. **There is no topic list.** A question about the
-world only exists because something was just said:
+This is the world-building conversation. It hangs on the captain's origin
+(`r.origin`), and is written whole for each sub-origin, in four parts:
 
-- **An event raises it.** A captain mentions being searched at Luna, and you can
-  ask if everybody gets searched there. You can also raise it yourself by
-  passing on news. At most one such question is offered, and only until the talk
-  moves on. If you don't ask, it comes round again when somebody else mentions
-  something like it.
-- **The answer depends on where they're from** (`r.origin`). An outsider tells
-  you how it looks from outside, and someone from there tells you how it feels to
-  live with. Neither is the truth, and the game never says which to believe.
-- **You can take one version to the other side.** Once an outsider has told you
-  Zhuhai always finds a saboteur, the question to somebody from Zhuhai becomes
-  "I heard they always find a saboteur", and they answer that.
-- **One answer can lead to the next,** from the missed quota to the pills to who
-  sells them, with each step more guarded.
-- **What you've heard, you don't ask again.** So the questions run out as the
-  player learns.
+| Part | What it does | When |
+|---|---|---|
+| Open | Where they grew up, through one thing about their own life | First |
+| The place | How it works, as somebody who lived there saw it | Next |
+| Themselves | Why they left, or whether they'd go back | Once they're open enough with you |
+| For a pilot | What it means if you fly there: searches, berths, how you'll be treated | After the place |
 
-Each world fact is a table entry: which power it's about, what raises it, the
-question, the outsider's answer, the insider's answer, the reply to hearsay, and
-what it leads to. Its source is [lore.md](../world/lore.md). A few lines each is
-enough, because the player only ever hears one or two.
+The last part must match the game's rules, since the player will act on it. If a
+rule changes, its line changes with it.
 
-A new system that behaves differently from one power to the next (police scans,
-berth rent) should come with its world fact. It turns a rule the player ran into
-into something they can ask about.
+If you leave partway through, you can pick it up later in the call or next time.
+Two captains from the same power disagree because their lives were different: one
+from the top of the Heaven-Ladder (Mars) and one from the spokes grew up in the
+same place and describe two. The facts come from [lore.md](../world/lore.md).
+
+One set of four lines per sub-origin will repeat, because many captains share
+one. Each needs several lives (a berth kid, a stallholder's child, somebody who
+lost the ship), picked once per captain from the record id like the rest of
+`src/origins.lua`.
+
+## What they've seen
+
+Each captain carries a short list of facts: things that happened to them and
+things they were told. They tell you the whole of one at once, with what you'd need to act
+on it. Bad news says where and what to watch for. Good news says what and how much.
+
+- **Personality picks what comes first.** Ambitious captains lead with money.
+- **An ambitious captain who doesn't know you well** says there's something worth
+  having and asks what it's worth. This is the one way they hold news back.
+- **News travels.** Captains tell each other things, so you hear some second-hand
+  with the name of who saw it.
+- **You can warn them.** If they're headed into something you know about, they change
+  course, and thank you for it next time. An aggressive one goes anyway.
+
+## What they want
+
+Asked by them, at most once in a call and never in the middle of talking about home:
+company on a route after being attacked (low aggression), or work (short of
+money). Loans, deals and quest offers belong here.
+
+## What they think of you
+
+Warnings, favours and listening to them raise it a little. It decides whether they
+talk about themselves, whether they want paying, and how they greet you.
 
 ## Where it plugs into the game
 
@@ -83,10 +87,11 @@ into something they can ask about.
 |---|---|---|
 | Facts from the simulation | `Chat.FACTS` (`src/npc_chat.lua`) already finds a captain's job, wildcats, heat and stories | Facts kept on the captain: `r.log` holds only five events, so a short `r.knows` list is needed |
 | What happened to them | `src/simulation_history.lua` notes fights, deaths, deliveries, low fuel, ships bought | Searches and long waits for a berth, if nothing records them |
-| Openness | `Rep.attitude`, `src/npc_history.lua` | A value for how this call is going |
-| Personality | `ambition`, `aggression`, `independence` (`src/personality.lua`) | Nothing |
-| The exchange itself | `src/comms.lua` channels, options and `Comms.extend`; `src/dialogs/chat.lua` | The move picker, in place of the "what have you seen" row |
-| Words | `data/chat.lua` | Pools per piece and per move |
+| What they think of you | `Rep.attitude`, `src/npc_history.lua` | A value for how this call is going |
+| Personality | `ambition`, `aggression`, `independence` (`src/personality.lua`) | A use for independence, which this version doesn't have yet |
+| Where they're from | `r.origin` with its sub-origin (`src/origins.lua`) | The four parts for each, with several lives |
+| The exchange itself | `src/comms.lua` channels, options and `Comms.extend`; `src/dialogs/chat.lua` | The four rows, in place of today's menu |
+| Words | `data/chat.lua` | Lines per kind of news, first-hand and second-hand |
 | News between captains | | A swap when two are docked at the same station, the same online and offline |
 | Acting on news | Routing and the job board | A captain avoiding a place, or going after a chance, because of something they were told |
 
@@ -96,49 +101,37 @@ be gone), and the game can check the record to know that they are. Keep
 
 ## Growing it
 
-Everything a captain can talk about is an entry in a table, and the engine never
-names a kind. In rising order of work:
+Everything a captain can say is an entry in a table, and the engine never names a
+kind. In rising order of work:
 
-- **More wordings:** add lines to a pool.
-- **A new subject:** one entry with its pieces, a question and a guard for each,
-  and the place in the simulation that records it. Every captain can then tell
-  it, hide it, sell it and pass it on. For example, a drug crisis:
+- **More wordings** for news that comes up often.
+- **Another life for a sub-origin:** four lines. This is the cheapest way to add more world.
+- **A new kind of news:** how it's told first-hand and second-hand, how you'd pass
+  it on as a warning, and the place in the simulation that records it.
+- **A new want:** when it comes up, what they ask, and what each answer does.
 
-  ```lua
-  crisis = { tone = 'danger', pieces = {
-    head   = { guard = .1, say = { "..." } },
-    what   = { q = "What are they on?",       guard = .3, say = { "..." } },
-    seller = { q = "Who's bringing it in?",   guard = .8, worth = true, say = { "..." } },
-  } }
-  ```
+**The rule for a new system:** when a feature ships, ask what a captain would have
+seen of it, and add that as news in the same PR. If it differs by faction, check
+whether anybody's "for a pilot" line needs changing too.
 
-- **A new want:** when it comes up, what they ask, and what each answer does. This is
-  where escorts, loans and quest offers go.
-- **A new way to hold back:** a move, when it's used, and the options it gives you.
-- **Who's talking:** an origin or faction can add its own lines to a pool, or raise
-  the guard on what it doesn't discuss. Notables can have pieces only they know.
-
-**The rule for a new system:** when a feature ships, ask what a captain would
-have seen of it, and add that as a subject in the same PR.
-
-**What stays handwritten:** arcs and side quests. They can still use a piece
-with a high guard as the way in.
+**What stays handwritten:** arcs and side quests. They can begin as a want.
 
 ## Build order
 
-1. `r.knows`, pieces and guards, with the subjects the game already records.
-2. The four ways to hold back, patience, trading news, and questions about the world.
-3. Captains telling each other things, and acting on what they hear, online and
-   offline alike. Check with a soak that it doesn't move traffic or prices.
+1. Where they're from, with several lives for each sub-origin. It needs no new
+   simulation, so it can come first.
+2. `r.knows` and telling news whole, with the kinds the game already records.
+3. Warnings and captains telling each other things, online and offline alike.
+   Check with a soak that captains changing course doesn't move traffic or prices.
 4. Wants, starting with ones the game can already honour (work, flying together).
 5. Quest offers as wants (B-068, B-069).
 
 ## Risks
 
-- **Repeats.** The prototype has about two wordings for most lines, and that
-  shows quickly. Openers, goodbyes and "nothing to tell" wear out first.
-- **Tips that do nothing.** If a captain says they'll avoid Io and then flies
-  there, the whole thing stops being believable. Don't ship a reaction before
-  the simulation can carry it out.
-- **Too guarded.** If most questions are refused, players stop asking. Tune the
-  guards so the first two or three questions nearly always get something.
+- **Repeats.** Home is the first thing a player asks, so the same life twice will be
+  noticed straight away. Write more lives before anything else.
+- **Tips that do nothing.** If a captain says they'll turn around and then doesn't, the
+  whole thing stops being believable. Don't ship a reaction before the simulation can
+  carry it out.
+- **Creep.** Every new feature will want its own row in the menu. Four is the limit:
+  it goes in as news, a want or a line about home.
