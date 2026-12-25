@@ -16,8 +16,8 @@ and only then turned into code work.
 | Raw ideas, one or two lines each | [`inbox.md`](inbox.md) | Anything, unsorted. Cheap to add, cheap to throw away. |
 | An idea being worked out | [`cards/`](cards/), one file per idea, from [`card-template.md`](card-template.md) | Premise, beats, the mechanics it uses, what it changes, open questions. |
 | What a quest can actually do in the game | [`levers.md`](levers.md) | The catalogue of mechanics a quest can read and pull, each marked built or not. |
-| How captains talk, and draft lines for them | [`captain-voice.md`](captain-voice.md) | The voice rules, how lines get picked, and lines waiting to be cut. |
-| The sentence halves those lines are built from | [`captain-fragments.md`](captain-fragments.md) | What captains saw, and what it means to them, by category. |
+| How captains talk, and draft lines for them | [`captain-voice.md`](captain-voice.md) | The voice rules, and earlier lines kept for their details. |
+| The sentence halves those lines are built from | [`captain-fragments.md`](captain-fragments.md) | Set aside; replaced by [captain-conversations.md](../npc/captain-conversations.md). |
 | Code a card needs that doesn't exist | [`../backlog.md`](../backlog.md) | One `B-###` per missing lever, not per quest. The card links to it. |
 
 The rule that keeps the backlog clean: **a quest is never a backlog item.** A
