@@ -46,6 +46,37 @@ Three more things make it an exchange:
   other things too, so news reaches people second-hand with parts missing, and
   a lie can get back to the one you lied to.
 
+## Learning how the world works
+
+The player should pick up how each power runs its space by talking, without a
+list of topics to work through. **There is no topic list.** A question about the
+world only exists because something was just said:
+
+- **An event raises it.** A captain mentions being searched at Luna, and you can
+  ask if everybody gets searched there. You can also raise it yourself by
+  passing on news. At most one such question is offered, and only until the talk
+  moves on. If you don't ask, it comes round again when somebody else mentions
+  something like it.
+- **The answer depends on where they're from** (`r.origin`). An outsider tells
+  you how it looks from outside, and someone from there tells you how it feels to
+  live with. Neither is the truth, and the game never says which to believe.
+- **You can take one version to the other side.** Once an outsider has told you
+  Zhuhai always finds a saboteur, the question to somebody from Zhuhai becomes
+  "I heard they always find a saboteur", and they answer that.
+- **One answer can lead to the next,** from the missed quota to the pills to who
+  sells them, with each step more guarded.
+- **What you've heard, you don't ask again.** So the questions run out as the
+  player learns.
+
+Each world fact is a table entry: which power it's about, what raises it, the
+question, the outsider's answer, the insider's answer, the reply to hearsay, and
+what it leads to. Its source is [lore.md](../world/lore.md). A few lines each is
+enough, because the player only ever hears one or two.
+
+A new system that behaves differently from one power to the next (police scans,
+berth rent) should come with its world fact. It turns a rule the player ran into
+into something they can ask about.
+
 ## Where it plugs into the game
 
 | Piece of the design | What exists | What's missing |
@@ -96,7 +127,7 @@ with a high guard as the way in.
 ## Build order
 
 1. `r.knows`, pieces and guards, with the subjects the game already records.
-2. The four ways to hold back, patience, and trading news.
+2. The four ways to hold back, patience, trading news, and questions about the world.
 3. Captains telling each other things, and acting on what they hear, online and
    offline alike. Check with a soak that it doesn't move traffic or prices.
 4. Wants, starting with ones the game can already honour (work, flying together).
