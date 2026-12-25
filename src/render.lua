@@ -188,6 +188,8 @@ local RARE_LOOK = {
 	cryo_crystal = { fill = { 0.47, 0.27, 0.63 }, line = { 0.78, 0.6, 1 } },
 }
 local RockChips = require("src.rock_chips")
+local RockLook = require("src.rock_look")
+local RUST = { 0.22, 0.13, 0.095 }
 local function drawAsteroid(e,time, drawX, drawY)
  if e.exhaustHit and e.verts and time and time-e.exhaustHit<.3 then
   local x,y=drawX,drawY
@@ -229,8 +231,10 @@ local function drawAsteroid(e,time, drawX, drawY)
 			-- clear ice: the stars show through it, and so does a crystal
 			-- frozen inside (src/rock_chips.lua)
 			if rare and e.chip then
-				lg.setColor(rare.fill)
-				lg.polygon("fill", polyB)
+				if not RockLook.draw(e, x, y, c, sn, rare.fill[1], rare.fill[2], rare.fill[3], nil, Common.screenPx) then
+					lg.setColor(rare.fill)
+					lg.polygon("fill", polyB)
+				end
 				lg.setColor(rare.line)
 				lg.setLineWidth(outline(1.5))
 				lg.polygon("line", polyB)
@@ -244,11 +248,15 @@ local function drawAsteroid(e,time, drawX, drawY)
 				lg.setLineWidth(outline(1.5))
 				lg.polygon("line", polyA)
 			end
-			lg.setColor(f[1] * s, f[2] * s, f[3] * s, 0.55)
-			lg.polygon("fill", polyB)
+			local lit = RockLook.draw(e, x, y, c, sn, f[1] * s, f[2] * s, f[3] * s, 0.6, Common.screenPx)
+			if not lit then
+				lg.setColor(f[1] * s, f[2] * s, f[3] * s, 0.55)
+				lg.polygon("fill", polyB)
+			end
 			lg.setColor(l[1] * s, l[2] * s, l[3] * s)
 			lg.setLineWidth(outline(2))
 			lg.polygon("line", polyB)
+			if lit then return end
 			-- a frost glint across the face
 			lg.setColor(1, 1, 1, 0.14)
 			local gx, gy = -R * 0.25, -R * 0.25
@@ -257,16 +265,19 @@ local function drawAsteroid(e,time, drawX, drawY)
 		end
 		lg.setColor(l[1] * s, l[2] * s, l[3] * s)
 		lg.polygon("fill", polyA)
+		local fr, fg, fb, rust = f[1] * s, f[2] * s, f[3] * s, nil
 		if rare and e.chip then
 			-- a rare chip is the ore itself
-			lg.setColor(rare.chip)
+			fr, fg, fb = rare.chip[1], rare.chip[2], rare.chip[3]
 		elseif e.ore and e.debris == "rock" then
-			-- iron-bearing rock: rust-toned
-			lg.setColor((f[1] * 0.6 + 0.62 * 0.4) * s, (f[2] * 0.6 + 0.4 * 0.4) * s, (f[3] * 0.6 + 0.3 * 0.4) * s)
-		else
-			lg.setColor(f[1] * s, f[2] * s, f[3] * s)
+			-- iron-bearing rock: rust-toned, some faces more than others
+			fr, fg, fb = (f[1] * 0.6 + 0.62 * 0.4) * s, (f[2] * 0.6 + 0.4 * 0.4) * s, (f[3] * 0.6 + 0.3 * 0.4) * s
+			rust = RUST
 		end
-		lg.polygon("fill", polyB)
+		if not RockLook.draw(e, x, y, c, sn, fr, fg, fb, nil, Common.screenPx, rust) then
+			lg.setColor(fr, fg, fb)
+			lg.polygon("fill", polyB)
+		end
 		if rare and not e.chip and e.core then
 			if e.opened then
 				-- cut open: the core is a gold face in the stone
@@ -312,11 +323,17 @@ local function drawAsteroid(e,time, drawX, drawY)
 	lg.rotate(Pose.angle(e))
 	local s = e.shade
 	if e.giant then
-		lg.setColor(0.2 * s, 0.19 * s, 0.21 * s)
-		for _, t in ipairs(e.tris) do lg.polygon("fill", t) end
-		-- a few craters so it reads as rock at any zoom
-		lg.setColor(0.15 * s, 0.14 * s, 0.16 * s)
-		for _, c in ipairs(e.craters) do lg.circle("fill", c[1], c[2], c[3]) end
+		local lit = RockLook.giant(e)
+		if lit then
+			lg.setColor(1, 1, 1)
+			lg.draw(lit)
+		else
+			lg.setColor(0.2 * s, 0.19 * s, 0.21 * s)
+			for _, t in ipairs(e.tris) do lg.polygon("fill", t) end
+			-- a few craters so it reads as rock at any zoom
+			lg.setColor(0.15 * s, 0.14 * s, 0.16 * s)
+			for _, c in ipairs(e.craters) do lg.circle("fill", c[1], c[2], c[3]) end
+		end
 		lg.setColor(0.6 * s, 0.58 * s, 0.62 * s)
 		lg.setLineWidth(outline(3))
 		lg.polygon("line", e.outline)

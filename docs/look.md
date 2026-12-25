@@ -23,11 +23,16 @@ the outlines stay, and light falls on what is inside them.
 7. **Things in clouds are in them.** A gas giant fades from space to solid cloud
    with no line at the edge, and the clouds pass in front of a cloud city.
 
+8. **Rock is faces, hulls are plates.** Rocks are cut stones: flat faces, matte
+   stone, rust on iron-bearing ones; ice stays clear and flares where a face
+   meets the sun. Rocks never glow, so ore still has to be looked for.
+
 ## Where it is
 
 | What | File |
 |---|---|
 | Hull lighting, the glow, the sun's direction | `src/render_light.lua` |
+| Loose rock, ice and scrap, and giant asteroids: flat faces, each lit by how it looks at the sun | `src/rock_look.lua` |
 | Planets and moons: the shader, and each body's colours and numbers in `Look.looks` | `src/planet_look.lua` |
 | The plain planets (setting off, or no shader) | `src/render_planets.lua` |
 | The backdrop of each place | `src/sky.lua` |
@@ -36,4 +41,4 @@ New hulls and stations are lit with no extra work: the bevel is worked out from
 each part's outline. `glow` parts aren't lit. Draw a hull out in the world with `Light.drawHull`; screens
 (hangar, ship sheet, editor) keep the plain `HullShape.draw`.
 
-Settings has a switch each for Detailed planets, Lit hulls and stations, and Glow.
+Settings has a switch each for Detailed planets, Lit hulls, stations and rocks, and Glow.

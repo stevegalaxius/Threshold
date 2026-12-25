@@ -17,7 +17,7 @@ Settings.LIST = {
 	{ key = "fullscreen", label = "Fullscreen" },
 	{ key = "vsync", label = "VSync" },
 	{ key = "richPlanets", label = "Detailed planets" },
-	{ key = "litHulls", label = "Lit hulls and stations" },
+	{ key = "litHulls", label = "Lit hulls, stations and rocks" },
 	{ key = "glow", label = "Glow" },
 	{ key = "showHelp", label = "Controls help on the HUD (H)" },
 }

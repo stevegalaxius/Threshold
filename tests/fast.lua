@@ -2312,6 +2312,20 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   lg.setCanvas()
   assert(Light.beginGlow(),'the glow does not build');Light.endGlow()
   assert(not lg.getCanvas(),'the glow left its canvas on')
+  -- rocks: every kind gets its faces, a cut one too, and a giant its mesh
+  do
+   local RockLook=require('src.rock_look')
+   local on=Light.hulls;Light.hulls=true
+   for _,kind in ipairs{'rock','ice','junk'} do
+    for _,verts in ipairs{{-30,-20,25,-28,34,18,-10,30},{-30,-20,25,-28,34,18}} do
+     assert(RockLook.draw({id=7,debris=kind,radius=36,radius0=40,verts=verts},0,0,1,0,.2,.2,.2,nil,1),'a '..kind..' has no faces')
+    end
+   end
+   local outline={}
+   for j=0,27 do local a=j/28*2*math.pi;outline[#outline+1]=math.cos(a)*900;outline[#outline+1]=math.sin(a)*900 end
+   assert(RockLook.giant({id=1,radius=900,outline=outline,shade=.6,craters={{100,0,90}}}),'a giant asteroid has no mesh')
+   Light.hulls=on
+  end
   print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))
  end
  require('tests.hail')()
