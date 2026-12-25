@@ -6,87 +6,89 @@ prototype with made-up captains is in the project folder
 (`notes/dialog/captain-conversations.html`), and the owner approved how it feels.
 
 Generate the conversation, not the sentence. Joining facts into one long line
-was tried several ways and always read as written by a machine. The variety
-comes from who you're talking to, what has happened to them, and what you've
-done for each other.
+was tried several ways and always read as written by a machine.
 
 ## The shape of a call
 
-A call is one thread. It starts with the trip they're on, and **each answer is
-what makes the next question natural:**
+Pilots call each other for a reason. A call has three parts, and they never mix:
 
-| Step | You ask | They answer with |
+| Part | What it is | How many choices |
 |---|---|---|
-| 1 | Where are you coming from? | Their last stop, from their route |
-| 2 | What did you see there? | Something that happened to them there, or else something they noticed |
-| 3 | Did you see anything interesting on the way? | A sight, or news from another captain |
-| 4 | Where are you from yourself? | The place, and one small thing |
+| **The menu** | Reasons to call this pilot | Up to four, and goodbye |
+| **A topic** | The one thing you're now talking about | Two to four replies to what was just said, and nothing else |
+| **An aside** | Small talk, offered by the captain | None, or one chance to follow it up |
 
-Only the next step is offered, never the whole list. Beside it there's at most:
+**The menu is wide and a topic is narrow.** Picking a reason closes the menu until
+that business is settled. Then the menu comes back without it. After two to four
+topics the captain has things to do and ends the call. Talkative captains and ones
+on good terms stay longer.
 
-- **"Where are you headed now?"**, once you know where they've been. The answer
-  opens a **warning** if you know of trouble there.
-- **Goodbye.** Stopping early is fine.
+**Every reply in a topic changes something:** a price, a deal, a mark on the map, where
+they fly, or what they think of you. If a reply would only get you more talk, it
+isn't offered.
 
-So there are three options at most. The next time you call they've been on another
-trip, so the thread starts again with new answers, and step 4 becomes "Do you get back
-to Ganymede much?" for another small thing.
+You can see where a pilot is coming from, what they carry and where they're going
+before you call, so nobody has to ask.
 
-A captain can also want something from you, and their question replaces the
-options until you answer it.
+## Reasons to call
 
-**An option is only offered if there's a real answer behind it.** Nobody says "I
-don't know" or "not really". An earlier version let the player question every
-detail, and the further you went the emptier the answers were.
+| Reason | When it's there | What can happen in it |
+|---|---|---|
+| "What's it like at Ceres right now?" | They've just been there | A queue, a search, a robbery, a shortage, a wreck. You can ask what they'd do, go after the robber, get a mark, or pay for a tip |
+| "Are you selling any of that water?" | They carry cargo | They name a price, you take it, offer less or leave it. Ambitious ones hold the price unless you're on good terms |
+| "Do you want company to Io?" | They're going somewhere | They offer to pay, and you can accept, ask for double or do it for nothing. Aggressive ones refuse |
+| "Are you looking for work?" | They're short of money, or you're on good terms | A wage, and you hire them or don't |
+| "You're going to Luna? They're searching everybody." | You know of trouble where they're headed | They ask who told you. Say who, and they change course and remember it |
 
-**Keep it between strangers.** This is two pilots on a radio. They'll tell you
-about a noodle stall, but not why they left home or how their family is. An earlier
-version did that and it felt too intimate.
+New reasons are how the system grows: quests, loans, debts, salvage shares. Each
+one says when it applies, so the menu is different for every pilot, and stays at four
+by showing the ones that matter most.
 
-## Small details that belong to one person
+## Small talk
 
-The player learns the world from **small things a particular pilot noticed,** never
-from an explanation. If a line would fit in an encyclopedia, it's wrong. "All the
-clocks on the dock are a few minutes apart, depending on who owns that berth" says
-more about Ganymede than an account of how Jove is run.
+**The player can't ask for it.** Nobody hails a stranger to hear where they grew up. A
+captain adds an aside after business is settled, and only when all of these hold:
 
-Two things make them differ from person to person:
+- **It's topical.** The remark is about the place you've just been discussing. They say
+  they're from Ganymede when you've been talking about Ganymede.
+- **They would.** That depends on how talkative they are, plus how good your terms are.
+  A quiet captain never does it with a stranger and might with a friend.
+- **Once in a call.** You can follow it up once, if they seem to want to go on, and the
+  chance is gone when you move on to other business.
+
+What they remark on is what makes them a person:
 
 - **Everybody has an eye for something:** food, ships, money, people or odd things.
-  It's picked once from the record id, like the origin, and it decides what they
-  notice at every stop. Somebody who talks about the food on Mars talks about
-  the food on Luna next time. A place needs one detail per eye.
-- **Details are dealt out like cards.** Sights and home details each go to one captain
+  It's picked once from the record id, like the origin. Somebody who mentions
+  the food on Mars mentions the food on Luna next time.
+- **Details are dealt out like cards.** A sight or a detail about home goes to one captain,
   and nobody else tells you the same one until they've all been used.
+- **The player learns the world from these,** so they stay small. If a line would fit in an
+  encyclopedia, it's wrong.
 
-Because the details are separate from the steps, all of them can be rewritten
-without touching the system. **Every line in the prototype is a placeholder,** and the
-world details in them haven't been checked with the owner.
+**Every line in the prototype is a placeholder,** and its world details haven't been
+checked with the owner.
 
-## What they've seen
+## A fourth trait: talkative
 
-Each captain carries a short list of facts: things that happened to them and
-things they were told. They tell you the whole of one at once.
+Ambition, aggression and independence decide what a captain does, and none of them says
+whether they chat. `talkative` (0 to 1) does. It's made from the record id in
+`src/personality.lua`, the way `independence` is, and it's only used in conversation,
+so it can't shift the simulation. It sets how often they make an aside, how
+long they stay on the channel, and how curt their greeting is.
 
-- **What happened beats what they noticed.** If something happened at their last
-  stop, that's the answer to step 2.
-- **An ambitious captain who doesn't know you well** says there's something worth
-  having and asks what it's worth. This is the one way they hold news back.
-- **News travels.** Captains tell each other things, so step 3 is sometimes
-  second-hand, with the name of who saw it.
-- **You can warn them.** If they're headed into something you know about, they change
-  course, and thank you for it next time. An aggressive one goes anyway.
+| Trait | In a call |
+|---|---|
+| Ambition | Sells tips, holds prices, treats you as competition |
+| Aggression | Refuses company, goes looking for a fight, is short with strangers |
+| Independence | Not used yet: should make them turn down work |
+| Talkative | Asides, length of the call, greeting |
 
-## What they want
+## Terms with you
 
-Asked by them, at most once in a call, and when the thread has just led there:
-company on a route after being attacked (low aggression), or work (short of
-money). Loans, deals and quest offers belong here.
-
-## What they think of you
-
-Warnings, favours and listening to them raise it a little. It decides whether they
-want paying and how they greet you.
+One number, moved by what you do: deals, keeping out of their way, flying with them, a
+warning that turned out right. It lowers prices, gets you tips for nothing, makes a quiet
+captain open up, and changes how they greet you.
 
 ## Where it plugs into the game
 
@@ -94,14 +96,17 @@ want paying and how they greet you.
 |---|---|---|
 | Facts from the simulation | `Chat.FACTS` (`src/npc_chat.lua`) already finds a captain's job, wildcats, heat and stories | Facts kept on the captain: `r.log` holds only five events, so a short `r.knows` list is needed |
 | What happened to them | `src/simulation_history.lua` notes fights, deaths, deliveries, low fuel, ships bought | Searches and long waits for a berth, if nothing records them |
-| What they think of you | `Rep.attitude`, `src/npc_history.lua` | A value for how this call is going |
-| Personality | `ambition`, `aggression`, `independence` (`src/personality.lua`) | A use for independence, which this version doesn't have yet |
+| Terms with you | `Rep.attitude`, `src/npc_history.lua` | A value for how this call is going |
+| Personality | `ambition`, `aggression`, `independence` (`src/personality.lua`) | `talkative`, and a use for independence |
 | Where they're from | `r.origin` with its sub-origin (`src/origins.lua`) | A pool of small home details per sub-origin |
 | What they notice | Nothing | An eye per captain, made from the record id, and a detail per place for each eye |
 | Where they've been and are going | The captain's route and job | Nothing, if the last stop is kept |
-| The exchange itself | `src/comms.lua` channels, options and `Comms.extend`; `src/dialogs/chat.lua` | The thread, in place of today's menu |
+| The exchange itself | `src/comms.lua` channels, options and `Comms.extend`; `src/dialogs/chat.lua` | The menu, topics and asides, in place of today's rows |
+| Hiring and orders | `Squads.hire`, `Chat.recruit`, `src/hires.lua` | Nothing: it becomes one of the reasons |
+| Buying from another ship | | Moving goods and credits between two ships in flight |
+| Paid company | Hires fly on your wing | A one-trip agreement with a fee and an end |
 | Words | `data/chat.lua` | Lines per kind of news, first-hand and second-hand |
-| News between captains | | A swap when two are docked at the same station, the same online and offline |
+| News between captains | | Later: a swap when two are docked at the same station, the same online and offline |
 | Acting on news | Routing and the job board | A captain avoiding a place, or going after a chance, because of something they were told |
 
 Facts point at real records. A captain can be out of date (the wreck they saw may
@@ -119,30 +124,29 @@ kind. In rising order of work:
 - **Another eye:** one line per place, and every captain who has it is somebody new.
 - **A new kind of news:** how it's told first-hand and second-hand, how you'd pass
   it on as a warning, and the place in the simulation that records it.
-- **A new want:** when it comes up, what they ask, and what each answer does.
+- **A new reason to call:** when it applies, what they say, and what each reply
+  changes. This is where quests, loans and debts go.
 
 **The rule for a new system:** when a feature ships, ask what a captain would have
 seen of it, and add that as news in the same PR. If it differs by faction, add a
 small detail for the places where it shows.
 
-**What stays handwritten:** arcs and side quests. They can begin as a want.
+**What stays handwritten:** arcs and side quests. They can begin as a reason to call.
 
 ## Build order
 
-1. The thread, eyes and small details, using the captain's real route. It needs
-   little new simulation, so it can come first.
-2. `r.knows` and telling news whole, with the kinds the game already records.
-3. Warnings and captains telling each other things, online and offline alike.
-   Check with a soak that captains changing course doesn't move traffic or prices.
-4. Wants, starting with ones the game can already honour (work, flying together).
-5. Quest offers as wants (B-068, B-069).
+1. The menu, topics and asides with what works today: conditions, hiring and marks.
+   Add `talkative` and the eye. It needs little new simulation.
+2. A short memory of the last stop and what was going on there (`r.knows`).
+3. Warnings that change a captain's course, online and offline alike. Check with a soak
+   that it doesn't move traffic or prices.
+4. Paid company, then buying cargo ship to ship.
+5. Quest offers as reasons to call (B-068, B-069).
 
 ## Risks
 
-- **Repeats.** Once the details have all been dealt out they come round again. The
-  first thing to write in bulk is sights, since they fit anywhere.
-- **Tips that do nothing.** If a captain says they'll turn around and then doesn't, the
-  whole thing stops being believable. Don't ship a reaction before the simulation can
-  carry it out.
-- **Creep.** Every new feature will want its own question. It goes in as news, a want
-  or a small detail, and the thread keeps its four steps.
+- **Promises the game doesn't keep.** If a captain says they'll change course and then
+  doesn't, nobody is believable any more. Don't offer a reply until the simulation can carry it out.
+- **Every pilot the same menu.** If each call offers the same reasons, players stop
+  reading. Show a reason only when it fits this pilot now.
+- **Repeats.** The business lines are heard most, so they need the most versions.
