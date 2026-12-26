@@ -147,11 +147,12 @@ function Game:updateRotors()
 		end
 	end
 	for _, e in ipairs(self.entities) do
-		-- a station turned by the clock (a cycler's hull): its angle comes
-		-- from the clock, so every map that shows it agrees
-		if e.clockSpin and not e.removed then
-			e.body:setAngle((e.clockSpin * clock) % (pi * 2))
-			e.body:setAngularVelocity(e.clockSpin)
+		-- a cycler's hull: its heading comes from its schedule, so every
+		-- map that shows it agrees
+		if e.course and not e.removed then
+			local Cyclers = require("src.cyclers")
+			e.body:setAngle(Cyclers.course(e.course, clock))
+			e.body:setAngularVelocity(Cyclers.turning(e.course, clock))
 		end
 		if e.rotors and not e.removed then
 			local b = e.body

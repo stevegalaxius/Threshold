@@ -1687,6 +1687,10 @@ local function partWindow(E)
 		Slab.Separator()
 		if not p.dock and p.rotor then Slab.Text("Rotor: " .. p.rotor .. " (see the Rotors window)") end
 
+		-- a cycler's engine bells (src/cycler_look.lua): the plume comes out
+		-- of the part's far edge
+		check(E, p.role == "engine", "Main engine bell (burns toward -x)", function(on) p.role = on and "engine" or nil end)
+		check(E, p.role == "retro", "Braking engine bell (burns toward +x)", function(on) p.role = on and "retro" or nil end)
 		check(E, p.dock == true, "Docking module", function(on) p.dock = on or nil end)
 		if p.dock then
 			local ok,d=pcall(require("src.dock_geometry").build,p)

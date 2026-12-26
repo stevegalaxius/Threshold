@@ -128,6 +128,8 @@ function L.heading(id, clock)
 		local _, _, a = L.position(id, clock)
 		return a
 	end
+	-- a cycler's hull points where it's going (src/cyclers.lua)
+	if location.cycler then return require("src.cyclers").course(location.area, clock) end
 	return (location.heading or 0) + ((location.spin or 0) + (location.drift or 0)) * clock
 end
 
@@ -135,7 +137,7 @@ end
 -- rotors take the location's spin instead.
 function L.coreHeading(e, id, clock)
 	local location = L.get(id)
-	if e.rotors and location.motion.type ~= "cloud" and not location.radial then return (location.heading or 0) + (location.drift or 0) * clock end
+	if e.rotors and not location.cycler and location.motion.type ~= "cloud" and not location.radial then return (location.heading or 0) + (location.drift or 0) * clock end
 	return L.heading(id, clock)
 end
 

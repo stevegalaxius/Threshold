@@ -248,8 +248,16 @@ T.cyclerArriveNear = 3000
 -- to be to cross into it (catch up and you're swept along; otherwise it
 -- goes by).
 T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 800
--- A hull turns at cyclerSpin rad/s, from the clock (src/cyclers.lua).
-T.cyclerSpin = 0.03
+-- How a hull points and burns through a pass (Cyclers.course and engines).
+-- It has swung its nose to the way out by the last cyclerTurnSettle of the
+-- fling. Its main engines take cyclerBurnLight s to light, and ease between
+-- full, the cyclerCruiseBurn (0 to 1) of deep space and the braking burn
+-- over cyclerBurnEase s; braking is done cyclerBrakeShare of the way
+-- through the boarding window.
+T.cyclerTurnSettle, T.cyclerBurnLight = 0.4, 3
+T.cyclerCruiseBurn, T.cyclerBurnEase, T.cyclerBrakeShare = 0.16, 10, 0.35
+-- From far off a hull is never drawn shorter than cyclerFarSize screen px.
+T.cyclerFarSize = 34
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60
@@ -262,7 +270,7 @@ T.cyclerTransfer = 60
 -- The merge ends cyclerMergeLead px ahead of the hull, inside its bubble
 -- (with cyclerMergeSide, under cyclerMapRadius - spaceHandoff) but clear of
 -- the hull, so ships don't cross in on top of the station.
-T.cyclerMergeLead = 4000
+T.cyclerMergeLead = 4700
 -- A merging ship more than cyclerMergeSlack px off its merge point closes on
 -- it faster than the gentle boarding pull (src/npc_cycler.lua CT.steer).
 T.cyclerMergeSlack = 1500
