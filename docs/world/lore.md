@@ -55,7 +55,7 @@ Catching drifting rocks is meant to be work the player can do too (B-112).
 | Jove | power (federation of station-states, the Accord) | Jupiter and the Galileans | Jovian loop, Accord outer run | ambivalent |
 | The Diwan | power (dynasty, the Trust holds reserves) | Saturn, Titan, Enceladus | Garden run, Trust run | hostile |
 | The Brand | cartel | Tombstone, Antichthon, Cordelia Drift (Uranus), Milliways (Pluto) | Pluto run | n/a |
-| Ceres Concern | company | Ceres, and Quarry Ore Depot (Quarry, Providence) | none | neutral |
+| Ceres Concern | company | Ceres, and the Quarry (Providence) | none | neutral |
 | Bowman Atmospherics | company | Uranus, Titania | Bowman charter | hostile |
 | Black Hexagon | warehouse and debt holder; Red Meridian is its shipbuilding ward, a lore name under the same umbrella | Neptune's space and Triton | none | neutral |
 | Providence | neutral port | the Providence area, Lumen Fabrication (Providence) included | Ring loop | neutral |
