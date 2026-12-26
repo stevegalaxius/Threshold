@@ -217,20 +217,27 @@ offline plan (the cycler fly-out included).
 
 ## The hulls
 
-Each owner has two designs in the style of its stations: a long hauler (berths
-down both sides of one hull) and a shape of its own. All have a turning hab ring
-and engines aft. A loop's `layout` can list several, shared out among its hulls in
-turn (`Cyclers.layout`), so most loops fly one of each.
+Each owner flies one design of its own, in the style of its stations, with a
+turning hab ring and engines aft (a loop's `layout`).
 
-| Owner | Own shape (`data/stations/`) | Berths | Long hauler | Berths |
-|---|---|---|---|---|
-| The Estates | `cycler_estates_orrery`: a great rim, wheels turning inside it | 20 | `cycler_estates` | 20 |
-| Zhuhai | `cycler_zhuhai_yard`: two walls, a tulou in the yard between | 24 | `cycler_zhuhai` | 24 |
-| The Diwan | `cycler_diwan_crescent`: a white crescent round its court | 16 | `cycler_diwan` | 16 |
-| Jove | `cycler_jove_fork`: three unequal piers on one engine room (Accord outer run only: too few berths for the Jovian loop) | 15 | `cycler_jove` | 24 |
-| Providence | `cycler_providence_wedge`: a solid deck, the ring let into it | 20 | `cycler_providence` | 20 |
-| Bowman | `cycler_bowman_sphere`: one enormous pressure sphere | 12 | `cycler_bowman` | 12 |
-| The Brand | `cycler_brand_pack`: a sealed tray of capsules | 12 | `cycler_brand` (spare: the Pluto run has one hull) | 10 |
+| Owner | Design (`data/stations/`) | Berths | Hangar drawn (px) |
+|---|---|---|---|
+| The Estates | `cycler_estates_liner`: a liner round a glass garden, the hall right across her with a door each side | 20 | 480 x 800 |
+| Zhuhai | `cycler_zhuhai_fortress`: a walled works, two cargo yards, a tulou, the hangar behind a bow gate | 24 | 560 x 880 |
+| The Diwan | `cycler_diwan_caravanserai`: a white hull pointed at both ends, an eight-pointed court | 16 | 480 x 640 |
+| Jove | `cycler_jove_flattop`: a freight deck with another member's hull welded on | 24 | 520 x 920 |
+| Providence | `cycler_providence_wedge`: a solid deck, the ring let into it | 20 | 240 x 200 |
+| Bowman | `cycler_bowman_carrier`: three pressure spheres in a cradle, the hangar in the bow | 12 | 480 x 720 |
+| The Brand | `cycler_brand_pack`: a sealed tray of capsules | 12 | 240 x 200 |
+
+A hall is drawn at the size of the design's `hangar` field (cells of 20 px).
+Nobody parks inside yet: `Game:hangarFit` gives cyclers no hangar, so a ship that
+docks takes a berth.
+
+Files no loop flies, which still open in the editor: the long haulers
+(`cycler_estates`, `cycler_zhuhai` and so on, one per owner) and the first go at
+other shapes (`cycler_estates_orrery`, `cycler_zhuhai_yard`, `cycler_diwan_crescent`,
+`cycler_jove_fork`, `cycler_bowman_sphere`).
 
 The Brand's motif: sealed black casework, identical two-tone capsules in counted
 rows, a hot red line, and its mark, a ring struck through with one bar. The hab
