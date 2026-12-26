@@ -89,6 +89,51 @@ What they remark on is what makes them a person:
 **Every line in the prototype is a placeholder,** and its world details haven't been
 checked with the owner.
 
+## Voices
+
+Every line is written once, in plain speech. A voice is a short table for each origin
+that changes it with three rules, always in this order:
+
+| Rule | What it does | Size per voice |
+|---|---|---|
+| **Stock** | About 25 moments that come up in most calls (hello, goodbye, no, a price, "who told you?") use the origin's own line, when it has one | about 30 lines |
+| **Habit** | One whole sentence people from there tend to add after news, at most once in a call | 2 to 4 lines |
+| **Words** | Swaps, and whether they shorten "do not" to "don't" | a handful |
+
+In the prototype about 70 to 80% of what a captain says comes from their own stock, because
+the common moments are the same few. That's why a small table is enough. A new
+topic is written once and every voice can say it. Add a stock line only where an
+origin would clearly put it differently.
+
+| Voice | In a sentence | What gives it away |
+|---|---|---|
+| Estates | Polite, and slightly let down by everybody | "I'm afraid", never says no directly |
+| Zhuhai | Talks about work | "We" for "I", shifts, loads, quotas |
+| Jove | Friendly, and always about to make you an offer | Turns a no into another sale |
+| Diwan | Formal, and careful with people they don't know | No contractions, keeps their word, remembers |
+| Bowman | Wholesome, exact, a bit of a teacher | Gives advice you didn't ask for |
+| Providence | Quick and nosy | Asks you questions, has heard other versions |
+| Company computer | Answers what you asked, and checks with its owner | No contractions, no small talk, exact figures |
+
+- **Origin decides how they say it, never what they do.** That's still personality and terms.
+- **Never broken grammar, a spelled-out accent or a catchphrase in another language.** It's
+  outlook and manners, not an ethnic caricature (see [captains.md](captains.md)).
+- **Whole sentences only.** Rules swap or add complete lines. Joining halves was tried and dropped.
+- **Small talk skips the rules,** apart from contractions, since it's already personal.
+- Sub-origins (`r.origin.sub`) share their origin's voice, and differ in what they say about home.
+
+## Company computers
+
+An idea from the owner, not settled: some ships are flown by an autonomous computer that
+belongs to a company. It isn't a freelancer, and most of its character comes from what it
+isn't allowed to do:
+
+- It can't be hired, and it can't sell its cargo without asking the owner, who may refuse.
+- It won't act on a warning without a source, and the owner can turn down a change of course.
+- It never makes small talk. It logs every call.
+
+It needs a flag on the record and a company that owns it. Which companies use them is open.
+
 ## A fourth trait: talkative
 
 Ambition, aggression and independence decide what a captain does, and none of them says
@@ -118,6 +163,7 @@ captain open up, and changes how they greet you.
 | What happened to them | `src/simulation_history.lua` notes fights, deaths, deliveries, low fuel, ships bought | Searches and long waits for a berth, if nothing records them |
 | Terms with you | `Rep.attitude`, `src/npc_history.lua` | A value for how this call is going |
 | Personality | `ambition`, `aggression`, `independence` (`src/personality.lua`) | `talkative`, and a use for independence |
+| Voices | `r.origin` | The voice tables, in `data/`, and the three rules |
 | Where they're from | `r.origin` with its sub-origin (`src/origins.lua`) | A pool of small home details per sub-origin |
 | What they notice | Nothing | An eye per captain, made from the record id, and a detail per place for each eye |
 | Where they've been and are going | The captain's route and job | Nothing, if the last stop is kept |
@@ -154,10 +200,22 @@ small detail for the places where it shows.
 
 **What stays handwritten:** arcs and side quests. They can begin as a reason to call.
 
+## Settled with the owner
+
+- A warned captain picks a different next job or waits. They don't abandon cargo they've promised.
+- Cargo bought in flight is dropped in a container for you to pick up. They only sell goods they own.
+- Captains don't lie at first. They can be out of date.
+- They call you first rarely, and only with a reason: trouble, a warning, or a debt to you.
+- Pirates don't answer. Police only talk about conditions and warnings.
+- A ship has a small crew, who hardly come up: "we" now and then.
+- Dying and being cloned is an expensive nuisance, like a repair bill.
+- The body at Pluto comes up occasionally, as rumours that contradict each other. Nobody has an answer.
+- Each origin has its own voice (above).
+
 ## Build order
 
 1. The menu, topics and asides with what works today: conditions, hiring and marks.
-   Add `talkative` and the eye. It needs little new simulation.
+   Add `talkative`, the eye and the voices. It needs little new simulation.
 2. A short memory of the last stop and what was going on there (`r.knows`).
 3. Warnings that change a captain's course, online and offline alike. Check with a soak
    that it doesn't move traffic or prices.
