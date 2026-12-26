@@ -776,6 +776,13 @@ function Cyclers.passing(planet, t)
 	return ids
 end
 
+-- The station design hull h of a loop flies: a loop with several shares
+-- them out in turn.
+function Cyclers.layout(l, h)
+	local at = loopOf(l).def.layout or "cycler_cruciform"
+	return type(at) == "table" and at[(h - 1) % #at + 1] or at
+end
+
 -- A hull's map. The station is the hull's own location
 -- ("station:cyc_<loop>_<hull>"), with no market or services yet: life
 -- aboard comes later (docs/world/cyclers.md).
@@ -812,7 +819,7 @@ local function hullField(L, h)
 			local wheel = def.wheel
 			f.locations = { {
 				id = sid, area = id, name = f.name, kind = "station", motion = { type = "fixed", x = 0, y = 0 },
-				spin = 0, wheel = wheel, layout = def.layout or "cycler_cruciform",
+				spin = 0, wheel = wheel, layout = Cyclers.layout(L, h),
 				marketId = W.defaults.marketId, services = {}, food = { use = 0 }, uses = {}, cycler = true,
 			} }
 			W.connect(f)

@@ -217,18 +217,24 @@ offline plan (the cycler fly-out included).
 
 ## The hulls
 
-Each owner flies its own design, a long hull with berths down both sides, a
-turning hab ring and engines aft, in the style of that owner's stations:
+Each owner has two designs in the style of its stations: a long hauler (berths
+down both sides of one hull) and a shape of its own. All have a turning hab ring
+and engines aft. A loop's `layout` can list several, shared out among its hulls in
+turn (`Cyclers.layout`), so most loops fly one of each.
 
-| Design (`data/stations/`) | Owner | Look | Berths |
-|---|---|---|---|
-| `cycler_estates` | The Estates | a grand wheel, and a train of small ones between two quays | 20 |
-| `cycler_zhuhai` | Zhuhai | a turning tulou, a terrace of square towers, an engine gate | 24 |
-| `cycler_diwan` | The Diwan | a white court amidships with stepped spires, gabled ends | 16 |
-| `cycler_jove` | Jove | mismatched modules on a crooked spine | 24 |
-| `cycler_providence` | Providence | one clean ring with four beacons, slab hulls | 20 |
-| `cycler_bowman` | Bowman | a tank train: six pressure spheres | 12 |
-| `cycler_brand` | The Brand | one patched old hull, part of its ring gone, one engine dead | 8 |
+| Owner | Own shape (`data/stations/`) | Berths | Long hauler | Berths |
+|---|---|---|---|---|
+| The Estates | `cycler_estates_orrery`: a great rim, wheels turning inside it | 20 | `cycler_estates` | 20 |
+| Zhuhai | `cycler_zhuhai_yard`: two walls, a tulou in the yard between | 24 | `cycler_zhuhai` | 24 |
+| The Diwan | `cycler_diwan_crescent`: a white crescent round its court | 16 | `cycler_diwan` | 16 |
+| Jove | `cycler_jove_fork`: three unequal piers on one engine room (Accord outer run only: too few berths for the Jovian loop) | 15 | `cycler_jove` | 24 |
+| Providence | `cycler_providence_wedge`: a solid deck, the ring let into it | 20 | `cycler_providence` | 20 |
+| Bowman | `cycler_bowman_sphere`: one enormous pressure sphere | 12 | `cycler_bowman` | 12 |
+| The Brand | `cycler_brand_pack`: a sealed tray of capsules | 12 | `cycler_brand` (spare: the Pluto run has one hull) | 10 |
+
+The Brand's motif: sealed black casework, identical two-tone capsules in counted
+rows, a hot red line, and its mark, a ring struck through with one bar. The hab
+ring is the mark, and it's stamped small on the plates.
 
 They're ordinary station designs: open them in the Shipyard (F2) and edit them
 like any other. +x is the way the hull flies. A part ticked **Main engine bell**

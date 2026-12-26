@@ -179,12 +179,14 @@ return function()
  -- nose first while ships board, and it burns only when it should.
  local turnMax=0
  for _,L in ipairs(C.loops()) do
-  local def=assert(require('src.data').stations[L.def.layout or 'cycler_cruciform'],L.id..': no such layout')
-  assert(#def.berths>=(L.def.berths or 12),L.id..': fewer berths on the hull than it books')
-  assert(def.radius+T.cyclerHullClear<=T.cyclerMergeLead,L.id..': ships would meet it inside its hull')
-  local bells={}
-  for _,p in ipairs(def.parts) do if p.role then bells[p.role]=true;assert(require('src.cycler_look').mouth(p)) end end
-  assert(bells.engine and bells.retro,L.id..': no engine bells')
+  for h=1,L.hulls do
+   local def=assert(require('src.data').stations[C.layout(L,h)],L.id..': no such layout')
+   assert(#def.berths>=(L.def.berths or 12),L.id..': fewer berths on the hull than it books')
+   assert(def.radius+T.cyclerHullClear<=T.cyclerMergeLead,L.id..': ships would meet it inside its hull')
+   local bells={}
+   for _,p in ipairs(def.parts) do if p.role then bells[p.role]=true;assert(require('src.cycler_look').mouth(p)) end end
+   assert(bells.engine and bells.retro,L.id..': no engine bells')
+  end
   local id=L.fieldIds[1]
   local t,last=0,nil
   while t<3000 do
