@@ -35,10 +35,15 @@ one names its source:
 
 | Source | What it gives you | Opener |
 |---|---|---|
-| **Your own business** | Where you're going, what you need | "I'm going to Io after this. Have you been there lately?" "I'm looking for food. Have you got any?" "I'm flying to Io. Do you want to go together?" "I could use another pilot. Are you looking for work?" |
+| **Your job** | Where it takes you, and any goods it needs that you haven't got | "I've got a job at Io. Have you been there lately?" "I'm flying to Io. Do you want to go together?" "I've got a job that needs food. Are you selling any?" |
+| **What you could ask anybody** | Nothing in particular | "Are you selling anything?" "I could use another pilot. Are you looking for work?" "Where are you headed?" when you have no job |
 | **What you can see** | The hull, its faction, which way it's going, damage | "What's it like in there right now?" to a ship leaving the port you're outside. "Your hull's in a bad way. What happened?" |
 | **Your scanner** | The hold, once a Deep Scanner has finished (`src/ship_scan.lua`) | "I can see you've got food. Is any of it for sale?" It also saves calling ships that have none |
 | **What you've been told, or saw yourself** | Trouble at a port | "Are you going in? They're searching everybody." to a ship on its way in |
+
+**A place or a good is only named when a job names it.** With no job to Io, there's no
+question about Io. With no job that needs food, you ask what they're selling, and they
+tell you.
 
 **The rest you find out by asking, and it opens the next thing.** Ask somebody to fly to Io
 with you and they may say they're taking this to Luna. Now you know where they're going,
@@ -113,7 +118,7 @@ origin would clearly put it differently.
 | Diwan | Formal, and careful with people they don't know | No contractions, keeps their word, remembers |
 | Bowman | Wholesome, exact, a bit of a teacher | Gives advice you didn't ask for |
 | Providence | Quick and nosy | Asks you questions, has heard other versions |
-| Company computer | Answers what you asked, and checks with its owner | No contractions, no small talk, exact figures |
+| Company computer | Short and exact | No contractions, no small talk, figures instead of impressions |
 
 - **Origin decides how they say it, never what they do.** That's still personality and terms.
 - **Never broken grammar, a spelled-out accent or a catchphrase in another language.** It's
@@ -124,15 +129,16 @@ origin would clearly put it differently.
 
 ## Company computers
 
-An idea from the owner, not settled: some ships are flown by an autonomous computer that
-belongs to a company. It isn't a freelancer, and most of its character comes from what it
-isn't allowed to do:
+An idea from the owner: some ships are flown by autonomous computers owned by some of the
+factions. They're pilots working for a corporation, not freelancers, and it's mostly a
+matter of voice.
 
-- It can't be hired, and it can't sell its cargo without asking the owner, who may refuse.
-- It won't act on a warning without a source, and the owner can turn down a change of course.
-- It never makes small talk. It logs every call.
+- They fly, trade, answer questions and act on warnings like any other pilot.
+- They already have an employer, so you can't hire them. Nothing else is off limits.
+- No feelings about being a computer, no loneliness, no hints that they're mistreated,
+  and no theme about it unless the owner asks for one.
 
-It needs a flag on the record and a company that owns it. Which companies use them is open.
+It needs a flag on the record and a company that owns it. Which ones is the owner's call.
 
 ## A fourth trait: talkative
 
