@@ -220,13 +220,9 @@ small detail for the places where it shows.
 
 ## Build order
 
-1. The menu, topics and asides with what works today: conditions, hiring and marks.
-   Add `talkative`, the eye and the voices. It needs little new simulation.
-2. A short memory of the last stop and what was going on there (`r.knows`).
-3. Warnings that change a captain's course, online and offline alike. Check with a soak
-   that it doesn't move traffic or prices.
-4. Flying together, then buying cargo ship to ship.
-5. Quest offers as reasons to call (B-068, B-069).
+Checked against the code, with what each part needs, in
+[captain-conversations-build.md](captain-conversations-build.md). It also lists prototype lines
+the game can't support yet, and what replaces them.
 
 ## Risks
 
