@@ -1,9 +1,23 @@
-# Captain conversations: the design
+# Captain conversations: a prototype
 
-How talking to a captain should work. This is a design, not built: what the
-game does today is in [captains.md](captains.md#conversation). A playable
-prototype with made-up captains is in the project folder
-(`notes/dialog/captain-conversations.html`).
+**Status: a prototype, set aside to pick up later. None of it is in the game.** What the game
+does today is in [captains.md](captains.md#conversation). To try the prototype, open
+[captain-conversations-prototype.html](captain-conversations-prototype.html) in a browser. Its
+captains, places and prices are made up.
+
+## Before picking this up
+
+The owner likes how the conversations read. What's missing is the reason to have them: this was
+designed as conversation first, and then looked for things in the game to attach to. So treat
+the rest of this page as a record of what was tried, not a plan to build. The owner's direction:
+
+- **A call should lead to actions the game already has.** Don't invent new systems to give the talk
+  something to do.
+- **There should still be small talk and world building, the way STALKER has it,** and it has to be
+  about something that really exists in the game. Lines that aren't come across as filler.
+
+Read [captain-conversations-build.md](captain-conversations-build.md) first. It lists what the
+game can really support, which rules out several of the lines in the prototype.
 
 Generate the conversation, not the sentence. Joining facts into one long line
 was tried several ways and always read as written by a machine.

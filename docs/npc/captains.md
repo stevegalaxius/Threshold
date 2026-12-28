@@ -214,7 +214,7 @@ an order; pay, loyalty and the offline plan stay in `src/squads.lua`
 
 ## Where this is going
 
-How conversations should work next is designed in
+A prototype of a fuller conversation system, set aside for later, is in
 [captain-conversations.md](captain-conversations.md).
 
 The design is in the project's design doc (captains with stakes: wants,

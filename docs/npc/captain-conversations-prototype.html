@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Captain conversations</title>
+<meta name="claude:search" content="A small playable prototype of a space game's radio conversations. You arrive outside a port with or without a job, and call ships about it. You can only open with things your pilot would know. Also: NPC dialog system demo, conversation simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#13272a;--deep:#0c1b1e;--panel:#1c363a;--line:#32545a;--ink:#efe7d4;--dim:#a9b9b4;--hot:#ff8466}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+#cr{float:right;font-size:16px;font-weight:500;color:var(--dim);line-height:24px}
+#sit{margin:8px 0 0;font-size:15px;color:var(--dim)}
+h1,.nm,button{font-family:"Chakra Petch","IBM Plex Sans",sans-serif}
+header{background:var(--deep);padding:14px 16px 0}
+h1{font-size:22px;font-weight:600;line-height:1.1;margin:0}
+.wrap{width:100%;max-width:820px;margin-inline:auto}
+#ships{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:10px}
+#ships button{background:none;border:0;border-bottom:3px solid transparent;color:var(--dim);padding:6px 0 10px;min-height:88px;font-size:14px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;cursor:pointer}
+#ships button[aria-pressed=true]{color:var(--ink);border-color:var(--hot)}
+#ships svg{width:100%;max-width:92px;height:44px}
+#log{flex:1;overflow-y:auto;padding:16px}
+#log p{margin:0 0 10px;padding:9px 13px;border-radius:4px 14px 14px 14px;background:var(--panel);width:fit-content;max-width:86%}
+#log p.you{margin-left:auto;background:var(--ink);color:#13272a;border-radius:14px 4px 14px 14px}
+#log p.note{background:none;color:var(--dim);max-width:100%;padding:2px 0;font-size:15px}
+#log p.you small{color:#8a3a24}
+#opts small{display:block;font-size:13px;color:var(--hot)}
+#log small{display:block;font-size:13px;color:var(--hot);margin-top:3px}
+footer{background:var(--deep);padding:12px 16px 14px}
+#opts{display:flex;flex-wrap:wrap;gap:8px;min-height:44px}
+#opts button,#pass{min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 16px/1.25 "IBM Plex Sans",system-ui,sans-serif;text-align:left;cursor:pointer}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:15px;color:var(--dim)}
+#bar label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+#bar input{width:20px;height:20px;accent-color:var(--hot)}
+#pass{background:none;border-color:var(--hot);font-size:15px}
+/* square and short screens: the whole page scrolls, only the row of ships stays put */
+@media (max-height:680px){
+html,body{height:auto}
+body{display:block;min-height:100vh}
+h1{font-size:0;line-height:0}
+#cr{font-size:14px;line-height:20px;margin-left:12px}
+header{position:sticky;top:calc(-1 * var(--up,0px));z-index:1;padding:8px 12px 0}
+#sit{margin:0;font-size:14px;line-height:20px}
+#ships{margin-top:4px}
+#ships button{min-height:48px;padding:2px 0 5px;gap:0}
+#ships svg{height:22px;max-width:46px}
+#log{overflow:visible;padding:10px 12px 0}
+#log p{margin-bottom:8px;padding:7px 12px}
+footer{background:none;padding:6px 12px 14px}
+#bar{margin-top:16px}
+}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+</style></head><body>
+<header><div class="wrap"><h1>Captain conversations <span id="cr"></span></h1><p id="sit"></p><div id="ships"></div></div></header>
+<main id="log" aria-live="polite"><div class="wrap" id="lines"></div></main>
+<footer><div class="wrap"><div id="opts"></div><div id="bar"><label for="think"><input type="checkbox" id="think">Show the reasons</label><label for="scan"><input type="checkbox" id="scan">You have a Deep Scanner</label><button id="pass">Fly to the next port</button></div></div></footer>
+<script>
+// The conversation engine, fifth shape. You only open with what you'd know.
+//   you know:  your own business (where you're going, what you need), what you can
+//              see (a ship coming out or going in, damage), what a scanner reads,
+//              and what other captains have told you
+//   the menu:  openers that each come from one of those
+//   a topic:   only replies to what was just said. What they tell you is remembered,
+//              and it's what opens the next thing to say
+//   an aside:  small talk is offered by the captain, never asked for
+// All the lines are placeholders to show the shape.
+// ---- voices. Every line above is written once, in plain speech. A voice changes
+// it with three rules, in this order:
+//   1. STOCK:  the lines everybody needs (hello, no, goodbye, a price) come from
+//              the origin's own short list, when it has one for that moment
+//   2. HABIT:  one thing people from there tend to add, a whole sentence at a fixed
+//              kind of moment, at most once in a call
+//   3. WORDS:  swaps, and whether they shorten "do not" to "don't"
+// Where somebody is from never decides what they do. That's still personality.
+const MOMENT = {
+  "What do you want?": 'cold', "Go ahead.": 'short', "This is {name}. What can I do for you?": 'hello', "Good to hear from you. What do you need?": 'friend', "What else?": 'again',
+  "You too.": 'bye', "You too. Call any time.": 'byeFriend', "I'd better get on. Safe flying.": 'busy', "All right.": 'ok', "No problem.": 'ok', "Was there anything else?": 'again',
+  "Quiet. You'll get a berth straight away.": 'quiet', "No, it's all {cargo}, sorry.": 'nocargo', "Yes. I could let ten go at {price} each.": 'price', "No, it's {price}. Somebody else will pay that.": 'firm', "Fine, {low}.": 'lower', "Done. Come alongside and I'll send it over.": 'done',
+  "I've just come from there.": 'been', "No, I've come from {from}.": 'notbeen', "I'm not going that way. I'm taking this to {dest}.": 'elsewhere', "Sure. Call me when you're done here.": 'together', "I'd like that. I'll wait for you out here.": 'glad', "If you can keep up.": 'keepup',
+  "Who told you that?": 'who', "Then I'll try {dest} first. Thanks for telling me.": 'thanks', "I don't know you well enough for that.": 'nowork', "Sending it now.": 'send', "Let me know if that changes.": 'ok', "I would.": 'agree', "No, it isn't mine. I'm only delivering it.": 'notmine', "I'm taking this to {dest}.": 'headed', "I could be. It'd be {wage} an hour, starting after I've delivered this.": 'wage', "Good. I'll find you when I'm done.": 'hired',
+};
+const VOICES = {
+  Venus: { origin: 'Estates', idea: 'polite, and slightly let down by everybody',
+    stock: { cold: ["Yes? What is it?"], hello: ["{name} speaking. How can I help?", "Good day. This is {name}."], friend: ["Oh, it's you. How nice.", "I was hoping you'd call."], again: ["Was there something else?"], bye: ["Good day to you.", "Do take care."], byeFriend: ["Lovely to talk to you. Do take care."], busy: ["I'm sorry, you'll have to excuse me. Do take care."], ok: ["As you like.", "Of course."],
+      quiet: ["Perfectly civilized, for once.", "There's nothing to complain about, which is unusual."], nocargo: ["I'm afraid I've only got {cargo}."], price: ["I might part with ten, at {price} each.", "I could spare you ten. I'd have to ask {price} each."], firm: ["I'm afraid {price} is what it's worth."], lower: ["Very well, {low}."], done: ["Thank you. If you'd come alongside, I'll have it sent over."],
+      been: ["I've just come from there, as it happens."], notbeen: ["I'm afraid not. I've been at {from}."], elsewhere: ["I'm afraid I'm expected at {dest}."], together: ["I don't see why not."], glad: ["That's very kind of you. I'd be glad of the company."], keepup: ["I suppose I can't stop you."], who: ["May I ask who told you?"], thanks: ["How tiresome. I'll go to {dest} instead. Thank you for telling me."], wage: ["I might consider it. I'd ask {wage} an hour, once this is delivered."], hired: ["Then it's settled. I'll be with you as soon as I'm finished here."], nowork: ["I don't believe we know each other well enough."], send: ["I'm sending it to you now."] },
+    habit: { bad: { after: ["You'd think somebody would be ashamed of it.", "I did mention it to somebody, for all the good it'll do."] }, good: { after: ["I'd rather you didn't say it was me who told you."] } }, words: [["ships waiting", "people waiting"], ["got {price}", "was given {price}"]] },
+  Mars: { origin: 'Zhuhai', idea: 'talks about work, and says "we"',
+    stock: { cold: ["We're working. What is it?"], hello: ["{name}, on shift. What do you need?", "This is {name}. We've got a few minutes."], friend: ["Good, it's you. How's the work?"], again: ["What else do you need?"], bye: ["Good work.", "All right, back to it."], byeFriend: ["Good work. Look after your ship."], busy: ["We're on a schedule here. Good work."], ok: ["That's fine.", "All right."],
+      quiet: ["Everything's running on time. We were unloaded in one go."], nocargo: ["No, they gave us {cargo} this run."], price: ["We've got more than the order needs. Ten, at {price} each."], firm: ["It's {price}. We had to load it ourselves."], lower: ["All right, {low}. It's less to unload."], done: ["Good. Come alongside, we'll load it for you."],
+      been: ["Yes, we've just finished a run there."], notbeen: ["No, they've had us on the {from} run."], elsewhere: ["No, this load's for {dest}."], together: ["Fine. It's safer with two."], glad: ["Yes, do. Nobody should fly that alone."], keepup: ["We leave on time. Be there or don't."], who: ["Who reported that?"], thanks: ["Then we'll do {dest} first. You've saved us a day's work."], wage: ["{wage} an hour, and this load gets delivered first."], hired: ["Good. I'll report to you when it's unloaded."], nowork: ["No, we've already got work."], send: ["Sending it. Watch yourself."] },
+    habit: { bad: { after: ["We lost half a shift to it.", "Somebody'll get the blame for it, and it won't be the one who did it."] }, good: { after: ["Take it if you can carry it. No sense in it sitting there."] } }, words: [[/\bI was\b/g, "we were"], [/\bI've\b/g, "we've"], [/\bI'll\b/g, "we'll"], [/\bI'd\b/g, "we'd"], [/\bI'm\b/g, "we're"], [/\bmy\b/g, "our"], [/\bI\b/g, "we"], [/\bberth\b/g, "dock"]], we: true },
+  Ganymede: { origin: 'Jove', idea: 'friendly, and always about to make you an offer',
+    stock: { cold: ["If this is about money, I haven't got it."], hello: ["{name} here. Buying or selling?", "Hello, {name} here. What are you after?"], friend: ["There you are! What can I get you?"], again: ["Changed your mind about something?"], bye: ["Good luck. Tell people about me.", "Any time. Good luck."], byeFriend: ["Always a pleasure. You know where I am."], busy: ["Got to run, this is costing me money. Good luck."], ok: ["No harm in asking.", "The offer's still there if you want it."],
+      quiet: ["Dead. If you want a cheap berth, now's the time."], nocargo: ["I've got {cargo}, if you can use that instead."], price: ["For you, {price} each, if you take ten.", "I've got ten here with your name on them. {price} each."], firm: ["I paid nearly that myself. {price}, and I'm being nice."], lower: ["Go on then, {low}, but you owe me a drink."], done: ["Pleasure doing business. Pull up and I'll send it over."],
+      been: ["You're in luck, I've just come from there."], notbeen: ["No, there was better money at {from}."], elsewhere: ["Can't, I've got a buyer at {dest}."], together: ["Sure, why not. It doesn't cost me anything."], glad: ["Yes! I'll even wait for you."], keepup: ["Come if you want, but I'm not paying you for it."], who: ["Who'd you get that from?"], thanks: ["Then {dest} gets my business. I owe you for that one."], wage: ["I'm always looking. {wage} an hour, and I'll start when I've been paid for this."], hired: ["You won't regret it. I'll find you when I'm done."], nowork: ["You couldn't afford me yet."], send: ["There you go, no charge."] },
+    habit: { bad: { after: ["If you're quick you could charge somebody to wait in line for them.", "They'll take a bit extra to look the other way, if you ask nicely."] }, good: { after: ["If it works out, remember who told you."] } }, words: [["They paid me", "I squeezed them for"]] },
+  Titan: { origin: 'Diwan', idea: 'formal, and careful with people they don\'t know',
+    full: true, stock: { cold: ["Who is this?"], hello: ["You're speaking to {name}. Who is this?", "This is {name}. What is it you want?"], friend: ["Peace to you. It's good to hear a voice I know."], again: ["You have another question?"], bye: ["Go safely.", "Go safely, then."], byeFriend: ["Go safely, friend. My regards to your family."], busy: ["That's enough for today. Go safely."], ok: ["As you wish.", "It's your decision."],
+      quiet: ["There's nothing there that need worry you."], nocargo: ["No. I'm carrying {cargo}, and it's promised."], price: ["I can release ten to you. The price is {price} each."], firm: ["The price is {price}. I told you that already."], lower: ["{low}, then. I won't go lower."], done: ["Then it's agreed. Come alongside and you'll have it."],
+      been: ["I have. I left there today."], notbeen: ["No. I had business at {from}."], elsewhere: ["No. I'm expected at {dest}."], together: ["You may come with me."], glad: ["You're welcome to. Two ships are better than one."], keepup: ["Stay behind me, and don't get in the way."], who: ["And who says so?"], thanks: ["Then I'll go to {dest}. I won't forget that you told me."], wage: ["For {wage} an hour, yes. But I finish this first, because I gave my word."], hired: ["Then you have my word as well. I'll come when this is done."], nowork: ["I don't work for people I don't know."], send: ["You have it now. Use it well."] },
+    habit: { bad: { after: ["It's always the same when they run things."], before: ["I'll tell you, since you asked properly."] }, good: { before: ["This stays between us."] } }, words: [["Fine. There's", "There's"]] },
+  'one of the Bowman stations': { origin: 'Bowman', idea: 'wholesome, exact, and a bit of a teacher',
+    stock: { cold: ["I'm in the middle of something, but go on."], hello: ["Hello there, {name} speaking.", "Hello, this is {name}. Is everything all right?"], friend: ["Hello again! Have you been looking after yourself?"], again: ["Yes, what else can I help with?"], bye: ["Safe flying. Check your seals.", "Mind how you go."], byeFriend: ["Mind how you go, and get some sleep."], busy: ["I've got my checks to do now. Mind how you go."], ok: ["That's quite all right.", "That's sensible."],
+      quiet: ["Very well run today. I was in and out in eleven minutes."], nocargo: ["I'm sorry, it's {cargo} on this trip."], price: ["I can let you have ten, and {price} each is the fair price."], firm: ["{price} is the fair price, so I'll stick to it."], lower: ["{low}. That's still fair."], done: ["Lovely. Come alongside slowly, please, and I'll send it across."],
+      been: ["Yes, I've just come from there."], notbeen: ["I haven't, I'm sorry. I came from {from}."], elsewhere: ["I'm sorry, I'm due at {dest}."], together: ["Of course. Do your checks first and I'll wait."], glad: ["Oh, please do. We were always taught to fly in pairs."], keepup: ["I'll be keeping to the speed limit, so you'll manage."], who: ["Are you sure? Who told you?"], thanks: ["Then I'll go to {dest} instead. That was good of you."], wage: ["I could, for {wage} an hour. I'd have to finish this properly first."], hired: ["I'll do my best for you. I'll come and find you when I'm finished."], nowork: ["That's kind, but I've made a commitment here."], send: ["I've sent it. Do be careful."] },
+    habit: { bad: { after: ["It wouldn't happen if people read the notices.", "Have something to eat before you go in."] }, good: { after: ["Only take what you need, mind."] } }, words: [["took my", "stole my"]] },
+  Providence: { origin: 'Providence', idea: 'quick, nosy, and has heard three versions of it',
+    stock: { cold: ["Who gave you this channel?"], hello: ["{name} here. Go on, what's happened?", "Hi, {name}. Where are you calling from?"], friend: ["Finally, somebody worth talking to."], again: ["Go on."], bye: ["See you around.", "All right, see you."], byeFriend: ["See you around. Tell me how it goes."], busy: ["I've got someone on the other channel. See you around."], ok: ["Sure, no problem.", "Fair enough."],
+      quiet: ["Nothing at all, which makes me think I missed something."], nocargo: ["No, {cargo}. Everybody's asking me for something else today."], price: ["Depends who's asking. For you, ten at {price}."], firm: ["No, {price}. I've had two other people ask."], lower: ["You argue well. {low}."], done: ["Great. Come alongside, I'll send it over."],
+      been: ["I was just there, actually."], notbeen: ["No, but I was at {from}, if you want to hear about that."], elsewhere: ["Wrong way, sorry. I'm off to {dest}."], together: ["Sure, I could use somebody to talk to."], glad: ["Please. I hate that trip on my own."], keepup: ["If you can keep up, fine."], who: ["Where did you hear that?"], thanks: ["Then I'm going to {dest}. I'm telling everybody about this, by the way."], wage: ["Maybe. {wage} an hour, after I drop this off, and I pick the music."], hired: ["Great. I'll find you, I always find people."], nowork: ["I don't even know who you work for."], send: ["Sent. You didn't get it from me."] },
+    habit: { bad: { after: ["That's their story, anyway. I heard a different one at the bar.", "Ask three people why and you'll get three answers."] }, good: { after: ["I've told a couple of other people, so I'd hurry."] } }, words: [] },
+  // A computer flying for a company. It trades and flies like any other pilot;
+  // the difference is how it talks: short, exact, and no small talk.
+  company: { origin: 'company computer', idea: 'short and exact',
+    full: true, stock: { cold: ["{name}, {owner}. Go ahead."], short: ["{name}, {owner}. Go ahead."], hello: ["{name}, {owner}. Go ahead."], friend: ["{name}. Go ahead."], again: ["Go ahead."], bye: ["Goodbye."], byeFriend: ["Goodbye."], busy: ["I have to go. Goodbye."], ok: ["Understood."],
+      quiet: ["No delays. I had a berth in 4 minutes."], nocargo: ["No. I have {cargo}."], notmine: ["No. The {cargo} is already sold."], price: ["Yes. Ten, at {price} each."], firm: ["No. The price is {price}."], lower: ["{low} is acceptable."], done: ["Confirmed. Come alongside and I will send it."], been: ["Yes, 2 hours ago."], notbeen: ["No. My last stop was {from}."], elsewhere: ["No. I am going to {dest}."], headed: ["{dest}."], together: ["Yes. I leave in 6 minutes."], glad: ["Yes. I leave in 6 minutes."], who: ["Who reported it?"], thanks: ["I will go to {dest} instead. Thank you."], nowork: ["No. I work for {owner}."], send: ["Sent."] },
+    habit: {}, words: [["Slow. There", "There"], ["Watch yourself on the way in. There's one ship out there with its lights off, and it took my {item}.", "There is a ship near the approach with its lights off. It took 12 units of {item} from me."], ["Somebody was waiting outside with their lights off. They got my {item}.", "A ship was waiting outside with its lights off. It took 12 units of {item}."], ["Somebody was waiting outside {from} with their lights off. They got my {item}.", "A ship was waiting outside {from} with its lights off. It took 12 units of {item}."], ["so give yourself some extra time", "which takes about 20 minutes"], ["Fine. There's a wreck outside with {item} still in it, if you've got the room.", "No delays. There is a wreck outside with {item} in it."], ["I'll take my chances, then.", "Then I will keep to my route."], ["You could have said that first.", "Understood."], ["No, there's plenty in it for you.", "No."], ["I would.", "Understood."], ["Do that.", "Understood."]] },
+};
+const FULL = [[/\bcan't\b/g, 'cannot'], [/\bwon't\b/g, 'will not'], [/n't\b/g, ' not'], [/\b(I|You|you|We|we|They|they)'d (better|got)\b/g, '$1 had $2'], [/'ve\b/g, ' have'], [/'re\b/g, ' are'], [/'ll\b/g, ' will'], [/\bI'm\b/g, 'I am'], [/'d\b/g, ' would'], [/\b(It|it|That|that|There|there|What|what|Who|who|He|he)'s\b/g, '$1 is'], [/ have got\b/g, ' have']];
+const KINDOF = {}; ["queue", "search", "impound", "quota", "summit"].forEach(k => KINDOF[k] = 'bad'); ["shortage", "wreck"].forEach(k => KINDOF[k] = 'good');
+const Engine = (seed) => {
+  let s = (seed >>> 0) % 2147483646 + 1;
+  const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647); rnd();
+  const any = a => a[Math.floor(rnd() * a.length)], mix = a => a.map(x => [rnd(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+  const last = {}, pick = list => { let i = Math.floor(rnd() * list.length); if (list.length > 1 && last[list[0]] === i) i = (i + 1) % list.length; last[list[0]] = i; return list[i]; };
+  const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? k), short = n => n.split(' ')[0], num = x => x.toFixed(2);
+
+  // What somebody notices about a place depends on who's looking. Every captain
+  // has one eye for things and keeps it, which is what makes them a person.
+  const EYES = { food: 'notices food', ships: 'notices ships', money: 'notices money', people: 'notices people', odd: 'notices odd things' };
+  const SEEN = {
+    Mars: { food: "The canteen on the dock only had one thing on, but they do give you a lot of it.", ships: "They had a hull on the slip that was so big it took me about a minute to get past it.", money: "They pay you in an envelope with a thank-you printed on it, and it's the same one every time.", people: "The queue for the lift went all the way round the dock, and nobody in it was talking.", odd: "They play a song over the speakers when the shift changes, and I've still got it stuck in my head." },
+    Ceres: { food: "Somebody's opened a pie stall by the berths, and I've had worse.", ships: "Every ship I parked next to had the same dent in the front, from the ice I suppose.", money: "They still owe me from last time, but I got a very good handshake.", people: "Everybody on the dock had the same newspaper, and they were all arguing about a different page of it.", odd: "They've put up another statue, and it's pointing at the bins." },
+    Io: { food: "You can't taste anything for about a day after you've been there.", ships: "It takes the paint off. I was parked next to one that didn't have a name on it any more.", money: "They charged me for a filter, and I never even opened it.", people: "They all talk with their hands there, because you can't hear anything through the masks.", odd: "You can see a volcano going off from the berths, and I was the only one looking at it." },
+    Luna: { food: "I paid more for a coffee than I did for the berth.", ships: "They asked me to move, because they didn't want a {ship} parked where people could see it.", money: "I asked what something cost and they told me I could apply in writing.", people: "The clerk who took my papers had white gloves on, and changed them afterwards.", odd: "There's a garden next to customs with a rope round it, and I've never once seen anybody in it." },
+    Ganymede: { food: "There must be forty noodle places by the docks, and every one of them says it's the original.", ships: "Somebody had an engine out on the dock with a price tag on it, like you'd sell a melon.", money: "They charged me a fee for paying early.", people: "Three people tried to sell me insurance before I'd got my helmet off.", odd: "All the clocks on the dock are a few minutes apart, depending on who owns that berth." },
+    Providence: { food: "I had something with an egg in it that I couldn't tell you the name of, and I'd go back for it.", ships: "There's ships from everywhere in one long row, and they all leave a gap next to the other lot.", money: "They quoted me one price, asked who I'd been working for, and then quoted me another one.", people: "I watched two people in uniform hold a door for each other for about a minute, because neither of them would go first.", odd: "Somebody left a bag on the dock and they cleared the whole level for it, and it turned out to be laundry." },
+  };
+  // Things seen between ports. Dealt out like cards, so no two captains tell the same one.
+  const SIGHTS = [
+    "There was a ship out there going round in a slow circle with all its lights on. I called them, and they said they were fine.",
+    "I passed somebody towing an old station module, and it still had curtains up.",
+    "There's a billboard on the way over for a restaurant that's closed, and it's still lit.",
+    "Somebody's painted a face on one of the buoys. It's pretty good, actually.",
+    "I went past three ships in a row that all had the same name on the side.",
+    "There was a patrol stopped out there with the whole crew outside, looking at something on the hull.",
+    "I picked up somebody's radio on the way, and it was a kid reading out numbers.",
+    "A cargo pod went past me going the other way, and there wasn't anybody following it.",
+    "There's a freighter that's been parked in the same spot for my last three trips.",
+    "I had another ship flying next to me for most of the way, and they waved when they turned off.",
+    "Somebody was selling fruit out of an airlock. I didn't stop, but I thought about it.",
+    "One of the lane buoys is saying the time wrong, and I nearly changed my clock.",
+  ];
+  // Where they're from: the name of it and one small thing. Also dealt out.
+  const HOMES = {
+    Venus: ["People always ask me if it's warm.", "It rains at four o'clock there, and I still look up at four.", "We had a lawn, and you weren't allowed on it."],
+    Mars: ["I still wake up when the shift changes.", "I can't sleep if it's too quiet.", "I still press the wrong button in lifts."],
+    Ganymede: ["I've painted the same berth number on three different ships.", "So I'll haggle with you if you let me.", "I didn't know you could get noodles without a queue until I left."],
+    Titan: ["Everything's orange there, so don't ask me what colour this ship is.", "I still take my boots off when I get on somebody's ship.", "I can't get used to ports where nobody asks who your family is."],
+    'one of the Bowman stations': ["It had a number, and if you asked what it was called they'd correct you.", "I still fold my towels the way they showed us.", "I'd never been late for anything until I bought a ship."],
+    Providence: ["I can say sorry in about nine languages.", "There were four flags on my street, so it was always somebody's holiday.", "I still can't tell when I'm being spied on, I just assume I am."],
+  };
+
+  // What happened at a port. say: how they'd put it to another pilot. tip: what
+  // to do about it. warn: how you'd pass it on.
+  const NEWS = {
+    attack: { say: "Watch yourself on the way in. There's one ship out there with its lights off, and it took my {item}.", warn: "There's somebody robbing ships on the way in." },
+    queue: { say: "Slow. There were {n} ships waiting for a berth when I left.", tip: "Call ahead before you leave, and they'll hold you a place.", warn: "There were {n} ships waiting for a berth." },
+    search: { at: 'Luna', say: "They're searching everybody, so give yourself some extra time.", tip: "Have your papers open before they ask, and don't have anything on board you'd need to explain.", warn: "They're searching everybody." },
+    impound: { at: 'Ganymede', say: "They're being strict about berth fees. I saw them take a ship over it.", tip: "Pay what you owe before you dock and they'll leave you alone.", warn: "They're taking ships over berth fees." },
+    quota: { at: 'Mars', say: "They're behind on the quota, so there are officials all over the dock.", tip: "Unload and go. It's the people standing around that they talk to.", warn: "There are officials all over the dock." },
+    summit: { at: 'Providence', say: "There's a summit on, and the diplomats have got all the good berths.", tip: "Ask for the far end. It's a long walk but there's room.", warn: "There's a summit on and you won't get a berth." },
+    shortage: { good: 1, say: "They're short of {item}. I got {price} a unit.", coy: "Good, if you've got the right cargo. I'd want 200 to tell you what that is." },
+    wreck: { good: 1, say: "Fine. There's a wreck outside with {item} still in it, if you've got the room.", coy: "Fine. I also found a wreck out there, and I'd want a third of it to tell you where." },
+  };
+
+  const PLACES = Object.keys(SEEN), ITEMS = ['water', 'medicine', 'food', 'spare parts', 'alloy'];
+  const facts = {}, caps = [], you = { credits: 5000, news: {}, scanner: false };
+  const eyes = mix(Object.keys(EYES)), lean = mix([[.85, .4, .3], [.35, .85, .45], [.4, .3, .95], [.3, .12, .6], [.6, .5, .08]]);
+  let sights = mix(SIGHTS); const nextSight = () => { if (!sights.length) sights = mix(SIGHTS); return sights.pop(); };
+  const happen = place => { if (rnd() > .7) return null; const type = any(Object.keys(NEWS).filter(t => !NEWS[t].at || NEWS[t].at === place)), f = { id: type + Object.keys(facts).length, type, place, item: any(ITEMS), price: 180 + Math.floor(rnd() * 24) * 10, n: 6 + Math.floor(rnd() * 9) }; return facts[f.id] = f; };
+  const now = {}, moveOn = first => {
+    const old = you.here; you.here = you.next || any(PLACES); you.next = any(PLACES.filter(p => p !== you.here && p !== old)); you.need = any(ITEMS); you.crew = 0; const j = rnd(); you.job = first || j < .4 ? 'deliver' : j < .75 ? 'supply' : null; you.quiet = {};
+    PLACES.forEach(p => { if (!first && (p === you.here || p === old)) return; if (now[p]) delete you.news[now[p].id]; now[p] = happen(p); });
+    if (now[old]) { you.news[now[old].id] = 'you'; now[old].who = 'you'; now[old].by = 'you'; }
+  };
+  const trip = c => {
+    c.out = !!((c.i + you.turn) % 2); const o = PLACES.filter(p => p !== you.here), away = rnd() < .5 ? you.next : any(o);
+    c.from = c.out ? you.here : away; c.dest = c.out ? away : you.here; c.was = c.cargo || any(ITEMS); c.cargo = rnd() < .45 ? you.need : any(ITEMS); c.own = rnd() < .7; c.sight = nextSight(); c.used = {}; c.seenHere = false; c.toldDest = !c.out;
+    c.price = 120 + Math.floor(rnd() * 16) * 10; c.hurt = rnd() < (now[c.from] && now[c.from].type === 'attack' ? .8 : .08);
+  };
+  you.turn = 0; moveOn(true);
+  // One captain from each origin, and one computer.
+  [['Ilse Brandt', 'Gila', 'Venus'], ['Wei Tan', 'Bison', 'Mars'], ['Tobias Cole', 'Gila', 'Ganymede'], ['Rania Haddad', 'Bison', 'Titan'], ['Ruth Alden', 'Bison', 'one of the Bowman stations'], ['Kofi Mensah', 'Gila', 'Providence'], ['Hauler 114', 'Bison', null]].forEach(([name, ship, home], i) => {
+    const L = lean[i % 5], c = { name, ship, ai: !home, home, voice: home || 'company', owner: 'Ceres Concern', amb: L[0], agg: L[1], talk: L[2], eye: eyes[i % 5], homeBits: home ? mix(HOMES[home]) : [], trust: (rnd() - .4) * .3, broke: rnd() < .3, knows: {}, calls: 0, i, rested: true };
+    if (c.ai) Object.assign(c, { amb: .5, agg: .5, talk: 0, broke: false });
+    caps.push(c); trip(c);
+  });
+  const talkWord = c => c.ai ? 'a computer' : c.talk > .7 ? 'talks a lot' : c.talk < .25 ? 'keeps to business' : 'talks a bit';
+
+  let ch = null;
+  const terms = () => ch.c.trust + ch.warm;
+  const voiced = (text, v) => {
+    const V = VOICES[ch.c.voice], first = Array.isArray(text) ? text[0] : text, own = V.stock[MOMENT[first]];
+    let t = own ? pick(own) : Array.isArray(text) ? pick(text) : text, tag = own ? 'S' : 'B';
+    if (!own && !v.aside) V.words.forEach(([a, b]) => { t = t.replace(a, b); });
+    const h = v.type && NEWS[v.type].say === first && !ch.habit && V.habit[KINDOF[v.type]];
+    if (h && (ch.c.voice === 'company' || rnd() < .6)) { ch.habit = 1; const side = h.after && (!h.before || rnd() < .5) ? 'after' : 'before', x = pick(h[side]); t = side === 'after' ? t + ' ' + x : x + ' ' + t; }
+    if (v.units) t = t.replace(/\bten\b/i, m => m + ' units of {cargo}');
+    if (V.full) FULL.forEach(([a, b]) => { t = t.replace(a, b); });
+    if (V.we && !v.aside) t = t.replace(/(^|[.!?] )(we|our)\b/g, (_, a, b) => a + b[0].toUpperCase() + b.slice(1));
+    return { t, tag };
+  };
+  const say = (text, v = {}, why = '') => { const { t, tag } = voiced(text, v); ch.log.push({ who: 'them', tag, text: fill(t, { ...ch.c, name: ch.c.ai ? ch.c.name : short(ch.c.name), ...v }), why }); };
+  const hail = i => {
+    const c = caps[i]; ch = { c, log: [], over: false, menu: null, warm: 0, topics: 0, turns: 0, extra: null };
+    const why = `${VOICES[c.voice].origin}, ${talkWord(c)}, terms with you ${num(c.trust)}`;
+    if (c.owes) { say(c.ai ? "{name}. You were right about {place}. Go ahead." : ["I heard you were right about {place}. Thanks, I owe you one.", "Good call on {place}. What can I do for you?"], c.owes, 'Remembers your warning'); c.trust += .2; c.owes = null; }
+    else if (c.flew) { say(c.ai ? "{name}. Go ahead." : "Thanks for coming along last time. What do you need?", {}, 'You flew together'); c.flew = false; }
+    else if (c.calls && !c.rested) say(["What else?", "Go ahead."], {}, 'You only just spoke');
+    else if (c.trust > .3) say(["Good to hear from you. What do you need?", "Hello again. What can I do for you?"], {}, why);
+    else say(c.agg > .7 ? ["What do you want?", "Make it quick."] : c.talk < .25 ? ["Go ahead.", "{name}. Go ahead."] : ["This is {name}. What can I do for you?", "{name} here, what do you need?"], {}, why);
+    c.calls++; c.rested = false; return ch;
+  };
+
+  // An aside: only about the place being discussed, and only from somebody who
+  // would. Being from there, or having seen something odd, comes out if you follow it up.
+  const aside = place => {
+    const c = ch.c; if (ch.aside || c.ai) return; const odds = c.talk - .1 + Math.max(0, terms()) * .6;
+    if (rnd() > odds) return; ch.aside = 1;
+    if (place === c.home && c.homeBits.length && !c.homeKnown) { c.homeKnown = true; return say(`I'm from {home}, by the way. ${c.homeBits.pop()}`, { aside: 1 }, `It came up because you were talking about ${place}`); }
+    if (place === c.from && !c.seenHere) {
+      c.seenHere = true; say(SEEN[place][c.eye], { aside: 1 }, `Making conversation: ${talkWord(c)}, and ${EYES[c.eye]}`);
+      if (c.talk > .5 || terms() > .35) ch.extra = { label: "See anything else out there?", run: () => { say(c.sight, { aside: 1 }, 'You showed some interest, so they carried on'); ch.warm += .06; } };
+    } else if (place === c.home && c.homeBits.length) say(c.homeBits.pop(), { aside: 1 }, 'You already know they come from there');
+  };
+  // A topic is over: maybe an aside, then back to the menu or off the channel.
+  const close = place => {
+    ch.menu = null; ch.topics++; if (place) aside(place);
+    if (!ch.extra && ch.topics >= (terms() > .3 || ch.c.talk > .7 ? 4 : ch.c.talk < .25 ? 2 : 3)) { say(ch.c.talk < .25 && !ch.c.ai ? ["That's all I've got time for."] : ["I'd better get on. Safe flying."], {}, 'Has other things to do'); end(); }
+  };
+  const end = () => { ch.over = true; ch.c.trust = Math.max(-1, Math.min(1, ch.c.trust + ch.warm)); };
+  // Replies that belong to what was just said.
+  const reply = (...opts) => { ch.menu = opts.filter(Boolean).map(([label, run]) => ({ label, run })); };
+
+  // ---- reasons to call
+  // place: the port you asked about. They've been there, so they can answer.
+  const conditions = () => {
+    const c = ch.c, f = now[c.from], N = f && NEWS[f.type]; c.used.port = 1;
+    if (!f) { you.quiet[c.from] = 1; say(["Quiet. You'll get a berth straight away.", "Nothing going on. I was in and out."], {}, 'Nothing happened there'); return close(c.from); }
+    f.by = c.name; f.who = short(c.name); if (f.type === 'attack') { f.item = c.was; c.used.hurt = 1; } you.news[f.id] = c.name;
+    if (f.type === 'attack') {
+      say(N.say, f, 'It happened to them');
+      return reply(["I'll go and look for them.", () => { say(c.agg > .7 ? "I'll come with you, if you can wait until I've dropped this off." : c.amb > .55 ? "If you get my {item} back I'll give you half of it." : "Be careful, then. They're quicker than they look.", f, c.agg > .7 ? 'Wants a fight' : c.amb > .55 ? 'Turns it into a deal' : ''); ch.warm += .08; close(); }],
+        ["Send me where it happened.", () => { say(["Sending it now.", "There, you should have it."], {}, 'Puts a mark on your map'); close(); }],
+        ["Thanks. I'll go another way.", () => { say(["I would.", "Probably best."]); close(c.from); }]);
+    }
+    if (f.type === 'shortage') {
+      const how = () => { say("It's {item}. They paid me {price} a unit.", f, 'Paid for it'); reply(["Are you taking them more?", more], ["Thanks, that helps.", () => { say(["No problem.", "Good luck with it."]); close(c.from); }]); };
+      const more = () => { say(c.amb > .5 ? "That's the plan. I'd like to get there first, if you don't mind waiting." : "No, there's plenty in it for you.", {}, c.amb > .5 ? 'You are competition' : 'Not bothered');
+        if (c.amb > .5) return reply(["All right, it's yours.", () => { ch.warm += .15; say("I appreciate it.", {}, 'You gave up a good run for them'); close(c.from); }], ["I can't promise that.", () => { ch.warm -= .05; say("Then I'd better hurry.", {}, "Now it's a race"); close(); }]); close(c.from); };
+      if (c.amb > .55 && terms() < .3) { delete you.news[f.id]; say(N.coy, f, 'Ambitious, and not on good enough terms to give it away');
+        return reply(you.credits >= 200 && ["All right, 200.", () => { you.credits -= 200; you.news[f.id] = c.name; how(); }], ["I'll find out myself.", () => { say(["Suit yourself.", "Go ahead."]); close(); }]); }
+      say(N.say, f, 'Happy to say'); return reply(["Are you taking them more?", more], ["Thanks, that helps.", () => { say(["No problem.", "Good luck with it."]); close(c.from); }]);
+    }
+    if (f.type === 'wreck') {
+      const coy = c.amb > .55 && terms() < .3; say(coy ? N.coy : N.say, f, coy ? 'Ambitious, so it has a price' : 'Has no use for it');
+      return reply(coy ? ["Deal, a third.", () => { ch.warm += .1; say("It's {item}. I'm sending you where it is.", f, 'Expects a third of it'); close(); }] : ["Send me where it is.", () => { ch.warm += .04; say(["Sending it now.", "There you go."], {}, 'Puts a mark on your map'); close(c.from); }],
+        [coy ? "That's too much." : "I haven't got the room.", () => { say(coy ? "Then I'll go back for it myself." : "Somebody will.", {}, ''); close(coy ? null : c.from); }]);
+    }
+    say(N.say, f, 'Practical, nothing more');
+    reply(["What would you do?", () => { say(N.tip, f, "Another pilot's advice"); ch.warm += .03; close(c.from); }], ["Then I'll leave it for now.", () => { say(["Give it a while.", "I would."]); close(c.from); }]);
+  };
+  const next = () => {
+    const c = ch.c; c.used.next = 1;
+    if (c.from === you.next) { say(["I've just come from there.", "Yes, I'm on my way back from there."], {}, 'They were just there'); return conditions(); }
+    if (c.dest === you.next) { say("No, I'm on my way there now.", {}, 'Going the same way'); return headed(); }
+    say(c.talk < .25 && !c.ai ? ["No.", "Not lately."] : c.out ? ["No, I've been working around here lately.", "Not for a while, sorry."] : ["No, I've come from {from}.", "Not for a while. I've been over at {from}."], c, "Hasn't been there"); close();
+  };
+  // They've said where they're going, so now you can talk about it.
+  const headed = () => {
+    const c = ch.c, w = (c.toldDest = true, warning()), same = (!you.job || c.dest === you.next) && !c.used.fly;
+    if (!w && !same) return close();
+    reply(w && [`${w.type === 'summit' ? '' : 'Watch out there. '}${fill(NEWS[w.type].warn, w)}`, () => warn(w)], same && ["We could go together, then.", agree], ["All right.", () => { say(["Was there anything else?", "Anything else?"]); close(); }]);
+  };
+  const hurt = () => {
+    const c = ch.c, f = now[c.from]; c.used.hurt = 1;
+    const help = ["Do you need anything?", () => {
+      if (c.ai) { say("No. It's getting repaired at the next stop.", {}, 'The company pays for it'); ch.warm += .06; return close(); }
+      if (c.agg > .7) { say("I need the other ship. Apart from that, no.", {}, 'Aggressive'); ch.warm += .06; return close(); }
+      say("I could do with 200 for a patch, if you mean it.", {}, "They'd remember it"); reply(you.credits >= 200 && ["Here's 200.", () => { you.credits -= 200; ch.warm += .4; c.hurt = false; say(["Thank you. I'll pay you back.", "That's good of you. I won't forget it."], {}, 'You helped when you had no reason to'); close(); }], ["I can't spare that.", () => { say("Then don't ask.", {}, 'You offered'); ch.warm -= .1; close(); }]);
+    }];
+    if (f && f.type === 'attack') { f.by = c.name; f.who = short(c.name); f.item = c.was; you.news[f.id] = c.name; c.used.port = 1; say(c.out ? "Somebody was waiting outside with their lights off. They got my {item}." : "Somebody was waiting outside {from} with their lights off. They got my {item}.", f.item && { item: f.item }, 'It happened to them'); return reply(help, ["Send me where it happened.", () => { say(["Sending it now.", "There, you should have it."], {}, 'Puts a mark on your map'); close(); }], ["I'll keep an eye out for them.", () => { say("Do that."); close(c.from); }]); }
+    if (c.ai) { say("A loader hit me. The damage is minor.", {}, "Nobody shot at it"); return close(); }
+    say(c.amb > .55 ? "It's cheaper to leave it like that." : c.talk < .25 ? "It's old." : "I clipped a buoy. It looks worse than it is.", {}, 'Nobody shot at them'); close();
+  };
+  // asked: you want one thing for a job. Otherwise you're asking what they sell.
+  const buy = asked => {
+    const c = ch.c, low = Math.round(c.price * .85 / 5) * 5; c.used.buy = 1;
+    if (asked && c.cargo !== you.need) { say(c.talk < .25 && !c.ai ? "No. I've got {cargo}." : ["No, it's all {cargo}, sorry.", "I'm only carrying {cargo} this time."], c, "They haven't got any"); return close(); }
+    if (!c.own) { say(["No, it isn't mine. I'm only delivering it."], c, "Somebody else's freight"); return close(); }
+    if (c.agg > .7 && terms() < 0) { say("It's already sold.", {}, "Doesn't want to deal with you"); return close(); }
+    const deal = p => { you.credits -= p; ch.warm += .08; if (c.cargo === you.need) you.got = 1; say(["Done. Come alongside and I'll send it over.", "All right, bring your hold round."], {}, `${10} units sold, ${p} in all`); close(); };
+    say(["Yes. I could let ten go at {price} each.", "Some. You can have ten at {price} each."], { ...c, units: 1 }, `Would take ${low} from the right person`);
+    const no = ["No, that's too much.", () => { say(["No problem.", "Your choice."]); close(); }], yes = p => you.credits >= p * 10 && [`I'll take ten at ${p}.`, () => deal(p * 10)];
+    reply(yes(c.price), [`How about ${low}?`, () => {
+      if (c.amb < .5 + terms() * .5) { say(["Fine, {low}.", "I can do that."], { low }, terms() > .3 ? 'On good terms' : "Doesn't mind"); return you.credits >= low * 10 ? reply([`Good. Ten at ${low}.`, () => deal(low * 10)], ["Actually, leave it.", () => { ch.warm -= .06; say("You could have said that first.", {}, 'You wasted their time'); close(); }]) : (say("Call me when you've got the money.", {}, "You can't pay"), close()); }
+      say(["No, it's {price}. Somebody else will pay that.", "{price}. I'm not in a hurry to sell."], c, 'Ambitious, so the price stays'); reply(yes(c.price), no);
+    }], no);
+  };
+  const together = () => {
+    const c = ch.c; c.used.fly = 1;
+    if (c.dest !== you.next) { say(c.talk < .25 && !c.ai ? "No, {dest}." : ["I'm not going that way. I'm taking this to {dest}.", "Sorry, I'm going to {dest}."], c, "You didn't know that until they said"); return headed(); }
+    agree();
+  };
+  const where = () => { const c = ch.c; c.used.where = 1; say(["I'm taking this to {dest}."], c, 'Happy to say'); headed(); };
+  const agree = () => {
+    const c = ch.c; c.used.fly = 1; c.toldDest = true; if (!you.job) you.next = c.dest; const go = w => { ch.warm += w; c.flew2 = true; };
+    if (c.agg > .7) { say(["If you can keep up.", "I'm not waiting for you, but come if you want."], {}, 'Aggressive'); go(.05); return close(); }
+    if (c.agg < .35 || terms() > .3) { say(["I'd like that. I'll wait for you out here.", "Yes, please. I don't like doing it by myself."], {}, c.agg < .35 ? "Doesn't like flying alone" : 'On good terms'); go(.15); return close(c.dest); }
+    if (c.amb > .55) { say("I'd have to wait for you to finish here. Say 200, and I will.", {}, 'Ambitious, so waiting costs you'); return reply(you.credits >= 200 && ["All right, 200.", () => { you.credits -= 200; go(.08); say("Good. Don't be long."); close(); }], ["Then go without me.", () => { say(["All right.", "Your choice."]); close(); }]); }
+    say(["Sure. Call me when you're done here.", "I don't mind. It's a long way."], {}, 'Easy either way'); go(.12); close(c.dest);
+  };
+  const work = () => {
+    const c = ch.c, wage = Math.round((400 + c.amb * 400) / 50) * 50; c.used.work = 1;
+    if (c.ai) { say(["I don't know you well enough for that."], {}, 'Already has a job'); return close(); }
+    if (terms() < .1 && !c.broke) { say(["I don't know you well enough for that.", "No, I've got my own work."], {}, `Terms are only ${num(terms())}`); return close(); }
+    say("I could be. It'd be {wage} an hour, starting after I've delivered this.", { wage }, c.broke ? 'Needs the money' : 'Trusts you enough');
+    reply(["That's fair. You're hired.", () => { ch.warm += .15; say("Good. I'll find you when I'm done.", {}, 'Joins your crew'); c.hired = true; you.crew = 1; close(); }], ["I can't afford that.", () => { say(["Let me know if that changes.", "Fair enough."]); close(); }]);
+  };
+  const warning = () => { const c = ch.c, f = c.toldDest && !c.used.warn && now[c.dest]; return f && you.news[f.id] && !NEWS[f.type].good && !c.knows[f.id] && f.by !== c.name && f; };
+  const warn = w => {
+    const c = ch.c; c.used.warn = 1; c.knows[w.id] = 1; ch.warm += .15;
+    if (w.type === 'attack' && c.agg > .7) { say("Then I'll go in ready. Thanks.", {}, 'Goes anyway'); return close(); }
+    say(["Who told you that?", "Who did you hear that from?"], {}, `They were on their way to ${c.dest}`);
+    reply([w.who === 'you' ? "I've just come from there myself." : `${w.who}. They've just been there.`, () => { c.owes = null; c.owes2 = w; c.flew2 = false; const old = c.dest; c.dest = any(PLACES.filter(p => p !== old && p !== c.from)); c.out = true; ch.warm += .1; say("Then I'll try {dest} first. Thanks for telling me.", c, `Changes course away from ${old}`); close(); }],
+      ["I'd rather not say.", () => { say("I'll take my chances, then.", {}, "Doesn't change course without knowing who saw it"); close(); }]);
+  };
+
+  const options = () => {
+    const o = [], add = (label, run) => o.push({ label, run }); if (!ch || ch.over) return o;
+    const c = ch.c; if (ch.menu) return ch.menu;
+    if (ch.extra) { const x = ch.extra; add(x.label, () => { ch.extra = null; x.run(); }); }
+    // Every opener comes from something you'd know. src says what.
+    const w = warning(), news = p => !now[p] ? you.quiet[p] : you.news[now[p].id], top = o.length + 4, put = (src, label, run) => { if (o.length < top) o.push({ label, run, src }); };
+    if (c.hurt && !c.used.hurt) put('You can see the damage', "Your hull's in a bad way. What happened?", hurt);
+    if (w) put(w.who === 'you' ? 'You were just there' : `${w.who} told you`, c.dest === you.here ? `Are you going in? ${fill(NEWS[w.type].warn, w)}` : `Before you go to ${c.dest}. ${fill(NEWS[w.type].warn, w)}`, () => warn(w));
+    if (c.from === you.here && !c.used.port && !news(you.here)) put('You saw them come out', "What's it like in there right now?", conditions);
+    if (you.job && !c.used.next && !news(you.next) && !(c.toldDest && c.out) && !(c.used.port && c.from === you.next)) put('Your job takes you there', `I've got a job at ${you.next}. Have you been there lately?`, next);
+    if (you.job === 'supply' && !you.got && !c.used.buy && !you.scanner) put('Your job needs it', `I've got a job that needs ${you.need}. Are you selling any?`, () => buy(true));
+    else if (!c.used.buy && !(you.job === 'supply' && !you.got && c.cargo !== you.need)) put(you.scanner ? 'Your scanner read their hold' : 'Anybody could ask that', you.scanner ? `I can see you've got ${c.cargo}. Is any of it for sale?` : "Are you selling anything?", () => buy(false));
+    if (you.job && c.out && !c.used.fly && (!c.toldDest || c.dest === you.next)) put('Your job takes you there', `I'm flying to ${you.next}. Do you want to go together?`, together);
+    if (!you.job && c.out && !c.toldDest && !c.used.where) put("You've got nowhere to be", 'Where are you headed?', where);
+    if (!c.used.work && !c.hired && !you.crew) put("It's what you need", "I could use another pilot. Are you looking for work?", work);
+    add(ch.turns ? "That's all. Safe flying." : "Never mind.", () => { say(ch.turns ? (terms() > .3 ? ["You too. Call any time.", "Good talking to you."] : ["You too.", "Safe flying."]) : ["All right."], {}, `Terms go from ${num(c.trust)} to ${num(c.trust + ch.warm)}`); end(); });
+    return o;
+  };
+  const choose = i => { const o = options()[i]; if (!o) return; ch.log.push({ who: 'you', text: o.label, why: o.src }); if (ch.extra && o.label !== ch.extra.label) ch.extra = null; o.run(); ch.turns++; };
+  const pass = () => {
+    ch = null; you.turn++; you.got = 0; moveOn(); caps.forEach(c => { c.rested = true; if (c.owes2) { c.owes = c.owes2; c.owes2 = null; } c.flew = c.flew2; c.flew2 = false; trip(c); });
+    return [];
+  };
+  return { VOICES, caps, you, now, facts, hail, options, choose, pass, state: () => ch };
+};
+
+{
+  const $ = id => document.getElementById(id);
+  const g = Engine(Date.now() % 1e9), logs = {};
+  let cur = -1, think = false;
+  const hull = { Bison: '<path d="M8 14h46l22 8-22 8H8z" fill="C"/><path d="M8 22h68l-22 8H8z" fill="#0008"/><path d="M14 8h28v6H14zM14 30h28v6H14z" fill="C"/><path d="M2 17h6v10H2z" fill="#ff8466"/>', Gila: '<path d="M16 18l30-6 34 10-34 10-30-6z" fill="C"/><path d="M16 22h64L46 32l-30-6z" fill="#0008"/><path d="M20 4l18 10H24zM20 40l18-10H24z" fill="C"/><path d="M9 18h7v8H9z" fill="#ff8466"/>' };
+  const tint = ['#d8c08a', '#c98f76', '#8fb7b0', '#b99bb0', '#7f9fb5', '#a9b57c', '#b7b3a4'];
+  const tab = c => c.ai ? c.name.split(' ')[1] : c.name.split(' ')[0];
+  const ships = () => {
+    $('ships').innerHTML = g.caps.map((c, i) => `<button aria-pressed="${i === cur}" data-i="${i}"><svg viewBox="0 0 84 44" aria-hidden="true">${hull[c.ship].replace(/"C"/g, `"${tint[i]}"`)}</svg>${c.calls ? tab(c) : c.ship}</button>`).join('');
+  };
+  const draw = () => {
+    ships(); { const y = g.you; $('sit').textContent = `You're outside ${y.here}. ` + (!y.job ? 'You have no job on.' : y.job === 'deliver' ? `Your job is a delivery to ${y.next}.` : `Your job is to bring ${y.need} to ${y.next}${y.got ? ', and you have it' : ". You don't have any yet"}.`); } $('cr').textContent = g.you.credits.toLocaleString() + ' cr'; const st = g.state(), box = $('lines'); box.textContent = '';
+    const p = (text, cls, why) => { const e = document.createElement('p'); e.className = cls; e.textContent = text; if (why && think) { const m = document.createElement('small'); m.textContent = why; e.append(m); } box.append(e); };
+    (logs[cur] || []).forEach(l => p(l.text, l.who, l.why));
+    const o = $('opts'); o.textContent = '';
+    if (st && !st.over) g.options().forEach((x, i) => { const b = document.createElement('button'); b.textContent = x.label; if (x.src && think) { const m = document.createElement('small'); m.textContent = x.src; b.append(m); } b.onclick = () => { g.choose(i); if (st.over) st.log.push({ who: 'note', text: 'They closed the channel.' }); draw(); }; o.append(b); });
+    else { const b = document.createElement('button'); b.textContent = cur < 0 ? 'Pick a captain above' : 'Call them again'; b.onclick = () => call(cur < 0 ? 0 : cur); o.append(b); }
+    if (matchMedia('(max-height:680px)').matches) {
+      document.documentElement.style.setProperty('--up', $('ships').offsetTop + 'px');
+      scrollTo(0, $('opts').getBoundingClientRect().bottom + scrollY - innerHeight + 10);
+    } else $('log').scrollTop = 1e9;
+  };
+  // Only what you'd see from your own ship.
+  const seen = c => `${c.calls > 1 ? 'You call ' + (c.ai ? c.name : tab(c)) + '. Their ' + c.ship + ' is' : 'You call a ' + c.ship + '. It\'s'} ${c.hired ? 'flying with you' : c.out ? 'coming away from ' + g.you.here : 'on its way in to ' + g.you.here}${c.hurt ? ', and there\'s damage down one side' : ''}.${g.you.scanner ? ' Your scanner reads ' + c.cargo + '.' : ''}`;
+  const call = i => { const st = g.state(); if (st && !st.over && cur === i) return; cur = i; const old = logs[i] || []; const s = g.hail(i); s.log.unshift(...old, { who: 'note', text: seen(g.caps[i]) }); logs[i] = s.log; draw(); };
+  $('ships').onclick = e => { const b = e.target.closest('button'); if (b) call(+b.dataset.i); };
+  $('think').onchange = e => { think = e.target.checked; draw(); };
+  $('scan').onchange = e => { g.you.scanner = e.target.checked; draw(); };
+  $('pass').onclick = () => { const n = g.pass(); const shown = n; cur = -2; logs[-2] = [{ who: 'note', text: `You've flown on to ${g.you.here}.` }, ...shown.map(t => ({ who: 'note', text: t })), { who: 'note', text: 'There are seven ships outside.' }]; draw(); $('opts').textContent = ''; };
+  call(0);
+}
+</script></body></html>

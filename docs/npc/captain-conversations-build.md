@@ -1,7 +1,9 @@
 # Captain conversations: what the game can support
 
 An audit of [captain-conversations.md](captain-conversations.md) against the code, and
-how to build each part. Nothing here is built. Planning only.
+what each part would take. Nothing here is built, and the design is a prototype set aside for
+later. The findings about the game are the useful part. The proposals (port talk, the build order)
+were never agreed.
 
 **The short version.** The game already knows where every captain has been, where it's going
 and what it carries, online and offline. What it lacks is a memory of what a place was like
@@ -13,7 +15,7 @@ that question has to change.
 Measured in three fresh worlds run offline for 1.2 game hours, sampled over the last half
 hour, against real freight orders loading in the system the captain was in. Rough numbers: a young
 world, and no player in it. The script is in the project folder
-(`notes/dialog/audit-probe.lua`).
+(`notes/dialog/audit-probe.lua`), not in `tools/probes/`.
 
 | Question | Share that could answer yes |
 |---|---|
@@ -109,7 +111,7 @@ What a captain can report:
 | Calling you first | `Comms.open` with the captain as speaker rings the player | When to do it, and a limit on how often |
 | Your job | `PlayerContracts.active` and `destination`, `Quests.active` | A helper that lists the places and missing goods of every job you hold. Freight is loaded where you accept it, so "a job that needs food" only fits quest deliveries (`Q.deliveries`) |
 
-## Build order
+## Build order, if it's built as designed
 
 1. **Stops and port talk.** `r.stops`, `r.knows`, the station boards, and a robbery entry. No
    dialog yet. Add the measurements above as a probe, and check save size.
