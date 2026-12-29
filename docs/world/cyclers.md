@@ -223,19 +223,21 @@ Rings belong to the Estates; nobody else's cycler has one.
 
 | Owner | Design (`data/stations/`) | Berths | Hangar (px) |
 |---|---|---|---|
-| The Estates | `cycler_estates_stick`: a garden ring at the bow, small rings down the spine, ships along both sides | 16 | 520 x 720 |
-| Zhuhai | `cycler_zhuhai_pagoda`: a pagoda on its side, widest roof first, ships hanging behind each roof | 24 | 560 x 800 |
-| The Diwan | `cycler_diwan_star`: a six-pointed star without its aft point, the middle a harbour open astern | 16 | 480 x 600 |
-| Jove | `cycler_jove_flattop`: one spine, bays cut in along both sides, broken by solid stretches | 18 | 560 x 920 |
-| Providence | `cycler_providence_vee`: two armoured wings in a V, shut at the bow, ships along the inner faces | 18 | 480 x 800 |
-| Bowman | `cycler_bowman_dome`: built like its cloud platforms, the dome the hangar, a branch off the tail | 18 | 1040 x 880 |
+| The Estates | `cycler_estates_stick`: a garden ring at the bow, small rings down the spine, ships along both sides | 14 | 360 x 600 in two halls |
+| Zhuhai | `cycler_zhuhai_pagoda`: a pagoda on its side, widest roof first, ships hanging behind each roof | 20 | 340 x 560 in two halls |
+| The Diwan | `cycler_diwan_star`: a six-pointed star without its aft point, the middle a harbour open astern | 12 | 380 x 420 |
+| Jove | `cycler_jove_flattop`: one spine, ships clamped along both sides, broken by solid stretches | 18 | 320 x 500 |
+| Providence | `cycler_providence_vee`: two armoured wings in a V, shut at the bow, ships along the inner faces | 14 | 380 x 560 |
+| Bowman | `cycler_bowman_dome`: built like its cloud platforms, the dome the hangar, a branch off the tail | 16 | 500 x 340 |
 | The Brand | none yet: the Pluto run names no layout, so it flies the plain cross (`cycler_cruciform`) | 24 | none |
 
 The hangar (the design's `hangar` field, cells of 20 px) is a working one. Ships up to
 `T.cyclerHangarLength` park inside; longer ones ride on a berth and go inside only when
 the berths are full (`Game.ridesOutside`, asked by the live docking and the offline
 placing alike). A loop may book more ships than the hull has berths, as long as berths
-and hangar together hold them; the fast suite checks that with the longest ship there is.
+and hangar together hold them; the fast suite checks that with three in four of them long haulers. The hulls are 3,000 to
+4,300 px long. Hangars are kept close to each other in size (7 to 12 ships of 200 px), and
+ships need about 630 px of open space ahead of a berth's edge to get in.
 
 Files no loop flies, which still open in the editor: the long haulers
 (`cycler_estates`, `cycler_zhuhai` and so on, one per owner) and earlier shapes
@@ -248,7 +250,7 @@ They're ordinary station designs: open them in the Shipyard (F2) and edit them
 like any other. +x is the way the hull flies. A part ticked **Main engine bell**
 (`role = "engine"`) or **Braking engine bell** (`role = "retro"`) gets a plume out
 of its far edge, as wide as that edge. Keep a design's furthest point within
-`T.cyclerMergeLead` less `T.cyclerHullClear` of its middle (3200 px), or ships
+`T.cyclerMergeLead` less `T.cyclerHullClear` of its middle (2500 px), or ships
 would meet it inside its own hull.
 
 `Cyclers.course` says which way a hull points and `Cyclers.engines` what its

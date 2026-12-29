@@ -272,7 +272,7 @@ T.cyclerTransfer = 60
 -- The merge ends cyclerMergeLead px ahead of the hull, inside its bubble
 -- (with cyclerMergeSide, under cyclerMapRadius - spaceHandoff) but clear of
 -- the hull, so ships don't cross in on top of the station.
-T.cyclerMergeLead = 4700
+T.cyclerMergeLead = 4000
 -- A merging ship more than cyclerMergeSlack px off its merge point closes on
 -- it faster than the gentle boarding pull (src/npc_cycler.lua CT.steer).
 T.cyclerMergeSlack = 1500

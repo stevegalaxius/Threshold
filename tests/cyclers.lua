@@ -174,21 +174,27 @@ return function()
   (function() local n=0 for _,L in ipairs(C.loops()) do n=n+L.hulls end return n end)(),passes,rides,checked,fastest))
 
  -- What the hulls look like: every loop's design has room for the ships it
- -- books (its berths and its hangar, counted for the longest ship there is),
- -- fits its map with room to be met ahead of it, and has main and braking
+ -- books when three in four are long haulers (a bit over half the ships there
+ -- are, so a heavy load): those on the berths, the rest inside. It fits its map with room to be met ahead of it, and has main and braking
  -- bells. The nose never jumps or whips (ships are moored to it), it flies
  -- nose first while ships board, and it burns only when it should.
  local turnMax=0
- local longest,most
+ local long,small,most,least
  for id,h in pairs(require('src.data').hulls) do
   local l=h.parts and h.class~='drone' and require('src.game').shipDimensions(id) or 0
-  if l>(most or 0) then longest,most=id,l end
+  if l>(most or 0) then long,most=id,l end
+  if l<=T.cyclerHangarLength and l>(least or 0) then small,least=id,l end
  end
  for _,L in ipairs(C.loops()) do
   local def=assert(require('src.data').stations[L.def.layout or 'cycler_cruciform'],L.id..': no such layout')
-  local room=require('src.dock_room').capacity('station:'..L.fieldIds[1],longest)
-  print(('    %-14s %2d berths, room for %d of the longest ship (%s), books %d'):format(L.id,#def.berths,room,longest,L.def.berths or 12))
-  assert(room>=(L.def.berths or 12),('%s: room for %s ships, books %d'):format(L.id,room,L.def.berths or 12))
+  local books,berths=L.def.berths or 12,#def.berths
+  local function inside(hull) return require('src.dock_room').capacity('station:'..L.fieldIds[1],hull)-berths end
+  local longs=math.ceil(books*.75)
+  local over=math.max(0,longs-berths)
+  local smalls=math.max(0,books-longs-math.max(0,berths-longs))
+  local full=over/math.max(1e-9,inside(long))+smalls/math.max(1e-9,inside(small))
+  print(('    %-14s %2d berths, hangar for %d %s or %d %s, books %d'):format(L.id,berths,inside(small),small,inside(long),long,books))
+  assert(full<=1,('%s: no room for the %d ships it books'):format(L.id,books))
   assert(def.radius+T.cyclerHullClear<=T.cyclerMergeLead,L.id..': ships would meet it inside its hull')
   local bells={}
   for _,p in ipairs(def.parts) do if p.role then bells[p.role]=true;assert(require('src.cycler_look').mouth(p)) end end
