@@ -130,6 +130,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 ## Later
 
+- **B-124** Build the whale at Pluto from the settled concept ([world/whale/README.md](world/whale/README.md)): skin mesh with its own stepped-shading shader, rib tips as bare-metal hull parts; tidy the outline on the lip first.
+
 Content and flavour, after ownership.
 
 - **B-121** Wildcat hideout bounties on open contracts (one contract per hideout, up to 3 crews, winner takes all; per-head pay stays), using the open contract the complexes have ([deadspace.md](world/deadspace.md), [wildcats.md](world/wildcats.md)).
