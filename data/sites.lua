@@ -215,7 +215,7 @@ site {
 		{ name = "Outer pocket", radius = 24000, spawn = { 0, 20500 },
 			pieces = {
 				{ type = "giant", x = -5200, y = -2500, r = 1500 },
-				{ type = "rocks", count = 170, minD = 1500 },
+				{ type = "rocks", count = 425, minD = 1500 },
 				{ type = "enemies", crew = { 1, 2 }, x = 0, y = -2500, r = 1600 },
 				{ type = "gate", to = 2, x = 0, y = -12000, angle = -math.pi / 2, unlock = "clear", warning = true, name = "Inner gate" },
 				{ type = "gate", to = "exit", x = 4200, y = 13500, angle = math.pi / 2, name = "Return gate" },
@@ -224,7 +224,7 @@ site {
 			pieces = {
 				{ type = "giant", x = 5600, y = 500, r = 1900 },
 				{ type = "giant", x = -6400, y = -5200, r = 1300 },
-				{ type = "rocks", count = 220, minD = 1500 },
+				{ type = "rocks", count = 550, minD = 1500 },
 				{ type = "enemies", crew = { 2, 3 }, x = 0, y = -3000, r = 2000 },
 				{ type = "gate", to = 3, x = 0, y = -12500, angle = -math.pi / 2, unlock = "clear", name = "Inner gate" },
 				{ type = "gate", to = "exit", x = 4200, y = 13500, angle = math.pi / 2, unlock = "site", name = "Return gate" },
@@ -232,7 +232,7 @@ site {
 		{ name = "Inner pocket", radius = 26000, spawn = { 0, 22500 },
 			pieces = {
 				{ type = "giant", x = 0, y = -7600, r = 2300 },
-				{ type = "rocks", count = 260, minD = 1500 },
+				{ type = "rocks", count = 650, minD = 1500 },
 				{ type = "enemies", crew = { 3, 4 }, x = 0, y = -2600, r = 2300 },
 				{ type = "gate", to = "exit", x = 4200, y = 13500, angle = math.pi / 2, unlock = "site", name = "Return gate" },
 			} },
