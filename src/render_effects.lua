@@ -589,7 +589,9 @@ end
 local function drawJobSites(game)
 	local p = game.player
 	if not game.universe or not p or p.dead or not p.body then return end
-	local sites = require("src.quests").markers(game)
+	-- (a mark with no range is a place to fly to, on the HUD only)
+	local sites = {}
+	for _, m in ipairs(require("src.quests").markers(game)) do if m.range then sites[#sites + 1] = m end end
 	if #sites == 0 then return end
 	local px, py = Pose.position(p)
 	local t = game.time or 0

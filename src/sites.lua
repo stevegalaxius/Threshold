@@ -267,6 +267,7 @@ local function rehome(u, list, h, planet)
 end
 
 function Sites.close(u, inst, game)
+	if inst.deep then require("src.deadspace").closing(u, inst, game) end
 	require("src.wildcats").disband(u, inst.id, game)
 	require("src.wildcats").closeSalvage(u, inst)
 	for n = 1, #(Sites.template(inst) or { pockets = {} }).pockets do
@@ -500,7 +501,7 @@ function Sites.panel(game, Slab)
 			if Slab.Button(("Open %s"):format(def.name), { W = 290 }) then
 				local D = require("src.deadspace")
 				local home = Fields.systemOf(game.fieldId)
-				local inst = D.create(u, D.gateNode(home) and home or "earth", id)
+				local inst = D.create(u, D.gateNode(home) and home or "earth", { template = id })
 				inst.known = true
 				game:toast(("%s KNOWN AT %s GATE"):format(def.name:upper(), Fields[inst.home].name:upper()), 2)
 			end
@@ -665,7 +666,7 @@ function Game:updateSites(dt)
 			if inst.crew and not inst.done and require("src.wildcats").posted(self.universe, siteId) == 0 then
 				-- (the hideout's locker spills where it stood: W.cleared)
 				require("src.wildcats").cleared(self, self.universe, inst, "player")
-				self:toast("SITE CLEARED", 2.5)
+				self:toast(inst.deep and "COMPLEX CLEARED" or "SITE CLEARED", 2.5)
 			end
 		end
 	end

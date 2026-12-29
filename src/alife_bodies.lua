@@ -401,6 +401,8 @@ end
 A.bindRoute=bindRoute
 
 function A.wake(game,r,crossing)
+ -- (between a complex's pockets: src/deadspace.lua)
+ if r.assault and r.assault.hop then return end
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  A.rejoinBerthLine(r,game.universe.clock)
  require('src.dock_room').place(game.universe,r)

@@ -107,4 +107,123 @@ return function()
  x,y=g.player.body:getPosition();local gx,gy=D.gateSpot('earth')
  assert(dist(x,y,gx,gy)<9000 and not g.player.driverTractor and not g.driverMenu,'not put down beside the gate')
  print(('ok  gates: out and back, %d px from the gate'):format(dist(x,y,gx,gy)))
+
+ -- The contract ------------------------------------------------------------------
+ -- A new world opens its share, one a gate, each posted by a station of the
+ -- gate's own system.
+ local Q=require('src.quests');local Tasks=require('src.tasks')
+ local W=require('src.wildcats');local Fields_=Fields
+ local open=D.open(u)
+ assert(#open>=T.deepMax,'a new world opened only '..#open..' complexes')
+ for _,i in ipairs(open) do
+  assert(i.giver and Fields_.mapOf(L.get(i.giver).area)==i.home,'a contract posted from another system')
+  assert(W.posted(u,i.id)>=6 and not i.spot and not Sites.flown(i),'a complex without a crew, or on the map')
+ end
+ local before=Sites.shortfall(u)
+ local job=D.create(u,'earth')
+ assert(Sites.shortfall(u)==before,'a complex\'s crew counts toward the hideouts\' share')
+ Q.state(u).next=0;Q.update(u,u.clock,g)
+ local offer
+ for _,q in pairs(Q.state(u).offers) do if q.kind=='complex' and q.subject==job.id then offer=q end end
+ assert(offer and offer.giver==job.giver and offer.title=='Clear the complex','the contract is on no board')
+ assert(not D.knows(u,job),'the way there is known before the contract is taken')
+ -- three crews at once, and no more
+ local task=D.offer(u,job)
+ for i=1,3 do assert(Tasks.sign(task,'crew/'..i,u.clock),'crew '..i..' could not sign on') end
+ assert(not Tasks.sign(task,'crew/4',u.clock) and Tasks.full(task),'a fourth crew signed on')
+ local took,why=Q.accept(u,offer.id,u.clock,g)
+ assert(not took and why,'the player signed on to a full contract')
+ for i=1,3 do Tasks.unsign(task,'crew/'..i) end
+ for id in pairs(Q.state(u).offers) do if id==offer.id then took=true end end
+ assert(took and Q.accept(u,offer.id,u.clock,g),'the player could not take the contract')
+ assert(D.knows(u,job) and task.holders.player and job.expires>=u.clock+T.deepSiteLife-1,'taking it did not open the way')
+ assert(#Q.active(u)==1 and Q.complexMarker(g,Q.active(u)[1]),'the held contract does not mark its gate')
+ -- dropping it takes the way there off the gate's list
+ assert(Q.abandon(u,offer.id,u.clock,g) and not D.knows(u,job) and not task.holders.player,'dropping it kept the way there')
+ -- nobody came: it closes when its hour is up
+ local n0=#D.open(u);job.expires=u.clock-1
+ D.tick(g,u.clock)
+ assert(not Sites.list(u)[job.id] and not Fields[Sites.fieldId(job.id,2)] and #D.open(u)==n0-1,'a complex outlived its hour')
+ print(('ok  contracts: %d open in a new world, three crews each, the way there with the contract'):format(#open))
+
+ -- Through all three with a hire -------------------------------------------------
+ local Squads,Hires=require('src.squads'),require('src.hires')
+ u.credits=1e6
+ local prize=D.create(u,'earth');D.sign(u,prize,'player',u.clock)
+ Q.state(u).next=0;Q.update(u,u.clock,g)
+ -- (signed for directly above: the job itself)
+ Q.state(u).active['quest/test']={id='quest/test',kind='complex',giver=prize.giver,subject=prize.id,area='earth',unit=prize.pay,amount=1,quiet=true,title='Clear the complex',state='active',deadline=prize.expires}
+ local hire
+ for _,r in pairs(u.npcs) do if not hire and Squads.canHire(u,r) and require('src.encounters').profile(r).dps>0 and not (r.task and r.task.site) then hire=r end end
+ assert(hire,'nobody to hire')
+ local px,py=g.player.body:getPosition()
+ assert(Squads.hire(g,hire))
+ require('src.live_ships').release(g,hire.id)
+ hire.area,hire.node,hire.state='earth',D.gateNode('earth'),'idle';hire.route={hire.node,hire.node};hire.index=1;hire.transit,hire.queue,hire.docking=nil,nil,nil
+ require('src.alife').wake(g,hire,{x=px+400,y=py,a=0,vx=0,vy=0,w=0,clock=u.clock})
+ run(g,1)
+ assert(hire.escort,'the hire is not flying with the player')
+ local function kill(field)
+  local n=0
+  local crew=W.members(u,field)
+  local function here() for _,r in ipairs(crew) do if not require('src.live_ships').here(g,r.id) then return false end end return true end
+  until_(g,20,function() g.player.armor=1e9;return here() end)
+  for _,r in ipairs(crew) do
+   if r.state=='dead' then goto next end
+   local e=require('src.live_ships').here(g,r.id);if not e then local q=Fields[field].spawn;print(r.id,r.state,r.area,r.node,r.wildcat and r.wildcat.x,r.wildcat and r.wildcat.y,q[1],q[2],g.player.body:getX(),g.player.body:getY()) end;assert(e,'a crew ship is not here to fight')
+   assert(e.siteEnemy and require('src.combat').hostile(g,e,require('src.live_ships').here(g,hire.id)),'the crew ignores your hire')
+   e.lastHitBy=g.player;e.dead=true;n=n+1
+   ::next::
+  end
+  return n
+ end
+ local function gateTo(to) for _,e in ipairs(g.entities) do if e.gate and e.gate.site and e.gate.to==to then return e end end end
+ gate=D.findGate(g,'earth')
+ g.player.armor=1e9
+ approach(g,gate)
+ local he=require('src.live_ships').here(g,hire.id)
+ he.body:setPosition(g.player.body:getX()+500,g.player.body:getY()+300)
+ assert(until_(g,20,function() return List.isOpen(g) end));g:engageGate(prize.id)
+ local Warning=require('src.ui.gate_warning')
+ local credits=u.credits
+ for n=1,3 do
+  assert(until_(g,20,function() return g.coast end),'no coast to pocket '..n)
+  assert(until_(g,12,function() return not g.coast end))
+  assert(g.fieldId==Sites.fieldId(prize.id,n),'expected pocket '..n..', got '..g.fieldId)
+  g.player.armor=1e9;g.player.intent.thrust,g.player.intent.boost=0,false
+  run(g,.5)
+  assert(require('src.live_ships').here(g,hire.id),'the hire did not come through to pocket '..n)
+  assert(not Hires.command(g,hire,'home'),'a hire can leave a locked complex')
+  local out=gateTo('exit')
+  assert(out and (g:gateOpen(out)==true)==(n==1),n==1 and 'the way back is shut in the first pocket' or 'a way out is open past the first pocket')
+  if n<3 then assert(not g:gateOpen(gateTo(n+1)),'the way in is open before the pocket is cleared') end
+  if n==2 then
+   -- a save in here loads in here, with the crew and the lock as they were
+   local st=g:saveState()
+   local g2=Game.new();g2.autosaveOff=true;g2:loadState(st)
+   assert(g2.fieldId==g.fieldId and Sites.list(g2.universe)[prize.id].crews.player and W.posted(g2.universe,prize.id)==W.posted(u,prize.id),'a complex does not survive a save')
+   Sites.syncHideouts(u);Sites.restore(u)
+  end
+  assert(kill(g.fieldId)>0,'pocket '..n..' is empty');run(g,.5)
+  if n<3 then
+   local on=gateTo(n+1);assert(g:gateOpen(on),'the way in stayed shut')
+   g.player.driverCooldown=0
+   approach(g,on)
+   local e=require('src.live_ships').here(g,hire.id);e.body:setPosition(g.player.body:getX()+300,g.player.body:getY()+500)
+   if n==1 then
+    assert(until_(g,20,function() return Warning.isOpen(g) end),'no warning before the lock');Warning.keypressed(g,'return')
+   end
+  end
+ end
+ run(g,2)
+ assert(prize.done and prize.clearedBy=='player','the complex is not cleared')
+ assert(u.credits-credits>=T.deepPay*.5,'clearing it paid '..(u.credits-credits))
+ assert(#Q.active(u)==0,'the contract is still open')
+ local out=gateTo('exit');assert(g:gateOpen(out),'locked in after clearing it')
+ g.player.driverCooldown=0;approach(g,out)
+ assert(until_(g,20,function() return g.coast end));assert(until_(g,12,function() return not g.coast end))
+ assert(g.fieldId=='earth');run(g,1)
+ D.tick(g,u.clock);Sites.prune(u,'earth',g)
+ assert(not Sites.list(u)[prize.id],'a cleared complex is still there')
+ print(('ok  complex: three pockets with a hire along, locked past the first, paid %d CR'):format(u.credits-credits))
 end

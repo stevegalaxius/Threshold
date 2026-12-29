@@ -199,6 +199,34 @@ T.deepGateZone, T.deepGateZoneWidth = 1500, 260
 T.deepGateClear = 7000
 T.gateCoast = 5
 T.deepArriveSpeed, T.deepGlide = 1700, 1
+-- The complexes behind them. Up to deepMax are open at once, one a gate; a
+-- new one comes up about every deepEvery. Each is an open contract
+-- (src/tasks.lua) posted by a station in the gate's system: up to deepCrews
+-- crews take it, the first to beat everyone inside is paid deepPay, and it
+-- closes deepSiteLife after the last crew signed on (or after it was posted).
+T.deepMax, T.deepEvery = 5, 600
+T.deepCrews = 3
+T.deepPay = 20 * HOUR
+T.deepSiteLife = 3600
+-- NPC crews in them: a hunter takes the contract and signs up to deepCrewMax
+-- - 1 others, who wait at the gate for each other up to deepMuster s. Crossing
+-- a pocket to its next gate takes deepGateTime where nobody's watching. One
+-- locked in with nothing left to shoot is lost after deepStuckTime.
+T.deepCrewMax, T.deepMuster = 3, 600
+T.deepGateTime = 20
+T.deepStuckTime = 1500
+T.deepGateGiveUp = 90          -- s a live one tries for a gate before it just goes
+T.deepSeen = 15000            -- px from you inside which one coming home is seen to arrive
+-- What losing the race to you costs you with a rival captain (points of
+-- goodwill, before its temper and your history with it), by what it cost it:
+-- it was inside; and how much worse if it lost a crewmate or barely got out
+-- (under deepHurt of its armour). Fighting the same crew side by side, or
+-- pulling it out of a losing fight, counts for you.
+T.deepLossInside, T.deepLossBad = 14, 1.7
+T.deepHurt = 0.35
+T.deepBeside, T.deepSaved = 14, 30
+T.deepLossFloor = -40         -- one lost race never takes a captain below this (hostile is -50)
+T.deepHothead = 0.6           -- aggression from which a captain you've made an enemy of comes after you
 T.gateCoastWait = 3            -- s the coast may run long while the map ahead is still being built
 -- back at a planet you come in past the gate's side: this far out beyond it
 -- and this far to the side of it (px)

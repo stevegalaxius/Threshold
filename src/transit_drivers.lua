@@ -211,7 +211,9 @@ function Game:updateDriverLaunch(p,dt)
 					 self.flash = { t = 0, life = 0.7, peak = 1 }
 					 if L.gate then self.pendingGate = L.driver.gate; self.pendingGateTo = L.to else self.pendingFlight = L.to end
 					else
-					 p.launch=nil;p.alifeDepart=true
+					 p.launch=nil
+					 -- (a deadspace gate: src/deadspace.lua takes it from here)
+					 if g.gate then p.deepFired=true;self.deepFired=true else p.alifeDepart=true end
 					 if g.driverShip==p then g.driverShip=nil end
 					end
 				end

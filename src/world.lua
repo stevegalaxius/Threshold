@@ -547,7 +547,7 @@ function Game:saveState()
 		arbiter = Persistence.copy(u.arbiter), fleetSeeded = Persistence.copy(u.fleetSeeded), satWearAt = u.satWearAt, squads = Persistence.copy(u.squads), accounts = Persistence.copy(u.accounts), wreckBounty = Persistence.copy(u.wreckBounty), madeAt = Persistence.copy(u.madeAt), supplyOutflow = Persistence.copy(u.supplyOutflow),
 		helmModes = Persistence.copy(u.helmModes), news = Persistence.copy(u.news), notifications = Persistence.copy(u.notifications),
 		comms = Persistence.copy(u.comms), contraband = Persistence.copy(u.contraband), blockade = Persistence.copy(u.blockade),
-		worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
+		deadspace = Persistence.copy(u.deadspace), worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
 		-- station ownership, stalls, buy orders and retools (these weren't saved before)
 		stakes = Persistence.copy(u.stakes), stakeOffers = Persistence.copy(u.stakeOffers), stalls = Persistence.copy(u.stalls),
 		buyOrders = Persistence.copy(u.buyOrders), retool = Persistence.copy(u.retool),
@@ -593,6 +593,7 @@ function Game:loadState(state)
 	self.universe.reputation = Persistence.copy(state.reputation)
 	self.universe.news = Persistence.copy(state.news)
 	self.universe.worldstate = Persistence.copy(state.worldstate)
+	self.universe.deadspace = Persistence.copy(state.deadspace)
 	self.universe.notables = Persistence.copy(state.notables)
 	self.universe.stakes = Persistence.copy(state.stakes)
 	self.universe.stakeOffers = Persistence.copy(state.stakeOffers)
