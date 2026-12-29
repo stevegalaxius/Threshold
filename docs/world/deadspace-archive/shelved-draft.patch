@@ -1,0 +1,1101 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 66f62f5..fd485ce 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -95,6 +95,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
+ | Navigation in system space (terrain, nav mesh, routes) | `src/space_nav.lua`; flying it in `src/space_flight.lua` and `AI.flyNav` | `docs/world/space-nav.md`; test in `tests/space_nav.lua`, ships through the belt in `love . --spacerocktest`, cost in `love . --probe spacenav` |
+ | Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |
+ | Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
++| Acceleration gates, deadspace dungeons and jobs | `src/deep_gates.lua`, `deep_quests.lua`, `sites.lua`, `data/sites.lua` | `docs/world/deadspace.md`; `love . --gatetest` |
+ | Saves | `src/world.lua`, `save.lua`, `persistence.lua` | |
+ | Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua`; list prices from recipes in `src/pricing.lua`, `data/pricing.lua` | `docs/economy/economy-model.md`, `docs/economy/pricing.md` |
+ | Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry/industry.md`, `docs/industry/mining-production.md` |
+diff --git a/data/sites.lua b/data/sites.lua
+index 3dba180..bbe03e0 100644
+--- a/data/sites.lua
++++ b/data/sites.lua
+@@ -15,6 +15,12 @@
+ 	                              planet with traffic and closes once its
+ 	                              crew is gone (src/wildcats.lua)
+ 	  hideout  = true             a wildcat crew's hideout (one pocket)
++	  complex  = true             a dungeon behind its homes' acceleration gates
++	  crewName = text             what its guards are called (not wild ones)
++
++	A wild site's first pocket is out in the system space, flown to. Any
++	other site is in deadspace: on no map, reached by its planet's
++	acceleration gate (src/deep_gates.lua). It needs an exit gate.
+ 	  warning  = text on the popup at a gate with warning = true
+ 	  pockets  = {
+ 	    { name, radius = map radius, spawn = { x, y } where you arrive,
+@@ -36,8 +42,8 @@
+ 	  },
+ 	}
+ 
+-	Pocket 1 is flown out of, so a gate to "exit" there isn't built; in a
+-	deeper pocket it sends you back to pocket 1.
++	A hideout's pocket 1 is flown out of, so a gate to "exit" there isn't
++	built. In deadspace any exit gate fires you back out beside the planet's gate.
+ ]]
+ 
+ -- The key the raid's vault gate wants: carried by the warden.
+@@ -53,6 +59,14 @@ loot_table {
+ 	},
+ }
+ 
++-- What a deep space recovery is after (src/deep_quests.lua): in the wreck.
++salvage { id = "flight_recorder", name = "Flight recorder", volume = 0.2, mass = 0.2, price = 40, w = 1, h = 1, stack = 1 }
++
++loot_table {
++	id = "survey_wreck", rolls = { 0, 0 },
++	guaranteed = { { item = "flight_recorder", min = 1, max = 1 } },
++}
++
+ loot_table {
+ 	id = "warden_key", rolls = { 0, 0 },
+ 	guaranteed = { { item = "vault_key", min = 1, max = 1 } },
+@@ -73,7 +87,7 @@ site {
+ 	color = { 0.45, 0.75, 1 }, home = { "earth", "mars", "venus" }, lifetime = 900,
+ 	pockets = {
+ 		{ name = "Rendezvous", radius = 15000, spawn = { 0, 4500 },
+-			pieces = { { type = "rocks", count = 225, minD = 2700 } } },
++			pieces = { { type = "rocks", count = 225, minD = 2700 }, { type = "gate", to = "exit", x = 900, y = 4800 } } },
+ 	},
+ }
+ 
+@@ -86,12 +100,14 @@ site {
+ 			pieces = {
+ 				{ type = "station", station = "customs_1", x = 0, y = 0, spin = 0.02, name = "Unlisted dock" },
+ 				{ type = "rocks", count = 270, minD = 6000 },
++				{ type = "gate", to = "exit", x = 900, y = 9900 },
+ 			} },
+ 	},
+ }
+ 
+--- A wildcat site's first pocket: a few rocks, the gate home beside you,
+--- and the gate in (with the site's warning) ahead.
++-- A deadspace site's first pocket: a few rocks, the gate home beside you,
++-- and the gate in ahead. It warns you first (the template's `warning`): past
++-- it there's no way out until the whole crew is beaten.
+ local function approach(name)
+ 	return { name = name, radius = 14000, spawn = { 0, 6000 }, approach = true,
+ 		pieces = {
+@@ -101,11 +117,6 @@ local function approach(name)
+ 		} }
+ end
+ 
+--- Dungeon sites open on an approach: a quiet pocket out in the system
+--- space, and the gate in. The gate in warns you first (its text is
+--- the template's `warning`): past it there's no way out until the whole
+--- crew is beaten, when the deepest pocket's return gate opens.
+-
+ -- A wildcat hideout: the crew's own small map off a planet (src/fields.lua
+ -- Fields.hideouts), flown to and from across its planet's system space.
+ -- The crew's forward base holds its hoard (src/wildcats.lua).
+@@ -120,33 +131,16 @@ site {
+ 	},
+ }
+ 
+--- Dungeon sites (below): chains of pockets for another kind of combat site.
+--- They no longer spawn on their own (not wild); wildcats live in hideouts.
+-
+--- A wildcat camp in a rock field.
+-site {
+-	id = "wildcat_nest", name = "Wildcat nest", kind = "nest",
+-	color = { 1, 0.75, 0.3 }, home = { "earth", "mars", "venus", "belt" },
+-	warning = "Drive plumes and hot reactor signatures behind the gate: a wildcat camp, dug in among the rocks. Whoever runs it has spiked the gate behind you.",
+-	pockets = {
+-		approach("Nest approach"),
+-		{ name = "Nest", radius = 18000, spawn = { 0, 7800 },
+-			pieces = {
+-				{ type = "rocks", count = 420, minD = 2400 },
+-				{ type = "giant", x = 0, y = -1500, r = 900 },
+-				{ type = "enemies", crew = { 3, 5 }, x = 0, y = -3600, r = 2200 },
+-				{ type = "gate", to = "exit", x = 6600, y = 6600, unlock = "site" },
+-			} },
+-	},
+-}
++-- Dungeons (below): chains of pockets behind an acceleration gate. One is
++-- made when you go through a gate that has nothing open behind it.
+ 
+ -- A guarded field, then a gate that opens once it's quiet.
+ site {
+-	id = "smugglers_hollow", name = "Smugglers' hollow", kind = "dungeon",
+-	color = { 1, 0.6, 0.25 }, home = { "belt", "mars" },
++	id = "smugglers_hollow", name = "Smugglers' hollow", kind = "dungeon", complex = true,
++	color = { 1, 0.6, 0.25 }, home = { "mercury", "venus", "earth", "mars", "belt", "ring" }, crewName = "Smuggler",
+ 	warning = "The gate's transponder answers with a smugglers' handshake. Two chambers of hollowed rock beyond, and somebody's cache at the back of it. The way out is at the far end.",
+ 	pockets = {
+-		approach("Hollow approach"),
++		approach("Uncharted space"),
+ 		{ name = "Hollow mouth", radius = 21000, spawn = { 0, 9000 },
+ 			pieces = {
+ 				{ type = "rocks", count = 540, minD = 2400 },
+@@ -165,11 +159,11 @@ site {
+ 
+ -- A picket, a yard, the warden with the vault key, the vault.
+ site {
+-	id = "iron_vault", name = "Iron vault", kind = "raid",
+-	color = { 1, 0.3, 0.3 }, home = { "saturn", "jupiter", "uranus" },
++	id = "iron_vault", name = "Iron vault", kind = "raid", complex = true,
++	color = { 1, 0.3, 0.3 }, home = { "jupiter", "saturn", "uranus", "neptune", "pluto" }, crewName = "Vault guard",
+ 	warning = "An armoured gate chain, four links deep, and a picket already turning to meet you. Whatever the warden keeps in the vault, the only gate home is inside it.",
+ 	pockets = {
+-		approach("Vault approach"),
++		approach("Uncharted space"),
+ 		{ name = "Picket", radius = 24000, spawn = { 0, 10500 },
+ 			pieces = {
+ 				{ type = "rocks", count = 360, minD = 3600 },
+@@ -198,3 +192,21 @@ site {
+ 			} },
+ 	},
+ }
++
++-- Where a survey ship was lost, for a recovery job (src/deep_quests.lua):
++-- scavengers got to it first.
++site {
++	id = "lost_survey", name = "Lost survey ship", kind = "quest",
++	color = { 0.45, 0.75, 1 }, crewName = "Scavenger",
++	warning = "A survey ship's beacon, very faint, and other drives idling close beside it. The gate on the far side only opens once they're dealt with.",
++	pockets = {
++		approach("Uncharted space"),
++		{ name = "Survey wreck", radius = 18000, spawn = { 0, 7800 },
++			pieces = {
++				{ type = "rocks", count = 300, minD = 2400 },
++				{ type = "enemies", crew = { 2, 3 }, x = 0, y = -3000, r = 1500 },
++				{ type = "containers", container = "derelict_tug", count = 1, loot = "survey_wreck", x = 0, y = -3600, r = 300 },
++				{ type = "gate", to = "exit", x = 6600, y = 6600, unlock = "site" },
++			} },
++	},
++}
+diff --git a/docs/status.md b/docs/status.md
+index cec33d9..6a5da7b 100644
+--- a/docs/status.md
++++ b/docs/status.md
+@@ -26,7 +26,7 @@ Last checked against `main`: 2026-12-17.
+ - System space for every planet ([open-space.md](world/open-space.md)): every planet, Ceres and Providence sit with their moons as bubbles in one open space, their maps stretched 1.6× wider with the same rock counts, with no walls, moon gates or edge brake. Flying out of or into a map is a seamless handoff with a fading place name, the moons turn round their planet together as a rigid wheel, nav buoys chain the planet to each moon and neighbouring moons to each other, and the system map (M) shows the whole system with every NPC. There are no gates: NPC moon traffic flies the buoy chains (in sight, crossing into and out of the maps; a timer of the same length offline), and moons with no chain between them are reached by way of the planet. Saturn's rings follow the real ones: C, B and A in its map, then the F, G and wide E ring (thickest on Enceladus's orbit) out in the system, streamed in cells of real rock under a noise-drawn ice band, with cleared corridors for the chains. Ceres and Providence sit in a stretch of belt, rock right across their spaces with their quarries as bubbles out in it and the buoy chains cleared through. Wildcat hideouts are per-site maps at a random spot out past the outermost moon, made when the site opens and gone when it closes, on no chart and flown to; crews raid the planet and its moons. Cartel grids keep their gates and lanes.
+ - Station review (`docs/world/station-roles.md`, `docs/stations.md`): every station labelled with a role and a size; outposts, minor stations in small bubbles out in their planet's system space (`Fields.outposts`), 28 of them; minor stations and small habitats sell whole (`Stakes.strategic`).
+ - Cartel grids: Milliways, Tombstone, Cordelia and Antichthon, charted and open (`docs/world/cartel.md`), Cordelia Drift and Milliways as bubbles in Uranus's and Pluto's system spaces. The dark-grid system (`src/dark.lua`) is kept but no grid uses it now.
+-- Instanced sites with acceleration gates (`data/sites.lua`, `src/sites.lua`).
++- Acceleration gates out in planetary space ([deadspace.md](world/deadspace.md)): one charted gate off each of eleven bodies fires you out to an uncharted deadspace site, a dungeon (`data/sites.lua`) or a job's site (deep space recoveries, `src/deep_quests.lua`). Wildcats are not out there: their hideouts are on the map and flown to.
+ - Wildcat sites ([wildcats.md](world/wildcats.md)): sites open on their own near planets with traffic, crewed by wildcats that raid that planet and pile what they steal on the site's hoard. Losses there get a bounty posted, paid per wildcat to whoever lands the last hit; bounty hunters clear sites offline, and you can warp in on their fight.
+ - Satellites burn fuel over time; NPC haulers (or the player) take refuel and launch jobs, and the fuel is station-keeping: a fuelled satellite (or hub) holds its altitude and place on the orbit (hubs beside a trade buoy) and recovers from bumps, while a dry one drops to low power, drifts, and its orbit decays until it burns up about 30 minutes later, which posts the replacement launch job (`src/satellites.lua`, `src/sat_jobs.lua`).
+ - Your own satellites: buy a satellite package (12,000 cr, at the logistics stations) and use it in orbit to put up a relay satellite of your own. You need Friendly standing with the planet's faction (unclaimed space needs none), and up to 3 can be up at once. While it's fuelled it earns 2,400 cr/h. You pay the 900 cr fee when a hauler refuels it, and if it's neglected it comes down and is gone (`Sat.deploy`, `Sat.earn` in `src/satellites.lua`).
+diff --git a/docs/world/deadspace.md b/docs/world/deadspace.md
+new file mode 100644
+index 0000000..7725832
+--- /dev/null
++++ b/docs/world/deadspace.md
+@@ -0,0 +1,27 @@
++# Acceleration gates and deadspace
++
++Each of eleven bodies (Mercury to Pluto, Ceres and Providence; not the cartel's grids) has one
++acceleration gate out in its open space (`src/deep_gates.lua`). It stands at the same spot in every
++world, just past the planet's own map and clear of the moons, buoy chains (Saturn's is out in the rings, on a cleared runway). It is drawn on
++the system map (M) and in the HUD. Fly outward onto its runway and it fires you down a lane to a
++deadspace site: a chain of pockets that is on no map.
++
++- **What is behind a gate** is settled as you go through (`G.enter`): the site of a job you hold
++  for that gate, else the dungeon you left unfinished there, else a new one. `complex = true` and
++  the `home` list in `data/sites.lua` say which dungeons a gate can lead to: Smugglers' hollow in
++  the inner system, the Iron vault from Jupiter out.
++- **Inside**, pocket 1 is quiet: a return gate, and the gate in, which warns you. Past it there is
++  no way out until the crew is beaten. Every exit gate puts you back beside the planet's gate.
++- **Afterwards** a finished dungeon's gate recharges for `T.gateRecharge` (15 min). An unfinished
++  one keeps for `T.deepSiteLife` (1 h).
++- **Guards** are the site's own crew, made with the site. They use the wildcat records but are
++  marked `r.wildcat.guard`: they never leave their posts and don't count toward the wildcat share.
++  Wildcats themselves live in hideouts on the map ([wildcats.md](wildcats.md)).
++- **Jobs:** "Recover a survey ship's flight recorder" (`src/deep_quests.lua`) is posted by stations
++  in a system with a gate. While you hold it the gate leads to the wreck (`lost_survey`); bring the
++  recorder back to the station. To put another quest out there, add a site template and have
++  `D.wants` return the job with that `template`.
++
++Only the player goes into deadspace, so a site is made on the way in and has no offline twin.
++
++Test: `love . --gatetest` (also run by `love . --test`).
+diff --git a/docs/world/wildcats.md b/docs/world/wildcats.md
+index f9c7d28..9cdb368 100644
+--- a/docs/world/wildcats.md
++++ b/docs/world/wildcats.md
+@@ -6,12 +6,10 @@ close once their crew is gone. The code is in `src/wildcats.lua`.
+ 
+ ## Layout
+ 
+-Every wildcat site opens on an approach pocket: a few rocks, a return gate beside you as you
+-arrive (back to the planet), and the gate in. The gate in asks first: a popup
+-(`src/ui/gate_warning.lua`) shows the template's `warning` text and that there's no way back.
+-Past it, the crew's pockets have no way out until the whole crew is beaten: the deepest pocket's
+-return gate has `unlock = "site"`. Sites from before this layout (`Sites.LAYOUT`) are finished on
+-load and close once you're out of them.
++A wildcat site is one hideout map, out in its planet's open space: on the map, flown to and
++crossed into. Wildcats have nothing behind acceleration gates; those lead to deadspace
++([deadspace.md](deadspace.md)). Sites from an older layout (`Sites.LAYOUT`) are finished on load
++and close once you're out of them.
+ 
+ ## The cycle
+ 
+diff --git a/main.lua b/main.lua
+index 48c7ae0..15e31df 100644
+--- a/main.lua
++++ b/main.lua
+@@ -103,7 +103,7 @@ function love.load(args)
+ 	Debug.init()
+ 	game = Game.new()
+ 	-- Test run: love . --test (tests/fast.lua, about half a minute).
+-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--econhealth"] = "tests.econ_health" }
++	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--gatetest"] = "tests.deep_gates", ["--econhealth"] = "tests.econ_health" }
+ 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
+ 	-- measures the service demand it uses (data/economy_baseline.lua).
+ 	for _, a in ipairs(args or {}) do
+diff --git a/src/crisis.lua b/src/crisis.lua
+index 1d03df4..4080dda 100644
+--- a/src/crisis.lua
++++ b/src/crisis.lua
+@@ -111,7 +111,7 @@ local function context(u)
+  for id,inst in pairs(require('src.sites').list(u)) do if not inst.done then homes[id]=system(inst.home) end end
+  for _,r in pairs(u.npcs or {}) do
+   if r.state~='dead' and r.state~='escaped' then
+-   if r.wildcat then
++   if r.wildcat and not r.wildcat.guard then
+     local sys=homes[r.wildcat.site]
+     if sys then ctx.wildcats[sys]=(ctx.wildcats[sys] or 0)+1 end
+    elseif r.state=='docked' and r.node then
+diff --git a/src/deep_gates.lua b/src/deep_gates.lua
+new file mode 100644
+index 0000000..18b9510
+--- /dev/null
++++ b/src/deep_gates.lua
+@@ -0,0 +1,142 @@
++--[[
++	The acceleration gates out in planetary space: one fixed, charted gate
++	per planet, past the edge of the planet's own traffic and clear of its
++	moons and buoy chains. Each fires you out to a deadspace site
++	(src/sites.lua, any template that isn't wild) that is on no map.
++
++	Where a gate leads is worked out as you go through it (G.enter):
++	  a quest's site   while you hold a job that needs this gate
++	                   (src/deep_quests.lua)
++	  else a dungeon   a template with complex = true whose home list has
++	                   this planet. The one already open, if you left it
++	                   unfinished; otherwise a new one is rolled then and there.
++	A finished dungeon leaves its gate recharging for T.gateRecharge.
++
++	Nobody but the player goes out there, so a site only has to exist once
++	you're on your way, and nothing about it has an offline twin.
++
++	Saved: u.gateReady[planet], the clock a recharging gate is ready at. The
++	gates themselves are the same in every world.
++]]
++local T = require("src.tuning")
++local Fields = require("src.fields")
++local data = require("src.data")
++
++local G = {}
++local cos, sin, pi, sqrt = math.cos, math.sin, math.pi, math.sqrt
++local function sites() return require("src.sites") end
++
++-- Every dungeon that can be behind a planet's gate.
++local function dungeons(planet)
++	local out = {}
++	for _, id in ipairs(data.list.sites) do
++		local def = data.sites[id]
++		if def.complex then
++			for _, h in ipairs(type(def.home) == "table" and def.home or { def.home }) do
++				if h == planet then out[#out + 1] = id end
++			end
++		end
++	end
++	return out
++end
++
++-- Distance from a point to the segment a-b.
++local function off(x, y, ax, ay, bx, by)
++	local dx, dy = bx - ax, by - ay
++	local t = math.max(0, math.min(1, ((x - ax) * dx + (y - ay) * dy) / math.max(1, dx * dx + dy * dy)))
++	return sqrt((ax + dx * t - x) ^ 2 + (ay + dy * t - y) ^ 2)
++end
++
++-- A gate's bearing on the wheel and its distance: the first bearing, turning
++-- a golden angle at a time from one of the planet's own, that keeps the gate
++-- and its line of fire clear of the moons, chains and any ring of rock.
++local place
++function place(planet, inRing)
++	local h = 0
++	for i = 1, #planet do h = (h * 31 + planet:byte(i)) % 100003 end
++	for out = 0, 5 do
++		local d = Fields[planet].radius + T.deepGateGap * (1 + out / 2)
++		for k = 0, 71 do
++			local a = (h + k * pi * (3 - sqrt(5))) % (2 * pi)
++			local x, y = cos(a) * d, sin(a) * d
++			local ok = true
++			for _, m in ipairs(Fields.moonsOf(planet)) do
++				if T.systemSpace[planet].orbits[m] then
++					local mx, my = Fields.bodyCenter(m, 0)
++					local far = 1 + T.deepGateClear / d
++					if off(mx, my, x, y, x * far, y * far) < Fields[m].radius + T.deepGateClear then ok = false end
++				end
++			end
++			for _, l in ipairs(Fields.spaceLinks(planet)) do
++				local ax, ay, bx, by = Fields.spaceEnds(l[1], l[2], 0)
++				if off(x, y, ax, ay, bx, by) < T.deepGateClear then ok = false end
++			end
++			for _, b in ipairs(T.systemSpace[planet].ring or {}) do
++				if not inRing and not b.across and d > b[1] - T.deepGateClear and d < b[2] + T.deepGateClear then ok = false end
++				-- (clear of the way up and down to the cyclers)
++				if b.across and math.abs(x) < T.deepGateClear then ok = false end
++			end
++			if ok then return { planet = planet, a = a, d = d } end
++		end
++	end
++	-- (Saturn's rings leave no gap for one: out in them, on the runway
++	-- cleared through the rock like a buoy corridor, src/system_space.lua)
++	if not inRing then return place(planet, true) end
++end
++
++local made
++function G.all()
++	if made then return made end
++	made = {}
++	for planet in pairs(T.systemSpace) do
++		if #dungeons(planet) > 0 then made[planet] = place(planet) end
++	end
++	return made
++end
++function G.of(planet) return planet and G.all()[planet] or nil end
++function G.name(planet) return Fields[planet].name .. " acceleration gate" end
++
++-- Where a planet's gate is in its system space: the breech, and the way it
++-- fires, straight out from the planet, so you fly out onto its runway.
++function G.pose(planet, clock)
++	local g = G.of(planet)
++	if not g then return end
++	local x, y, turn = Fields.systemPoint(cos(g.a) * g.d, sin(g.a) * g.d, clock or 0, planet)
++	return x, y, g.a + turn
++end
++
++-- The site already open behind a planet's gate: a held job's, or (quest
++-- nil) the dungeon.
++local function open(u, planet, quest)
++	for _, inst in pairs(sites().list(u)) do
++		local def = sites().template(inst)
++		if inst.home == planet and not inst.done and inst.quest == quest and sites().deep(inst)
++			and (quest or def.complex) and not (inst.expires and (u.clock or 0) >= inst.expires) then return inst end
++	end
++end
++
++-- Seconds until a gate is ready (0: it is).
++function G.wait(u, planet, player)
++	if require("src.deep_quests").wants(u, planet, player) then return 0 end
++	return math.max(0, ((u.gateReady or {})[planet] or 0) - (u.clock or 0))
++end
++
++-- The site you're about to be fired into.
++function G.enter(u, planet, player)
++	local q = require("src.deep_quests").wants(u, planet, player)
++	local inst = open(u, planet, q and q.id)
++	if inst then return inst end
++	if q then return sites().spawn(u, q.template, { home = planet, quest = q.id }) end
++	local list = dungeons(planet)
++	return sites().spawn(u, list[love.math.random(#list)], { home = planet, lifetime = T.deepSiteLife })
++end
++
++-- A site behind a gate closed (Sites.close).
++function G.closed(u, inst)
++	local def = sites().template(inst)
++	if not (def and def.complex and inst.done) or inst.quest then return end
++	u.gateReady = u.gateReady or {}
++	u.gateReady[inst.home] = (u.clock or 0) + T.gateRecharge
++end
++
++return G
+diff --git a/src/deep_quests.lua b/src/deep_quests.lua
+new file mode 100644
+index 0000000..39713eb
+--- /dev/null
++++ b/src/deep_quests.lua
+@@ -0,0 +1,57 @@
++--[[
++	Deep space recoveries: a station lost a survey ship out past an
++	acceleration gate and wants its flight recorder back. While you hold the
++	job, its planet's gate (src/deep_gates.lua) fires you to the wreck's site
++	(q.template, a site template with quest = true) in place of a dungeon.
++	The recorder is in the wreck; hand it over at the station that asked.
++
++	The site is made when you go through the gate and goes with the job. Leave
++	without the recorder and the gate takes you out there again.
++]]
++local Q = require("src.quests")
++local T = require("src.tuning")
++local L = require("src.locations")
++local D = {}
++
++D.ITEM = "flight_recorder"
++
++local function carrying(p) return p and p.cargo and (p.cargo[D.ITEM] or 0) > 0 end
++
++-- The job you hold that wants this planet's gate, if you still need to go.
++function D.wants(u, planet, player)
++	if carrying(player) then return nil end
++	local best
++	for _, q in pairs(Q.state(u).active) do
++		if q.kind == "deep_recovery" and q.area == planet and (not best or q.id < best.id) then best = q end
++	end
++	return best
++end
++
++Q.order[#Q.order + 1] = "deep_recovery"
++Q.deliveries.deep_recovery = true
++Q.generators.deep_recovery = {
++	label = "Deep space recovery",
++	keep = function(u, q) return require("src.deep_gates").of(q.area) ~= nil end,
++	propose = function(u, st, clock, ctx)
++		local planet = Q.system(st)
++		local key = "deep_recovery|" .. tostring(planet)
++		local G = require("src.deep_gates")
++		if ctx.taken[key] or not G.of(planet) then return {} end
++		return { { kind = "deep_recovery", giver = st, area = planet, key = key, item = D.ITEM, amount = 1,
++			keepsake = true, template = "lost_survey", unit = math.floor(T.deepQuestPay),
++			title = "Recover a survey ship's flight recorder",
++			detail = ("Lost beyond the %s. Bring the recorder back to %s"):format(G.name(planet), (L.byId[st] or {}).name or st) } }
++	end,
++}
++
++-- The gate to take, for the HUD, while you're in its space.
++function D.markers(game, out)
++	local u = game.universe
++	local planet = game.space and game.space.system
++	local q = planet and D.wants(u, planet, game.player)
++	if not q then return end
++	local x, y = require("src.deep_gates").pose(planet, u.clock)
++	if x then out[#out + 1] = { x = x, y = y, range = T.gateZone, label = q.title, quest = q } end
++end
++
++return D
+diff --git a/src/npc_chat.lua b/src/npc_chat.lua
+index c1661af..949ce56 100644
+--- a/src/npc_chat.lua
++++ b/src/npc_chat.lua
+@@ -151,7 +151,7 @@ FACTS[#FACTS+1]=function(game,r,add)
+  local F=require('src.fields')
+  local sys=F.systemOf(game.fieldId or '') or game.fieldId
+  for id,inst in pairs(require('src.sites').list(game.universe)) do
+-  if inst.home==sys and inst.crew then
++  if inst.home==sys and inst.crew and require('src.sites').flown(inst) then
+    local b=inst.bounty and inst.bounty.station
+    if inst.discovered and b then
+     add{key='site:'..id,kind='wildcats',vars={place=bodyName(inst.home),from=placeName(b)},mark={station=b},score=4}
+diff --git a/src/quest_sites.lua b/src/quest_sites.lua
+index 00768dd..9b8a7b3 100644
+--- a/src/quest_sites.lua
++++ b/src/quest_sites.lua
+@@ -72,6 +72,7 @@ return function(Q)
+     if x then out[#out+1]={x=x,y=y,range=range,label=label or q.title,quest=q} end
+    end
+   end
++  require('src.deep_quests').markers(game,out)
+   return out
+  end
+ 
+diff --git a/src/quests.lua b/src/quests.lua
+index 1b90933..8f4cb20 100644
+--- a/src/quests.lua
++++ b/src/quests.lua
+@@ -308,7 +308,8 @@ function Q.deliver(game,id,station)
+   local got=Hold.take(p.hold,q.item,n);n=got or n;p.cargo=Hold.totals(p.hold)
+  else p.cargo[q.item]=have-n;if p.cargo[q.item]<=0 then p.cargo[q.item]=nil end end
+  Ship.updateMass(p)
+- Stock.add(u,q.giver,q.item,n)
++ -- (a keepsake is something only the giver wants: never goods on the shelf)
++ if not q.keepsake then Stock.add(u,q.giver,q.item,n) end
+  local pay=require('src.accounts').pay(u,q.giver,n*q.unit,'quest')
+  u.credits=u.credits+pay;q.delivered=q.delivered+n;q.paid=(q.paid or 0)+pay
+  if q.delivered>=q.amount then settle(u,q,'done',u.clock,game) end
+@@ -318,6 +319,7 @@ package.loaded['src.quests']=Q -- (the site jobs below require this module)
+ require('src.quest_sites')(Q)
+ require('src.sat_quests')
+ require('src.ore_quests')
++require('src.deep_quests')
+ require('src.crisis_quests')
+ require('src.bounty_quests')(Q)
+ return Q
+diff --git a/src/sites.lua b/src/sites.lua
+index 8fd0eb3..9d2a2e7 100644
+--- a/src/sites.lua
++++ b/src/sites.lua
+@@ -9,6 +9,11 @@
+ 	Fields.hideouts). Inside, acceleration gates fire you from pocket to
+ 	pocket, and a deeper pocket's exit gate sends you back to pocket 1.
+ 
++	That is a wildcat hideout (a wild site), and it is out on the map. Every
++	other site is in deadspace: uncharted, with no pocket on any map. A
++	planet's acceleration gate (src/deep_gates.lua) fires you into pocket 1,
++	and an exit gate inside fires you back out beside it.
++
+ 	Saved per site: which pockets are cleared, where you came in from, and
+ 	when it closes. Containers and wrecks in each pocket persist like any
+ 	other area's (src/persistence.lua).
+@@ -35,7 +40,7 @@ local function hideoutList(u)
+ 	local list = {}
+ 	for _, inst in pairs(Sites.list(u)) do
+ 		local def = Sites.template(inst)
+-		if def and inst.spot and T.systemSpace[inst.home] then
++		if def and Sites.flown(inst) and inst.spot and T.systemSpace[inst.home] then
+ 			list[#list + 1] = { Sites.fieldId(inst.id, 1), inst.home, inst.spot[1], inst.spot[2], inst.id, Sites.name(inst) }
+ 		end
+ 	end
+@@ -63,10 +68,15 @@ end
+ function Sites.freeHideout(u, home)
+ 	return Fields.hideoutSpot(home, random, taken(u, home)) ~= nil
+ end
+--- Every site is flown to: its first pocket is out in its planet's system
+--- space (there are no mass drivers to fire you there any more).
++-- A wildcat hideout is flown to: its first pocket is out in its planet's
++-- system space. Any other site is in deadspace, behind the planet's gate.
+ function Sites.flown(inst)
+-	return Sites.template(inst) ~= nil
++	local def = Sites.template(inst)
++	return def ~= nil and def.wild == true
++end
++function Sites.deep(inst)
++	local def = Sites.template(inst)
++	return def ~= nil and not def.wild
+ end
+ 
+ -- The site and pocket a field id belongs to.
+@@ -86,9 +96,11 @@ function Sites.template(inst) return data.sites[inst.template] end
+ function Sites.register(inst)
+ 	local def = Sites.template(inst)
+ 	if not def then return false end
+-	-- (pocket 1's map comes and goes with the space: Sites.syncHideouts)
++	-- (a hideout's pocket 1 comes and goes with the space:
++	-- Sites.syncHideouts; a deadspace site's is a map of its own like the rest)
++	local first = Sites.deep(inst) and 1 or 2
+ 	for n, pk in ipairs(def.pockets) do
+-		if n > 1 then
++		if n >= first then
+ 		local id = Sites.fieldId(inst.id, n)
+ 		local field = {
+ 			instance = true, site = inst.id, pocket = n,
+@@ -105,7 +117,7 @@ end
+ 
+ function Sites.unregister(inst)
+ 	local def = Sites.template(inst)
+-	for n = 2, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
++	for n = Sites.deep(inst) and 1 or 2, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
+ end
+ 
+ -- Put every saved site's fields back (after loading a save). Sites from
+@@ -118,7 +130,7 @@ function Sites.restore(u)
+ 	-- with it.)
+ 	for _, inst in pairs(Sites.list(u)) do
+ 		local def = Sites.template(inst)
+-		if def and not inst.spot then
++		if def and def.wild and not inst.spot then
+ 			local a, d = Fields.hideoutSpot(inst.home, random, taken(u, inst.home))
+ 			if a then
+ 				inst.spot = { a, d }
+@@ -174,16 +186,19 @@ function Sites.spawn(u, templateId, opts)
+ 	local home = opts.home or def.home
+ 	if type(home) == "table" then home = home[random(1, #home)] end
+ 	home = Fields.orbits[home] and home or "earth"
+-	-- (a hideout site needs a spot out in its planet's system space)
+-	local a, d = Fields.hideoutSpot(home, random, taken(u, home))
+-	if not a then return nil end
+-	local spot = { a, d }
++	-- (a hideout needs a spot out in its planet's system space)
++	local spot
++	if def.wild then
++		local a, d = Fields.hideoutSpot(home, random, taken(u, home))
++		if not a then return nil end
++		spot = { a, d }
++	end
+ 	u.nextSiteId = (u.nextSiteId or 0) + 1
+ 	local id = ("%s_%d"):format(templateId, u.nextSiteId)
+ 	local life = opts.lifetime or def.lifetime
+ 	local inst = { id = id, template = templateId, home = home, bearing = random() * pi * 2,
+ 		spawned = u.clock or 0, expires = life and (u.clock or 0) + life or nil,
+-		discovered = opts.discovered or not def.hidden, pockets = {}, hoard = {}, layout = Sites.LAYOUT, spot = spot }
++		discovered = def.wild and (opts.discovered or not def.hidden) or false, quest = opts.quest, pockets = {}, hoard = {}, layout = Sites.LAYOUT, spot = spot }
+ 	Sites.list(u)[id] = inst
+ 	Sites.register(inst)
+ 	Sites.syncHideouts(u)
+@@ -241,6 +256,7 @@ function Sites.close(u, inst, game)
+ 	end
+ 	local h = Sites.fieldId(inst.id, 1)
+ 	local strays = stranded(u, h)
++	require("src.deep_gates").closed(u, inst)
+ 	Sites.unregister(inst)
+ 	Sites.list(u)[inst.id] = nil
+ 	Sites.syncHideouts(u)
+@@ -251,6 +267,9 @@ end
+ -- once you leave).
+ function Sites.prune(u, here, game)
+ 	local inside = Sites.of(here)
++	-- (nor one at either end of the lane you're in)
++	local trip = game and game.lane and game.trip
++	local bound, from = trip and Sites.of(trip.to), trip and Sites.of(trip.from)
+ 	-- (nor one whose hideout is loaded beside you out in its system space)
+ 	local sides = {}
+ 	for _, side in ipairs(require("src.side_maps").of(game, "space")) do if side.bubble then sides[side.bubble] = true end end
+@@ -259,7 +278,8 @@ function Sites.prune(u, here, game)
+ 		local W = require("src.wildcats")
+ 		local gone = not Sites.template(inst) or (inst.expires and (u.clock or 0) >= inst.expires)
+ 			or inst.done and not W.salvageOpen(u, inst)
+-		if gone and id ~= inside and not sides[Sites.fieldId(id, 1)] then Sites.close(u, inst, game) end
++			or inst.quest and not require("src.quests").state(u).active[inst.quest]
++		if gone and id ~= inside and id ~= bound and id ~= from and not sides[Sites.fieldId(id, 1)] then Sites.close(u, inst, game) end
+ 	end
+ end
+ 
+@@ -289,8 +309,9 @@ function Sites.shortfall(u)
+ 	local living, wild = 0, 0
+ 	for _, r in pairs(u.npcs or {}) do
+ 		if r.state ~= "dead" and r.state ~= "escaped" then
+-			if r.populationGroup ~= "hunter" then living = living + 1 end
+-			if r.wildcat then wild = wild + 1 end
++			if r.populationGroup ~= "hunter" and not (r.wildcat and r.wildcat.guard) then living = living + 1 end
++			-- (a deadspace site's guards never leave it: not part of the share)
++			if r.wildcat and not r.wildcat.guard then wild = wild + 1 end
+ 		end
+ 	end
+ 	return math.ceil(T.siteShare * living) - wild
+@@ -448,16 +469,16 @@ function Sites.build(game, inst, n)
+ 	local ctx = { inst = inst, n = n, state = inst.pockets[n], restored = game.restoringArea ~= nil }
+ 	for _, pc in ipairs(pk.pieces or {}) do
+ 		local b = builders[pc.type]
+-		-- (pocket 1 is out in the system space: you fly out of it, so its
+-		-- exit gate isn't built)
+-		if b and not (n == 1 and pc.type == "gate" and pc.to == "exit") then b(game, pc, ctx) end
++		-- (a hideout's pocket 1 is out in the system space: you fly out of
++		-- it, so its exit gate isn't built)
++		if b and not (n == 1 and pc.type == "gate" and pc.to == "exit" and Sites.flown(inst)) then b(game, pc, ctx) end
+ 	end
+ end
+ 
+ -- Debug panel: spawn a site from any template, warp into an open one.
+ function Sites.panel(game, Slab)
+ 	local u = game.universe
+-	Slab.Text("Spawn a site (out in its planet's system space)")
++	Slab.Text("Spawn a site (a hideout out in space, or deadspace)")
+ 	for _, id in ipairs(data.list.sites) do
+ 		local def = data.sites[id]
+ 		if Slab.Button(("Spawn %s (%s)"):format(def.name, def.kind or "site"), { W = 290 }) then
+@@ -486,18 +507,22 @@ function Sites.install(Game)
+ -- the next pocket, or back to the driver you came in by. A locked one
+ -- won't take you (Game:gateOpen).
+ function Game:spawnSiteGate(inst, n, pc)
++	local def = Sites.template(inst)
++	return self:addGate({ x = pc.x, y = pc.y, angle = pc.angle, color = def.color, site = inst.id, pocket = n, unlock = pc.unlock,
++		warning = pc.warning and (def.warning or "No way back through this gate until every hostile beyond it is beaten.") or nil,
++		gate = { site = inst.id, pocket = n, to = pc.to },
++		name = pc.name or (pc.to == "exit" and "Return gate" or "Acceleration gate") })
++end
++function Game:addGate(pc)
+ 	local x, y = pc.x or 0, pc.y or 0
+ 	local a = pc.angle or ((x ~= 0 or y ~= 0) and math.atan2(y, x) or -pi / 2)
+ 	local barrel = T.gateBarrel
+ 	-- the piece's x, y is the breech; the body sits mid-barrel
+ 	local body = love.physics.newBody(self.world, x + cos(a) * barrel / 2, y + sin(a) * barrel / 2, "kinematic")
+-	local def = Sites.template(inst)
+ 	local g = { kind = "driver", invulnerable = true, id = self:nextId(), body = body, angle = a,
+ 		radius = T.gateRadius, barrel = barrel, hw = T.gateHalfWidth, zone = T.gateZone, zoneWidth = T.gateZoneWidth,
+-		color = def.color, site = inst.id, pocket = n, unlock = pc.unlock,
+-		warning = pc.warning and (def.warning or "No way back through this gate until every hostile beyond it is beaten.") or nil,
+-		gate = { site = inst.id, pocket = n, to = pc.to },
+-		name = pc.name or (pc.to == "exit" and "Return gate" or "Acceleration gate") }
++		color = pc.color, site = pc.site, pocket = pc.pocket, unlock = pc.unlock,
++		warning = pc.warning, gate = pc.gate, name = pc.name }
+ 	body:setUserData(g)
+ 	table.insert(self.entities, g)
+ 	return g
+@@ -505,6 +530,11 @@ end
+ 
+ -- Is a gate open? Says why not, if it isn't.
+ function Game:gateOpen(g)
++	if g.gate and g.gate.deep then
++		local left = require("src.deep_gates").wait(self.universe, g.gate.deep, self.player)
++		if left <= 0 then return true end
++		return false, ("RECHARGING, %d MIN"):format(math.ceil(left / 60))
++	end
+ 	local u = g.unlock
+ 	if not u then return true end
+ 	local state = (Sites.list(self.universe)[g.site] or { pockets = {} }).pockets[g.pocket] or {}
+@@ -537,13 +567,17 @@ end
+ -- pocket, or to the planet you came in from.
+ function Game:throughGate(gate)
+ 	local u = self.universe
+-	local inst = Sites.list(u)[gate.site]
++	local inst
++	if gate.deep then inst = require("src.deep_gates").enter(u, gate.deep, self.player)
++	else inst = Sites.list(u)[gate.site] end
+ 	local g = self:findGate(gate)
+ 	local bearing = g and g.angle or 0
+ 	if gate.to == "exit" or not inst then
+ 		-- (a wildcat site closes only once its crew is beaten: W.cleared)
+ 		local def = inst and Sites.template(inst)
+ 		if def and not def.wild and gate.pocket == #def.pockets then inst.done = true end
++		-- out of deadspace: back beside the planet's gate
++		if inst and Sites.deep(inst) then self:outOfDeadspace(inst) return end
+ 		-- back out to the first pocket, out in the planet's system space
+ 		-- (gone with its site: the planet itself)
+ 		if inst and Fields[Sites.fieldId(inst.id, 1)] then self:enterSite(inst.id) return end
+@@ -553,6 +587,40 @@ function Game:throughGate(gate)
+ 	self:launchTrip(Sites.fieldId(inst.id, gate.to), nil, { bearing = bearing, length = T.gateLaneLength, gate = true })
+ end
+ 
++-- Fired out of deadspace: you come out beside the gate you went in by,
++-- heading in toward its planet.
++function Game:outOfDeadspace(inst)
++	local DG = require("src.deep_gates")
++	local x, y, a = DG.pose(inst.home, self.universe.clock)
++	-- (a debug site off a planet with no gate: the planet's own way in)
++	local at
++	if x then
++		local d, v = T.deepExitGap, T.siteArriveSpeed
++		at = { x = x - sin(a) * d, y = y + cos(a) * d, angle = a + pi, vx = -cos(a) * v, vy = -sin(a) * v }
++	end
++	self.flash = { t = 0, life = 0.6 }
++	self:loadField(Fields.spaceMap(inst.home), { player = require("src.ship").record(self.player), at = at })
++	if self.player then self.player.driverCooldown = 3 end
++end
++
++-- The planet's acceleration gate, out in this system space: built when you
++-- come into the space, always there, and turned with the wheel. It is the
++-- same in every world, so nothing about it is saved.
++function Game:syncDeepGate()
++	local planet = self.space and self.space.system
++	local DG = require("src.deep_gates")
++	if not DG.of(planet) then return end
++	local x, y, a = DG.pose(planet, self.universe and self.universe.clock)
++	-- (kept on the space, which goes with its map when maps swap)
++	local g = self.space.gate
++	if not g or g.removed or g.body:isDestroyed() then
++		g = self:addGate({ x = x, y = y, angle = a, name = DG.name(planet), color = { 0.55, 0.85, 1 }, gate = { deep = planet, to = 1 } })
++		self.space.gate = g
++	end
++	g.angle = a
++	g.body:setPosition(x + cos(a) * g.barrel / 2, y + sin(a) * g.barrel / 2)
++end
++
+ function Game:findGate(gate)
+ 	for _, e in ipairs(self.entities) do
+ 		if e.gate == gate then return e end
+@@ -576,6 +644,7 @@ end
+ 
+ -- Each step in a pocket: mark it cleared, and work the gates.
+ function Game:updateSites(dt)
++	self:syncDeepGate()
+ 	-- (the pocket you're in: a hideout's is a region of its planet's map,
+ 	-- T.mergedHideouts)
+ 	local here = self:playerArea()
+diff --git a/src/system_space.lua b/src/system_space.lua
+index d2e282e..17690c3 100644
+--- a/src/system_space.lua
++++ b/src/system_space.lua
+@@ -62,6 +62,12 @@ local function corridors(planet, clock)
+ 		local dy = side * reach
+ 		out[#out + 1] = { ax = 0, ay = 0, dx = 0, dy = dy, l2 = dy * dy, pad = T.spaceCorridor * 1.5 }
+ 	end
++	-- and the acceleration gate's runway and line of fire (src/deep_gates.lua)
++	local gx, gy, ga = require("src.deep_gates").pose(planet, clock)
++	if gx then
++		local dx, dy = math.cos(ga) * 14000, math.sin(ga) * 14000
++		out[#out + 1] = { ax = gx - dx / 2, ay = gy - dy / 2, dx = dx, dy = dy, l2 = 14000 ^ 2 }
++	end
+ 	return out
+ end
+ local function onCorridor(list, x, y, pad)
+diff --git a/src/transit.lua b/src/transit.lua
+index 99836a1..7a1a42d 100644
+--- a/src/transit.lua
++++ b/src/transit.lua
+@@ -687,7 +687,9 @@ function Game:clearArrival(scene, ox, oy, back)
+ 		end
+ 		if back then return false end
+ 		local dx, dy = x - ex, y - ey
+-		return dx * tx + dy * ty < 3000 and abs(dy * tx - dx * ty) < W + e.radius
++		-- (out of an acceleration gate you coast on into the pocket, too fast
++		-- to dodge: clear as far as that carries you)
++		return dx * tx + dy * ty < (self.trip.gate and T.gateArriveClear or 3000) and abs(dy * tx - dx * ty) < W + e.radius
+ 	end
+ 	local keep = {}
+ 	for _, e in ipairs(scene.sleepers or {}) do
+diff --git a/src/tuning.lua b/src/tuning.lua
+index f856ebc..a76fae1 100644
+--- a/src/tuning.lua
++++ b/src/tuning.lua
+@@ -184,9 +184,16 @@ T.driverCooldown = 6
+ T.gateLaneLength = 20000   -- between a site's pockets
+ -- acceleration gates (src/sites.lua): small single-target mass drivers
+ T.gateBarrel, T.gateHalfWidth, T.gateRadius = 520, 46, 300
++-- The charted gates out in planetary space (src/deep_gates.lua): how far past
++-- the planet's own map one stands, how clear it keeps of moons and buoy
++-- chains, how far beside it you come back out, how long an unfinished
++-- dungeon behind it stays, and its recharge after a finished one (s).
++T.deepGateGap, T.deepGateClear, T.deepExitGap = 12000, 12000, 1500
++T.deepSiteLife, T.gateRecharge = 3600, 900
+ -- an acceleration gate's shot: out of the barrel at gateExitSpeed, climbing
+ -- to gateCoastSpeed (a driver's are driverExitSpeed and driverCoastSpeed)
+ T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
++T.gateArriveClear = 12000   -- rock-free run into the pocket you come out in
+ T.gateZone, T.gateZoneWidth = 900, 170
+ 
+ -- Orbits: seconds of game clock for Earth's year (the other planets keep
+@@ -1064,11 +1071,12 @@ T.questKindMax=2         -- open offers of one kind per station
+ -- (satellite jobs: one each per station, so a system full of relays and
+ -- hubs can't fill a station's board with refuels: src/sat_quests.lua)
+ T.questKindMaxBy={sat_refuel=1,sat_launch=1}
+-T.questCooldown={rescue=120,ore_delivery=300,drug_crisis=900,lounge_supply=600} -- per station, after posting that kind
+-T.questWeights={rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1,drug_crisis=1,lounge_supply=1} -- default order when the arbiter can choose; a location's questWeights overrides
++T.questCooldown={deep_recovery=1800,rescue=120,ore_delivery=300,drug_crisis=900,lounge_supply=600} -- per station, after posting that kind
++T.questWeights={deep_recovery=1,rescue=2,sat_launch=2,sat_refuel=2,ore_delivery=1,drug_crisis=1,lounge_supply=1} -- default order when the arbiter can choose; a location's questWeights overrides
+ T.questStanding=2        -- giver faction standing for a finished job
+ T.questFailStanding=1    -- and lost for a failed or abandoned one
+ T.rescueMinAge=60        -- stranded this long before a station posts the rescue
++T.deepQuestPay=HOUR/2      -- a flight recorder brought back out of deadspace
+ T.rescueBase=HOUR/4       -- flat rescue pay, plus the fuel's worth below
+ T.rescueFuelMultiple=3
+ T.rescueRange=2500       -- px: you count as the rescuer if you were this close
+diff --git a/src/ui/job_rows.lua b/src/ui/job_rows.lua
+index 07632aa..95eca9a 100644
+--- a/src/ui/job_rows.lua
++++ b/src/ui/job_rows.lua
+@@ -130,6 +130,7 @@ function View.drawQuest(game,f,row)
+   title=('Deliver %d \195\151 %s to %s'):format(left,item(q.item),name(q.giver))
+   reward=HUD.credits(q.unit*left);detail=('%d aboard'):format(aboard)
+  end
++ if q.kind=='deep_recovery' and row.active then detail=detail..(aboard>0 and ' · recorder aboard' or '') end
+  if row.active then title='YOURS · '..title end
+  text(row.x+14,row.y+10,row.w-230,title,15,row.active and HUD.AQUA or HUD.INK)
+  right(row.x+14,row.y+10,row.w-28,reward,16,HUD.AQUA)
+@@ -141,7 +142,7 @@ function View.drawQuest(game,f,row)
+  if row.active and warrant then
+   Station.button(row.button,q.kind=='wreck_bounty' and 'On your map' or 'Hunting',false,false)
+   Station.button(row.abandon,'Abandon',false,true)
+- elseif row.active and site then
++ elseif row.active and site and not require('src.quests').deliveries[q.kind] then
+   Station.button(row.button,'Use '..item(q.item)..' on site',false,false)
+   Station.button(row.abandon,'Abandon',false,true)
+  elseif row.active and rescue then
+diff --git a/src/ui/localmap.lua b/src/ui/localmap.lua
+index 7a75d09..2d0c4d5 100644
+--- a/src/ui/localmap.lua
++++ b/src/ui/localmap.lua
+@@ -350,6 +350,18 @@ function Map.draw(game)
+     lg.printf(Sites.name(inst) or Fields[id].name,x-100,y-22,200,'center')
+    end
+   end
++  -- the planet's acceleration gate (src/deep_gates.lua): a fixed place,
++  -- always charted. What's beyond it is on no map.
++  local DG=require('src.deep_gates')
++  local ax,ay,aa=DG.pose(planet,clock)
++  if ax then
++   local x,y=Map.toScreen(game,ax+sx,ay+sy)
++   lg.setColor(.55,.85,1,.9)
++   lg.circle('line',x,y,5)
++   lg.line(x,y,x+math.cos(aa)*12,y+math.sin(aa)*12)
++   local wait=DG.wait(game.universe,planet,game.player)
++   lg.printf(wait>0 and ('Acceleration gate, ready in %d min'):format(math.ceil(wait/60)) or 'Acceleration gate',x-120,y-22,240,'center')
++  end
+   -- cyclers passing through (src/cyclers.lua): the whole of the pass
+   -- dotted, the hull on it, and how long until it leaves
+   local Cyclers=require('src.cyclers')
+diff --git a/src/wildcats.lua b/src/wildcats.lua
+index 11077e6..8c60ce8 100644
+--- a/src/wildcats.lua
++++ b/src/wildcats.lua
+@@ -155,10 +155,12 @@ function W.recruit(u,inst,n,x,y,tag)
+  local clock=u.clock or 0
+  u.nextNpcId=(u.nextNpcId or 0)+1
+  local r={id='npc/'..u.nextNpcId,home=inst.home,aiProfile='raider',spread=0,ship=ship,
+-  wildcat={site=inst.id,pocket=n,x=x,y=y,tag=tag or nil},
++  -- (guard: crew of a deadspace site. It holds its post and never goes out)
++  wildcat={site=inst.id,pocket=n,x=x,y=y,tag=tag or nil,guard=require('src.sites').deep(inst) or nil},
+   spawnedAt=clock,spawnOrigin='wildcat'}
+  r.speed=require('src.npc').travelSpeed(r.ship)
+  require('src.npc_templates').apply(r,'wildcat',inst.home)
++ if r.wildcat.guard then r.label=require('src.sites').template(inst).crewName or 'Hostile' end
+  require('src.personality').ensure(r)
+  require('src.npc_home').choose(u,r)
+  Supply.settle(r,policy)
+@@ -173,7 +175,7 @@ end
+ -- Roll a new site's whole crew from its template's enemy pieces.
+ function W.roll(u,inst)
+  local def=require('src.sites').template(inst)
+- if not def or inst.crew then return end
++ if not def or inst.crew or not require('src.sites').hasCrew(inst) then return end
+  inst.crew=true
+  W.makeBase(u,inst)
+  for n,pk in ipairs(def.pockets) do
+@@ -232,7 +234,8 @@ local function deepest(def)
+ end
+ function W.makeBase(u,inst)
+  local def=require('src.sites').template(inst)
+- if not def or inst.base then return end
++ -- (a deadspace site has no hideout: its loot is laid out in its pockets)
++ if not def or inst.base or not def.wild then return end
+  local n=deepest(def);local pk=def.pockets[n]
+  local x,y=0,0
+  for _,pc in ipairs(pk.pieces or {}) do
+@@ -518,6 +521,7 @@ local function postedAdvance(r,clock,u,game)
+  -- the site's stores rearm whoever is at a post between fights
+  if #W.hunters(u,g.site)==0 then require('src.supplies').provision(r) end
+  r.wildcat.nextSortie=clock+T.wildcatSortieEvery*(.6+.8*random())
++ if r.wildcat.guard then return true end
+  -- nobody leaves while the site is under attack or someone is in this pocket
+  local here=game.playerArea and game:playerArea() or game.fieldId
+  if here==g.field or #W.hunters(u,g.site)>0 then return true end
+@@ -795,6 +799,8 @@ function W.cleared(game,u,inst,by)
+  u.sitesCleared=(u.sitesCleared or 0)+1
+  local def=require('src.sites').template(inst)
+  for n=1,#def.pockets do inst.pockets[n]=inst.pockets[n] or {};inst.pockets[n].cleared=true end
++ -- deadspace: nobody out here to post news or salvage about it
++ if not def.wild then return end
+  -- the hideout is a wreck with the hoard inside, and the site a salvage
+  -- area: whoever cleared it is there first, then the board's salvagers
+  W.wreckBase(u,inst)
+diff --git a/src/world.lua b/src/world.lua
+index 74a1c07..12e7dbb 100644
+--- a/src/world.lua
++++ b/src/world.lua
+@@ -539,7 +539,7 @@ function Game:saveState()
+ 		piracy = Persistence.copy(u.piracy), reputation = (require('src.reputation').prune(u) or Persistence.copy(u.reputation)), alifeWrecks = Persistence.copy(u.alifeWrecks), encounterNext = u.encounterNext,
+ 		worldLayoutSignature=u.worldLayoutSignature,worldLocations=Persistence.copy(u.worldLocations),
+         populationSpawns = Persistence.copy(u.populationSpawns), mining = Persistence.copy(u.mining),
+-		sites = Persistence.copy(u.sites), nextSiteId = u.nextSiteId, discovered = Persistence.copy(u.discovered),
++		sites = Persistence.copy(u.sites), nextSiteId = u.nextSiteId, gateReady = Persistence.copy(u.gateReady), discovered = Persistence.copy(u.discovered),
+ 		tasks = Persistence.copy(u.tasks), quests = Persistence.copy(u.quests), jobs = Persistence.copy(u.jobs), npcs = Persistence.copy(u.npcs), npcAreas = Persistence.copy(u.npcAreas), nextNpcId = u.nextNpcId, queues = Persistence.copy(u.queues), satellites = Persistence.copy(u.satellites),
+ 		nextLooseId = u.nextLooseId, merchants = Persistence.copy(u.merchants), industry = Persistence.copy(u.industry),
+ 		arbiter = Persistence.copy(u.arbiter), fleetSeeded = Persistence.copy(u.fleetSeeded), satWearAt = u.satWearAt, squads = Persistence.copy(u.squads), accounts = Persistence.copy(u.accounts), wreckBounty = Persistence.copy(u.wreckBounty), madeAt = Persistence.copy(u.madeAt), supplyOutflow = Persistence.copy(u.supplyOutflow),
+@@ -676,6 +676,7 @@ function Game:loadState(state)
+ 	self.kills = state.kills or 0
+ 	self.universe.sites = Persistence.copy(state.sites or {})
+ 	self.universe.nextSiteId = state.nextSiteId or 0
++	self.universe.gateReady = Persistence.copy(state.gateReady or {})
+ 	self.universe.discovered = Persistence.copy(state.discovered or {})
+ 	local Sites = require("src.sites")
+ 	Sites.restore(self.universe)
+diff --git a/tests/deep_gates.lua b/tests/deep_gates.lua
+new file mode 100644
+index 0000000..4c9112b
+--- /dev/null
++++ b/tests/deep_gates.lua
+@@ -0,0 +1,81 @@
++-- Acceleration gates: every planet's is charted at a fixed place, clear of
++-- its moons. Flown onto its runway, Mars's fires you out to a dungeon that
++-- is on no map; the exit gate brings you back beside it. A held recovery
++-- job sends you to its wreck instead, and the recorder is its delivery.
++local Game=require('src.game')
++local data=require('src.data')
++local function fresh() local g=Game.new();g.autosaveOff=true;return g end
++local function run(g,seconds) for _=1,math.floor(seconds*60) do g:step(1/60) end end
++return function()
++ local g=fresh();local u=g.universe;local Sites=require('src.sites');local Fields=require('src.fields')
++ local DG=require('src.deep_gates');local Q=require('src.quests');local Ship=require('src.ship')
++ local gates=0
++ for planet,at in pairs(DG.all()) do
++  gates=gates+1
++  local x,y=DG.pose(planet,0)
++  assert(at.d<require('src.tuning').systemSpace[planet].radius,planet..': gate outside its space')
++  for _,m in ipairs(Fields.moonsOf(planet)) do if Fields.systemOf(m)==planet then
++   local mx,my=Fields.bodyCenter(m,0);assert((mx-x)^2+(my-y)^2>Fields[m].radius^2,planet..': gate inside '..m)
++  end end
++ end
++ assert(gates==11,'eleven planets should have a gate, not '..gates)
++ assert(not data.sites.wildcat_nest,'wildcats back in deadspace')
++ local space=Fields.spaceMap('mars')
++ local function fly()
++  local x,y,a=DG.pose('mars',u.clock);local c,s=math.cos(a),math.sin(a)
++  g:loadField(space,{player=Ship.record(g.player),at={x=x-c*800,y=y-s*800,angle=a,vx=c*150,vy=s*150}})
++  for _=1,60 do run(g,1);if Sites.of(g.fieldId) then break end end
++  local id,n=Sites.of(g.fieldId)
++  assert(id and n==1,'the gate did not fire you into deadspace: '..tostring(g.fieldId))
++  return Sites.list(u)[id]
++ end
++ local function out(inst,pocket)
++  g:throughGate({site=inst.id,pocket=pocket,to='exit'});run(g,.5)
++  assert(g.fieldId==space,'exit gate did not lead back to Mars: '..tostring(g.fieldId))
++  local x,y=DG.pose('mars',u.clock);local px,py=g.player.body:getPosition()
++  assert((px-x)^2+(py-y)^2<4000^2,'came out far from the gate')
++  local n=0;for _,e in ipairs(g.entities) do if type(e.gate)=='table' and e.gate.deep and not e.removed then n=n+1 end end
++  assert(n==1,n..' gates off Mars')
++ end
++ local inst=fly()
++ assert(inst.template=='smugglers_hollow' and not inst.spot and not Fields.systemOf(g.fieldId),'dungeon is on the map')
++ local crew=require('src.wildcats').crew(u,inst.id)
++ assert(#crew>0 and crew[1].wildcat.guard and crew[1].label=='Smuggler','no guards')
++ local inward,exit=false,false
++ for _,e in ipairs(g.entities) do if type(e.gate)=='table' then
++  if e.gate.to==2 then inward=true end
++  if e.gate.to=='exit' then exit=true end
++ end end
++ assert(inward and exit,'pocket 1 gates wrong')
++ out(inst,1)
++ assert(DG.enter(u,'mars',g.player)==inst,'an unfinished dungeon was not kept')
++ -- the job
++ local st=require('src.locations').stations('mars','trade')[1]
++ local c=assert(Q.generators.deep_recovery.propose(u,st,u.clock,{taken={}})[1],'no recovery job off Mars')
++ c.id='quest/deep';c.expires=u.clock+999;Q.state(u).offers[c.id]=c
++ assert(Q.accept(u,c.id,u.clock,g))
++ local job=fly()
++ assert(job.template=='lost_survey' and job.quest==c.id,'the gate ignored the job')
++ -- the inner gate, flown the same way, asks first
++ local inner;for _,e in ipairs(g.entities) do if type(e.gate)=='table' and e.gate.to==2 then inner=e end end
++ local gx,gy=g:driverBreech(inner);local c1,s1=math.cos(inner.angle),math.sin(inner.angle)
++ g.player.runup,g.player.coasting,g.player.driverCooldown=nil,nil,0
++ g.player.body:setPosition(gx-c1*800,gy-s1*800);g.player.body:setAngle(inner.angle);g.player.body:setLinearVelocity(c1*150,s1*150)
++ for _=1,60 do run(g,1);if g.driverMenu then g:engageGate() end;if g.fieldId==Sites.fieldId(job.id,2) then break end end
++ assert(g.fieldId==Sites.fieldId(job.id,2),'the inner gate did not lead on: '..tostring(g.fieldId))
++ local found
++ for _,e in ipairs(g.entities) do local h=e.lootHold or e.hold
++  if h and (require('src.inventory.hold').totals(h).flight_recorder or 0)>0 then found=true end
++ end
++ assert(found,'no recorder in the survey wreck')
++ Ship.addCargo(g.player,'flight_recorder',1)
++ assert(not require('src.deep_quests').wants(u,'mars',g.player),'still sent back with the recorder aboard')
++ out(job,2)
++ local credits=u.credits
++ assert(Q.deliver(g,c.id,st));assert(u.credits>credits,'recovery not paid')
++ Sites.prune(u,g.fieldId,g)
++ assert(not Sites.list(u)[job.id] and Sites.list(u)[inst.id],'wrong site closed')
++ inst.done=true;Sites.prune(u,g.fieldId,g)
++ assert(not Fields[Sites.fieldId(inst.id,1)] and DG.wait(u,'mars',g.player)>0,'finished dungeon left its gate open')
++ print(('ok  acceleration gates: %d charted, flown into deadspace and back, a recovery job through one'):format(gates))
++end
+diff --git a/tests/fast.lua b/tests/fast.lua
+index bb3fd75..836a33f 100644
+--- a/tests/fast.lua
++++ b/tests/fast.lua
+@@ -1962,30 +1962,8 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
+   end
+   print(('ok  wildcats: crew of %d, raid and home, bounty, %d dead after the hunters%s'):format(#crew,dead,inst.done and ', site cleared' or ''))
+  end
+- -- Dungeon sites sit out in their planet's system space like hideouts (no
+- -- mass driver fires you there): pocket 1 is a body of the space with no
+- -- exit gate, the deeper pockets are its own maps, and a deep exit gate
+- -- sends you back to pocket 1.
+- do
+-  local g=fresh();local u=g.universe;local Sites=require('src.sites');local Fields=require('src.fields')
+-  local inst=assert(Sites.spawn(u,'smugglers_hollow',{home='mars',discovered=true}),'no room for a site off Mars')
+-  local first=Sites.fieldId(inst.id,1)
+-  assert(Fields[first] and Fields.systemOf(first)=='mars','pocket 1 not out in Mars space')
+-  assert(Fields[Sites.fieldId(inst.id,2)] and not Fields.systemOf(Sites.fieldId(inst.id,2)),'pocket 2 not a map of its own')
+-  g:enterSite(inst.id);run(g,1)
+-  assert(g:holds(first),'not in pocket 1')
+-  local inward,exit=false,false
+-  for _,e in ipairs(g.entities) do if type(e.gate)=='table' then
+-   if e.gate.to==2 then inward=true end
+-   if e.gate.to=='exit' then exit=true end
+-  end end
+-  assert(inward and not exit,'pocket 1 gates wrong')
+-  g:throughGate({site=inst.id,pocket=3,to='exit'});run(g,1)
+-  assert(g:holds(first),'deep exit gate did not lead back to pocket 1: '..tostring(g.fieldId))
+-  Sites.close(u,inst,g)
+-  assert(not Fields[Sites.fieldId(inst.id,2)],'closed site left its pockets')
+-  print('ok  sites: dungeon out in system space, gates in, exit back to its first pocket')
+- end
++ -- Acceleration gates, deadspace and a job through one (tests/deep_gates.lua).
++ require('tests.deep_gates')()
+  -- Frame materials: every built hull names its frame in its own file, the
+  -- industry table agrees, and its assembly takes that frame and plate.
+  do

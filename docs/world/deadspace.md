@@ -1,6 +1,6 @@
 # Acceleration gates and deadspace (design, not built)
 
-Agreed with the user on 26 and 27 Dec 2026; build it as backlog **B-120**, then **B-121**. Nothing here exists in the code yet. PR 283 and an earlier shelved draft guessed at this design and were dropped: follow this page, not them.
+Agreed with the user on 26 and 27 Dec 2026; build it as backlog **B-120**, then **B-121**. Nothing here exists in the code yet. PR 283 and an earlier shelved draft ([deadspace-archive/](deadspace-archive/README.md)) guessed at this design and were dropped: follow this page, not them.
 
 ## Gates
 - Fixed structures in planetary space. One to two per planet, hand-placed. Same spots in every world.
