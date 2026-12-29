@@ -16,6 +16,7 @@ and only then turned into code work.
 | Raw ideas, one or two lines each | [`inbox.md`](inbox.md) | Anything, unsorted. Cheap to add, cheap to throw away. |
 | An idea being worked out | [`cards/`](cards/), one file per idea, from [`card-template.md`](card-template.md) | Premise, beats, the mechanics it uses, what it changes, open questions. |
 | What a quest can actually do in the game | [`levers.md`](levers.md) | The catalogue of mechanics a quest can read and pull, each marked built or not. |
+| How captains talk, and draft lines for them | [`captain-voice.md`](captain-voice.md) | The voice rules, and earlier lines kept for their details. |
 | Code a card needs that doesn't exist | [`../backlog.md`](../backlog.md) | One `B-###` per missing lever, not per quest. The card links to it. |
 
 The rule that keeps the backlog clean: **a quest is never a backlog item.** A
@@ -72,7 +73,6 @@ collects them and adds the quest-facing parts.
 - **How they ask, how they pay, how they punish**: tone of a job offer, what
   they reward besides credits (standing, access, a berth, a stake), what
   failure or betrayal costs you.
-- **Signature mechanic** (B-050): the one rule only this faction has.
 - **Who gives the work**: which notables, which kinds of station officer, and
   the arc questgiver from `questlines.md`.
 - **Words**: a short list of their vocabulary and the words they never use.
@@ -128,6 +128,10 @@ from `lore.md` and `CLAUDE.md`.
 
 - Fits the voice: dry, straight, nobody explains the joke or the theme to the
   player. No speeches.
+- Small details do the explaining. A drink, a restaurant or a delivery list
+  shows the player how the world works, so nobody has to tell them. For each
+  one, say what the player knows after seeing it. If a quest relies on a fact
+  about the world, the player should have met it this way first.
 - Institutions act out of interest; the people giving the work have reasons
   that make sense to them.
 - Doesn't contradict `lore.md`, or flags the contradiction as a proposed

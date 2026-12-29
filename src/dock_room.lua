@@ -125,7 +125,8 @@ function R.holdOutside(u,r,id,clock)
  for _,o in pairs(u and u.npcs or {}) do
   if o~=r and o.waitingBerth==id and o.state=='idle' then n=n+1 end
  end
- local x,y=L.position(id,clock)
+ -- (bearings round its own body: a merged moon's sits off its map's middle)
+ local x,y=L.localPosition(id,clock)
  local base=math.atan2(y,x)
  local ring=math.floor(n/10)
  local k=n%10

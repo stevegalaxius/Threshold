@@ -48,6 +48,8 @@ function love.load(args)
 	-- --bridge [--port N]: open the localhost debug bridge for tools/mcp_bridge
 	-- (docs/tools/mcp-bridge.md). Off unless asked for, since it runs any Lua sent to it.
 	for i, a in ipairs(args or {}) do
+		-- --plainsave: write saves as readable Lua, not gzip (src/save.lua)
+		if a == "--plainsave" then require("src.save").PLAIN = true end
 		if a == "--bridge" then
 			local port
 			for j, b in ipairs(args) do if b == "--port" then port = tonumber(args[j + 1]) end end

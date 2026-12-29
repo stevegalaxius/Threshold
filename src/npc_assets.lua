@@ -368,7 +368,9 @@ function A.baseSpot(u,area)
   local ok=true
   for k=0,7 do
    local clock=k*1500
-   local ax,ay=L.position(anchor,clock);local x,y
+   -- (all round its own body, as Sat.slotPoint is: in map coordinates every
+   -- spot at a merged moon looked far past the moon's edge)
+   local ax,ay=L.localPosition(anchor,clock);local x,y
    if dr then local m=math.max(1,math.sqrt(ax*ax+ay*ay));x,y=ax*(m+dr)/m,ay*(m+dr)/m
    else x,y=ax+ox,ay+oy end
    if F.planetR and x*x+y*y<(F.planetR*1.3)^2 then ok=false;break end
@@ -377,7 +379,7 @@ function A.baseSpot(u,area)
    local d=math.sqrt(x*x+y*y)
    if d>(F.radius or 10000)-600 or Sat.onTrack(F,d) then ok=false;break end
    for _,id in ipairs(nodes) do
-    local nx,ny=L.position(id,clock)
+    local nx,ny=L.localPosition(id,clock)
     if (nx-x)^2+(ny-y)^2<T.npcBaseClear^2 then ok=false;break end
    end
    if not ok then break end

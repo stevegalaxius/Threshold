@@ -81,6 +81,20 @@ function Fields.center(id)
 	if Fields.mergedMoon(id) then return Fields.bodyCenter(id, 0) end
 	return 0, 0
 end
+-- The area (x, y) is in, in map `id`: a merged moon's when inside its edge,
+-- else the map's own. The same answer as Game:areaAt, for a map that isn't
+-- loaded (saved wrecks and the like are kept by map).
+function Fields.areaAt(id, x, y)
+	if x and Fields.merged(id) then
+		for _, m in ipairs(Fields.systemBodies(id, true)) do
+			if Fields.mergedMoon(m) then
+				local cx, cy = Fields.center(m)
+				if (x - cx) ^ 2 + (y - cy) ^ 2 < Fields[m].radius ^ 2 then return m end
+			end
+		end
+	end
+	return id
+end
 -- What to add to a point in an area's locations (L.position) to put it in
 -- its system space's coordinates: the body's centre, less any of it
 -- L.position already carries (a merged moon's, Fields.center).

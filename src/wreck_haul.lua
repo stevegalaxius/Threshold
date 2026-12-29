@@ -132,7 +132,9 @@ WH.describe=describe
 -- The wreck behind a key, if it is still there. Its pose comes with it.
 function WH.find(u,clock,game,key,area)
  local id=key:match('^w:(.+)$')
- local loaded=game and game.fieldId==area and game.entities
+ -- (a merged moon's wrecks lie in, and are saved with, its planet's map)
+ local map=Fields.mapOf(area)
+ local loaded=game and game.fieldId==map and game.entities
  if loaded then
   for _,e in ipairs(game.entities) do
    if e.kind=='husk' and (id and e.alifeWreckId==id or e.origin and e.origin.wreckKey==key) then
@@ -155,7 +157,7 @@ function WH.find(u,clock,game,key,area)
   end
   return
  end
- local a=not loaded and u.areas and u.areas[area]
+ local a=not loaded and u.areas and u.areas[map]
  for i,o in ipairs(a and a.objects or {}) do
   if o.origin and o.origin.wreckKey==key then
    local w=describe('objects',o,area,o.id)
@@ -355,7 +357,7 @@ function WH.takeOff(game,u,w)
 end
 -- A husk in game's map that is a whole wreck (one a berth can take), or nil.
 function WH.whole(game,e)
- local w=e and e.kind=='husk' and describe('live',e,game.fieldId,e.id)
+ local w=e and e.kind=='husk' and describe('live',e,e.body and not e.body:isDestroyed() and game:areaAt(e.body:getPosition()) or game.fieldId,e.id)
  if w and w.frac>=T.wreckHaulMinFrac then return w end
 end
 local function clamp(ctx,w)

@@ -130,7 +130,7 @@ Every hull is built on one of three frame materials (`D.frames` in `data/industr
 
 | Material | Frame item | Made from | Parts plate | Frame works |
 |---|---|---|---|---|
-| steel | `hull_frame` | 5 steel plate | steel plate | `shipworks`: Terminator Station (Mercury), Heaven-Ladder (Mars), Ceres Quarry Depot (Ceres), Quarry Ore Depot (the Belt) |
+| steel | `hull_frame` | 5 steel plate | steel plate | `shipworks`: Terminator Station (Mercury), Heaven-Ladder (Mars), Ontonagon Campus (Ceres quarry, Ceres), Keystone Yard Incorporated (Quarry, Providence) |
 | titanium | `titanium_frame` | 3 titanium plate, 1 steel plate | titanium plate | `titanium_shipworks`: Terminator Station (Mercury), Heaven-Ladder (Mars), Ezion-Geber (Saturn) |
 | composite | `composite_frame` | 3 composites, 1 siloxanes | composites | `composite_shipworks`: Ezion-Geber (Saturn), Triton Logistics (Triton, Neptune) |
 

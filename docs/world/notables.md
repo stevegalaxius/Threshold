@@ -6,6 +6,8 @@ Code: `src/notables.lua`, `src/worldstate.lua`. Data: `data/notables.lua`. Gener
 
 A fixed cast of unique named people, three for each of the four powers and the cartel: a journalist (the editor of the faction's paper), a leader, and a magnate who owns real production lines. The corporations are smaller: Ceres Concern and Bowman Atmospherics each have a CEO, and the Beltway (Ceres's paper) has an editor. They are not pilots and they never respawn. When the player kills one (or hands one over to another faction), the world changes for good, Kenshi-style.
 
+**Who gets the writing.** Five of the cast carry the story: the four powers' magnates are the questgivers and the Beltway's editor is the journalist ([questlines.md](questlines.md)). The rest stay thin: a leader needs one belief, an editor needs a voice for their paper.
+
 ## Presence
 
 - **Seat.** Each notable lives at a station. The Jobs tab lists the notables staying where you're docked.
@@ -13,6 +15,8 @@ A fixed cast of unique named people, three for each of the four powers and the c
 - **Summits.** Every 3 hours 2 or 3 leaders go to Providence (neutral ground). Every 5th summit is a grand one with every living leader. The news announces it 30 minutes ahead, when their VIP runs go up. After the session they ride home. A leader whose run nobody takes misses the summit: they're dropped from the attendees, listed in `summit.missed`, and the `notable_missed_summit` event fires for the quest layer.
 
 ## Endings
+
+> **Planned change (B-115):** notables stop being killable in open play. This section describes the game as it is today.
 
 - **Airlock.** With a VIP aboard, eject them from the hold in space. They die, the contract ends unpaid, and what floats away is "Remains in a pressure suit". Their faction booked them onto your ship, so it always knows: it counts as a witnessed killing wherever it happens.
 - **Destroy the transport.** If the player kills an NPC carrying a VIP, the VIP dies.

@@ -72,7 +72,7 @@ function Game:reap()
 			end
 			if e.kind == "husk" and e.drilled then events.emit("wreck_cleared", e.lastHitBy, e) end
 			-- drilled or shot apart, a ship wreck pays its system's clearing bounty
-			if e.kind == "husk" then require("src.wreck_bounty").cleared(self, e.lastHitBy, e, self.fieldId) end
+			if e.kind == "husk" then require("src.wreck_bounty").cleared(self, e.lastHitBy, e, self:areaAt(x, y)) end
 			for _, g in ipairs(e.hold.grids) do
 				for _, st in ipairs(g.stacks) do
 					require('src.wreck_salvage').scatter(self,x,y,st,e.kind=='container' or e.drilled or e.shotSalvage)
@@ -103,14 +103,16 @@ function Game:reap()
 			end
 		elseif e.dead then
 			if e.alifeId then
+				-- (a merged moon's when it died there, not the planet's)
+				local area = self:areaAt(e.body:getPosition())
 				ALife.capture(self, e, false); ALife.detach(self,e,"dead")
 				local r=self.universe.npcs[e.alifeId]
-				if r then History.death(self.universe,r,self.universe.clock,self.fieldId,History.entityId(e.lastHitBy)) end
+				if r then History.death(self.universe,r,self.universe.clock,area,History.entityId(e.lastHitBy)) end
 				local owed = r and require("src.wildcats").death(self.universe,r,History.entityId(e.lastHitBy))
 				if owed then self:toast(("WILDCAT BOUNTY: %d CR"):format(owed), 2) end
 				local wanted = r and require("src.pirate_bounty").death(self.universe,r,History.entityId(e.lastHitBy))
 				if wanted then self:toast(("PIRATE BOUNTY: %d CR"):format(wanted), 2) end
-				if r and History.entityId(e.lastHitBy)=="player" then require("src.reputation").shipKilled(self.universe,r,self.fieldId) end
+				if r and History.entityId(e.lastHitBy)=="player" then require("src.reputation").shipKilled(self.universe,r,area) end
 			end
 			local x, y = e.body:getPosition()
 			local a = e.body:getAngle()
@@ -137,7 +139,7 @@ function Game:reap()
 			if not e.drone then
 				local husk = self:spawnHusk(e, x, y, a, vx, vy, w)
 				-- the system's authority puts a price on clearing it (src/wreck_bounty.lua)
-				if husk and e.alifeId and not e.isPlayer then require("src.wreck_bounty").post(self.universe, e.alifeId, self.fieldId, husk.steel, e.hull and e.hull.name) end
+				if husk and e.alifeId and not e.isPlayer then require("src.wreck_bounty").post(self.universe, e.alifeId, self:areaAt(x, y), husk.steel, e.hull and e.hull.name) end
 				-- what a ship the player killed carried is stolen from its faction
 				local victim = e.alifeId and self.universe.npcs[e.alifeId]
 				if victim and History.entityId(e.lastHitBy) == "player" and husk and husk.hold then
@@ -145,7 +147,7 @@ function Game:reap()
 				end
 				if e.isPlayer then self.playerHusk = husk end
 				local r=e.alifeId and self.universe.npcs[e.alifeId]
-				if r then husk.historyWreckId=History.wreck(self.universe,r,self.universe.clock,self.fieldId) end
+				if r then husk.historyWreckId=History.wreck(self.universe,r,self.universe.clock,self:areaAt(x,y)) end
 			end
 		else
 			i = i + 1

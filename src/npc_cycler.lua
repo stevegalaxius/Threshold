@@ -118,6 +118,13 @@ local function spreadWay(pts,lane,clear)
  return out
 end
 CT.spreadWay=spreadWay
+-- A way's points to a tenth of a px, in place. Plans are saved with every
+-- NPC record, and full-precision doubles for each point made those
+-- most of a save file; a tenth of a px is far below anything a ship flies.
+local function snapWay(pts)
+ for i=1,#pts do pts[i]=floor(pts[i]*10+.5)/10 end
+ return pts
+end
 -- Which way a way sets off (a unit vector), judged over its first stretch.
 local function heading(pts)
  local x,y=along(pts,min(T.cyclerWayRamp,length(pts)))
@@ -385,7 +392,7 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
     if go2>=t then way,go=w2,go2 else ox,oy=0,0 end
    end
    segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y,ox=ox,oy=oy}
-   segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
+   segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=snapWay(way)}
   end
   segs[#segs+1]={kind='merge',planet=planet,t0=m.ta,t1=m.tm,m=m}
   -- off at the slow stretch where it's getting off
@@ -408,7 +415,7 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
     if nx*(sx-x)+ny*(sy-y)<0 then nx,ny=-nx,-ny end
     x,y=x+nx*T.cyclerMergeLead,y+ny*T.cyclerMergeLead
    end
-   way=wayIn(to,x,y,sx,sy,off,speed,r)
+   way=snapWay(wayIn(to,x,y,sx,sy,off,speed,r))
    -- (station: straight on to the place after the far node, not through
    -- the map's edge)
    segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+wayTime(way,speed),pts=way,home=true,
@@ -517,8 +524,9 @@ function CT.hold(r,route,at)
  local fx,fy
  if k>1 then fx,fy=CT.fromAt({fromId=route[k-1]},at+travel) end
  -- A rule, not a plan (B-095): the first hull it can reach with a berth
- -- free, its flight out to it reckoned straight and stretched by
- -- cyclerHoldDetour for the way round the rock. Planning the whole trip
+ -- free, its flight out to it reckoned round the planet's map (straight
+ -- through it came up a minute short for a hull on the far side, and the
+ -- ship missed it) and stretched by cyclerHoldDetour for the rock. Planning the whole trip
  -- here, the far planet's way in too, was the largest part of the sim's
  -- slow steps; CT.start plans it properly when the ship sets off.
  local planet,to=L.byId[route[k]].area,L.byId[route[k+1]].area
@@ -534,7 +542,8 @@ function CT.hold(r,route,at)
   local m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
   local x,y=fx,fy
   if not x then x,y=CT.stop(planet,t,m.x,m.y) end
-  local go=m.ta-departTime({time=sqrt((m.x-x)^2+(m.y-y)^2)/speed*T.cyclerHoldDetour},speed,r)
+  local way=around(x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear)
+  local go=m.ta-departTime({time=length(way)/speed*T.cyclerHoldDetour},speed,r)
   if go>=t and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then
    spare,ride=go-t,{loop=leg.loop,hull=leg.hull,depart=leg.depart}
    break

@@ -103,7 +103,7 @@ function B.wrecksOut(game)
   if not require('src.fields').holds(game,area) then
    for _,o in ipairs(a.objects or {}) do
     local id=o.kind=='husk' and o.origin and o.origin.npc
-    if id and p[id] and not o.origin.player then out[id]={area=area,x=o.x,y=o.y} end
+    if id and p[id] and not o.origin.player then out[id]={area=require('src.fields').areaAt(area,o.x,o.y),x=o.x,y=o.y} end
    end
   end
  end
@@ -111,7 +111,7 @@ function B.wrecksOut(game)
   local id=e.kind=='husk' and not e.dead and not e.removed and e.origin and not e.origin.player and e.origin.npc
   if id and p[id] and e.body and not e.body:isDestroyed() then
    local x,y=e.body:getPosition()
-   out[id]={area=game.fieldId,x=x,y=y}
+   out[id]={area=game:areaAt(x,y),x=x,y=y}
   end
  end
  return out

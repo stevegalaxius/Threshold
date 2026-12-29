@@ -401,7 +401,7 @@ function B.stepTow(game, p, o, dt)
 			rec = WH.takeOff(game, game.universe, w)
 			-- (the player's berths keep live holds, like any carried ship)
 			if rec.hold then rec.hold = Hold.deserialize(rec.hold) end
-			require("src.wreck_bounty").cleared(game, p, o, game.fieldId)
+			require("src.wreck_bounty").cleared(game, p, o, game:areaAt(p.body:getPosition()))
 		else
 			rec = Ship.record(o)
 			rec.bay, rec.mooring = nil, nil

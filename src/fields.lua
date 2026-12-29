@@ -582,9 +582,13 @@ function Fields.miningSources(area)
  return sources
 end
 
+-- The solid worlds from Enceladus up to Mars are sized on one curve from their
+-- real widths, R = 9000 * (real / Mars's) ^ 0.312, so they stay in order and
+-- all look big beside a cycler. Venus, Earth, the giants and Mars's two
+-- moons are set by hand.
 -- Each planet's map. Planet sizes are as set; how roomy a map is comes
 -- from depth, and its character from density, mix and belt.
-Fields.mercury = planetField({ name = "Mercury", R = 5700, depth = 15000, rocky = true, lumpy = 0,
+Fields.mercury = planetField({ name = "Mercury", R = 8100, depth = 15000, hue = { 0.387, 0.58, 0.873 }, rocky = true, lumpy = 0,
 	density = 0.07, mix = { junk = 3, rock = 7 }, belt = 1.1,
 	enemies = { { "gunner", 2 }, { "swarmer", 2 } } })
 Fields.venus = planetField({ name = "Venus", R = 14300, depth = 18000,
@@ -593,7 +597,7 @@ Fields.venus = planetField({ name = "Venus", R = 14300, depth = 18000,
 Fields.earth = planetField({ name = "Earth", R = 15000, depth = 18000,
 	density = 0.1, mix = MIX.inner, belt = 1.1, track2 = 0.8,   -- second station orbit, out past the belt
 	enemies = { { "brawler", 2 }, { "sniper", 2 }, { "gunner", 2 } } })
-Fields.mars = planetField({ name = "Mars", R = 7500, depth = 17000, hue = { 0.85, 0.38, 0.24 },   -- rust red
+Fields.mars = planetField({ name = "Mars", R = 9000, depth = 17000, hue = { 0.85, 0.38, 0.24 },   -- rust red
 	density = 0.005, mix = { junk = 7, rock = 1 },
 	belt = 0.025, beltMix = { junk = 7, rock = 1 }, traders = 9,
 	enemies = { { "gunner", 2 }, { "interceptor", 2 } },
@@ -601,7 +605,7 @@ Fields.mars = planetField({ name = "Mars", R = 7500, depth = 17000, hue = { 0.85
 -- The asteroid belt: Ceres in the middle and rock everywhere.
 -- Close in, Ceres's own ice and rock; out past the station track, the belt
 -- proper, all rock, thickening toward the edge of the map.
-Fields.belt = planetField({ name = "Ceres", R = 2500, depth = 20000, rocky = true, landable = true, lumpy = 0.15,
+Fields.belt = planetField({ name = "Ceres", R = 4900, depth = 20000, hue = { 0.466, 0.641, 0.849 }, rocky = true, landable = true, lumpy = 0.15,
 	density = 0.12, mix = { rock = 1 },
 	-- (the outer one thickening toward the belt it meets past the edge, T.systemSpace.belt)
 	belts = { { 0.06, 0.4, 0.9, { ice = 1, rock = 1 } }, { 0.7, 1, T.beltEdgeDensity, { rock = 1 }, boulders = T.systemSpace.belt.ring[1].big } },
@@ -642,41 +646,41 @@ Fields.neptune = planetField({ name = "Neptune", R = 30000, depth = 20000, gas =
 
 -- The moons' maps (see Fields.moons). Airless bodies retain their rocky
 -- silhouettes; infrastructure can be added separately without replacing them.
-Fields.luna = planetField({ name = "Luna", R = 4000, depth = 15000, rocky = true, lumpy = 0, maria = 6, parent = "earth",
+Fields.luna = planetField({ name = "Luna", R = 7300, depth = 15000, rocky = true, lumpy = 0, maria = 6, parent = "earth",
 	hue = { 0.62, 0.62, 0.6 }, density = 0.08, mix = { rock = 7, junk = 3 }, belt = 0.6,
 	enemies = { { "gunner", 2 }, { "swarmer", 2 } } })
 Fields.phobos = planetField({ name = "Phobos", surfaceMine = true, R = 1400, depth = 9000, rocky = true, landable = true, parent = "mars",
 	hue = { 0.5, 0.42, 0.38 }, density = 0.04, mix = { rock = 1 }, belt = 0.45, beltIn = 0.15, beltOut = 0.4 })
 Fields.deimos = planetField({ name = "Deimos", surfaceMine = true, R = 800, depth = 9000, rocky = true, landable = true, parent = "mars",
 	hue = { 0.55, 0.48, 0.42 }, density = 0.035, mix = { rock = 1 }, belt = 0.3, beltIn = 0.15, beltOut = 0.4 })
-Fields.io = planetField({ name = "Io", R = 4500, depth = 14000, parent = "jupiter", rocky = true, lumpy = 0,
+Fields.io = planetField({ name = "Io", R = 7400, depth = 14000, parent = "jupiter", rocky = true, lumpy = 0,
 	hue = { 0.85, 0.65, 0.25 }, density = 0.035, mix = { rock = 7, junk = 3 }, belt = 0.15,
 	enemies = { { "gunner", 2 }, { "interceptor", 1 } } })
-Fields.callisto = planetField({ name = "Callisto", R = 6000, depth = 16000, parent = "jupiter", rocky = true, lumpy = 0,
+Fields.callisto = planetField({ name = "Callisto", R = 8100, depth = 16000, parent = "jupiter", rocky = true, lumpy = 0,
 	hue = { 0.48, 0.45, 0.42 }, density = 0.08, mix = { rock = 6, ice = 3, junk = 1 }, belt = 0.4,
 	enemies = { { "swarmer", 2 }, { "gunner", 2 } } })
-Fields.enceladus = planetField({ name = "Enceladus", R = 2600, depth = 13000, parent = "saturn", rocky = true, lumpy = 0,
+Fields.enceladus = planetField({ name = "Enceladus", R = 4000, depth = 13000, parent = "saturn", rocky = true, lumpy = 0,
 	hue = { 0.72, 0.85, 0.9 }, density = 0.09, mix = { ice = 9, junk = 1 },
 	belt = 0.7, beltMix = { ice = 1 },
 	enemies = { { "interceptor", 2 } } })
-Fields.pluto = planetField({ name = "Pluto", R = 3000, depth = 16000, rocky = true, lumpy = 0,
+Fields.pluto = planetField({ name = "Pluto", R = 6500, depth = 16000, rocky = true, lumpy = 0,
 	hue = { 0.65, 0.52, 0.45 }, density = 0.06, mix = { ice = 8, rock = 2 },
 	belt = 0.35, beltMix = { ice = 1 },
 	enemies = { { "sniper", 1 }, { "interceptor", 2 } } })
-Fields.europa = planetField({ name = "Europa", R = 3800, depth = 15000, parent = "jupiter", rocky = true, lumpy = 0,
+Fields.europa = planetField({ name = "Europa", R = 7100, depth = 15000, parent = "jupiter", rocky = true, lumpy = 0,
 	hue = { 0.85, 0.8, 0.7 }, density = 0.08, mix = { ice = 8, rock = 2 }, belt = 0.8,
 	enemies = { { "interceptor", 2 }, { "sniper", 1 } } })
-Fields.ganymede = planetField({ name = "Ganymede", R = 6000, depth = 17000, parent = "jupiter", rocky = true, lumpy = 0,
+Fields.ganymede = planetField({ name = "Ganymede", R = 8300, depth = 17000, parent = "jupiter", rocky = true, lumpy = 0,
 	hue = { 0.6, 0.58, 0.55 }, density = 0.08, mix = { ice = 5, rock = 5 }, belt = 0.8,
 	enemies = { { "brawler", 2 }, { "gunner", 2 } } })
-Fields.titan = planetField({ name = "Titan", R = 6000, depth = 17000, parent = "saturn",
+Fields.titan = planetField({ name = "Titan", R = 8300, depth = 17000, parent = "saturn",
 	hue = { 0.9, 0.62, 0.3 }, density = 0.07, mix = { ice = 6, rock = 4 }, belt = 0.7,
 	enemies = { { "gunner", 2 }, { "sniper", 2 } } })
-Fields.titania = planetField({ name = "Titania", R = 2000, depth = 14000, parent = "uranus", rocky = true, lumpy = 0,
+Fields.titania = planetField({ name = "Titania", R = 5700, depth = 14000, parent = "uranus", rocky = true, lumpy = 0,
 	hue = { 0.62, 0.64, 0.67 }, density = 0.07, mix = { ice = 6, rock = 3, junk = 1 },
 	belt = 0.45, beltMix = { ice = 7, rock = 3 },
 	enemies = { { "interceptor", 2 }, { "gunner", 1 } } })
-Fields.triton = planetField({ name = "Triton", R = 3200, depth = 15000, parent = "neptune", rocky = true, lumpy = 0,
+Fields.triton = planetField({ name = "Triton", R = 6800, depth = 15000, parent = "neptune", rocky = true, lumpy = 0,
 	hue = { 0.75, 0.8, 0.85 }, density = 0.09, mix = { ice = 9, rock = 1 }, belt = 0.8,
 	enemies = { { "interceptor", 3 }, { "sniper", 1 } } })
 
