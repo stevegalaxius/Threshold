@@ -133,16 +133,36 @@ end
 
 local function fileName(slot) return ("save_%s.lua"):format(slot or "quick") end
 
+-- Saves are written gzip-compressed: the text is mostly numbers and
+-- squeezes about 8 times. Save.PLAIN (love . --plainsave) writes the
+-- readable Lua instead, for debugging; reading takes either, told apart by
+-- gzip's first two bytes.
+Save.PLAIN = false
+
+function Save.pack(text)
+	if Save.PLAIN then return text end
+	return love.data.compress("string", "gzip", text, 6)
+end
+
+function Save.unpack(data)
+	if data:byte(1) == 0x1f and data:byte(2) == 0x8b then
+		return love.data.decompress("string", "gzip", data)
+	end
+	return data
+end
+
 function Save.write(slot, state)
 	state.version = Save.VERSION
-	local ok, err = love.filesystem.write(fileName(slot), "return " .. Save.encode(state) .. "\n")
+	local ok, err = love.filesystem.write(fileName(slot), Save.pack("return " .. Save.encode(state) .. "\n"))
 	return ok, err
 end
 
 function Save.read(slot)
 	local src = love.filesystem.read(fileName(slot))
 	if not src then return nil, "no save in slot " .. tostring(slot or "quick") end
-	local state, err = Save.decode(src)
+	local okz, text = pcall(Save.unpack, src)
+	if not okz then return nil, "damaged save file" end
+	local state, err = Save.decode(text)
 	if not state then return nil, err end
 	return Save.upgrade(state)
 end
