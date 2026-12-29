@@ -176,8 +176,17 @@ function O.draw(game,toScreen,font)
   end
  end
  local list=O.npcs(game);local sel
+ local W,H=lg.getDimensions()
  for _,n in ipairs(list) do
   local x,y=toScreen(game,n.x,n.y)
+  -- (off screen, only the line to where it's steering can show: working out
+  -- and printing every label in the system was most of the overlay's time;
+  -- a label runs on to the right of its ship)
+  if n.id~=st.selected and (x<-700 or x>W+10 or y<-20 or y>H+20) then
+   local aim=n.e and st.overlay and (st.labels=='all' or st.labels=='problems' and problem(game,n.r,n.e)) and select(3,heading(n.r,n.e))
+   if aim then local ax,ay=toScreen(game,aim.x,aim.y);lg.setColor(.3,.9,1,.35);lg.line(x,y,ax,ay) end
+   goto continue
+  end
   local c=O.color(game,n.r,n.e)
   lg.setColor(c);lg.circle(n.e and 'fill' or 'line',x,y,n.e and 3 or 3.5)
   if n.id==st.selected then sel={n=n,x=x,y=y} end
@@ -194,6 +203,7 @@ function O.draw(game,toScreen,font)
    local _,_,aim=heading(n.r,n.e)
    if aim then local ax,ay=toScreen(game,aim.x,aim.y);lg.setColor(.3,.9,1,.35);lg.line(x,y,ax,ay) end
   end
+  ::continue::
  end
  if sel then
   local n,r,e=sel.n,sel.n.r,sel.n.e

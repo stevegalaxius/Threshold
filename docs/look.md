@@ -50,4 +50,11 @@ each part's outline. `glow` parts aren't lit. Machinery with no design file
 lone polygon (the Heaven-Ladder (Mars)) is filled with `Light.shape`. Draw a hull out in the world with `Light.drawHull`; screens
 (hangar, ship sheet, editor) keep the plain `HullShape.draw`.
 
+A hull is one draw call. `Light.mesh` puts all its fills, outlines, trim and
+glow into one mesh, kept for each list of parts, and the paint, line width and
+zoom reach the shader as uniforms. So a list of parts has to be made once and
+kept, and a part's fields left alone once it's been drawn: for a second colour
+or shade, build a second hull (as cargo containers do). Drawing plate by plate
+is what made Mars slow.
+
 Settings has a switch each for Detailed planets, Lit hulls, stations and rocks, and Glow.

@@ -198,7 +198,7 @@ vec4 effect(vec4 c, Image tex, vec2 tc, vec2 sc) {
 		col = mix(col, cloudColor * (0.72 + 0.4 * t), cover * 0.92);
 	}
 	col *= 0.035 + 1.0 * light;
-	if (weather.y > 0.0) {
+	if (weather.y > 0.0 && d < 0.08) {   // (only the night side: it's a lot of noise to work out)
 		float town = smoothstep(0.60, 0.80, noise(q * 230.0)) * smoothstep(0.50, 0.66, layers(q * 20.0, 4.0));
 		col += vec3(1.0, 0.68, 0.34) * town * dry * weather.y * (1.0 - smoothstep(-0.12, 0.08, d)) * (1.0 - cover);
 	}
