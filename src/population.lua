@@ -76,14 +76,18 @@ end
 local function entryPoint(game)
  local p=game.player
  if not p or p.dead then return end
- local x,y=p.body:getPosition();local w=game.well
+ local x,y=p.body:getPosition();local w=game:wellAt(x,y)
+ -- (round the body the player is at: a merged moon's region)
+ local reg=game.regions and game.regions[game:areaAt(x,y)]
+ local cx,cy,R=reg and reg.cx or 0,reg and reg.cy or 0,reg and reg.R or game.arenaRadius
+ x,y=x-cx,y-cy
  local radius=math.sqrt(x*x+y*y)
  local safe=w and w.radius+math.min(T.surfacePullRange,w.radius*.5)+500 or 500
- local r=math.min(game.arenaRadius-500,math.max(safe,radius+300))
+ local r=math.min(R-500,math.max(safe,radius+300))
  local bearing=math.atan2(y,x)
  for _=1,20 do
   local a=bearing+(love.math.random()<.5 and -1 or 1)*(900+love.math.random()*500)/math.max(radius,1)
-  local px,py=math.cos(a)*r,math.sin(a)*r
+  local px,py=cx+math.cos(a)*r,cy+math.sin(a)*r
   if clearArrival(game,px,py,200) then return px,py end
  end
 end

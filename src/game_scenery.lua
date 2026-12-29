@@ -228,7 +228,7 @@ function Game:stationHostile(st, o)
 	local who = History.entityId(o)
 	if who and st.locationId then
 		local u = self.universe
-		local hit = Aggression.find(u, who, st.locationId, self.fieldId, u.clock)
+		local hit = Aggression.find(u, who, st.locationId, self:areaAt(st.body:getPosition()), u.clock)
 		if hit and u.clock - hit.lastAt < GRUDGE_TIME then return true end
 	end
 	local g = st.grudge and st.grudge[o]

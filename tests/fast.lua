@@ -2281,6 +2281,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(S.policeWanted(u,'ring')>0,'Providence fields no police')
   print(('ok  faction police: none for Bowman or Black Hexagon, %d at Providence'):format(S.policeWanted(u,'ring')))
  end
+ require('tests.moon_frames')(fresh())
  require('tests.hail')()
  require('tests.hires')()
  print('ALL TESTS PASSED')

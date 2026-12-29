@@ -4,6 +4,10 @@ local Fields = require('src.fields')
 local G = {}
 local pi, cos, sin, sqrt, atan2 = math.pi, math.cos, math.sin, math.sqrt, math.atan2
 local function endpoint(id) local k=L.get(id).kind;return k=='moon_gate' or k=='driver' end
+-- Legs curve round the area's own body, which for a merged moon is not at
+-- its map's middle (Fields.center). Measured from the middle, a leg round
+-- Phobos was a straight line through it, on a circle round Mars.
+local function center(graph) return Fields.center(graph.area) end
 local function delta(a, b) return (b - a + pi) % (2 * pi) - pi end
 -- Which way round the planet a leg goes is decided once, when it is first
 -- drawn, and kept on the record (A.legTurn): the stations orbit, so the
@@ -19,7 +23,8 @@ function G.turnOf(graph,edge,clock,origin)
  local x,y
  if origin then x,y=origin.x,origin.y else x,y=G.position(graph,edge.from,clock) end
  local xx,yy=G.position(graph,edge.to,clock)
- return delta(atan2(y,x),atan2(yy,xx))<0 and -1 or 1
+ local cx,cy=center(graph)
+ return delta(atan2(y-cy,x-cx),atan2(yy-cy,xx-cx))<0 and -1 or 1
 end
 
 function G.position(graph, id, clock)
@@ -27,6 +32,7 @@ function G.position(graph, id, clock)
  return L.position(n.location, clock)
 end
 
+-- (all of it round 0, 0: G.point works from the body's centre)
 function G.interpolate(x,y,xx,yy,progress,incoming,outgoing,way)
  -- The coarse route goes around the planet instead of cutting across it.
  local r, rr = sqrt(x*x+y*y), sqrt(xx*xx+yy*yy)
@@ -52,14 +58,19 @@ end
 function G.point(graph,edge,progress,clock,origin,way)
  local x,y,fromEnd=legOrigin(graph,edge,clock,origin)
  local xx,yy=G.position(graph,edge.to,clock)
- return G.interpolate(x,y,xx,yy,progress,fromEnd,endpoint(edge.to),way)
+ local cx,cy=center(graph)
+ local px,py=G.interpolate(x-cx,y-cy,xx-cx,yy-cy,progress,fromEnd,endpoint(edge.to),way)
+ return px+cx,py+cy
 end
 
-function G.withSpread(x,y,progress,spread)
- local radius=math.sqrt(x*x+y*y)
+-- Out from (or in toward) the body of `area`.
+function G.withSpread(x,y,progress,spread,area)
+ local cx,cy=Fields.center(area)
+ local dx,dy=x-cx,y-cy
+ local radius=math.sqrt(dx*dx+dy*dy)
  if radius>0 then
   local across=(spread or 0)*math.sin(math.pi*progress)
-  x,y=x+x/radius*across,y+y/radius*across
+  x,y=x+dx/radius*across,y+dy/radius*across
  end
  return x,y
 end
@@ -262,7 +273,9 @@ function G.wreckPoint(w,clock)
  return G.point(graph,{from=w.from,to=w.to},w.progress,clock)
 end
 
-local function lengthBetween(x,y,xx,yy,fromEnd,toEnd)
+local function lengthBetween(area,x,y,xx,yy,fromEnd,toEnd)
+ local cx,cy=Fields.center(area)
+ x,y,xx,yy=x-cx,y-cy,xx-cx,yy-cy
  if fromEnd or toEnd then
   -- Integrate speed along the polar curve without sampling NPC positions:
   -- remote simulation only needs a duration, not a flight-path pose.
@@ -285,7 +298,7 @@ G.lengthBetween=lengthBetween
 function G.length(graph,edge,clock,origin)
  local x,y,fromEnd=legOrigin(graph,edge,clock,origin)
  local xx,yy=G.position(graph,edge.to,clock)
- return lengthBetween(x,y,xx,yy,fromEnd,endpoint(edge.to))
+ return lengthBetween(graph.area,x,y,xx,yy,fromEnd,endpoint(edge.to))
 end
 
 -- Where everything in an area is at one instant, worked out once and shared
@@ -298,9 +311,12 @@ local function snapshot(graph,clock)
  local s=graph.snap
  if s and s.clock==clock then return s end
  s={clock=clock,x={},y={},angle={},centre={},neighbours={},length={}}
+ local cx,cy=center(graph)
  for _,id in ipairs(graph.order) do
   local x,y=G.position(graph,id,clock)
-  s.x[id],s.y[id],s.angle[id]=x,y,atan2(y,x)
+  s.x[id],s.y[id]=x,y
+  x,y=x-cx,y-cy
+  s.angle[id]=atan2(y,x)
   s.centre[id]=x*x+y*y<(Fields[graph.area].radius*.1)^2
  end
  if not graph.ends then
@@ -316,7 +332,7 @@ local function legLength(graph,s,edge)
  local from=s.length[edge.from];if not from then from={};s.length[edge.from]=from end
  local n=from[edge.to]
  if not n then
-  n=lengthBetween(s.x[edge.from],s.y[edge.from],s.x[edge.to],s.y[edge.to],graph.ends[edge.from],graph.ends[edge.to])
+  n=lengthBetween(graph.area,s.x[edge.from],s.y[edge.from],s.x[edge.to],s.y[edge.to],graph.ends[edge.from],graph.ends[edge.to])
   from[edge.to]=n
  end
  return n
@@ -326,6 +342,8 @@ end
 function G.project(graph,edge,x,y,clock,origin,way)
  local ax,ay,fromEnd=legOrigin(graph,edge,clock,origin)
  local bx,by=G.position(graph,edge.to,clock)
+ local cx,cy=center(graph)
+ ax,ay,bx,by,x,y=ax-cx,ay-cy,bx-cx,by-cy,x-cx,y-cy
  local radial=fromEnd or endpoint(edge.to)
  local angle=turned(delta(atan2(ay,ax),atan2(by,bx)),way)
  local p

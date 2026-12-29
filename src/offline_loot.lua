@@ -17,7 +17,7 @@ local O={}
 local function retained(game,area)
  if require('src.fields').holds(game,area) then return true end
  for _,side in ipairs(require('src.side_maps').of(game)) do
-  if side.scene.fieldId==area then return true end
+  if side.scene.fieldId==require('src.fields').mapOf(area) then return true end
  end
  return false
 end
@@ -61,11 +61,15 @@ local function candidates(game,r,clock)
   end
  end
  if not retained(game,r.area) then
-  local area=game.universe.areas and game.universe.areas[r.area]
+  -- (a merged moon's are saved with its planet's map: the ones at the moon)
+  local Fields=require('src.fields');local map=Fields.mapOf(r.area)
+  local area=game.universe.areas and game.universe.areas[map]
   if area then
    for _,saved in ipairs(area.objects or {}) do
     local pose=Persistence.advanceRecord(saved,math.max(0,clock-area.capturedAt))
-    result[#result+1]={kind='objects',id=saved.id,record=saved,x=pose.x,y=pose.y,list=area.objects}
+    if Fields.areaAt(map,pose.x,pose.y)==r.area then
+     result[#result+1]={kind='objects',id=saved.id,record=saved,x=pose.x,y=pose.y,list=area.objects}
+    end
    end
   end
  end
@@ -77,7 +81,8 @@ local function candidates(game,r,clock)
   for _,o in ipairs(game.entities) do
    if o.kind=='husk' and o.origin and not o.dead and not o.removed and o~=game.looting and o.body and not o.body:isDestroyed() then
     local x,y=o.body:getPosition()
-    if not px or (x-px)^2+(y-py)^2>=T.alifeNear^2 then
+    -- (the crew's own area: a merged moon's or the planet's, not both)
+    if (not game.areaAt or game:areaAt(x,y)==r.area) and (not px or (x-px)^2+(y-py)^2>=T.alifeNear^2) then
      o.liveLootId=o.liveLootId or ('live/'..tostring(o.id))
      result[#result+1]={kind='live',id=o.liveLootId,record=o,x=x,y=y}
     end
@@ -108,7 +113,9 @@ function O.supply(u,area,clock)
   local c=supplyCache.count
   for _,w in pairs(u.alifeWrecks or {}) do if clock<w.expires then c[w.area]=(c[w.area] or 0)+1 end end
   for id,a in pairs(u.areas or {}) do for _,o in ipairs(a.objects or {}) do
-   if (o.kind=='husk' or o.kind=='container') and o.hold then c[id]=(c[id] or 0)+1 end
+   if (o.kind=='husk' or o.kind=='container') and o.hold then
+    local at=require('src.fields').areaAt(id,o.x,o.y);c[at]=(c[at] or 0)+1
+   end
   end end
   for _,record in pairs(Loose.records(u)) do
    if record.kind=='loot' and not record.site and (record.count or 0)>0 then c[record.area]=(c[record.area] or 0)+1 end

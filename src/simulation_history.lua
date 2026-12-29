@@ -148,14 +148,24 @@ function H.entityId(e)
  e=require('src.combat').controller(e)
  return e and (e.alifeId or e.isPlayer and 'player' or e.kind=='station' and e.locationId or nil)
 end
+-- The area a live ship or station is in: its record's own when this map
+-- holds it (patrols and raid reports match on that), else where it is. A
+-- merged moon's, not its planet's (T.mergedMoons).
+function H.areaOf(game,e)
+ local r=e.alifeId and game.universe.npcs and game.universe.npcs[e.alifeId]
+ if r and r.area and require('src.fields').holds(game,r.area) then return r.area end
+ if game.areaAt and e.body and not e.body:isDestroyed() then return game:areaAt(e.body:getPosition()) end
+ return game.fieldId
+end
 function H.hit(game,victim,source,cause,node)
  local a,b=H.entityId(victim),H.entityId(source)
  if a and b and (a~='player' or b~='player') then
   local u=game.universe
   -- only an attack opens a fight: a bump in a queue isn't one
   if not cause then return end
-  H.begin(u,a,b,u.clock,game.fieldId,b)
-  return Aggression.record(u,b,a,game.fieldId,u.clock,cause,node)
+  local area=H.areaOf(game,victim)
+  H.begin(u,a,b,u.clock,area,b)
+  return Aggression.record(u,b,a,area,u.clock,cause,node)
  end
 end
 
@@ -196,7 +206,7 @@ function H.update(game)
    local target=e.combatTarget or e.aggressor
    local other=H.entityId(target)
    if other and not target.dead and not target.removed and not target.fleeing and not e.fleeing then
-    H.begin(u,id,other,clock,game.fieldId)
+    H.begin(u,id,other,clock,H.areaOf(game,e))
    end
   end
  end

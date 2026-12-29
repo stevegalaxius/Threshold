@@ -55,6 +55,9 @@ local function wrap(a) return (a+math.pi)%(2*math.pi)-math.pi end
 local function arcPoint(r,ox,oy,gx,gy,p)
  local safe=planetOf(r)
  if not safe then return ox+(gx-ox)*p,oy+(gy-oy)*p end
+ -- (round the area's own body: a merged moon's, Fields.center)
+ local cx,cy=require('src.fields').center(r.area)
+ ox,oy,gx,gy=ox-cx,oy-cy,gx-cx,gy-cy
  local r0,r1=math.sqrt(ox*ox+oy*oy),math.sqrt(gx*gx+gy*gy)
  -- a target down in the band (a surface site) is still reached
  local floor=math.min(safe,r0,r1)
@@ -66,11 +69,11 @@ local function arcPoint(r,ox,oy,gx,gy,p)
   local t=math.max(0,math.min(1,-(ox*dx+oy*dy)/len2))
   minR=math.sqrt((ox+dx*t)^2+(oy+dy*t)^2)
  end
- if minR>=floor then return x,y end
+ if minR>=floor then return x+cx,y+cy end
  local a0,a1=math.atan2(oy,ox),math.atan2(gy,gx)
  local a=a0+wrap(a1-a0)*p
  local rad=math.max(floor,r0+(r1-r0)*p)
- return math.cos(a)*rad,math.sin(a)*rad
+ return cx+math.cos(a)*rad,cy+math.sin(a)*rad
 end
 A.arcPoint=arcPoint
 -- Loose cargo and wrecks drift down through a planet's pull band toward the
@@ -81,7 +84,8 @@ function A.sinking(r,x,y)
  local f=r and require('src.fields')[r.area or '']
  if not f or f.surfaceMine then return false end
  local safe=planetOf(r)
- return safe and x*x+y*y<safe*safe or false
+ local cx,cy=require('src.fields').center(r.area)
+ return safe and (x-cx)^2+(y-cy)^2<safe*safe or false
 end
 -- How far that move really is (round the planet when it has to go round).
 function A.arcLength(r,ox,oy,gx,gy)

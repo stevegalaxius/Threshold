@@ -50,12 +50,12 @@ local function journeyPoint(r,p,clock)
  if not (g.nodes[leg.from] and g.nodes[leg.to]) then
   g=graph(L.get(leg.to).area)
   if not (g.nodes[leg.from] and g.nodes[leg.to]) then
-   local x,y=L.position(leg.to,clock);return Graph.withSpread(x,y,p,r.spread)
+   local x,y=L.position(leg.to,clock);return Graph.withSpread(x,y,p,r.spread,g.area)
   end
  end
  local origin=arrivalLeg(r)
  local x,y=Graph.point(g,leg,p,clock,origin,A.legTurn(r,g,leg,clock,origin))
- return Graph.withSpread(x,y,p,r.spread)
+ return Graph.withSpread(x,y,p,r.spread,g.area)
 end
 A.journeyPoint=journeyPoint
 

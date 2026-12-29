@@ -239,7 +239,11 @@ function S.inspectionPoint(game,station,e,lane)
  end
  local cached=e.patrolInspection
  if not cached or cached.station~=station or cached.lane~=lane then
-  local x,y=station.body:getPosition();local angle=math.atan2(y,x)-station.body:getAngle()
+  local x,y=station.body:getPosition()
+  -- (away from the body it's at: a merged moon's, or the map's own)
+  local place=L.byId[station.locationId or '']
+  local cx,cy=Fields.center(place and place.area)
+  local angle=math.atan2(y-cy,x-cx)-station.body:getAngle()
   local radius=station.radius+T.patrolStandOff+e.halfLength
   local chosen
   for _,offset in ipairs(lane==-1 and LANE_INNER or LANE_OUTER) do
