@@ -63,7 +63,9 @@ local function drill(ctx,target,dt)
   end
  end
  if record.hp<=0 then
-  record.x,record.y,record.vx,record.vy=target.x,target.y,target.vx or 0,target.vy or 0;record.clock=ctx.clock
+  -- (the target is in the map's coordinates, the record in its area's own)
+  local ox,oy=require('src.fields').center(record.area)
+  record.x,record.y,record.vx,record.vy=target.x-ox,target.y-oy,target.vx or 0,target.vy or 0;record.clock=ctx.clock
   record.kind,record.count='loot',record.yield;return 'done'
  end
  return 'running'

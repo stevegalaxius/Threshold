@@ -487,7 +487,13 @@ Actions.registerTarget('resource',{
   local x,y,vx,vy
   if entity and live.kind=='rock' then x,y=entity.body:getPosition();vx,vy=entity.body:getLinearVelocity()
   elseif entity then x,y,vx,vy=entity.x,entity.y,entity.vx,entity.vy
-  else x,y,vx,vy=M.position(record,ctx.clock) end
+  else
+   -- A record keeps its area's own coordinates; the actor's are the map's.
+   -- Left local, a Phobos or Deimos chunk read as a point beside Mars:
+   -- offline miners flew there, woke in its air and burned up.
+   x,y,vx,vy=M.position(record,ctx.clock)
+   local ox,oy=Fields.center(record.area);x,y=x+ox,y+oy
+  end
   return {record=record,entity=entity,x=x,y=y,vx=vx,vy=vy,radius=entity and entity.radius or record.radius,
    done=t.expected and record.kind~=t.expected or entity and (entity.dead or entity.removed)}
  end,
@@ -499,7 +505,8 @@ Actions.registerTarget('resource',{
 local function mineable(ctx,record,target)
  local site=M.state(ctx.u).sites[record.site]
  if site and site.planet then
-  local dx,dy=target.x-site.x,target.y-site.y
+  local ox,oy=Fields.center(record.area)
+  local dx,dy=target.x-site.x-ox,target.y-site.y-oy
   local clear=(site.radius or 0)+(target.radius or 0)
   return dx*dx+dy*dy>=clear*clear
  end
