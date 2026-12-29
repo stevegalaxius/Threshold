@@ -24,7 +24,16 @@ local function encode(v, indent, out)
 	if t == "number" then
 		if v ~= v or v == math.huge or v == -math.huge then out[#out + 1] = "0"
 		elseif v % 1 == 0 and math.abs(v) < 2 ^ 53 then out[#out + 1] = string.format("%d", v)
-		else out[#out + 1] = string.format("%.17g", v) end
+		else
+			-- the shortest form that reads back as the same double: most
+			-- coordinates need 15 or 16 digits, and %.17g pads every one
+			local s = string.format("%.15g", v)
+			if tonumber(s) ~= v then
+				s = string.format("%.16g", v)
+				if tonumber(s) ~= v then s = string.format("%.17g", v) end
+			end
+			out[#out + 1] = s
+		end
 	elseif t == "string" then
 		out[#out + 1] = string.format("%q", v)
 	elseif t == "nil" then
@@ -43,6 +52,33 @@ local function encode(v, indent, out)
 			return type(a) == "number"
 		end)
 		if n == 0 and #keys == 0 then out[#out + 1] = "{}" return end
+		-- A list of plain values (path points, ids) goes on one line, with
+		-- any plain keyed fields after it: a line per number made most of
+		-- a save's size.
+		if n > 0 then
+			local flat = true
+			for i = 1, n do
+				local ti = type(v[i])
+				if ti == "table" or ti == "nil" then flat = false break end
+			end
+			for _, k in ipairs(keys) do
+				if not flat then break end
+				if type(v[k]) == "table" or not isIdent(k) then flat = false end
+			end
+			if flat then
+				out[#out + 1] = "{"
+				for i = 1, n do
+					if i > 1 then out[#out + 1] = ", " end
+					encode(v[i], indent, out)
+				end
+				for _, k in ipairs(keys) do
+					out[#out + 1] = ", " .. k .. " = "
+					encode(v[k], indent, out)
+				end
+				out[#out + 1] = "}"
+				return
+			end
+		end
 		local pad = indent .. "\t"
 		out[#out + 1] = "{\n"
 		for i = 1, n do
