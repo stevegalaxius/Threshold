@@ -118,6 +118,13 @@ local function spreadWay(pts,lane,clear)
  return out
 end
 CT.spreadWay=spreadWay
+-- A way's points to a tenth of a px, in place. Plans are saved with every
+-- NPC record, and full-precision doubles for each point made those
+-- most of a save file; a tenth of a px is far below anything a ship flies.
+local function snapWay(pts)
+ for i=1,#pts do pts[i]=floor(pts[i]*10+.5)/10 end
+ return pts
+end
 -- Which way a way sets off (a unit vector), judged over its first stretch.
 local function heading(pts)
  local x,y=along(pts,min(T.cyclerWayRamp,length(pts)))
@@ -385,7 +392,7 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
     if go2>=t then way,go=w2,go2 else ox,oy=0,0 end
    end
    segs[#segs+1]={kind='wait',planet=planet,t0=t,t1=go,x=x,y=y,ox=ox,oy=oy}
-   segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=way}
+   segs[#segs+1]={kind='fly',planet=planet,t0=go,t1=m.ta,pts=snapWay(way)}
   end
   segs[#segs+1]={kind='merge',planet=planet,t0=m.ta,t1=m.tm,m=m}
   -- off at the slow stretch where it's getting off
@@ -408,7 +415,7 @@ function CT.plan(r,from,to,clock,x,y,toId,prefer)
     if nx*(sx-x)+ny*(sy-y)<0 then nx,ny=-nx,-ny end
     x,y=x+nx*T.cyclerMergeLead,y+ny*T.cyclerMergeLead
    end
-   way=wayIn(to,x,y,sx,sy,off,speed,r)
+   way=snapWay(wayIn(to,x,y,sx,sy,off,speed,r))
    -- (station: straight on to the place after the far node, not through
    -- the map's edge)
    segs[#segs+1]={kind='fly',planet=to,t0=off,t1=off+wayTime(way,speed),pts=way,home=true,

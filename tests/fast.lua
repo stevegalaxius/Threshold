@@ -164,7 +164,12 @@ return function(game)
  local hull=game.player.hull.id
  assert(Save.write('test',game:saveState()),'save failed')
  g=fresh()
+ local packed=love.filesystem.read('save_test.lua')
+ assert(packed:byte(1)==0x1f,'save not compressed')
  local state=assert(Save.read('test'))
+ -- a plain (readable) save still loads
+ love.filesystem.write('save_test.lua',Save.unpack(packed))
+ assert(Save.read('test'),'plain save did not load')
  g:loadState(state)
  Save.delete('test')
  assert(g.player and g.player.hull.id==hull,'player ship changed on load')
