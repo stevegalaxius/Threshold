@@ -130,6 +130,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 ## Later
 
+- **B-124** Build the whale at Pluto from the settled concept ([world/whale/README.md](world/whale/README.md)): skin mesh with its own stepped-shading shader, rib tips as bare-metal hull parts; tidy the outline on the lip first.
+
 Content and flavour, after ownership.
 
 - **B-120** Acceleration gates and deadspace complexes: fixed gates in planetary space fire ships (player and NPCs) into off-map dungeons unlocked by open-contract missions, locked in until cleared. Fully specified in [deadspace.md](world/deadspace.md), with a build order; who posts the missions is left open.
