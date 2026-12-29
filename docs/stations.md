@@ -64,7 +64,8 @@ When naming a station anywhere, give its location too, as in the index below: "S
 - **Triton, Neptune**: Triton Logistics, Red Meridian Shipyard, Harland House
 - **Dead Reckoning, Neptune space**: Dead Reckoning
 - **Longitude, Neptune space**: Longitude
-- **Milliways, Pluto**: Milliways Freeport, Joint Research Station
+- **Milliways, Pluto**: Milliways Freeport
+- **Joint Research Station, Pluto space**: Joint Research Station
 - **Space station**: Test Hub
 
 ## Mercury
@@ -481,7 +482,12 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Station | Id | Faction | Role | Services | Facilities | Slots | Layout | Notes |
 |---|---|---|---|---|---|---|---|---|
 | Milliways Freeport | `station:pluto_1` | The Brand | trade, major | market, shipyard, hangar, repair | logistics hub; water | refine 1, chem 2, farm 1 | jovian_kink |  |
-| Joint Research Station | `station:pluto_3` | Providence | research, minor | market, hangar, repair | water | farm 1 | jovian_observatory |  |
+
+### Joint Research Station, Pluto space
+
+| Station | Id | Faction | Role | Services | Facilities | Slots | Layout | Notes |
+|---|---|---|---|---|---|---|---|---|
+| Joint Research Station | `station:joint_1` | Providence | research, minor | market, hangar, repair | water | farm 1 | jovian_observatory |  |
 
 ## Space station
 

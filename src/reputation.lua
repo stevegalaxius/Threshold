@@ -143,13 +143,11 @@ Rep.AREAS = {
 	wanglou = "zhuhai", shubian = "zhuhai", tianwen = "zhuhai", okafor = "ceres", tylers = "providence",
 	spur = "milliways", ark = "milliways", backporch = "milliways",
 	kalachakra = "jove", upaya = "jove", mahakala = "jove", elim = "diwan", mizpah = "diwan", raziel = "diwan",
-	deadreckoning = "hexagon",
+	deadreckoning = "hexagon", joint = "providence",
 }
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {
 	["station:pluto_1"] = "milliways",
-	-- hosts all four powers, in the Brand's space
-	["station:pluto_3"] = "providence",  -- Joint Research Station (Milliways, Pluto)
 	-- independents (false: nobody's)
 	["station:belt_2"] = false,          -- MACK Industrial Works (Ceres)
 	["station:ring_3"] = false,          -- Providence Shipyard (Providence)

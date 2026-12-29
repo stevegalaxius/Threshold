@@ -319,24 +319,16 @@ Fields.ring = {
 }
 
 -- Milliways: the cartel's grid in Pluto's system space; no planet, no beacons. The freeport sits
--- in a pocket of cleared ice with loose rock out to the edge, the whale beside it
--- (docs/world/whale/README.md).
+-- in a pocket of cleared ice with loose rock out to the edge.
 Fields.milliways = {
 	name = "Milliways",
 	cartel = true,
-	spawn = { 0, -3200 * T.mapScale },   -- (the side away from the whale)
-	whale = { x = 500, y = 5600 },       -- its middle, from the freeport
-
+	spawn = { 0, 3200 * T.mapScale },
 	radius = 20000 * T.mapScale,
 	mix = { ice = 7, rock = 3 },
 	enemies = { { "sniper", 1 }, { "interceptor", 2 } },
 	build = function(game)
 		for _,id in ipairs(Fields.milliways.stationIds) do require("src.locations").spawnStation(game,id) end
-		local w = Fields.milliways.whale
-		game:spawnWhale(w.x, w.y)
-		-- (the research station's own room, as an outpost's)
-		local lab = require("src.world_layout").find("station:pluto_3").position
-		game.rockKeepOut = { { lab.x, lab.y, 5500 } }
 		local S = T.mapScale
 		local area = pi * ((20000 * S) ^ 2 - (6000 * S) ^ 2) / 1e6
 		game:spawnAsteroids(floor(area * 0.12 * T.mapDensity), 6000 * S)
@@ -507,6 +499,7 @@ Fields.cordelia = {
 --   buoys   false: no buoy chain out to it, you fly the bearing
 --   mix     its rock; density per million px^2 (before T.mapDensity)
 --   clear   how far round the middle is kept clear of rock (px)
+--   whale   the whale's middle, from the bubble's (docs/world/whale/README.md)
 Fields.outposts = {
 	-- Mercury (no moons: the outposts are its only bodies out there)
 	perihelion = { parent = "mercury", name = "Perihelion", phase = 0.0, d = 150000, buoys = false, mix = { rock = 7, junk = 3 } },
@@ -548,6 +541,10 @@ Fields.outposts = {
 	-- Neptune
 	deadreckoning = { parent = "neptune", name = "Dead Reckoning", phase = -0.6, d = 300000, buoys = false, mix = { ice = 9, rock = 1 } },
 	longitude = { parent = "neptune", name = "Longitude", phase = 2.4, d = 280000, buoys = false, mix = { ice = 8, rock = 2 } },
+	-- Pluto: straight across the planet from Milliways, the whale and the lab
+	-- where all four powers study it
+	joint = { parent = "pluto", name = "Joint Research Station", phase = 1.3 + math.pi, d = 100000, mix = { ice = 7, rock = 3 }, clear = 9500,
+		whale = { x = -500, y = -5600 } },
 }
 do
 	local R = T.outpostRadius
@@ -571,7 +568,11 @@ do
 			spawn = { 0, 3000 * T.mapScale },
 			radius = R,
 			mix = o.mix,
+			whale = o.whale,
 			build = function(game)
+				if o.whale then
+					game:spawnWhale(o.whale.x, o.whale.y)
+				end
 				for _, sid in ipairs(Fields[id].stationIds) do require("src.locations").spawnStation(game, sid) end
 				local inner = o.clear or 5500
 				local area = pi * (R ^ 2 - inner ^ 2) / 1e6

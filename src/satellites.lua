@@ -753,21 +753,6 @@ local function populateField(game, fieldId, field)
 		if r.placed and r.field == fieldId and not r.lost then mine[#mine + 1] = r end
 	end
 	table.sort(mine, function(a, b) return a.id < b.id end)
-	-- (a base a save has where the whale now is, Fields.inWhale: moved off it,
-	-- with its body if that came back too)
-	if field.whale then
-		for _, r in ipairs(mine) do
-			local x, y = Sat.slotPoint(game.universe, r, game.universe.clock or 0)
-			if x and r.anchor and require("src.fields").inWhale(fieldId, x - cx, y - cy, Sat.minGap / 2) then
-				local anchor, ox, oy, dr = require("src.npc_assets").baseSpot(game.universe, fieldId)
-				if anchor then
-					r.anchor, r.ox, r.oy, r.dr = anchor, ox, oy, dr
-					local e = present[r.id]
-					if e and e.body then e.body:setPosition(Sat.slotPoint(game.universe, r, game.universe.clock or 0)); e.body:setLinearVelocity(0, 0) end
-				end
-			end
-		end
-	end
 	for _, r in ipairs(mine) do slots[#slots + 1] = { id = r.id, kind = r.kind, alt = r.alt, angle = r.angle, name = r.name } end
 	for _, slot in ipairs(slots) do
 		local r = Sat.record(game.universe, slot, fieldId)

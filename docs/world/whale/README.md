@@ -18,7 +18,7 @@ Files: generator scripts are in `source/` (`whale-parts.lua` is the parts file k
 
 ## In the game
 
-- **Where:** beside Milliways Freeport (Milliways, Pluto), as in the mockup: `Fields.milliways.whale` (`src/fields.lua`). Joint Research Station (Milliways, Pluto) is on its far side.
+- **Where:** in an outpost of its own with Joint Research Station (Pluto), straight across the planet from Milliways: `Fields.outposts.joint` (`src/fields.lua`). The mockup showed it beside Milliways Freeport (Milliways, Pluto).
 - **Art:** `python3 tools/whale/bake.py` runs the generator and bakes its fine grid of points into a colour texture and a normal map (1300 x 380, the skin above and the opening below), with a coarse mesh to hang them on: `data/whale/`. Don't edit those by hand. The outline follows the folds of the lip, which the concept's didn't.
 - **Drawing:** `src/whale_look.lua`: the stepped shading, the outline, and the rib tips as bare-metal hull parts.
 - **Solid:** `Game:spawnWhale` (`src/game_scenery.lua`) makes one static body along its outline. It can't be damaged, mined or salvaged. Ships steer round it like any structure; routes on the nav mesh go round the circles that hold it (`blocks` in `data/whale/shape.lua`, `Fields.inWhale`), and NPC bases keep off them.

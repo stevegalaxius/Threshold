@@ -52,7 +52,7 @@ change. It's in the space's wheel frame (laid at clock 0; `SN.toSpace` and
 Nodes need not be clear: an edge through the thick of a belt is slow, not
 forbidden.
 
-**The whale at Milliways (Pluto)** is a hole in the mesh too: no node or edge
+**The whale beside Joint Research Station (Pluto)** is a hole in the mesh too: no node or edge
 enters the circles that hold it, with `T.navSolidClear` px to spare
 (`Fields.inWhale`).
 
