@@ -139,6 +139,8 @@ Content and flavour, after ownership.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.
+- **B-122** Cycler hangar sizes: the guideline is about 6 ships in each. They hold 6 to 9 of a normal mix, but big ships take the berths first, so 11 to 16 small ones fit. Decide whether to cap them ([cyclers.md](world/cyclers.md)).
+- **B-123** The Brand's own cycler: the Pluto run flies the plain cross until it has a design.
 - **B-032** Cyclers: life aboard (markets, bars, jobs) and speed tuning (the hull is no longer solid, so collisions are settled) ([cyclers.md](world/cyclers.md)).
 - **B-034** Per-faction berth rent, so Jove charges more and impounds sooner. The design is in the project's `notes/designs/berth-rent.md`.
 - **B-019** Police raids on stations with heavy drug use ([drug-crises.md](world/drug-crises.md)).
