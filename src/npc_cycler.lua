@@ -517,8 +517,9 @@ function CT.hold(r,route,at)
  local fx,fy
  if k>1 then fx,fy=CT.fromAt({fromId=route[k-1]},at+travel) end
  -- A rule, not a plan (B-095): the first hull it can reach with a berth
- -- free, its flight out to it reckoned straight and stretched by
- -- cyclerHoldDetour for the way round the rock. Planning the whole trip
+ -- free, its flight out to it reckoned round the planet's map (straight
+ -- through it came up a minute short for a hull on the far side, and the
+ -- ship missed it) and stretched by cyclerHoldDetour for the rock. Planning the whole trip
  -- here, the far planet's way in too, was the largest part of the sim's
  -- slow steps; CT.start plans it properly when the ship sets off.
  local planet,to=L.byId[route[k]].area,L.byId[route[k+1]].area
@@ -534,7 +535,8 @@ function CT.hold(r,route,at)
   local m=CT.merge(leg.loop,leg.hull,leg.depart,side,extra)
   local x,y=fx,fy
   if not x then x,y=CT.stop(planet,t,m.x,m.y) end
-  local go=m.ta-departTime({time=sqrt((m.x-x)^2+(m.y-y)^2)/speed*T.cyclerHoldDetour},speed,r)
+  local way=around(x,y,m.x,m.y,Fields[planet].radius+T.cyclerStopClear)
+  local go=m.ta-departTime({time=length(way)/speed*T.cyclerHoldDetour},speed,r)
   if go>=t and CT.fullest(leg.loop,leg.hull,leg.depart,leg.arrive)<CT.berths(leg.loop) then
    spare,ride=go-t,{loop=leg.loop,hull=leg.hull,depart=leg.depart}
    break

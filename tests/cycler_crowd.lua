@@ -72,6 +72,9 @@ return function()
  local function rideOf(c) for _,s in ipairs(c.transit and c.transit.plan or {}) do if s.kind=='ride' then return s end end end
  local d0=assert(rideOf(recs[1]),"first ship has no ride: "..tostring(recs[1].state)).depart
  b=g.player.body
+ -- (you're only here to keep the space awake: moved along beside the crowd,
+ -- you can be put down inside a moon it passes, such as Io)
+ g.player.invulnerable=true
  local w=assert(CT.sample(g,recs[1],t0))
  local wd=math.sqrt(w.x*w.x+w.y*w.y)
  b:setPosition(w.x+w.x/wd*12000,w.y+w.y/wd*12000)
