@@ -111,6 +111,15 @@ return function()
  assert(r.escort and there,'the hire did not ride the cycler with you')
  -- off the hull and out of its bubble into the stop's space, together
  g:undock();step(240)
+ -- (straight out from the door first: some doors open into a harbour in the
+ -- middle of the hull, and only the way they face is clear)
+ local da=g.dockAngle(hull,1,hull.dock)
+ local clear=hull.def.radius+600
+ for _=1,120*10 do
+  local px,py=g.player.body:getPosition();if px*px+py*py>clear*clear then break end
+  g.player.body:setLinearVelocity(math.cos(da)*900,math.sin(da)*900)
+  step(1)
+ end
  local HR2=Fields[id].radius
  for _=1,120*20 do
   local px,py=g.player.body:getPosition();local d=math.max(1,math.sqrt(px*px+py*py))

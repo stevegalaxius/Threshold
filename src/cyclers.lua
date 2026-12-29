@@ -374,7 +374,7 @@ local function profile(p, stay, planet)
 	-- window), then a fall toward the planet that keeps speeding up
 	-- (v + a r^2, r seconds into it) to V, the nose of the curve, and on
 	-- round and out faster still: it only ever speeds up, like a body
-	-- falling in and being flung (no braking, no engines)
+	-- falling in and being flung (the engines you see are only a look)
 	local v = T.cyclerSlowSpeed
 	p.bIn, p.bOut = Cyclers.fallTime(planet), T.cyclerFlingTime
 	if p.belt then
@@ -661,9 +661,82 @@ function Cyclers.hullOf(id)
 	if m then return m.loop, m.hull end
 end
 function Cyclers.isHull(id) return loops().maps[id] ~= nil end
--- A hull's angle at clock t: it turns at T.cyclerSpin from the clock, the
--- same in its own map and in the space it's passing.
-function Cyclers.angle(t) return (T.cyclerSpin * (t or Cyclers.clock)) % (2 * pi) end
+
+local function smooth(u) u = max(0, min(1, u)); return u * u * (3 - 2 * u) end
+-- which way a pass is going at t
+local function tangent(L, st, t)
+	local _, _, vx, vy = Cyclers.passPoint(L, st.hull, t, st)
+	return math.atan2(vy, vx)
+end
+local function inBelt(planet)
+	local sys = T.systemSpace[planet]
+	return sys and sys.ring and sys.ring[1] and sys.ring[1].across
+end
+-- A swing of the nose from one heading to another, one per hull and leg:
+-- { t0, t1, a, turn (the short way round) }.
+local swings, swingN = {}, 0
+local function swing(L, st)
+	local key = L.id .. ":" .. st.hull .. ":" .. st.phase .. ":" .. st.slot
+	local s = swings[key]
+	if s and s.from == L then return s end
+	local a, b
+	if st.phase == "ride" then
+		-- from the heading it left on to the one it comes in on
+		local out = Cyclers.state(L, st.hull, st.depart - 0.5)
+		local on = Cyclers.state(L, st.hull, st.arrive + 0.5)
+		s = { t0 = st.depart, t1 = st.arrive }
+		a, b = tangent(L, out, out.depart), tangent(L, on, on.arrive)
+	else
+		local _, w1 = Cyclers.window(st)
+		s = { t0 = w1, t1 = st.depart - T.cyclerFlingTime * T.cyclerTurnSettle }
+		a, b = tangent(L, st, w1), tangent(L, st, st.depart)
+	end
+	s.a, s.turn, s.from = a, wrap(b - a), L
+	if swingN > 256 then swings, swingN = {}, 0 end
+	swings[key], swingN = s, swingN + 1
+	return s
+end
+
+-- Which way a hull points at clock t (radians). It flies nose first through
+-- its boarding window and across a belt. Round a planet the path whips
+-- about far too fast for a hull with ships moored to it, so it coasts and
+-- swings its nose to the way out in good time for the burn. Between stops
+-- it turns slowly from the one heading to the next.
+function Cyclers.course(id, t)
+	local L, h = Cyclers.hullOf(id)
+	t = t or Cyclers.clock
+	local st = Cyclers.state(L, h, t)
+	if st.phase == "pass" then
+		if inBelt(st.planet) then return tangent(L, st, t) end
+		local _, w1 = Cyclers.window(st)
+		if t <= w1 then return tangent(L, st, t) end
+	end
+	local s = swing(L, st)
+	return s.a + s.turn * smooth((t - s.t0) / max(1, s.t1 - s.t0))
+end
+-- and how fast it's turning (radians a second)
+function Cyclers.turning(id, t)
+	t = t or Cyclers.clock
+	return wrap(Cyclers.course(id, t + 0.05) - Cyclers.course(id, t - 0.05)) / 0.1
+end
+
+-- What a hull's engines are doing at clock t, each 0 to 1: the main bells,
+-- then the braking ones. Only a look (src/cycler_look.lua): the hull's
+-- path is its schedule's. Coming in it brakes, easing off as the boarding
+-- window opens; it falls cold; it burns hard out; it rides on a low burn.
+function Cyclers.engines(id, t)
+	local L, h = Cyclers.hullOf(id)
+	t = t or Cyclers.clock
+	local st = Cyclers.state(L, h, t)
+	local ease, low = T.cyclerBurnEase, T.cyclerCruiseBurn
+	if st.phase == "ride" then
+		local braking = smooth((t - (st.arrive - ease)) / ease)
+		return (low + (1 - low) * (1 - smooth((t - st.depart) / ease))) * (1 - braking), braking
+	end
+	local w0, w1 = Cyclers.window(st)
+	local out = inBelt(st.planet) and w1 or st.depart - T.cyclerFlingTime
+	return smooth((t - out) / T.cyclerBurnLight), 1 - smooth((t - w0) / ((w1 - w0) * T.cyclerBrakeShare))
+end
 
 -- Where a hull map is at clock t: x, y, vx, vy in the system space of the
 -- planet it's passing, and that planet; nil while it's riding.
@@ -719,10 +792,14 @@ local function hullField(L, h)
 		build = function(game)
 			local Locations = require("src.locations")
 			for _, sid in ipairs(f.stationIds) do
-				-- the hull turns with the clock (Game:updateRotors), so the
-				-- wheel drawn out in the space turns with it
+				-- the hull points along its course (Game:updateRotors), and its
+				-- rotors turn from the clock alone, so the hull drawn out in
+				-- the space (src/cycler_look.lua) is the same one
 				local st = Locations.spawnStation(game, sid)
-				if st then st.clockSpin = T.cyclerSpin end
+				if st then
+					st.course = id
+					for _, r in ipairs(st.rotors or {}) do r.phase = 0 end
+				end
 			end
 		end,
 		-- (Fields.configureLocations hands a hull map to this)
@@ -735,7 +812,7 @@ local function hullField(L, h)
 			local wheel = def.wheel
 			f.locations = { {
 				id = sid, area = id, name = f.name, kind = "station", motion = { type = "fixed", x = 0, y = 0 },
-				spin = T.cyclerSpin, wheel = wheel, layout = def.layout or "cycler_cruciform",
+				spin = 0, wheel = wheel, layout = def.layout or "cycler_cruciform",
 				marketId = W.defaults.marketId, services = {}, food = { use = 0 }, uses = {}, cycler = true,
 			} }
 			W.connect(f)

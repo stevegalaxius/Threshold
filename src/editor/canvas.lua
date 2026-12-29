@@ -932,6 +932,10 @@ function Canvas.draw(E)
 				table.insert(list, twin)
 			end
 			for _, q in ipairs(list) do
+				-- (a cycler's bells, shown lit)
+				if E.design.kind == "station" and (q.role == "engine" or q.role == "retro") and #q.shape >= 6 then
+					require("src.cycler_look").plume(q, 0.4, love.timer.getTime())
+				end
 				local moved = E.preview == "break" and i ~= E.coreIndex and q.breakable ~= false and q.collide ~= false and #q.shape >= 2
 				if moved then
 					local qx, qy = Canvas.centre(q.shape)

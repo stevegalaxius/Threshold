@@ -65,3 +65,7 @@ own colors, without atmospheric haze or cloud bands. Surface appearance is
 independent of landing rules: only Phobos, Deimos and Ceres permit soft terrain
 contacts for mining. Other planetary impacts remain lethal, including Luna.
 Titan retains its atmosphere; Phobos and Deimos retain their irregular outlines.
+
+A cycler's hull (`data/stations/cycler_*.lua`) is a station like any other. Its
+engine bells are parts ticked **Main engine bell** or **Braking engine bell**; the
+canvas shows them lit ([cyclers.md](../world/cyclers.md), The hulls).

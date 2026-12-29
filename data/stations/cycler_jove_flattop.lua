@@ -1,0 +1,251 @@
+-- The Accord's cycler: one spine, clamps along both sides, and stretches plated
+-- over solid wherever a member yard liked, no two alike. The hangar is the bow.
+-- +x is the way it flies. Parts with role = "engine" are main bells (they burn
+-- aft), role = "retro" braking ones (they burn ahead). Open and edit in the Shipyard (F2).
+station {
+	id = "cycler_jove_flattop", name = "Accord flat-top",
+	role = "shipyard",
+	color = { 0.66, 0.65, 0.56 },
+	services = { "market", "shipyard", "hangar", "repair" },
+	rotors = {
+	},
+	hangar = { h = 25, w = 16 },
+	berths = {
+		{ heading = 270, size = 200, x = -649.5, y = -208.4 },
+		{ heading = 270, size = 200, x = -414.5, y = -208.4 },
+		{ heading = 270, size = 200, x = 170.8, y = -208.4 },
+		{ heading = 270, size = 200, x = 405.8, y = -208.4 },
+		{ heading = 270, size = 200, x = 640.8, y = -208.4 },
+		{ heading = 270, size = 200, x = 875.8, y = -208.4 },
+		{ heading = 270, size = 200, x = 1110.8, y = -208.4 },
+		{ heading = 270, size = 200, x = 1345.8, y = -208.4 },
+		{ heading = 90, size = 200, x = -1155.4, y = 360.2 },
+		{ heading = 90, size = 200, x = -920.4, y = 360.2 },
+		{ heading = 90, size = 200, x = -560.8, y = 360.2 },
+		{ heading = 90, size = 200, x = -325.8, y = 360.2 },
+		{ heading = 90, size = 200, x = -90.8, y = 360.2 },
+		{ heading = 90, size = 200, x = 144.2, y = 360.2 },
+		{ heading = 90, size = 200, x = 379.2, y = 360.2 },
+		{ heading = 90, size = 200, x = 614.2, y = 360.2 },
+		{ heading = 90, size = 200, x = 1314.7, y = 360.2 },
+		{ heading = 90, size = 200, x = 1549.7, y = 360.2 },
+	},
+	parts = {
+		{ name = "spine", shape = { -1302, 0, 1877.4, 0, 1877.4, 151.8, -1302, 151.8 }, shade = 0.78, color = { 0.62, 0.63, 0.58 } },
+		{ name = "spine plate 1", shape = { -1262.3, 15.8, -746.5, 15.8, -731.6, 31.7, -731.6, 120.1, -746.5, 136, -1262.3, 136, -1277.2, 120.1, -1277.2, 31.7 }, shade = 0.95, color = { 0.5, 0.6, 0.46 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -1233.8, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -1164.4, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -1094.9, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -1025.5, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -956, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -886.6, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -817.2, y = 34.3 },
+		} },
+		{ name = "spine plate 2", shape = { -698.1, 15.8, -362.1, 15.8, -347.2, 31.7, -347.2, 120.1, -362.1, 136, -698.1, 136, -713, 120.1, -713, 31.7 }, shade = 0.95, color = { 0.52, 0.54, 0.52 }, layer = "detail", collide = false, lights = {
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = -669.6, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = -600.2, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = -530.7, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = -461.3, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = -391.8, y = 34.3 },
+		} },
+		{ name = "spine plate 3", shape = { -313.7, 15.8, 715.5, 15.8, 730.4, 31.7, 730.4, 120.1, 715.5, 136, -313.7, 136, -328.6, 120.1, -328.6, 31.7 }, shade = 0.95, color = { 0.74, 0.62, 0.36 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -285.2, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -215.8, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -146.3, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -76.9, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = -7.4, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 532, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 601.4, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 670.9, y = 34.3 },
+		} },
+		{ name = "spine plate 4", shape = { 763.9, 15.8, 1155.7, 15.8, 1170.6, 31.7, 1170.6, 120.1, 1155.7, 136, 763.9, 136, 749, 120.1, 749, 31.7 }, shade = 0.95, color = { 0.46, 0.56, 0.64 }, layer = "detail", collide = false, lights = {
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = 792.4, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = 861.8, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = 931.3, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = 1000.7, y = 34.3 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 8.8, x = 1070.2, y = 34.3 },
+		} },
+		{ name = "spine plate 5", shape = { 1204.1, 15.8, 1732.3, 15.8, 1747.2, 31.7, 1747.2, 120.1, 1732.3, 136, 1204.1, 136, 1189.2, 120.1, 1189.2, 31.7 }, shade = 0.95, color = { 0.52, 0.54, 0.52 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 1232.6, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 1302, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 1371.5, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 1440.9, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 1510.4, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 1579.8, y = 34.3 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 8.8, x = 1649.2, y = 34.3 },
+		} },
+		{ name = "solid n1", shape = { -1134.6, 0, -1134.6, -402.6, -967.2, -402.6, -824.6, -257.4, -824.6, 0 }, shade = 0.92, color = { 0.72, 0.44, 0.33 }, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 10.4, x = -1054, y = -379.5 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 10.4, x = -861.8, y = -237.6 },
+		} },
+		{ name = "solid n2", shape = { -239.3, 0, -239.3, -283.8, -217, -307.6, 14.9, -307.6, 37.2, -283.8, 37.2, 0 }, shade = 0.92, color = { 0.74, 0.62, 0.36 }, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 10.4, x = -167.4, y = -285.1 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 10.4, x = -37.2, y = -285.1 },
+		} },
+		{ name = "solid n3", shape = { 1479.4, 0, 1479.4, -257.4, 1648, -257.4, 1728.6, -171.6, 1728.6, 0 }, shade = 0.92, color = { 0.5, 0.6, 0.46 }, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 10.4, x = 1561.2, y = -235 },
+		} },
+		{ name = "solid s1", shape = { -842, 151.8, -694.4, 151.8, -694.4, 409.2, -710.5, 426.4, -825.8, 426.4, -842, 409.2 }, shade = 0.92, color = { 0.46, 0.56, 0.64 }, lights = {
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 10.4, x = -768.2, y = 403.9 },
+		} },
+		{ name = "solid s2", shape = { 747.8, 151.8, 1139.6, 151.8, 1139.6, 429, 1071.4, 501.6, 792.4, 501.6, 747.8, 454.1 }, shade = 0.92, color = { 0.62, 0.63, 0.58 }, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 10.4, x = 842, y = 477.8 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 10.4, x = 1003.2, y = 477.8 },
+		} },
+		{ name = "bridge", shape = { 1418.6, 9.2, 1629.4, 9.2, 1654.2, 35.6, 1654.2, 72.6, 1629.4, 99, 1418.6, 99, 1393.8, 72.6, 1393.8, 35.6 }, shade = 1.05, color = { 0.56, 0.66, 0.76 }, layer = "detail", collide = false, lights = {
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 10.4, x = 1424.8, y = 29 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 10.4, x = 1463.2, y = 29 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 10.4, x = 1501.7, y = 29 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 10.4, x = 1540.1, y = 29 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 10.4, x = 1578.6, y = 29 },
+			{ color = { 0.75, 0.9, 1 }, kind = "window", size = 10.4, x = 1617, y = 29 },
+		} },
+		{ name = "hangar walls", shape = { 1775.7, -52.8, 2295.3, -52.8, 2311.4, -35.6, 2311.4, 312.8, 2295.3, 330, 1775.7, 330, 1759.6, 312.8, 1759.6, -35.6 }, shade = 0.95, color = { 0.74, 0.62, 0.36 } },
+		{ name = "hangar roof", shape = { 1790.6, -19.8, 2292.8, -19.8, 2292.8, 297, 1790.6, 297 }, color = { 0.17, 0.18, 0.2 }, layer = "detail", collide = false },
+		{ name = "hangar rib 0", shape = { 1789.4, -19.8, 1804.2, -19.8, 1804.2, 297, 1789.4, 297 }, color = { 0.56, 0.5, 0.34 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 1796.8, y = 281.2 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 1796.8, y = -4 },
+		} },
+		{ name = "hangar rib 1", shape = { 1886.1, -19.8, 1901, -19.8, 1901, 297, 1886.1, 297 }, color = { 0.56, 0.5, 0.34 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 1893.5, y = 281.2 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 1893.5, y = -4 },
+		} },
+		{ name = "hangar rib 2", shape = { 1982.8, -19.8, 1997.7, -19.8, 1997.7, 297, 1982.8, 297 }, color = { 0.56, 0.5, 0.34 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 1990.2, y = 281.2 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 1990.2, y = -4 },
+		} },
+		{ name = "hangar rib 3", shape = { 2079.5, -19.8, 2094.4, -19.8, 2094.4, 297, 2079.5, 297 }, color = { 0.56, 0.5, 0.34 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 2087, y = 281.2 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 2087, y = -4 },
+		} },
+		{ name = "hangar rib 4", shape = { 2176.2, -19.8, 2191.1, -19.8, 2191.1, 297, 2176.2, 297 }, color = { 0.56, 0.5, 0.34 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 2183.7, y = 281.2 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 2183.7, y = -4 },
+		} },
+		{ name = "hangar rib 5", shape = { 2273, -19.8, 2287.8, -19.8, 2287.8, 297, 2273, 297 }, color = { 0.56, 0.5, 0.34 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 2280.4, y = 281.2 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 7.2, x = 2280.4, y = -4 },
+		} },
+		{ name = "hangar centre line", shape = { 1815.4, 134.6, 2274.2, 134.6, 2274.2, 142.6, 1815.4, 142.6 }, color = { 0.95, 0.7, 0.22 }, layer = "detail", collide = false },
+		{ name = "hangar door", shape = { 2295.3, 19.8, 2395.7, 19.8, 2404.4, 29, 2404.4, 248.2, 2395.7, 257.4, 2295.3, 257.4, 2286.6, 248.2, 2286.6, 29 }, shade = 0.8, color = { 0.74, 0.62, 0.36 }, dock = true, dockHeading = 0, lights = {
+			{ color = { 0.4, 1, 0.5 }, kind = "strobe", rate = 0.7, size = 9.6, x = 2395.7, y = 31.7 },
+			{ color = { 0.4, 1, 0.5 }, kind = "strobe", rate = 0.7, size = 9.6, x = 2395.7, y = 245.5 },
+		} },
+		{ name = "braking pod a", shape = { 1716.2, -151.8, 1809.2, -151.8, 1809.2, -59.4, 1716.2, -59.4 }, color = { 0.72, 0.44, 0.33 }, lights = {
+			{ kind = "nav", size = 19.2, x = 1741, y = -142.6 },
+		} },
+		{ name = "braking bell a", shape = { 1871.2, -133.3, 1809.2, -118.8, 1809.2, -92.4, 1871.2, -77.9 }, color = { 0.46, 0.48, 0.52 }, role = "retro" },
+		{ name = "braking pod b", shape = { 1914.6, 323.4, 2001.4, 323.4, 2001.4, 396, 1914.6, 396 }, color = { 0.46, 0.56, 0.64 }, lights = {
+			{ kind = "nav", size = 19.2, x = 1939.4, y = 389.4 },
+		} },
+		{ name = "braking bell b", shape = { 2063.4, 332, 2001.4, 346.5, 2001.4, 372.9, 2063.4, 387.4 }, color = { 0.46, 0.48, 0.52 }, role = "retro" },
+		{ name = "long engine room", shape = { -1450.8, 19.8, -1283.4, 19.8, -1233.8, 72.6, -1233.8, 382.8, -1283.4, 435.6, -1450.8, 435.6, -1500.4, 382.8, -1500.4, 72.6 }, shade = 0.88, color = { 0.74, 0.62, 0.36 }, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9.6, x = -1450.8, y = 59.4 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9.6, x = -1410.5, y = 59.4 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9.6, x = -1370.2, y = 59.4 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9.6, x = -1329.9, y = 59.4 },
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9.6, x = -1289.6, y = 59.4 },
+		} },
+		{ name = "short engine room", shape = { -1252.4, -455.4, -1165.6, -455.4, -1122.2, -409.2, -1122.2, -52.8, -1165.6, -6.6, -1252.4, -6.6, -1295.8, -52.8, -1295.8, -409.2 }, shade = 0.88, color = { 0.72, 0.44, 0.33 }, lights = {
+			{ kind = "nav", size = 19.2, x = -1209, y = -443.5 },
+		} },
+		{ name = "big bell collar", shape = { -1577.8, 85.8, -1481.8, 85.8, -1481.8, 244.2, -1577.8, 244.2 }, color = { 0.46, 0.48, 0.52 } },
+		{ name = "big bell", shape = { -1754.6, 33, -1668.1, 59.4, -1562.4, 105.6, -1562.4, 224.4, -1668.1, 270.6, -1754.6, 297 }, color = { 0.46, 0.48, 0.52 }, role = "engine" },
+		{ name = "patched bell collar", shape = { -1559.4, 320.1, -1469.4, 320.1, -1469.4, 399.3, -1559.4, 399.3 }, color = { 0.46, 0.48, 0.52 } },
+		{ name = "patched bell", shape = { -1667.8, 293.7, -1614.8, 306.9, -1550, 330, -1550, 389.4, -1614.8, 412.5, -1667.8, 425.7 }, color = { 0.62, 0.54, 0.4 }, role = "engine" },
+		{ name = "short bell a collar", shape = { -1355.3, -180.2, -1264.8, -180.2, -1264.8, -97, -1355.3, -97 }, color = { 0.46, 0.48, 0.52 } },
+		{ name = "short bell a", shape = { -1469.4, -207.9, -1413.6, -194, -1345.4, -169.8, -1345.4, -107.4, -1413.6, -83.2, -1469.4, -69.3 }, color = { 0.46, 0.48, 0.52 }, role = "engine" },
+		{ name = "short bell b collar", shape = { -1355.3, -371.6, -1264.8, -371.6, -1264.8, -288.4, -1355.3, -288.4 }, color = { 0.46, 0.48, 0.52 } },
+		{ name = "short bell b", shape = { -1469.4, -399.3, -1413.6, -385.4, -1345.4, -361.2, -1345.4, -298.8, -1413.6, -274.6, -1469.4, -260.7 }, color = { 0.46, 0.48, 0.52 }, role = "engine" },
+		{ name = "berth 1 foot", shape = { -739.5, 34.6, -739.5, -5.4, -559.5, -5.4, -559.5, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = -649.5, y = 14.6 },
+		} },
+		{ name = "berth 1 arm 1", shape = { -756.5, 0.6, -756.5, -117.4, -730.5, -117.4, -730.5, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 1 arm 2", shape = { -568.5, 0.6, -568.5, -117.4, -542.5, -117.4, -542.5, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 2 foot", shape = { -504.5, 34.6, -504.5, -5.4, -324.5, -5.4, -324.5, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = -414.5, y = 14.6 },
+		} },
+		{ name = "berth 2 arm 1", shape = { -521.5, 0.6, -521.5, -117.4, -495.5, -117.4, -495.5, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 2 arm 2", shape = { -333.5, 0.6, -333.5, -117.4, -307.5, -117.4, -307.5, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 3 foot", shape = { 80.8, 34.6, 80.8, -5.4, 260.8, -5.4, 260.8, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 170.8, y = 14.6 },
+		} },
+		{ name = "berth 3 arm 1", shape = { 63.8, 0.6, 63.8, -117.4, 89.8, -117.4, 89.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 3 arm 2", shape = { 251.8, 0.6, 251.8, -117.4, 277.8, -117.4, 277.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 4 foot", shape = { 315.8, 34.6, 315.8, -5.4, 495.8, -5.4, 495.8, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 405.8, y = 14.6 },
+		} },
+		{ name = "berth 4 arm 1", shape = { 298.8, 0.6, 298.8, -117.4, 324.8, -117.4, 324.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 4 arm 2", shape = { 486.8, 0.6, 486.8, -117.4, 512.8, -117.4, 512.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 5 foot", shape = { 550.8, 34.6, 550.8, -5.4, 730.8, -5.4, 730.8, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 640.8, y = 14.6 },
+		} },
+		{ name = "berth 5 arm 1", shape = { 533.8, 0.6, 533.8, -117.4, 559.8, -117.4, 559.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 5 arm 2", shape = { 721.8, 0.6, 721.8, -117.4, 747.8, -117.4, 747.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 6 foot", shape = { 785.8, 34.6, 785.8, -5.4, 965.8, -5.4, 965.8, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 875.8, y = 14.6 },
+		} },
+		{ name = "berth 6 arm 1", shape = { 768.8, 0.6, 768.8, -117.4, 794.8, -117.4, 794.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 6 arm 2", shape = { 956.8, 0.6, 956.8, -117.4, 982.8, -117.4, 982.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 7 foot", shape = { 1020.8, 34.6, 1020.8, -5.4, 1200.8, -5.4, 1200.8, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 1110.8, y = 14.6 },
+		} },
+		{ name = "berth 7 arm 1", shape = { 1003.8, 0.6, 1003.8, -117.4, 1029.8, -117.4, 1029.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 7 arm 2", shape = { 1191.8, 0.6, 1191.8, -117.4, 1217.8, -117.4, 1217.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 8 foot", shape = { 1255.8, 34.6, 1255.8, -5.4, 1435.8, -5.4, 1435.8, 34.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 1345.8, y = 14.6 },
+		} },
+		{ name = "berth 8 arm 1", shape = { 1238.8, 0.6, 1238.8, -117.4, 1264.8, -117.4, 1264.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 8 arm 2", shape = { 1426.8, 0.6, 1426.8, -117.4, 1452.8, -117.4, 1452.8, 0.6 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 9 foot", shape = { -1065.4, 117.2, -1065.4, 157.2, -1245.4, 157.2, -1245.4, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = -1155.4, y = 137.2 },
+		} },
+		{ name = "berth 9 arm 1", shape = { -1048.4, 151.2, -1048.4, 269.2, -1074.4, 269.2, -1074.4, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 9 arm 2", shape = { -1236.4, 151.2, -1236.4, 269.2, -1262.4, 269.2, -1262.4, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 10 foot", shape = { -830.4, 117.2, -830.4, 157.2, -1010.4, 157.2, -1010.4, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = -920.4, y = 137.2 },
+		} },
+		{ name = "berth 10 arm 1", shape = { -813.4, 151.2, -813.4, 269.2, -839.4, 269.2, -839.4, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 10 arm 2", shape = { -1001.4, 151.2, -1001.4, 269.2, -1027.4, 269.2, -1027.4, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 11 foot", shape = { -470.8, 117.2, -470.8, 157.2, -650.8, 157.2, -650.8, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = -560.8, y = 137.2 },
+		} },
+		{ name = "berth 11 arm 1", shape = { -453.8, 151.2, -453.8, 269.2, -479.8, 269.2, -479.8, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 11 arm 2", shape = { -641.8, 151.2, -641.8, 269.2, -667.8, 269.2, -667.8, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 12 foot", shape = { -235.8, 117.2, -235.8, 157.2, -415.8, 157.2, -415.8, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = -325.8, y = 137.2 },
+		} },
+		{ name = "berth 12 arm 1", shape = { -218.8, 151.2, -218.8, 269.2, -244.8, 269.2, -244.8, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 12 arm 2", shape = { -406.8, 151.2, -406.8, 269.2, -432.8, 269.2, -432.8, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 13 foot", shape = { -0.8, 117.2, -0.8, 157.2, -180.8, 157.2, -180.8, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = -90.8, y = 137.2 },
+		} },
+		{ name = "berth 13 arm 1", shape = { 16.2, 151.2, 16.2, 269.2, -9.8, 269.2, -9.8, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 13 arm 2", shape = { -171.8, 151.2, -171.8, 269.2, -197.8, 269.2, -197.8, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 14 foot", shape = { 234.2, 117.2, 234.2, 157.2, 54.2, 157.2, 54.2, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 144.2, y = 137.2 },
+		} },
+		{ name = "berth 14 arm 1", shape = { 251.2, 151.2, 251.2, 269.2, 225.2, 269.2, 225.2, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 14 arm 2", shape = { 63.2, 151.2, 63.2, 269.2, 37.2, 269.2, 37.2, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 15 foot", shape = { 469.2, 117.2, 469.2, 157.2, 289.2, 157.2, 289.2, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 379.2, y = 137.2 },
+		} },
+		{ name = "berth 15 arm 1", shape = { 486.2, 151.2, 486.2, 269.2, 460.2, 269.2, 460.2, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 15 arm 2", shape = { 298.2, 151.2, 298.2, 269.2, 272.2, 269.2, 272.2, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 16 foot", shape = { 704.2, 117.2, 704.2, 157.2, 524.2, 157.2, 524.2, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 614.2, y = 137.2 },
+		} },
+		{ name = "berth 16 arm 1", shape = { 721.2, 151.2, 721.2, 269.2, 695.2, 269.2, 695.2, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 16 arm 2", shape = { 533.2, 151.2, 533.2, 269.2, 507.2, 269.2, 507.2, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 17 foot", shape = { 1404.7, 117.2, 1404.7, 157.2, 1224.7, 157.2, 1224.7, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 1314.7, y = 137.2 },
+		} },
+		{ name = "berth 17 arm 1", shape = { 1421.7, 151.2, 1421.7, 269.2, 1395.7, 269.2, 1395.7, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 17 arm 2", shape = { 1233.7, 151.2, 1233.7, 269.2, 1207.7, 269.2, 1207.7, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 18 foot", shape = { 1639.7, 117.2, 1639.7, 157.2, 1459.7, 157.2, 1459.7, 117.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false, lights = {
+			{ color = { 1, 0.85, 0.55 }, kind = "window", size = 9, x = 1549.7, y = 137.2 },
+		} },
+		{ name = "berth 18 arm 1", shape = { 1656.7, 151.2, 1656.7, 269.2, 1630.7, 269.2, 1630.7, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+		{ name = "berth 18 arm 2", shape = { 1468.7, 151.2, 1468.7, 269.2, 1442.7, 269.2, 1442.7, 151.2 }, color = { 0.2, 0.21, 0.22 }, layer = "detail", collide = false },
+	},
+}

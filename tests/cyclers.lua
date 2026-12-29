@@ -172,4 +172,57 @@ return function()
  print(('    cycler passes clear of moons and quarries: %d of %d moved to clear them, swung round up to %.1f rad'):format(moved,checked,bigTurn))
  print(('ok  cyclers: %d loops, %d hulls, %d passes and %d rides checked, %d pass paths (fastest %.0f px/s)'):format(#C.loops(),
   (function() local n=0 for _,L in ipairs(C.loops()) do n=n+L.hulls end return n end)(),passes,rides,checked,fastest))
+
+ -- What the hulls look like: every loop's design has room for the ships it
+ -- books when three in four are long haulers (a bit over half the ships there
+ -- are, so a heavy load): those on the berths, the rest inside. It fits its map with room to be met ahead of it, and has main and braking
+ -- bells. The nose never jumps or whips (ships are moored to it), it flies
+ -- nose first while ships board, and it burns only when it should.
+ local turnMax=0
+ local long,small,most,least
+ for id,h in pairs(require('src.data').hulls) do
+  local l=h.parts and h.class~='drone' and require('src.game').shipDimensions(id) or 0
+  if l>(most or 0) then long,most=id,l end
+  if l<=T.cyclerHangarLength and l>(least or 0) then small,least=id,l end
+ end
+ for _,L in ipairs(C.loops()) do
+  local def=assert(require('src.data').stations[L.def.layout or 'cycler_cruciform'],L.id..': no such layout')
+  local books,berths=L.def.berths or 12,#def.berths
+  local function inside(hull) return require('src.dock_room').capacity('station:'..L.fieldIds[1],hull)-berths end
+  local longs=math.ceil(books*.75)
+  local over=math.max(0,longs-berths)
+  local smalls=math.max(0,books-longs-math.max(0,berths-longs))
+  local full=over/math.max(1e-9,inside(long))+smalls/math.max(1e-9,inside(small))
+  print(('    %-14s %2d berths, hangar for %d %s or %d %s, books %d'):format(L.id,berths,inside(small),small,inside(long),long,books))
+  assert(full<=1,('%s: no room for the %d ships it books'):format(L.id,books))
+  assert(def.radius+T.cyclerHullClear<=T.cyclerMergeLead,L.id..': ships would meet it inside its hull')
+  local bells={}
+  for _,p in ipairs(def.parts) do if p.role then bells[p.role]=true;assert(require('src.cycler_look').mouth(p)) end end
+  -- (a loop that names no layout is waiting for its design, on the plain cross)
+  assert(not L.def.layout or bells.engine and bells.retro,L.id..': no engine bells')
+  local id=L.fieldIds[1]
+  local t,last=0,nil
+  while t<3000 do
+   local a=C.course(id,t)
+   if last then
+    local d=math.abs((a-last+math.pi)%(2*math.pi)-math.pi)/.5
+    assert(d<.25,('%s whips round at %.2f rad/s at %.0f'):format(id,d,t));turnMax=math.max(turnMax,d)
+   end
+   last=a
+   local main,braking=C.engines(id,t)
+   assert(main>=0 and main<=1 and braking>=0 and braking<=1)
+   local st=C.state(L,1,t)
+   if st.phase=='pass' then
+    local w0,w1=C.window(st)
+    if t>w0+1 and t<w1-1 then
+     local _,_,vx,vy=C.passPoint(L,1,t,st)
+     assert(math.cos(a-math.atan2(vy,vx))>.999,id..' is not flying nose first while ships board')
+     assert(main==0,id..' burns its main engines while ships board')
+    end
+    if t>st.depart-2 then assert(main>.99,id..' leaves without its engines') end
+   end
+   t=t+.5
+  end
+ end
+ print(('ok  cycler hulls: nose first to board, turning at most %.2f rad/s'):format(turnMax))
 end

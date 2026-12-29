@@ -248,8 +248,18 @@ T.cyclerArriveNear = 3000
 -- to be to cross into it (catch up and you're swept along; otherwise it
 -- goes by).
 T.cyclerMapRadius, T.cyclerBoardSpeed = 7000, 800
--- A hull turns at cyclerSpin rad/s, from the clock (src/cyclers.lua).
-T.cyclerSpin = 0.03
+-- How a hull points and burns through a pass (Cyclers.course and engines).
+-- It has swung its nose to the way out by the last cyclerTurnSettle of the
+-- fling. Its main engines take cyclerBurnLight s to light, and ease between
+-- full, the cyclerCruiseBurn (0 to 1) of deep space and the braking burn
+-- over cyclerBurnEase s; braking is done cyclerBrakeShare of the way
+-- through the boarding window.
+T.cyclerTurnSettle, T.cyclerBurnLight = 0.4, 3
+T.cyclerCruiseBurn, T.cyclerBurnEase, T.cyclerBrakeShare = 0.16, 10, 0.35
+-- From far off a hull is never drawn shorter than cyclerFarSize screen px.
+T.cyclerFarSize = 34
+-- Ships up to this long (px) park inside a cycler; longer ones take its berths.
+T.cyclerHangarLength = 200
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60

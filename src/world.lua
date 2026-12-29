@@ -127,6 +127,8 @@ function Game:dockInstantly(e, st, placement)
  if not parking and placement.bay then parking={bay=placement.bay} end
  if not parking and placement.parkingMooring then parking={mooring=placement.parkingMooring} end
  local wantsBerth=parking and parking.mooring or placement.berth or placement.mooring
+ -- (a big ship aboard a cycler rides on a berth while there's one free)
+ if not wantsBerth and not (parking and parking.bay) and Game.ridesOutside(st.locationId,e.hull.id) and self:freeBerth(st,e) then wantsBerth=true end
  if not wantsBerth then
   local fit=self:hangarFit(st,e.hull.id,e)
   if fit then
@@ -301,9 +303,6 @@ end
 
 -- The first free spot for a hull (unrotated first), or nil if it's full.
 function Game:hangarFit(st, hullId, ignore)
- -- (a cycler's station has no hangar: everyone riding takes a berth)
- local loc=require('src.locations').byId[st.locationId]
- if loc and loc.cycler then return nil end
  local hull=data.hulls[hullId];local width=0
  for i=2,#hull.shape,2 do width=max(width,math.abs(hull.shape[i])) end
  local access=false

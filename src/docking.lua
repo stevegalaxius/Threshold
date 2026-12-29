@@ -391,9 +391,9 @@ end
 
 -- (any: only whether it's a berth, not which: the queue asks every tick)
 local function parking(game, e, st, d, any)
-	-- a cycler's station: ships ride out on its piers' berths
-	local place = st.locationId and require("src.locations").byId[st.locationId]
-	if place and place.cycler then
+	-- (a big ship aboard a cycler takes a berth, and leaves the hangar to
+	-- the small ones)
+	if game.ridesOutside(st.locationId, e.hull.id) then
 		local berth = bestBerth(game, e, st, d, any)
 		if berth then return berth end
 	end
@@ -685,7 +685,7 @@ function Game:tryHangarTractor(e, st, assignedDock)
 	if not self:tractorPathClear(e, st, side, dock, lx, door) then return false end
 	local bay = self:fitsDock(e, dock) and self:hangarFit(st, e.hull.id, e)
 	-- A ship that doesn't fit the hangar (too wide for the door, no room
-	-- inside, or a station with no hangar, like a cycler's) is caught on the
+	-- inside) is caught on the
 	-- runway all the same and taxied on to a free berth that fits it.
 	local berth, pose
 	if not bay then

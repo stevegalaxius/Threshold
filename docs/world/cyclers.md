@@ -176,16 +176,13 @@ offline plan (the cycler fly-out included).
   (`Game:updateSpaceStaging`), wherever you are on the hull's map, and it
   wakes the ships out there on cycler legs (`Game:prewakeScene`), so you
   see them fly in, cross into the hull's map and dock, rather than turn
-  up on the berths. A cycler's station has no hangar: everyone riding
-  takes a berth (`Game:hangarFit`).
+  up on the berths. Small ships park in the hull's hangar, long ones on
+  its berths (`Game.ridesOutside`; see The hulls).
 - **Hull maps.** Every hull is a small map of its own,
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
-  middle. Its design is the loop's `layout`, by default
-  `cycler_cruciform`, the Cruciform Fleet Pavilion with its piers run out
-  for 24 berths. Its hangar door is on the
-  atrium's south-east face, between the south and east piers, so you can
-  fly straight in; NPCs ride on the pier berths, so you see them aboard. They're made from the loop data when the game starts
+  middle. Its design is the loop's `layout`, one per owner (see The hulls
+  below); NPCs ride on its outside berths, so you see them aboard. They're made from the loop data when the game starts
   (`Cyclers.installMaps`) and aren't in `Fields.list`. During a pass the
   map is a moving bubble in the planet's system space
   (`Fields.systemBubbles`): `Fields.systemOf`, `bodyCenter` and
@@ -197,7 +194,7 @@ offline plan (the cycler fly-out included).
   soft brake, and the next stop's space comes up when the next pass
   begins. `Fields.systemOf` has no clock, so hull maps go by
   `Cyclers.clock`, which `Game:step` sets.
-- **Seeing them:** passing hulls are drawn as wheels out in the space,
+- **Seeing them:** passing hulls are drawn out in the space as themselves (`src/cycler_look.lua`), never under `T.cyclerFarSize` on screen,
   listed on the compass strip, and on the system map with their whole
   pass dotted and the time until they leave.
 - **Docking aboard** is the ordinary kind: the station sits still in its
@@ -217,6 +214,51 @@ offline plan (the cycler fly-out included).
 - **Asking it:** `Cyclers.state(loop, hull, t)` (riding a leg, or passing a
   stop, with times), `Cyclers.nextDeparture`, `Cyclers.departuresFrom(planet,
   t)`, `Cyclers.arrival` (when a departure gets in further round the loop).
+
+## The hulls
+
+Each owner flies one design of its own (a loop's `layout`), with its engines aft. The
+berths are sheltered: behind something wide that leads, or inside the hull's own arms.
+Rings belong to the Estates; nobody else's cycler has one.
+
+| Owner | Design (`data/stations/`) | Berths | Hangar (px) |
+|---|---|---|---|
+| The Estates | `cycler_estates_stick`: a garden ring at the bow, small rings down the spine, ships along both sides | 14 | 360 x 600 in two halls |
+| Zhuhai | `cycler_zhuhai_pagoda`: a pagoda on its side, widest roof first, ships hanging behind each roof | 20 | 340 x 560 in two halls |
+| The Diwan | `cycler_diwan_star`: a six-pointed star without its aft point, the middle a harbour open astern | 12 | 380 x 420 |
+| Jove | `cycler_jove_flattop`: one spine, ships clamped along both sides, broken by solid stretches | 18 | 320 x 500 |
+| Providence | `cycler_providence_vee`: two armoured wings in a V, shut at the bow, ships along the inner faces | 14 | 380 x 560 |
+| Bowman | `cycler_bowman_dome`: built like its cloud platforms, the dome the hangar, a branch off the tail | 16 | 500 x 340 |
+| The Brand | none yet: the Pluto run names no layout, so it flies the plain cross (`cycler_cruciform`) | 24 | none |
+
+The hangar (the design's `hangar` field, cells of 20 px) is a working one. Ships up to
+`T.cyclerHangarLength` park inside; longer ones ride on a berth and go inside only when
+the berths are full (`Game.ridesOutside`, asked by the live docking and the offline
+placing alike). A loop may book more ships than the hull has berths, as long as berths
+and hangar together hold them; the fast suite checks that with three in four of them long haulers. The hulls are 3,000 to
+4,300 px long. Hangars are kept close to each other in size (7 to 12 ships of 200 px), and
+ships need about 630 px of open space ahead of a berth's edge to get in.
+
+Files no loop flies, which still open in the editor: the long haulers
+(`cycler_estates`, `cycler_zhuhai` and so on, one per owner) and earlier shapes
+(`cycler_estates_orrery`, `cycler_estates_liner`, `cycler_zhuhai_yard`,
+`cycler_zhuhai_fortress`, `cycler_diwan_crescent`, `cycler_diwan_caravanserai`,
+`cycler_jove_fork`, `cycler_bowman_sphere`, `cycler_bowman_carrier`,
+`cycler_providence_wedge`, `cycler_brand_pack`).
+
+They're ordinary station designs: open them in the Shipyard (F2) and edit them
+like any other. +x is the way the hull flies. A part ticked **Main engine bell**
+(`role = "engine"`) or **Braking engine bell** (`role = "retro"`) gets a plume out
+of its far edge, as wide as that edge. Keep a design's furthest point within
+`T.cyclerMergeLead` less `T.cyclerHullClear` of its middle (2500 px), or ships
+would meet it inside its own hull.
+
+`Cyclers.course` says which way a hull points and `Cyclers.engines` what its
+engines show, both from the clock. Nothing flies by them: the path and the
+timetable don't change. Coming in, the braking engines burn and ease off early
+in the boarding window; it falls cold, swinging its nose to the way out (slower
+than the path itself bends, since ships are moored to it); the main engines burn
+hard on the way out and run low through deep space.
 
 ## Berths
 
@@ -244,9 +286,9 @@ aboard per leg, per loop. Seed 1, six hours, 386 NPCs:
 | Pluto run | 1.3 | 2 | 3 | 3 | 6 |
 
 Berths are set at about the busiest 1 leg in 100; a ship turned away
-waits one cadence for the next hull. Every hull has 24 physical berths,
-so the two busiest loops are at the hull's limit; past that they want a
-shorter cadence (more hulls) rather than a bigger hull. Re-run the probe
+waits one cadence for the next hull. A hull's design has at least the
+berths its loops book (the fast suite checks). 24 is about as many as fit:
+past that a loop wants a shorter cadence (more hulls) rather than a bigger hull. Re-run the probe
 after economy or population changes.
 
 `tests/cyclers.lua` (fast suite) checks the data against the planets and

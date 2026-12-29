@@ -443,8 +443,9 @@ function A.wake(game,r,crossing)
   if st then
    e.route={st};e.routeIndex=1
    if not exact then
-    -- (on a pier's berth, where the ships riding along are)
-    game:dockInstantly(e,st,{berth=true})
+    -- (in the hull's hangar, or on a berth when it's a long ship:
+    -- Game.ridesOutside)
+    game:dockInstantly(e,st)
     if e.dockState then e.dockState.stay=math.max(0,aboard.ride.t1-game.universe.clock);e.dockState.departAt=aboard.ride.t1 end
    end
   end
