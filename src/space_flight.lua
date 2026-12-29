@@ -91,6 +91,7 @@ end
 -- Records waiting on a way from the thread, by the leg it's for (weak, so
 -- nothing of it is saved: a save loaded mid-wait finds its way lazily).
 SF.waiting = setmetatable({}, { __mode = "k" })
+SF.noWay = setmetatable({}, { __mode = "k" })
 
 -- A record's way for the leg it's on now (r.navWay, set as the leg starts:
 -- src/alife.lua start), if it has one for that leg.
@@ -106,6 +107,8 @@ function SF.wayOf(r, from, to)
 	if r.state ~= "travel" or not r.depart then return end
 	local wait = SF.waiting[r]
 	if wait and wait.from == from and wait.to == to and wait.depart == r.depart then return end
+	local none = SF.noWay[r]
+	if none and none.from == from and none.to == to and none.depart == r.depart then return end
 	-- (legs from a save made before ways were kept, a few a step: they
 	-- all ask at once as the save loads, each a search of up to a few ms,
 	-- B-095; the rest are drawn straight until their turn)
@@ -126,7 +129,9 @@ function SF.wayOf(r, from, to)
 	if al and al.from == from and al.to == to and al.x then ax, ay = al.x, al.y end
 	local bx, by = L.position(to, r.arrive or r.depart)
 	w = SF.way(planet, ax, ay, bx, by, r, nil, r.depart)
-	if not w then return end
+	-- (no way there: remembered for the leg, or every look at where the
+	-- ship is searches the whole mesh again, tens of ms a time)
+	if not w then SF.noWay[r] = { from = from, to = to, depart = r.depart }; return end
 	w.from, w.to = from, to
 	r.navWay = w
 	return w, planet

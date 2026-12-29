@@ -34,6 +34,11 @@ local function systemFrame(game)
  return planet,-ox,-oy
 end
 Map.systemFrame=systemFrame
+-- The area whose places the map marks and lists: the moon you're at when
+-- it's built into its planet's map (Game:playerArea), else this map's own.
+local function areaOf(game)
+ return not game.lane and game:playerArea() or game.fieldId
+end
 function Map.places(game)
  local result={}
  if game.lane and game.trip then
@@ -42,11 +47,31 @@ function Map.places(game)
    result[#result+1]={id=exit[2],name=Fields[exit[2]].name,kind='moon_gate',x=x,y=y}
   end
  else
-  for _,place in ipairs(Locations.list(game.fieldId)) do
+  for _,place in ipairs(Locations.list(areaOf(game))) do
    -- (a system space's departures are just points on the open edge)
    if not place.space then
    local x,y=Locations.position(place.id,game.universe.clock)
    result[#result+1]={id=place.id,name=place.name,kind=place.kind,x=x,y=y}
+   end
+  end
+ end
+ return result
+end
+-- The stations of the system's other bodies: marked and clickable like the
+-- places here, but left out of the numbered list beside the map.
+function Map.farStations(game)
+ local result={}
+ local planet,sx,sy=systemFrame(game)
+ if not planet then return result end
+ local here,clock=areaOf(game),game.universe.clock
+ for _,id in ipairs(Fields.systemBodies(planet)) do
+  if id~=here then
+   local fx,fy=Fields.frameOffset(id,clock)
+   for _,place in ipairs(Locations.list(id)) do
+    if place.kind=='station' and not place.space then
+     local x,y=Locations.position(place.id,clock)
+     result[#result+1]={id=place.id,name=place.name,kind='station',x=x+fx+sx,y=y+fy+sy}
+    end
    end
   end
  end
@@ -191,13 +216,19 @@ function Map.mousepressed(game,x,y,button)
     return true
    end
   end
-  for i,p in ipairs(Map.places(game)) do
+  -- (the nearest mark: zoomed out on a whole system they crowd together)
+  local hit,best=nil,14^2
+  local function try(p)
    local sx,sy=Map.toScreen(game,p.x,p.y)
-   if (inside(v,x,y) and (x-sx)^2+(y-sy)^2<14^2)
-    or (x>=w-282 and y>=98+(i-1)*38 and y<98+i*38) then
-    m.selected=p.id;require('src.ui.alife_overlay').select(nil); return true
-   end
+   local d=(x-sx)^2+(y-sy)^2
+   if d<best then hit,best=p,d end
   end
+  for i,p in ipairs(Map.places(game)) do
+   if inside(v,x,y) then try(p)
+   elseif x>=w-282 and y>=98+(i-1)*38 and y<98+i*38 then hit=p end
+  end
+  if inside(v,x,y) then for _,p in ipairs(Map.farStations(game)) do try(p) end end
+  if hit then m.selected=hit.id;require('src.ui.alife_overlay').select(nil); return true end
  end
  if button==2 and inside(v,x,y) then
   require('src.debugtravel').point(game,Map.toWorld(game,x,y))
@@ -216,6 +247,7 @@ function Map.draw(game)
  if not Map.isOpen(game) then return end
  local v,w,h=viewport(); local m=game.localMap
  local f=Fields[game.fieldId]; local clock=game.universe.clock
+ local area=areaOf(game)
  local scale=m.base*m.zoom
  lg.push('all'); lg.origin()
  lg.setColor(.015,.035,.055,.98); lg.rectangle('fill',0,0,w,h)
@@ -223,7 +255,7 @@ function Map.draw(game)
  local name=game.lane and (Fields[game.trip.from].name..' / '..Fields[game.trip.to].name) or f.name
  local planet,sx,sy=systemFrame(game)
  if planet then
-  local here=game.space and not game.space.core and 'open space' or f.name
+  local here=game.space and not game.space.core and 'open space' or Fields[area].name
   lg.print('SYSTEM MAP  /  '..Fields[planet].name..' system  /  '..here,24,22)
  else
  lg.print('LOCAL MAP  /  '..name,24,22)
@@ -306,14 +338,13 @@ function Map.draw(game)
     end
    end
   end
-  -- each body: its map's edge, the world itself and its name; the other
-  -- bodies' stations as small dim marks
+  -- each body: its map's edge, the world itself and its name
   for _,id in ipairs(Fields.systemBodies(planet)) do
    local F=Fields[id]
    local bx,by=Fields.bodyCenter(id,clock)
    bx,by=bx+sx,by+sy
    local x,y=Map.toScreen(game,bx,by)
-   local here=id==game.fieldId
+   local here=id==area
    -- (no edge for a body built into its planet's map: it's open space
    -- all round, T.mergedPlanetSpace, T.mergedMoons)
    if not (Fields.merged(id) or Fields.mergedMoon(id)) then
@@ -325,17 +356,6 @@ function Map.draw(game)
    end
    lg.setColor(here and HUD.AQUA or HUD.DIM)
    lg.printf(F.name,x-100,y-math.max(F.planetR and F.planetR*scale or 0,6)-18,200,'center')
-   if not here then
-    for _,place in ipairs(Locations.list(id)) do
-     if place.kind=='station' and not place.space then
-      local lx,ly=Locations.position(place.id,clock)
-      local fx,fy=Fields.frameOffset(id,clock)
-      local qx,qy=Map.toScreen(game,lx+fx+sx,ly+fy+sy)
-      lg.setColor(colors.station[1],colors.station[2],colors.station[3],.45)
-      lg.rectangle('line',qx-2,qy-2,4,4)
-     end
-    end
-   end
   end
   -- the wildcat hideouts you know of (found, or under a bounty), and the
   -- one you're in: a diamond and its name; the rest are on no chart
@@ -406,18 +426,26 @@ function Map.draw(game)
   end
  end)
  require('src.ui.alife_overlay').draw(game,Map.toScreen,HUD.font(12))
- for i,p in ipairs(Map.places(game)) do
+ local places,far=Map.places(game),Map.farStations(game)
+ local function name(p,x,y)
+  if m.selected~=p.id then return end
+  lg.setColor(1,.85,.4); lg.circle('line',x,y,12)
+  lg.print(p.name,x+16,y+4)
+ end
+ for _,p in ipairs(far) do
+  local x,y=Map.toScreen(game,p.x,p.y)
+  lg.setColor(colors.station); lg.rectangle('line',x-4,y-4,8,8)
+  name(p,x,y)
+ end
+ for i,p in ipairs(places) do
   local x,y=Map.toScreen(game,p.x,p.y)
   lg.setColor(colors[p.kind] or HUD.AQUA)
   if p.kind=='station' then lg.rectangle('line',x-4,y-4,8,8)
   elseif p.kind=='moon_gate' then lg.polygon('line',x,y-6,x+6,y,x,y+6,x-6,y)
   else lg.circle('line',x,y,4) end
   -- (zoomed out on a whole system, the numbers would pile up on the map)
-  if not planet or (f.radius or 0)*scale>90 then lg.print(tostring(i),x+7,y-14) end
-  if m.selected==p.id then
-   lg.setColor(1,.85,.4); lg.circle('line',x,y,12)
-   lg.print(p.name,x+16,y+4)
-  end
+  if not planet or (Fields[area].radius or 0)*scale>90 then lg.print(tostring(i),x+7,y-14) end
+  name(p,x,y)
  end
  local px,py=playerPos(game); local x,y=Map.toScreen(game,px,py)
  local alive=game.player and not game.player.dead and game.player.body and not game.player.body:isDestroyed()
@@ -434,17 +462,20 @@ function Map.draw(game)
  lg.print(('%g world units'):format(units),v.x+16,v.y+v.h-42)
  lg.setScissor()
  lg.setColor(HUD.AQUA); lg.print('LOCATIONS',w-280,74)
- for i,p in ipairs(Map.places(game)) do
+ local function detail(p)
+  if m.selected~=p.id then return end
+  local distance=math.sqrt((p.x-px)^2+(p.y-py)^2)
+  lg.setColor(HUD.DIM)
+  lg.printf(p.name..('\nDistance: %.0f world units'):format(distance),w-280,h-130,250)
+ end
+ for i,p in ipairs(places) do
   local yy=98+(i-1)*38
   if m.selected==p.id then lg.setColor(.1,.2,.25); lg.rectangle('fill',w-288,yy-3,270,36) end
   lg.setColor(colors[p.kind] or HUD.AQUA)
   lg.printf(i..'  '..p.name,w-280,yy,260)
-  if m.selected==p.id then
-   local distance=math.sqrt((p.x-px)^2+(p.y-py)^2)
-   lg.setColor(HUD.DIM)
-   lg.printf(p.name..('\nDistance: %.0f world units'):format(distance),w-280,h-130,250)
-  end
+  detail(p)
  end
+ for _,p in ipairs(far) do detail(p) end
  lg.setColor(HUD.DIM); lg.print('Nearby: ships / wrecks / cargo',w-280,h-65)
  drawDestinationDropdown(game)
  lg.pop()

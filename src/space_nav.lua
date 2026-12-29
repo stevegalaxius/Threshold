@@ -143,7 +143,7 @@ local function fieldsOf(planet)
 			block = R > 0 and R + min(T.surfacePullRange, R * 0.5) + T.navPullClear or 0
 		end
 		local open = block < F.radius
-		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = F.radius, block = block, open = open, rock = open and ownRock(F) or nil }
+		f.bodies[#f.bodies + 1] = { id = id, x = x, y = y, r = F.radius, block = block, core = open and (F.planetR or 0) > 0 and F.planetR or nil, open = open, rock = open and ownRock(F) or nil }
 	end
 	-- the corridors kept clear (src/system_space.lua's corridors)
 	for _, l in ipairs(Fields.spaceLinks(planet)) do
@@ -296,6 +296,12 @@ local function crossesBubble(f, ax, ay, bx, by, pad)
 		local t = min(1, max(0, ((b.x - ax) * dx + (b.y - ay) * dy) / l2))
 		local cx, cy = ax + dx * t - b.x, ay + dy * t - b.y
 		local r = b.block
+		-- (a place inside a body's pull band, such as Ceres's drill: the way
+		-- in or out of the band is open, only the body itself is shut)
+		if b.core and r > 0 then
+			local r2 = r * r
+			if (ax - b.x) ^ 2 + (ay - b.y) ^ 2 < r2 or (bx - b.x) ^ 2 + (by - b.y) ^ 2 < r2 then r = b.core + T.navPullClear end
+		end
 		if r > 0 and cx * cx + cy * cy < (r + (b.open and 0 or pad)) ^ 2 then return b.id end
 	end
 end
