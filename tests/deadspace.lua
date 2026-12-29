@@ -211,7 +211,10 @@ return function()
    approach(g,on)
    local e=require('src.live_ships').here(g,hire.id);e.body:setPosition(g.player.body:getX()+300,g.player.body:getY()+500)
    if n==1 then
-    assert(until_(g,20,function() return Warning.isOpen(g) end),'no warning before the lock');Warning.keypressed(g,'return')
+    -- (a loose rock can knock you off the way in: line up again)
+    local ok=false
+    for _=1,4 do ok=ok or until_(g,5,function() return Warning.isOpen(g) end);if not ok then approach(g,on) end end
+    assert(ok,'no warning before the lock');Warning.keypressed(g,'return')
    end
   end
  end
@@ -226,4 +229,125 @@ return function()
  D.tick(g,u.clock);Sites.prune(u,'earth',g)
  assert(not Sites.list(u)[prize.id],'a cleared complex is still there')
  print(('ok  complex: three pockets with a hire along, locked past the first, paid %d CR'):format(u.credits-credits))
+
+ -- NPC crews ---------------------------------------------------------------------
+ local P=require('src.population');local Rep=require('src.reputation');local Live=require('src.live_ships')
+ local Personality=require('src.personality');local History=require('src.npc_history')
+ local function hunters(planet,n)
+  local list={}
+  for _=1,n*4 do
+   if #list<n then
+    P.spawn(g,planet,'hunter',false)
+    local r=u.npcs['npc/'..u.nextNpcId]
+    if r and r.workProfile=='bounty_hunter' and not r.testHunter then
+     Live.release(g,r.id);r.testHunter=true;list[#list+1]=r
+     require('src.supplies').provision(r)
+     r.state='idle';r.area=planet;r.node=D.gateNode(planet);r.route={r.node,r.node};r.index=1;r.transit,r.offset,r.docking=nil,nil,nil
+    end
+   end
+  end
+  assert(#list==n,'only '..#list..' hunters to be had')
+  return list
+ end
+ local function crewOn(inst,list)
+  local boss=list[1]
+  assert(D.sign(u,inst,boss.id,u.clock),'a hunter could not sign on')
+  for i,r in ipairs(list) do
+   r.task={id=i==1 and inst.offer or 'complex_crew/'..r.id,kind=i==1 and 'complex' or 'complex_crew',site=inst.id,
+    boss=i>1 and boss.id or nil,target=D.gateNode(inst.home),phase='hunting'}
+   inst.crews[boss.id].members[r.id]=true
+  end
+  return boss
+ end
+ local function enemies(inst) local l={};for n=1,3 do for _,r in ipairs(W.members(u,Sites.fieldId(inst.id,n))) do l[#l+1]=r end end;return l end
+
+ -- Offline: wait at the gate, go in, fight through all three, out and paid;
+ -- a player on the same contract loses it, with nothing paid.
+ local raced=D.create(u,'mars')
+ for _,r in ipairs(enemies(raced)) do r.ship.armor=math.min(r.ship.armor,15) end
+ local pack=hunters('mars',3);local boss=crewOn(raced,pack)
+ D.sign(u,raced,'player',u.clock)
+ Q.state(u).active['quest/race']={id='quest/race',kind='complex',giver=raced.giver,subject=raced.id,area='mars',unit=raced.pay,amount=1,quiet=true,title='Clear the complex',state='active',deadline=raced.expires}
+ local paid0=0;for _,r in ipairs(pack) do paid0=paid0+(r.credits or 0) end
+ local mine=u.credits
+ local depth=0
+ for _=1,900 do
+  u.clock=u.clock+4;D.tick(g,u.clock)
+  for _,r in ipairs(pack) do if r.assault then depth=math.max(depth,r.assault.pocket) end end
+  if raced.done and #W.hunters(u,raced.id)==0 then break end
+ end
+ assert(raced.done and raced.clearedBy and raced.clearedBy~='player' and depth==3,'the hunters did not clear it: '..tostring(raced.clearedBy)..' depth '..depth)
+ local paid=0;for _,r in ipairs(pack) do if r.state~='dead' then
+  paid=paid+(r.credits or 0);assert(not r.assault and r.area=='mars' and not (r.task and r.task.site==raced.id),r.id..' never came home') end end
+ assert(paid>paid0 and u.credits==mine and #Q.active(u)==0,'the race was paid wrong')
+ Sites.prune(u,'earth',g);assert(not Sites.list(u)[raced.id],'a complex they cleared is still open')
+
+ -- What losing a race to the player does: nothing to a crew still on its way,
+ -- something to one inside, more to one that lost somebody, and less where
+ -- you were on good terms or fought side by side. Never an enemy in one go.
+ local function lost(set)
+  local inst=D.create(u,'venus');local r=hunters('venus',1)[1];crewOn(inst,{r})
+  local pers=Personality.ensure(r);pers.ambition=.5
+  local before=set.had or 0;Rep.addGoodwill(u,r,before-Rep.goodwill(u,r));before=Rep.goodwill(u,r)
+  if set.inside then r.assault={site=inst.id,pocket=1,x=0,y=0,since=u.clock,deep=true,beside=set.beside};r.state='assault' end
+  if set.lost then inst.crews[r.id].lost=1 end
+  if set.ambition then pers.ambition=set.ambition end
+  D.sign(u,inst,'player',u.clock);inst.lastKill='player'
+  for _,e in ipairs(enemies(inst)) do e.state='dead' end
+  D.cleared(g,u,inst)
+  local change=Rep.goodwill(u,r)-before
+  local noted=false
+  for _,h in ipairs(r.history or {}) do if (h.kind or h[1])=='outraced' then noted=true end end
+  r.assault=nil;u.npcs[r.id]=nil;Sites.close(u,inst,g)
+  return change,Rep.hostile(before+change)
+ end
+ local away,inside,worse,keen=lost{},lost{inside=true},lost{inside=true,lost=true},lost{inside=true,ambition=1}
+ assert(away==0,'a crew that never got there held it against you')
+ assert(inside<0 and worse<inside and keen<inside,('grudges: inside %.1f, lost one %.1f, ambitious %.1f'):format(inside,worse,keen))
+ assert(lost{inside=true,had=60}>inside and lost{inside=true,had=-15}<inside,'history with you makes no difference')
+ assert(lost{inside=true,beside=true}>=-1,'fighting side by side did not even it out')
+ local _,enemy=lost{inside=true,lost=true,ambition=1,had=-20}
+ assert(not enemy,'one lost race made an enemy')
+ local r={id='npc/test-hot'};Personality.ensure(r).aggression=.9
+ Rep.addGoodwill(u,r,-80);assert(D.vengeful(u,r));Personality.ensure(r).aggression=.2;assert(not D.vengeful(u,r),'a calm captain comes after you')
+ print(('ok  races: 3 hunters cleared one offline; losing costs %.0f, %.0f with a crewmate lost'):format(inside,worse))
+
+ -- Live: a crew at the gate you're parked by flies into it, and comes into the
+ -- pocket you're in the way you did.
+ gate=assert(D.findGate(g,'earth'));g.player.armor=1e9
+ g.player.body:setPosition(gate.body:getX()+2500,gate.body:getY()+2500);g.player.body:setLinearVelocity(0,0)
+ local seen=D.create(u,'earth');local two=hunters('earth',2);crewOn(seen,two)
+ seen.crews[two[1].id].go=true
+ for i,h in ipairs(two) do
+  local bx,by=g:driverBreech(gate)
+  assert(require('src.alife').wake(g,h,{x=bx-2600*math.cos(gate.angle)-i*600*math.sin(gate.angle),y=by-2600*math.sin(gate.angle)+i*600*math.cos(gate.angle),a=0,vx=0,vy=0,w=0,clock=u.clock}),'no live hunter')
+ end
+ local fired=0
+ local t0=u.clock
+ local took=until_(g,85,function()
+  g.player.armor=1e9;g.player.body:setLinearVelocity(0,0)
+  for _,h in ipairs(two) do local e=Live.here(g,h.id)
+   if e and e.launch and not h.flew then h.flew=true;fired=fired+1 end
+  end
+  return two[1].assault and two[2].assault
+ end)
+ assert(took and fired>=1,('the crew did not take the gate: %s, %s, fired %d'):format(tostring(two[1].state),tostring(two[2].state),fired))
+ assert(not Live.here(g,two[1].id),'a ship on the shot is still here')
+ -- (held on the shot till you're there yourself)
+ for _,h in ipairs(two) do h.assault.hop=u.clock+9 end
+ D.sign(u,seen,'player',u.clock);g:startDeepCoast({site=seen.id,pocket=1})
+ assert(until_(g,12,function() return not g.coast end) and g.fieldId==Sites.fieldId(seen.id,1))
+ local both=until_(g,15,function() g.player.armor=1e9;return Live.here(g,two[1].id) and Live.here(g,two[2].id) end)
+ assert(both,'the crew did not come in after you: '..tostring(two[1].assault and two[1].assault.hop)..' '..u.clock)
+ for _,h in ipairs(two) do
+  local e=Live.here(g,h.id);local s1=Fields[g.fieldId].spawn
+  assert(not require('src.combat').hostile(g,e,g.player),'a rival crew shoots at you for being there')
+  h.ship.armor=1e6;e.armor=1e6
+ end
+ for _,r in ipairs(W.members(u,g.fieldId)) do local e=Live.here(g,r.id);if e then e.lastHitBy=Live.here(g,two[1].id);e.dead=true else W.kill(u,r,u.clock,two[1].id) end end
+ run(g,.5)
+ -- on to the next pocket by its gate, ahead of you
+ local onward=until_(g,75,function() g.player.armor=1e9;return two[1].assault and two[1].assault.pocket==2 end)
+ assert(onward,'the crew did not go on: '..tostring(two[1].state))
+ print(('ok  gate: a live crew of 2 through it in %.0f s'):format(u.clock-t0))
 end

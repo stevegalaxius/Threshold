@@ -1129,7 +1129,7 @@ Population.register('hunter',{
  budget=function()
   local u=Population.universe;local n=0
   for _,r in pairs(u and u.npcs or {}) do if r.wildcat and not r.wildcat.deep and alive(r) then n=n+1 end end
-  return math.ceil(n*T.huntersPerWildcat)
+  return math.ceil(n*T.huntersPerWildcat)+T.deepHunters
  end,
  nodes=function(game,area) return L.stations(area,'trade') end,
  -- counted at home, wherever it is (inside a site, say)

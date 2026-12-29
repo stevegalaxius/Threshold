@@ -212,7 +212,11 @@ T.deepSiteLife = 3600
 -- - 1 others, who wait at the gate for each other up to deepMuster s. Crossing
 -- a pocket to its next gate takes deepGateTime where nobody's watching. One
 -- locked in with nothing left to shoot is lost after deepStuckTime.
-T.deepCrewMax, T.deepMuster = 3, 600
+T.deepCrewMax, T.deepMuster = 5, 1500
+T.deepDare = 1.0              -- share of the complex's strength (dps x armour) a crew wants before it goes in
+T.deepRivalPull = 15         -- score each crew already on a contract adds to it for a hunter (10 = 1 AU nearer)
+T.deepLookAgain = 180         -- s before a hunter that couldn't raise a big enough crew looks again
+T.deepHunters = 6             -- bounty hunters the complexes add to the ones the hideouts keep
 T.deepGateTime = 20
 T.deepStuckTime = 1500
 T.deepGateGiveUp = 90          -- s a live one tries for a gate before it just goes
