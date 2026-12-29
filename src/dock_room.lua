@@ -147,7 +147,7 @@ function R.offlineBerth(u,r,id)
  local length,width=dimensions(hull)
  local doorway=false
  for _,d in ipairs(def.docks or {def.dock}) do if d and width/2+10<=(d.hw or 0) then doorway=true end end
- if L.byId[id] and L.byId[id].cycler then doorway=false end
+ local outside=require('src.game').ridesOutside(id,r.ship.hull)
  local taken,inHangar={},0
  for _,o in pairs(u and u.npcs or {}) do
   if o~=r and o.state=='docked' and o.node==id then
@@ -156,6 +156,15 @@ function R.offlineBerth(u,r,id)
  end
  -- (the hangar while it has room, as on waking: its room is the station's
  -- places for this hull less its berths)
+ local function berth()
+  for i,b in ipairs(def.berths) do
+   local bl=b.maxLength or b.size*T.berthShipScale*2
+   local bw=b.maxWidth or b.size*T.berthShipScale*1.1
+   if not taken[i] and length<=bl and width<=bw then return i end
+  end
+ end
+ -- (a big ship aboard a cycler: a berth first, as on waking)
+ if outside then return berth() end
  if doorway then
   local berths=0
   for _,b in ipairs(def.berths) do
@@ -163,11 +172,7 @@ function R.offlineBerth(u,r,id)
   end
   if inHangar<R.capacity(id,r.ship.hull)-berths then return nil end
  end
- for i,b in ipairs(def.berths) do
-  local bl=b.maxLength or b.size*T.berthShipScale*2
-  local bw=b.maxWidth or b.size*T.berthShipScale*1.1
-  if not taken[i] and length<=bl and width<=bw then return i end
- end
+ return berth()
 end
 -- Where a record docked offline at station `id` is: at berth i, or with
 -- no berth in the hangar, which a woken ship is put in at the middle of the

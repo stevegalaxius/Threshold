@@ -258,6 +258,8 @@ T.cyclerTurnSettle, T.cyclerBurnLight = 0.4, 3
 T.cyclerCruiseBurn, T.cyclerBurnEase, T.cyclerBrakeShare = 0.16, 10, 0.35
 -- From far off a hull is never drawn shorter than cyclerFarSize screen px.
 T.cyclerFarSize = 34
+-- Ships up to this long (px) park inside a cycler; longer ones take its berths.
+T.cyclerHangarLength = 200
 -- Changing cyclers at a stop: the next one has to leave at least this long
 -- after the first gets in.
 T.cyclerTransfer = 60

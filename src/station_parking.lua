@@ -12,6 +12,13 @@ function P.dimensions(hullId)
 end
 return function(Game)
  Game.shipDimensions=P.dimensions
+ -- A cycler's hangar is for ships up to T.cyclerHangarLength; a longer one
+ -- rides on a berth, and goes inside only when the berths are full. Online
+ -- (src/docking.lua, Game:dockInstantly) and offline (src/dock_room.lua) ask this.
+ function Game.ridesOutside(locationId,hullId)
+  local place=locationId and require('src.locations').byId[locationId]
+  return place and place.cycler and (P.dimensions(hullId))>T.cyclerHangarLength or false
+ end
  function Game.hangarSize(st)
   local h=st.def and st.def.hangar or {}
   return h.w or T.hangarW,h.h or T.hangarH
@@ -120,6 +127,10 @@ return function(Game)
   for i in ipairs(self:stationMoorings(st)) do if self:mooringFits(st,i,hullId,ignore) then return i end end
  end
  function Game:shipParkingFit(st,hullId,ignore)
+  if Game.ridesOutside(st.locationId,hullId) then
+   local mooring=self:mooringFit(st,hullId,ignore)
+   if mooring then return {mooring=mooring} end
+  end
   local bay=self:hangarFit(st,hullId,ignore)
   if bay then return {bay=bay} end
   local mooring=self:mooringFit(st,hullId,ignore)

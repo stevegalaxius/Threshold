@@ -54,7 +54,8 @@ function Q.chokepoint(r,index)
   -- never waits for a runway: the offline twin of the live line, which
   -- leaves berth-bound ships out (liveLine below). Offline there are no
   -- free-berth counts to read, so this goes by the hull: one too wide for
-  -- every doorway, or any ship at a cycler, makes for a berth.
+  -- every doorway makes for a berth. Nor does anyone queue at a cycler: it
+  -- leaves on time, and a ship that finds the door busy takes a berth.
   local okDef,sdef=pcall(L.stationDefinition,id)
   if okDef and sdef and sdef.berths and #sdef.berths>0 and r.ship then
    local hull=require('src.data').hulls[r.ship.hull]

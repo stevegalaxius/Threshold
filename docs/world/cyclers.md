@@ -176,8 +176,8 @@ offline plan (the cycler fly-out included).
   (`Game:updateSpaceStaging`), wherever you are on the hull's map, and it
   wakes the ships out there on cycler legs (`Game:prewakeScene`), so you
   see them fly in, cross into the hull's map and dock, rather than turn
-  up on the berths. A cycler's station has no hangar: everyone riding
-  takes a berth (`Game:hangarFit`).
+  up on the berths. Small ships park in the hull's hangar, long ones on
+  its berths (`Game.ridesOutside`; see The hulls).
 - **Hull maps.** Every hull is a small map of its own,
   `Fields["cyc_<loop>_<hull>"]` (`T.cyclerMapRadius`), with its station
   (`station:cyc_<loop>_<hull>`, no market or services yet) still in the
@@ -217,31 +217,32 @@ offline plan (the cycler fly-out included).
 
 ## The hulls
 
-Each owner flies one design of its own, in the style of its stations, with a
-turning hab ring and engines aft (a loop's `layout`).
+Each owner flies one design of its own (a loop's `layout`), with its engines aft. The
+berths are sheltered: behind something wide that leads, or inside the hull's own arms.
+Rings belong to the Estates; nobody else's cycler has one.
 
-| Owner | Design (`data/stations/`) | Berths | Hangar drawn (px) |
+| Owner | Design (`data/stations/`) | Berths | Hangar (px) |
 |---|---|---|---|
-| The Estates | `cycler_estates_liner`: a liner round a glass garden, the hall right across her with a door each side | 20 | 480 x 800 |
-| Zhuhai | `cycler_zhuhai_fortress`: a walled works, two cargo yards, a tulou, the hangar behind a bow gate | 24 | 560 x 880 |
-| The Diwan | `cycler_diwan_caravanserai`: a white hull pointed at both ends, an eight-pointed court | 16 | 480 x 640 |
-| Jove | `cycler_jove_flattop`: a freight deck with another member's hull welded on | 24 | 520 x 920 |
-| Providence | `cycler_providence_wedge`: a solid deck, the ring let into it | 20 | 240 x 200 |
-| Bowman | `cycler_bowman_carrier`: three pressure spheres in a cradle, the hangar in the bow | 12 | 480 x 720 |
-| The Brand | `cycler_brand_pack`: a sealed tray of capsules | 12 | 240 x 200 |
+| The Estates | `cycler_estates_stick`: a garden ring at the bow, small rings down the spine, ships along both sides | 16 | 520 x 720 |
+| Zhuhai | `cycler_zhuhai_pagoda`: a pagoda on its side, widest roof first, ships hanging behind each roof | 24 | 560 x 800 |
+| The Diwan | `cycler_diwan_star`: a six-pointed star without its aft point, the middle a harbour open astern | 16 | 480 x 600 |
+| Jove | `cycler_jove_flattop`: one spine, bays cut in along both sides, broken by solid stretches | 18 | 560 x 920 |
+| Providence | `cycler_providence_vee`: two armoured wings in a V, shut at the bow, ships along the inner faces | 18 | 480 x 800 |
+| Bowman | `cycler_bowman_dome`: built like its cloud platforms, the dome the hangar, a branch off the tail | 18 | 1040 x 880 |
+| The Brand | none yet: the Pluto run names no layout, so it flies the plain cross (`cycler_cruciform`) | 24 | none |
 
-A hall is drawn at the size of the design's `hangar` field (cells of 20 px).
-Nobody parks inside yet: `Game:hangarFit` gives cyclers no hangar, so a ship that
-docks takes a berth.
+The hangar (the design's `hangar` field, cells of 20 px) is a working one. Ships up to
+`T.cyclerHangarLength` park inside; longer ones ride on a berth and go inside only when
+the berths are full (`Game.ridesOutside`, asked by the live docking and the offline
+placing alike). A loop may book more ships than the hull has berths, as long as berths
+and hangar together hold them; the fast suite checks that with the longest ship there is.
 
 Files no loop flies, which still open in the editor: the long haulers
-(`cycler_estates`, `cycler_zhuhai` and so on, one per owner) and the first go at
-other shapes (`cycler_estates_orrery`, `cycler_zhuhai_yard`, `cycler_diwan_crescent`,
-`cycler_jove_fork`, `cycler_bowman_sphere`).
-
-The Brand's motif: sealed black casework, identical two-tone capsules in counted
-rows, a hot red line, and its mark, a ring struck through with one bar. The hab
-ring is the mark, and it's stamped small on the plates.
+(`cycler_estates`, `cycler_zhuhai` and so on, one per owner) and earlier shapes
+(`cycler_estates_orrery`, `cycler_estates_liner`, `cycler_zhuhai_yard`,
+`cycler_zhuhai_fortress`, `cycler_diwan_crescent`, `cycler_diwan_caravanserai`,
+`cycler_jove_fork`, `cycler_bowman_sphere`, `cycler_bowman_carrier`,
+`cycler_providence_wedge`, `cycler_brand_pack`).
 
 They're ordinary station designs: open them in the Shipyard (F2) and edit them
 like any other. +x is the way the hull flies. A part ticked **Main engine bell**

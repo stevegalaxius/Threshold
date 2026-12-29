@@ -236,7 +236,10 @@ return function()
   local sx0,sy0=L.position('station:'..rid,g.universe.clock)
   rs:alifeVisit(h.id,h,g.universe.clock,sx0,sy0,0,true)
   local docked=assert(rs.alifeOnline[h.id],'ship riding the hull not woken aboard')
-  assert(docked.alifeAboard and docked.dockState and docked.dockState.done and docked.dockState.berth,'ship riding the hull is not docked on a berth')
+  assert(docked.alifeAboard and docked.dockState and docked.dockState.done,'ship riding the hull is not docked')
+  -- (a small ship rides inside, a long one on a berth)
+  local out=require('src.game').ridesOutside('station:'..rid,docked.hull.id)
+  assert(out and docked.dockState.berth or not out and docked.bay,'ship riding the hull is parked in the wrong place')
   assert(CT.sample(g,h,g.universe.clock)==nil,'ship docked aboard is also out in the space')
   steps=0
   local left,he=false,nil
