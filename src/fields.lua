@@ -248,6 +248,7 @@ local function planetField(o)
 			local planet = o.gas and game:spawnGasGiant(0, 0, R, 290, 0.1, hue)
 				or game:spawnPlanet(0, 0, R, 290, 0.1, o.rocky and Fields.rockShape(name, R, o.lumpy, o.maria), o.landable)
 			if not o.gas then planet.hue = hue end
+			planet.look = name
 			if o.gas then planet.rings = bands end
 			-- The catalogue drives both physical construction and remote navigation.
             local Locations=require('src.locations')
