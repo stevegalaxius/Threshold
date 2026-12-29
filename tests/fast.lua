@@ -2289,10 +2289,9 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   local data=require('src.data');local Fields=require('src.fields')
   local lg=love.graphics;local n=0
   for _,set in ipairs({data.hulls,data.stations}) do for id,def in pairs(set) do for _,part in ipairs(def.parts or {}) do
-   local m=Light.bevel(part)
-   for i=1,m:getVertexCount() do local x,y=m:getVertex(i)
+   for _,v in ipairs(Light.bevel(part)) do local x,y=v[1],v[2]
     assert(math.abs(x-part.cx)<=part.reach*2+1 and math.abs(y-part.cy)<=part.reach*2+1,'a broken bevel on '..id) end
-   m:release();n=n+1
+   n=n+1
   end end end
   local canvas=lg.newCanvas(64,64);lg.setCanvas(canvas)
   local bodies=0
@@ -2324,7 +2323,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
    local outline={}
    for j=0,27 do local a=j/28*2*math.pi;outline[#outline+1]=math.cos(a)*900;outline[#outline+1]=math.sin(a)*900 end
    assert(RockLook.giant({id=1,radius=900,outline=outline,shade=.6,craters={{100,0,90}}}),'a giant asteroid has no mesh')
-   assert(Light.shape({0,0,40,0,40,20,0,20},.2,.2,.2,true,1,9),'a loose shape is not lit')
+   assert(Light.shape({0,0,40,0,40,20,0,20},{.2,.2,.2},{.5,.5,.5},1,true,1,9,{{20,10,1,1,1,1}},3),'a loose shape is not lit')
    local box=Light.build('test',{{0,0,40,0,40,20,0,20},{5,5,35,5,35,15,5,15,layer='detail'}},true)
    Light.drawHull(box,{.6,.6,.6},.3,1,1,nil,nil,nil,1)   -- (sooted, as a wreck is)
    Light.hulls=on

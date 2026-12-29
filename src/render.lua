@@ -364,13 +364,14 @@ local function drawAsteroid(e,time, drawX, drawY)
 			lg.arc("line", "open", 0, -r * 0.45, r * 0.22, 0.2, pi - 0.2)
 		end
 		if e.verts then
-			if e.debris ~= "sat" or not Light.shape(e.verts, f[1] * s * 1.8, f[2] * s * 1.8, f[3] * s * 1.8, true, Common.screenPx, e.radius * 0.3) then
+			if e.debris ~= "sat" or not Light.shape(e.verts, { f[1] * s * 1.8, f[2] * s * 1.8, f[3] * s * 1.8 },
+				{ l[1] * s, l[2] * s, l[3] * s }, outline(2), true, Common.screenPx, e.radius * 0.3) then
 				lg.setColor(f[1] * s, f[2] * s, f[3] * s)
 				lg.polygon("fill", e.verts)
+				lg.setColor(l[1] * s, l[2] * s, l[3] * s)
+				lg.setLineWidth(outline(2))
+				lg.polygon("line", e.verts)
 			end
-			lg.setColor(l[1] * s, l[2] * s, l[3] * s)
-			lg.setLineWidth(outline(2))
-			lg.polygon("line", e.verts)
 		else
 			lg.setColor(f[1] * s, f[2] * s, f[3] * s)
 			lg.circle("fill", 0, 0, e.radius * 0.9)
@@ -404,6 +405,21 @@ local function drawAsteroid(e,time, drawX, drawY)
 	end
 end
 
+-- The Heaven-Ladder's lit windows (src/game_giants.lua): warm rooms, a
+-- dimmer corridor row down the middle, the odd green or cyan room.
+local WIN = { { 1, 0.82, 0.5, 0.9 }, { 0.45, 0.95, 0.55, 0.75 }, { 0.55, 0.9, 1, 1 }, { 1, 0.6, 0.25, 0.8 } }
+local STRUCTURE_LINE = { 0.5, 0.58, 0.68 }
+-- (part of its mesh: there are thousands of them round the ring)
+local function panes(e)
+	if e.windows and not e.panes then
+		e.panes = {}
+		for i, w in ipairs(e.windows) do
+			local c = WIN[w[3]]
+			e.panes[i] = { w[1], w[2], c[1], c[2], c[3], c[4] }
+		end
+	end
+	return e.panes
+end
 local function drawStructure(game, e)
 	-- a turning structure (the Heaven-Ladder's ring): its verts are in world
 	-- coordinates, so draw them through its body's transform
@@ -415,13 +431,15 @@ local function drawStructure(game, e)
 		lg.rotate(Pose.angle(e))
 	end
 	local fill = (e.role == "hub") and { 0.2, 0.23, 0.28 } or (e.role == "ladder" or e.role == "tether") and { 0.26, 0.17, 0.13 } or { 0.16, 0.18, 0.22 }
-	if not Light.shape(e.verts, fill[1], fill[2], fill[3], false, Common.screenPx, 60) then
+	local pane = max(5, 1.6 * Common.screenPx)
+	local lit = Light.shape(e.verts, fill, STRUCTURE_LINE, outline(2), false, Common.screenPx, 60, panes(e), pane)
+	if not lit then
 		lg.setColor(fill)
 		lg.polygon("fill", e.verts)
+		lg.setColor(STRUCTURE_LINE)
+		lg.setLineWidth(outline(2))
+		lg.polygon("line", e.verts)
 	end
-	lg.setColor(0.5, 0.58, 0.68)
-	lg.setLineWidth(outline(2))
-	lg.polygon("line", e.verts)
 	-- running lights on every corner, blinking out of step
 	local on = ((game.time + e.blink) % 1.6) < 0.25
 	if on then
@@ -429,15 +447,11 @@ local function drawStructure(game, e)
 		lg.setColor(e.role == "ring" and { 1, 0.35, 0.3 } or { 0.5, 0.9, 1 })
 		for i = 1, #e.verts, 2 do lg.circle("fill", e.verts[i], e.verts[i + 1], r) end
 	end
-	-- the Heaven-Ladder's lit windows (src/game_giants.lua): warm rooms, a
-	-- dimmer corridor row down the middle, the odd green or cyan room
-	if e.windows then
-		local s = max(5, 1.6 * Common.screenPx)
-		local WIN = { { 1, 0.82, 0.5, 0.9 }, { 0.45, 0.95, 0.55, 0.75 }, { 0.55, 0.9, 1, 1 }, { 1, 0.6, 0.25, 0.8 } }
+	if e.windows and not lit then
 		local last
 		for _, w in ipairs(e.windows) do
 			if w[3] ~= last then lg.setColor(WIN[w[3]]); last = w[3] end
-			lg.rectangle("fill", w[1] - s, w[2] - s * 0.6, s * 2, s * 1.2)
+			lg.rectangle("fill", w[1] - pane, w[2] - pane * 0.6, pane * 2, pane * 1.2)
 		end
 	end
 	-- gate lights either side of a gap in the ring: green, pulsing

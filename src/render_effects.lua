@@ -119,15 +119,16 @@ end
 
 -- Cargo containers: a corrugated box, brighter when it has cargo in it.
 local boxes = {}
-local function containerHull(w, h)
-	local key = w .. ":" .. h
+-- (an emptied one is dull, as its outline always was)
+local function containerHull(w, h, k)
+	local key = w .. ":" .. h .. ":" .. k
 	if boxes[key] then return boxes[key] end
 	local x, y, t = w / 2, h / 2, w * 0.05
 	local parts = { { -x, -y, x, -y, x, y, -x, y } }
 	-- corrugated sides, and a frame at each end
 	for i = 1, 5 do
 		local lx = -x + w * i / 6
-		parts[#parts + 1] = { lx - t, -y * 0.8, lx + t, -y * 0.8, lx + t, y * 0.8, lx - t, y * 0.8, layer = "detail", color = COLORS.container }
+		parts[#parts + 1] = { lx - t, -y * 0.8, lx + t, -y * 0.8, lx + t, y * 0.8, lx - t, y * 0.8, layer = "detail", color = COLORS.container, shade = k }
 	end
 	boxes[key] = Light.build("container", parts)
 	return boxes[key]
@@ -142,10 +143,8 @@ local function drawContainer(game, e)
 	local full = next(e.loot) ~= nil
 	local w, h = e.w, e.h
 	if Light.hulls then
-		-- (an emptied one is dull, as its outline always was)
 		local k = full and 0.9 or 0.45
-		local hull = containerHull(w, h)
-		for i = 2, #hull.parts do hull.parts[i].shade = k end
+		local hull = containerHull(w, h, k)
 		Light.drawHull(hull, { c[1] * k, c[2] * k, c[3] * k }, 0.3, outline(1.5), Common.screenPx)
 		lg.pop()
 		return
