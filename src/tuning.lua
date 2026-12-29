@@ -188,6 +188,21 @@ T.gateBarrel, T.gateHalfWidth, T.gateRadius = 520, 46, 300
 -- to gateCoastSpeed (a driver's are driverExitSpeed and driverCoastSpeed)
 T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
 T.gateZone, T.gateZoneWidth = 900, 170
+-- A planet's gate to deadspace (src/deadspace.lua, data/gates.lua): bigger,
+-- with a wider way in, and nothing loose within deepGateClear of it. The
+-- shot out of it (and out of the gates inside a complex) coasts through open
+-- stars for gateCoast seconds: the gate holds your course and speed, you can
+-- still turn. deepArriveSpeed is how fast you come out at the far end, and
+-- deepGlide how long nothing slows you there but your own engines.
+T.deepGateBarrel, T.deepGateHalfWidth, T.deepGateRadius = 1500, 150, 900
+T.deepGateZone, T.deepGateZoneWidth = 1500, 260
+T.deepGateClear = 7000
+T.gateCoast = 5
+T.deepArriveSpeed, T.deepGlide = 1700, 1
+T.gateCoastWait = 3            -- s the coast may run long while the map ahead is still being built
+-- back at a planet you come in past the gate's side: this far out beyond it
+-- and this far to the side of it (px)
+T.deepGateReturn, T.deepGateReturnSide = 11500, 1900
 
 -- Orbits: seconds of game clock for Earth's year (the other planets keep
 -- their real years relative to it).

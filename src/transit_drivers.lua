@@ -53,13 +53,15 @@ end
 -- A gate's approach zone (a gate can set its own).
 local function zone(g) return g.zone or T.driverZone, g.zoneWidth or T.driverZoneWidth end
 
--- Go through a warning gate after all (src/ui/gate_warning.lua).
-function Game:engageGate()
+-- Go through a warning gate after all (src/ui/gate_warning.lua), or fire
+-- from a planet's gate at the deadspace site picked off its list
+-- (src/ui/gate_list.lua).
+function Game:engageGate(site)
 	local menu, p = self.driverMenu, self.player
-	if not (menu and menu.warning) or not p or p.dead then return false end
+	if not (menu and (menu.warning or menu.deep and site)) or not p or p.dead then return false end
 	local g = menu.driver
 	self.driverMenu = nil
-	p.launch = { driver = g, to = g.gate.to, gate = true, t = 0 };p.driverProtected = true
+	p.launch = { driver = g, to = site or g.gate.to, gate = true, t = 0 };p.driverProtected = true
 	g.driverShip = p
 	self:toast("GATE LOCK", 1.2)
 	return true
@@ -207,7 +209,7 @@ function Game:updateDriverLaunch(p,dt)
 					 self.driverCut = true
 					 -- a full white-out off the driver hides the cut
 					 self.flash = { t = 0, life = 0.7, peak = 1 }
-					 if L.gate then self.pendingGate = L.driver.gate else self.pendingFlight = L.to end
+					 if L.gate then self.pendingGate = L.driver.gate; self.pendingGateTo = L.to else self.pendingFlight = L.to end
 					else
 					 p.launch=nil;p.alifeDepart=true
 					 if g.driverShip==p then g.driverShip=nil end
@@ -293,6 +295,9 @@ function Game:updateDriverTractor(p, dt)
 		if p==self.player and g.gate and g.warning then
 		 -- a gate in to a wildcat site asks first (src/ui/gate_warning.lua)
 		 self.driverMenu = { driver = g, warning = true }
+		elseif p==self.player and g.gate and g.gate.deep then
+		 -- a planet's gate to deadspace asks where to (src/ui/gate_list.lua)
+		 self.driverMenu = { driver = g, deep = true }
 		elseif p==self.player and g.gate then
 		 -- an acceleration gate has one target: no window, it just fires
 		 p.launch={driver=g,to=g.gate.to,gate=true,t=0};p.driverProtected=true
@@ -313,6 +318,11 @@ function Game:updateCoast(dt)
 	local p = self.player
 	if not p or p.dead or not p.coasting then return end
 	local vx, vy = p.body:getLinearVelocity()
+	-- (into a pocket the glide runs out on its own: src/deadspace.lua)
+	if p.glide then
+		p.glide = p.glide - dt
+		if p.glide <= 0 then p.glide, p.coasting = nil, nil end
+	end
 	if vx * vx + vy * vy < T.coastSpeed ^ 2 then p.coasting = nil end
 	local m = p.body:getMass()
 	p.body:applyForce((p.flowX or 0) * T.coastDrift * m, (p.flowY or 0) * T.coastDrift * m)

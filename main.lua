@@ -26,6 +26,7 @@ local Cargo = require("src.ui.cargo")
 local CommsUI = require("src.ui.comms")
 local SquadUI = require("src.ui.squad")
 local GateWarning = require("src.ui.gate_warning")
+local GateList = require("src.ui.gate_list")
 local LocalMap = require("src.ui.localmap")
 local Hotbar = require("src.hotbar")
 local Traffic=require("src.ui.npc_traffic")
@@ -105,7 +106,7 @@ function love.load(args)
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--econhealth"] = "tests.econ_health" }
+	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--econhealth"] = "tests.econ_health", ["--deadspacetest"] = "tests.deadspace" }
 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
 	-- measures the service demand it uses (data/economy_baseline.lua).
 	for _, a in ipairs(args or {}) do
@@ -187,7 +188,7 @@ function love.update(dt, trace)
 
 	local intent
 	do
-		intent = Input.read(game, Debug.blocksMouse() or CommsUI.blocksMouse(game) or SquadUI.blocksMouse(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game), Debug.blocksKeyboard() or LocalMap.isOpen(game) or Traffic.isOpen(game))
+		intent = Input.read(game, Debug.blocksMouse() or CommsUI.blocksMouse(game) or SquadUI.blocksMouse(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or GateList.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game), Debug.blocksKeyboard() or LocalMap.isOpen(game) or Traffic.isOpen(game))
 		-- With the cargo screen up the mouse is busy, so hold the aim
 		-- straight ahead instead of chasing the cursor. The camera keeps
 		-- the lead it had when the screen opened, so the view doesn't jump.
@@ -237,7 +238,7 @@ function love.update(dt, trace)
 	Pose.interpolate(game, accumulator / STEP)
 	game:frame(dt, camAimX, camAimY)
 	Cargo.update(game)
-	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or SquadUI.isOpen(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
+	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or SquadUI.isOpen(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or GateList.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
 end
 
 -- Bridge "step": advance the paused sim n fixed steps with the last input.
@@ -274,7 +275,7 @@ function love.draw()
 		HUD.drawToasts(game, Cargo.toastY(game))
 	end
 	if game.state ~= "docked" then CommsUI.draw(game); SquadUI.draw(game) end
-	if game.state ~= "docked" then GateWarning.draw(game) end
+	if game.state ~= "docked" then GateWarning.draw(game); GateList.draw(game) end
 	HUD.drawWake(game)
 	Pause.draw(game)
 	Debug.draw()
@@ -310,7 +311,7 @@ function love.keypressed(key)
 	if Debug.blocksKeyboard() then return end
 	if Pause.keypressed(game, key) then return end
 	if LocalMap.isOpen(game) and LocalMap.keypressed(game, key) then return end
-	if GateWarning.keypressed(game, key) then return end
+	if GateWarning.keypressed(game, key) or GateList.keypressed(game, key) then return end
 	if LocalMap.keypressed(game, key) then return end
 	if key == "f8" then PerfSnap.snap(game, love.keyboard.isDown("lshift", "rshift")); return end
 	if Cargo.keypressed(game, key) then return end
@@ -349,7 +350,7 @@ function love.mousepressed(x, y, button)
 	if Debug.blocksMouse() then return end
 	if Pause.mousepressed(game, x, y, button) then return end
 	if LocalMap.mousepressed(game, x, y, button) then return end
-	if GateWarning.mousepressed(game, x, y, button) then return end
+	if GateWarning.mousepressed(game, x, y, button) or GateList.mousepressed(game, x, y, button) then return end
 	if CommsUI.mousepressed(game, x, y, button) then return end
 	if SquadUI.mousepressed(game, x, y, button) then return end
 	Cargo.mousepressed(game, x, y, button)

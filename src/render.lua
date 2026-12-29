@@ -749,6 +749,7 @@ local function driverHull(len, hw, dw, wall)
 end
 
 local function drawDriver(game, e)
+	if e.gate and e.gate.deep then return require("src.render_gate")(game, e) end
 	local x, y = drawBreech(e)
 	local p = e.driverShip or game.player
 	local busy = p and not p.dead and ((p.launch and p.launch.driver==e) or (p.driverTractor and p.driverTractor.driver==e) or (game.driverMenu and game.driverMenu.driver == e))
