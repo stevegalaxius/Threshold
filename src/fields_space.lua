@@ -96,7 +96,8 @@ function Fields.areaAt(id, x, y)
 	return id
 end
 -- Whether (x, y), round an area's own centre, is within pad of the whale
--- (in its outpost: Fields.outposts, whale), for planning with no map loaded.
+-- (in its outpost: Fields.outposts, whale), for planning with no map loaded:
+-- anywhere in the circle it turns in.
 function Fields.inWhale(area, x, y, pad)
 	local w = Fields[area] and Fields[area].whale
 	if not w then return false end

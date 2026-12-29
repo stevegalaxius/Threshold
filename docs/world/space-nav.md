@@ -53,7 +53,7 @@ Nodes need not be clear: an edge through the thick of a belt is slow, not
 forbidden.
 
 **The whale beside Joint Research Station (Pluto)** is a hole in the mesh too: no node or edge
-enters the circles that hold it, with `T.navSolidClear` px to spare
+enters the circle it turns in, with `T.navSolidClear` px to spare
 (`Fields.inWhale`).
 
 **Planets and moons open to the mesh.** With a planet's

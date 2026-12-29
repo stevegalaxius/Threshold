@@ -425,6 +425,7 @@ local function drawStructure(game, e)
 	if e.role == "whale" then
 		lg.push()
 		lg.translate(Pose.position(e))
+		lg.rotate(Pose.angle(e))
 		require("src.whale_look").draw(Common.screenPx, outline(2))
 		lg.pop()
 		return

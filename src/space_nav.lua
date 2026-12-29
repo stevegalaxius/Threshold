@@ -137,7 +137,7 @@ local function fieldsOf(planet)
 		-- T.mergedMoons) is open to the mesh too: only
 		-- the body itself and its pull band (block) keep the mesh out. Its
 		-- rock is still its own business (the terrain reads none there).
-		-- the whale, as circles the mesh goes round
+		-- the whale, as the circle it turns in
 		if F.whale then
 			for _, b in ipairs(require("data.whale.shape").blocks) do
 				f.solids[#f.solids + 1] = { x = x + F.whale.x + b[1], y = y + F.whale.y + b[2], r = b[3] + T.navSolidClear, id = "whale" }

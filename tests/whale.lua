@@ -1,4 +1,4 @@
--- The whale at Joint Research Station (Pluto): solid, still, and gone round.
+-- The whale at Joint Research Station (Pluto): solid in exactly its drawn shape, turning, and gone round.
 --
 -- quick (in the fast suite): it's built in Pluto's map with nothing inside
 -- it, straight across the planet from Milliways, a ship flown at it is
@@ -52,20 +52,46 @@ end
 local function quick()
  local g,whale=world()
  local wx,wy=whale.body:getPosition()
- assert(whale.body:getType()=='static' and whale.invulnerable,'the whale can be moved or hurt')
+ assert(whale.body:getType()=='kinematic' and whale.invulnerable,'the whale can be pushed or hurt')
+ assert(math.abs(whale.body:getAngularVelocity()-T.whaleSpin)<1e-9,'the whale does not turn')
  assert(g:areaAt(wx,wy)=='joint','the whale is not at Joint Research Station')
  local cx,cy=Fields.center('joint')
  -- (Milliways and the whale's outpost: the same way out, on opposite sides)
  local mx,my=Fields.center('milliways')
  assert(math.abs(cx+mx)<1 and math.abs(cy+my)<1,'the whale is not straight across Pluto from Milliways')
+ local shape=require('data.whale.shape')
  local fixtures=whale.body:getFixtures()
- assert(#fixtures>50,'the whale has holes in it: '..#fixtures)
- local function inside(x,y) for _,f in ipairs(fixtures) do if f:testPoint(x,y) then return true end end return false end
- -- its circles (what routes go round) hold all of its solid outline
- local solid=require('data.whale.shape').solid
- for i=1,#solid,2 do
-  assert(Fields.inWhale('joint',wx-cx+solid[i],wy-cy+solid[i+1],10),'a part of the whale sticks out of the circles routes avoid')
+ -- what it collides with is what's drawn: the same points, every one
+ assert(#fixtures==1+#shape.tips,'the whale collides with something other than its drawn shape')
+ local drawn={shape.outline};for _,t in ipairs(shape.tips) do drawn[#drawn+1]=t end
+ for k,f in ipairs(fixtures) do
+  local pts={f:getShape():getPoints()}
+  -- (a loop's points come back with its first repeated at the end)
+  local want
+  for _,d in ipairs(drawn) do
+   if (#pts==#d or #pts==#d+2) and math.abs(pts[1]-d[1])<1e-3 and math.abs(pts[2]-d[2])<1e-3 then want=d end
+  end
+  assert(want,'a collision edge with no drawn shape to match')
+  for i=1,#want do assert(math.abs(pts[i]-want[i])<1e-3,'a collision point off its drawn one') end
  end
+ local function poly(p,x,y)
+  local c=false;local j=#p-1
+  for i=1,#p,2 do
+   if (p[i+1]>y)~=(p[j+1]>y) and x<(p[j]-p[i])*(y-p[i+1])/(p[j+1]-p[i+1])+p[i] then c=not c end
+   j=i
+  end
+  return c
+ end
+ -- inside its drawn shape, wherever it has turned to
+ local function inside(x,y)
+  local lx,ly=whale.body:getLocalPoint(x,y)
+  for _,d in ipairs(drawn) do if poly(d,lx,ly) then return true end end
+  return false
+ end
+ -- the circle it turns in holds every point of it
+ for _,d in ipairs(drawn) do for i=1,#d,2 do
+  assert(Fields.inWhale('joint',wx-cx+d[i],wy-cy+d[i+1],1),'a part of the whale sticks out of the circle routes avoid')
+ end end
  -- nothing laid or put up inside it
  for _,e in ipairs(g.entities) do
   if e~=whale and e.body and not e.removed then assert(not inside(e.body:getPosition()),e.kind..' inside the whale') end
@@ -80,12 +106,52 @@ local function quick()
   end
  end
  assert(n>0,'no room for a base at Joint Research Station')
- -- solid: flown straight at its back, a ship stops there
+ -- solid at its very edge: ships flown hard at it from all round stop on
+ -- the drawn line, not short of it and not in it
  local b=g.player.body
- b:setPosition(wx,wy-2600);b:setLinearVelocity(0,900)
- for _=1,360 do g:step(1/120);assert(not inside(b:getPosition()),'a ship flew into the whale') end
- local _,y=b:getPosition()
- assert(y<wy-900,'a ship passed through the whale')
+ local o=shape.outline
+ local function edge(x,y)
+  local lx,ly=whale.body:getLocalPoint(x,y);local best=1e9
+  for _,d in ipairs(drawn) do for i=1,#d,2 do local j=(i+1)%#d+1
+   local ax,ay,dx,dy=d[i],d[i+1],d[j]-d[i],d[j+1]-d[i+1]
+   local t=math.max(0,math.min(1,((lx-ax)*dx+(ly-ay)*dy)/(dx*dx+dy*dy+1e-9)))
+   best=math.min(best,math.sqrt((ax+dx*t-lx)^2+(ay+dy*t-ly)^2)) end end
+  return best
+ end
+ local worst,runs=0,0
+ for k=1,#o,24 do
+  local j=(k+1)%#o+1
+  local ox,oy=whale.body:getWorldPoint((o[k]+o[j])/2,(o[k+1]+o[j+1])/2)
+  -- (straight out from the edge there: its normal, to the outside)
+  local ex,ey=whale.body:getWorldVector(o[j]-o[k],o[j+1]-o[k+1])
+  local l=math.sqrt(ex*ex+ey*ey);local nx,ny=ey/l,-ex/l
+  if inside(ox+nx*4,oy+ny*4) then nx,ny=-nx,-ny end
+  local clear=true
+  for d=8,900,8 do if inside(ox+nx*d,oy+ny*d) then clear=false break end end
+  if clear then
+  b:setPosition(ox+nx*900,oy+ny*900);b:setAngle(math.atan2(-ny,-nx));b:setAngularVelocity(0);b:setLinearVelocity(-nx*1500,-ny*1500)
+  local touched,since
+  for _=1,240 do
+   -- (once it's hit, held gently against it, so it's measured at rest and
+   -- not partway into the bounce)
+   if since then since=since+1;b:setLinearVelocity(-nx*40,-ny*40);b:setAngularVelocity(0) end
+   g:step(1/120)
+   local x,y=b:getPosition()
+   assert(not inside(x,y),'a ship flew into the whale')
+   for _,c in ipairs(b:getContacts()) do
+    if c:isTouching() then local fa,fb=c:getFixtures()
+     if fa:getBody()==whale.body or fb:getBody()==whale.body then
+      -- (the contact point is on both: the hull's edge and the whale's)
+      local px,py=c:getPositions()
+      if px then since=since or 0;if since>30 then touched=true;worst=math.max(worst,edge(px,py)) end end
+     end end
+   end
+  end
+  if touched then runs=runs+1 end
+  end
+ end
+ assert(runs>0,'no ship ever touched the whale')
+ assert(worst<1.5,('a ship stopped %.1f px off the whale\'s drawn edge'):format(worst))
  -- round it with no map: every point of the way
  local A=require('src.alife')
  local far=beyond(g)
@@ -99,7 +165,7 @@ local function quick()
   end
   g.universe.npcs[r.id]=nil
  end
- print(('ok  whale: solid (%d pieces), clear inside, %d base spots off it, the way to the research station goes round'):format(#fixtures,n))
+ print(('ok  whale: solid along its drawn edge (%d runs, contacts within %.1f px), turning, clear inside, %d base spots off it, the way to the research station goes round'):format(runs,worst,n))
  return g,whale,far
 end
 M.quick=function() quick();Fields.setBaseNodes({}) end

@@ -24,6 +24,7 @@ from shapely.ops import unary_union
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, "docs/world/whale/source")
 OUT = os.path.join(ROOT, "data/whale")
+SIZE = 2 / 3   # of the design's size (about 4,000 units long in the game)
 GAP = 10   # rows between the two, repeating the edges, so neither bleeds into the other
 
 
@@ -50,9 +51,34 @@ def lua(a):
     return "{" + ",".join("%d" % round(v) for v in np.asarray(a).ravel()) + "}"
 
 
+# The rib ends where they come through the skin: every one the same, the rib
+# itself carrying on out of the hide, straight along its own line, wide at
+# the skin and worn blunt at the end (the design's tips were hooks of
+# different lengths, which read as greebles in the game). World px.
+RIB_OUT, RIB_W, RIB_END = 70, 26, 11
+
+
+def rib_ends(g, S, c0):
+    at, lean, ribs = g["at"], g["lean"], g["RIBS"]
+    out = []
+    for a in ribs:
+        for side in (-1, 1):
+            p = (np.array(at(lean(a, 1), side)) - c0) * S          # where it leaves the skin
+            q = (np.array(at(lean(a, .9), side * .9)) - c0) * S    # back along the rib
+            d = (p - q) / np.hypot(*(p - q))
+            n = np.array([-d[1], d[0]])
+            root = p - d * RIB_W * .6                              # (from just under the hide)
+            k = [root + n * RIB_W / 2, p + n * RIB_W / 2,
+                 p + d * RIB_OUT * .55 + n * RIB_W * .42, p + d * RIB_OUT + n * RIB_END / 2,
+                 p + d * RIB_OUT - n * RIB_END / 2, p + d * RIB_OUT * .55 - n * RIB_W * .42,
+                 p - n * RIB_W / 2, root - n * RIB_W / 2]
+            out.append(np.array(k))
+    return out
+
+
 def main():
     g = run()
-    S, c0 = g["S"], g["c0"]
+    S, c0 = g["S"] * SIZE, g["c0"]
     place = lambda x, y: np.stack([(x - c0[0]) * S, (y - c0[1]) * S], -1)
     skin = dict(p=place(g["X"], g["Y"]), n=g["N"], c=g["C"], m=g["M"], cut=(260, 20))
     # (the opening's first line is its rim: along the texture is round the ring)
@@ -62,7 +88,7 @@ def main():
     H = skin["m"].shape[1] + GAP + hole["m"].shape[1]
     color, normal = np.zeros((H, W, 4)), np.zeros((H, W, 4))
     color[..., 3] = 1
-    grids, row = [], 0
+    grids, row, drawn = [], 0, []
     for q in (skin, hole):
         w, h = q["m"].shape
         for img, rgb, a in ((color, q["c"], None), (normal, q["n"] * .5 + .5, q["m"])):
@@ -78,61 +104,59 @@ def main():
         i, j = pick(w, q["cut"][0]), pick(h, q["cut"][1])
         v = [(*q["p"][a, b], (a + .5) / W, (b + row + .5) / H) for a in i for b in j]
         grids.append((len(i), len(j), v))
+        # (the triangles exactly as the game draws them, src/whale_look.lua)
+        k = np.round(np.array([x[:2] for x in v])).reshape(len(i), len(j), 2)   # (as written)
+        for a in range(len(i) - 1):
+            for b in range(len(j) - 1):
+                for t in ((k[a, b], k[a + 1, b], k[a + 1, b + 1]), (k[a, b], k[a + 1, b + 1], k[a, b + 1])):
+                    t = Polygon(t)
+                    if t.area > 1e-6: drawn.append(t.buffer(0))
         row += h + GAP
     os.makedirs(OUT, exist_ok=True)
     for name, img in (("color", color), ("normal", normal)):
         Image.fromarray(np.round(np.clip(img, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
 
-    # The outline: round everything that's drawn, the folds of the lip
-    # included (the concept's ran round a plain ellipse there).
-    p = skin["p"]
-    ring = Polygon(np.concatenate([p[:, 0], p[::-1, -1]])).buffer(0)
-    q = hole["p"]
-    lip = [Polygon([q[a, b], q[a + 1, b], q[a + 1, b + 1], q[a, b + 1]]).buffer(.5)
-           for a in range(q.shape[0] - 1) for b in range(q.shape[1] - 1)]
-    body = unary_union([ring.buffer(1)] + lip).buffer(2).buffer(-3)
+    # The outline: the edge of exactly what's drawn, so what ships hit is
+    # what you see (src/game_scenery.lua collides with it as it is). The
+    # skin's triangles overlap a hair at their seams, so they're merged
+    # with a sliver of slack that's taken back off.
+    body = unary_union(drawn).buffer(.05, join_style=2).buffer(-.05, join_style=2)
     body = max(getattr(body, "geoms", [body]), key=lambda s: s.area)
-    outline = np.array(body.exterior.simplify(1.5).coords)[:-1]
-    tips = [(k - c0) * S for k, _, _ in g["metal"]]
-    solid = unary_union([body] + [Polygon(k).buffer(1) for k in tips]).simplify(12)
-    solid = max(getattr(solid, "geoms", [solid]), key=lambda s: s.area)
-    solid = np.array(solid.exterior.coords)[:-1]
+    outline = np.array(body.simplify(.05).exterior.coords)[:-1]
+    if Polygon(outline).exterior.is_ccw: outline = outline[::-1]
+    tips = [np.round(t) for t in rib_ends(g, S, c0)]
+    # (Box2D refuses chain points nearer than about a third of a px: the
+    # drawn line and the chain both use what's left)
+    def apart(p, d=1.0):
+        out = [p[0]]
+        for q in p[1:]:
+            if np.hypot(*(q - out[-1])) >= d: out.append(q)
+        while len(out) > 3 and np.hypot(*(out[0] - out[-1])) < d: out.pop()
+        return np.array(out)
+    outline = apart(outline)
+    tips = [apart(k) for k in tips]
 
-    # Circles down its length that hold all of it, for whoever plans a way
-    # round it without the physics (src/space_nav.lua).
-    r, P, L = g["r"], g["P"], len(g["r"])
-    at = np.linspace(0, L - 1, 13)
-    blocks, whole = [], unary_union([body] + [Polygon(k).buffer(1) for k in tips])
-    from shapely.geometry import LineString, Point
-    for a, b in zip(at, at[1:]):
-        k = np.linspace(a, b, 9).round().astype(int)
-        q = (P[k] - c0) * S
-        mid = q[4]
-        near = max(np.hypot(*(p - mid)) + w * S for p, w in zip(q, r[k]))
-        blocks.append([mid[0], mid[1], near])
-    # (grown to take in the rib tips)
-    for k in tips:
-        for p in k:
-            d = [np.hypot(p[0] - x, p[1] - y) - w for x, y, w in blocks]
-            if min(d) > 0: blocks[int(np.argmin(d))][2] += min(d)
-    left = whole.difference(unary_union([Point(x, y).buffer(w + 5, 64) for x, y, w in blocks]))
-    assert left.area < 1e4, left.area
+    # The circle it turns in, for whoever plans a way round it without the
+    # physics (src/space_nav.lua, Fields.inWhale).
+    reach = max(np.hypot(*p) for p in np.concatenate([outline] + tips))
+    blocks = [[0, 0, reach]]
 
     with open(os.path.join(OUT, "shape.lua"), "w") as f:
         f.write("-- The whale at Pluto (docs/world/whale/README.md). Generated by\n"
                 "-- tools/whale/bake.py from the design; don't edit by hand.\n"
+                "-- Units are world px, round the whale's middle, which it turns about.\n"
                 "-- grids: points across the skin and the opening, `w` by `h`, each\n"
                 "-- x, y and where it is on the texture (in 1/100000).\n"
                 "return {\n\tgrids = {\n")
         for k, (w, h, v) in enumerate(grids):
             f.write("\t\t{ w = %d, h = %d, " % (w, h) + ("rings = true, " if k else "") + "v = {%s} },\n" % (",".join("%d,%d,%d,%d" % (round(x), round(y), round(s * 1e5), round(t * 1e5)) for x, y, s, t in v)))
-        f.write("\t},\n\t-- circles that hold it: x, y, radius\n\tblocks = { %s },\n" % ", ".join("{ %d, %d, %d }" % tuple(round(v) for v in b) for b in blocks))
-        f.write("\toutline = %s,\n\tsolid = %s,\n\ttips = {\n" % (lua(outline), lua(solid)))
+        f.write("\t},\n\t-- the circle it turns in: x, y, radius\n\tblocks = { %s },\n" % ", ".join("{ %d, %d, %d }" % tuple(round(v) for v in b) for b in blocks))
+        f.write("\t-- the edge of what's drawn, and the metal tips, as drawn: what ships hit\n")
+        f.write("\toutline = {%s},\n\ttips = {\n" % ",".join("%.2f" % v for v in outline.ravel()))
         for k in tips: f.write("\t\t%s,\n" % lua(k))
         f.write("\t},\n}\n")
-    print("outline", len(outline), "solid", len(solid), "points", [len(v) for _, _, v in grids], "size", W, H)
-    print("blocks", [[round(v) for v in b] for b in blocks])
-    print("bounds", solid.min(0), solid.max(0))
+    print("outline", len(outline), "reach", round(reach), "points", [len(v) for _, _, v in grids], "size", W, H)
+    print("bounds", outline.min(0), outline.max(0))
 
 
 main()

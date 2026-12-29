@@ -19,7 +19,10 @@ Files: generator scripts are in `source/` (`whale-parts.lua` is the parts file k
 ## In the game
 
 - **Where:** in an outpost of its own with Joint Research Station (Pluto), straight across the planet from Milliways: `Fields.outposts.joint` (`src/fields.lua`). The mockup showed it beside Milliways Freeport (Milliways, Pluto).
-- **Art:** `python3 tools/whale/bake.py` runs the generator and bakes its fine grid of points into a colour texture and a normal map (1300 x 380, the skin above and the opening below), with a coarse mesh to hang them on: `data/whale/`. Don't edit those by hand. The outline follows the folds of the lip, which the concept's didn't.
-- **Drawing:** `src/whale_look.lua`: the stepped shading, the outline, and the rib tips as bare-metal hull parts.
-- **Solid:** `Game:spawnWhale` (`src/game_scenery.lua`) makes one static body along its outline. It can't be damaged, mined or salvaged. Ships steer round it like any structure; routes on the nav mesh go round the circles that hold it (`blocks` in `data/whale/shape.lua`, `Fields.inWhale`), and NPC bases keep off them.
-- **Test:** `love . --whaletest`; a quick part is in the fast suite.
+- **Size:** 2/3 of the design's, about 4,000 units long (`SIZE` in `tools/whale/bake.py`).
+- **Motion:** it tumbles slowly where it lies, once round in 10 minutes (`T.whaleSpin`); its angle follows the clock, so it's where it should be whenever the map is built.
+- **Rib ends:** changed from the design. Its tips were hooks of different lengths, which read as greebles in the game; now every rib comes out of the skin the same, straight along its own line, wide at the hide and worn blunt (`rib_ends` in the bake).
+- **Art:** `python3 tools/whale/bake.py` runs the generator and bakes its fine grid of points into a colour texture and a normal map (1300 x 380, the skin above and the opening below), with a coarse mesh to hang them on: `data/whale/`. Don't edit those by hand.
+- **Drawing:** `src/whale_look.lua`: the stepped shading, the outline, and the rib ends as bare-metal hull parts.
+- **Solid in exactly its drawn shape:** the outline is the edge of the very triangles the skin is drawn with, and the rib ends are the polygons drawn; `Game:spawnWhale` (`src/game_scenery.lua`) collides with those same points, as chains, on one kinematic body. It can't be damaged, mined or salvaged. Routes on the nav mesh keep out of the circle it turns in (`blocks` in `data/whale/shape.lua`, `Fields.inWhale`), and NPC bases keep off it.
+- **Test:** `love . --whaletest` (ships held against it all round touch within a pixel of the drawn edge; three hulls flown round it); a quick part is in the fast suite.

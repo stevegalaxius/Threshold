@@ -544,7 +544,7 @@ Fields.outposts = {
 	-- Pluto: straight across the planet from Milliways, the whale and the lab
 	-- where all four powers study it
 	joint = { parent = "pluto", name = "Joint Research Station", phase = 1.3 + math.pi, d = 100000, mix = { ice = 7, rock = 3 }, clear = 9500,
-		whale = { x = -500, y = -5600 } },
+		whale = { x = -400, y = -6500 } },   -- (its turning circle clear of the station's way out)
 }
 do
 	local R = T.outpostRadius

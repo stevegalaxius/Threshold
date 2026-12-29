@@ -889,6 +889,8 @@ T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
 T.navPullClear, T.navBodyRockClear = 300, 1500
 -- and how far the mesh keeps off the whale at Pluto (px)
 T.navSolidClear = 200
+-- How fast the whale turns where it lies (rad/s): once in 10 minutes.
+T.whaleSpin = 2 * math.pi / 600
 -- Round such a body the mesh is rings, the first navInnerSpacing px apart
 -- just off its pull band, each next one navInnerGrowth times further out
 -- until they're as far apart as the lattice; each node is linked to those

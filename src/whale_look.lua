@@ -85,7 +85,8 @@ local function ready()
 end
 
 local LINE = { 0.60, 0.54, 0.49 }
-local TIP, TIP_FILL = { 0.56, 0.60, 0.64 }, { 0.42, 0.45, 0.48 }
+-- (the dull steel the ribs show where the hide is worn through)
+local TIP, TIP_FILL = { 0.56, 0.60, 0.64 }, { 0.52, 0.56, 0.60 }
 
 function Whale.draw(px, line)
 	local s, k = Whale.shape(), ready()
@@ -98,7 +99,8 @@ function Whale.draw(px, line)
 	lg.setLineWidth(line)
 	lg.polygon("line", s.outline)
 	for _, tip in ipairs(s.tips) do
-		if not Light.shape(tip, TIP_FILL, TIP, line * 0.8, true, px, 60) then
+		-- (one plate the size of the whole end: no seams across it)
+		if not Light.shape(tip, TIP_FILL, TIP, line * 0.8, true, px, 1e5) then
 			lg.setColor(TIP_FILL[1] * 0.5, TIP_FILL[2] * 0.5, TIP_FILL[3] * 0.5)
 			lg.polygon("fill", tip)
 			lg.setColor(TIP)

@@ -419,27 +419,27 @@ function Game:addStructure(verts, opts)
 	return e
 end
 
--- The whale at Pluto (docs/world/whale/README.md): dead, still and solid.
--- One static body, cut into triangles along the outline it's drawn with;
--- a "structure", so ships steer round it and nothing damages or mines it.
+-- The whale at Pluto (docs/world/whale/README.md): dead, solid, turning
+-- slowly where it is. It collides with exactly what's drawn: the edge of its
+-- skin and each metal tip, as chains along the same points
+-- (data/whale/shape.lua), like a landable planet's outline. A "structure",
+-- so ships steer round it and nothing damages or mines it. Kinematic, so it
+-- turns without being pushed; its angle follows the clock, so it's where it
+-- should be whenever the map is built.
 function Game:spawnWhale(x, y)
 	Game.buildYield()
 	local shape = require("data.whale.shape")
-	local body = love.physics.newBody(self.world, x, y, "static")
-	local solid, r = shape.solid, 0
-	for i = 1, #solid, 2 do r = max(r, sqrt(solid[i] ^ 2 + solid[i + 1] ^ 2)) end
+	local body = love.physics.newBody(self.world, x, y, "kinematic")
 	local e = { kind = "structure", role = "whale", invulnerable = true, id = self:nextId(), body = body,
-		cx = 0, cy = 0, radius = r }
-	for _, t in ipairs(love.math.triangulate(solid)) do
-		-- (a sliver too thin for Box2D holds nothing up)
-		local ok, poly = pcall(love.physics.newPolygonShape, t)
-		if ok then
-			local f = love.physics.newFixture(body, poly)
-			f:setFriction(0.6)
-			f:setRestitution(0.15)
-			f:setUserData(e)
-		end
+		cx = 0, cy = 0, radius = shape.blocks[1][3] }
+	for _, pts in ipairs({ shape.outline, unpack(shape.tips) }) do
+		local f = love.physics.newFixture(body, love.physics.newChainShape(true, pts))
+		f:setFriction(0.6)
+		f:setRestitution(0.15)
+		f:setUserData(e)
 	end
+	body:setAngle(T.whaleSpin * (self.universe and self.universe.clock or 0))
+	body:setAngularVelocity(T.whaleSpin)
 	body:setUserData(e)
 	table.insert(self.entities, e)
 	return e
