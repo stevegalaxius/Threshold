@@ -132,9 +132,9 @@ local function flyFromEntry(r,x,y,clock)
  if goal>i and dest.area==r.area and dest.kind=='station' and NPC.docksAt(r,dest.id) then
   local tx,ty=L.position(dest.id,clock)
   local bx,by=L.position(r.route[i],clock)
-  local via=Graph.lengthBetween(x,y,bx,by)
+  local via=Graph.lengthBetween(r.area,x,y,bx,by)
   for j=i+1,goal do via=via+Graph.length(graph(r.area),{from=r.route[j-1],to=r.route[j]},clock) end
-  if Graph.lengthBetween(x,y,tx,ty)<via then
+  if Graph.lengthBetween(r.area,x,y,tx,ty)<via then
    r.route={unpack(r.route)}
    for _=i,goal-1 do table.remove(r.route,i) end
   end
@@ -146,7 +146,7 @@ local function flyFromEntry(r,x,y,clock)
  r.offset=nil
  r.depart=clock
  local kind=L.get(leg.to).kind
- local distance=Graph.lengthBetween(x,y,tx,ty,false,kind=="moon_gate" or kind=="driver")
+ local distance=Graph.lengthBetween(r.area,x,y,tx,ty,false,kind=="moon_gate" or kind=="driver")
  r.arrive=clock+math.max(.1,distance/r.speed)
 end
 

@@ -11,7 +11,7 @@ simulation that holds together over a long session) is in place. Now follow
 **Direction** below: ownership first, quests and dialogue last. Work on one
 **Now** item at a time; bugs and balance items are picked up when they show in
 play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-111 now), checked against `main` just before merging.
+used anywhere in this file (B-121 now), checked against `main` just before merging.
 
 ## Now: ownership
 
@@ -23,6 +23,7 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 - **B-099** Industrial tools in the economy: today they are made at the actuator works only for retooling (`src/retool.lua`). Give some production chains a use for them alongside their other inputs, and run the `threshold-economy-check` skill before and after. Do it in the same pass as luxury goods (B-090).
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only.
+- **B-119** Joint Research Station (Pluto), a working name: Providence's minor research station in Pluto's space, where all four powers study the whale ([inbox.md](writing/inbox.md)). An outpost like the other minor labs (`Fields.outposts`, `src/world_layout.lua`, `Rep.AREAS`, `data/markets.lua`). The whale isn't in the game yet either. Its work is B-091, and the teams' arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
 - **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
 
 ## Bugs
@@ -104,33 +105,37 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
-- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`).
+- **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`). The fee is fronted against the ships you own, up to a point ([inbox.md](writing/inbox.md), Who gets cloned), so it needs a credit limit, and past it a plain game over that isn't made into a hard barrier; today credits can go negative without end.
 
 ### Quests and dialogue (comes last)
 
+- **B-115** Notables can't be killed or handed over in open play. VIP transport stays as a plain passenger job with the same rules for every VIP: no airlock and no hand-overs unless a side quest asks for it (and then they come back, at a cost in standing), and if the player shoots down a ship carrying one they get away in a pod, as they already do from pirates ([notables.md](world/notables.md#endings)). Keep the ledger and its effects (prices, output, patrols, stances) for the faction lines and the ending ([questlines.md](world/questlines.md)) to set off.
+- **B-114** Settling with a hostile power at its embassy on Providence: pay in money, property or a hire who takes the blame ([questlines.md](world/questlines.md#the-way-back-a-settlement-at-providence)). Today a hostile station offers no quests (`Q.willOffer`) and standing only drifts back by 2 an hour. Needs embassies with someone to talk to, a record of which hires were with you when you did it, and a way for a hire to be arrested. Property waits on B-066.
+- **B-113** Send hires on jobs. Today a hire can follow, hold, dock, go home or attack ([captains.md](npc/captains.md#hires)). Let the player give one a job or quest to do alone, as questgivers do with the player ([questlines.md](world/questlines.md#where-it-leads-the-player-becomes-the-questgiver)). NPCs already take work from the shared board, so start from that. Works offline too.
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
 - **B-005** The director's attention nudge: steer offline events toward the player when things have been quiet. Waits with B-004.
 
 - **B-111** NPC faction standing. Generalise the courier standing NPCs already keep (`r.courierRep[faction]`, `src/transport.lua`) into `r.standing[faction]`, earned and lost on the player's events (deliveries and lost cargo, bounty kills and wreck clears through `B.payTo`, robberies where a station keeps the law). Then point the NPC gates at it in place of faction affiliation alone: service markups (`A.serviceMarkup`), bases in faction space (`A.allowedIn`), faction satellite jobs spilling over. Police treating NPCs by standing is a separate pass with a soak.
 - **B-074** NPC memory of the player. Started: each captain keeps a log of what passed between you (see status). Left: more kinds (deals, tips, squadmates you killed), and word spreading to its crew, home regulars and faction.
 
-- **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); left: quest givers through `Comms.extend`, lines that read NPC memory (B-074), and more pools per faction.
+- **B-118** Pilots with money come back. Today every NPC pilot killed is gone (`A.pruneGone`, `src/alife_bodies.lua`) and `src/population.lua` sends a new one with its own personality, whatever the dead one had in the bank. Let one who can cover the clone fee return as the same record, with its history and personality, and need a new ship; a broke one dies for good and is replaced as now. Online and offline alike. Check what it does to money and pirate numbers with a soak.
+- **B-117** Rename Estates captains. `data/origins.lua` still gives Earth-born and Venus-born captains English names, but the Estates are French and German in manner ([lore.md](world/lore.md#the-estates-earth-venus-mercury-luna)). Not urgent: do it when captains' names matter in play. Captains already in a save keep the name they have.
+- **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); a prototype of a fuller conversation system is in [captain-conversations.md](npc/captain-conversations.md), set aside until it's settled what a call is for in play. It would take in quest givers through `Comms.extend` and lines that read NPC memory (B-074).
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
   Three quest templates for it, each started by something the simulation already does:
   - **B-108** Flight recorder. A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.
   - **B-109** Field survey. An assay office at a belt station (Ceres, Providence, Saturn's rings) posts a survey of a stretch of belt it hasn't charted: fly the cell slowly with a Deep Scanner for about a minute and bring back the chart. A good find can turn into a follow-up (a crew boss buys the chart, or the station posts ore contracts there) and draws prospectors to the cell.
   - **B-110** Satellite tap. The cartel taps a faction relay and sells what it sees to raiders, so a planet's ships get robbed more often near it. A technician job (or a captain's tip when hailed) points at the relay: lock on, find the tap and pull it, then choose to hand it to police (standing) or sell it back to a fence. Leaving it lets the robberies go on.
-- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners ([questlines.md](world/questlines.md)). Each explores the game's theme, what is the threshold for violating your own ethics, in five stages:
-  1. *The principle.* The player meets the faction's values through its people and institutions. There is something genuinely admirable there.
-  2. *The predicament.* The questgiver faces a real problem their own principles don't seem able to resolve, not an excuse invented to justify misconduct.
-  3. *The threshold.* The questgiver chooses a solution that violates one of those principles. They don't necessarily hide it, and may explain exactly why they think it's necessary.
-  4. *The tempest.* The player helps carry out the decision, perhaps without first understanding its implications. As it develops, the moral cost gets harder to ignore.
-  5. *The resolution.* The player sees what the decision achieved, what it cost and what alternatives there were. The questgiver's position is revealed in full, and the game delivers no verdict.
+- **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. The theme, the five stages and each faction's line are in [questlines.md](world/questlines.md).
 
 ## Later
 
 Content and flavour, after ownership.
 
+- **B-120** Acceleration gates and deadspace complexes: fixed gates in planetary space fire ships (player and NPCs) into off-map dungeons unlocked by open-contract missions, locked in until cleared. Fully specified in [deadspace.md](world/deadspace.md), with a build order; who posts the missions is left open.
+- **B-121** Wildcat hideout bounties on open contracts (one contract per hideout, up to 3 crews, winner takes all; per-head pay stays), after B-120 builds the open contract ([deadspace.md](world/deadspace.md), [wildcats.md](world/wildcats.md)).
+- **B-116** Billboards in space: ads along the buoy lanes and off some stations, as scenery nothing collides with, like the nav buoys (`Game:spawnBuoy`, `src/game_scenery.lua`). Which ads show depends on who holds the space. The brands are in the writing inbox ([inbox.md](writing/inbox.md)).
+- **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the tug crew was on in the opening cutscene ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.

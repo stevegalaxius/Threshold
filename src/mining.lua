@@ -155,7 +155,7 @@ function M.seed(game)
     if not state.sites[id] then
      local home=L.get(id).motion.home
      local angle=-pi/2
-     if home then local hx,hy=L.position(home,0);angle=math.atan2(hy-s.y,hx-s.x) end
+     if home then local hx,hy=L.localPosition(home,0);angle=math.atan2(hy-s.y,hx-s.x) end
      -- A surface drill sits away from the station's roof and docking approach.
      if s.planet then angle=angle+pi end
      state.sites[id]={id=id,area=area,x=s.x,y=s.y,radius=s.radius,planet=s.planet,
@@ -182,9 +182,11 @@ function M.seed(game)
      end
     end
     -- Apply rig placement changes to existing saves without resetting resources.
-    if s.planet and state.sites[id].home then
-     local hx,hy=L.position(state.sites[id].home,0)
-     state.sites[id].angle=math.atan2(hy-s.y,hx-s.x)+pi
+    -- (in the area's own coordinates, as the source is: from the map's, a
+    -- merged moon's rig pointed at the planet's far side of its station)
+    if state.sites[id].home then
+     local hx,hy=L.localPosition(state.sites[id].home,0)
+     state.sites[id].angle=math.atan2(hy-s.y,hx-s.x)+(s.planet and pi or 0)
     end
    end
    -- the area's fixed share of T.fleet.miner (src/arbiter.lua): all of it
@@ -487,7 +489,13 @@ Actions.registerTarget('resource',{
   local x,y,vx,vy
   if entity and live.kind=='rock' then x,y=entity.body:getPosition();vx,vy=entity.body:getLinearVelocity()
   elseif entity then x,y,vx,vy=entity.x,entity.y,entity.vx,entity.vy
-  else x,y,vx,vy=M.position(record,ctx.clock) end
+  else
+   -- A record keeps its area's own coordinates; the actor's are the map's.
+   -- Left local, a Phobos or Deimos chunk read as a point beside Mars:
+   -- offline miners flew there, woke in its air and burned up.
+   x,y,vx,vy=M.position(record,ctx.clock)
+   local ox,oy=Fields.center(record.area);x,y=x+ox,y+oy
+  end
   return {record=record,entity=entity,x=x,y=y,vx=vx,vy=vy,radius=entity and entity.radius or record.radius,
    done=t.expected and record.kind~=t.expected or entity and (entity.dead or entity.removed)}
  end,
@@ -499,7 +507,8 @@ Actions.registerTarget('resource',{
 local function mineable(ctx,record,target)
  local site=M.state(ctx.u).sites[record.site]
  if site and site.planet then
-  local dx,dy=target.x-site.x,target.y-site.y
+  local ox,oy=Fields.center(record.area)
+  local dx,dy=target.x-site.x-ox,target.y-site.y-oy
   local clear=(site.radius or 0)+(target.radius or 0)
   return dx*dx+dy*dy>=clear*clear
  end

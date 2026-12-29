@@ -10,8 +10,21 @@ local function endpoint(u,id)
 end
 local function oldPosition(u,id,clock)
  local old=u.worldLocations and u.worldLocations[id]
- if old then return L.motionPosition(old.motion,clock) end
+ if old then
+  -- (a motion is in its area's own coordinates: out to a merged moon's
+  -- place in its planet's map, as L.position does)
+  local x,y,a=L.motionPosition(old.motion,clock);local cx,cy=F.center(old.area)
+  return x+cx,y+cy,a
+ end
  if L.byId[id] then return L.position(id,clock) end
+end
+-- G.interpolate, round the body of the area the leg ends in.
+local function between(u,to,ax,ay,x,y,p,fromEnd)
+ local place=u.worldLocations and u.worldLocations[to] or L.byId[to]
+ local area=place and place.area
+ local cx,cy=F.center(area)
+ local bx,by=G.interpolate(ax-cx,ay-cy,x-cx,y-cy,p,fromEnd,endpoint(u,to))
+ return bx+cx,by+cy,area
 end
 local function pose(u,r,clock)
  if r.pose then return r.pose.x,r.pose.y end
@@ -25,8 +38,8 @@ local function pose(u,r,clock)
    local fromEnd=endpoint(u,from)
    local arrival=r.arrivalLeg
    if arrival and arrival.from==from and arrival.to==id then ax,ay,fromEnd=arrival.x,arrival.y,false end
-   local bx,by=G.interpolate(ax,ay,x,y,p,fromEnd,endpoint(u,id))
-   bx,by=G.withSpread(bx,by,p,r.spread)
+   local bx,by,area=between(u,id,ax,ay,x,y,p,fromEnd)
+   bx,by=G.withSpread(bx,by,p,r.spread,area)
    if r.offset then
     local fade=(1-p)/math.max(.001,1-(r.offset.progress or 0))
     bx,by=bx+r.offset.x*fade,by+r.offset.y*fade
@@ -182,7 +195,7 @@ function R.prepare(game,start)
    local x,y=oldPosition(u,wreck.from,clock)
    local xx,yy=oldPosition(u,wreck.to,clock)
    if x then
-    local px,py=G.interpolate(x,y,xx or x,yy or y,wreck.progress or 0,endpoint(u,wreck.from),endpoint(u,wreck.to))
+    local px,py=between(u,wreck.to,x,y,xx or x,yy or y,wreck.progress or 0,endpoint(u,wreck.from))
     wreck.worldPosition={x=px,y=py}
    end
   end

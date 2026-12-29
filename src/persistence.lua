@@ -97,7 +97,7 @@ function P.previewPositions(game)
  local Loose=require('src.loose')
  for id,record in pairs(Loose.records(game.universe)) do
   if require('src.fields').holds(game,record.area) and record.kind=='loot' then
-   local x,y,vx,vy=Loose.position(record,game.universe.clock)
+   local x,y,vx,vy=Loose.mapPosition(record,game.universe.clock)
    result.pickups[id]={x=x,y=y,vx=vx,vy=vy,item=record.item,count=record.count}
   end
  end
@@ -170,6 +170,10 @@ function P.install(Game)
 	function Game:areaObjectClear(x, y, margin)
 		local area = self.restoringArea
 		if not area then return true end
+		-- (a moon's region is laid out round 0, 0 and moved out after,
+		-- Game:buildRegion: what's saved is where it will be)
+		local cx, cy = require("src.fields").center(self.fieldId)
+		x, y = x + cx, y + cy
 		for _, saved in ipairs(area.objects) do
 			local r = advanced(self, saved, math.max(0, self.universe.clock - area.capturedAt))
 			if (r.x - x) ^ 2 + (r.y - y) ^ 2 < ((r.radius or 100) + margin) ^ 2 then return false end
@@ -177,7 +181,7 @@ function P.install(Game)
 		local Loose = require("src.loose")
 		for _, record in pairs(Loose.records(self.universe)) do
 			if self:holds(record.area) and record.kind == "loot" then
-				local rx, ry = Loose.position(record, self.universe.clock)
+				local rx, ry = Loose.mapPosition(record, self.universe.clock)
 				if (rx - x) ^ 2 + (ry - y) ^ 2 < (20 + margin) ^ 2 then return false end
 			end
 		end

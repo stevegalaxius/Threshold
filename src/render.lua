@@ -1192,7 +1192,13 @@ function drawWorld(game, overlay, boundaryAngle)
 	local now, twoPi = game.time, 2 * pi
 	local function moving(e)
 		local o = e.sleep
-		if not e.removed and not (nearest and o.r and (o.r < nearest or o.r > furthest)) then
+		-- (one circling a merged moon's well: its radius and angle are
+		-- round the moon, not the map's well, so it is placed properly.
+		-- Taken as round the planet it was drawn as a ghost rock low over
+		-- Mars, inside the Heaven-Ladder, that vanished as the view moved.)
+		if o.well and o.well ~= well then
+			if not e.removed then debris(e, game:sleeperPos(e)) end
+		elseif not e.removed and not (nearest and o.r and (o.r < nearest or o.r > furthest)) then
 			if ac and o.r then
 				local d = (o.a + o.rate * (now - o.t) - ac + pi) % twoPi - pi
 				if d < span and d > -span then

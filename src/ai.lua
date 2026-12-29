@@ -823,7 +823,15 @@ local function trade(game, e, dt)
 				fx0, fy0 = fx0 + (svx - fx0) * k, fy0 + (svy - fy0) * k
 			end
 		end
-		local allowSurface=stop.city or stop.surfaceMine and math.abs(wrap(atan2(y,x)-atan2(stop.body:getY(),stop.body:getX())))<.25
+		local allowSurface=stop.city
+		if not allowSurface and stop.surfaceMine then
+			-- (on the station's side of its own moon: measured from the map's
+			-- middle, a merged moon is all on one bearing)
+			local mx,my=stop.body:getPosition()
+			local mw=game:wellAt(mx,my)
+			local ox,oy=mw and mw.x or 0,mw and mw.y or 0
+			allowSurface=math.abs(wrap(atan2(y-oy,x-ox)-atan2(my-oy,mx-ox)))<.25
+		end
 		-- On a route planned round the station's real shape the station is
 		-- already accounted for: steering round it as well set the two at
 		-- odds near a pad (the route in, avoidance out) and the ship

@@ -55,7 +55,9 @@ forbidden.
 **Planets and moons open to the mesh.** With a planet's
 own map and its moons built into one map (`T.mergedPlanetSpace`,
 `T.mergedMoons`), those maps aren't holes in the mesh any more. Only each
-body and its pull band keep it out (`block`). Round each such body the mesh is
+body and its pull band keep it out (`block`). A way to or from a place
+inside the band (Ceres's drill, the Heaven-Ladder (Mars)) may cross the band, but
+not the body. Round each such body the mesh is
 rings, the first `T.navInnerSpacing` px apart just off the pull band, each next
 `T.navInnerGrowth` times further out until they're as far apart as the lattice,
 which carries on from there (each ring node linked to those within
@@ -150,7 +152,9 @@ the way and its time (and rebooks its turn at the chokepoint); a job or
 hire flies straight. With no thread (tests, tools) the answer comes at
 once, the same as before. The thread is sent the hideouts and forward
 bases as it starts, and answers "stale" (searched on the main thread)
-if its hideouts are behind. Still inline (B-095): cycler plans, which
+if its hideouts are behind. A leg with no way is
+remembered (`SF.noWay`) and drawn straight, not searched again.
+Still inline (B-095): cycler plans, which
 skip any hull they couldn't reach even straight at full speed before
 searching, and `G.meshTime` on a cache miss. `love . --probe navframes`
 times every step and the searches inside it.

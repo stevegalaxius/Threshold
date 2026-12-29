@@ -159,4 +159,29 @@ return function()
  print(('ok  space nav: plans inside a map are one leg timed by the mesh (%.0f s across Earth)'):format(want))
  print(('ok  space nav: terrain reads %d of Saturn\'s rings as its map lays them; each way on its own side; a rebuild spread over %d steps (%.1f ms at most)'):format(rings,slices,worst*1000))
  print(('ok  space nav: terrain matches the laid rock at %d spots in Providence\'s space; every place reaches every other in %d spaces'):format(checked,spaces))
+ -- a place inside a body's pull band (Ceres's drill) still has a way to it,
+ -- through the band but never through the body; and a leg with no way is
+ -- searched once, not every time the ship's place is asked for
+ do
+  local SF,L=require('src.space_flight'),require('src.locations')
+  local from,to='station:belt_1','belt/drill/1'
+  local ax,ay=L.position(from,0);local bx,by=L.position(to,0)
+  local w=SF.way('belt',ax,ay,bx,by,nil,nil,0)
+  assert(w,'no way over the nav mesh to the drill on Ceres')
+  local R=Fields.belt.planetR
+  for i=2,#w.pts do
+   local a,b=w.pts[i-1],w.pts[i]
+   for k=0,20 do
+    local x,y=a[1]+(b[1]-a[1])*k/20,a[2]+(b[2]-a[2])*k/20
+    assert(x*x+y*y>R*R,'the way to the drill on Ceres goes through it')
+   end
+  end
+  local way,n=SF.way,0
+  SF.way=function() n=n+1 end
+  local r={id='nowhere',area='belt',state='travel',depart=0,arrive=60}
+  for _=1,5 do SF.wayOf(r,from,to) end
+  local once=n;r.depart=1;SF.wayOf(r,from,to)
+  SF.way=way
+  assert(once==1 and n==2,'a leg with no way was searched '..once..' times')
+ end
 end
