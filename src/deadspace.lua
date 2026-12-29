@@ -61,8 +61,8 @@ function D.spawnGate(game, planet)
 	if not x then return end
 	local body = love.physics.newBody(game.world, x, y, "kinematic")
 	local g = { kind = "driver", invulnerable = true, id = game:nextId(), body = body, angle = a,
-		radius = T.deepGateRadius, barrel = T.deepGateBarrel, hw = T.deepGateHalfWidth,
-		zone = T.deepGateZone, zoneWidth = T.deepGateZoneWidth,
+		radius = T.gateRadius, barrel = T.gateBarrel, hw = T.gateHalfWidth,
+		zone = T.gateZone, zoneWidth = T.gateZoneWidth,
 		color = D.COLOR, gate = { deep = planet }, locationId = D.gateNode(planet), name = Gates[planet].name }
 	body:setUserData(g)
 	table.insert(game.entities, g)

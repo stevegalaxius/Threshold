@@ -96,7 +96,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Navigation in system space (terrain, nav mesh, routes) | `src/space_nav.lua`; flying it in `src/space_flight.lua` and `AI.flyNav` | `docs/world/space-nav.md`; test in `tests/space_nav.lua`, ships through the belt in `love . --spacerocktest`, cost in `love . --probe spacenav` |
 | Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |
 | Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
-| Acceleration gates, deadspace complexes | `src/deadspace.lua` (gates, the coast, contracts, NPC crews, grudges), `complex_quests.lua`, `src/ui/gate_list.lua`, `src/render_gate.lua`, `data/gates.lua`; the pockets are sites (`src/sites.lua`, `wildcats.lua`) | `docs/world/deadspace.md`; test in `tests/deadspace.lua` |
+| Acceleration gates, deadspace complexes | `src/deadspace.lua` (gates, the coast, contracts, NPC crews, grudges), `complex_quests.lua`, `src/ui/gate_list.lua`, `data/gates.lua`; the pockets are sites (`src/sites.lua`, `wildcats.lua`) | `docs/world/deadspace.md`; test in `tests/deadspace.lua` |
 | Saves | `src/world.lua`, `save.lua`, `persistence.lua` | |
 | Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua`; list prices from recipes in `src/pricing.lua`, `data/pricing.lua` | `docs/economy/economy-model.md`, `docs/economy/pricing.md` |
 | Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry/industry.md`, `docs/industry/mining-production.md` |

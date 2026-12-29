@@ -8,7 +8,7 @@ The jobs, crews and names are placeholders. Who posts the contracts and why is l
 - One on each of the eight planets from Mercury to Neptune, hand-placed in `data/gates.lua`, in the same spot in every world. None at Ceres, Providence, Tombstone, Antichthon or Pluto.
 - Each is a waypoint node (`<planet>/gate`, `Fields[planet].gateId`) that routes may end at but never pass through. It is always on the system map (M), in the locations list and on the HUD.
 - Flying into the breech opens the list of destinations you know there (`src/ui/gate_list.lua`), or says "no known destinations".
-- Drawn by `src/render_gate.lua`; the breech, aim and shot are the mass drivers' (`src/transit_drivers.lua`).
+- It is the same acceleration gate as the ones inside sites (`Game:spawnSiteGate`, drawn as a small mass driver in `src/render.lua`); the breech, aim and shot are the mass drivers' (`src/transit_drivers.lua`).
 
 ## The shot
 The gate fires you into the coast (`Fields.coast`): `T.gateCoast` seconds of open starfield on a fixed course and speed. You keep your rotation, so you can line up a braking burn. Then you come out gliding into the pocket (`T.deepArriveSpeed`). The way home is the same and puts you beside the planet's gate. A save made on the way resumes it.

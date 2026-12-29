@@ -188,14 +188,13 @@ T.gateBarrel, T.gateHalfWidth, T.gateRadius = 520, 46, 300
 -- to gateCoastSpeed (a driver's are driverExitSpeed and driverCoastSpeed)
 T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
 T.gateZone, T.gateZoneWidth = 900, 170
--- A planet's gate to deadspace (src/deadspace.lua, data/gates.lua): bigger,
--- with a wider way in, and nothing loose within deepGateClear of it. The
+-- A planet's gate to deadspace (src/deadspace.lua, data/gates.lua) is a
+-- site's acceleration gate (the gate* sizes above), with nothing loose
+-- within deepGateClear of it. The
 -- shot out of it (and out of the gates inside a complex) coasts through open
 -- stars for gateCoast seconds: the gate holds your course and speed, you can
 -- still turn. deepArriveSpeed is how fast you come out at the far end, and
 -- deepGlide how long nothing slows you there but your own engines.
-T.deepGateBarrel, T.deepGateHalfWidth, T.deepGateRadius = 1500, 150, 900
-T.deepGateZone, T.deepGateZoneWidth = 1500, 260
 T.deepGateClear = 7000
 T.gateCoast = 5
 T.deepArriveSpeed, T.deepGlide = 1700, 1
