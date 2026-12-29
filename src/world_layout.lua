@@ -273,6 +273,9 @@ W.stations = {
 	-- dark grid trades with the white systems only through it.
 	milliways = {
 		{ id = "station:pluto_1", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, layout = "jovian_kink", marketId = "market:pluto_1", name = "Milliways Freeport", hub = true },
+		-- Providence's lab, where all four powers study the whale: on the
+		-- whale's far side from the freeport (Fields.milliways.whale)
+		{ id = "station:pluto_3", position = { x = 1000, y = 11200 }, size = "minor", role = "research", food = {use=8}, water = {use=4}, services = { "market", "hangar", "repair" }, spin = 0.03, marketId = "market:pluto_3", name = "Joint Research Station", layout = "jovian_observatory" },
 	},
 	ring = {
 		{ id = "station:ring_1", role = "residential", size = "major", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.04, primary = true, name = "Providence", marketId = "market:ring_1", layout = "ring_horseshoe",
@@ -574,6 +577,7 @@ W.navigation={
  }},
  -- Tombstone's Spur: the salvage yard and the shipyard sit side by side
  spur={links={{'station:spur_1','station:spur_2'}}},
+ milliways={links={{'station:pluto_1','station:pluto_3'}}},
  -- Red Meridian keeps a single patrol: all it can afford.
  triton={buoys={
   {id='trade_buoy_a', phase=-.8+math.pi/2},

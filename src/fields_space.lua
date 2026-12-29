@@ -95,6 +95,16 @@ function Fields.areaAt(id, x, y)
 	end
 	return id
 end
+-- Whether (x, y), round an area's own centre, is within pad of the whale (in
+-- Milliways: Fields.milliways.whale), for planning with no map loaded.
+function Fields.inWhale(area, x, y, pad)
+	local w = Fields[area] and Fields[area].whale
+	if not w then return false end
+	for _, b in ipairs(require("data.whale.shape").blocks) do
+		if (w.x + b[1] - x) ^ 2 + (w.y + b[2] - y) ^ 2 < (b[3] + (pad or 0)) ^ 2 then return true end
+	end
+	return false
+end
 -- What to add to a point in an area's locations (L.position) to put it in
 -- its system space's coordinates: the body's centre, less any of it
 -- L.position already carries (a merged moon's, Fields.center).

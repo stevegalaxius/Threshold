@@ -419,6 +419,32 @@ function Game:addStructure(verts, opts)
 	return e
 end
 
+-- The whale at Pluto (docs/world/whale/README.md): dead, still and solid.
+-- One static body, cut into triangles along the outline it's drawn with;
+-- a "structure", so ships steer round it and nothing damages or mines it.
+function Game:spawnWhale(x, y)
+	Game.buildYield()
+	local shape = require("data.whale.shape")
+	local body = love.physics.newBody(self.world, x, y, "static")
+	local solid, r = shape.solid, 0
+	for i = 1, #solid, 2 do r = max(r, sqrt(solid[i] ^ 2 + solid[i + 1] ^ 2)) end
+	local e = { kind = "structure", role = "whale", invulnerable = true, id = self:nextId(), body = body,
+		cx = 0, cy = 0, radius = r }
+	for _, t in ipairs(love.math.triangulate(solid)) do
+		-- (a sliver too thin for Box2D holds nothing up)
+		local ok, poly = pcall(love.physics.newPolygonShape, t)
+		if ok then
+			local f = love.physics.newFixture(body, poly)
+			f:setFriction(0.6)
+			f:setRestitution(0.15)
+			f:setUserData(e)
+		end
+	end
+	body:setUserData(e)
+	table.insert(self.entities, e)
+	return e
+end
+
 -- Whether a rock of radius r may be laid at (x, y) as the map is built: off
 -- a belt map's cleared lanes (Fields.beltLanes) and out of any room kept
 -- round its drill rocks (rockKeepOut: { x, y, r }).

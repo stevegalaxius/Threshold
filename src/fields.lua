@@ -319,16 +319,24 @@ Fields.ring = {
 }
 
 -- Milliways: the cartel's grid in Pluto's system space; no planet, no beacons. The freeport sits
--- in a pocket of cleared ice with loose rock out to the edge.
+-- in a pocket of cleared ice with loose rock out to the edge, the whale beside it
+-- (docs/world/whale/README.md).
 Fields.milliways = {
 	name = "Milliways",
 	cartel = true,
-	spawn = { 0, 3200 * T.mapScale },
+	spawn = { 0, -3200 * T.mapScale },   -- (the side away from the whale)
+	whale = { x = 500, y = 5600 },       -- its middle, from the freeport
+
 	radius = 20000 * T.mapScale,
 	mix = { ice = 7, rock = 3 },
 	enemies = { { "sniper", 1 }, { "interceptor", 2 } },
 	build = function(game)
 		for _,id in ipairs(Fields.milliways.stationIds) do require("src.locations").spawnStation(game,id) end
+		local w = Fields.milliways.whale
+		game:spawnWhale(w.x, w.y)
+		-- (the research station's own room, as an outpost's)
+		local lab = require("src.world_layout").find("station:pluto_3").position
+		game.rockKeepOut = { { lab.x, lab.y, 5500 } }
 		local S = T.mapScale
 		local area = pi * ((20000 * S) ^ 2 - (6000 * S) ^ 2) / 1e6
 		game:spawnAsteroids(floor(area * 0.12 * T.mapDensity), 6000 * S)

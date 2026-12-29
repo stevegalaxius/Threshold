@@ -22,8 +22,7 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 - **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`), as regions of their planet's one map flown to over the nav mesh. Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
 - **B-099** Industrial tools in the economy: today they are made at the actuator works only for retooling (`src/retool.lua`). Give some production chains a use for them alongside their other inputs, and run the `threshold-economy-check` skill before and after. Do it in the same pass as luxury goods (B-090).
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
-- **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only.
-- **B-119** Joint Research Station (Pluto), a working name: Providence's minor research station in Pluto's space, where all four powers study the whale ([inbox.md](writing/inbox.md)). An outpost like the other minor labs (`Fields.outposts`, `src/world_layout.lua`, `Rep.AREAS`, `data/markets.lua`). The whale isn't in the game yet either. Its work is B-091, and the teams' arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
+- **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only. Joint Research Station (Milliways, Pluto) is the one with the most to say: what each power's team studies about the whale and what they argue over is in [inbox.md](writing/inbox.md), and those arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
 - **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
 
 ## Bugs
@@ -129,8 +128,6 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. The theme, the five stages and each faction's line are in [questlines.md](world/questlines.md).
 
 ## Later
-
-- **B-124** Build the whale at Pluto from the settled concept ([world/whale/README.md](world/whale/README.md)): skin mesh with its own stepped-shading shader, rib tips as bare-metal hull parts; tidy the outline on the lip first.
 
 Content and flavour, after ownership.
 

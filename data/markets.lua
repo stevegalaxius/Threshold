@@ -192,6 +192,9 @@ market { id = "market:pluto_1", station = "Milliways Freeport", sells = {   -- t
 market { id = "market:pluto_2", station = "Sputnik Port", sells = {
 	{ "missile_s", 4 }, { "missile_s_base", 1 },
 } }
+market { id = "market:pluto_3", station = "Joint Research Station", sells = {
+	{ "nav_computer", 1 },
+} }
 
 market { id = "market:titania_1", station = "UAE-3", sells = {
 	{ "cargo_container", 3 }, { "hold_pod_s", 2 }, { "rounds_s", 4 },

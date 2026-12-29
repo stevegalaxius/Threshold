@@ -887,6 +887,8 @@ T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
 -- pull band; belt rock is never laid within navBodyRockClear px of a body
 -- (src/space_nav.lua).
 T.navPullClear, T.navBodyRockClear = 300, 1500
+-- and how far the mesh keeps off the whale at Milliways, Pluto (px)
+T.navSolidClear = 200
 -- Round such a body the mesh is rings, the first navInnerSpacing px apart
 -- just off its pull band, each next one navInnerGrowth times further out
 -- until they're as far apart as the lattice; each node is linked to those

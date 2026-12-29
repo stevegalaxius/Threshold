@@ -12,7 +12,8 @@ Two rules read `size`:
   so it sells whole. A habitat under `T.stakeStrategicHomes` homes isn't
   strategic either (Charterhouse (Tombstone)).
 - Placement: minor stations live in outposts (below) or, like Ahuna Watch
-  (Ceres quarry, Ceres), on a grid beside a major station.
+  (Ceres quarry, Ceres) and Joint Research Station (Milliways, Pluto), on a
+  grid beside a major station.
 
 ## Roles
 
