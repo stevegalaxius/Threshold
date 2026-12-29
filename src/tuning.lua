@@ -219,7 +219,7 @@ T.deepLookAgain = 180         -- s before a hunter that couldn't raise a big eno
 T.deepHunters = 6             -- bounty hunters the complexes add to the ones the hideouts keep
 T.deepGateTime = 20
 T.deepStuckTime = 1500
-T.deepGateGiveUp = 90          -- s a live one tries for a gate before it just goes
+T.deepGateGiveUp = 150         -- s a live one tries for a gate before it just goes
 T.deepSeen = 15000            -- px from you inside which one coming home is seen to arrive
 -- What losing the race to you costs you with a rival captain (points of
 -- goodwill, before its temper and your history with it), by what it cost it:

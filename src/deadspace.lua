@@ -514,7 +514,7 @@ local function land(game, u, r, inst, clock)
 			here = (px - x) ^ 2 + (py - y) ^ 2 < T.deepSeen ^ 2
 		end
 	else
-		g.hop, g.x, g.y = nil, x, y
+		g.hop, g.x, g.y, g.landed = nil, x, y, clock
 		r.taskStatus = "clearing a complex"
 		local c = inst.crews[D.crewOf(u, inst, r.id) or ""]
 		if c then c.entered = c.entered or clock end
@@ -641,6 +641,22 @@ local function muster(game, u, inst, clock)
 	end
 end
 
+-- Is r holding by the way in for the rest of its crew? They come through one
+-- at a time, and whoever goes in alone against the lot of them is dead
+-- before the next one lands.
+local function waiting(u, inst, r, clock)
+	local g = r.assault
+	if clock - (g.landed or 0) > T.deepGateGiveUp then return false end
+	for _, m in ipairs(D.aliveCrew(u, inst, D.crewOf(u, inst, r.id))) do
+		if m ~= r and m.task and m.task.site == inst.id then
+			local a = m.assault
+			if not a and inst.crews[m.task.boss or m.id] and inst.crews[m.task.boss or m.id].go then return true end
+			if a and not a.out and (a.hop or a.pocket < g.pocket) then return true end
+		end
+	end
+	return false
+end
+
 -- The hunters inside: shots landing, fights nobody's watching, and on to the
 -- next pocket.
 local function inside(game, u, inst, clock, round)
@@ -668,7 +684,9 @@ local function inside(game, u, inst, clock, round)
 			for _, r in ipairs(list) do r.assault.moveAt = nil end
 			if round and not Fields.holds(game, field) then
 				local away = {}
-				for _, r in ipairs(list) do if not Live().awake(game, r.id) then away[#away + 1] = r end end
+				for _, r in ipairs(list) do
+					if not Live().awake(game, r.id) and not waiting(u, inst, r, clock) then away[#away + 1] = r end
+				end
 				if #away > 0 then W.round(game, u, inst, n, away, clock) end
 			end
 			-- locked in with nothing left to fight with

@@ -208,14 +208,16 @@ return function()
   if n<3 then
    local on=gateTo(n+1);assert(g:gateOpen(on),'the way in stayed shut')
    g.player.driverCooldown=0
-   approach(g,on)
-   local e=require('src.live_ships').here(g,hire.id);e.body:setPosition(g.player.body:getX()+300,g.player.body:getY()+500)
-   if n==1 then
-    -- (a loose rock can knock you off the way in: line up again)
-    local ok=false
-    for _=1,4 do ok=ok or until_(g,5,function() return Warning.isOpen(g) end);if not ok then approach(g,on) end end
-    assert(ok,'no warning before the lock');Warning.keypressed(g,'return')
+   -- (a loose rock can knock you off the way in: line up again)
+   local ok=false
+   for _=1,4 do
+    if ok then break end
+    approach(g,on)
+    local e=require('src.live_ships').here(g,hire.id);e.body:setPosition(g.player.body:getX()+300,g.player.body:getY()+500)
+    ok=until_(g,5,function() return Warning.isOpen(g) or n==2 and g.player.launch end)
    end
+   assert(ok,n==1 and 'no warning before the lock' or 'the gate on never took you')
+   if n==1 then Warning.keypressed(g,'return') end
   end
  end
  run(g,2)
@@ -347,7 +349,10 @@ return function()
  for _,r in ipairs(W.members(u,g.fieldId)) do local e=Live.here(g,r.id);if e then e.lastHitBy=Live.here(g,two[1].id);e.dead=true else W.kill(u,r,u.clock,two[1].id) end end
  run(g,.5)
  -- on to the next pocket by its gate, ahead of you
- local onward=until_(g,75,function() g.player.armor=1e9;return two[1].assault and two[1].assault.pocket==2 end)
- assert(onward,'the crew did not go on: '..tostring(two[1].state))
- print(('ok  gate: a live crew of 2 through it in %.0f s'):format(u.clock-t0))
+ local function where(h) local e=Live.here(g,h.id);if not e or not e.gateRun then return ' not at a gate' end
+  local lx,ly=g:driverLocal(e.gateRun.gate,e.body:getPosition());return (' %.0f s in, at %.0f %.0f, launching %s, gate busy %s'):format(u.clock-e.gateRun.at,lx,ly,tostring(e.launch~=nil),tostring(e.gateRun.gate.driverShip~=nil)) end
+ local t1=u.clock
+ local onward=until_(g,150,function() g.player.armor=1e9;return two[1].assault and two[1].assault.pocket==2 end)
+ assert(onward,'the crew did not go on: '..tostring(two[1].state)..where(two[1]))
+ print(('ok  gate: a live crew of 2 through it, on to the next pocket %.0f s after it was clear'):format(u.clock-t1))
 end
