@@ -455,7 +455,9 @@ function Sat.spaceOf(game, x, y)
 	if game.field.space then return game.field.space end
 	local Fields = require("src.fields")
 	local planet = Fields.merged(game.fieldId)
-	if planet and x and x * x + y * y > (game.field.radius or 0) ^ 2 then return planet end
+	if planet and x and x * x + y * y > (game.field.radius or 0) ^ 2
+		-- (not inside a moon built into this map: that's the moon's orbit)
+		and not (game.regions and game:areaAt(x, y) ~= game.fieldId) then return planet end
 end
 -- The well a field's satellites circle in this map: the map's own, or a
 -- merged moon's (T.mergedMoons), with the moon's centre when it has none.
@@ -488,7 +490,7 @@ function Sat.canDeploy(game, ship, kind)
 		end
 	elseif #Sat.mine(u) >= Sat.playerCap then return false, ("You already have %d satellites up"):format(Sat.playerCap) end
 	local Rep = require("src.reputation")
-	local f = Rep.ofArea(space and spaceField(space) or game.fieldId)
+	local f = Rep.ofArea(space and spaceField(space) or game:areaAt(ship.body:getPosition()))
 	if f and Rep.standing(u, f) < Sat.deployRep then return false, "The local authorities won't allow it (need Friendly standing)" end
 	-- the first of the drop points (behind, either side, ahead) that makes
 	-- a good orbit; the reason the best one fails otherwise
@@ -541,7 +543,7 @@ end
 -- planet and the base turns with them (r.wheel, Sat.slotPoint), so being
 -- clear of each map and buoy chain where they are now keeps it clear.
 function Sat.badSpaceSpot(game, x, y, planet)
-	return Sat.spaceSpotWhy(game.universe, planet or Sat.spaceOf(game, x, y) or game.field.space, x, y) or tooNearSat(game, x, y)
+	return Sat.spaceSpotWhy(game.universe, planet or Sat.spaceOf(game, x, y) or game.field.space or require("src.fields").merged(game.fieldId), x, y) or tooNearSat(game, x, y)
 end
 -- The same with no map loaded (an NPC putting its base up): the bases
 -- already out there are kept apart by their records instead.

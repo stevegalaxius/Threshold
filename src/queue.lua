@@ -358,20 +358,22 @@ function Q.holdPoint(r,clock,index,place,start)
  index=index or r.index
  local id=r.route[index]
  local x,y=L.position(id,clock)
+ -- (the planet, or the merged moon the stop is at)
+ local cx,cy=require('src.fields').center(L.get(id).area)
  local from=r.route[index-1]
  local fx,fy
  if from and L.byId[from] and L.byId[from].area==L.byId[id].area then fx,fy=L.position(from,clock) end
  local dx,dy
- if fx and (fx-x)^2+(fy-y)^2>1 then dx,dy=fx-x,fy-y else dx,dy=x,y end -- else: straight out from the planet
+ if fx and (fx-x)^2+(fy-y)^2>1 then dx,dy=fx-x,fy-y else dx,dy=x-cx,y-cy end -- else: straight out from the planet
  local d=math.sqrt(dx*dx+dy*dy);if d<1 then dx,dy,d=1,0,1 end
  local back=math.max(T.queueStart,start or 0)+T.queueGap*((place or Q.place(r,clock))-1)
- -- The planet sits at the origin. A line back towards a stop round the far
+ -- The planet sits at cx, cy. A line back towards a stop round the far
  -- side ran down into it (a port on the surface, like Olympus, with a long
  -- line), so a line that would end closer in than the stop goes straight
  -- out from the planet instead.
  local hx,hy=x+dx/d*back,y+dy/d*back
- if hx*hx+hy*hy<x*x+y*y then
-  dx,dy=x,y;d=math.sqrt(dx*dx+dy*dy);if d<1 then dx,dy,d=1,0,1 end
+ if (hx-cx)^2+(hy-cy)^2<(x-cx)^2+(y-cy)^2 then
+  dx,dy=x-cx,y-cy;d=math.sqrt(dx*dx+dy*dy);if d<1 then dx,dy,d=1,0,1 end
  end
  local _,side=Q.spreadOf(r.id)
  local across=side*T.queueGap*T.queueSpread

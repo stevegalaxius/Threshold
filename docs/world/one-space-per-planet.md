@@ -98,3 +98,12 @@ handoffs and let the nav mesh (PR 257) span the maps instead.
 
 Measured with `love . --bridge --seed 1` under xvfb in the container;
 `love . --test` wasn't needed since nothing in the repo changed.
+
+## Working with merged moons
+
+A moon, outpost or hideout sits far off the middle of its planet's map, and `game.fieldId` there is the planet. Two mistakes keep coming back:
+
+- **Measuring from 0,0 or `game.well`.** Use `game:wellAt(x, y)` for a live thing, `Fields.center(area)` for a record, and `L.localPosition` for a station's place round its own body (`L.position` is in the map's coordinates). Mining and loose resource records are kept in the area's own coordinates, so add the centre when you read them (`Loose.mapPosition`) and take it off when you write them. Ship records and wrecks are in the map's.
+- **Calling the area `game.fieldId`.** Use `game:areaAt(x, y)`, `Fields.areaAt(map, x, y)` with no live game, or `game:playerArea()`. Saved map objects are kept under the planet: `u.areas[Fields.mapOf(area)]`.
+
+`tests/moon_frames.lua` (part of `love . --test`) checks every merged moon for these.

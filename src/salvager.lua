@@ -148,11 +148,14 @@ function S.pieces(u,clock)
  for id,w in pairs(u.alifeWrecks or {}) do
   if clock<w.expires and not whole('combat',w,w.area,id) then add(w.area,'w:'..id,holdValue(w.lootHold or w.ship and w.ship.hold,not w.lootHold and w.ship and w.ship.cargo or nil),hullValue(w)) end
  end
- for area,a in pairs(u.areas or {}) do for _,o in ipairs(a.objects or {}) do
-  if (o.kind=='husk' or o.kind=='container') and o.hold and not (area~=loaded and whole('objects',o,area,o.id)) then add(area,'o:'..tostring(o.id),holdValue(o.hold)) end
+ -- (each by the body it's at: a merged moon's things are kept with its
+ -- planet's map)
+ for map,a in pairs(u.areas or {}) do for _,o in ipairs(a.objects or {}) do
+  local area=Fields.areaAt(map,o.x,o.y)
+  if (o.kind=='husk' or o.kind=='container') and o.hold and not (map~=loaded and whole('objects',o,area,o.id)) then add(area,'o:'..tostring(o.id),holdValue(o.hold)) end
  end end
  if loaded then
-  for _,e in ipairs(scene.entities or {}) do if e.kind=='husk' then whole('live',e,loaded,e.id) end end
+  for _,e in ipairs(scene.entities or {}) do if e.kind=='husk' and e.body and not e.body:isDestroyed() then whole('live',e,scene:areaAt(e.body:getPosition()),e.id) end end
  end
  for id,record in pairs(require('src.loose').records(u)) do
   if record.kind=='loot' and not record.site and (record.count or 0)>0 then add(record.area,'l:'..tostring(id),itemValue(record.item,record.count)) end

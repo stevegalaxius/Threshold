@@ -162,14 +162,14 @@ function Game:damage(e, amount, source, cause, hx, hy)
 		and not (source.def and source.def.ai and source.def.ai.style == "civilian") then
 		e.grudge[source] = self.time
 		local id=e.locationId
-		Aggression.record(self.universe,History.entityId(source),id,self.fieldId,self.universe.clock,cause or "hit",id)
+		Aggression.record(self.universe,History.entityId(source),id,self:areaAt(e.body:getPosition()),self.universe.clock,cause or "hit",id)
 	end
 	-- the player's aggression is remembered: heat at a station it shoots,
 	-- goodwill with the ship it shoots, standing with their faction
 	if e and source and source.isPlayer and amount > 0 and cause ~= "ram" and e ~= source then
 		local Rep = require("src.reputation")
 		if e.kind == "station" and e.weapons then Rep.stationHit(self.universe, e.key or e.locationId)
-		elseif e.kind == "ship" and e.alifeId then Rep.shipHit(self.universe, self.universe.npcs[e.alifeId], self.fieldId) end
+		elseif e.kind == "ship" and e.alifeId then Rep.shipHit(self.universe, self.universe.npcs[e.alifeId], self:areaAt(e.body:getPosition())) end
 	end
 	-- remember who starts shooting at other ships (stations answer it)
 	if e and e.kind == "ship" and source and source.kind == "ship" and amount > 0

@@ -155,7 +155,7 @@ function M.seed(game)
     if not state.sites[id] then
      local home=L.get(id).motion.home
      local angle=-pi/2
-     if home then local hx,hy=L.position(home,0);angle=math.atan2(hy-s.y,hx-s.x) end
+     if home then local hx,hy=L.localPosition(home,0);angle=math.atan2(hy-s.y,hx-s.x) end
      -- A surface drill sits away from the station's roof and docking approach.
      if s.planet then angle=angle+pi end
      state.sites[id]={id=id,area=area,x=s.x,y=s.y,radius=s.radius,planet=s.planet,
@@ -182,9 +182,11 @@ function M.seed(game)
      end
     end
     -- Apply rig placement changes to existing saves without resetting resources.
-    if s.planet and state.sites[id].home then
-     local hx,hy=L.position(state.sites[id].home,0)
-     state.sites[id].angle=math.atan2(hy-s.y,hx-s.x)+pi
+    -- (in the area's own coordinates, as the source is: from the map's, a
+    -- merged moon's rig pointed at the planet's far side of its station)
+    if state.sites[id].home then
+     local hx,hy=L.localPosition(state.sites[id].home,0)
+     state.sites[id].angle=math.atan2(hy-s.y,hx-s.x)+(s.planet and pi or 0)
     end
    end
    -- the area's fixed share of T.fleet.miner (src/arbiter.lua): all of it

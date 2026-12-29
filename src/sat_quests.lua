@@ -45,7 +45,7 @@ end
 -- The satellite's home spot on its map, from its seeded layout slot.
 local function home(game,q)
  if not q.home then
-  for _,slot in ipairs(Sat().layout(q.area,game.field)) do
+  for _,slot in ipairs(Sat().layout(q.area,require('src.fields')[q.area] or game.field)) do
    if slot.id==q.subject then q.home={slot.alt,slot.angle} end
   end
   if not q.home then return end

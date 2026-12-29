@@ -92,7 +92,7 @@ function Chat.fill(ch,text,extra)
   if vars[k]~=nil then return tostring(vars[k]) end
   if k=='home' then return placeName(r and r.homeStation) or 'nowhere in particular' end
   if k=='place' then
-   local list=L().stations(game.fieldId)
+   local list=L().stations(game:playerArea())
    return placeName(list[math.random(math.max(1,#list))]) or 'the nearest station'
   end
   return '{'..k..'}'
@@ -166,8 +166,8 @@ FACTS[#FACTS+1]=function(game,r,add)
  local u=game.universe
  local at=node(game)
  if at and Rep().heat(u,at)>=T.chatHeat then
-  local st=L().byId[at] and L().byId[at].kind=='station' and at or L().station(game.fieldId,'trade')
-  add{key='heat:'..at,kind='heat',vars={place=placeName(st) or bodyName(game.fieldId)},score=6}
+  local st=L().byId[at] and L().byId[at].kind=='station' and at or L().station(game:playerArea(),'trade')
+  add{key='heat:'..at,kind='heat',vars={place=placeName(st) or bodyName(game:playerArea())},score=6}
  end
  local f=Rep().ofRecord(r) or Rep().crewFaction(r)
  local def=f and Rep().FACTIONS[f]
