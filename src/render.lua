@@ -696,43 +696,80 @@ end
 
 local SUN_AT = math.atan2(Light.SUN[2], Light.SUN[1])
 -- A navigation buoy uses its F2 prop, or the original beacon when unassigned.
--- Billboards (W.navigation[area].billboards in src/world_layout.lua): a
--- picture from data/billboards/ beside a buoy or station, drawn where that
--- buoy or station is now. Upright, whatever the station's spin.
-local adsAt, adImages
-local function drawBillboards(game, e, nearPoint)
-	if not adsAt then
-		adsAt, adImages = {}, {}
-		for area, nav in pairs(require("src.world_layout").navigation) do
-			for _, b in ipairs(nav.billboards or {}) do
-				local at = b.at:find(":") and b.at or area .. "/" .. b.at
-				adsAt[at] = adsAt[at] or {}
-				table.insert(adsAt[at], b)
+-- Billboards (see W.adCopy in src/world_layout.lua): the frame is the
+-- billboard prop (data/wrecks/billboard.lua), lit like any hull, and the
+-- ad's picture (data/billboards/<name>.png) fills its part named "screen".
+local adImages, adScreen = {}, nil
+local function adImage(name)
+	local img = adImages[name]
+	if img == nil then
+		local path = "data/billboards/" .. name .. ".png"
+		img = love.filesystem.getInfo(path) and lg.newImage(path) or false
+		if img then img:setFilter("nearest", "nearest") end
+		adImages[name] = img
+	end
+	return img
+end
+local function screenBox(def)
+	if adScreen and adScreen.def == def then return adScreen end
+	local box = { def = def, x0 = -160, y0 = -80, x1 = 160, y1 = 80 }
+	for _, part in ipairs(def.parts or {}) do
+		if part.name == "screen" then
+			box.x0, box.y0, box.x1, box.y1 = math.huge, math.huge, -math.huge, -math.huge
+			for k = 1, #part.shape, 2 do
+				box.x0, box.x1 = min(box.x0, part.shape[k]), max(box.x1, part.shape[k])
+				box.y0, box.y1 = min(box.y0, part.shape[k + 1]), max(box.y1, part.shape[k + 1])
 			end
 		end
 	end
+	adScreen = box
+	return box
+end
+local function drawAd(game, x, y, angle, name)
+	local def = data.wrecks.billboard
+	if not def then return end
+	local box = screenBox(def)
+	lg.push(); lg.translate(x, y); lg.rotate(angle)
+	Light.drawHull(def, def.color or { 0.55, 0.63, 0.74 }, 0.37, outline(2), Common.screenPx)
+	local img = adImage(name)
+	if img then
+		-- (dimmed like a lit hull, so a pale ad doesn't bloom in the glow)
+		lg.setColor(0.75, 0.75, 0.75)
+		lg.draw(img, box.x0, box.y0, 0, (box.x1 - box.x0) / img:getWidth(), (box.y1 - box.y0) / img:getHeight())
+	end
+	HullShape.drawLights(def, game.time, Common.screenPx)
+	-- (its screen on the screen this frame, for its hover card: Cargo.drawAdTooltip)
+	local ax, ay = lg.transformPoint(box.x0, box.y0)
+	local bx, by = lg.transformPoint(box.x1, box.y0)
+	local dx, dy = lg.transformPoint(box.x0, box.y1)
+	lg.pop()
 	game.adsShown = game.adsShown or {}
+	table.insert(game.adsShown, { ax, ay, bx - ax, by - ay, dx - ax, dy - ay, text = require("src.world_layout").adCopy[name] })
+end
+-- Whether (x, y) is within reach of the screen (for the ones in system space).
+local function adOnScreen(game, x, y)
+	local w, h = lg.getDimensions()
+	local reach = (sqrt(w * w + h * h) / 2 + 400) * Common.screenPx
+	return (x - game.camera.x) ^ 2 + (y - game.camera.y) ^ 2 < reach * reach
+end
+-- The ads by a busy station (W.navigation[area].billboards).
+local adsAt
+local function drawBillboards(game, e, nearPoint)
+	if not adsAt then
+		adsAt = {}
+		for _, nav in pairs(require("src.world_layout").navigation) do
+			for _, b in ipairs(nav.billboards or {}) do
+				adsAt[b.at] = adsAt[b.at] or {}
+				table.insert(adsAt[b.at], b)
+			end
+		end
+	end
 	local list = e.locationId and adsAt[e.locationId]
 	if not list then return end
 	local x, y = Pose.position(e)
 	for _, b in ipairs(list) do
-		local bx, by = x + b.x, y + b.y
-		if nearPoint(bx, by, 80 * b.scale) then
-			local img = adImages[b.image]
-			if img == nil then
-				local path = "data/billboards/" .. b.image .. ".png"
-				img = love.filesystem.getInfo(path) and lg.newImage(path) or false
-				if img then img:setFilter("nearest", "nearest") end
-				adImages[b.image] = img
-			end
-			if img then
-				local w, h = img:getWidth() * b.scale, img:getHeight() * b.scale
-				lg.setColor(0.85, 0.85, 0.85)
-				lg.draw(img, bx, by, 0, b.scale, b.scale, img:getWidth() / 2, img:getHeight() / 2)
-				-- (where it is this frame, for its hover card: Cargo.drawAdTooltip)
-				if b.text then table.insert(game.adsShown, { x = bx, y = by, w = w, h = h, text = b.text }) end
-			end
-		end
+		local bx, by = x + (b.x or 0), y + (b.y or 0)
+		if nearPoint(bx, by, 600) then drawAd(game, bx, by, b.angle or 0, b.image) end
 	end
 end
 
@@ -1095,6 +1132,17 @@ local function drawSystemSpace(game, overlay)
 	local prop = nav and nav.buoyProp or layout.defaults and layout.defaults.buoyProp
 	if prop and not (data.wrecks[prop] and data.wrecks[prop].kind == "prop") then prop = nil end
 	local lr = max(5, 3 * Common.screenPx)
+	-- billboards beside the highway buoys (W.navigation[planet].ads)
+	local ads = nav and nav.ads or {}
+	local every, side = layout.defaults.billboardEvery or 2, layout.defaults.billboardSide or 900
+	for bi, b in ipairs(game.spaceBuoys or {}) do
+		if not b.hidden and #ads > 0 and b.k % every == 1 then
+			local n = floor(bi / every)
+			local off = (n % 2 == 0) and side or -side
+			local ax, ay = b.x - sin(b.a) * off, b.y + cos(b.a) * off
+			if adOnScreen(game, ax, ay) then drawAd(game, ax, ay, b.a, ads[n % #ads + 1]) end
+		end
+	end
 	for _, b in ipairs(game.spaceBuoys or {}) do
 	if not b.hidden then
 		for _, arm in ipairs(b.arms or {}) do
@@ -1129,6 +1177,7 @@ function drawWorld(game, overlay, boundaryAngle)
 	-- (a live side scene is stepped, so its bodies are where they are)
 	local restorePreview = overlay and not game.live and require("src.preview").begin(game)
 	Common.screenPx = 1 / game.camera.zoom
+	game.adsShown = {}
 	if not overlay then
 		Render.background(game.camera, game.fieldId, game)
 	end
@@ -1252,7 +1301,6 @@ function drawWorld(game, overlay, boundaryAngle)
 	if game.sleepers then
 		DebrisView.visit(game.sleepers, cx, cy, hw, hh, nearest, furthest, debris, moving)
 	end
-	game.adsShown = {}
 	for _, e in ipairs(game.entities) do
 		if e.kind == "asteroid" and not e.giant and e.line then
 			local x, y = Pose.position(e)
@@ -1273,7 +1321,6 @@ function drawWorld(game, overlay, boundaryAngle)
 			drawBillboards(game, e, nearPoint)
 		-- (the rest, too, only when some of it could be on screen)
 		elseif e.kind == "buoy" then if near(e, 1500) then drawBuoy(game, e) end
-			drawBillboards(game, e, nearPoint)
 		elseif e.kind == "driver" then
 			local bx, by = drawBreech(e)
 			if nearPoint(bx, by, (e.barrel or T.driverBarrel) + (e.zone or T.driverZone) + 400) then drawDriver(game, e) end

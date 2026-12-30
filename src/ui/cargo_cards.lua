@@ -405,9 +405,13 @@ end
 -- each one is this frame): its ad copy.
 function Cargo.drawAdTooltip(game)
 	if Cargo.isOpen(game) or game.hoverPickup or not game.camera then return end
-	local wx, wy = game.camera:toWorld(love.mouse.getPosition())
+	local mx, my = love.mouse.getPosition()
 	for _, a in ipairs(game.adsShown or {}) do
-		if math.abs(wx - a.x) < a.w / 2 and math.abs(wy - a.y) < a.h / 2 then
+		-- (the ad's screen as drawn: a corner and its two edges, turned to its lane)
+		local px, py = mx - a[1], my - a[2]
+		local u = (px * a[3] + py * a[4]) / (a[3] ^ 2 + a[4] ^ 2)
+		local v = (px * a[5] + py * a[6]) / (a[5] ^ 2 + a[6] ^ 2)
+		if a.text and u > 0 and u < 1 and v > 0 and v < 1 then
 			return hoverCard({ { a.text, HUD.INK or { 1, 1, 1 } } })
 		end
 	end
