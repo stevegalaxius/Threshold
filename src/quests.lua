@@ -114,7 +114,7 @@ local function settle(u,q,status,clock,game,text)
    rep().addGoodwill(u,(u.npcs or {})[q.subject],rep().T.goodwillRescue)
    require('src.npc_history').note(u,(u.npcs or {})[q.subject],'rescued')
   end
-  if Q.sites and Q.sites[q.kind] then local pay=require('src.accounts').pay(u,q.giver,q.unit*q.amount,'quest');u.credits=u.credits+pay;q.paid=pay end
+  if Q.sites and Q.sites[q.kind] or q.kind=='complex' then local pay=require('src.accounts').pay(u,q.giver,q.unit*q.amount,'quest');u.credits=u.credits+pay;q.paid=pay end
   if not q.quiet then rep().addStanding(u,faction,T.questStanding) end
   if q.onDone then require('src.news').apply(u,q.onDone,{quest=q,game=game}) end
   require('src.events').emit('quest_completed',q)
@@ -127,7 +127,7 @@ local function settle(u,q,status,clock,game,text)
   game:toast(text or (status=='done' and 'Bounty job done' or 'Bounty job over'),3)
  elseif game and game.toast and q.kind=='rescue' then
   game:toast(status=='done' and ('Rescue complete: paid %d CR'):format(q.paid or 0) or 'Rescue failed',3)
- elseif game and game.toast and Q.sites and Q.sites[q.kind] then
+ elseif game and game.toast and Q.sites and (Q.sites[q.kind] or q.kind=='complex') then
   game:toast(status=='done' and ('%s: paid %d CR'):format(q.title,q.paid or 0) or (text or 'Job failed'),3)
  end
 end
@@ -214,6 +214,7 @@ function Q.update(u,clock,game)
  end
  for _,st in ipairs(ctx.stations) do arbitrate(u,st,clock,ctx,s) end
  Q.postBounties(u,clock,ctx,game)
+ Q.postComplexes(u,clock,ctx)
 end
 -- Every simulation tick: things that need a closer eye than once a minute.
 function Q.watch(game,clock)
@@ -267,6 +268,9 @@ function Q.accept(u,id,clock,game)
  if site and site.busy and site.busy(u,q) then s.offers[id]=nil;return nil,'A hauler has already taken this job' end
  local why=site and site.refuse and site.refuse(u,q)
  if why then return nil,why end
+ local gen=Q.generators[q.kind]
+ why=gen and gen.refuse and gen.refuse(u,q)
+ if why then return nil,why end
  if q.give then
   local p=game and game.player
   if not p or require('src.ship').canFit(p,q.item,1)<1 then return nil,'No room in the hold for the '..(data.items[q.item].name or q.item) end
@@ -276,6 +280,7 @@ function Q.accept(u,id,clock,game)
  local g=Q.generators[q.kind]
  q.state='active';q.accepted=clock;q.deadline=g and g.deadline and g.deadline(u,q,clock) or clock+(q.kind=='rescue' and T.rescueDeadline or T.questDeadline);q.delivered=0
  s.active[id]=q
+ if g and g.accepted then g.accepted(u,q,clock) end
  if q.title then return true,'Accepted: '..q.title end
  if q.kind=='rescue' then return true,'Rescue accepted: bring fuel to the stranded '..(q.name or 'ship')..' in '..q.area end
  return true,'Delivery accepted: bring '..q.amount..' '..(data.items[q.item].name or q.item)..' here'
@@ -291,6 +296,7 @@ function Q.abandon(u,id,clock,game)
   require('src.ship').updateMass(p)
  end
  s.active[id]=nil;s.last={id=id,status='abandoned',clock=clock}
+ if Q.generators[q.kind] and Q.generators[q.kind].abandoned then Q.generators[q.kind].abandoned(u,q,clock) end
  rep().addStanding(u,rep().ofNode(q.giver),-T.questFailStanding)
  return true,'Job abandoned'
 end
@@ -320,4 +326,5 @@ require('src.sat_quests')
 require('src.ore_quests')
 require('src.crisis_quests')
 require('src.bounty_quests')(Q)
+require('src.complex_quests')(Q)
 return Q

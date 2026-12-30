@@ -325,6 +325,8 @@ function S.hostile(game,e,o)
   if require('src.contraband').wanted(u,grant.issuer) then return true end
   return Rep.hostile(Rep.goodwill(u,r)+Rep.standing(u,grant.issuer)-Rep.heat(u,r.node))
  end
+ -- a captain with a grudge from a race (src/deadspace.lua)
+ if actor.isPlayer and r and r.raceGrudge and require('src.deadspace').vengeful(game.universe,r) then return true end
  if Access.defending(r,area) then
   -- Defenders use the same relationship that crews plan around.
   if S.intercepts(game.universe,r,other,area) then return true end

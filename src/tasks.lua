@@ -90,6 +90,27 @@ function Tasks.sync(u,scope,specs,legacy)
  end
 end
 
+-- Open contracts. An offer with open=true is not one ship's: up to o.cap
+-- crews hold it at once (o.holders: id -> when it signed on, 'player' for the
+-- player), whoever finishes first is paid, and it stays on the board while
+-- there is room for another. What finishing means, and paying for it, is the
+-- business of whoever posted it (src/deadspace.lua).
+function Tasks.holderCount(o)
+ local n=0
+ for _ in pairs(o and o.holders or {}) do n=n+1 end
+ return n
+end
+function Tasks.full(o) return Tasks.holderCount(o)>=(o.cap or 1) end
+function Tasks.sign(o,id,clock)
+ if not o or not o.open then return false end
+ o.holders=o.holders or {}
+ if o.holders[id] then return true end
+ if Tasks.full(o) then return false end
+ o.holders[id]=clock or 0
+ return true
+end
+function Tasks.unsign(o,id) if o and o.holders then o.holders[id]=nil end end
+
 function Tasks.release(u,r,reason,clock)
  require('src.npc_actions').cancel({u=u,r=r,clock=clock},reason)
  local t=r.task or r.suspendedTask
@@ -102,7 +123,8 @@ function Tasks.release(u,r,reason,clock)
   local extra=Tasks.state(u).offers[line.id]
   if extra and extra.owner==r.id then extra.owner=nil;extra.state='available';extra.manifestRoot=nil;extra.loaded=nil;extra.readyAt=clock+(extra.cooldown or 120);if t.phase=='delivery' then Tasks.state(u).offers[line.id]=nil end end
  end
- if o and o.owner==r.id then
+ if o and o.open then Tasks.unsign(o,r.id)
+ elseif o and o.owner==r.id then
   if t.kind=='transport' and t.phase=='delivery' and o.order then
    Tasks.state(u).offers[t.id]=nil
   else
@@ -136,7 +158,8 @@ function Tasks.resolve(u,r)
   local offer=Tasks.state(u).offers[t.id]
   if offer and offer.owner and offer.owner~=r.id then return false end
   r.task=t;r.suspendedTask=nil;r.taskStatus=r.suspendedTaskStatus;r.suspendedTaskStatus=nil
-  if offer then offer.owner=r.id;offer.state='reserved' end
+  if offer and offer.open then Tasks.sign(offer,r.id)
+  elseif offer then offer.owner=r.id;offer.state='reserved' end
  end
  return true
 end
@@ -144,6 +167,10 @@ function Tasks.clean(u,clock)
  for _,r in pairs(u.npcs or {}) do Tasks.resolve(u,r) end
  local offers=Tasks.state(u).offers
  for _,o in pairs(offers) do
+  for id in pairs(o.open and o.holders or {}) do
+   local h=id~='player' and (u.npcs or {})[id]
+   if id~='player' and (not h or h.state=='dead' or h.state=='escaped' or not require('src.npc_agenda').holds(h,o.id)) then o.holders[id]=nil end
+  end
   local r=o.owner=='player' and Tasks.state(u).player or o.owner and (u.npcs or {})[o.owner]
   if o.owner and (not r or r.state=='dead' or r.state=='escaped' or not require('src.npc_agenda').holds(r,o.manifestRoot or o.id)) then
    if o.loaded then offers[o.id]=nil
@@ -164,7 +191,7 @@ function Tasks.npcMayClaim(u,o,clock)
  return true
 end
 local function available(u,offers,id,o,clock)
- return offers[id]==o and o.state=='available' and (o.readyAt or 0)<=clock and Tasks.npcMayClaim(u,o,clock)
+ return offers[id]==o and o.state=='available' and not (o.open and Tasks.full(o)) and (o.readyAt or 0)<=clock and Tasks.npcMayClaim(u,o,clock)
 end
 
 -- Freight is ranked once per board refresh, not once per ship. Each system
@@ -300,7 +327,8 @@ function Tasks.choose(u,r,station,clock,only)
   return
  end
  rejectedFreight[r]=nil
- best.owner=r.id;best.state='reserved'
+ if best.open then Tasks.sign(best,r.id,clock);t.holders=nil
+ else best.owner=r.id;best.state='reserved' end
  r.jobsStarted=(r.jobsStarted or 0)+1
  r.task=t;r.taskStatus=nil
  return t

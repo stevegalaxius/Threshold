@@ -20,7 +20,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
 | Derived prices: every good's hand price beside the one worked out from its recipe (`data/pricing.lua`); writes the viewer `tools/pricing/prices.html` (each price's parts, the chain map, live settings) | `love . --prices` |
 | Economy health (a fresh world over 4 game hours: no good's stock climbing, a shock to the most-used goods shows and recovers, prices don't swing, money bounded; about 3 min, `ECON_HOURS=N`) | `love . --econhealth` |
-| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers, rockjobs, shock, payroll (see `tools/probes/README.md`) |
+| Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers, rockjobs, shock, payroll, complexes (see `tools/probes/README.md`) |
 | Cycler crowd (16 ships catching one hull; `CROWD=24` for more, `CROWD_FROM=ring` or `belt` for Providence's or Ceres's stop down through the belt; about 1 min) | `love . --cyclercrowd` |
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |
 | Ships through the belt on the nav mesh (six out to a hideout across Providence's belt, careful and reckless; about 1 min) | `love . --spacerocktest` |
@@ -28,6 +28,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | A leg round Earth on the nav mesh (`T.navMeshLocal`: two stations on far sides, offline and flown live) | `love . --navlocaltest` |
 | The whale beside Joint Research Station (Pluto): solid, and three hulls flown round it to the station and back (about 30 s) | `love . --whaletest` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
+| Gates and deadspace (out and back, a complex cleared with a hire, hunters racing offline and live; about 30 s) | `love . --deadspacetest` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
@@ -96,6 +97,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Navigation in system space (terrain, nav mesh, routes) | `src/space_nav.lua`; flying it in `src/space_flight.lua` and `AI.flyNav` | `docs/world/space-nav.md`; test in `tests/space_nav.lua`, ships through the belt in `love . --spacerocktest`, cost in `love . --probe spacenav` |
 | Cyclers (travel between planets) | `src/cyclers.lua`, `data/cyclers.lua` | `docs/world/cyclers.md`; online/offline twins in `tests/trip_twin.lua` |
 | Sites, wildcats, cartel | `src/sites.lua`, `wildcats.lua`, `dark.lua`, `data/sites.lua` | `docs/world/wildcats.md`, `docs/world/cartel.md` |
+| Acceleration gates, deadspace complexes | `src/deadspace.lua` (gates, contracts, NPC crews, grudges), `complex_quests.lua`, `src/ui/gate_list.lua`, `data/gates.lua`; the pockets are sites (`src/sites.lua`, `wildcats.lua`) | `docs/world/deadspace.md`; test in `tests/deadspace.lua` |
 | Saves | `src/world.lua`, `save.lua`, `persistence.lua` | |
 | Economy, stock, prices | `src/economy.lua`, `stockpile.lua`, `market.lua`, `commodities.lua`, `data/markets.lua`; list prices from recipes in `src/pricing.lua`, `data/pricing.lua` | `docs/economy/economy-model.md`, `docs/economy/pricing.md` |
 | Industry, mining | `src/industry.lua`, `industry_outputs.lua`, `mining.lua`, `ore.lua`, `data/industry.lua` | `docs/industry/industry.md`, `docs/industry/mining-production.md` |

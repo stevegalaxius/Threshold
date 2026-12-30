@@ -295,6 +295,12 @@ function A.sample(r,clock)
 end
 
 function A.laneDirection(game,r)
+ -- (fired through a deadspace gate: down that gate's lane, src/deadspace.lua)
+ local shot=r.gateShot
+ if shot then
+  if game.lane and game.trip and shot.from==game.trip.from and shot.to==game.trip.to then return 1 end
+  return
+ end
  if not game.lane or not game.trip or r.state~='transit' then return end
  local trip,t=game.trip,r.transit
  if t.from==trip.from and t.to==trip.to then return 1 end
@@ -317,6 +323,19 @@ end
 function A.laneSample(game,r,clock)
  local dir=A.laneDirection(game,r)
  if not dir then return end
+ if r.gateShot then
+  -- on a deadspace gate's lane: as far along it as the lane has carried it
+  -- since it came in (src/deadspace.lua), on its own line
+  local t=clock-r.gateShot.depart
+  if t<0 then return end
+  local along,speed=require('src.deadspace').laneAlong(t,game.trip.length,game.trip.shot)
+  if along>=game.trip.length-400 then return end
+  along=along-game.lane.half
+  local n=r.gateShot.n or 0
+  local x,y=game:fromLane(along,n)
+  local a=game:laneHeading(along)
+  return {x=x,y=y,vx=math.cos(a)*speed,vy=math.sin(a)*speed,heading=a,n=n,dir=1,speed=speed,along=along,deep=true}
+ end
  local speed=r.transit.speed or r.speed
  clock=legClock(r,clock)
  local fraction=math.min(1,(clock-r.depart)/math.max(.01,r.arrive-r.depart))

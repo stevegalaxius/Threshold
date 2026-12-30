@@ -65,6 +65,8 @@ function A.capture(game,e,remote)
  end
  r.ship=shipRecord(e); r.power=e.power;r.fuelClock=clock
  Fuel.observe(game.universe,r,clock,e)
+ -- (on a deadspace lane: the ride's clock says where it is)
+ if e.deepShot then r.pose=nil;return end
  if r.garrison or r.assault then
   -- it holds the spot where it was left (a site post, or a hunter's place
   -- in the fight)
@@ -401,6 +403,8 @@ end
 A.bindRoute=bindRoute
 
 function A.wake(game,r,crossing)
+ -- (on a deadspace gate's shot: on no map but its lane's, src/deadspace.lua)
+ if (r.gateShot or r.assault and r.assault.hop) and not (r.gateShot and A.laneSample(game,r,game.universe.clock)) then return end
  Fuel.withRecord(r,function() end);r.fuelClock=game.universe.clock
  A.rejoinBerthLine(r,game.universe.clock)
  require('src.dock_room').place(game.universe,r)
@@ -463,6 +467,11 @@ function A.wake(game,r,crossing)
   -- it) is the boosted long-leg pace, far too fast beside a station
   local base=NPC.cruise(r.ship)
   e.egressSpeed=math.max(math.min(entry.cruiseSpeed or base,base),base*.6)
+ elseif lane and lane.deep then
+  -- flying a deadspace gate's lane: carried along it, untouchable as you
+  -- are in the shot, till it comes out of the end (src/transit_lane.lua)
+  e.deepShot=true;e.deepLine=lane.n;e.intent=Ship.emptyIntent()
+  for _,f in ipairs(e.body:getFixtures()) do f:setSensor(true) end
  elseif lane then
   e.alifeLane=true; e.cruise=true; e.cruiseDir=lane.dir; e.cruiseOffset=lane.n
   e.cruiseSpeed=(game.trip.moon and r.speed or lane.speed)/T.laneFlow

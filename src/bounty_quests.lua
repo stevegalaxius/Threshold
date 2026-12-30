@@ -36,7 +36,8 @@ return function(Q)
   local w=P.active(u,r)
   if w then return w end
   local inst=siteOf(u,r)
-  if inst and inst.bounty and not inst.done then
+  -- (not a complex's crew: nobody knows them until they're inside)
+  if inst and inst.bounty and not inst.done and not inst.deep then
    local hid=require('src.sites').fieldId(inst.id,1)
    local x,y=F().center(hid)
    return {station=inst.bounty.station,amount=require('src.wildcats').perHead(r),site=inst,
