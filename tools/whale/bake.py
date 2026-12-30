@@ -69,14 +69,6 @@ def run():
         ("nn=np.cross(np.gradient(E3,axis=0),np.gradient(E3,axis=1));nn/=np.linalg.norm(nn,axis=-1)[...,None]+1e-9",
          "nn=np.cross(np.gradient(E3,axis=0),np.gradient(E3,axis=1));nn/=np.linalg.norm(nn,axis=-1)[...,None]+1e-9\n"
          "E3=C0+(nv*(Ro*np.cos(An))[...,None]+bv*(Ro*np.sin(An))[...,None]+ax*hd[...,None])*Re"),
-        # no seam where the lip meets the head: toward its rim the lip takes
-        # the hide's own colour and slope at that spot, so the skin carries
-        # straight on into it
-        ("EC=EC*(1-EM[...,None])+mc*EM[...,None]",
-         "EC=EC*(1-EM[...,None])+mc*EM[...,None]\n"
-         "sv=np.cos(An);wq=ss(.70,.97,Q)[...,None]\n"
-         "EC=EC*(1-wq)+np.stack([np.interp(sv,vv,C[6*RES,:,k]) for k in range(3)],-1)*wq\n"
-         "nn=nn*(1-.5*wq)+np.stack([np.interp(sv,vv,N[6*RES,:,k]) for k in range(3)],-1)*.5*wq;nn/=np.linalg.norm(nn,axis=-1)[...,None]+1e-9"),
         ("EM=.85*np.clip(ring*(1-gap),0,1)+.8*ring2*(1-seg2)", "EM=np.zeros_like(Q)"),
         ("ro=np.linspace(1,0.02,150);an=np.linspace(0,2*np.pi,361)",
          "ro=np.linspace(1,0.02,150*RES);an=np.linspace(0,2*np.pi,360*RES+1)"),
@@ -125,20 +117,78 @@ def rib_ends(g, S, c0):
     return out
 
 
+def one_surface(g, place, c0, S):
+    """The body and its opening as one surface: each line down the body
+    (one `v` across it) runs from the tail to where it meets the lip, over
+    the lip and down the throat to the middle, and back out over the lower
+    lip to its edge. The generator makes the opening as a disc of its own;
+    here it's sampled along the body's own lines, so the two meet exactly,
+    line for line, and the lip starts from the body's own skin there."""
+    X, Y, N, C, M, vv = g["X"], g["Y"], g["N"], g["C"], g["M"], g["vv"]
+    E3, nn, EC, EM, Q = g["E3"], g["nn"], g["EC"], g["EM"], g["Q"]
+    NU, NV = X.shape
+    NR, NA = Q.shape
+    ss = g["ss"]
+    # (the disc's angle where it meets each line: the rim is at nv*cos +
+    # bv*sin round the end of the head, and nv is across the body, so
+    # cos = v; the half that leans back over the head is the upper lip)
+    # (vv stops a hair short of the edges; the two halves must meet exactly
+    # on the disc's diameter there, so it's stretched to them)
+    th = np.arccos(np.clip(vv / np.abs(vv).max(), -1, 1))
+    back = np.dot(g["bv"][:2], g["P"][40] - g["P"][0]) > 0
+    up, low = (th, -th) if back else (-th, th)
+    def disc(A, ang):
+        f = (np.mod(ang, 2 * np.pi) / (2 * np.pi)) * (NA - 1)
+        k = np.clip(np.floor(f).astype(int), 0, NA - 2); t = f - k
+        t = t.reshape((1, -1) + (1,) * (A.ndim - 2))
+        return A[:, k] * (1 - t) + A[:, k + 1] * t
+    lip = {}
+    for name, ang in (("up", up), ("low", low)):
+        lip[name] = dict(p=(disc(E3, ang)[..., :2] - c0) * S, n=disc(nn, ang), c=disc(EC, ang), m=disc(EM, ang), q=disc(Q, ang))
+    # Where each line of the body meets the upper lip's rim: the body is cut
+    # there, and its line resampled from there back to the tail.
+    rim = lip["up"]["p"][0]
+    bp = place(X, Y)
+    cut = np.array([np.argmin(np.hypot(*(bp[:, j] - rim[j]).T)) for j in range(NV)], float)
+    rows = np.linspace(0, 1, NU)
+    def body(A):
+        out = np.empty_like(A)
+        for j in range(NV):
+            uu = cut[j] + (NU - 1 - cut[j]) * rows
+            if A.ndim == 2: out[:, j] = np.interp(uu, np.arange(NU), A[:, j])
+            else:
+                for k in range(A.shape[2]): out[:, j, k] = np.interp(uu, np.arange(NU), A[:, j, k])
+        return out
+    b = dict(p=body(bp), n=body(N), c=body(C), m=body(M))
+    b["p"][0] = rim
+    # The lip starts as the body's own skin where they meet and turns to its
+    # own flesh going in (as far as Q .70), so there's nothing to line up.
+    for name in ("up", "low"):
+        q = lip[name]
+        w = ss(.70, .97, q["q"])[..., None]
+        q["c"] = q["c"] * (1 - w) + b["c"][0][None] * w
+        n = q["n"] * (1 - w) + b["n"][0][None] * w
+        q["n"] = n / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9)
+    # In drawing order (later on top): the lower lip from its edge into the
+    # middle, the throat and upper lip back out to the rim, the body to the tail.
+    lo, hi = lip["low"], lip["up"]
+    cat = lambda k: np.concatenate([lo[k], hi[k][::-1], b[k]], 0)
+    # (the mesh: finer over the opening, which is round; coarse down the body)
+    rows = np.unique(np.concatenate([pick(NR, 75), NR + pick(NR, 75), 2 * NR + pick(NU, 260)]))
+    return dict(p=cat("p"), n=cat("n"), c=cat("c"), m=cat("m"), rows=rows, cut=180)
+
+
 def main():
     g = run()
     S, c0 = g["S"] * SIZE, g["c0"]
     place = lambda x, y: np.stack([(x - c0[0]) * S, (y - c0[1]) * S], -1)
-    skin = dict(p=place(g["X"], g["Y"]), n=g["N"], c=g["C"], m=g["M"], cut=(260, 20))
-    # (the opening's first line is its rim: along the texture is round the ring)
-    t = lambda a: np.swapaxes(a, 0, 1)
-    hole = dict(p=t((g["E3"][..., :2] - c0) * S), n=t(g["nn"]), c=t(g["EC"]), m=t(g["EM"]), cut=(360, 75))
-    W = max(skin["m"].shape[0], hole["m"].shape[0])
-    H = skin["m"].shape[1] + GAP + hole["m"].shape[1]
+    whole = one_surface(g, place, c0, S)
+    W, H = whole["m"].shape
+
     color, normal = np.zeros((H, W, 4)), np.zeros((H, W, 4))
     color[..., 3] = 1
     grids, row, drawn = [], 0, []
-    for q in (skin, hole):
+    for q in (whole,):
         w, h = q["m"].shape
         for img, rgb, a in ((color, q["c"], None), (normal, q["n"] * .5 + .5, q["m"])):
             img[row:row + h, :w, :3] = np.swapaxes(rgb, 0, 1)
@@ -150,7 +200,7 @@ def main():
         else:
             for img in (color, normal):
                 img[row - GAP // 2:row] = img[row]
-        i, j = pick(w, q["cut"][0]), pick(h, q["cut"][1])
+        i, j = q["rows"], pick(h, q["cut"])
         v = [(*q["p"][a, b], (a + .5) / W, (b + row + .5) / H) for a in i for b in j]
         grids.append((len(i), len(j), v))
         # (the triangles exactly as the game draws them, src/whale_look.lua)

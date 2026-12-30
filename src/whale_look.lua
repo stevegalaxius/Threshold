@@ -26,7 +26,6 @@ local GLSL = [[
 uniform Image normals;
 uniform vec3 sun;
 uniform vec2 size;
-uniform float fade;
 // Smooth (cubic B-spline) sampling from four bilinear taps: magnified,
 // plain bilinear shows each texel as a soft diamond.
 vec4 cubic(Image t, vec2 uv) {
@@ -51,7 +50,7 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 	float s = pow(max(dot(n, normalize(sun + vec3(0.0, 0.0, 1.0))), 0.0), 14.0);
 	vec3 skin = hide * (0.22 + 0.95 * d) + hide * s * 0.12;
 	vec3 metal = hide * (0.30 + d * d) + vec3(0.62, 0.66, 0.70) * s * 0.38;
-	return vec4(mix(skin, metal, q.a), mix(1.0, color.a, fade));
+	return vec4(mix(skin, metal, q.a), 1.0);
 }
 ]]
 
@@ -61,20 +60,10 @@ local function texture(name)
 	return img
 end
 
--- (how many rings in from the opening's rim it melts into the hide)
-local RIM = 6
-
 local function mesh(grid, img)
 	local v, src = {}, grid.v
+	for i = 1, #src, 4 do v[#v + 1] = { src[i], src[i + 1], src[i + 2] / 1e5, src[i + 3] / 1e5 } end
 	local map, h = {}, grid.h
-	-- (the opening's first rings carry how far in from its rim they are,
-	-- for melting the rim into the hide it lies on; see Whale.draw)
-	for i = 1, #src, 4 do
-		local b = ((i - 1) / 4) % h
-		local a = grid.rings and math.min(b / RIM, 1) or 1
-		a = a * a * (3 - 2 * a)
-		v[#v + 1] = { src[i], src[i + 1], src[i + 2] / 1e5, src[i + 3] / 1e5, 1, 1, 1, a }
-	end
 	local function cell(a, b)
 		local k = a * h + b
 		for _, c in ipairs({ k, k + h, k + h + 1, k, k + h + 1, k + 1 }) do map[#map + 1] = c end
@@ -120,21 +109,7 @@ function Whale.draw(px, line)
 	-- (without the shader, or with lit hulls off, its colours alone, dimmed)
 	if k.shader and Light.hulls then lg.setShader(k.shader); lg.setColor(1, 1, 1)
 	else lg.setColor(0.55, 0.55, 0.55) end
-	local lit = k.shader and Light.hulls
-	if lit then k.shader:send("fade", 0) end
-	local skin, hole = k.meshes[1], k.meshes[2]
-	lg.draw(skin)
-	-- The opening's rim never lines up with the hide's own grain where it
-	-- lies over the head, so there it melts into the hide over its first
-	-- rings; where nothing is under it (its edge against space) it stays
-	-- solid. The stencil marks where the hide is.
-	if lit and lg.getCanvas() then
-		lg.stencil(function() lg.draw(skin) end, "replace", 1)
-		lg.setStencilTest("equal", 0); lg.draw(hole)
-		k.shader:send("fade", 1)
-		lg.setStencilTest("equal", 1); lg.draw(hole)
-		lg.setStencilTest()
-	else lg.draw(hole) end
+	for _, m in ipairs(k.meshes) do lg.draw(m) end
 	lg.setShader()
 	lg.setColor(LINE)
 	lg.setLineWidth(line)
