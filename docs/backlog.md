@@ -67,7 +67,6 @@ Passengers and population:
 - **B-081** Station population as a wider input: a residential station's `population` (today only its passenger demand) could also drive industrial production, food and drug consumption, and other mechanics ([passengers.md](npc/passengers.md)).
 
 Contraband:
-- **B-061** Drug prices sit near twice list everywhere: the Brand's drugs only reach Estates and Diwan systems by smuggling, so their hubs stay short (`C.shape` in `src/markets.lua`). Decide whether that is the intended contraband premium.
 
 ## Direction
 
