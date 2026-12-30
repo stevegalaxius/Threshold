@@ -104,7 +104,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-067** Real estate, commercial and residential. Includes a home where you can admire your ship collection, in the style of Test Drive Unlimited's houses.
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
-- **B-075** Medical facilities as a station service. Register a clone at a station that has one and wake there instead of at home (today you always wake at the last station you docked at). Room to grow: fee tiers, faction-run clinics, insurance.
+- **B-075** More from clone bays (`src/clones.lua`). Bays are built: you wake at the nearest one to the last station you docked at. Room to grow: registering at a bay of your choice, fee tiers, faction-run clinics, insurance, and a revived NPC launching from its bay instead of arriving like a newcomer.
+- **B-126** Redo the medical supply chain. Cell stock for clone bays is a placeholder made from food at The Apollo Heritage Foundation (Luna, Earth) (`make_cell_stock`, `data/industry.lua`); give it real inputs alongside medical supplies, with the Estates as the main supplier ([inbox.md](writing/inbox.md), The Estates' beauty house).
 - **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`). The fee is fronted against the ships you own, up to a point ([inbox.md](writing/inbox.md), Who gets cloned), so it needs a credit limit, and past it a plain game over that isn't made into a hard barrier; today credits can go negative without end.
 
 ### Quests and dialogue (comes last)

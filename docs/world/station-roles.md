@@ -21,8 +21,8 @@ Stations may differ.
 
 | Role | Major | Minor | What it adds |
 |---|---|---|---|
-| residential | habitat rings, the big homes | a small hab or company town | homes, food and consumer demand, passengers, crew hiring |
-| research | a faction institute | an isolated lab or observatory | quest hub: projects and research assignments (B-091) |
+| residential | habitat rings, the big homes | a small hab or company town | homes, food and consumer demand, passengers, crew hiring, a clone bay (major only) |
+| research | a faction institute | an isolated lab or observatory | quest hub: projects and research assignments (B-091), a clone bay (major only) |
 | shipyard | the main yards | a small yard: repairs, refits, a used lot | hull and module sales |
 | industrial | smelters, factories | a workshop, a small farm or greenhouse | production (small when minor) |
 | mining | mines, quarries | an ice or rock camp | buys ore, sells fuel and water |

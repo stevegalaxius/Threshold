@@ -2362,6 +2362,13 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   A.pruneGone(u,u.clock,{});A.pruneGone(u,clock,{})
   assert(not u.npcs[rich.id] and not u.npcs[poor.id],'the dead were not pruned')
   assert(u.cloneBay and u.cloneBay[rich.id] and not u.cloneBay[poor.id],'the clone bay took the wrong pilots')
+  local bay=u.cloneBay[rich.id].bay
+  assert(require('src.clones').hasBay(bay),'the clone waits at a station with no bay: '..tostring(bay))
+  local Stock=require('src.stockpile')
+  -- an empty bay holds its clone; with stock in, the clone comes back
+  while Stock.available(u,bay,'cell_stock')>0 do Stock.take(u,bay,'cell_stock',1) end
+  assert(not require('src.clones').waiting(u,area,'hauler',u.clock),'an empty bay let a clone out')
+  Stock.add(u,bay,'cell_stock',1)
   local r
   for _=1,10 do
    local made=P.spawn(g,area,'hauler',false)
@@ -2372,6 +2379,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(r.ambition==ambition and require('src.origins').fullName(r)==name,'the clone is not the same pilot')
   assert(r.state~='dead' and r.ship and r.ship.armor>0 and r.cloned==1,'the clone has no new ship')
   assert(not u.cloneBay[rich.id],'the clone is still in the bay')
+  assert(Stock.available(u,bay,'cell_stock')==0,'the revival used no cell stock')
   print(('ok  clones: %s came back (%s, was %s); the broke one stayed dead'):format(name,r.ship.hull,oldHull))
  end
  require('tests.hail')()

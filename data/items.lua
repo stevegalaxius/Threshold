@@ -149,6 +149,10 @@ salvage { id = "water", name = "Water tank", volume = 0.25, mass = 0.25, price =
 -- compartment: a hull's climate hold or a fitted Climate Pod.
 salvage { id = "medical_supplies", name = "Medical supplies", delicate = true, volume = 0.25, mass = 0.1, price = 320, w = 1, h = 1, stack = 4,
 	description = "Vaccines, blood and tissue cultures. Spoils outside a climate-controlled hold." }
+-- Cell stock: what a clone bay grows a body from (src/clones.lua). A
+-- placeholder made from food until the medical chain is reworked.
+salvage { id = "cell_stock", name = "Cell stock", delicate = true, volume = 0.25, mass = 0.1, price = 400, w = 1, h = 1, stack = 4,
+	description = "Sealed vats of cultured cells from the Estates' labs. Every clone bay grows its bodies from it. Spoils outside a climate-controlled hold." }
 -- Alkalines: brine salts pumped from the ocean moons (Europa, Enceladus).
 salvage { id = "alkalines", name = "Alkalines", volume = 0.25, mass = 0.3, price = 70, w = 1, h = 1, stack = 4,
 	description = "Lye and carbonate salts boiled out of ocean brine. Soap, glass, and less honest chemistry." }

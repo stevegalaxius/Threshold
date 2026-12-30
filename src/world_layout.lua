@@ -64,7 +64,7 @@ W.stations = {
 		-- sells parts, not ships. Its ore comes up through Luna Customs.
 		{ id = "station:luna_1", role = "industrial", size = "major", facilities={titanium_refinery={capacity=27},titanium_shipworks={capacity=2},coil_works={capacity=12}}, services = { "market", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:luna_1", name = "Thule Prime", layout = "estates_palace"   },
 		-- research only: the old landing sites and lost early tech
-		{ id = "station:luna_2", role = "research", size = "major", services = { "market", "hangar" }, marketId = "market:luna_2", spin = -0.05, phase = 2.3415926535897933, name = "The Apollo Heritage Foundation", layout = "estates_palace"   },
+		{ id = "station:luna_2", role = "research", size = "major", facilities={make_cell_stock={capacity=40}}, services = { "market", "hangar" }, marketId = "market:luna_2", spin = -0.05, phase = 2.3415926535897933, name = "The Apollo Heritage Foundation", layout = "estates_palace"   },
 		-- residential (src/passengers.lua): housing only, no industry or ship sales
 		{ id = "station:luna_3", role = "residential", size = "major", marketId = "market:luna_3", services = { "market", "hangar" }, spin = 0.04, phase = 4.7, name = "Tranquility Commons", layout = "estates_quadrangle",
 		  residential = { population = 3000, homes = 8, routes = {
@@ -272,7 +272,7 @@ W.stations = {
 	-- It is the dark network's logistics hub (src/economy.lua hubRoot): every
 	-- dark grid trades with the white systems only through it.
 	milliways = {
-		{ id = "station:pluto_1", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, layout = "jovian_kink", marketId = "market:pluto_1", name = "Milliways Freeport", hub = true },
+		{ id = "station:pluto_1", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, cloneBay = true, layout = "jovian_kink", marketId = "market:pluto_1", name = "Milliways Freeport", hub = true },
 	},
 	ring = {
 		{ id = "station:ring_1", role = "residential", size = "major", services = { "market", "shipyard", "hangar", "repair" }, spin = 0.04, primary = true, name = "Providence", marketId = "market:ring_1", layout = "ring_horseshoe",
@@ -295,7 +295,7 @@ W.stations = {
 	shoals = {
 		{ id = "station:shoals_1", role = "industrial", size = "major", position = { x = 0, y = -13000, rate = T_SHOALS }, facilities={roll_steel={capacity=120},press_canisters={capacity=800},water_melter={capacity=340},plastic_works={capacity=16}}, services = { "market", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:shoals_1", name = "Fuchs Slag Works", layout = "jovian_works" },
 		{ id = "station:shoals_2", role = "industrial", size = "major", facilities={ammo_solid={type='ammunition',name='Solid rounds line',recipes={'make_rounds_s','make_rounds_m'},capacity=12},ammo_airburst={type='ammunition',name='Airburst rounds line',recipes={'make_airburst_s','make_airburst_m'},capacity=12},ammo_shells={type='ammunition',name='Shell line',recipes={'make_shell_s','make_shell_m','make_shell_l'},capacity=12},ammo_shot={type='ammunition',name='Shot line',recipes={'make_shot_s','make_shot_m','make_shot_l'},capacity=12},ammo_patch={type='ammunition',name='Patch kit line',recipes={'make_patch_kit','make_nanite_paste'},capacity=12},chemicals_explosives={type='chemicals',name='Explosives plant',recipes={'make_explosives'},capacity=64}}, services = { "market", "hangar", "repair" }, position = { x = 11258, y = 6500, rate = T_SHOALS }, spin = 0.04, marketId = "market:shoals_2", name = "Halloway Fire Works", layout = "caliphate_chemworks" },
-		{ id = "station:shoals_3", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, position = { x = -11258, y = 6500, rate = T_SHOALS }, spin = -0.05, uses = { pirateBase = true }, marketId = "market:shoals_3", name = "Charterhouse", layout = "jovian_freeport",
+		{ id = "station:shoals_3", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, position = { x = -11258, y = 6500, rate = T_SHOALS }, spin = -0.05, uses = { pirateBase = true }, cloneBay = true, marketId = "market:shoals_3", name = "Charterhouse", layout = "jovian_freeport",
 		  residential = { population = 400, homes = 2, routes = {
 			{ to = "station:shoals_1", kind = "work", weight = 3 },
 			{ to = "station:shoals_2", kind = "work", weight = 3 },
@@ -320,7 +320,7 @@ W.stations = {
 		{ id = "station:antichthon_4", role = "trade", size = "major", position = { x = -3250, y = -5630 }, fullMarket = true, marketId = "market:antichthon_4", services = { "market", "hangar", "repair" }, spin = -0.04, name = "Scalehouse", layout = "customs_1" },
 	},
 	cordelia = {
-		{ id = "station:cordelia_1", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, marketId = "market:cordelia_1", name = "Cordelia Freeport", layout = "jovian_spur" },
+		{ id = "station:cordelia_1", role = "trade", size = "major", fullMarket = true, services = { "market", "shipyard", "hangar", "repair" }, spin = 0.05, primary = true, uses = { pirateBase = true }, cloneBay = true, marketId = "market:cordelia_1", name = "Cordelia Freeport", layout = "jovian_spur" },
 	},
 	ceres_quarry = {
 		{ id = "station:ceres_quarry_1", role = "mining", size = "major", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:ceres_quarry_1", name = "Ontonagon Campus", layout = "jovian_works" },
@@ -411,7 +411,7 @@ W.stations = {
 	},
 	backporch = {
 		-- where Brand crews lie low between raids
-		{ id = "station:backporch_1", size = "minor", role = "residential", food = {use=8}, water = {use=4}, uses = { pirateBase = true }, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:backporch_1", name = "The Back Porch", layout = "jovian_kink" },
+		{ id = "station:backporch_1", size = "minor", role = "residential", food = {use=8}, water = {use=4}, uses = { pirateBase = true }, cloneBay = true, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:backporch_1", name = "The Back Porch", layout = "jovian_kink" },
 	},
 	kalachakra = {
 		-- magnetosphere lab in the radiation belts
@@ -443,7 +443,7 @@ W.stations = {
 	},
 	noquarter = {
 		-- a pirates' market outside both Bowman and the Brand
-		{ id = "station:noquarter_1", size = "minor", role = "trade", food = {use=8}, water = {use=4}, fullMarket = true, uses = { pirateBase = true }, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:noquarter_1", name = "No Quarter", layout = "jovian_freeport" },
+		{ id = "station:noquarter_1", size = "minor", role = "trade", food = {use=8}, water = {use=4}, fullMarket = true, uses = { pirateBase = true }, cloneBay = true, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:noquarter_1", name = "No Quarter", layout = "jovian_freeport" },
 	},
 	deadreckoning = {
 		-- where Red Meridian trials its odd hulls
@@ -464,7 +464,12 @@ W.stations = {
 }
 -- IDs are "<home area>_<n>" slugs, assigned once. They never change when a
 -- station is renamed, retuned or moved; markets reuse their station's slug.
-W.defaults={marketId='market:general',waterUse=16,foodUse=32,foodReserveHours=4,
+W.defaults={marketId='market:general',
+ -- clone bays (src/clones.lua): every major residential or research station
+ -- has one (an entry's cloneBay = true or false overrides), using
+ -- cloneBayUse cell stock a game hour on its own residents
+ cloneBayRoles={residential=true,research=true},cloneBayUse=1,
+waterUse=16,foodUse=32,foodReserveHours=4,
  -- drugs every crewed market station takes, per food crate it eats an hour
  -- (src/crisis.lua: stims and fentanyl at their crisis peak, moss at its
  -- steady rate). An entry's own use_* facility overrides; drugs = false
@@ -748,6 +753,15 @@ local function takesDrugs(entry,area)
   if not entry.facilities[id] and food*per>0 then entry.facilities[id]={capacity=-food*per} end
  end
 end
+-- Clone bays: defaults.cloneBayRoles at major stations, or the entry's own
+-- cloneBay. A bay keeps cell stock for revivals (src/clones.lua).
+local function cloneBay(entry)
+ if entry.cloneBay==nil then entry.cloneBay=entry.size=='major' and W.defaults.cloneBayRoles[entry.role] or false end
+ if entry.cloneBay then
+  entry.facilities=entry.facilities or {}
+  entry.facilities.use_cell_stock=entry.facilities.use_cell_stock or {capacity=-W.defaults.cloneBayUse}
+ end
+end
 -- Each manufacturer's assembly hall sits at its yard (data/manufacturers.lua).
 local function installYards()
  for _,m in ipairs(require('data.manufacturers')) do
@@ -758,8 +772,8 @@ local function installYards()
 end
 function W.applyDefaults()
  installYards()
- for area,entries in pairs(W.stations) do for _,entry in ipairs(entries) do drinks(entry);takesDrugs(entry,area) end end
- for _,entry in pairs(W.specials) do if entry.id then drinks(entry);takesDrugs(entry) end end
+ for area,entries in pairs(W.stations) do for _,entry in ipairs(entries) do drinks(entry);takesDrugs(entry,area);cloneBay(entry) end end
+ for _,entry in pairs(W.specials) do if entry.id then drinks(entry);takesDrugs(entry);cloneBay(entry) end end
 end
 W.applyDefaults()
 return W
