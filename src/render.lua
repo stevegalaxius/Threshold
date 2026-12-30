@@ -729,12 +729,17 @@ local function drawAd(game, x, y, angle, name)
 	local def = data.wrecks.billboard
 	if not def then return end
 	local box = screenBox(def)
+	-- the buoys' beacon wave, rolling out from it (as drawBuoy's)
+	local t = (game.time * 0.5 + (x * 0.0007) % 1) % 1
+	lg.setColor(1, 0.75, 0.25, 0.35 * (1 - t))
+	lg.setLineWidth(outline(2))
+	lg.circle("line", x, y, 200 + t * 600)
 	lg.push(); lg.translate(x, y); lg.rotate(angle)
 	Light.drawHull(def, def.color or { 0.55, 0.63, 0.74 }, 0.37, outline(2), Common.screenPx)
 	local img = adImage(name)
 	if img then
-		-- (dimmed like a lit hull, so a pale ad doesn't bloom in the glow)
-		lg.setColor(0.75, 0.75, 0.75)
+		-- (lit up, so its bright colours catch the glow, like windows do)
+		lg.setColor(0.92, 0.92, 0.92)
 		lg.draw(img, box.x0, box.y0, 0, (box.x1 - box.x0) / img:getWidth(), (box.y1 - box.y0) / img:getHeight())
 	end
 	HullShape.drawLights(def, game.time, Common.screenPx)
@@ -752,24 +757,52 @@ local function adOnScreen(game, x, y)
 	local reach = (sqrt(w * w + h * h) / 2 + 400) * Common.screenPx
 	return (x - game.camera.x) ^ 2 + (y - game.camera.y) ^ 2 < reach * reach
 end
--- The ads by a busy station (W.navigation[area].billboards).
-local adsAt
-local function drawBillboards(game, e, nearPoint)
-	if not adsAt then
-		adsAt = {}
-		for _, nav in pairs(require("src.world_layout").navigation) do
-			for _, b in ipairs(nav.billboards or {}) do
-				adsAt[b.at] = adsAt[b.at] or {}
-				table.insert(adsAt[b.at], b)
+-- The ads round the planets and moons in this map, and round its busy
+-- stations (W.defaults.orbitAds, W.navigation[area].busy).
+local function adsFor(layout, area)
+	local nav = layout.navigation[area]
+	if nav and nav.ads then return nav.ads end
+	local planet = Fields.mapOf(area)
+	return planet ~= area and adsFor(layout, planet) or {}
+end
+local function drawOrbitAds(game, nearPoint)
+	local layout = require("src.world_layout")
+	local L = require("src.locations")
+	local clock = game.universe and game.universe.clock or 0
+	for area, nav in pairs(layout.navigation) do
+		local F = Fields[area]
+		local ads = adsFor(layout, area)
+		if F and #ads > 0 and (area == game.fieldId or Fields.mapOf(area) == game.fieldId) then
+			local cx, cy = Fields.center(area)
+			local o = setmetatable(nav.orbitAds or {}, { __index = layout.defaults.orbitAds })
+			local n = 0
+			local function ring(count, radius)
+				for k = 1, count do
+					local m = { type = "orbit", radius = radius, surface = F.planetR, phase = o.phase + (k - 0.5) * pi * 2 / count + radius * 1e-4 }
+					local x, y, a = L.motionPosition(m, clock)
+					x, y = x + cx, y + cy
+					n = n + 1
+					if nearPoint(x, y, 600) then drawAd(game, x, y, a + pi / 2, ads[(n - 1) % #ads + 1]) end
+				end
+			end
+			if F.stationTrack then
+				ring(o.near, F.stationTrack + o.nearAt)
+				ring(o.far, F.stationTrack + ((F.radius or F.stationTrack * 2) - F.stationTrack) * o.farAt)
+			end
+			local each, off = layout.defaults.billboardsPerStation, layout.defaults.billboardRing
+			for si, b in ipairs(nav.busy or {}) do
+				local id = type(b) == "table" and b[1] or b
+				local each, off = type(b) == "table" and b.count or each, type(b) == "table" and b.ring or off
+				if L.byId[id] then
+					local x, y = L.position(id, clock)
+					for k = 1, each do
+						local a = (k + si * 0.37) * pi * 2 / each
+						local ax, ay = x + cos(a) * off, y + sin(a) * off
+						if nearPoint(ax, ay, 600) then drawAd(game, ax, ay, a + pi / 2, ads[(si + k - 1) % #ads + 1]) end
+					end
+				end
 			end
 		end
-	end
-	local list = e.locationId and adsAt[e.locationId]
-	if not list then return end
-	local x, y = Pose.position(e)
-	for _, b in ipairs(list) do
-		local bx, by = x + (b.x or 0), y + (b.y or 0)
-		if nearPoint(bx, by, 600) then drawAd(game, bx, by, b.angle or 0, b.image) end
 	end
 end
 
@@ -1135,11 +1168,14 @@ local function drawSystemSpace(game, overlay)
 	-- billboards beside the highway buoys (W.navigation[planet].ads)
 	local ads = nav and nav.ads or {}
 	local every, side = layout.defaults.billboardEvery or 2, layout.defaults.billboardSide or 900
-	for bi, b in ipairs(game.spaceBuoys or {}) do
-		if not b.hidden and #ads > 0 and b.k % every == 1 then
+	local buoys = game.spaceBuoys or {}
+	for bi, b in ipairs(buoys) do
+		-- (in the gap after every billboardEvery-th buoy, halfway to the next of its chain)
+		local nb = buoys[bi + 1]
+		if #ads > 0 and b.k % every == 1 and nb and nb.from == b.from and nb.to == b.to and not (b.hidden or nb.hidden) then
 			local n = floor(bi / every)
 			local off = (n % 2 == 0) and side or -side
-			local ax, ay = b.x - sin(b.a) * off, b.y + cos(b.a) * off
+			local ax, ay = (b.x + nb.x) / 2 - sin(b.a) * off, (b.y + nb.y) / 2 + cos(b.a) * off
 			if adOnScreen(game, ax, ay) then drawAd(game, ax, ay, b.a, ads[n % #ads + 1]) end
 		end
 	end
@@ -1301,6 +1337,7 @@ function drawWorld(game, overlay, boundaryAngle)
 	if game.sleepers then
 		DebrisView.visit(game.sleepers, cx, cy, hw, hh, nearest, furthest, debris, moving)
 	end
+	drawOrbitAds(game, nearPoint)
 	for _, e in ipairs(game.entities) do
 		if e.kind == "asteroid" and not e.giant and e.line then
 			local x, y = Pose.position(e)
@@ -1318,7 +1355,6 @@ function drawWorld(game, overlay, boundaryAngle)
 			if visible(e) then
 				if e.city then drawCity(game, e) else drawStation(game, e) end
 			end
-			drawBillboards(game, e, nearPoint)
 		-- (the rest, too, only when some of it could be on screen)
 		elseif e.kind == "buoy" then if near(e, 1500) then drawBuoy(game, e) end
 		elseif e.kind == "driver" then

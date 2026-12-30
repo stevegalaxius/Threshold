@@ -593,12 +593,10 @@ W.navigation={
 -- it), Zhuhai only quota notices, the Diwan nothing.
 --
 -- ads: what the buoy highways of a planet's system space show, in turn.
--- One stands beside every billboardEvery-th buoy of each chain, off to
--- alternate sides by billboardSide px. A planet with no ads has bare lanes.
--- billboards: ads by a busy station. at is a station id (docs/stations.md),
--- x, y px from its middle (y is down), angle in radians.
+-- One stands in the gap after every billboardEvery-th buoy of each chain,
+-- halfway to the next, billboardSide px off the lane (to alternate sides). A planet with no ads has bare lanes.
 -- The ad copy (W.adCopy) shows on the hover card when the mouse is over one.
-W.defaults.billboardEvery,W.defaults.billboardSide=2,600
+W.defaults.billboardEvery,W.defaults.billboardSide=2,0
 W.adCopy={
  beauty="TIMELESS. Paris - Venus.",
  bowman="Bowman's No. 14. It is our pleasure to serve you.",
@@ -620,17 +618,34 @@ W.navigation.saturn.ads={}
 W.navigation.uranus.ads={'bowman','soda'}
 W.navigation.neptune.ads={'hotel','soda'}
 W.navigation.pluto.ads={'milliways','soda'}
--- (the logistics hubs, where the freight comes and goes)
-W.navigation.mercury.billboards={{image='beauty',at='station:mercury_2',x=0,y=-2200}}  -- Haephestus Logistics (Mercury)
-W.navigation.venus.billboards={{image='beauty',at='station:venus_4',x=0,y=-2200}}      -- Venus Logistics (Venus)
-W.navigation.earth.billboards={{image='bowman',at='station:earth_1',x=0,y=-2200}}      -- Jita Orbital Logistics (Earth)
-W.navigation.mars.billboards={{image='quota',at='station:mars_3',x=0,y=-2600}}         -- Heaven-Ladder (Mars)
-W.navigation.belt.billboards={{image='soda',at='station:belt_3',x=0,y=-2200}}          -- Broken Ridge Logistics Complex (Ceres)
-W.navigation.ring.billboards={{image='casino',at='station:ring_1',x=0,y=-2200}}        -- Providence (Providence)
-W.navigation.jupiter.billboards={{image='casino',at='station:jupiter_3',x=0,y=-2200}}  -- Caudecus Prime (Jupiter)
-W.navigation.uranus.billboards={{image='bowman',at='station:uranus_3',x=0,y=-2200}}    -- UAE-L (Uranus)
-W.navigation.triton.billboards={{image='hotel',at='station:triton_3',x=0,y=-2200}}     -- Triton Logistics (Triton, Neptune)
-W.navigation.pluto.billboards={{image='milliways',at='station:pluto_1',x=0,y=-2200}}   -- Milliways Freeport (Pluto)
+-- Round the planets and moons, in orbit with the stations' current:
+-- orbitAds.near of them on a ring nearAt px outside the station track, and
+-- orbitAds.far on a ring farAt of the way from the station track out to the
+-- map's edge (0.5 = halfway). Give an area its own orbitAds to change any
+-- of these there (W.navigation.earth.orbitAds={near=4,far=10,farAt=0.7}),
+-- phase (radians) turns its rings round to move them off a station.
+W.defaults.orbitAds={near=6,far=8,nearAt=1500,farAt=0.5,phase=0}
+-- busy: stations with a scatter of ads round them, billboardsPerStation of
+-- them billboardRing px from its middle. Write an entry as a table to change
+-- those for one station: {'station:earth_1',count=5,ring=5000}. An area without ads of its own shows its
+-- planet's.
+W.defaults.billboardRing,W.defaults.billboardsPerStation=3800,3
+W.navigation.mercury.busy={'station:mercury_1','station:mercury_2','station:mercury_5'}  -- Terminator Station, Haephestus Logistics, Daybreak Commons (Mercury)
+W.navigation.venus.busy={'station:venus_1','station:venus_4'}        -- Cytheria, Venus Logistics (Venus)
+W.navigation.earth.busy={'station:earth_1','station:earth_2','station:earth_6'}  -- Jita Orbital Logistics, Elysium, Gilligrass Orbital Logistics (Earth)
+W.navigation.luna.busy={'station:luna_3','station:luna_5'}           -- Tranquility Commons, Luna Customs (Luna, Earth)
+W.navigation.mars.busy={'station:mars_3','station:mars_5'}           -- Heaven-Ladder, Ziwei Huan (Mars)
+W.navigation.belt.busy={'station:belt_3','station:belt_5'}           -- Broken Ridge Logistics Complex, Ceres Commons (Ceres)
+W.navigation.ring.busy={'station:ring_1'}                            -- Providence (Providence)
+W.navigation.jupiter.busy={'station:jupiter_1','station:jupiter_3'}  -- Olympus, Caudecus Prime (Jupiter)
+W.navigation.europa.busy={'station:europa_3','station:europa_4'}     -- Port Nemo, Bowman's Folly (Europa, Jupiter)
+W.navigation.ganymede.busy={'station:ganymede_1','station:ganymede_3'}  -- Galileo Regio, Marius Logistics (Ganymede, Jupiter)
+W.navigation.callisto.busy={'station:callisto_1'}                    -- Valhalla Port (Callisto, Jupiter)
+W.navigation.uranus.busy={'station:uranus_3'}                        -- UAE-L (Uranus)
+W.navigation.titania.busy={'station:titania_1'}                      -- UAE-3 (Titania, Uranus)
+W.navigation.triton.busy={'station:triton_3','station:triton_4'}     -- Triton Logistics, Harland House (Triton, Neptune)
+W.navigation.pluto.busy={'station:pluto_1'}                          -- Milliways Freeport (Pluto)
+W.navigation.europa.ads={'waterpark','casino','soda'}
 
 -- Placement operations change this definition; WorldAuthoring applies/reloads it.
 function W.find(id)
