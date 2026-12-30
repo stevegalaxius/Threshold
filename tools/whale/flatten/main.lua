@@ -12,7 +12,7 @@
 ]]
 local lg = love.graphics
 -- (how many rings in from the opening's rim it melts into the body)
-local RIM = { 10, 14 }
+local RIM = 6
 
 local function load(path)
 	local f = assert(io.open(path, "rb")); local s = f:read("*a"); f:close()
@@ -50,8 +50,8 @@ function love.load(args)
 		-- (vertex alpha on the opening: how far in from its rim, over its
 		-- first rings; bake.py melts the rim into the body with it)
 		for i = 1, #src, 4 do
-			local a = grid.rings and math.max(0, math.min(((((i - 1) / 4) % h) - RIM[1]) / (RIM[2] - RIM[1]), 1)) or 1
-			v[#v + 1] = { (src[i] - x0) * k, (src[i + 1] - y0) * k, src[i + 2], src[i + 3], 1, 1, 1, math.max(a * a * (3 - 2 * a), 4 / 255) }  -- (never 0, "not covered"; vertex colours are 8-bit)
+			local a = grid.rings and math.min((((i - 1) / 4) % h) / RIM, 1) or 1
+			v[#v + 1] = { (src[i] - x0) * k, (src[i + 1] - y0) * k, src[i + 2], src[i + 3], 1, 1, 1, a * a * (3 - 2 * a) }
 		end
 		local map = {}
 		local function cell(a, b)

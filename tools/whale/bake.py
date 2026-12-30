@@ -39,7 +39,7 @@ GAP = 10   # rows between the two, repeating the edges, so neither bleeds into t
 
 def run():
     # (the generator has its scratch folder written in)
-    tmp = os.environ.get("WHALE_TMP") or tempfile.mkdtemp()
+    tmp = tempfile.mkdtemp()
     for f in ("ribs.py", "trace.py"):
         with open(os.path.join(SRC, f)) as i, open(os.path.join(tmp, f), "w") as o:
             o.write(i.read().replace("/tmp/whale", tmp))
@@ -167,7 +167,7 @@ def main():
     # the opening over it. The whale only turns, so the game draws that one
     # picture; nothing overlaps there, so there's no seam to hide.
     os.makedirs(OUT, exist_ok=True)
-    tmp = os.environ.get("WHALE_TMP") or tempfile.mkdtemp()
+    tmp = tempfile.mkdtemp()
     color[..., 3] = 1
     for name, img in (("color", color), ("normal", normal)):
         open(os.path.join(tmp, "atlas_%s.raw" % name), "wb").write(np.ascontiguousarray(img, dtype="<f2").tobytes())
@@ -186,7 +186,7 @@ def main():
     # it's solid.
     bc, bn, mc, mn = flat("color1"), flat("normal1"), flat("color2"), flat("normal2")
     hasM = mc[..., 3] > 0
-    w = np.where(bc[..., 3] > .5, np.clip((mc[..., 3] - 4 / 255) / (1 - 4 / 255), 0, 1), hasM.astype(float))[..., None]
+    w = np.where(bc[..., 3] > .5, mc[..., 3], hasM.astype(float))[..., None]
     w[~hasM] = 0
     fc = bc * (1 - w) + mc * w
     fn = bn * (1 - w) + mn * w
@@ -199,21 +199,16 @@ def main():
     # stops at the alpha)
     from scipy.ndimage import distance_transform_edt
     out = fc[..., 3] < .5
-    dist, (iy, ix) = distance_transform_edt(out, return_indices=True)
+    _, (iy, ix) = distance_transform_edt(out, return_indices=True)
     cov = fc[..., 3].copy()
     fc, fn = fc[iy, ix], fn[iy, ix]
     fc[..., 3] = cov
-    # (beyond a few texels nothing is ever sampled: left plain, it costs
-    # nothing in the file)
-    far = dist > 4
-    fc[far] = 0
-    fn[far] = (.5, .5, 1, 0)
     Image.fromarray(np.round(np.clip(fc, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "color.png"), optimize=True)
     # (a slope rounded to 8 bits steps visibly over a smooth swell; a
     # dither of a step either way hides it, looking as 16 bits did at a
     # third of the size)
     rng = np.random.default_rng(5)
-    d = (rng.random(fn.shape) - rng.random(fn.shape)) * ~far[..., None]
+    d = rng.random(fn.shape) - rng.random(fn.shape)
     n8 = np.clip(np.round(fn * 255 + d), 0, 255).astype(np.uint8)
     Image.fromarray(n8, "RGBA").save(os.path.join(OUT, "normal.png"), optimize=True)
 
