@@ -62,7 +62,8 @@ function Game:tripShape(to, moon, lane)
 		half = Fields.laneLength(au) / 2
 	end
 	local _, rot = Game.laneShape(half * 2, bearing, moon ~= nil)
-	return { from = from, to = to, au = au, length = half * 2, rot = rot, moon = moon ~= nil, bearing = bearing, gate = lane and lane.gate or nil }
+	return { from = from, to = to, au = au, length = half * 2, rot = rot, moon = moon ~= nil, bearing = bearing, gate = lane and lane.gate or nil,
+		land = lane and lane.land or nil }
 end
 
 -- Where you come into a lane from the map's edge, in the lane's own
@@ -398,6 +399,9 @@ function Game:laneEndCenter(back)
 		end
 		return trip.destination.x, trip.destination.y
 	end
+	-- (a lane that sets where in the map it comes out: a deadspace gate's
+	-- way home, beside the planet's gate, src/deadspace.lua)
+	if trip.land and not back then return ex - trip.land.x, ey - trip.land.y end
 	local h = self:laneHeading(s) + (back and pi or 0)
 	local d = (F and F.radius or 10000) - 1500
 	return ex + cos(h) * d, ey + sin(h) * d

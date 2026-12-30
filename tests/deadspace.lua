@@ -1,6 +1,6 @@
 -- Acceleration gates and deadspace (src/deadspace.lua, docs/world/deadspace.md):
 -- the gates stand clear in every planet's space, one lists what you know and
--- fires you across the coast into a pocket and back beside it.
+-- swings and fires you down the gate lane into a pocket, and back beside it.
 -- Run on its own with love . --deadspacetest; part of love . --test.
 return function()
  local T=require('src.tuning')
@@ -67,45 +67,53 @@ return function()
  assert(until_(g,20,function() return List.isOpen(g) end),'the gate did not take the ship a second time')
  List.keypressed(g,'return')
  assert(g.player.launch,'picking a destination did not fire the gate')
- assert(until_(g,10,function() return g.coast end),'the shot did not reach the coast')
- assert(g.fieldId=='coast' and #g.entities==1,'the coast is not empty')
- -- rotation is yours, course and speed are not
+ -- it swings round to the complex before it fires, as a mass driver does
+ local want=D.bearing(inst)
+ local function off(e) return math.abs((want-e.angle+math.pi)%(2*math.pi)-math.pi) end
+ local swung=off(gate)
+ assert(until_(g,30,function() return g.lane or g.fieldId=='lane' end),'the shot never went down a lane')
+ assert(swung>0.05 or off(gate)<0.01,'the gate did not turn')
+ local trip=g.trip
+ assert(trip and trip.gate and trip.to==Sites.fieldId(inst.id,1),'not the gate lane into the complex')
+ assert(math.abs((trip.bearing-want+math.pi)%(2*math.pi)-math.pi)<0.01,'the lane does not leave on the bearing the gate swung to')
  local t0=g.time
- local c=g.coast
- g.player.body:setAngle(c.heading+math.pi);g.player.intent.thrust=1
- run(g,1)
- local vx,vy=g.player.body:getLinearVelocity()
- assert(math.abs(math.sqrt(vx*vx+vy*vy)-T.gateCoastSpeed)<80,'thrust changed the speed of the coast')
- assert(math.abs(math.cos(g.player.body:getAngle()-c.heading)+1)<.1,'the coast took the helm')
- -- a save made out there is written as the far end
- local saved=g:saveState()
- assert(saved.field==Sites.fieldId(inst.id,1) and not saved.trip,'a save mid-coast is not written in the pocket')
  g.player.intent.thrust,g.player.intent.boost=0,false
- assert(until_(g,10,function() return not g.coast end),'the coast never ended')
- assert(g.time-t0>T.gateCoast-1.5,'the coast was cut short')
- assert(g.fieldId==Sites.fieldId(inst.id,1),'came out of the coast in '..g.fieldId)
+ assert(until_(g,40,function() return g.fieldId==Sites.fieldId(inst.id,1) end),'the lane never came out in the pocket, but in '..tostring(g.fieldId))
  local x,y=g.player.body:getPosition()
- assert(g.player.coasting and math.cos(g.player.body:getAngle()-math.atan2(-y,-x))<-.8,'arrived turned some other way than flown')
- -- no brakes at all: the glide still ends inside the pocket, short of its crew
+ local vx,vy=g.player.body:getLinearVelocity()
+ assert(math.cos(math.atan2(vy,vx)-math.atan2(-y,-x))>0.9,'came out of the lane flying some other way than in to the pocket')
+ -- no brakes at all: it still ends inside the pocket, short of its crew
  local start=dist(x,y,0,0)
- g.player.armor=1e9;g.player.intent.thrust,g.player.intent.boost=0,false
- run(g,12)
+ g.player.armor=1e9
+ -- (it comes in under way, along the line kept clear; drifting rock may
+ -- still be in it, as anywhere)
+ run(g,1)
+ local x1,y1=g.player.body:getPosition()
+ assert(dist(x1,y1,0,0)<start-1000,'did not come in under way')
+ run(g,11)
  x,y=g.player.body:getPosition()
- print(('ok  gates: 8 stand clear; coast %.1f s, glide of %d px into the pocket'):format(T.gateCoast,start-dist(x,y,0,0)))
- assert(not g.player.dead and dist(x,y,0,0)<start-2500,'did not coast in')
- assert(dist(x,y,0,0)>T.aggroRange+3000,'coasted straight into the crew')
+ print(('ok  gates: 8 stand clear; turned %.2f rad, lane %.1f s, %d px into the pocket'):format(swung,g.time-t0-12,start-dist(x,y,0,0)))
+ assert(not g.player.dead,'died coming in')
+ local W=require('src.wildcats')
+ for _,r in ipairs(W.members(u,g.fieldId)) do
+  local e=require('src.live_ships').here(g,r.id)
+  if e then local ex,ey=e.body:getPosition();assert(dist(x,y,ex,ey)>1500,'came straight in on top of the crew') end
+ end
  -- and home, by the gate back
  local back
  for _,e in ipairs(g.entities) do if e.gate and e.gate.exit then back=e end end
  assert(back and g:gateOpen(back),'no open way back out of the first pocket')
  approach(g,back)
- assert(until_(g,20,function() return g.coast end),'the return gate did not fire')
- assert(until_(g,12,function() return not g.coast end),'the coast home never ended')
- assert(g.fieldId=='earth','the way out does not lead home but to '..g.fieldId)
+ assert(until_(g,30,function() return g.lane or g.fieldId=='lane' end),'the return gate did not fire')
+ local ok=until_(g,40,function() return g.fieldId=='earth' end)
+ assert(ok,'the way out does not lead home but to '..tostring(g.fieldId))
  g.player.intent.thrust,g.player.intent.boost=0,false
- run(g,8)
  x,y=g.player.body:getPosition();local gx,gy=D.gateSpot('earth')
- assert(dist(x,y,gx,gy)<9000 and not g.player.driverTractor and not g.driverMenu,'not put down beside the gate')
+ gate=D.findGate(g,'earth');local lx,ly=g:driverLocal(gate,x,y)
+ assert(dist(x,y,gx,gy)<6000,('came home %d px from the gate'):format(dist(x,y,gx,gy)))
+ assert(not (lx<200 and lx>-gate.zone-300 and math.abs(ly)<gate.zoneWidth+300),'came home in the gate\'s way in')
+ run(g,4)
+ assert(not g.player.driverTractor and not g.driverMenu,'the gate caught the ship coming home')
  print(('ok  gates: out and back, %d px from the gate'):format(dist(x,y,gx,gy)))
 
  -- The contract ------------------------------------------------------------------
@@ -152,21 +160,29 @@ return function()
  local prize=D.create(u,'earth');D.sign(u,prize,'player',u.clock)
  Q.state(u).next=0;Q.update(u,u.clock,g)
  -- (signed for directly above: the job itself)
- Q.state(u).active['quest/test']={id='quest/test',kind='complex',giver=prize.giver,subject=prize.id,area='earth',unit=prize.pay,amount=1,quiet=true,title='Clear the complex',state='active',deadline=prize.expires}
+ Q.state(u).active['quest/test']={id='quest/test',kind='complex',key='complex|'..prize.id,giver=prize.giver,subject=prize.id,area='earth',unit=prize.pay,amount=1,quiet=true,title='Clear the complex',state='active',deadline=prize.expires}
  local hire
- for _,r in pairs(u.npcs) do if not hire and Squads.canHire(u,r) and require('src.encounters').profile(r).dps>0 and not (r.task and r.task.site) then hire=r end end
+ local ids={};for id in pairs(u.npcs) do ids[#ids+1]=id end;table.sort(ids)
+ for _,id in ipairs(ids) do local r=u.npcs[id];if not hire and Squads.canHire(u,r) and require('src.encounters').profile(r).dps>0 and not (r.task and r.task.site) and not r.encounter then hire=r end end
  assert(hire,'nobody to hire')
  local px,py=g.player.body:getPosition()
  assert(Squads.hire(g,hire))
  require('src.live_ships').release(g,hire.id)
  hire.area,hire.node,hire.state='earth',D.gateNode('earth'),'idle';hire.route={hire.node,hire.node};hire.index=1;hire.transit,hire.queue,hire.docking=nil,nil,nil
- require('src.alife').wake(g,hire,{x=px+400,y=py,a=0,vx=0,vy=0,w=0,clock=u.clock})
+ hire.offset,hire.dockBerth,hire.pose,hire.hireOrder,hire.hireHold,hire.hireDock=nil,nil,nil,nil,nil,nil
+ assert(require('src.alife').wake(g,hire,{x=px+400,y=py,a=0,vx=0,vy=0,w=0,clock=u.clock}),'the hire would not wake')
  run(g,1)
- assert(hire.escort,'the hire is not flying with the player')
+ assert(hire.escort,('the hire is not flying with the player: %s %s %s'):format(tostring(hire.state),tostring(hire.hireOrder),tostring(require('src.live_ships').here(g,hire.id)~=nil)))
  local function kill(field)
   local n=0
   local crew=W.members(u,field)
   local function here() for _,r in ipairs(crew) do if not require('src.live_ships').here(g,r.id) then return false end end return true end
+  -- (flown over to them: what's tested here is the lock, not the flying)
+  local c0=crew[1] and crew[1].wildcat
+  if c0 then
+   g.player.body:setPosition(c0.x+3000,c0.y);g.player.body:setLinearVelocity(0,0)
+   local he=require('src.live_ships').here(g,hire.id);if he then he.body:setPosition(c0.x+3300,c0.y+400);he.body:setLinearVelocity(0,0) end
+  end
   until_(g,20,function() g.player.armor=1e9;return here() end)
   for _,r in ipairs(crew) do
    if r.state=='dead' then goto next end
@@ -187,12 +203,14 @@ return function()
  local Warning=require('src.ui.gate_warning')
  local credits=u.credits
  for n=1,3 do
-  assert(until_(g,20,function() return g.coast end),'no coast to pocket '..n)
-  assert(until_(g,12,function() return not g.coast end))
+  assert(until_(g,30,function() return g.lane or g.fieldId=='lane' end),'no lane to pocket '..n)
+  local came=until_(g,40,function() return g.fieldId==Sites.fieldId(prize.id,n) end)
+  assert(came,'the lane to pocket '..n..' never came out: in '..tostring(g.fieldId))
   assert(g.fieldId==Sites.fieldId(prize.id,n),'expected pocket '..n..', got '..g.fieldId)
   g.player.armor=1e9;g.player.intent.thrust,g.player.intent.boost=0,false
   run(g,.5)
   assert(require('src.live_ships').here(g,hire.id),'the hire did not come through to pocket '..n)
+  require('src.live_ships').here(g,hire.id).armor=1e9
   assert(not Hires.command(g,hire,'home'),'a hire can leave a locked complex')
   local out=gateTo('exit')
   assert(out and (g:gateOpen(out)==true)==(n==1),n==1 and 'the way back is shut in the first pocket' or 'a way out is open past the first pocket')
@@ -213,7 +231,7 @@ return function()
    for _=1,4 do
     if ok then break end
     approach(g,on)
-    local e=require('src.live_ships').here(g,hire.id);e.body:setPosition(g.player.body:getX()+300,g.player.body:getY()+500)
+    local e=assert(require('src.live_ships').here(g,hire.id),'the hire is gone from pocket '..n..': '..tostring(hire.state));e.body:setPosition(g.player.body:getX()+300,g.player.body:getY()+500)
     ok=until_(g,5,function() return Warning.isOpen(g) or n==2 and g.player.launch end)
    end
    assert(ok,n==1 and 'no warning before the lock' or 'the gate on never took you')
@@ -226,7 +244,7 @@ return function()
  assert(#Q.active(u)==0,'the contract is still open')
  local out=gateTo('exit');assert(g:gateOpen(out),'locked in after clearing it')
  g.player.driverCooldown=0;approach(g,out)
- assert(until_(g,20,function() return g.coast end));assert(until_(g,12,function() return not g.coast end))
+ assert(until_(g,30,function() return g.lane or g.fieldId=='lane' end));assert(until_(g,40,function() return g.fieldId=='earth' end))
  assert(g.fieldId=='earth');run(g,1)
  D.tick(g,u.clock);Sites.prune(u,'earth',g)
  assert(not Sites.list(u)[prize.id],'a cleared complex is still there')
@@ -269,7 +287,7 @@ return function()
  for _,r in ipairs(enemies(raced)) do r.ship.armor=math.min(r.ship.armor,15) end
  local pack=hunters('mars',3);local boss=crewOn(raced,pack)
  D.sign(u,raced,'player',u.clock)
- Q.state(u).active['quest/race']={id='quest/race',kind='complex',giver=raced.giver,subject=raced.id,area='mars',unit=raced.pay,amount=1,quiet=true,title='Clear the complex',state='active',deadline=raced.expires}
+ Q.state(u).active['quest/race']={id='quest/race',kind='complex',key='complex|'..raced.id,giver=raced.giver,subject=raced.id,area='mars',unit=raced.pay,amount=1,quiet=true,title='Clear the complex',state='active',deadline=raced.expires}
  local paid0=0;for _,r in ipairs(pack) do paid0=paid0+(r.credits or 0) end
  local mine=u.credits
  local depth=0
@@ -337,8 +355,8 @@ return function()
  assert(not Live.here(g,two[1].id),'a ship on the shot is still here')
  -- (held on the shot till you're there yourself)
  for _,h in ipairs(two) do h.assault.hop=u.clock+9 end
- D.sign(u,seen,'player',u.clock);g:startDeepCoast({site=seen.id,pocket=1})
- assert(until_(g,12,function() return not g.coast end) and g.fieldId==Sites.fieldId(seen.id,1))
+ D.sign(u,seen,'player',u.clock);g:enterSite(seen.id)
+ assert(g.fieldId==Sites.fieldId(seen.id,1))
  local both=until_(g,15,function() g.player.armor=1e9;return Live.here(g,two[1].id) and Live.here(g,two[2].id) end)
  assert(both,'the crew did not come in after you: '..tostring(two[1].assault and two[1].assault.hop)..' '..u.clock)
  for _,h in ipairs(two) do

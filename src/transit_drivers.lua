@@ -104,8 +104,9 @@ end
 -- is on, otherwise straight out from the planet.
 local function barrelTarget(game, g, p)
 	local L = p and p.launch
-	-- (an acceleration gate is pre-aimed)
-	if g.gate then return g.angle end
+	-- (an acceleration gate is pre-aimed; a planet's gate to deadspace
+	-- swings to the complex it's firing at, src/deadspace.lua)
+	if g.gate then return g.gate.deep and require("src.deadspace").aim(game, g, p) or g.angle end
 	if L and L.driver == g then
 		local clock = game.universe and game.universe.clock or 0
 		local ax, ay = Fields.orbitPos(game.fieldId, clock)
@@ -320,11 +321,6 @@ function Game:updateCoast(dt)
 	local p = self.player
 	if not p or p.dead or not p.coasting then return end
 	local vx, vy = p.body:getLinearVelocity()
-	-- (into a pocket the glide runs out on its own: src/deadspace.lua)
-	if p.glide then
-		p.glide = p.glide - dt
-		if p.glide <= 0 then p.glide, p.coasting = nil, nil end
-	end
 	if vx * vx + vy * vy < T.coastSpeed ^ 2 then p.coasting = nil end
 	local m = p.body:getMass()
 	p.body:applyForce((p.flowX or 0) * T.coastDrift * m, (p.flowY or 0) * T.coastDrift * m)

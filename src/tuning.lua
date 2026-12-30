@@ -190,14 +190,11 @@ T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
 T.gateZone, T.gateZoneWidth = 900, 170
 -- A planet's gate to deadspace (src/deadspace.lua, data/gates.lua) is a
 -- site's acceleration gate (the gate* sizes above), with nothing loose
--- within deepGateClear of it. The
--- shot out of it (and out of the gates inside a complex) coasts through open
--- stars for gateCoast seconds: the gate holds your course and speed, you can
--- still turn. deepArriveSpeed is how fast you come out at the far end, and
--- deepGlide how long nothing slows you there but your own engines.
+-- within deepGateClear of it. It fires down the same gate lane (gateLane*,
+-- gateExitSpeed). The lane home out of a complex comes out deepLandSide px to
+-- the side of the planet's gate, clear of its way in.
 T.deepGateClear = 7000
-T.gateCoast = 5
-T.deepArriveSpeed, T.deepGlide = 1700, 1
+T.deepLandSide = 2500
 -- The complexes behind them. Up to deepMax are open at once, one a gate; a
 -- new one comes up about every deepEvery. Each is an open contract
 -- (src/tasks.lua) posted by a station in the gate's system: up to deepCrews
@@ -226,10 +223,6 @@ T.deepHurt = 0.35
 T.deepBeside, T.deepSaved = 14, 30
 T.deepLossFloor = -40         -- one lost race never takes a captain below this (hostile is -50)
 T.deepHothead = 0.6           -- aggression from which a captain you've made an enemy of comes after you
-T.gateCoastWait = 3            -- s the coast may run long while the map ahead is still being built
--- back at a planet you come in past the gate's side: this far out beyond it
--- and this far to the side of it (px)
-T.deepGateReturn, T.deepGateReturnSide = 11500, 1900
 
 -- Orbits: seconds of game clock for Earth's year (the other planets keep
 -- their real years relative to it).

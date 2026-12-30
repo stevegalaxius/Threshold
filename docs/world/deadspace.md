@@ -1,6 +1,6 @@
 # Acceleration gates and deadspace
 
-Off-map dungeons: every planet has one acceleration gate, and a gate fires you to places on no map. What stands there today is the **complex**, three pockets of hostile ships that several crews race to clear. Code in `src/deadspace.lua`, tuning in `T.deep*` and `T.gateCoast*`, tests in `tests/deadspace.lua` (`love . --deadspacetest`), and `love . --probe complexes` for how the NPC crews do.
+Off-map dungeons: every planet has one acceleration gate, and a gate fires you to places on no map. What stands there today is the **complex**, three pockets of hostile ships that several crews race to clear. Code in `src/deadspace.lua`, tuning in `T.deep*` and the sites' `T.gate*`, tests in `tests/deadspace.lua` (`love . --deadspacetest`), and `love . --probe complexes` for how the NPC crews do.
 
 The jobs, crews and names are placeholders. Who posts the contracts and why is left open: today it is any trade station in the gate's system.
 
@@ -11,7 +11,7 @@ The jobs, crews and names are placeholders. Who posts the contracts and why is l
 - It is the same acceleration gate as the ones inside sites (`Game:spawnSiteGate`, drawn as a small mass driver in `src/render.lua`); the breech, aim and shot are the mass drivers' (`src/transit_drivers.lua`).
 
 ## The shot
-The gate fires you into the coast (`Fields.coast`): `T.gateCoast` seconds of open starfield on a fixed course and speed. You keep your rotation, so you can line up a braking burn. Then you come out gliding into the pocket (`T.deepArriveSpeed`). The way home is the same and puts you beside the planet's gate. A save made on the way resumes it.
+Pick a destination and the gate swings round to it, the way a mass driver does (`D.aim`), then fires you down the sites' own gate lane (`Game:throughGate`, `launchTrip` with `T.gateLaneLength`) into the complex's first pocket, coming in the way the pocket is laid out to be entered (`D.bearing`; all of a complex's pockets are turned to its bearing). The gates between pockets are the sites' own. The way out is the same lane home, which comes out `T.deepLandSide` to the side of the planet's gate, clear of its way in (`trip.land`, `D.landing`). Hires following you ride the lane on your wing.
 
 ## The complex
 - A site (`data/sites.lua`, template `complex`, `deep = true`) that `src/sites.lua` and `src/wildcats.lua` handle like a hideout, except that it is in nobody's space, never raids, has no base and doesn't count as a hideout or its crew as part of the wildcat population.

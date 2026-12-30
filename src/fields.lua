@@ -701,16 +701,6 @@ Fields.lane = {
 	build = function(game) game:buildLane() end,
 }
 
--- The coast out of an acceleration gate to deadspace (src/deadspace.lua): a
--- few seconds of open stars between the gate and wherever it fires you.
-Fields.coast = {
-	name = "Deadspace",
-	spawn = { 0, 0 },
-	radius = 1e6,
-	transit = true,
-	build = function() end,
-}
-
 -- Stable authored station IDs. Display names may change without changing
 -- these references. Factory calls pass these IDs explicitly to each body.
 local WorldLayout=require('src.world_layout')

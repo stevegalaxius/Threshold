@@ -84,9 +84,11 @@ end
 
 function Sites.template(inst) return data.sites[inst.template] end
 
--- Pocket n as this site lays it out. A deadspace complex turns each of its
+-- Pocket n as this site lays it out. A deadspace complex turns all of its
 -- pockets as one piece (gates, posts and where you come in keep their places
--- to each other), to a bearing of the pocket's own, so no two fly alike.
+-- to each other) to the complex's own bearing, so no two fly alike, and a
+-- gate's straight lane (pre-aimed down the layout) comes into the next
+-- pocket the way that pocket is laid out to be come into.
 local turned = setmetatable({}, { __mode = "k" })
 function Sites.pocket(inst, n)
 	local def = Sites.template(inst)
@@ -95,7 +97,7 @@ function Sites.pocket(inst, n)
 	local mine = turned[inst]
 	if not mine then mine = {}; turned[inst] = mine end
 	if mine[n] then return mine[n] end
-	local a = (inst.bearing or 0) + n * pi * (3 - sqrt(5))
+	local a = inst.bearing or 0
 	local c, s = cos(a), sin(a)
 	local out = {}
 	for k, v in pairs(pk) do out[k] = v end
@@ -584,14 +586,24 @@ function Game:throughGate(gate)
 	local u = self.universe
 	local to = self.pendingGateTo
 	self.pendingGateTo = nil
-	-- a planet's gate, and every gate inside a complex: across deadspace
-	if gate.deep then return self:startDeepCoast({ site = to, pocket = 1 }) end
-	local inst = Sites.list(u)[gate.site]
-	if inst and inst.deep then
-		return self:startDeepCoast(gate.to == "exit" and { planet = inst.home } or { site = inst.id, pocket = gate.to })
-	end
 	local g = self:findGate(gate)
 	local bearing = g and g.angle or 0
+	-- a planet's gate (src/deadspace.lua): down the same lane into the
+	-- complex's first pocket, on the bearing it swung to
+	local D = require("src.deadspace")
+	if gate.deep then
+		local deep = to and Sites.list(u)[to]
+		if not deep or not Fields[Sites.fieldId(to, 1)] then return end
+		D.bringHires(self)
+		return self:launchTrip(Sites.fieldId(to, 1), nil, { bearing = bearing, length = T.gateLaneLength, gate = true })
+	end
+	local inst = Sites.list(u)[gate.site]
+	if inst and inst.deep then D.bringHires(self) end
+	-- out of a complex: home down the lane, to beside the planet's gate
+	if inst and inst.deep and gate.to == "exit" then
+		return self:launchTrip(inst.home, nil, { bearing = bearing, length = T.gateLaneLength, gate = true,
+			land = D.landing(inst.home, bearing) })
+	end
 	if gate.to == "exit" or not inst then
 		-- (a wildcat site closes only once its crew is beaten: W.cleared)
 		local def = inst and Sites.template(inst)

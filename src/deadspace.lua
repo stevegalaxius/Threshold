@@ -4,13 +4,11 @@
 	A gate is a fixed structure in the open space round a planet, one each,
 	in the same spot in every world (data/gates.lua). Fly into its approach
 	and it holds you at the breech and lists the destinations you know at it
-	(src/ui/gate_list.lua). Pick one and it fires you, with the mass drivers'
-	own breech and shot (src/transit_drivers.lua), into the coast: T.gateCoast
-	seconds of open stars (Fields.coast, game.coast) on a course and at a
-	speed the gate sets, with only your heading left to you. Then you arrive
-	in the pocket, still moving, along the line its layout keeps clear.
-	Every gate inside a complex works the same way, and the way out puts you
-	down beside the planet's gate.
+	(src/ui/gate_list.lua). Pick one and it swings round to it and fires you,
+	the same machine as a site's acceleration gates (src/transit_drivers.lua),
+	down the same gate lane (Game:throughGate in src/sites.lua) into the
+	complex's first pocket. The gates inside a complex are a site's own, and
+	its way out is a lane home that comes out beside the planet's gate.
 
 	A complex (data/sites.lua, deep = true) is a site (src/sites.lua) on no
 	map: inst.deep, with no spot in its planet's space, all of its pockets
@@ -63,7 +61,7 @@ function D.spawnGate(game, planet)
 	local g = { kind = "driver", invulnerable = true, id = game:nextId(), body = body, angle = a,
 		radius = T.gateRadius, barrel = T.gateBarrel, hw = T.gateHalfWidth,
 		zone = T.gateZone, zoneWidth = T.gateZoneWidth,
-		color = D.COLOR, gate = { deep = planet }, locationId = D.gateNode(planet), name = Gates[planet].name }
+		rest = a, color = D.COLOR, gate = { deep = planet }, locationId = D.gateNode(planet), name = Gates[planet].name }
 	body:setUserData(g)
 	table.insert(game.entities, g)
 	return g
@@ -185,8 +183,9 @@ function D.timeLeft(u, inst) return inst.expires and math.max(0, inst.expires - 
 -- The player is in there, or on the way between its pockets.
 function D.playerIn(game, inst)
 	if not game or not game.player or game.player.dead then return false end
-	local c = game.coast
-	if c then return c.to.site == inst.id end
+	-- (or on the lane in or between its pockets)
+	local trip = game.lane and game.trip
+	if trip and (Sites().of(trip.to) == inst.id or Sites().of(trip.from) == inst.id) then return true end
 	return Sites().of(game.fieldId) == inst.id
 end
 -- Is somebody in there that a closing complex would drop?
@@ -307,7 +306,8 @@ end
 -- themselves (e.gateRun, D.steer), and fight as live ships.
 
 local function alive(r) return r and r.state ~= "dead" and r.state ~= "escaped" end
-local function hopTime() return T.driverAlign + T.driverFire + T.driverCoast + T.gateCoast end
+-- (as long as your own shot down a gate's lane takes)
+local function hopTime() return T.driverAlign + T.driverFire + T.driverCoast + T.gateLaneLength / T.gateExitSpeed end
 local function armorShare(r)
 	local hull = r.ship and require("src.data").hulls[r.ship.hull]
 	local full = hull and require("src.stats").compute(hull, r.ship.loadout).armor or 1
@@ -436,17 +436,17 @@ local function shoot(game, u, r, inst, to, clock)
 	require("src.alife_trace").note(r, clock, "wildcat", "shot to " .. inst.id .. " " .. tostring(to))
 end
 
--- The shot lands. In a map you're in it comes out of the coast in sight of
+-- The shot lands. In a map you're in it comes out of the lane in sight of
 -- you, the way you do.
 local function land(game, u, r, inst, clock)
 	local g = r.assault
-	local to = g.out and { planet = inst.home } or { site = inst.id, pocket = g.pocket }
+	local to = g.out and { planet = inst.home, from = inst.id } or { site = inst.id, pocket = g.pocket }
 	local x, y, a = D.arrival(u, to)
 	-- (each to its own line)
 	local k = (tonumber(tostring(r.id):match("%d+$")) or 0) % 5 - 2
 	x, y = x - sin(a) * k * 260, y + cos(a) * k * 260
 	local field = D.fieldOf(to)
-	local here = Fields.holds(game, field) and not game.coast
+	local here = Fields.holds(game, field) and not game.lane
 	if g.out then
 		local reason = g.reason or "completed"
 		Wildcats().endAssault(game, u, r, reason)
@@ -463,7 +463,7 @@ local function land(game, u, r, inst, clock)
 		if not here and Wildcats().held(u, field) then g.x, g.y = Wildcats().assaultSpot(u, inst, g.pocket, r) end
 	end
 	if here then
-		local v = T.deepArriveSpeed
+		local v = T.coastSpeed
 		require("src.alife").wake(game, r, { x = x, y = y, a = a, vx = cos(a) * v, vy = sin(a) * v, w = 0, clock = clock })
 	end
 end
@@ -645,7 +645,7 @@ end
 -- (Hires.place) and comes in after you.
 local function lateHires(game, u, clock)
 	local p = game.player
-	local home = not game.coast and p and not p.dead and D.homeOf(game)
+	local home = not game.lane and p and not p.dead and D.homeOf(game)
 	if not home then return end
 	local gate = L().canonical(D.gateNode(home))
 	for _, r in ipairs(require("src.squads").hires(u)) do
@@ -656,7 +656,7 @@ local function lateHires(game, u, clock)
 				local id, n = Sites().of(game.fieldId)
 				local x, y, a = D.arrival(u, { site = id, pocket = n })
 				local px, py = p.body:getPosition()
-				local v = T.deepArriveSpeed
+				local v = T.coastSpeed
 				if require("src.alife").wake(game, r, { x = x, y = y, a = a, vx = cos(a) * v, vy = sin(a) * v, w = 0, clock = clock }) then
 					r.escort, r.escortOffset = true, { x = x - px, y = y - py, a = a }
 				end
@@ -750,12 +750,14 @@ function D.vengeful(u, r)
 end
 
 -- The planet whose gate leads to where you are, if you're in a complex or on
--- a gate's shot.
+-- a lane in or out of one.
 function D.homeOf(game)
-	local c = game.coast
-	if c then
-		local inst = c.to.site and Sites().list(game.universe)[c.to.site]
-		return c.to.planet or inst and inst.home or c.from
+	local trip = game.lane and game.trip
+	if trip then
+		for _, f in ipairs({ trip.to, trip.from }) do
+			local inst = Sites().of(f) and Sites().list(game.universe)[Sites().of(f)]
+			if inst and inst.deep then return inst.home end
+		end
 	end
 	local id = Sites().of(game.fieldId)
 	local inst = id and Sites().list(game.universe)[id]
@@ -779,7 +781,7 @@ function D.keepOut(game, pk)
 	end
 end
 
--- The coast --------------------------------------------------------------------
+-- The gate's shot ------------------------------------------------------------
 
 -- A destination is { site = id, pocket = n } or { planet = id }: the field it
 -- is in, or nil once it's gone.
@@ -788,9 +790,37 @@ function D.fieldOf(to)
 	return Fields[id] and id or nil
 end
 
--- Where you come out: x, y and the heading you arrive on. A pocket: in from
--- its edge along the line kept clear. A planet: down past the side of its
--- gate, clear of the way in, so it doesn't catch you again.
+-- The bearing a planet's gate fires down into a complex: the way its first
+-- pocket is laid out to be come into (Sites.pocket turns it to inst.bearing;
+-- data/sites.lua lays each pocket out as if from y > 0).
+function D.bearing(inst) return (inst.bearing or 0) - pi / 2 end
+
+-- Where a planet's gate points (src/transit_drivers.lua): at the complex
+-- the ship in it is being fired to, else back where it stands.
+function D.aim(game, g, p)
+	local L = p and p.launch
+	local site = L and L.driver == g and L.to
+	if p and p.gateRun and p.gateRun.gate == g then site = p.gateRun.site end
+	if not L and not (p and p.driverTractor and p.driverTractor.driver == g) then site = nil end
+	local inst = site and game.universe and Sites().list(game.universe)[site]
+	if inst then return D.bearing(inst) end
+	return g.rest or g.angle
+end
+
+-- Where a lane home from a complex comes out, coming in on `bearing`: past
+-- the side of the planet's gate, clear of its way in, so it doesn't catch you
+-- again.
+function D.landing(planet, bearing)
+	local x, y, a = D.gateSpot(planet)
+	if not x then return end
+	-- (to whichever side of the gate's line the lane carries you away from)
+	local px, py = -sin(a), cos(a)
+	local side = T.deepLandSide * ((cos(bearing) * px + sin(bearing) * py) >= 0 and 1 or -1)
+	return { x = x + px * side, y = y + py * side }
+end
+
+-- Where a ship comes out (an NPC's hop, src/deadspace.lua land): x, y and
+-- the heading it arrives on, as the lane would bring it.
 function D.arrival(u, to)
 	if to.site then
 		local f = Fields[Sites().fieldId(to.site, to.pocket)]
@@ -798,30 +828,19 @@ function D.arrival(u, to)
 		local x, y = f.spawn[1], f.spawn[2]
 		return x, y, math.atan2(-y, -x)
 	end
-	local x, y, a = D.gateSpot(to.planet)
-	if not x then return end
-	local out, side = T.deepGateReturn, T.deepGateReturnSide
-	return x + cos(a) * out - sin(a) * side, y + sin(a) * out + cos(a) * side, a + pi
+	-- (home down the lane out of the complex to.from: its return gates point
+	-- back the way its pockets are come into)
+	local inst = to.from and Sites().list(u)[to.from]
+	local h = (inst and inst.bearing or 0) + pi / 2
+	local at = D.landing(to.planet, h)
+	if not at then return end
+	return at.x, at.y, h
 end
-
--- What a save made mid-coast says: the place it's firing you to, as if you
--- had just come out there (src/world.lua).
-function D.saveFrame(game)
-	local c = game.coast
-	if not c then return end
-	local to = D.fieldOf(c.to) and c.to or { planet = c.from }
-	local x, y, a = D.arrival(game.universe, to)
-	if not x then return end
-	local v = T.deepArriveSpeed * 0.3
-	return D.fieldOf(to), { x = x, y = y, angle = a, vx = cos(a) * v, vy = sin(a) * v }
-end
-
-function D.install(Game)
 
 -- Your hires on this map that are following you go through the gate behind
 -- you, however far back they are, and come out on your wing
 -- (src/hires.lua wakes them there: r.escortOffset).
-local function bringHires(game)
+function D.bringHires(game)
 	local H = require("src.hires")
 	local p, n = game.player, 0
 	local a = p.body:getAngle()
@@ -837,50 +856,29 @@ local function bringHires(game)
 	end
 end
 
--- Fired from a gate (its launch is done): out into the coast toward `to`.
--- The map there is built a slice at a time while you fly (Game:stageField).
-function Game:startDeepCoast(to)
-	local u = self.universe
-	local here = require("src.sites").of(self.fieldId)
-	local from = self.fieldId
-	if here then local inst = Sites().list(u)[here]; from = inst and inst.home or to.planet or Fields.start end
-	if not D.fieldOf(to) then to = { planet = Gates[from] and from or "earth" } end
-	local _, _, heading = D.arrival(u, to)
-	local p = self.player
-	bringHires(self)
-	local rec = require("src.ship").record(p)
-	local carry = self:carryFlight(p)
-	local v = T.gateCoastSpeed
-	-- (the white-out off the muzzle hides the cut, and that the course out
-	-- there is already the one you'll arrive on)
-	self.flash = { t = 0, life = 0.8, peak = 1 }
-	self:loadField("coast", { player = rec, quiet = true,
-		at = { x = 0, y = 0, angle = heading, vx = cos(heading) * v, vy = sin(heading) * v } })
-	p = self.player
-	self:restoreFlight(p, carry, 0, 0)
-	p.coasting, p.driverProtected = true, true
-	self.coast = { to = to, from = from, heading = heading, t = 0, stage = self:stageField(D.fieldOf(to)) }
-end
+function D.install(Game)
 
--- Each step of the coast: the gate has your course and speed, you have your
--- heading. It runs a little long if the map ahead isn't built yet.
-function Game:updateDeepCoast(dt)
+-- Each step (src/game.lua): ships the gates fired, and your hires riding a
+-- gate's lane with you.
+function Game:deepStep()
 	self:takeDeepFired()
-	local c = self.coast
-	if not c or self.sideScene then return end
+	-- on a gate's lane your hires are on the same shot as you: held on your
+	-- wing (the lane drives you, not your engines, and theirs can't keep up)
+	local trip = self.lane and self.trip
 	local p = self.player
-	c.t = c.t + dt
-	local ready = Game.advanceStage(c.stage, T.laneStageBudget)
-	if not p or p.dead then return end
-	local v = T.gateCoastSpeed
-	p.body:setLinearVelocity(cos(c.heading) * v, sin(c.heading) * v)
-	p.coasting = true
-	-- (your hires went in with you: the same shot carries them)
-	for _, e in ipairs(require("src.hires").online(self)) do
-		e.body:setLinearVelocity(cos(c.heading) * v, sin(c.heading) * v)
-		e.coasting = true
+	if not (trip and trip.gate) or not p or p.dead then return end
+	local H = require("src.hires")
+	local px, py = p.body:getPosition()
+	local vx, vy = p.body:getLinearVelocity()
+	for _, e in ipairs(H.online(self)) do
+		local r = H.record(self, e)
+		local o = r and r.escort and r.escortOffset
+		if o then
+			e.body:setPosition(px + o.x, py + o.y)
+			e.body:setLinearVelocity(vx, vy)
+			e.coasting = true
+		end
 	end
-	if c.t >= T.gateCoast and (ready or c.t >= T.gateCoast + T.gateCoastWait) then self.pendingCoastEnd = true end
 end
 
 -- NPCs a gate has just fired (src/transit_drivers.lua): off this map.
@@ -899,44 +897,6 @@ function Game:takeDeepFired()
 			else self:remove(e) end
 		end
 	end
-end
-
--- Out of the coast and into the map ahead.
-function Game:endDeepCoast()
-	local c = self.coast
-	local p = self.player
-	if not c or not p or p.dead then return end
-	local u = self.universe
-	local to = c.to
-	local scene
-	if D.fieldOf(to) then
-		while not Game.advanceStage(c.stage, 1) do end
-		scene = c.stage.scene
-	else
-		-- it closed while you were on your way: back to the gate you left
-		to = { planet = c.from }
-	end
-	local x, y, a = D.arrival(u, to)
-	local v = T.deepArriveSpeed
-	local at = { x = x, y = y, angle = a + (p.body:getAngle() - c.heading), vx = cos(a) * v, vy = sin(a) * v }
-	local spin = p.body:getAngularVelocity()
-	bringHires(self)
-	local rec = require("src.ship").record(p)
-	local carry = self:carryFlight(p)
-	local bx, by = self.camera.backgroundX or 0, self.camera.backgroundY or 0
-	local cx, cy = self.camera.x, self.camera.y
-	if scene then scene.time = self.time end
-	self.flash = { t = 0, life = 0.6, peak = 0.85 }
-	self:loadField(D.fieldOf(to), { player = rec, at = at, prepared = scene })
-	p = self.player
-	p.body:setAngularVelocity(spin)
-	self:restoreFlight(p, carry, 0, 0)
-	-- (the stars stay where they were behind you)
-	self.camera.backgroundX = bx + cx - self.camera.x
-	self.camera.backgroundY = by + cy - self.camera.y
-	self:shake(0.5)
-	p.coasting, p.glide = true, T.deepGlide
-	p.driverCooldown = T.driverCooldown
 end
 
 end

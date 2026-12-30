@@ -274,7 +274,6 @@ function Game:loadField(id, opts)
 	self.space, self.spaceBuoys, self.regions = nil, nil, nil
 	self.beltLanes, self.rockKeepOut = nil, nil
 	if not self.field.transit then self.trip = nil end
-	self.coast = nil
 	self.stationCount = 0
 	if opts.prepared then
 		local scene = opts.prepared
@@ -561,7 +560,7 @@ function Game:step(dt, sample)
 	self:updateDrivers(dt)
 	self:updateSites(dt)
 	self:updateCoast(dt)
-	self:updateDeepCoast(dt)
+	self:deepStep()
 	self:updateMoonGates(dt)
 	self:updateSystemSpace(dt)
 	-- the player's hires on its wing cross with it (src/hires.lua)
@@ -604,10 +603,6 @@ function Game:step(dt, sample)
 		local gate = self.pendingGate
 		self.pendingGate = nil
 		go(function() self:throughGate(gate) end)
-	elseif self.pendingCoastEnd then
-		self.pendingCoastEnd = nil
-		self:endDeepCoast()
-		self.resetClock = true
 	elseif self.pendingFlight then
 		local to = self.pendingFlight
 		self.pendingFlight = nil

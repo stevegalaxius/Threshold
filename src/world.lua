@@ -524,15 +524,13 @@ function Game:saveState()
 	-- map, with you outside its edge (src/system_space.lua)
 	local spaceField, spaceX, spaceY, spaceVX, spaceVY = self:spaceSaveFrame()
 	if spaceField then field = spaceField end
-	-- between a deadspace gate and where it's firing you: written as there
-	local coastField, coastAt = require("src.deadspace").saveFrame(self)
-	if coastField then field = coastField end
 	local trip = self.trip
 	local state_trip = nil
 	if trip and self.lane then
 		state_trip = { from = trip.from, to = trip.to, au = trip.au, length = trip.length, rot = trip.rot,
 			bearing = trip.bearing, destination = Persistence.copy(trip.destination),
-			moon = trip.moon, origin = trip.origin and { x = trip.origin.x, y = trip.origin.y } }
+			moon = trip.moon, origin = trip.origin and { x = trip.origin.x, y = trip.origin.y },
+			gate = trip.gate, land = Persistence.copy(trip.land) }
 	end
 	local state = { field = field, trip = state_trip, kills = self.kills, home = u.home, stations = stations,
 		dealers=Persistence.copy(u.dealers),markets=Persistence.copy(u.markets),facilities=Persistence.copy(u.facilities),
@@ -567,7 +565,6 @@ function Game:saveState()
 			-- in a lane, x/y are the lane's own coordinates (rebuilt from state.trip)
 			if self.trip and not self.lane then where = { driver = self.trip.from, exit = self:laneExit() } end
 			if self.lane then where.laneEntered = p.laneEntered end
-			if coastAt then where = coastAt end
 		end
 		state.player = { ship = saveShip(Ship.record(p)), at = where }
 	end
