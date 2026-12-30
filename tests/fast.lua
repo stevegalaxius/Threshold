@@ -2338,6 +2338,42 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))
  end
  require('tests.moon_frames')(fresh())
+ -- B-118: a dead pilot who can pay the clone fee comes back as itself in a
+ -- new ship; a broke one is gone and its place goes to a stranger
+ do
+  local g=fresh();local u=g.universe;local T=require('src.tuning')
+  local A=require('src.alife');local P=require('src.population')
+  local rich,poor
+  for _,r in pairs(u.npcs) do
+   if r.populationGroup=='hauler' and r.state~='dead' and (not rich or r.id<rich.id) then rich=r end
+  end
+  for _,r in pairs(u.npcs) do
+   if r.populationGroup=='hauler' and r~=rich and r.home==rich.home and r.state~='dead' and (not poor or r.id<poor.id) then poor=r end
+  end
+  assert(rich and poor,'no two haulers to kill')
+  local area=P.where(rich)
+  local name=require('src.origins').fullName(rich)
+  local ambition=rich.ambition;local oldHull=rich.ship.hull
+  rich.credits=T.cloneFee+500;poor.credits=T.cloneFee-1
+  rich.state='dead';poor.state='dead';rich.ship.armor=0;poor.ship.armor=0
+  local online=g.alifeOnline or {}
+  online[rich.id]=nil;online[poor.id]=nil
+  local clock=u.clock+T.alifeGoneLinger+1
+  A.pruneGone(u,u.clock,{});A.pruneGone(u,clock,{})
+  assert(not u.npcs[rich.id] and not u.npcs[poor.id],'the dead were not pruned')
+  assert(u.cloneBay and u.cloneBay[rich.id] and not u.cloneBay[poor.id],'the clone bay took the wrong pilots')
+  local r
+  for _=1,10 do
+   local made=P.spawn(g,area,'hauler',false)
+   if made and made.id==rich.id then r=made;break end
+  end
+  assert(r and u.npcs[rich.id]==r,'the clone never came back')
+  assert(r.credits==500,'the clone did not pay its fee: '..tostring(r.credits))
+  assert(r.ambition==ambition and require('src.origins').fullName(r)==name,'the clone is not the same pilot')
+  assert(r.state~='dead' and r.ship and r.ship.armor>0 and r.cloned==1,'the clone has no new ship')
+  assert(not u.cloneBay[rich.id],'the clone is still in the bay')
+  print(('ok  clones: %s came back (%s, was %s); the broke one stayed dead'):format(name,r.ship.hull,oldHull))
+ end
  require('tests.hail')()
  require('tests.hires')()
  print('ALL TESTS PASSED')

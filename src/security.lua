@@ -134,8 +134,7 @@ local function create(game,area,role,node,clock,start)
  local def=data.npcProfiles[profile];local hull=data.hulls[def.hull]
  local loadout=copy(def.loadout or hull.loadout)
  local stats=Stats.compute(hull,loadout)
- u.nextNpcId=u.nextNpcId+1
- local r={id='npc/'..u.nextNpcId,home=area,area=area,aiProfile=profile,
+ local r={id=require('src.clones').nextId(game),home=area,area=area,aiProfile=profile,
   spread=0,route={node,node},index=1,node=node,state='idle',untilTime=clock,
   ship={hull=def.hull,loadout=loadout,cargo=copy(def.cargo or {}),armor=stats.armor}}
  if game.arrivalShip then r.ship=copy(game.arrivalShip) end

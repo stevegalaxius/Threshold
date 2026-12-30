@@ -706,7 +706,12 @@ function A.pruneGone(u,clock,online)
  for id,r in pairs(u.npcs or {}) do
   if (r.state=='dead' or r.state=='escaped') and not (online and online[id]) and not referenced[id] then
    r.goneAt=r.goneAt or clock
-   if clock-r.goneAt>=T.alifeGoneLinger then u.npcs[id]=nil end
+   if clock-r.goneAt>=T.alifeGoneLinger then
+    -- a pilot who can pay the clone bay waits there for a new ship
+    -- (src/clones.lua); a broke one is gone for good
+    if r.state=='dead' then require('src.clones').admit(u,r,clock) end
+    u.npcs[id]=nil
+   end
   end
  end
 end

@@ -70,6 +70,8 @@ come from that stock (`src/economy.lua`, `src/stockpile.lua`). See
 
 When hostile records share a graph segment, the fight is rolled with dice instead of simulated (`src/encounters.lua`). The loser leaves a wreck record that decays (`T.alifeWreckLifetime`, 30 min) and becomes real salvage if the player gets there in time. If the player arrives during a fight, both sides go online with the hp they have at that moment.
 
+A pilot killed with `T.cloneFee` in the bank comes back (`src/clones.lua`). When the dead record is pruned (`A.pruneGone`, after `T.alifeGoneLinger`), it pays the fee and waits in `u.cloneBay`, off `u.npcs`, so the gap still brings an arrival. The next arrival its population sends to the same area and role (`P.spawn`) is that pilot: same id, so the same name, personality, history, rank and goodwill, with its own money and a new ship got the way any arrival gets one. A clone that finds no place within `T.cloneBayHold` (2 hours) lapses. A broke pilot is gone for good and is replaced by a stranger. Online and offline share this path.
+
 ## Reputation
 
 Built in `src/reputation.lua`, as three saved numbers (-100 to 100) that drift
