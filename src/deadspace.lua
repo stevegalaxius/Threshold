@@ -914,7 +914,9 @@ function D.shot(field, x, y, dx, dy, clock)
 	local reach = D.reach(field, x, y, dx, dy, clock)
 	local v = T.deepShotSpeed * sqrt(reach / T.deepShotReach)
 	v = math.max(T.deepShotMin, math.min(T.deepShotMax, v))
-	return { x = x, y = y, dx = dx, dy = dy, v = v, time = math.max(0.5, reach / v) }
+	-- (out of the muzzle it's straight into the lane, under the gun's flash:
+	-- at that speed there's nothing on the map to see go by)
+	return { x = x, y = y, dx = dx, dy = dy, v = v, time = 0 }
 end
 
 -- The lane, for a shot that came in at v0: its first stretch slows steadily
