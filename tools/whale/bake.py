@@ -162,10 +162,14 @@ def one_surface(g, place, c0, S):
     b = dict(p=body(bp), n=body(N), c=body(C), m=body(M))
     b["p"][0] = rim
     # The lip starts as the body's own skin where they meet and turns to its
-    # own flesh going in (as far as Q .70), so there's nothing to line up.
+    # own flesh going in (by Q .70 in the middle, .92 at the sides: there
+    # the lip turns edge-on, and the body's one line of skin carried far
+    # in smeared into streaks), so there's nothing to line up.
     for name in ("up", "low"):
         q = lip[name]
-        w = ss(.70, .97, q["q"])[..., None]
+        lo_ = .70 + .22 * (vv / np.abs(vv).max())[None] ** 4
+        w = np.clip((q["q"] - lo_) / (.995 - lo_), 0, 1)
+        w = (w * w * (3 - 2 * w))[..., None]
         q["c"] = q["c"] * (1 - w) + b["c"][0][None] * w
         n = q["n"] * (1 - w) + b["n"][0][None] * w
         q["n"] = n / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9)
