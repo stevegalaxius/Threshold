@@ -530,7 +530,7 @@ function Game:saveState()
 		state_trip = { from = trip.from, to = trip.to, au = trip.au, length = trip.length, rot = trip.rot,
 			bearing = trip.bearing, destination = Persistence.copy(trip.destination),
 			moon = trip.moon, origin = trip.origin and { x = trip.origin.x, y = trip.origin.y },
-			gate = trip.gate, deep = trip.deep, shot = trip.shot, land = Persistence.copy(trip.land) }
+			gate = trip.gate, deep = trip.deep, shot = trip.shot }
 	end
 	local state = { field = field, trip = state_trip, kills = self.kills, home = u.home, stations = stations,
 		dealers=Persistence.copy(u.dealers),markets=Persistence.copy(u.markets),facilities=Persistence.copy(u.facilities),

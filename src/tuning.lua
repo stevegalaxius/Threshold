@@ -190,10 +190,8 @@ T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
 T.gateZone, T.gateZoneWidth = 900, 170
 -- A planet's gate to deadspace (src/deadspace.lua, data/gates.lua) is a
 -- site's acceleration gate (the gate* sizes above), with nothing loose
--- within deepGateClear of it. The lane home out of a complex comes out
--- deepLandSide px to the side of the planet's gate, clear of its way in.
+-- within deepGateClear of it.
 T.deepGateClear = 7000
-T.deepLandSide = 2500
 -- Its shot (and the gates inside a complex): out of the barrel, then
 -- straight on across the system to its far side (out past the furthest moon
 -- or outpost, deepShotMargin beyond; a pocket's edge inside a complex). The

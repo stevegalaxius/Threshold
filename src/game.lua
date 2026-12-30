@@ -92,7 +92,7 @@ function Game:retainField(opts)
 	scene.trip = nil
 	if opts.lane then
 		scene.trip = {}
-		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au","gate","deep","shot","land"}) do
+		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au","gate","deep","shot"}) do
 			scene.trip[key] = self.trip[key]
 		end
 	end

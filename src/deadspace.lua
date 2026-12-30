@@ -8,7 +8,7 @@
 	the same machine as a site's acceleration gates (src/transit_drivers.lua),
 	down the same gate lane (Game:throughGate in src/sites.lua) into the
 	complex's first pocket. The gates inside a complex are a site's own, and
-	its way out is a lane home that comes out beside the planet's gate.
+	its way out is a lane home that comes out at the planet map's edge.
 
 	A complex (data/sites.lua, deep = true) is a site (src/sites.lua) on no
 	map: inst.deep, with no spot in its planet's space, all of its pockets
@@ -812,21 +812,10 @@ function D.aim(game, g, p)
 	return g.rest or g.angle
 end
 
--- Where a lane home from a complex comes out, coming in on `bearing`: past
--- the side of the planet's gate, clear of its way in, so it doesn't catch you
--- again.
-function D.landing(planet, bearing)
-	local x, y, a = D.gateSpot(planet)
-	if not x then return end
-	-- (to whichever side of the gate's line the lane carries you away from)
-	local px, py = -sin(a), cos(a)
-	local side = T.deepLandSide * ((cos(bearing) * px + sin(bearing) * py) >= 0 and 1 or -1)
-	return { x = x + px * side, y = y + py * side }
-end
-
 -- Where a lane comes out on the far side: x, y and the heading it comes in on.
 -- Into a pocket, deepStandOff px short of its edge and heading in, on the
--- line the gate fires down; home, beside the planet's gate (D.landing).
+-- line the gate fires down; home, just inside the planet map's edge, the
+-- way any lane comes out (Game:laneEndCenter).
 function D.arrival(u, to)
 	if to.site then
 		local f = Fields[Sites().fieldId(to.site, to.pocket)]
@@ -840,13 +829,14 @@ function D.arrival(u, to)
 	-- back the way its pockets are come into)
 	local inst = to.from and Sites().list(u)[to.from]
 	local h = (inst and inst.bearing or 0) + pi / 2
-	local at = D.landing(to.planet, h)
-	if not at then return end
-	return at.x, at.y, h
+	local F = Fields[to.planet]
+	if not F then return end
+	local d = (F.radius or 10000) - 1500
+	return -cos(h) * d, -sin(h) * d, h
 end
 
 -- Where a map's field id is, as a destination; from: the field the lane
--- set out from (a lane home comes out beside the gate of the complex it
+-- set out from (a lane home comes out on the bearing of the complex it
 -- left).
 function D.placeOf(field, from)
 	local site, n = Sites().of(field)
@@ -870,10 +860,9 @@ function D.lineOf(id)
 	return ((tonumber(tostring(id):match("%d+$")) or 0) % 5 - 2) * 260
 end
 
--- The lane every gate in deadspace fires down (Game:launchTrip; land: where
--- in the map ahead it comes out, if not short of its edge).
-function D.lane(bearing, land, v0)
-	return { bearing = bearing, length = D.laneLength(v0), gate = true, deep = true, land = land, shot = v0 }
+-- The lane every gate in deadspace fires down (Game:launchTrip).
+function D.lane(bearing, v0)
+	return { bearing = bearing, length = D.laneLength(v0), gate = true, deep = true, shot = v0 }
 end
 
 -- Is gate entity g one of deadspace's: a planet's, or one inside a complex?

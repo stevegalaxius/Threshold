@@ -599,16 +599,16 @@ function Game:throughGate(gate)
 		local field = deep and Sites.fieldId(to, 1)
 		if not deep or not Fields[field] then return end
 		D.boardHires(self, field, v0)
-		return self:launchTrip(field, nil, D.lane(bearing, nil, v0))
+		return self:launchTrip(field, nil, D.lane(bearing, v0))
 	end
 	local inst = Sites.list(u)[gate.site]
-	-- inside a complex: on to the next pocket, or out of it home, to beside
-	-- the planet's gate
+	-- inside a complex: on to the next pocket, or out of it home, in at the
+	-- planet map's edge the way any lane comes out
 	if inst and inst.deep then
 		local out = gate.to == "exit"
 		local field = out and inst.home or Sites.fieldId(inst.id, gate.to)
 		D.boardHires(self, field, v0)
-		return self:launchTrip(field, nil, D.lane(bearing, out and D.landing(inst.home, bearing) or nil, v0))
+		return self:launchTrip(field, nil, D.lane(bearing, v0))
 	end
 	if gate.to == "exit" or not inst then
 		-- (a wildcat site closes only once its crew is beaten: W.cleared)
