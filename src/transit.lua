@@ -62,7 +62,8 @@ function Game:tripShape(to, moon, lane)
 		half = Fields.laneLength(au) / 2
 	end
 	local _, rot = Game.laneShape(half * 2, bearing, moon ~= nil)
-	return { from = from, to = to, au = au, length = half * 2, rot = rot, moon = moon ~= nil, bearing = bearing, gate = lane and lane.gate or nil }
+	return { from = from, to = to, au = au, length = half * 2, rot = rot, moon = moon ~= nil, bearing = bearing, gate = lane and lane.gate or nil,
+		deep = lane and lane.deep or nil, shot = lane and lane.shot or nil }
 end
 
 -- Where you come into a lane from the map's edge, in the lane's own
@@ -296,13 +297,21 @@ function Game:launchTrip(to, moon, lane)
 		self:loadField("lane", { player = Ship.record(p) })
 		local mx, my = self:fromLane(-half, -T.laneWidth / 2)
 		local h = self:laneHeading(-half)
-		local x, y = mx - cos(h) * T.laneRunup, my - sin(h) * T.laneRunup
+		local deep = self.trip.deep
+		-- (a deadspace gate's shot: straight on at the speed it left off,
+		-- into the mouth itself, with the lane's say over your speed and no
+		-- run-up, src/deadspace.lua)
+		local lead = deep and 0 or T.laneRunup
+		if deep then speed = self.trip.shot end
+		local x, y = mx - cos(h) * lead, my - sin(h) * lead
 		p = self.player
 		p.body:setPosition(x, y)
 		p.body:setAngle(h)
 		p.body:setLinearVelocity(cos(h) * speed, sin(h) * speed)
-		p.runup = { speed = speed, x = x, y = y, h = h }
-		self.camera.x, self.camera.y = x, y
+		if deep then p.deepRide = true else p.runup = { speed = speed, x = x, y = y, h = h } end
+		-- (the view as far ahead as it was on the shot: Game:followCamera)
+		local ahead = deep and speed / 8 or 0
+		self.camera.x, self.camera.y = x + cos(h) * ahead, y + sin(h) * ahead
 		self:toast(label, 3)
 		if not lane then events.emit("travel", from, to) end
 		return
@@ -400,6 +409,10 @@ function Game:laneEndCenter(back)
 	end
 	local h = self:laneHeading(s) + (back and pi or 0)
 	local d = (F and F.radius or 10000) - 1500
+	-- (a deadspace lane into a pocket comes out short of its edge, with
+	-- room to stop before it; home, just inside the edge of the planet's
+	-- whole system space, not its own map's. src/deadspace.lua)
+	if trip.deep and not back then d = require("src.deadspace").arrivalRadius(id) or d end
 	return ex + cos(h) * d, ey + sin(h) * d
 end
 
@@ -668,7 +681,9 @@ end
 -- map ahead's own loose rock is cleared from the road for the first
 -- stretch in, so you don't come out of the lane into it.
 function Game:clearArrival(scene, ox, oy, back)
-	if self.trip.moon then return end
+	-- (nor on a deadspace lane: it comes out short of the map ahead, and
+	-- you have the room to stop before its rock)
+	if self.trip.moon or self.trip.deep then return end
 	local half = self.lane.half
 	local ex, ey = self:fromLane(half, 0)
 	ex, ey = ex - ox, ey - oy
@@ -747,7 +762,6 @@ function Game:arrive(back)
 	p.body:setAngularVelocity(spin)
 	self:restoreFlight(p, carry, -ox, -oy)
 	p.driverCooldown = T.driverCooldown
-	if not moon then p.laneFade = 1 end
 
 	self.inputTranslation = { x = -ox, y = -oy }
 	self.camera.x, self.camera.y = camX - ox, camY - oy
@@ -869,7 +883,6 @@ function Game:placeAtDriver(p, exit)
 		end
 		p.body:setPosition(x, y)
 		-- the lane's glow and streaks fade off you instead of blinking out
-		if not exit.moon then p.laneFade = 1 end
 	else
 		local gx, gy = self:driverBreech(g)
 		local ix, iy = -cos(g.angle), -sin(g.angle)

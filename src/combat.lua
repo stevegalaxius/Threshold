@@ -53,8 +53,8 @@ local function attacks(game, actor, target)
 	if actor.kind == "station" then return game:stationHostile(actor, target) end
 	if actor.siteEnemy or actor.siteHunter or actor.scriptedEnemy then
 		local other = C.controller(target)
-		if actor.siteEnemy then return other.siteHunter or other.isPlayer end
-		if actor.siteHunter then return other.siteEnemy end
+		if actor.siteEnemy then return other.siteHunter or other.isPlayer or require("src.deadspace").withPlayer(game, other) end
+		if actor.siteHunter then return other.siteEnemy or require("src.deadspace").quarrel(game, actor, other) end
 		return other.isPlayer
 	end
 	return require("src.security").hostile(game, actor, target)

@@ -78,6 +78,8 @@ local function stopOf(area) return Fields[area] and Fields[area].cyclerStopId en
 -- Returns the node and its area.
 local function doorOf(u,home,siteId)
  local inst=siteId and sites(u)[siteId]
+ -- (a deadspace complex: its planet's gate, src/deadspace.lua)
+ if inst and inst.deep then return Fields[inst.home].gateId,inst.home end
  local area=inst and fieldId(inst.id,1)
  if area and Fields.isHideout(area) and Fields.systemOf(area) and Fields[area].holdingId then
   return Fields[area].holdingId,area
@@ -155,7 +157,7 @@ function W.recruit(u,inst,n,x,y,tag)
  local clock=u.clock or 0
  u.nextNpcId=(u.nextNpcId or 0)+1
  local r={id='npc/'..u.nextNpcId,home=inst.home,aiProfile='raider',spread=0,ship=ship,
-  wildcat={site=inst.id,pocket=n,x=x,y=y,tag=tag or nil},
+  wildcat={site=inst.id,pocket=n,x=x,y=y,tag=tag or nil,deep=inst.deep},
   spawnedAt=clock,spawnOrigin='wildcat'}
  r.speed=require('src.npc').travelSpeed(r.ship)
  require('src.npc_templates').apply(r,'wildcat',inst.home)
@@ -175,8 +177,10 @@ function W.roll(u,inst)
  local def=require('src.sites').template(inst)
  if not def or inst.crew then return end
  inst.crew=true
- W.makeBase(u,inst)
- for n,pk in ipairs(def.pockets) do
+ -- (a deadspace complex's crew keeps no hoard: it never leaves to rob)
+ if not inst.deep then W.makeBase(u,inst) end
+ for n in ipairs(def.pockets) do
+  local pk=require('src.sites').pocket(inst,n)
   for _,pc in ipairs(pk.pieces or {}) do
    if pc.type=='enemies' then
     local c=pc.crew or {1,1}
@@ -514,6 +518,8 @@ local function postedAdvance(r,clock,u,game)
  if r.ship.armor<full and #W.hunters(u,g.site)==0 and not Live.awake(game,r.id) then
   r.ship.armor=math.min(full,r.ship.armor+full*T.wildcatPatchRate*math.max(0,clock-last)/3600)
  end
+ -- (a complex's crew stays in its complex)
+ if r.wildcat.deep then return true end
  if not game or clock<(r.wildcat.nextSortie or 0) then return true end
  -- the site's stores rearm whoever is at a post between fights
  if #W.hunters(u,g.site)==0 then require('src.supplies').provision(r) end
@@ -644,6 +650,8 @@ function W.woke(game,e,r)
  end
  if r.assault then
   e.aggro=true;e.siteHunter=true;e.route=nil
+  -- (past a complex's first pocket it can't run)
+  e.locked=r.assault.deep and r.assault.pocket>1 or nil
   return true
  end
  return false
@@ -657,7 +665,10 @@ function W.fled(game,r)
   r.garrison.x,r.garrison.y=r.wildcat.x,r.wildcat.y;r.pose=nil
   return true
  end
- if r.assault then W.endAssault(game,u,r,'fled');return true end
+ if r.assault then
+  if require('src.deadspace').fled(game,u,r) then return true end
+  W.endAssault(game,u,r,'fled');return true
+ end
  return false
 end
 
@@ -719,6 +730,7 @@ function W.death(u,r,killer)
  -- (a bounty job held on it ends either way: src/bounty_quests.lua)
  if inst and inst.bounty then local Q=package.loaded['src.quests'];if Q and Q.warrantDeath then Q.warrantDeath(u,r,killer) end end
  if not inst or not inst.bounty or not (k or killer=='player') then return end
+ if inst.deep then require('src.deadspace').killed(u,inst,r,killer) end
  local station=inst.bounty.station
  local pay=W.perHead(r)
  inst.bounty.paid=(inst.bounty.paid or 0)+1
@@ -790,6 +802,7 @@ end
 -- The last of the crew is gone.
 function W.cleared(game,u,inst,by)
  if inst.done then return end
+ if inst.deep then return require('src.deadspace').cleared(game,u,inst) end
  local clock=u.clock or 0
  inst.done=true;inst.clearedAt=clock;inst.clearedBy=by
  u.sitesCleared=(u.sitesCleared or 0)+1
@@ -864,6 +877,8 @@ local function assaultRound(game,u,inst,n,hunters,clock)
   target.ship.armor=math.max(0,target.ship.armor-total)
   if target.ship.armor<=0 then kill(u,target,clock,killer) end
  end
+ -- (past a complex's first pocket nobody pulls out: src/deadspace.lua)
+ if inst.deep and n>1 then return end
  for _,h in ipairs(hunters) do
   -- out of ammunition, or in there too long: it pulls out while it can
   if alive(h) and (E.profile(h).dps<=0 or clock-(h.assault.since or clock)>=T.hunterAssaultTime) then
@@ -876,6 +891,8 @@ local function assaultRound(game,u,inst,n,hunters,clock)
   end
  end
 end
+
+W.round,W.kill,W.assaultSpot=assaultRound,kill,assaultSpot
 
 -- Hunters into the next pocket, or the site is clear.
 local function advanceAssault(game,u,inst,hunters)
@@ -897,7 +914,7 @@ function W.tick(game,clock)
  -- every wildcat site is under bounty from the moment it opens (and a
  -- site from a save before hideouts gets one)
  for _,inst in pairs(sites(u)) do
-  if inst.crew and not inst.done and not inst.base then W.makeBase(u,inst) end
+  if inst.crew and not inst.done and not inst.base and not inst.deep then W.makeBase(u,inst) end
   if not inst.bounty and not inst.done and inst.crew then
    local def=require('src.sites').template(inst)
    if def and def.wild then W.postBounty(u,inst) end
@@ -923,7 +940,8 @@ function W.tick(game,clock)
  if clock<(u.siteFightNext or 0) then return end
  u.siteFightNext=clock+T.offlineCombatTick
  for id,inst in pairs(sites(u)) do
-  if not inst.done and inst.crew then
+  -- (a complex runs its own: src/deadspace.lua)
+  if not inst.done and inst.crew and not inst.deep then
    local hunters=W.hunters(u,id)
    -- each pocket with hunters in it fights its own round; hunters in a
    -- pocket that's already beaten move on to the next
@@ -1065,6 +1083,8 @@ local function hunterDistance(r,inst,clock)
  return Fields.distance(here,there,clock) or math.huge
 end
 
+W.hunterDistance=hunterDistance
+require('src.deadspace').registerTasks(Tasks)
 Tasks.register('site_bounty',{
  requires={capabilities={'armed'}},
  eligible=function(u,r,o,node,clock)
@@ -1108,7 +1128,7 @@ Population.register('hunter',{
  -- T.huntersPerWildcat of them, spawned where the system targets allow
  budget=function()
   local u=Population.universe;local n=0
-  for _,r in pairs(u and u.npcs or {}) do if r.wildcat and alive(r) then n=n+1 end end
+  for _,r in pairs(u and u.npcs or {}) do if r.wildcat and not r.wildcat.deep and alive(r) then n=n+1 end end
   return math.ceil(n*T.huntersPerWildcat)
  end,
  nodes=function(game,area) return L.stations(area,'trade') end,

@@ -99,6 +99,7 @@ return function(game)
  require("tests.player_contract_loss")()
  require("tests.dock_traffic")()
  require("tests.wreck_haul")(game)
+ require("tests.deadspace")()
  if slow then require("tests.trip_twin")() end
  -- A ship riding a cycler is berthed aboard it: offline, as online and for
  -- the player, its reactor burns nothing for the ride.

@@ -21,6 +21,8 @@
 	  released    you let it go (S.dismiss)
 	  quit        it left your squad, unpaid or poached
 	  robbed_you  it robbed you as a pirate (src/robbery.lua)
+  outraced, outraced_you, fought_beside, pulled_out
+              how a race for a deadspace complex went (src/deadspace.lua)
 ]]
 local T=require('src.tuning')
 local H={}
@@ -32,6 +34,10 @@ H.KINDS={
  released={tone=0,text='You released it from your squad'},
  quit={tone=-1,text='Quit your squad'},
  robbed_you={tone=0,text='Robbed you'},
+ outraced={tone=-1,text='You beat it to a complex'},
+ outraced_you={tone=0,text='Beat you to a complex'},
+ fought_beside={tone=1,text='Fought beside you in a complex'},
+ pulled_out={tone=1,text='You pulled it out of a losing fight'},
 }
 
 function H.of(r)

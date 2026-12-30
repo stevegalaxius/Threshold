@@ -65,8 +65,10 @@ function Sites.freeHideout(u, home)
 end
 -- Every site is flown to: its first pocket is out in its planet's system
 -- space (there are no mass drivers to fire you there any more).
+-- (but a deadspace complex, which only its planet's gate reaches:
+-- src/deadspace.lua)
 function Sites.flown(inst)
-	return Sites.template(inst) ~= nil
+	return Sites.template(inst) ~= nil and not inst.deep
 end
 
 -- The site and pocket a field id belongs to.
@@ -82,13 +84,46 @@ end
 
 function Sites.template(inst) return data.sites[inst.template] end
 
+-- Pocket n as this site lays it out. A deadspace complex turns all of its
+-- pockets as one piece (gates, posts and where you come in keep their places
+-- to each other) to the complex's own bearing, so no two fly alike, and a
+-- gate's straight lane (pre-aimed down the layout) comes into the next
+-- pocket the way that pocket is laid out to be come into.
+local turned = setmetatable({}, { __mode = "k" })
+function Sites.pocket(inst, n)
+	local def = Sites.template(inst)
+	local pk = def and def.pockets[n]
+	if not pk or not inst.deep then return pk end
+	local mine = turned[inst]
+	if not mine then mine = {}; turned[inst] = mine end
+	if mine[n] then return mine[n] end
+	local a = inst.bearing or 0
+	local c, s = cos(a), sin(a)
+	local out = {}
+	for k, v in pairs(pk) do out[k] = v end
+	out.turn = a
+	out.spawn = { pk.spawn[1] * c - pk.spawn[2] * s, pk.spawn[1] * s + pk.spawn[2] * c }
+	out.pieces = {}
+	for i, pc in ipairs(pk.pieces or {}) do
+		local q = {}
+		for k, v in pairs(pc) do q[k] = v end
+		if pc.x then q.x, q.y = pc.x * c - pc.y * s, pc.x * s + pc.y * c end
+		if pc.angle then q.angle = pc.angle + a end
+		out.pieces[i] = q
+	end
+	mine[n] = out
+	return out
+end
+
 -- Make the fields for one site's pockets.
 function Sites.register(inst)
 	local def = Sites.template(inst)
 	if not def then return false end
 	-- (pocket 1's map comes and goes with the space: Sites.syncHideouts)
-	for n, pk in ipairs(def.pockets) do
-		if n > 1 then
+	for n in ipairs(def.pockets) do
+		local pk = Sites.pocket(inst, n)
+		-- (a deadspace complex is on no map: all its pockets are its own)
+		if n > 1 or inst.deep then
 		local id = Sites.fieldId(inst.id, n)
 		local field = {
 			instance = true, site = inst.id, pocket = n,
@@ -105,7 +140,7 @@ end
 
 function Sites.unregister(inst)
 	local def = Sites.template(inst)
-	for n = 2, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
+	for n = inst.deep and 1 or 2, def and #def.pockets or 0 do Fields[Sites.fieldId(inst.id, n)] = nil end
 end
 
 -- Put every saved site's fields back (after loading a save). Sites from
@@ -118,7 +153,7 @@ function Sites.restore(u)
 	-- with it.)
 	for _, inst in pairs(Sites.list(u)) do
 		local def = Sites.template(inst)
-		if def and not inst.spot then
+		if def and not inst.spot and not inst.deep then
 			local a, d = Fields.hideoutSpot(inst.home, random, taken(u, inst.home))
 			if a then
 				inst.spot = { a, d }
@@ -234,6 +269,7 @@ local function rehome(u, list, h, planet)
 end
 
 function Sites.close(u, inst, game)
+	if inst.deep then require("src.deadspace").closing(u, inst, game) end
 	require("src.wildcats").disband(u, inst.id, game)
 	require("src.wildcats").closeSalvage(u, inst)
 	for n = 1, #(Sites.template(inst) or { pockets = {} }).pockets do
@@ -259,7 +295,7 @@ function Sites.prune(u, here, game)
 		local W = require("src.wildcats")
 		local gone = not Sites.template(inst) or (inst.expires and (u.clock or 0) >= inst.expires)
 			or inst.done and not W.salvageOpen(u, inst)
-		if gone and id ~= inside and not sides[Sites.fieldId(id, 1)] then Sites.close(u, inst, game) end
+		if gone and id ~= inside and not sides[Sites.fieldId(id, 1)] and not (inst.deep and require("src.deadspace").busy(u, inst, game)) then Sites.close(u, inst, game) end
 	end
 end
 
@@ -289,8 +325,10 @@ function Sites.shortfall(u)
 	local living, wild = 0, 0
 	for _, r in pairs(u.npcs or {}) do
 		if r.state ~= "dead" and r.state ~= "escaped" then
-			if r.populationGroup ~= "hunter" then living = living + 1 end
-			if r.wildcat then wild = wild + 1 end
+			-- (nor a deadspace complex's crew: they never raid)
+			local deep = r.wildcat and r.wildcat.deep
+			if r.populationGroup ~= "hunter" and not deep then living = living + 1 end
+			if r.wildcat and not deep then wild = wild + 1 end
 		end
 	end
 	return math.ceil(T.siteShare * living) - wild
@@ -443,14 +481,14 @@ function Sites.builders() return builders end
 
 function Sites.build(game, inst, n)
 	local def = Sites.template(inst)
-	local pk = def.pockets[n]
+	local pk = Sites.pocket(inst, n)
 	inst.pockets[n] = inst.pockets[n] or {}
 	local ctx = { inst = inst, n = n, state = inst.pockets[n], restored = game.restoringArea ~= nil }
 	for _, pc in ipairs(pk.pieces or {}) do
 		local b = builders[pc.type]
 		-- (pocket 1 is out in the system space: you fly out of it, so its
 		-- exit gate isn't built)
-		if b and not (n == 1 and pc.type == "gate" and pc.to == "exit") then b(game, pc, ctx) end
+		if b and not (n == 1 and not inst.deep and pc.type == "gate" and pc.to == "exit") then b(game, pc, ctx) end
 	end
 end
 
@@ -460,7 +498,15 @@ function Sites.panel(game, Slab)
 	Slab.Text("Spawn a site (out in its planet's system space)")
 	for _, id in ipairs(data.list.sites) do
 		local def = data.sites[id]
-		if Slab.Button(("Spawn %s (%s)"):format(def.name, def.kind or "site"), { W = 290 }) then
+		if def.deep then
+			if Slab.Button(("Open %s"):format(def.name), { W = 290 }) then
+				local D = require("src.deadspace")
+				local home = Fields.systemOf(game.fieldId)
+				local inst = D.create(u, D.gateNode(home) and home or "earth", { template = id })
+				inst.known = true
+				game:toast(("%s KNOWN AT %s GATE"):format(def.name:upper(), Fields[inst.home].name:upper()), 2)
+			end
+		elseif Slab.Button(("Spawn %s (%s)"):format(def.name, def.kind or "site"), { W = 290 }) then
 			local inst = Sites.spawn(u, id, { discovered = true })
 			game:toast(("%s NEAR %s"):format(def.name:upper(), Fields[inst.home].name:upper()), 2)
 		end
@@ -496,7 +542,7 @@ function Game:spawnSiteGate(inst, n, pc)
 		radius = T.gateRadius, barrel = barrel, hw = T.gateHalfWidth, zone = T.gateZone, zoneWidth = T.gateZoneWidth,
 		color = def.color, site = inst.id, pocket = n, unlock = pc.unlock,
 		warning = pc.warning and (def.warning or "No way back through this gate until every hostile beyond it is beaten.") or nil,
-		gate = { site = inst.id, pocket = n, to = pc.to },
+		gate = { site = inst.id, pocket = n, to = pc.to, exit = pc.to == "exit" or nil },
 		name = pc.name or (pc.to == "exit" and "Return gate" or "Acceleration gate") }
 	body:setUserData(g)
 	table.insert(self.entities, g)
@@ -537,9 +583,33 @@ end
 -- pocket, or to the planet you came in from.
 function Game:throughGate(gate)
 	local u = self.universe
-	local inst = Sites.list(u)[gate.site]
+	local to = self.pendingGateTo
+	self.pendingGateTo = nil
 	local g = self:findGate(gate)
 	local bearing = g and g.angle or 0
+	-- a planet's gate (src/deadspace.lua): down a deadspace lane into the
+	-- complex's first pocket, on the bearing it swung to; your hires are
+	-- fired after you
+	local D = require("src.deadspace")
+	-- (the lane picks up at the speed the shot carried you at)
+	local v0 = self.deepShotSpeed or T.deepShotMin
+	self.deepShotSpeed = nil
+	if gate.deep then
+		local deep = to and Sites.list(u)[to]
+		local field = deep and Sites.fieldId(to, 1)
+		if not deep or not Fields[field] then return end
+		D.boardHires(self, field, v0)
+		return self:launchTrip(field, nil, D.lane(bearing, v0))
+	end
+	local inst = Sites.list(u)[gate.site]
+	-- inside a complex: on to the next pocket, or out of it home, in at the
+	-- planet map's edge the way any lane comes out
+	if inst and inst.deep then
+		local out = gate.to == "exit"
+		local field = out and inst.home or Sites.fieldId(inst.id, gate.to)
+		D.boardHires(self, field, v0)
+		return self:launchTrip(field, nil, D.lane(bearing, v0))
+	end
 	if gate.to == "exit" or not inst then
 		-- (a wildcat site closes only once its crew is beaten: W.cleared)
 		local def = inst and Sites.template(inst)
@@ -614,7 +684,7 @@ function Game:updateSites(dt)
 			if inst.crew and not inst.done and require("src.wildcats").posted(self.universe, siteId) == 0 then
 				-- (the hideout's locker spills where it stood: W.cleared)
 				require("src.wildcats").cleared(self, self.universe, inst, "player")
-				self:toast("SITE CLEARED", 2.5)
+				self:toast(inst.deep and "COMPLEX CLEARED" or "SITE CLEARED", 2.5)
 			end
 		end
 	end

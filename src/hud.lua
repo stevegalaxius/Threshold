@@ -167,6 +167,8 @@ local function drawTopBar(game)
 	if p and not p.dead then
 		local vx, vy = p.body:getLinearVelocity()
 		speed = sqrt(vx * vx + vy * vy)
+		-- (a deadspace gate's shot and lane are faster than the body can say)
+		speed = game:deepSpeed() or speed
 	end
 	local status = ("KILLS %d    SPEED %d    %s"):format(game.kills, floor(speed), HUD.credits(game.universe.credits))
 	panel(16, 12, 380, 32)

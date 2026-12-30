@@ -529,7 +529,8 @@ function Game:saveState()
 	if trip and self.lane then
 		state_trip = { from = trip.from, to = trip.to, au = trip.au, length = trip.length, rot = trip.rot,
 			bearing = trip.bearing, destination = Persistence.copy(trip.destination),
-			moon = trip.moon, origin = trip.origin and { x = trip.origin.x, y = trip.origin.y } }
+			moon = trip.moon, origin = trip.origin and { x = trip.origin.x, y = trip.origin.y },
+			gate = trip.gate, deep = trip.deep, shot = trip.shot }
 	end
 	local state = { field = field, trip = state_trip, kills = self.kills, home = u.home, stations = stations,
 		dealers=Persistence.copy(u.dealers),markets=Persistence.copy(u.markets),facilities=Persistence.copy(u.facilities),
@@ -544,7 +545,7 @@ function Game:saveState()
 		arbiter = Persistence.copy(u.arbiter), fleetSeeded = Persistence.copy(u.fleetSeeded), satWearAt = u.satWearAt, squads = Persistence.copy(u.squads), accounts = Persistence.copy(u.accounts), wreckBounty = Persistence.copy(u.wreckBounty), madeAt = Persistence.copy(u.madeAt), supplyOutflow = Persistence.copy(u.supplyOutflow),
 		helmModes = Persistence.copy(u.helmModes), news = Persistence.copy(u.news), notifications = Persistence.copy(u.notifications),
 		comms = Persistence.copy(u.comms), contraband = Persistence.copy(u.contraband), blockade = Persistence.copy(u.blockade),
-		worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
+		deadspace = Persistence.copy(u.deadspace), worldstate = Persistence.copy(u.worldstate), notables = Persistence.copy(u.notables),
 		-- station ownership, stalls, buy orders and retools (these weren't saved before)
 		stakes = Persistence.copy(u.stakes), stakeOffers = Persistence.copy(u.stakeOffers), stalls = Persistence.copy(u.stalls),
 		buyOrders = Persistence.copy(u.buyOrders), retool = Persistence.copy(u.retool),
@@ -589,6 +590,7 @@ function Game:loadState(state)
 	self.universe.reputation = Persistence.copy(state.reputation)
 	self.universe.news = Persistence.copy(state.news)
 	self.universe.worldstate = Persistence.copy(state.worldstate)
+	self.universe.deadspace = Persistence.copy(state.deadspace)
 	self.universe.notables = Persistence.copy(state.notables)
 	self.universe.stakes = Persistence.copy(state.stakes)
 	self.universe.stakeOffers = Persistence.copy(state.stakeOffers)

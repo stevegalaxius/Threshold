@@ -972,6 +972,14 @@ function Fields.configureLocations(area)
   add('base/'..b[1],b[5] or 'Forward base','waypoint',{type='orbit',radius=math.sqrt(b[3]^2+b[4]^2),phase=math.atan2(b[4],b[3]),rate=wheel})
   F.locations[#F.locations].sat=b[1]
  end
+ -- the planet's acceleration gate to deadspace (data/gates.lua), fixed
+ local gate=require('data.gates')[area]
+ F.gateId=nil
+ if gate then
+  local a=math.rad(gate.angle)
+  F.gateId=add('gate',gate.name,'waypoint',{type='fixed',x=math.cos(a)*gate.dist,y=math.sin(a)*gate.dist})
+  F.locations[#F.locations].gate=true
+ end
  F.holdingId=nil
  if #F.stationIds==0 and #F.buoyIds==0 then
   F.holdingId=add('holding','Holding position','waypoint',{type='fixed',x=F.spawn and F.spawn[1] or 0,y=F.spawn and F.spawn[2] or 0})
