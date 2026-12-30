@@ -812,10 +812,20 @@ function D.aim(game, g, p)
 	return g.rest or g.angle
 end
 
+-- How far from the middle of map `id` a deadspace lane comes out: into a
+-- pocket, deepStandOff px short of its edge; home, deepHomeIn px inside the
+-- edge of the planet's whole system space (its map holds that space too).
+function D.arrivalRadius(id)
+	if Sites().of(id) then return (Fields[id] and Fields[id].radius or 10000) + T.deepStandOff end
+	local sys = T.systemSpace[id]
+	if sys and Fields.merged(id) then return sys.radius - T.deepHomeIn end
+	return Fields[id] and (Fields[id].radius or 10000) - 1500
+end
+
 -- Where a lane comes out on the far side: x, y and the heading it comes in on.
 -- Into a pocket, deepStandOff px short of its edge and heading in, on the
--- line the gate fires down; home, just inside the planet map's edge, the
--- way any lane comes out (Game:laneEndCenter).
+-- line the gate fires down; home, just inside the edge of the planet's system
+-- space (D.arrivalRadius).
 function D.arrival(u, to)
 	if to.site then
 		local f = Fields[Sites().fieldId(to.site, to.pocket)]
@@ -829,9 +839,8 @@ function D.arrival(u, to)
 	-- back the way its pockets are come into)
 	local inst = to.from and Sites().list(u)[to.from]
 	local h = (inst and inst.bearing or 0) + pi / 2
-	local F = Fields[to.planet]
-	if not F then return end
-	local d = (F.radius or 10000) - 1500
+	local d = D.arrivalRadius(to.planet)
+	if not d then return end
 	return -cos(h) * d, -sin(h) * d, h
 end
 

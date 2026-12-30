@@ -410,8 +410,9 @@ function Game:laneEndCenter(back)
 	local h = self:laneHeading(s) + (back and pi or 0)
 	local d = (F and F.radius or 10000) - 1500
 	-- (a deadspace lane into a pocket comes out short of its edge, with
-	-- room to stop before it, src/deadspace.lua; home, the usual way)
-	if trip.deep and not back and require("src.sites").of(id) then d = (F and F.radius or 10000) + T.deepStandOff end
+	-- room to stop before it; home, just inside the edge of the planet's
+	-- whole system space, not its own map's. src/deadspace.lua)
+	if trip.deep and not back then d = require("src.deadspace").arrivalRadius(id) or d end
 	return ex + cos(h) * d, ey + sin(h) * d
 end
 

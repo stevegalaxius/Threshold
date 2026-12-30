@@ -123,15 +123,16 @@ return function()
  local ok=until_(g,40,function() return g.fieldId=='earth' end)
  assert(ok,'the way out does not lead home but to '..tostring(g.fieldId))
  g.player.intent.thrust,g.player.intent.boost=0,false
- -- (back into the planet's map at its edge, the way any lane comes out)
+ -- (back at the edge of Earth's whole system space, not by its gate or in
+ -- the middle)
  x,y=g.player.body:getPosition();local gx,gy=D.gateSpot('earth')
  gate=D.findGate(g,'earth')
- local R=Fields.earth.radius;local rr=math.sqrt(x*x+y*y)
- assert(rr>R-4000 and rr<R+500,('came home %d px from the middle of Earth\'s map, not at its edge (%d)'):format(rr,R))
+ local R=T.systemSpace.earth.radius;local rr=math.sqrt(x*x+y*y)
+ assert(rr>R-T.deepHomeIn-2000 and rr<R,('came home %d px from the middle of Earth\'s space, not at its edge (%d)'):format(rr,R))
  g.player.armor=1e9
  run(g,4)
  assert(not g.player.driverTractor and not g.driverMenu,'the gate caught the ship coming home')
- print(('ok  gates: out and back, home at Earth\'s map edge (%d px in)'):format(R-rr))
+ print(('ok  gates: out and back, home at the edge of Earth\'s space (%d px in)'):format(R-rr))
 
  -- The contract ------------------------------------------------------------------
  -- A new world opens its share, one a gate, each posted by a station of the

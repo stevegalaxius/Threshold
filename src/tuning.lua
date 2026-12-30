@@ -209,6 +209,9 @@ T.deepShotMin, T.deepShotMax = 16000, 60000
 -- room enough to stop before it.
 T.deepLaneTime, T.deepLaneFree, T.deepLaneEnd = 7, 4000, 4500
 T.deepStandOff = 6000
+-- The lane home from a complex comes out deepHomeIn px inside the edge of
+-- the planet's whole system space, heading in.
+T.deepHomeIn = 3000
 -- your hires are fired after you, deepHireGap s apart
 T.deepHireGap = 0.3
 -- How fast you're going shows on the shot and in its lane (src/render.lua,
