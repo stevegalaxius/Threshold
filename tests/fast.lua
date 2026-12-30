@@ -2386,7 +2386,29 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(r.state=='docked' and r.node==c.bay,'the clone is not docked at its bay: '..tostring(r.state)..' '..tostring(r.node))
   assert(Squads.of(u,r)==Squads.playerSquad(u),'the hire did not rejoin your squad')
   assert(Stock.available(u,c.bay,'cell_stock')==0,'the revival used no cell stock')
-  print(('ok  clones: %s woke at %s in its spare and rejoined your squad; the broke one stayed dead'):format(name,c.bay))
+  -- one whose spare is at another station wakes in the courtesy shuttle,
+  -- flies there and swaps into it; the shuttle isn't kept
+  local far
+  for _,o in pairs(u.npcs) do
+   if o.populationGroup=='hauler' and o.state~='dead' and not o.squad and (not far or o.id<far.id) then far=o end
+  end
+  local farSpare=require('src.persistence').copy(far.ship)
+  far.credits=T.cloneFee+100;far.state='dead';far.ship.armor=0
+  A.pruneGone(u,u.clock,{});A.pruneGone(u,u.clock+T.alifeGoneLinger+1,{})
+  local fc=u.cloneBay[far.id];assert(fc,'the second clone is not in a bay')
+  local elsewhere
+  for id,p in pairs(require('src.locations').byId) do
+   if p.kind=='station' and id~=fc.bay and not p.accessOf and p.area==require('src.locations').get(fc.bay).area and (not elsewhere or id<elsewhere) then elsewhere=id end
+  end
+  assert(elsewhere and require('src.npc_assets').park(u,fc.record,elsewhere,farSpare),'no other station for the spare')
+  Stock.add(u,fc.bay,'cell_stock',1)
+  u.clock=u.clock+T.alifeGoneLinger+T.cloneGrowTime+2;u.cloneBayNext=0;C.update(g,u.clock)
+  local fr=u.npcs[far.id]
+  assert(fr and fr.ship.hull==T.starterHull and fr.task and fr.task.kind=='ship_errand' and fr.task.target==elsewhere,'the clone did not set off in the shuttle for its spare')
+  require('src.tasks').definitions.ship_errand.continue({u=u,r=fr,clock=u.clock,node=elsewhere})
+  assert(fr.ship.hull==farSpare.hull and not fr.task and not fr.ship.issuedBy,'the clone did not swap into its spare')
+  assert(#require('src.npc_assets').ships(u,fr)==0,'the shuttle was kept as a spare')
+  print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; the broke one stayed dead'):format(name,c.bay))
  end
  require('tests.hail')()
  require('tests.hires')()

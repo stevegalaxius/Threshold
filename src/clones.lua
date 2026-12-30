@@ -36,6 +36,7 @@ C.keep={'captain','origin','ambition','aggression','independence','history',
  'rank','rankXp','workProfile','goodwill','assets','home','homeStation'}
 
 local function stock() return require('src.stockpile') end
+local errandStatus
 
 function C.hasBay(id)
  local p=id and L.byId[id]
@@ -171,6 +172,12 @@ local function wake(game,c,ship,acquisition,clock)
  -- awake at the bay: docked there, its work chosen from there
  r.route={bay,bay};r.index=1
  require('src.npc').beginDocked(r,bay,clock,u,0)
+ -- in the courtesy shuttle: off to the ship it's going for
+ if acquisition.errand then
+  r.task={id='ship_errand/'..r.id..'/'..clock,kind='ship_errand',target=acquisition.errand.station,
+   lot=acquisition.errand.lot,made=clock}
+  r.taskWorker=true;errandStatus(r)
+ end
  -- a hire remembers who it flies for (src/squads.lua)
  local Squads=require('src.squads')
  local sid=old.hireSquad or old.squad
@@ -199,6 +206,7 @@ function C.update(game,clock)
    if stock().available(u,c.bay,C.item)<1 then require('src.economy').demand(u,c.bay,C.item,1)
    else
     local ship,how=shipFor(game,c)
+    if not ship then ship,how=C.shuttle(game,c) end
     if ship then
      u.cloneBay[id]=nil
      if not wake(game,c,ship,how,clock) then u.cloneBay[id]=c end
@@ -207,6 +215,111 @@ function C.update(game,clock)
   end
  end
 end
+
+-- The courtesy shuttle (T.starterHull), as the player gets: a clone with
+-- no ship at its bay flies it to one. It is the bay's, not the pilot's:
+-- issuedBy marks it, so it's never parked as a spare or sold, and once the
+-- pilot has its ship the shuttle goes back to the bay that issued it.
+local function shuttleShip(bay)
+ local data=require('src.data');local hull=data.hulls[T.starterHull]
+ local loadout=require('src.persistence').copy(hull.loadout)
+ return {hull=hull.id,loadout=loadout,cargo={},armor=require('src.stats').compute(hull,loadout).armor,issuedBy=bay}
+end
+C.isShuttle=function(ship) return ship~=nil and ship.issuedBy~=nil end
+-- Where a pilot without a ship at its bay goes for one: the nearest
+-- station where it keeps a spare, else the nearest lot in the bay's
+-- system with a hull for its work it can afford. Returns { station, lot },
+-- or nil (it works in the shuttle until it can buy one).
+local function errandFor(game,c)
+ local u,r,bay=game.universe,c.record,c.bay
+ local G=require('src.travelgraph')
+ local best,len
+ local function consider(station,lot)
+  local route=station==bay and {bay} or G.live(bay,station,u.clock)
+  if route and (not len or #route<len) then best,len={station=station,lot=lot},#route end
+ end
+ for _,s in ipairs(require('src.npc_assets').ships(u,r)) do
+  if not s.key:match('^sat:') then consider(s.key) end
+ end
+ if best then return best end
+ local P=require('src.population');local def=P.templates[c.role]
+ if not def then return end
+ local Rank=require('src.npc_rank')
+ local area=L.get(bay).area
+ local base=def.purchase and def.purchase(game,area) or require('src.npc_templates').purchase(c.role)
+ local policy=Rank.policy(base,r.rank or 'proficient')
+ policy.budget=math.min(policy.budget,(r.credits or 0)-T.cloneFee)
+ if policy.budget<=0 then return end
+ local D=require('src.dealers')
+ local Fields=require('src.fields')
+ for _,a in ipairs(Fields.list) do
+  if root(a)==root(area) and a~=area then
+   local cand=D.purchaseCandidate(u,a,policy,false)
+   if cand and not cand.loadout then consider(cand.station,cand.lot.id) end
+  end
+ end
+ return best
+end
+function C.shuttle(game,c)
+ if not require('src.data').hulls[T.starterHull] then return end
+ return shuttleShip(c.bay),{source='shuttle',hull=T.starterHull,errand=errandFor(game,c)}
+end
+errandStatus=function(r)
+ local t=r.task;local p=L.byId[t.target]
+ r.taskStatus=(t.lot and 'clone: buying a ship at ' or 'clone: fetching its ship at ')..(p and p.name or t.target)
+end
+-- At the errand's station: into the spare kept there, or the lot bought.
+-- The shuttle goes back to its bay. Returns true when r has its ship.
+local function takeShip(u,r,t,key)
+ local Assets=require('src.npc_assets')
+ local ship,how
+ if t.lot then
+  local D=require('src.dealers')
+  local lot=D.find(u,key,t.lot)
+  if lot and not lot.playerOrder and not lot.soldTo and (r.credits or 0)>=lot.price then
+   D.take(u,key,lot.id)
+   r.credits=r.credits-lot.price
+   require('src.accounts').receive(u,key,lot.price,'sold','ship:'..lot.hull)
+   ship,how=D.ship(lot),{source='bought',station=key,hull=lot.hull,price=lot.price}
+  end
+ else
+  local spare=Assets.shipsAt(u,r,key)[1]
+  if spare then ship,how=Assets.unpark(u,r,key,spare),{source='spare',hull=spare.hull} end
+ end
+ if not ship then return false end
+ r.ship=ship;r.speed=require('src.npc').travelSpeed(ship)
+ r.shipAcquisition=how
+ require('src.supplies').provision(r)
+ require('src.simulation_history').note(u,'npc_clone_ship',u.clock,r.area,{r.id},how,key)
+ return true
+end
+require('src.tasks').register('ship_errand',{
+ docks=function(r,id) return L.canonical(id)==L.canonical(r.task.target) end,
+ stay=function() return 2 end,
+ plan=function(t,station,clock) return require('src.travelgraph').live(station,t.target,clock) end,
+ continue=function(c)
+  local r,t,u=c.r,c.r.task,c.u
+  local Tasks=require('src.tasks')
+  if c.clock-(t.made or c.clock)>T.cloneBayHold then Tasks.release(u,r,'errand too old',c.clock);return nil end
+  local here=L.canonical(c.node)
+  if here~=L.canonical(t.target) then
+   local path=require('src.travelgraph').live(c.node,t.target,c.clock)
+   if not path then Tasks.release(u,r,'no route',c.clock);return nil end
+   if #path>1 then errandStatus(r);return {route=path} end
+  end
+  local got=takeShip(u,r,t,here)
+  Tasks.release(u,r,got and 'completed' or 'ship gone',c.clock)
+  if got and c.e and c.game then
+   -- the live ship is the shuttle: wake the record in its new one
+   if r.docking then r.docking.mooring=nil end
+   c.game:remove(c.e,true)
+   require('src.alife').wake(c.game,r)
+   return {wait=1}
+  end
+  return nil
+ end,
+ complete=function() return false end,
+})
 
 -- The id for a new record: the waiting clone's while one is being made
 -- (game.arrivalClone, set while a clone wakes), otherwise the next fresh one.

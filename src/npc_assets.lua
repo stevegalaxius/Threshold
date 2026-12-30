@@ -178,7 +178,9 @@ function A.swap(u,r,key,rec,clock)
  for k,v in pairs(old) do parked[k]=v end
  parked.hold,parked.cargo,parked.carried=nil,{},nil
  r.ship=spare
- if not A.park(u,r,key,parked) then
+ -- (a clone bay's courtesy shuttle isn't the pilot's to keep: it goes back
+ -- to the bay, src/clones.lua)
+ if not old.issuedBy and not A.park(u,r,key,parked) then
   -- no room after all: undo
   r.ship=old
   local list=A.tenants(u,key);list[#list+1]=rec
