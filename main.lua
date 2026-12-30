@@ -147,6 +147,17 @@ function love.load(args)
 			local area = a == "--test" and args[i + 1] and not args[i + 1]:match("^%-%-") and args[i + 1]
 			local ok, err = xpcall(function()
 				if not area then return require(suites[a])(game) end
+				-- love . --test slow: the whole suite with its slow checks, then the
+				-- long live runs (whale, belt, docking routes, cyclers). Before a merge.
+				if area == "slow" then
+					_G.TEST_SLOW = true
+					require("tests.fast")(game)
+					for _, name in ipairs({ "tests.whale", "tests.space_rock", "tests.dock_routes", "tests.cycler_crowd", "tests.hire_cycler" }) do
+						require(name)(game)
+					end
+					print("SLOW TESTS PASSED")
+					return
+				end
 				local areas = require("tests.areas")
 				if not areas[area] then
 					local names = {}

@@ -1,5 +1,6 @@
 -- The whole test suite: love . --test
--- Quick checks of every major system, about half a minute in total. Add a
+-- Quick checks of every major system. love . --test slow adds the live
+-- flights and long sims, and runs once before a merge. Add a
 -- check here only if it is fast; longer runs get their own tests/*.lua and
 -- love . --<flag>, and measurements for tuning belong in tools/probes/.
 return function(game)
@@ -8,6 +9,9 @@ return function(game)
  local Save=require('src.save')
  local Stock=require('src.stockpile')
  local L=require('src.locations')
+ -- love . --test slow sets this: the live flights and long sims below run
+ -- only then, once before a merge, so the everyday run stays quick.
+ local slow=_G.TEST_SLOW
  local function fresh() local g=Game.new();g.autosaveOff=true;return g end
  local function run(g,seconds) for _=1,math.floor(seconds*60) do g:step(1/60) end end
  local function finite(n) return type(n)=='number' and n==n and n~=math.huge and n~=-math.huge end
@@ -82,20 +86,20 @@ return function(game)
  require("tests.aggression")()
  require("tests.encounter_handoff")()
  require("tests.open_edge")()
- require("tests.merged_space")()
- require("tests.nav_local")()
+ if slow then require("tests.merged_space")() end
+ if slow then require("tests.nav_local")() end
  require("tests.whale").quick()
  require("tests.space_nav")()
  require("tests.local_map")()
  require("tests.float_origin")()
- require("tests.space_traffic")()
+ if slow then require("tests.space_traffic")() end
  require("tests.loaded_freight")()
  require("tests.cargo_tags")()
  require("tests.delivery_parking")()
  require("tests.player_contract_loss")()
  require("tests.dock_traffic")()
  require("tests.wreck_haul")(game)
- require("tests.trip_twin")()
+ if slow then require("tests.trip_twin")() end
  -- A ship riding a cycler is berthed aboard it: offline, as online and for
  -- the player, its reactor burns nothing for the ride.
  do
@@ -111,7 +115,7 @@ return function(game)
  end
  require("tests.tractor_flow")()
  require("tests.docking")()
- require("tests.dock_routes").lanes()
+ if slow then require("tests.dock_routes").lanes() end
  require("tests.notables")()
  require("tests.station_slots")()
  require("tests.retool")()
@@ -218,7 +222,9 @@ return function(game)
  local Econ=require('src.economy')
  require('src.supplies').universe=u
  local start=u.clock
- for clock=start,start+3600,60 do u.clock=clock;Econ.update(u,clock) end
+ for clock=start,start+(slow and 3600 or 900),60 do u.clock=clock;Econ.update(u,clock) end
+ -- (the checks after this one count on an hour having passed)
+ u.clock=start+3600
  local stations=0
  for _,area in ipairs(Fields.list) do
   for _,id in ipairs(L.stations(area,'trade')) do
@@ -230,7 +236,7 @@ return function(game)
   end
  end
  assert(stations>0,'no trade stations')
- print('ok  economy: 1h across '..stations..' stations')
+ print('ok  economy: '..(slow and '1h' or '15 min')..' across '..stations..' stations')
 
  -- News: an hour of outlets prints stories, their price nudges stay inside
  -- the cap, and reports alone can't make a faction hostile.
@@ -2347,6 +2353,6 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
  end
  require('tests.moon_frames')(fresh())
  require('tests.hail')()
- require('tests.hires')()
+ if slow then require('tests.hires')() end
  print('ALL TESTS PASSED')
 end
