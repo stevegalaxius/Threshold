@@ -92,7 +92,7 @@ function Game:retainField(opts)
 	scene.trip = nil
 	if opts.lane then
 		scene.trip = {}
-		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au"}) do
+		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au","gate","deep","shot"}) do
 			scene.trip[key] = self.trip[key]
 		end
 	end
@@ -520,9 +520,9 @@ function Game:step(dt, sample)
 				-- like a station's runway, the player flies on under a driver's
 				-- beam and can pull out of it
 				Ship.fly(e, dt)
-			elseif e.driverTractor or e.launch or (e==self.player and self.driverMenu) then
+			elseif e.driverTractor or e.launch or e.deepShot or (e==self.player and self.driverMenu) then
 				Fuel.step(e,e.stats,dt,false)
-				e.mainBurn=e.launch and e.launch.ghost and 1 or 0
+				e.mainBurn=(e.deepShot or e.launch and e.launch.ghost) and 1 or 0
 				e.sideBurn,e.retroBurn,e.foreBurn,e.turnBurn=0,0,0,0
 			else
 				if e.cruise then self:cruise(e, dt) elseif e.def and not e.piloted then AI.think(self, e, dt) end
@@ -560,6 +560,7 @@ function Game:step(dt, sample)
 	self:updateDrivers(dt)
 	self:updateSites(dt)
 	self:updateCoast(dt)
+	self:deepStep()
 	self:updateMoonGates(dt)
 	self:updateSystemSpace(dt)
 	-- the player's hires on its wing cross with it (src/hires.lua)
@@ -721,14 +722,26 @@ function Game:toast(text, duration, style, big)
 	if #self.toasts > 5 then table.remove(self.toasts, 1) end
 end
 
+-- How fast you're going, while a deadspace gate has you: on its shot (moved
+-- by hand, faster than your body can say) or in its lane. Nil otherwise.
+function Game:deepSpeed()
+	local p = self.player
+	if not p or p.dead or not p.body or p.body:isDestroyed() then return end
+	local L = p.launch
+	if L and L.shot then return L.speed or 0, L.shot.dx, L.shot.dy end
+	if self.lane and self.trip and self.trip.deep then
+		local vx, vy = p.body:getLinearVelocity()
+		local v = sqrt(vx * vx + vy * vy)
+		if v > 1 then return p.carrySpeed or v, vx / v, vy / v end
+	end
+end
+
 -- Per-frame update for things that aren't simulation: effects, camera, toasts.
 function Game:frame(dt, aimX, aimY)
 	-- (the zoom is the player's alone: nothing here takes it over)
-	local p = self.player
-	if p and p.laneFade then
-		p.laneFade = p.laneFade - dt / 1.5
-		if p.laneFade <= 0 then p.laneFade = nil end
-	end
+	-- fired by a deadspace gate: the view shakes, harder the faster you go
+	local fast = self:deepSpeed()
+	if fast then self.camera.trauma = max(self.camera.trauma, min(T.deepShakeMax, fast / T.deepShakeAt)) end
 	if self.flash then
 		self.flash.t = self.flash.t + dt
 		if self.flash.t >= self.flash.life then self.flash = nil end
@@ -779,13 +792,16 @@ function Game:followCamera(dt, aimX, aimY)
 		self:updateComputers(dt)
 		local ship = self:pilotedShip()
 		local x, y = Pose.position(ship)
-		if p.launch or p.runup or p.coasting then
+		if p.launch or p.runup or p.coasting or p.deepRide then
 			-- carried by a driver (launching, on the run-up, coasting the
 			-- lane): one rule for all of it, look
 			-- down the line ahead. The follow lags its target by v/8, so a
 			-- target v/4 out leaves the view v/8 ahead of the ship, held
 			-- within a fixed share of the screen so it never runs off.
 			local vx, vy = ship.body:getLinearVelocity()
+			-- (a deadspace gate's shot is faster than its body can say)
+			local L = p.launch
+			if L and L.shot and L.speed then vx, vy = L.shot.dx * L.speed, L.shot.dy * L.speed end
 			self.camera:follow(x + vx * 0.25, y + vy * 0.25, x + vx * 0.25, y + vy * 0.25, dt)
 			local w, h = love.graphics.getDimensions()
 			local cap = 0.3 * min(w, h) / max(self.camera.zoom, 0.01)
@@ -828,6 +844,7 @@ require("src.moons")(Game)
 require("src.system_space")(Game)
 require("src.game_regions")(Game)
 require("src.sites").install(Game)
+require("src.deadspace").install(Game)
 require("src.computers")(Game)
 require("src.market")(Game)
 

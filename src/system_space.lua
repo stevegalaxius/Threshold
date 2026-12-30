@@ -34,6 +34,7 @@ local T = require("src.tuning")
 local Fields = require("src.fields")
 local Ship = require("src.ship")
 local Cyclers = require("src.cyclers")
+local Deadspace = require("src.deadspace")
 
 local sqrt, cos, sin, floor, max = math.sqrt, math.cos, math.sin, math.floor, math.max
 
@@ -89,6 +90,9 @@ function Game:buildSystemSpace(planet, core)
 		local x, y = Fields.bodyCenter(id, self.universe and self.universe.clock or 0)
 		bodies[#bodies + 1] = { id = id, x = x, y = y, r = Fields[id].radius }
 	end
+	-- (and clear of the planet's deadspace gate: src/deadspace.lua)
+	local gx, gy = Deadspace.gateSpot(planet)
+	if gx then bodies[#bodies + 1] = { id = planet .. "/gate", x = gx, y = gy, r = T.deepGateClear - 4000 } end
 	local function clear(x, y, pad)
 		for _, b in ipairs(bodies) do
 			if (x - b.x) ^ 2 + (y - b.y) ^ 2 < (b.r + pad) ^ 2 then return false end
@@ -163,6 +167,7 @@ function Game:buildSystemSpace(planet, core)
 		end
 	end
 	self:placeBuoys()
+	Deadspace.spawnGate(self, planet)
 end
 
 -- Turn the buoys with the wheel to where they are at this clock.
@@ -270,6 +275,8 @@ function Game:updateRing(fx, fy)
 						local bx, by = Fields.bodyCenter(id, clock)
 						bodies[#bodies + 1] = { x = bx, y = by, r = Fields[id].radius, r2 = (Fields[id].radius + 1500) ^ 2 }
 					end
+					local gx, gy = Deadspace.gateSpot(self.space.system)
+					if gx then bodies[#bodies + 1] = { x = gx, y = gy, r = 0, r2 = T.deepGateClear ^ 2 } end
 				end
 				local rng = love.math.newRandomGenerator((cx * 73856093 + cy * 19349663) % 2147483647 + 1)
 				local gone = ring.gone[key]

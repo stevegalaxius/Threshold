@@ -28,6 +28,7 @@ local Nav=require("src.local_navigation")
 local Hires=require("src.hires")
 local Fuel=require('src.reactor_fuel')
 local AI = {}
+local Deadspace = require("src.deadspace")
 
 local sqrt, cos, sin, max, min, random = math.sqrt, math.cos, math.sin, math.max, math.min, love.math.random
 
@@ -49,7 +50,7 @@ local function pickTarget(game, e, x, y)
 		for _, o in ipairs(game.entities) do
 			if o ~= e and o.kind == "ship" and not o.dead and not o.removed and not o.dockState then
 				local foe
-				if e.siteHunter then foe = o.siteEnemy else foe = o.siteHunter or o.isPlayer end
+				if e.siteHunter then foe = o.siteEnemy or Deadspace.quarrel(game, e, o) else foe = o.siteHunter or o.isPlayer or o.alifeRecord and Deadspace.withPlayer(game, o) end
 				if foe then
 					local ox, oy = o.body:getPosition()
 					local d = (ox - x) ^ 2 + (oy - y) ^ 2
@@ -896,6 +897,8 @@ function AI.think(game, e, dt)
 	local ai = e.def.ai
 	it.firePrimary, it.fireSecondary, it.fireTertiary, it.boost = false, false, false, false
 	it.thrust, it.strafe = 0, 0
+	-- a bounty hunter flying into a deadspace gate (src/deadspace.lua)
+	if e.gateRun and Deadspace.steer(game, e) then return end
 	local record=e.alifeId and game.universe.npcs[e.alifeId]
 	-- a site garrison fights like the enemy it flies as, until its duty ends
 	if record and (record.garrison or record.assault) then record=nil end
@@ -980,7 +983,7 @@ function AI.think(game, e, dt)
 	-- Bail out: around 10% armor (adjusted by aggression), run for the edge
 	-- of the arena, afterburner lit, and leaves (Game:reap lets it go once
 	-- it's well outside). It doesn't fire while running.
-	if not e.drone and (e.fleeing or e.armor <= e.stats.armor * Personality.breakPoint(record,0.1)) then
+	if not e.drone and not e.locked and (e.fleeing or e.armor <= e.stats.armor * Personality.breakPoint(record,0.1)) then
 		e.fleeing = true
 		local tx, ty = Live.pose(game, target)
 		local ox, oy, od = norm(x, y)

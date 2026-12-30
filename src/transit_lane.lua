@@ -120,6 +120,8 @@ end
 -- last few thousand px stay clear for the drivers.
 function Game:populateLane()
 	local lane, trip = self.lane, self.trip
+	-- (a gate's lane is open space: nothing laid out on it)
+	if trip.gate then return end
 	local rng = love.math.newRandomGenerator(random(1, 2147483646))
 	local W = T.laneWidth
 	local s1, s2 = -lane.half + 3000, lane.half - 3000
@@ -241,15 +243,35 @@ end
 -- nothing: you're flying yourself. A steady slowing takes 2L/v to cover
 -- the lane.
 function Game:shotLaunch()
+	if self.trip and self.trip.deep then return self.trip.shot end
 	if self.trip and self.trip.gate then return T.gateExitSpeed end
 	return T.driverExitSpeed
 end
 function Game:shotSpeed(s)
 	local lane = self.lane
+	if self.trip and self.trip.deep then
+		return require("src.deadspace").laneSpeed(s + lane.half, 2 * lane.half, self.trip.shot, true)
+	end
 	local v0, v1 = self:shotLaunch(), T.laneEntrySpeed
 	local u = max(0, min(1, (s + lane.half) / (2 * lane.half)))
 	if u >= 1 then return 0 end
 	return sqrt(v0 * v0 * (1 - u) + v1 * v1 * u)
+end
+
+-- Box2D moves no body more than 2 m a step (15,360 px/s here), and a
+-- deadspace lane carries you far faster: the rest of the way is made up by
+-- hand, along the velocity the body has been given.
+function Game:carryFast(e, dt)
+	local b = e.body
+	local vx, vy = b:getLinearVelocity()
+	local v = sqrt(vx * vx + vy * vy)
+	local cap = 2 * love.physics.getMeter() / dt
+	-- (how fast it's really going, for whatever shows it)
+	e.carrySpeed = v > cap and v or nil
+	if v <= cap then return end
+	local x, y = b:getPosition()
+	local k = (1 - cap / v) * dt
+	b:setPosition(x + vx * k, y + vy * k)
 end
 
 function Game:laneBoundary()
@@ -296,11 +318,28 @@ function Game:updateLane(dt)
 							flow = max(0, c - e.ownTop)
 							local vx, vy = b:getLinearVelocity()
 							local va = vx * tx + vy * ty
-							if va < c then b:setLinearVelocity(vx + tx * (c - va), vy + ty * (c - va)) end
+							-- (A deadspace lane holds you to its pace both ways
+							-- until it lets you go: your own drag would have you
+							-- running ahead of it and off its end too fast.)
+							if p.deepRide then flow = c end
+							if va < c or p.deepRide then b:setLinearVelocity(vx + tx * (c - va), vy + ty * (c - va)) end
+							self:carryFast(e, dt)
 						end
 					end
 					e.laneFrame = true
 					if flow ~= 0 then e.flowX, e.flowY = tx * flow, ty * flow else e.flowX, e.flowY = nil, nil end
+					-- (past the lane's say on a deadspace lane: you're on your own)
+					if p.deepRide and self:shotSpeed(s) <= 0 then p.deepRide = nil end
+				elseif e.deepShot then
+					-- a ship a deadspace gate fired, flying the lane the way the
+					-- lane carries you, on its own line (src/deadspace.lua)
+					local v = require("src.deadspace").laneSpeed(s + lane.half, 2 * lane.half, self.trip.shot)
+					local want = e.deepLine or 0
+					local side = (want - n) * 2
+					b:setLinearVelocity(tx * v - ty * side, ty * v + tx * side)
+					b:setAngle(phi)
+					b:setAngularVelocity(0)
+					self:carryFast(e, dt)
 				elseif e.cruise and not (self.trip and self.trip.moon) then
 					-- traffic rides the lane the same way, its own direction
 					local flow = T.laneFlow * (e.cruiseDir or 1) * k

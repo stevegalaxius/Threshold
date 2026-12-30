@@ -482,8 +482,9 @@ local function searchRoute(graph,from,to,clock,speed,exact,nearest)
   for _,edge in ipairs(G.neighbours(graph,best,clock)) do
    -- Gates and drivers are endpoints, never shortcuts between other nodes.
    -- and drill sites are places to work, not waypoints to fly by (nor are
-   -- forward bases out in a system space: places to go, not a way round)
-   if (through or not (ends[edge.to] or L.get(edge.to).kind=='mining_site' or L.get(edge.to).sat) or goalSet[edge.to])
+   -- forward bases and deadspace gates out in a system space: places to go,
+   -- not a way round)
+   if (through or not (ends[edge.to] or L.get(edge.to).kind=='mining_site' or L.get(edge.to).sat or L.get(edge.to).gate) or goalSet[edge.to])
     -- the Heaven-Ladder's anchors sit in the planet's pull: only ships
     -- bound for the ladder go there, never as a shortcut across Mars
     and (not L.get(edge.to).radial or goalSet[edge.to]) then

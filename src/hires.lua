@@ -65,6 +65,8 @@ function H.command(game,r,order)
   e.hireTarget=t
   return true
  end
+ -- (nor leave you in deadspace: there's nowhere to hold, dock or fly home to)
+ if order~='follow' and e and require('src.deadspace').homeOf(game) then return false,'no way out from here' end
  r.hireHold,r.hireDock=nil,nil
  if e then e.hireTarget,e.hireHoldX,e.hireHoldY=nil,nil,nil end
  if order=='hold' then
@@ -123,6 +125,9 @@ function H.place(game,x,y)
  if not p or p.dead or not p.body or p.body:isDestroyed() then return end
  local Fields=require('src.fields')
  local clock=game.universe.clock or 0
+ -- in deadspace (src/deadspace.lua): at the gate that leads there
+ local beyond=require('src.deadspace').homeOf(game)
+ if beyond then return beyond,require('src.deadspace').gateNode(beyond) end
  if not x then x,y=p.body:getPosition() end
  local trip=game.lane and game.trip
  if trip and trip.to and trip.from then
@@ -259,7 +264,8 @@ function H.update(game)
       if area then settle(game,r,area,node) end
      end
     end
-   elseif e and scene==game and not e.dockState and not p.dockState then
+   -- (not one a deadspace gate fired, flying its lane: src/deadspace.lua)
+   elseif e and scene==game and not e.dockState and not p.dockState and not r.gateShot then
     local x,y=e.body:getPosition()
     if (x-px)^2+(y-py)^2<T.hireEscortRange^2 then
      local area,node=H.place(game,x,y)

@@ -370,6 +370,18 @@ function Map.draw(game)
     lg.printf(Sites.name(inst) or Fields[id].name,x-100,y-22,200,'center')
    end
   end
+  -- its acceleration gate to deadspace (src/deadspace.lua): always there
+  local gx,gy=require('src.deadspace').gateSpot(planet)
+  if gx then
+   local gate=require('data.gates')[planet]
+   local x,y=Map.toScreen(game,gx+sx,gy+sy)
+   local a=math.rad(gate.angle);local c,s=math.cos(a),math.sin(a)
+   local col=require('src.deadspace').COLOR
+   lg.setColor(col[1],col[2],col[3],.95)
+   lg.circle('line',x,y,6)
+   lg.polygon('fill',x+c*14,y+s*14,x+c*8-s*3.5,y+s*8+c*3.5,x+c*8+s*3.5,y+s*8-c*3.5)
+   lg.printf(gate.name,x-100,y-24,200,'center')
+  end
   -- cyclers passing through (src/cyclers.lua): the whole of the pass
   -- dotted, the hull on it, and how long until it leaves
   local Cyclers=require('src.cyclers')
