@@ -711,6 +711,7 @@ local function drawBillboards(game, e, nearPoint)
 			end
 		end
 	end
+	game.adsShown = game.adsShown or {}
 	local list = e.locationId and adsAt[e.locationId]
 	if not list then return end
 	local x, y = Pose.position(e)
@@ -728,13 +729,8 @@ local function drawBillboards(game, e, nearPoint)
 				local w, h = img:getWidth() * b.scale, img:getHeight() * b.scale
 				lg.setColor(0.85, 0.85, 0.85)
 				lg.draw(img, bx, by, 0, b.scale, b.scale, img:getWidth() / 2, img:getHeight() / 2)
-				-- (the ad copy, under it while the mouse is over it)
-				local mx, my = lg.inverseTransformPoint(love.mouse.getPosition())
-				if b.text and math.abs(mx - bx) < w / 2 and math.abs(my - by) < h / 2 then
-					local px = Common.screenPx
-					lg.setColor(1, 1, 1)
-					lg.printf(b.text, bx - 150 * px, by + h / 2 + 6 * px, 300, "center", 0, px, px)
-				end
+				-- (where it is this frame, for its hover card: Cargo.drawAdTooltip)
+				if b.text then table.insert(game.adsShown, { x = bx, y = by, w = w, h = h, text = b.text }) end
 			end
 		end
 	end
@@ -1256,6 +1252,7 @@ function drawWorld(game, overlay, boundaryAngle)
 	if game.sleepers then
 		DebrisView.visit(game.sleepers, cx, cy, hw, hh, nearest, furthest, debris, moving)
 	end
+	game.adsShown = {}
 	for _, e in ipairs(game.entities) do
 		if e.kind == "asteroid" and not e.giant and e.line then
 			local x, y = Pose.position(e)

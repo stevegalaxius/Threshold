@@ -401,6 +401,18 @@ local function hoverCard(lines)
 	for i, l in ipairs(lines) do lg.setColor(l[2]); lg.print(l[1], x + 10, y + 6 + (i - 1) * 17) end
 end
 
+-- A billboard under the cursor (drawn by src/render.lua, which notes where
+-- each one is this frame): its ad copy.
+function Cargo.drawAdTooltip(game)
+	if Cargo.isOpen(game) or game.hoverPickup or not game.camera then return end
+	local wx, wy = game.camera:toWorld(love.mouse.getPosition())
+	for _, a in ipairs(game.adsShown or {}) do
+		if math.abs(wx - a.x) < a.w / 2 and math.abs(wy - a.y) < a.h / 2 then
+			return hoverCard({ { a.text, HUD.INK or { 1, 1, 1 } } })
+		end
+	end
+end
+
 -- A satellite under the cursor: its name, kind, owner and whether it's
 -- working, so you can tell one from another without docking.
 local SAT_KIND = { passive = "Communications satellite", hub = "Hub satellite: fuel and supplies", news = "News satellite", fob = "Forward base" }

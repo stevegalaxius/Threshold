@@ -590,7 +590,7 @@ W.navigation={
 -- program, or drop in a new .png and name it here. at is a buoy of the area
 -- (trade_buoy_a) or a station id (docs/stations.md); x, y are px from it (y
 -- is down); scale sizes the picture (each image pixel is scale px). text is
--- the ad copy, shown when the mouse is over it. They're scenery: nothing
+-- the ad copy, on the usual hover card (Cargo.drawAdTooltip). They're scenery: nothing
 -- hits them and nothing saves. What shows says who holds the space: the
 -- Estates show no soda (they ban it), Zhuhai only quota notices, the Diwan
 -- nothing.
