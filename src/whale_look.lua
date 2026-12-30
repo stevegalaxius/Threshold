@@ -3,8 +3,7 @@
 
 	Its skin is a colour texture and a normal map on a coarse mesh
 	(data/whale/, baked from the design by tools/whale/bake.py), lit by the
-	same sun as everything else but in soft steps, so the folds read as
-	drawn and not as a photo. The rib tips are bare-metal hull parts.
+	same sun as everything else, smoothly, as hulls are. The rib tips are bare-metal hull parts.
 
 	  Whale.shape()        the baked shape (outline, solid, tips, grids)
 	  Whale.draw(px, line) draw it round 0, 0; px: world units to a screen
@@ -21,7 +20,8 @@ function Whale.shape()
 	return shape
 end
 
--- (the design's own numbers: its light, its steps, its worn metal)
+-- (the design's own numbers for its light and its worn metal; lit smoothly,
+-- as hulls are: the mockup's six steps of light banded badly up close)
 local GLSL = [[
 uniform Image normals;
 uniform vec3 sun;
@@ -47,8 +47,6 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 	vec4 q = cubic(normals, tc);
 	vec3 n = normalize(q.xyz * 2.0 - 1.0);
 	float d = max(dot(n, sun), 0.0);
-	float x = d * 6.0;
-	d = mix(d, (floor(x) + smoothstep(0.35, 0.65, fract(x))) / 6.0, 0.75);
 	float s = pow(max(dot(n, normalize(sun + vec3(0.0, 0.0, 1.0))), 0.0), 14.0);
 	vec3 skin = hide * (0.22 + 0.95 * d) + hide * s * 0.12;
 	vec3 metal = hide * (0.30 + d * d) + vec3(0.62, 0.66, 0.70) * s * 0.38;
