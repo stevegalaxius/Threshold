@@ -331,6 +331,10 @@ W.stations = {
 		{ id = "station:quarry_1", role = "mining", size = "major", facilities={metal_extraction={capacity=24},roll_steel={capacity=120},shipworks={capacity=3}}, services = { "market", "shipyard", "hangar", "repair" }, spin = 0, primary = true, marketId = "market:quarry_1", name = "Keystone Yard Incorporated", layout = "jovian_works" },
 	},
 	-- Outposts (Fields.outposts): minor stations out in system space.
+	joint = {
+		-- Providence's lab at Pluto, where all four powers study the whale beside it
+		{ id = "station:joint_1", size = "minor", role = "research", food = {use=8}, water = {use=4}, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:joint_1", name = "Joint Research Station", layout = "jovian_observatory" },
+	},
 	perihelion = {
 		-- solar-physics lab, far out sunward
 		{ id = "station:perihelion_1", size = "minor", role = "research", food = {use=8}, water = {use=4}, services = { "market", "hangar", "repair" }, spin = 0.03, primary = true, marketId = "market:perihelion_1", name = "Perihelion Observatory", layout = "estates_gatehouse" },

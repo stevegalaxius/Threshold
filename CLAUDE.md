@@ -26,6 +26,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Ships through the belt on the nav mesh (six out to a hideout across Providence's belt, careful and reckless; about 1 min) | `love . --spacerocktest` |
 | One map per planet (`T.mergedPlanetSpace`: Jupiter's map with its space round it, out and into Io and back) | `love . --mergedtest` |
 | A leg round Earth on the nav mesh (`T.navMeshLocal`: two stations on far sides, offline and flown live) | `love . --navlocaltest` |
+| The whale beside Joint Research Station (Pluto): solid, and three hulls flown round it to the station and back (about 30 s) | `love . --whaletest` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Gates and deadspace (out and back, a complex cleared with a hire, hunters racing offline and live; about 30 s) | `love . --deadspacetest` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
@@ -70,7 +71,7 @@ MCP debug bridge ([`docs/tools/mcp-bridge.md`](docs/tools/mcp-bridge.md)):
 
 ## Stations: always give the location
 
-There are 115 stations, 30 of them minor ones in outposts. **Whenever you name a station, in chat, docs, PRs or
+There are 116 stations, 31 of them minor ones in outposts. **Whenever you name a station, in chat, docs, PRs or
 commits, give its location too**: "Thule Prime (Luna, Earth)", "Pele Works (Io,
 Jupiter)", "Saturn Logistics (Saturn)". Look it up in
 [`docs/stations.md`](docs/stations.md), the generated registry (location, id,
@@ -113,6 +114,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Captains: hailing, history, origins, hires | `src/npc_chat.lua`, `src/dialogs/chat.lua`, `npc_history.lua`, `origins.lua`, `hires.lua` (the player's wingmen: targets, formation, orders, losses; pay and plan in `squads.lua`), `src/ui/captains.lua`, `src/ui/squad.lua` (V), `data/chat.lua`, `data/origins.lua` | `docs/npc/captains.md`; tests in `tests/hail.lua`, `tests/hires.lua` |
 | UI screens | `src/ui/` (the cargo screen's item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | |
 | The look: planets, lit hulls, rocks, glow | `src/planet_look.lua` (each planet's look), `src/render_light.lua`, `src/rock_look.lua` (loose rock, ice, scrap, giant asteroids) | `docs/look.md` |
+| The whale at Pluto | `Fields.outposts.joint`, `Game:spawnWhale` (`src/game_scenery.lua`), `src/whale_look.lua`, `data/whale/` (baked by `tools/whale/bake.py`) | `docs/world/whale/README.md`; test in `tests/whale.lua` |
 | In-game editor | `src/editor/` | `docs/tools/icon-builder.md`, `docs/tools/station-editor.md` |
 | Lore and quest writing (ideas, cards, faction kits, the levers a quest can use) | | `docs/writing/README.md` (quest ideas go here, not in the backlog) |
 | Content and data format | `src/data.lua`, `data/` | `docs/content.md` |

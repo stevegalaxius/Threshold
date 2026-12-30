@@ -419,6 +419,32 @@ function Game:addStructure(verts, opts)
 	return e
 end
 
+-- The whale at Pluto (docs/world/whale/README.md): dead, solid, turning
+-- slowly where it is. It collides with exactly what's drawn: the edge of its
+-- skin and each metal tip, as chains along the same points
+-- (data/whale/shape.lua), like a landable planet's outline. A "structure",
+-- so ships steer round it and nothing damages or mines it. Kinematic, so it
+-- turns without being pushed; its angle follows the clock, so it's where it
+-- should be whenever the map is built.
+function Game:spawnWhale(x, y)
+	Game.buildYield()
+	local shape = require("data.whale.shape")
+	local body = love.physics.newBody(self.world, x, y, "kinematic")
+	local e = { kind = "structure", role = "whale", invulnerable = true, id = self:nextId(), body = body,
+		cx = 0, cy = 0, radius = shape.blocks[1][3] }
+	for _, pts in ipairs({ shape.outline, unpack(shape.tips) }) do
+		local f = love.physics.newFixture(body, love.physics.newChainShape(true, pts))
+		f:setFriction(0.6)
+		f:setRestitution(0.15)
+		f:setUserData(e)
+	end
+	body:setAngle(T.whaleSpin * (self.universe and self.universe.clock or 0))
+	body:setAngularVelocity(T.whaleSpin)
+	body:setUserData(e)
+	table.insert(self.entities, e)
+	return e
+end
+
 -- Whether a rock of radius r may be laid at (x, y) as the map is built: off
 -- a belt map's cleared lanes (Fields.beltLanes) and out of any room kept
 -- round its drill rocks (rockKeepOut: { x, y, r }).

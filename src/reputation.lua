@@ -143,7 +143,7 @@ Rep.AREAS = {
 	wanglou = "zhuhai", shubian = "zhuhai", tianwen = "zhuhai", okafor = "ceres", tylers = "providence",
 	spur = "milliways", ark = "milliways", backporch = "milliways",
 	kalachakra = "jove", upaya = "jove", mahakala = "jove", elim = "diwan", mizpah = "diwan", raziel = "diwan",
-	deadreckoning = "hexagon",
+	deadreckoning = "hexagon", joint = "providence",
 }
 -- Single nodes that differ from their area (secondary factions' holdings).
 Rep.NODES = {

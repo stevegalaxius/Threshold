@@ -127,7 +127,7 @@ local function fieldsOf(planet)
 	local f = fixed[planet]
 	if f and f.version == version then return f end
 	local sys = T.systemSpace[planet]
-	f = { bodies = {}, lanes = {}, bands = {} }
+	f = { bodies = {}, lanes = {}, bands = {}, solids = {} }
 	for _, id in ipairs(Fields.systemBodies(planet, true)) do
 		local x, y = Fields.bodyCenter(id, 0)
 		-- (hideouts and moons ride the wheel: at clock 0 is the wheel frame)
@@ -137,6 +137,12 @@ local function fieldsOf(planet)
 		-- T.mergedMoons) is open to the mesh too: only
 		-- the body itself and its pull band (block) keep the mesh out. Its
 		-- rock is still its own business (the terrain reads none there).
+		-- the whale, as the circle it turns in
+		if F.whale then
+			for _, b in ipairs(require("data.whale.shape").blocks) do
+				f.solids[#f.solids + 1] = { x = x + F.whale.x + b[1], y = y + F.whale.y + b[2], r = b[3] + T.navSolidClear, id = "whale" }
+			end
+		end
 		local block = F.radius
 		if (Fields.merged(id) or Fields.mergedMoon(id)) then
 			local R = F.planetR or 0
@@ -303,6 +309,14 @@ local function crossesBubble(f, ax, ay, bx, by, pad)
 			if (ax - b.x) ^ 2 + (ay - b.y) ^ 2 < r2 or (bx - b.x) ^ 2 + (by - b.y) ^ 2 < r2 then r = b.core + T.navPullClear end
 		end
 		if r > 0 and cx * cx + cy * cy < (r + (b.open and 0 or pad)) ^ 2 then return b.id end
+	end
+	for _, b in ipairs(f.solids) do
+		local t = min(1, max(0, ((b.x - ax) * dx + (b.y - ay) * dy) / l2))
+		if (ax + dx * t - b.x) ^ 2 + (ay + dy * t - b.y) ^ 2 < b.r * b.r then
+			-- (a ship already up against it can always leave)
+			local r2 = b.r * b.r
+			if (ax - b.x) ^ 2 + (ay - b.y) ^ 2 >= r2 and (bx - b.x) ^ 2 + (by - b.y) ^ 2 >= r2 or l2 <= 1 then return b.id end
+		end
 	end
 end
 
