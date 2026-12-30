@@ -592,32 +592,28 @@ W.navigation={
 -- What shows says who holds the space: the Estates show no soda (they ban
 -- it), Zhuhai only quota notices, the Diwan nothing.
 --
--- ads: what the buoy highways of a planet's system space show, in turn.
--- One stands in the gap after every billboardEvery-th buoy of each chain,
--- halfway to the next, billboardSide px off the lane (to alternate sides). A planet with no ads has bare lanes.
--- The ad copy (W.adCopy) shows on the hover card when the mouse is over one.
+-- W.ads: every ad, by the name of its picture. text is its copy, shown on
+-- the hover card; powers are the faction ids (src/reputation.lua) whose
+-- space runs it ('independent' for space nobody holds). Every billboard in a
+-- power's space shows one of the ads that power runs, the same one at the
+-- same spot each time. To add an ad: drop its .png in data/billboards/ and
+-- add a line here. A power with no ads (the Diwan) has bare space.
+--
+-- In system space, one stands in the gap after every billboardEvery-th buoy
+-- of each highway, halfway to the next, billboardSide px off the lane.
 W.defaults.billboardEvery,W.defaults.billboardSide=2,0
-W.adCopy={
- beauty="TIMELESS. Paris - Venus.",
- bowman="Bowman's No. 14. It is our pleasure to serve you.",
- casino="Everybody wins. Credit available at the door.",
- hotel="Rooms available. Neptune, every night of the year.",
- liquor="State Reserve. The approved choice.",
- milliways="Milliways. Dinner with a view, Pluto.",
- quota="Steel quota 104%. The Mandate thanks you for your contribution.",
- soda="Soda. It's only soda.",
- waterpark="Bring the kids! Europa. All major debts accepted.",
+W.ads={
+ beauty={text="TIMELESS. Paris - Venus.",powers={'estates','providence'}},
+ bowman={text="Bowman's No. 14. It is our pleasure to serve you.",powers={'estates','ceres','jove','bowman','providence'}},
+ casino={text="Everybody wins. Credit available at the door.",powers={'jove','providence'}},
+ hotel={text="Rooms available. Neptune, every night of the year.",powers={'hexagon'}},
+ liquor={text="State Reserve. The approved choice.",powers={'jove'}},
+ milliways={text="Milliways. Dinner with a view, Pluto.",powers={'milliways','independent'}},
+ quota={text="Steel quota 104%. The Mandate thanks you for your contribution.",powers={'zhuhai'}},
+ -- (no soda in the Estates: they ban it)
+ soda={text="Soda. It's only soda.",powers={'ceres','jove','bowman','hexagon','milliways','providence','independent'}},
+ waterpark={text="Bring the kids! Europa. All major debts accepted.",powers={'jove'}},
 }
-W.navigation.mercury.ads={'beauty','bowman'}
-W.navigation.venus.ads={'beauty','bowman'}
-W.navigation.earth.ads={'bowman','beauty'}
-W.navigation.mars.ads={'quota'}
-W.navigation.belt.ads={'soda','bowman'}
-W.navigation.jupiter.ads={'casino','soda','waterpark','liquor','bowman'}
-W.navigation.saturn.ads={}
-W.navigation.uranus.ads={'bowman','soda'}
-W.navigation.neptune.ads={'hotel','soda'}
-W.navigation.pluto.ads={'milliways','soda'}
 -- Round the planets and moons, in orbit with the stations' current:
 -- orbitAds.near of them on a ring nearAt px outside the station track, and
 -- orbitAds.far on a ring farAt of the way from the station track out to the
@@ -625,27 +621,38 @@ W.navigation.pluto.ads={'milliways','soda'}
 -- of these there (W.navigation.earth.orbitAds={near=4,far=10,farAt=0.7}),
 -- phase (radians) turns its rings round to move them off a station.
 W.defaults.orbitAds={near=6,far=8,nearAt=1500,farAt=0.5,phase=0}
--- busy: stations with a scatter of ads round them, billboardsPerStation of
--- them billboardRing px from its middle. Write an entry as a table to change
--- those for one station: {'station:earth_1',count=5,ring=5000}. An area without ads of its own shows its
--- planet's.
-W.defaults.billboardRing,W.defaults.billboardsPerStation=3800,3
-W.navigation.mercury.busy={'station:mercury_1','station:mercury_2','station:mercury_5'}  -- Terminator Station, Haephestus Logistics, Daybreak Commons (Mercury)
-W.navigation.venus.busy={'station:venus_1','station:venus_4'}        -- Cytheria, Venus Logistics (Venus)
-W.navigation.earth.busy={'station:earth_1','station:earth_2','station:earth_6'}  -- Jita Orbital Logistics, Elysium, Gilligrass Orbital Logistics (Earth)
-W.navigation.luna.busy={'station:luna_3','station:luna_5'}           -- Tranquility Commons, Luna Customs (Luna, Earth)
-W.navigation.mars.busy={'station:mars_3','station:mars_5'}           -- Heaven-Ladder, Ziwei Huan (Mars)
-W.navigation.belt.busy={'station:belt_3','station:belt_5'}           -- Broken Ridge Logistics Complex, Ceres Commons (Ceres)
-W.navigation.ring.busy={'station:ring_1'}                            -- Providence (Providence)
-W.navigation.jupiter.busy={'station:jupiter_1','station:jupiter_3'}  -- Olympus, Caudecus Prime (Jupiter)
-W.navigation.europa.busy={'station:europa_3','station:europa_4'}     -- Port Nemo, Bowman's Folly (Europa, Jupiter)
-W.navigation.ganymede.busy={'station:ganymede_1','station:ganymede_3'}  -- Galileo Regio, Marius Logistics (Ganymede, Jupiter)
-W.navigation.callisto.busy={'station:callisto_1'}                    -- Valhalla Port (Callisto, Jupiter)
-W.navigation.uranus.busy={'station:uranus_3'}                        -- UAE-L (Uranus)
-W.navigation.titania.busy={'station:titania_1'}                      -- UAE-3 (Titania, Uranus)
-W.navigation.triton.busy={'station:triton_3','station:triton_4'}     -- Triton Logistics, Harland House (Triton, Neptune)
-W.navigation.pluto.busy={'station:pluto_1'}                          -- Milliways Freeport (Pluto)
-W.navigation.europa.ads={'waterpark','casino','soda'}
+-- Round every station, a scatter of ads that grows with how busy it is,
+-- worked out from its entry in W.stations: its role (W.defaults.stationAds,
+-- by role), +hub if it's a logistics hub, +perHome for each 1000 people
+-- living there, +perRoute for each commuter or visitor route (weight) that
+-- leads to it from elsewhere, all halved at a minor station, rounded down
+-- and capped at max. They stand ring px from its middle, plus ringEach px
+-- per ad past the first few, so a busy one gets a wider cloud. W.stationAds
+-- sets one station's count by hand: W.stationAds['station:earth_1']=12, or 0
+-- for none.
+W.defaults.stationAds={residential=1.5,trade=2,customs=1.5,shipyard=1,industrial=0.5,research=0.5,mining=0.5,
+ hub=3,perHome=0.6,perRoute=0.15,minor=0.5,max=12,ring=3800,ringEach=250}
+W.stationAds={}
+-- How many ads stand round a station (see above), by area: { [id]=n }.
+function W.stationAdCounts()
+ local d,entries,routesTo=W.defaults.stationAds,{},{}
+ for area,list in pairs(W.stations) do
+  for _,e in ipairs(list) do
+   entries[e.id]={e=e,area=area}
+   for _,r in ipairs(((e.residential or {}).routes) or {}) do routesTo[r.to]=(routesTo[r.to] or 0)+(r.weight or 1) end
+  end
+ end
+ if W.specials.heavenLadder then local h=W.specials.heavenLadder;entries[h.id]={e=h,area=h.area} end
+ local out={}
+ for id,x in pairs(entries) do
+  local e=x.e
+  local n=(d[e.role] or 0)+(e.hub and d.hub or 0)+((e.residential or {}).population or 0)/1000*d.perHome+(routesTo[id] or 0)*d.perRoute
+  if e.size~='major' then n=n*d.minor end
+  n=W.stationAds[id] or math.min(d.max,math.floor(n))
+  if n>0 then out[x.area]=out[x.area] or {};out[x.area][id]=n end
+ end
+ return out
+end
 
 -- Placement operations change this definition; WorldAuthoring applies/reloads it.
 function W.find(id)

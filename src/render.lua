@@ -696,7 +696,7 @@ end
 
 local SUN_AT = math.atan2(Light.SUN[2], Light.SUN[1])
 -- A navigation buoy uses its F2 prop, or the original beacon when unassigned.
--- Billboards (see W.adCopy in src/world_layout.lua): the frame is the
+-- Billboards (see W.ads in src/world_layout.lua): the frame is the
 -- billboard prop (data/wrecks/billboard.lua), lit like any hull, and the
 -- ad's picture (data/billboards/<name>.png) fills its part named "screen".
 local adImages, adScreen = {}, nil
@@ -749,7 +749,7 @@ local function drawAd(game, x, y, angle, name)
 	local dx, dy = lg.transformPoint(box.x0, box.y1)
 	lg.pop()
 	game.adsShown = game.adsShown or {}
-	table.insert(game.adsShown, { ax, ay, bx - ax, by - ay, dx - ax, dy - ay, text = require("src.world_layout").adCopy[name] })
+	table.insert(game.adsShown, { ax, ay, bx - ax, by - ay, dx - ax, dy - ay, text = (require("src.world_layout").ads[name] or {}).text })
 end
 -- Whether (x, y) is within reach of the screen (for the ones in system space).
 local function adOnScreen(game, x, y)
@@ -759,20 +759,43 @@ local function adOnScreen(game, x, y)
 end
 -- The ads round the planets and moons in this map, and round its busy
 -- stations (W.defaults.orbitAds, W.navigation[area].busy).
-local function adsFor(layout, area)
-	local nav = layout.navigation[area]
-	if nav and nav.ads then return nav.ads end
-	local planet = Fields.mapOf(area)
-	return planet ~= area and adsFor(layout, planet) or {}
+-- The ads a power runs (W.ads), in name order, by power; and the one
+-- that stands at a spot: picked from the pool by the spot's key, so it
+-- stays put as the pool grows or shrinks around it.
+local adPools
+local function adPool(power)
+	if not adPools then
+		adPools = {}
+		local names = {}
+		for name in pairs(require("src.world_layout").ads) do names[#names + 1] = name end
+		table.sort(names)
+		for _, name in ipairs(names) do
+			for _, p in ipairs(require("src.world_layout").ads[name].powers or {}) do
+				adPools[p] = adPools[p] or {}
+				table.insert(adPools[p], name)
+			end
+		end
+	end
+	return adPools[power or "independent"] or {}
 end
+local function powerOf(area, id)
+	local Rep = require("src.reputation")
+	return (id and Rep.NODES[id]) or Rep.ofArea(area) or Rep.ofArea(Fields.mapOf(area))
+end
+local function adAt(pool, key)
+	local h = 5381
+	for c = 1, #key do h = (h * 33 + key:byte(c)) % 2147483647 end
+	return pool[h % #pool + 1]
+end
+local adCounts
 local function drawOrbitAds(game, nearPoint)
 	local layout = require("src.world_layout")
 	local L = require("src.locations")
 	local clock = game.universe and game.universe.clock or 0
 	for area, nav in pairs(layout.navigation) do
 		local F = Fields[area]
-		local ads = adsFor(layout, area)
-		if F and #ads > 0 and (area == game.fieldId or Fields.mapOf(area) == game.fieldId) then
+		local ads = adPool(powerOf(area))
+		if F and (area == game.fieldId or Fields.mapOf(area) == game.fieldId) then
 			local cx, cy = Fields.center(area)
 			local o = setmetatable(nav.orbitAds or {}, { __index = layout.defaults.orbitAds })
 			local n = 0
@@ -782,23 +805,27 @@ local function drawOrbitAds(game, nearPoint)
 					local x, y, a = L.motionPosition(m, clock)
 					x, y = x + cx, y + cy
 					n = n + 1
-					if nearPoint(x, y, 600) then drawAd(game, x, y, a + pi / 2, ads[(n - 1) % #ads + 1]) end
+					if #ads > 0 and nearPoint(x, y, 600) then drawAd(game, x, y, a + pi / 2, adAt(ads, area .. radius .. ":" .. k)) end
 				end
 			end
 			if F.stationTrack then
 				ring(o.near, F.stationTrack + o.nearAt)
 				ring(o.far, F.stationTrack + ((F.radius or F.stationTrack * 2) - F.stationTrack) * o.farAt)
 			end
-			local each, off = layout.defaults.billboardsPerStation, layout.defaults.billboardRing
-			for si, b in ipairs(nav.busy or {}) do
-				local id = type(b) == "table" and b[1] or b
-				local each, off = type(b) == "table" and b.count or each, type(b) == "table" and b.ring or off
-				if L.byId[id] then
+			-- (round each station, as many as its traffic earns: W.stationAdCounts)
+			adCounts = adCounts or layout.stationAdCounts()
+			local d = layout.defaults.stationAds
+			for id, count in pairs(adCounts[area] or {}) do
+				local pool = adPool(powerOf(area, id))
+				if L.byId[id] and #pool > 0 then
 					local x, y = L.position(id, clock)
-					for k = 1, each do
-						local a = (k + si * 0.37) * pi * 2 / each
+					local seed = #id * 0.37
+					for k = 1, count do
+						-- (golden-angle turns, each a little further out: a loose cloud, not a ring)
+						local a = seed + k * 2.39996
+						local off = d.ring + max(0, k - 3) * d.ringEach
 						local ax, ay = x + cos(a) * off, y + sin(a) * off
-						if nearPoint(ax, ay, 600) then drawAd(game, ax, ay, a + pi / 2, ads[(si + k - 1) % #ads + 1]) end
+						if nearPoint(ax, ay, 600) then drawAd(game, ax, ay, a + pi / 2, adAt(pool, id .. ":" .. k)) end
 					end
 				end
 			end
@@ -1188,8 +1215,8 @@ local function drawSystemSpace(game, overlay)
 	local prop = nav and nav.buoyProp or layout.defaults and layout.defaults.buoyProp
 	if prop and not (data.wrecks[prop] and data.wrecks[prop].kind == "prop") then prop = nil end
 	local lr = max(5, 3 * Common.screenPx)
-	-- billboards beside the highway buoys (W.navigation[planet].ads)
-	local ads = nav and nav.ads or {}
+	-- billboards in the gaps of the highways (W.ads, by who holds the planet)
+	local ads = adPool(powerOf(planet))
 	local every, side = layout.defaults.billboardEvery or 2, layout.defaults.billboardSide or 900
 	local buoys = game.spaceBuoys or {}
 	for bi, b in ipairs(buoys) do
@@ -1199,7 +1226,7 @@ local function drawSystemSpace(game, overlay)
 			local n = floor(bi / every)
 			local off = (n % 2 == 0) and side or -side
 			local ax, ay = (b.x + nb.x) / 2 - sin(b.a) * off, (b.y + nb.y) / 2 + cos(b.a) * off
-			if adOnScreen(game, ax, ay) then drawAd(game, ax, ay, b.a, ads[n % #ads + 1]) end
+			if adOnScreen(game, ax, ay) then drawAd(game, ax, ay, b.a, adAt(ads, b.from .. b.to .. ":" .. b.k)) end
 		end
 	end
 	for _, b in ipairs(game.spaceBuoys or {}) do
