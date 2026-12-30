@@ -141,6 +141,9 @@ function View.drawQuest(game,f,row)
  if row.active and warrant then
   Station.button(row.button,q.kind=='wreck_bounty' and 'On your map' or 'Hunting',false,false)
   Station.button(row.abandon,'Abandon',false,true)
+ elseif row.active and q.kind=='complex' then
+  Station.button(row.button,'Fly to the gate',false,false)
+  Station.button(row.abandon,'Abandon',false,true)
  elseif row.active and site then
   Station.button(row.button,'Use '..item(q.item)..' on site',false,false)
   Station.button(row.abandon,'Abandon',false,true)

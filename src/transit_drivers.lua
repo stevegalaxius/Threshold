@@ -53,13 +53,15 @@ end
 -- A gate's approach zone (a gate can set its own).
 local function zone(g) return g.zone or T.driverZone, g.zoneWidth or T.driverZoneWidth end
 
--- Go through a warning gate after all (src/ui/gate_warning.lua).
-function Game:engageGate()
+-- Go through a warning gate after all (src/ui/gate_warning.lua), or fire
+-- from a planet's gate at the deadspace site picked off its list
+-- (src/ui/gate_list.lua).
+function Game:engageGate(site)
 	local menu, p = self.driverMenu, self.player
-	if not (menu and menu.warning) or not p or p.dead then return false end
+	if not (menu and (menu.warning or menu.deep and site)) or not p or p.dead then return false end
 	local g = menu.driver
 	self.driverMenu = nil
-	p.launch = { driver = g, to = g.gate.to, gate = true, t = 0 };p.driverProtected = true
+	p.launch = { driver = g, to = site or g.gate.to, gate = true, t = 0 };p.driverProtected = true
 	g.driverShip = p
 	self:toast("GATE LOCK", 1.2)
 	return true
@@ -102,8 +104,9 @@ end
 -- is on, otherwise straight out from the planet.
 local function barrelTarget(game, g, p)
 	local L = p and p.launch
-	-- (an acceleration gate is pre-aimed)
-	if g.gate then return g.angle end
+	-- (an acceleration gate is pre-aimed; a planet's gate to deadspace
+	-- swings to the complex it's firing at, src/deadspace.lua)
+	if g.gate then return g.gate.deep and require("src.deadspace").aim(game, g, p) or g.angle end
 	if L and L.driver == g then
 		local clock = game.universe and game.universe.clock or 0
 		local ax, ay = Fields.orbitPos(game.fieldId, clock)
@@ -177,8 +180,19 @@ function Game:updateDriverLaunch(p,dt)
 				for _, f in ipairs(p.body:getFixtures()) do f:setSensor(true) end
 			end
 			local ft = L.t - T.driverAlign
-			-- (an acceleration gate is a much gentler shot than a driver)
-			local v0 = g.gate and T.gateExitSpeed or T.driverExitSpeed
+			-- (an acceleration gate is a much gentler shot than a driver; a
+			-- deadspace gate's carries you across the system, src/deadspace.lua)
+			local D = g.gate and require("src.deadspace")
+			local deep = D and D.isDeep(self, g)
+			if deep and not L.shot then
+				-- the shot it gives: as fast as the crossing needs, from the
+				-- breech along the barrel
+				local bx, by = breech(g)
+				L.shot = D.shot(self.fieldId, bx, by, dx, dy, self.universe.clock)
+				-- (who was with you as it fired: they're fired after you)
+				if p==self.player then self.deepHires = D.hiresAtGate(self) end
+			end
+			local v0 = deep and L.shot.v or g.gate and T.gateExitSpeed or T.driverExitSpeed
 			local v1 = g.gate and T.gateCoastSpeed or T.driverCoastSpeed
 			local s
 			if ft < T.driverFire then
@@ -186,6 +200,33 @@ function Game:updateDriverLaunch(p,dt)
 				local u = ft / T.driverFire
 				s = v0 * u * u
 				if p==self.player then self:shake(0.08 * u) end
+			elseif deep then
+				-- out over the system at the shot's speed, for as long as
+				-- the crossing takes, then the flash into the lane, which
+				-- picks up at that speed. Moved along the line by hand:
+				-- far faster than Box2D moves a body.
+				local t = ft - T.driverFire
+				s = L.shot.v
+				L.speed = s
+				L.from = L.from or { x = x, y = y }
+				p.body:setPosition(L.from.x + dx * s * t, L.from.y + dy * s * t)
+				if p==self.player and not L.kicked then
+					L.kicked = true
+					self:shake(0.6)
+					self:spark(x, y, 30, { 0.7, 0.95, 1 })
+				end
+				if t >= L.shot.time then
+					if p==self.player then
+					 self.driverCut = true
+					 self.deepShotSpeed = s
+					 self.flash = { t = 0, life = 0.7, peak = 1 }
+					 self.pendingGate = L.driver.gate; self.pendingGateTo = L.to
+					else
+					 p.launch=nil
+					 p.deepFired=true;self.deepFired=true
+					 if g.driverShip==p then g.driverShip=nil end
+					end
+				end
 			else
 				-- out of the muzzle and still climbing, the camera pulling
 				-- wide so everything falls away behind you
@@ -207,9 +248,11 @@ function Game:updateDriverLaunch(p,dt)
 					 self.driverCut = true
 					 -- a full white-out off the driver hides the cut
 					 self.flash = { t = 0, life = 0.7, peak = 1 }
-					 if L.gate then self.pendingGate = L.driver.gate else self.pendingFlight = L.to end
+					 if L.gate then self.pendingGate = L.driver.gate; self.pendingGateTo = L.to else self.pendingFlight = L.to end
 					else
-					 p.launch=nil;p.alifeDepart=true
+					 p.launch=nil
+					 -- (a deadspace gate: src/deadspace.lua takes it from here)
+					 if g.gate then p.deepFired=true;self.deepFired=true else p.alifeDepart=true end
 					 if g.driverShip==p then g.driverShip=nil end
 					end
 				end
@@ -293,6 +336,9 @@ function Game:updateDriverTractor(p, dt)
 		if p==self.player and g.gate and g.warning then
 		 -- a gate in to a wildcat site asks first (src/ui/gate_warning.lua)
 		 self.driverMenu = { driver = g, warning = true }
+		elseif p==self.player and g.gate and g.gate.deep then
+		 -- a planet's gate to deadspace asks where to (src/ui/gate_list.lua)
+		 self.driverMenu = { driver = g, deep = true }
 		elseif p==self.player and g.gate then
 		 -- an acceleration gate has one target: no window, it just fires
 		 p.launch={driver=g,to=g.gate.to,gate=true,t=0};p.driverProtected=true

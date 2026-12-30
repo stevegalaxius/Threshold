@@ -18,7 +18,7 @@ local W={profiles={
  ship_hauler={ship_delivery=9,salvage=9,transport=1},
  -- bounty hunters live off site bounties (src/wildcats.lua) and sweep
  -- wrecks for the wreck bounty in between
- bounty_hunter={site_bounty=9,salvage=3,transport=0,patrol=0},
+ bounty_hunter={site_bounty=9,complex=9,salvage=3,transport=0,patrol=0},
  -- faction technicians keep its satellites fuelled and replaced
  -- (src/sat_jobs.lua), and haul a little in between
  sat_tender={satrefuel=9,satlaunch=9,transport=1,passenger=0,salvage=0,mine=0,patrol=0},

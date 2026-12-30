@@ -188,6 +188,69 @@ T.gateBarrel, T.gateHalfWidth, T.gateRadius = 520, 46, 300
 -- to gateCoastSpeed (a driver's are driverExitSpeed and driverCoastSpeed)
 T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
 T.gateZone, T.gateZoneWidth = 900, 170
+-- A planet's gate to deadspace (src/deadspace.lua, data/gates.lua) is a
+-- site's acceleration gate (the gate* sizes above), with nothing loose
+-- within deepGateClear of it.
+T.deepGateClear = 7000
+-- Its shot (and the gates inside a complex): out of the barrel, then
+-- straight on across the system to its far side (out past the furthest moon
+-- or outpost, deepShotMargin beyond; a pocket's edge inside a complex). The
+-- further that is, the faster: deepShotSpeed px/s for a crossing of
+-- deepShotReach px, by the square root of the distance, between deepShotMin
+-- and deepShotMax; so a longer crossing takes longer too. The ship is moved
+-- along the line by hand, since Box2D won't move a body faster than
+-- 15,360 px/s.
+T.deepShotSpeed, T.deepShotReach, T.deepShotMargin = 24000, 100000, 15000
+T.deepShotMin, T.deepShotMax = 16000, 60000
+-- The lane picks up at the shot's speed and takes deepLaneTime s: carried
+-- down steadily to deepLaneEnd (about a ship's own afterburner pace) over
+-- all but its last deepLaneFree px, where you're on your own and can turn and
+-- burn. It comes out deepStandOff px short of the edge of the map ahead,
+-- room enough to stop before it.
+T.deepLaneTime, T.deepLaneFree, T.deepLaneEnd = 7, 4000, 4500
+T.deepStandOff = 6000
+-- The lane home from a complex comes out deepHomeIn px inside the edge of
+-- the planet's whole system space, heading in.
+T.deepHomeIn = 3000
+-- your hires are fired after you, deepHireGap s apart
+T.deepHireGap = 0.3
+-- How fast you're going shows on the shot and in its lane (src/render.lua,
+-- Game:deepTells): dust fixed in space streaking past, deepDust specks in
+-- each deepDustCell px square, each streak as long as you go in
+-- deepDustStreak s; streaks off your ship as long as you go in deepTrail s;
+-- and the view shaking, harder the faster, up to deepShakeMax at
+-- deepShakeAt px/s.
+T.deepDustCell, T.deepDust, T.deepDustStreak = 1400, 3, 0.04
+T.deepTrail = 0.03
+T.deepShakeAt, T.deepShakeMax = 50000, 0.55
+-- The complexes behind them. Up to deepMax are open at once, one a gate; a
+-- new one comes up about every deepEvery. Each is an open contract
+-- (src/tasks.lua) posted by a station in the gate's system: up to deepCrews
+-- crews take it, the first to beat everyone inside is paid deepPay, and it
+-- closes deepSiteLife after the last crew signed on (or after it was posted).
+T.deepMax, T.deepEvery = 5, 600
+T.deepCrews = 3
+T.deepPay = 20 * HOUR
+T.deepSiteLife = 3600
+-- NPC crews in them: a hunter takes the contract, and its squad, if it has
+-- one, waits at the gate with it up to deepMuster s. Crossing
+-- a pocket to its next gate takes deepGateTime where nobody's watching. One
+-- locked in with nothing left to shoot is lost after deepStuckTime.
+T.deepMuster = 600
+T.deepGateTime = 20
+T.deepStuckTime = 1500
+T.deepGateGiveUp = 150         -- s a live one tries for a gate before it just goes
+T.deepSeen = 15000            -- px from you inside which one coming home is seen to arrive
+-- What losing the race to you costs you with a rival captain (points of
+-- goodwill, before its temper and your history with it), by what it cost it:
+-- it was inside; and how much worse if it lost a crewmate or barely got out
+-- (under deepHurt of its armour). Fighting the same crew side by side, or
+-- pulling it out of a losing fight, counts for you.
+T.deepLossInside, T.deepLossBad = 14, 1.7
+T.deepHurt = 0.35
+T.deepBeside, T.deepSaved = 14, 30
+T.deepLossFloor = -40         -- one lost race never takes a captain below this (hostile is -50)
+T.deepHothead = 0.6           -- aggression from which a captain you've made an enemy of comes after you
 
 -- Orbits: seconds of game clock for Earth's year (the other planets keep
 -- their real years relative to it).

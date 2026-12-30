@@ -1,64 +1,61 @@
-# Acceleration gates and deadspace (design, not built)
+# Acceleration gates and deadspace
 
-Agreed with the user on 26 and 27 Dec 2026; build it as backlog **B-120**, then **B-121**. Nothing here exists in the code yet. PR 283 and an earlier shelved draft guessed at this design and were dropped: follow this page, not them.
+Off-map dungeons: every planet has one acceleration gate, and a gate fires you to places on no map. What stands there today is the **complex**, three pockets of hostile ships that several crews race to clear. Code in `src/deadspace.lua`, tuning in `T.deep*` and the sites' `T.gate*`, tests in `tests/deadspace.lua` (`love . --deadspacetest`), and `love . --probe complexes` for how the NPC crews do.
+
+The jobs, crews and names are placeholders. Who posts the contracts and why is left open: today it is any trade station in the gate's system.
 
 ## Gates
-- Fixed structures in planetary space. One to two per planet, hand-placed. Same spots in every world.
-- Always shown on the system map (M) and the HUD.
-- Their own look (not the planet-to-moon mass drivers), reusing the driver launch code underneath.
-- No transit lane and no rock walls. The gate fires you (the existing breech, aim and shot in
-  `src/transit_drivers.lua`), then a few seconds (`T.gateCoast`, about 4 to 6 s) of scripted flight
-  through empty starfield: the driver sets your path and speed, but you keep rotation, so you can
-  turn round for a reverse burn. Then you arrive coasting into the pocket with the arrival animation,
-  and a burn you line up during the coast helps you brake. Exits work the same way back. Pocket maps must be big enough for the coast-in.
-  NPCs simply hop on the same timing, online and offline.
-- Flying up to a gate opens a list of destinations you know at that gate. None known: "no known destinations".
+- One on each of the eight planets from Mercury to Neptune, hand-placed in `data/gates.lua`, in the same spot in every world. None at Ceres, Providence, Tombstone, Antichthon or Pluto.
+- Each is a waypoint node (`<planet>/gate`, `Fields[planet].gateId`) that routes may end at but never pass through. It is always on the system map (M), in the locations list and on the HUD.
+- Flying into the breech opens the list of destinations you know there (`src/ui/gate_list.lua`), or says "no known destinations".
+- It is the same acceleration gate as the ones inside sites (`Game:spawnSiteGate`, drawn as a small mass driver in `src/render.lua`); the breech, aim and shot are the mass drivers' (`src/transit_drivers.lua`).
 
-## Destinations (deadspace complexes)
-- A complex is a chain of pockets on no map, reached only through its gate.
-- Destinations are unlocked only by missions. Stations keep posting new missions, each pointing to a
-  different complex at some gate.
-- Not replayable: once cleared, a complex is gone for everyone.
-- Locked in: once past the first pocket there is no way out until the crew is beaten. Then the exit
-  gate puts you back beside the planet's gate.
+## The shot
+Pick a destination and the gate swings round to it, the way a mass driver does (`D.aim`), and fires you.
 
-## Who knows a coordinate
-- The holder of the mission, plus the holder's NPC hires. Nobody else, and it can't be sold or traded.
+- **Out of the muzzle.** The barrel is as violent as a driver's, and the gun's flash at the muzzle cuts you straight into the lane: at the shot's speed there's nothing on the map to see go by. How fast it fires you still goes by the crossing: out past the system's furthest moon or outpost along the bearing, or to the pocket's edge inside a complex (`D.reach`). It is `T.deepShotSpeed` at a crossing of `T.deepShotReach` px, scaled by the square root of the distance between `T.deepShotMin` and `T.deepShotMax` (`D.shot`; about 41,000 px/s to Earth's pocket). The speed readout shows the real speed.
+- **The lane.** Every deadspace gate fires down a lane sized from the shot's speed (`D.lane`, `D.laneLength`, `trip.deep`): the planet's gate into the first pocket, the gates between pockets, and the way out home. The white flash cuts you in at its mouth at the shot's own speed, with no run-up. It takes `T.deepLaneTime` s: the lane holds you to a pace falling steadily from the shot's speed to `T.deepLaneEnd`, about your own afterburner, and lets you go for its last `T.deepLaneFree` px so you can turn and burn. Your heading stays your own and your engine stays off; only your speed along the lane is held (and made up by hand past Box2D's cap, `Game:carryFast`). Gate lanes lay out no rock (`Game:populateLane`).
+- **Speed tells.** On the shot and in the lane, dust specks streak past you (`T.deepDust*`, `drawSpeedDust`), thin streaks trail behind the ship and any NPC on the shot (`T.deepTrail`, `drawSpeedTrail`), and the view shakes harder the faster you go (`T.deepShake*`). There is no glow round the ship.
+- **Coming out.** Into a pocket, the lane comes out `T.deepStandOff` px short of its edge, heading in, with room to stop before it. Nothing is cleared out of your way. The way home drops you back in `T.deepHomeIn` px inside the edge of the planet's whole system space, not its own map's, heading in on the bearing out of the complex (`D.arrivalRadius`).
+- **Other ships.** NPCs and hires take the same shot and the same lane. A ship a gate fires is on a ride down that gate's lane (`r.gateShot`, `D.ride`). If you're on the same lane it's woken there as traffic you can see, carried as you are (`A.laneSample`, `e.deepShot`), and it crosses into the map ahead at the far end. Offline it comes out where the lane does, on the same clock. Hires near you when the gate fires go through right after you, `T.deepHireGap` s apart, and fly with you again once they're out (`D.boardHires`). A hire that was somewhere else flies to the gate and is fired after you (`lateHires`).
 
-## NPCs
-- NPCs take the same missions from the same job board (rule 4) and run complexes with the same rules,
-  online and offline (rule 2). Offline needs a twin: a crew's run resolves on the sim's own clock.
-- A complex mission is an open contract: many crews (player and NPCs) can take the same one at once
-  and each gets the coordinate. Whoever clears the complex first is paid; for everyone else it
-  disappears and the mission ends. The job board today gives each offer one owner (`o.owner` in
-  `src/tasks.lua`, made so two ships never haul the same cargo), so this needs a new multi-holder
-  offer kind, with a cap on takers.
-- Beating an NPC to it can annoy them: goodwill toward that captain (and maybe their faction) drops.
-  Open: how much, and whether it can turn into a fight inside the complex.
+## The complex
+- A site (`data/sites.lua`, template `complex`, `deep = true`) that `src/sites.lua` and `src/wildcats.lua` handle like a hideout, except that it is in nobody's space, never raids, has no base and doesn't count as a hideout or its crew as part of the wildcat population.
+- Three pockets with one ship in each. The gate on opens when the pocket is clear.
+- The first pocket has an open gate home. Going past it warns you, then locks you in until everyone in the complex is dead.
+- Dying in there works as it does anywhere, and the complex stays open for the others.
+- Cleared, it is gone for everyone once the last ship leaves.
 
-## First content (placeholder)
-- One gate per planet to start.
-- One placeholder mission type: "survey these coordinates", posted by stations, unlocks a complex.
-- One placeholder complex: three pockets, placeholder crews, cleared when all are beaten.
-- Later: missions to deliver goods to a complex, by NPCs and the player.
+## Contracts
+- An **open contract**: `Tasks.post` with `open = true, cap, holders`. Up to `T.deepCrews` (3) crews hold it at once. You and your hires are one crew. B-121 can use the same offer for hideouts.
+- On the board it is "Clear the complex" (`src/complex_quests.lua`). Taking it puts the complex on that gate's list. Dropping it takes it off.
+- The crew that kills the last ship is paid `T.deepPay`. Everyone else's contract ends. Each ship also has a bounty that pays whoever kills it.
+- The world keeps up to `T.deepMax` complexes, one a gate. An untaken one closes after `T.deepSiteLife` (1 h). A taken one closes an hour after the last crew still on it signed, and never while somebody is inside.
 
-## Decided for implementation (27 Dec)
-- One to two gates per planet, at different spots in open space, clear of moons and stations.
-- Cap of 3 crews per open contract (you plus your hires count as one).
-- The contract is winner takes all. Per-ship bounties still pay whoever kills the ship.
-- Unclaimed contract lasts `T.deepSiteLife` (1 h), then the complex closes.
-- Pocket 1 has a return gate; going past it warns, then locks you in.
-- Dying inside works as anywhere else; the complex stays open for other crews.
-- A beaten NPC loses goodwill with you; past a threshold they may attack you.
+## Your hires
+Hires following you go through the gate with you, and through every gate after it. One that was elsewhere flies to the gate and comes in after you. Orders to hold, dock or go home are refused in there.
 
-## Left open on purpose
-- Who posts complex missions and why. For now a placeholder poster: stations in a system with a gate.
-  The real reasons plug in later.
+## NPC crews
+- Bounty hunters take the contract from the same task board, like a site bounty (kinds `complex`, and `complex_crew` for the rest of the taker's squad if it leads one).
+- A squad meets at the gate, waits up to `T.deepMuster`, and goes in. The first ones through hold back until the rest arrive. In the first pocket a ship that breaks may leave; past it nobody does.
+- Offline, each shot takes as long as yours and the pockets are fought round by round (`W.round`). Where you can see them, they fly into the gates, the lane and the pockets, and fight as live ships.
+- Rival crews leave each other and you alone, unless you shoot them.
 
-## Build order
-1. Gates on the map, the destination list, the shot and arrival, an empty pocket, the way home. One test.
-2. Missions that unlock a destination, shared with hires.
-3. The placeholder complex, the lock, clearing, and the exit.
-4. NPCs taking the missions, online and offline, and the race.
-5. Move wildcat hideout bounties onto open contracts too, replacing the `T.bountySlots` copies of
-   `site_bounty` (docs/world/wildcats.md steps 7 to 9). Separate PR.
+## Grudges
+Only the captain minds, never its faction (`D.grudges`).
+
+| When you finish first | What it does |
+|---|---|
+| Still on its way there | Nothing |
+| It was inside | Loses goodwill (`T.deepLossInside`), more if it is ambitious |
+| It lost a crewmate or barely survived | More again (`T.deepLossBad`) |
+| You fought the same pocket together | Roughly evens out (`T.deepBeside`) |
+| It was nearly dead when you were in there with it | It likes you more (`T.deepSaved`) |
+| You shot it | The usual penalty for that, on top |
+
+Good history softens the loss and bad history deepens it. One race never makes an enemy (`T.deepLossFloor`). A captain who already hates you and has the temper (`T.deepHothead`) comes after you; the calm ones only show it when hailed. It all goes in the captain's history.
+
+## Later
+- Who posts these and why, better crews and more templates.
+- Goods delivered to a complex, by NPCs and the player.
+- Hideout bounties on open contracts (B-121).
