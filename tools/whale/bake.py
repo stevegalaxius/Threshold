@@ -52,10 +52,13 @@ def run():
          "fine=GF(np.random.default_rng(11).normal(size=(NU,NV)),(1.4,1.0),mode='nearest');fine/=fine.std()\n"
          "H+=.45*fine*np.clip(W/160,.2,1)*(1-.4*throat)"),
         # the lip's folds carry on the throat pleats that run into it (each
+        # taken where the body meets the rim: about CUT rows of the design's
+        # in from the end of the head in the middle, none at the sides;
         # fold where a pleat meets the rim; plain where the back is plain),
         # and no metal teeth inside it
         ("puck=np.abs(np.sin(An*NP+.35*np.sin(An*3)))**.5",
-         "puck=np.interp(np.cos(An),vv,pleat[0]*throat[0]+(1-throat[0]))"),
+         "rr=np.round(CUT*RES*np.sqrt(np.clip(1-vv**2,0,1))).astype(int);jj=np.arange(NV)\n"
+         "puck=np.interp(np.cos(An),vv,pleat[rr,jj]*throat[rr,jj]+(1-throat[rr,jj]))"),
         ("h+=.05*ring*(1-gap)+.035*ring2*(1-seg2)", ""),
         # (the pleats' grooves run on out over the lip to where it folds in,
         # as deep as they are on the body, not stopping at a smooth roll)
@@ -77,7 +80,7 @@ def run():
         src = src.replace(a, b)
     argv, sys.argv = sys.argv, ["ribbed_generator.py", "belly"]
     from scipy.ndimage import zoom
-    g = {"__name__": "whale", "RES": RES, "zoom": zoom}
+    g = {"__name__": "whale", "RES": RES, "zoom": zoom, "CUT": 30.7}
     exec(compile(src, "ribbed_generator.py", "exec"), g)
     sys.argv = argv
     return g
@@ -149,7 +152,14 @@ def one_surface(g, place, c0, S):
     # there, and its line resampled from there back to the tail.
     rim = lip["up"]["p"][0]
     bp = place(X, Y)
-    cut = np.array([np.argmin(np.hypot(*(bp[:, j] - rim[j]).T)) for j in range(NV)], float)
+    # (to a fraction of a row, and smooth across: cut on whole rows, each
+    # line started a step off its neighbour and the pleats there kinked)
+    def near(j):
+        d = np.hypot(*(bp[:, j] - rim[j]).T); k = int(np.clip(np.argmin(d), 1, NU - 2))
+        a, b, c = d[k - 1], d[k], d[k + 1]; den = a - 2 * b + c
+        return k + (np.clip(.5 * (a - c) / den, -.5, .5) if den > 1e-12 else 0)
+    from scipy.ndimage import gaussian_filter1d
+    cut = gaussian_filter1d(np.array([near(j) for j in range(NV)]), 4, mode="nearest")
     rows = np.linspace(0, 1, NU)
     def body(A):
         out = np.empty_like(A)
@@ -160,18 +170,28 @@ def one_surface(g, place, c0, S):
                 for k in range(A.shape[2]): out[:, j, k] = np.interp(uu, np.arange(NU), A[:, j, k])
         return out
     b = dict(p=body(bp), n=body(N), c=body(C), m=body(M))
-    b["p"][0] = rim
+    # (the body's line meets the rim exactly; what it's off by is taken up
+    # over its first stretch, not all in the first row, which kinked)
+    fall = np.clip(1 - np.arange(NU) / 120, 0, 1) ** 2
+    b["p"] = b["p"] + (rim - b["p"][0])[None] * fall[:, None, None]
     # The lip starts as the body's own skin where they meet and turns to its
-    # own flesh going in (by Q .70 in the middle, .92 at the sides: there
-    # the lip turns edge-on, and the body's one line of skin carried far
-    # in smeared into streaks), so there's nothing to line up.
+    # own flesh going in (by Q .70). Over that band it carries on the skin
+    # the body has past the rim, line by line, from where the body was cut
+    # on toward the end of the head; not the body's last row drawn out
+    # (that smeared into streaks and kinked the pleats at the sides).
+    colsI = np.arange(NV)[None]
     for name in ("up", "low"):
         q = lip[name]
-        lo_ = .70 + .22 * (vv / np.abs(vv).max())[None] ** 4
-        w = np.clip((q["q"] - lo_) / (.995 - lo_), 0, 1)
+        f = np.clip((1 - q["q"]) / .30, 0, 1)
+        u = cut[None] * (1 - f)
+        k = np.clip(np.floor(u).astype(int), 0, NU - 2); t = (u - k)[..., None]
+        skin = lambda A: A[k, colsI] * (1 - t) + A[k + 1, colsI] * t
+        # (toward the sides the body has hardly any skin past the rim to give,
+        # and drawn out over the band it stretched; there the lip is its own)
+        w = (1 - f) * ss(8, 45, cut)[None]
         w = (w * w * (3 - 2 * w))[..., None]
-        q["c"] = q["c"] * (1 - w) + b["c"][0][None] * w
-        n = q["n"] * (1 - w) + b["n"][0][None] * w
+        q["c"] = q["c"] * (1 - w) + skin(C) * w
+        n = q["n"] * (1 - w) + skin(N) * w
         q["n"] = n / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9)
     # In drawing order (later on top): the lower lip from its edge into the
     # middle, the throat and upper lip back out to the rim, the body to the tail.
