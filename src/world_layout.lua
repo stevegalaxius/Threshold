@@ -585,35 +585,16 @@ W.navigation={
  }, population={patrol=1}},
 }
 
--- Billboards. Each ad is a small pixel picture in data/billboards/ (80 by
--- 40; edit it in any paint program, or drop in a new .png and name it
--- here), shown in a frame that is an ordinary F2 prop (data/wrecks/
--- billboard.lua). They're scenery: nothing hits them and nothing saves.
--- What shows says who holds the space: the Estates show no soda (they ban
--- it), Zhuhai only quota notices, the Diwan nothing.
---
--- W.ads: every ad, by the name of its picture. text is its copy, shown on
--- the hover card; powers are the faction ids (src/reputation.lua) whose
--- space runs it ('independent' for space nobody holds). Every billboard in a
--- power's space shows one of the ads that power runs, the same one at the
--- same spot each time. To add an ad: drop its .png in data/billboards/ and
--- add a line here. A power with no ads (the Diwan) has bare space.
+-- Billboards: where they stand. The ads themselves (picture, hover text, whose
+-- space runs each) are in data/billboards.lua. Each shows in a frame that is
+-- an ordinary F2 prop (data/wrecks/billboard.lua). They're scenery: nothing
+-- hits them and nothing saves. A spot shows the same ad each time, picked
+-- from the ads that run in that space.
 --
 -- In system space, one stands in the gap after every billboardEvery-th buoy
 -- of each highway, halfway to the next, billboardSide px off the lane.
 W.defaults.billboardEvery,W.defaults.billboardSide=2,0
-W.ads={
- beauty={text="TIMELESS. Paris - Venus.",powers={'estates','providence'}},
- bowman={text="Bowman's No. 14. It is our pleasure to serve you.",powers={'estates','ceres','jove','bowman','providence'}},
- casino={text="Everybody wins. Credit available at the door.",powers={'jove','providence'}},
- hotel={text="Rooms available. Neptune, every night of the year.",powers={'hexagon'}},
- liquor={text="State Reserve. The approved choice.",powers={'jove'}},
- milliways={text="Milliways. Dinner with a view, Pluto.",powers={'milliways','independent'}},
- quota={text="Steel quota 104%. The Mandate thanks you for your contribution.",powers={'zhuhai'}},
- -- (no soda in the Estates: they ban it)
- soda={text="Soda. It's only soda.",powers={'ceres','jove','bowman','hexagon','milliways','providence','independent'}},
- waterpark={text="Bring the kids! Europa. All major debts accepted.",powers={'jove'}},
-}
+W.ads=require('data.billboards')
 -- Round the planets and moons, in orbit with the stations' current:
 -- orbitAds.near of them on a ring nearAt px outside the station track, and
 -- orbitAds.far on a ring farAt of the way from the station track out to the

@@ -696,7 +696,7 @@ end
 
 local SUN_AT = math.atan2(Light.SUN[2], Light.SUN[1])
 -- A navigation buoy uses its F2 prop, or the original beacon when unassigned.
--- Billboards (see W.ads in src/world_layout.lua): the frame is the
+-- Billboards (the ads are in data/billboards.lua): the frame is the
 -- billboard prop (data/wrecks/billboard.lua), lit like any hull, and the
 -- ad's picture (data/billboards/<name>.png) fills its part named "screen".
 local adImages, adScreen = {}, nil
@@ -759,24 +759,24 @@ local function adOnScreen(game, x, y)
 end
 -- The ads round the planets and moons in this map, and round its busy
 -- stations (W.defaults.orbitAds, W.navigation[area].busy).
--- The ads a power runs (W.ads), in name order, by power; and the one
+-- The ads a power runs (data/billboards.lua), in name order; and the one
 -- that stands at a spot: picked from the pool by the spot's key, so it
 -- stays put as the pool grows or shrinks around it.
-local adPools
+local adPools = {}
 local function adPool(power)
-	if not adPools then
-		adPools = {}
-		local names = {}
-		for name in pairs(require("src.world_layout").ads) do names[#names + 1] = name end
-		table.sort(names)
-		for _, name in ipairs(names) do
-			for _, p in ipairs(require("src.world_layout").ads[name].powers or {}) do
-				adPools[p] = adPools[p] or {}
-				table.insert(adPools[p], name)
-			end
+	power = power or "independent"
+	local pool = adPools[power]
+	if not pool then
+		pool = {}
+		for name, ad in pairs(require("src.world_layout").ads) do
+			local runs = not ad.powers   -- (none listed: it runs everywhere)
+			for _, p in ipairs(ad.powers or {}) do runs = runs or p == power end
+			if runs then pool[#pool + 1] = name end
 		end
+		table.sort(pool)
+		adPools[power] = pool
 	end
-	return adPools[power or "independent"] or {}
+	return pool
 end
 local function powerOf(area, id)
 	local Rep = require("src.reputation")
@@ -1215,7 +1215,7 @@ local function drawSystemSpace(game, overlay)
 	local prop = nav and nav.buoyProp or layout.defaults and layout.defaults.buoyProp
 	if prop and not (data.wrecks[prop] and data.wrecks[prop].kind == "prop") then prop = nil end
 	local lr = max(5, 3 * Common.screenPx)
-	-- billboards in the gaps of the highways (W.ads, by who holds the planet)
+	-- billboards in the gaps of the highways (by who holds the planet)
 	local ads = adPool(powerOf(planet))
 	local every, side = layout.defaults.billboardEvery or 2, layout.defaults.billboardSide or 900
 	local buoys = game.spaceBuoys or {}
