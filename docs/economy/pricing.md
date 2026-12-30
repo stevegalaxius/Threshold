@@ -125,3 +125,25 @@ The fast suite (`tests/pricing.lua`) checks that the settings name real
 goods and tiers, every made good is priced from a recipe within its markup,
 a base cost carries through to what's made from it, and the viewer's data
 is complete.
+
+## What isn't counted in crew-hours yet
+
+Audited in December 2026, closing the old pricing follow-up (B-106, then
+B-108). Everything in `src/tuning.lua` written as a multiple of `HOUR`
+follows the root: the clone fee, police, miner, hunter and hire wages,
+retooling, shore leave, base upkeep, head, robbery and wreck bounties,
+freight pay and handling, ship delivery and rescue pay. Still set in plain
+credits, on purpose for now:
+
+- hull and module prices (hand prices in `data/ships/` and `data/modules.lua`);
+- fuel, which isn't priced by the hour of burn;
+- NPC cash floors and starting money: `npcSupplyReserve`, `tradeReserve`,
+  `restReserve`, `npcSpareReserve`, `npcBaseOrderReserve`,
+  `npcStartingCredits`, `crewFounderCredits`, `startCredits`;
+- station stakes and opening balances: `stakePercentPublic`,
+  `stakePercentPrivate`, `stakeOfferBelow`, `stationOpeningCredits`,
+  `factionOpeningCredits`.
+
+NPC miners' pay was badly spread when last measured: about 1.6 crew-hours
+an hour on average, but two thirds earned nothing, waiting at full drills
+(`love . --probe miners`). Revisit any of these only as its own task.
