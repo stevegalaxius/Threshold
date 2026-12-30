@@ -1,6 +1,5 @@
 -- Clone bays (B-118). Cloning is a service anyone can buy, at the stations
--- that have a bay: every major residential or research station, and the
--- cartel's freeports (src/world_layout.lua, entry.cloneBay). The player
+-- that have a bay: every major research station and every freeport (src/world_layout.lua, entry.cloneBay). The player
 -- and NPC pilots use the same bays, under the same rules:
 --
 --   * the fee (T.cloneFee) goes to the bay's station (src/accounts.lua)
@@ -15,8 +14,9 @@
 -- goodwill), in a new ship got the way any arrival gets one. A bay out of
 -- stock holds its clones until stock comes in or T.cloneBayHold runs out.
 --
--- Raiders only use the cartel's bays and everyone else only lawful ones,
--- so a raider whose system has no freeport bay dies for good.
+-- Freeports serve anyone. A raider can use only a freeport, in its own
+-- system, so one with no freeport there dies for good; lawful pilots use
+-- the labs too.
 --
 -- The bay is u.cloneBay = { [id] = { record, area, role, bay, at } }.
 -- Waiting clones are off u.npcs, so the dead still leave the gap that
@@ -38,7 +38,7 @@ function C.hasBay(id)
  local p=id and L.byId[id]
  return p~=nil and p.kind=='station' and p.cloneBay==true
 end
-local function cartel(id) local p=L.byId[id];return p.uses~=nil and p.uses.pirateBase==true end
+local function freeport(id) local p=L.byId[id];return p.fullMarket==true or (p.uses~=nil and p.uses.pirateBase==true) end
 local function outlaw(r)
  return r~=nil and (r.populationGroup=='pirate' or r.affiliation==require('src.reputation').CARTEL)
 end
@@ -46,11 +46,11 @@ local function root(area) local m=require('src.fields').moons[area];return m and
 
 -- The bay a pilot (or the player, r nil) uses, from a station: that
 -- station if it has one, else the first bay in the same area, then in the
--- same system, then anywhere. Raiders take only cartel bays in their own
--- system.
+-- same system, then anywhere. Raiders take only freeport bays in their
+-- own system.
 function C.bayFor(r,from)
- local wantCartel=outlaw(r)
- local function ok(id) return C.hasBay(id) and cartel(id)==wantCartel end
+ local raider=outlaw(r)
+ local function ok(id) return C.hasBay(id) and (freeport(id) or not raider) end
  if from and ok(from) then return from end
  local here=from and L.byId[from];local area=here and here.area or (r and (r.home or r.area))
  local best,rank
@@ -60,7 +60,7 @@ function C.bayFor(r,from)
    if not best or k<rank or (k==rank and id<best) then best,rank=id,k end
   end
  end
- if wantCartel and rank==2 and area then return nil end
+ if raider and rank==2 and area then return nil end
  return best
 end
 
