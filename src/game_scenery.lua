@@ -501,4 +501,182 @@ function Game:spawnAsteroids(n, minD)
 	end
 end
 
+
+-- Billboards (B-116): scenery, placed from W.billboards (src/world_layout.lua)
+-- and the ads in data/billboards.lua; drawn by src/render.lua, shown on the
+-- local map. Nothing collides with them and nothing saves: the list is
+-- rebuilt for each map (and again when its highway buoys change).
+
+-- The ads a power runs, in name order (none listed: it runs everywhere).
+local adPools = {}
+local function adPool(power)
+	power = power or "independent"
+	local pool = adPools[power]
+	if not pool then
+		pool = {}
+		for name, ad in pairs(require("src.world_layout").ads) do
+			local runs = not ad.powers
+			for _, p in ipairs(ad.powers or {}) do runs = runs or p == power end
+			if runs then pool[#pool + 1] = name end
+		end
+		table.sort(pool)
+		adPools[power] = pool
+	end
+	return pool
+end
+local function powerOf(area, id)
+	local Rep = require("src.reputation")
+	return (id and Rep.NODES[id]) or Rep.ofArea(area) or Rep.ofArea(Fields.mapOf(area))
+end
+-- n ads for a spot, picked by its key (so it shows the same ones every time,
+-- and a new ad only moves the spots it lands on), none twice on one board.
+local function adsAt(pool, key, n)
+	local h = 5381
+	for c = 1, #key do h = (h * 33 + key:byte(c)) % 2147483647 end
+	local out = {}
+	for k = 1, min(n, #pool) do out[k] = pool[(h + (k - 1) * 7) % #pool + 1] end
+	for k = 2, #out do if out[k] == out[k - 1] then out[k] = pool[(h + k) % #pool + 1] end end
+	return out
+end
+
+function Game:billboards()
+	local key = self.spaceBuoys or false
+	if self.boardList and self.boardKey == key then return self.boardList end
+	local W = require("src.world_layout")
+	local cfg = W.billboards
+	local list = {}
+	self.boardList, self.boardKey = list, key
+	local function add(b, pool, keyName, panels, animated)
+		if #pool == 0 then return end
+		b.key, b.panels = keyName, panels
+		b.ads = adsAt(pool, keyName, animated and cfg.deep.cycle or panels)
+		b.animated = animated or nil
+		b.w, b.fire, b.keepAt = 0, 0, self.time + cfg.turn.keep[1] + random() * (cfg.turn.keep[2] - cfg.turn.keep[1])
+		list[#list + 1] = b
+	end
+	local traffic = W.stationAdCounts()
+	local bodyTraffic = {}
+	for area, ids in pairs(traffic) do for _, n in pairs(ids) do bodyTraffic[area] = (bodyTraffic[area] or 0) + n end end
+	local areas = {}
+	for area in pairs(W.navigation) do areas[area] = true end
+	for area in pairs(traffic) do areas[area] = true end
+	for area in pairs(areas) do
+		local F = Fields[area]
+		if F and (area == self.fieldId or Fields.mapOf(area) == self.fieldId) then
+			local cx, cy = Fields.center(area)
+			-- along each station's orbit, ahead and behind
+			local c = cfg.stations
+			for id, n in pairs(traffic[area] or {}) do
+				local place = Locations.byId[id]
+				if place then
+					local boards, panels = 1, 1
+					if n >= c.single then boards, panels = min(c.maxBoards, max(1, floor(n / c.perBoard))), min(4, 2 + floor(n / c.perPanel)) end
+					for k = 1, boards do
+						local side = k % 2 == 1 and 1 or -1
+						local dist = c.ahead + floor((k - 1) / 2) * c.spacing
+						add({ place = function(_, clock)
+							local m = place.motion
+							if m.type == "orbit" and m.radius and m.radius > 0 then
+								local m2 = setmetatable({ phase = m.phase + side * dist / m.radius }, { __index = m })
+								local x, y, a = Locations.motionPosition(m2, clock)
+								return x + cx, y + cy, a + pi / 2
+							end
+							local x, y = Locations.position(id, clock)
+							return x + side * dist, y, 0
+						end }, adPool(powerOf(area, id)), id .. ":" .. k, panels)
+					end
+				end
+			end
+			-- a few lone ones out deep, cycling their ads
+			if F.stationTrack and F.radius then
+				local d = cfg.deep
+				local r = F.stationTrack + (F.radius - F.stationTrack) * d.at
+				for k = 1, d.count do
+					local m = { type = "orbit", radius = r, surface = F.planetR, phase = (k - 0.5) * pi * 2 / d.count + 0.4 }
+					add({ place = function(_, clock)
+						local x, y, a = Locations.motionPosition(m, clock)
+						return x + cx, y + cy, a + pi / 2
+					end }, adPool(powerOf(area)), area .. ":deep:" .. k, 1, true)
+				end
+			end
+		end
+	end
+	-- in the gaps of the system-space highways
+	local buoys = self.spaceBuoys or {}
+	local h = cfg.highways
+	local last = {}
+	for _, b in ipairs(buoys) do local ch = b.from .. ">" .. b.to; last[ch] = max(last[ch] or 0, b.k) end
+	local pool = adPool(powerOf(Fields.systemOf(self.fieldId)))
+	for i, b in ipairs(buoys) do
+		local nb = buoys[i + 1]
+		if nb and nb.from == b.from and nb.to == b.to and not (b.hidden or nb.hidden) then
+			local count = last[b.from .. ">" .. b.to]
+			local d = min(b.k, count - 1 - b.k)
+			local corridor = b.to:find(":cyclers", 1, true)
+			if corridor or d < h.nearEnds or b.k % h.every == 1 then
+				local body = b.k <= count - 1 - b.k and b.from or b.to
+				local panels = (d < h.nearEnds and (bodyTraffic[body] or 0) >= h.busyBody) and h.busyPanels or 1
+				add({ place = function()
+					if not b.x or not nb.x then return end
+					return (b.x + nb.x) / 2 - sin(b.a) * h.side, (b.y + nb.y) / 2 + cos(b.a) * h.side, b.a
+				end }, pool, b.from .. ">" .. b.to .. ":" .. b.k, panels)
+			end
+		end
+	end
+	return list
+end
+
+-- Where each board is, and its turn toward the nearest ship: thrusters at
+-- its corners swing it (b.fire, -1 to 1, for the drawing) and now and then
+-- give a station-keeping puff (b.puffAt, b.puffCorner). Only boards near you
+-- turn; the rest hold their heading.
+function Game:updateBillboards(dt)
+	if self.preview then return end
+	local boards = self:billboards()
+	if #boards == 0 then return end
+	local cfg = require("src.world_layout").billboards.turn
+	local clock = self.universe and self.universe.clock or 0
+	local fx, fy
+	if self.player and self.player.body and not self.player.body:isDestroyed() then fx, fy = self.player.body:getPosition()
+	elseif self.camera then fx, fy = self.camera.x, self.camera.y end
+	local reach = 16000
+	local ships = {}
+	if fx then
+		for _, e in ipairs(self.entities) do
+			if e.kind == "ship" and not e.dead and e.body and not e.body:isDestroyed() then
+				local x, y = e.body:getPosition()
+				if (x - fx) ^ 2 + (y - fy) ^ 2 < reach * reach then ships[#ships + 1] = x; ships[#ships + 1] = y end
+			end
+		end
+	end
+	for _, b in ipairs(boards) do
+		local x, y, base = b.place(self, clock)
+		b.x, b.y = x, y
+		if x then
+			b.a = b.a or base
+			b.fire = 0
+			if fx and (x - fx) ^ 2 + (y - fy) ^ 2 < reach * reach then
+				local best, tx, ty = cfg.watch * cfg.watch
+				for k = 1, #ships, 2 do
+					local d2 = (ships[k] - x) ^ 2 + (ships[k + 1] - y) ^ 2
+					if d2 < best then best, tx, ty = d2, ships[k], ships[k + 1] end
+				end
+				-- (its face, the +y side, toward the ship)
+				local want = tx and math.atan2(ty - y, tx - x) - pi / 2 or b.a
+				local err = (want - b.a + pi) % (pi * 2) - pi
+				local goal = max(-cfg.rate, min(cfg.rate, err * 0.6))
+				local push = max(-cfg.accel, min(cfg.accel, (goal - b.w) / max(dt, 1e-3)))
+				if math.abs(push) < cfg.accel * 0.05 then push = 0 end
+				b.w = b.w + push * dt
+				b.a = b.a + b.w * dt
+				b.fire = push / cfg.accel
+				if self.time > b.keepAt then
+					b.puffAt, b.puffCorner = self.time, floor(random() * 4) + 1
+					b.keepAt = self.time + cfg.keep[1] + random() * (cfg.keep[2] - cfg.keep[1])
+				end
+			end
+		end
+	end
+end
+
 end

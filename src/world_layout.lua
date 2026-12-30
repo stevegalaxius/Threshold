@@ -586,35 +586,47 @@ W.navigation={
 }
 
 -- Billboards: where they stand. The ads themselves (picture, hover text, whose
--- space runs each) are in data/billboards.lua. Each shows in a frame that is
--- an ordinary F2 prop (data/wrecks/billboard.lua). They're scenery: nothing
--- hits them and nothing saves. A spot shows the same ad each time, picked
--- from the ads that run in that space.
+-- space runs each) are in data/billboards.lua. A board is one to four panels
+-- side by side, each an ordinary F2 prop (data/wrecks/billboard.lua) showing
+-- an ad. They're scenery: nothing hits them and nothing saves. A spot shows
+-- the same ads each time, picked from the ads that run in that space. Placed
+-- and turned by Game:updateBillboards (src/game_scenery.lua); the local map
+-- shows them. W.billboards holds every number here:
 --
--- In system space, one stands in the gap after every billboardEvery-th buoy
--- of each highway, halfway to the next, billboardSide px off the lane.
-W.defaults.billboardEvery,W.defaults.billboardSide=2,0
+-- highways: in system space, a board in the gaps between highway buoys.
+--  Every gap within nearEnds of either end (where the lane meets a planet
+--  or moon), then one gap in every `every` further out; a cycler corridor
+--  (a belt's way out to the cyclers' arcs) gets one in every gap. side is px
+--  off the lane. A lane out of a busy body (its stations' traffic, below, at
+--  least busyBody) gets `busyPanels` panels on its near-end boards.
+-- stations: boards along a station's orbit, ahead of and behind it, where
+--  the traffic between stations runs: one board per `perBoard` traffic,
+--  up to maxBoards, the first `ahead` px off and each next `spacing` further.
+--  A board has 2 panels, plus one per `perPanel` traffic, up to 4; a quiet
+--  station (traffic under `single`) gets one single panel.
+-- deep: a few lone boards out in the deep space round each planet and
+--  moon, on a ring `at` of the way from the station track to the map's
+--  edge. Each cycles through `cycle` ads, `every` seconds apiece: the only
+--  boards that animate, since they stand alone.
+-- turn: how a board swings to face the nearest ship within `watch` px, by
+--  thrusters: at most `rate` rad/s, `accel` rad/s/s. `keep` is the seconds
+--  between station-keeping puffs (a range).
+W.billboards={
+ highways={nearEnds=2,every=3,side=0,busyBody=10,busyPanels=2},
+ stations={perBoard=3,maxBoards=3,ahead=3800,spacing=2600,perPanel=3,single=2},
+ deep={count=3,at=0.5,cycle=3,every=18},
+ turn={watch=6000,rate=0.25,accel=0.12,keep={6,14}},
+}
+-- A station's traffic: its role (W.defaults.stationAds), +hub if it's a
+-- logistics hub, +perHome for each 1000 people living there, +perRoute for
+-- each commuter or visitor route (weight) that leads to it from elsewhere,
+-- halved at a minor station, rounded down, capped at max. W.stationAds sets
+-- one station's by hand: W.stationAds['station:earth_1']=12, or 0 for none.
 W.ads=require('data.billboards')
--- Round the planets and moons, in orbit with the stations' current:
--- orbitAds.near of them on a ring nearAt px outside the station track, and
--- orbitAds.far on a ring farAt of the way from the station track out to the
--- map's edge (0.5 = halfway). Give an area its own orbitAds to change any
--- of these there (W.navigation.earth.orbitAds={near=4,far=10,farAt=0.7}),
--- phase (radians) turns its rings round to move them off a station.
-W.defaults.orbitAds={near=6,far=8,nearAt=1500,farAt=0.5,phase=0}
--- Round every station, a scatter of ads that grows with how busy it is,
--- worked out from its entry in W.stations: its role (W.defaults.stationAds,
--- by role), +hub if it's a logistics hub, +perHome for each 1000 people
--- living there, +perRoute for each commuter or visitor route (weight) that
--- leads to it from elsewhere, all halved at a minor station, rounded down
--- and capped at max. They stand ring px from its middle, plus ringEach px
--- per ad past the first few, so a busy one gets a wider cloud. W.stationAds
--- sets one station's count by hand: W.stationAds['station:earth_1']=12, or 0
--- for none.
 W.defaults.stationAds={residential=1.5,trade=2,customs=1.5,shipyard=1,industrial=0.5,research=0.5,mining=0.5,
- hub=3,perHome=0.6,perRoute=0.15,minor=0.5,max=12,ring=3800,ringEach=250}
+ hub=3,perHome=0.6,perRoute=0.15,minor=0.5,max=12}
 W.stationAds={}
--- How many ads stand round a station (see above), by area: { [id]=n }.
+-- Each station's traffic (see above), by area: { [id]=n }.
 function W.stationAdCounts()
  local d,entries,routesTo=W.defaults.stationAds,{},{}
  for area,list in pairs(W.stations) do

@@ -8,7 +8,7 @@ local Map = {}
 local lg = love.graphics
 local colors = {
  station={.55,.92,1}, buoy={.5,.65,.75}, driver={1,.75,.3},
- moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
+ moon_gate={.7,.65,1}, billboard={.95,.8,.45}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
 }
 
 function Map.isOpen(game) return game.localMap ~= nil end
@@ -437,6 +437,20 @@ function Map.draw(game)
    end
   end
  end)
+ -- the billboards (Game:billboards): a small bar, one tick per panel; the
+ -- ad names beside it when zoomed in close enough to read them
+ if game.billboards then
+  lg.setColor(colors.billboard)
+  for _,b in ipairs(game:billboards()) do
+   if b.x and b.a then
+    local x,y=Map.toScreen(game,b.x,b.y)
+    local half=1.5+b.panels*1.5
+    local c,s=math.cos(b.a),math.sin(b.a)
+    lg.line(x-c*half,y-s*half,x+c*half,y+s*half)
+    if scale>0.02 then lg.print(table.concat(b.ads,' / ')..(b.animated and ' (cycles)' or ''),x+6,y+2) end
+   end
+  end
+ end
  require('src.ui.alife_overlay').draw(game,Map.toScreen,HUD.font(12))
  local places,far=Map.places(game),Map.farStations(game)
  local function name(p,x,y)

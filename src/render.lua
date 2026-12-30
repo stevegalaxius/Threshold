@@ -725,111 +725,86 @@ local function screenBox(def)
 	adScreen = box
 	return box
 end
-local function drawAd(game, x, y, angle, name)
+-- One board (Game:billboards, src/game_scenery.lua): its panels side by side,
+-- each the billboard prop with an ad on its screen; a lone deep one wipes to
+-- its next ad every so often; thruster puffs at its corners as it turns.
+local PANEL = 384
+local wipeQuad
+local function drawBoard(game, b)
 	local def = data.wrecks.billboard
 	if not def then return end
 	local box = screenBox(def)
-	-- the buoys' beacon wave, rolling out from it (as drawBuoy's)
-	local t = (game.time * 0.5 + (x * 0.0007) % 1) % 1
-	lg.setColor(1, 0.75, 0.25, 0.35 * (1 - t))
-	lg.setLineWidth(outline(2))
-	lg.circle("line", x, y, 200 + t * 600)
-	lg.push(); lg.translate(x, y); lg.rotate(angle)
-	Light.drawHull(def, def.color or { 0.55, 0.63, 0.74 }, 0.37, outline(2), Common.screenPx)
-	local img = adImage(name)
-	if img then
-		-- (lit up, so its bright colours catch the glow, like windows do)
-		lg.setColor(0.92, 0.92, 0.92)
-		lg.draw(img, box.x0, box.y0, 0, (box.x1 - box.x0) / img:getWidth(), (box.y1 - box.y0) / img:getHeight())
+	local Wl = require("src.world_layout")
+	local half = b.panels * PANEL / 2
+	lg.push(); lg.translate(b.x, b.y); lg.rotate(b.a)
+	-- puffs: a turn fires a diagonal pair, against the way the corner moves;
+	-- a station-keeping puff is one corner, straight out
+	local px = Common.screenPx
+	local function plume(cx, cy, dx, dy, len)
+		local l = sqrt(dx * dx + dy * dy); dx, dy = dx / l, dy / l
+		local w = 10
+		lg.setColor(0.75, 0.88, 1, 0.55)
+		lg.polygon("fill", cx - dy * w, cy + dx * w, cx + dy * w, cy - dx * w, cx + dx * len, cy + dy * len)
 	end
-	HullShape.drawLights(def, game.time, Common.screenPx)
-	-- (its screen on the screen this frame, for its hover card: Cargo.drawAdTooltip)
-	local ax, ay = lg.transformPoint(box.x0, box.y0)
-	local bx, by = lg.transformPoint(box.x1, box.y0)
-	local dx, dy = lg.transformPoint(box.x0, box.y1)
+	local corners = { { -half - 6, -110 }, { half + 6, -110 }, { half + 6, 110 }, { -half - 6, 110 } }
+	if math.abs(b.fire or 0) > 0.05 then
+		local len = (40 + 50 * math.abs(b.fire)) * (0.85 + 0.15 * math.sin(game.time * 40))
+		local pair = b.fire > 0 and { 2, 4 } or { 1, 3 }
+		for _, k in ipairs(pair) do
+			local cx, cy = corners[k][1], corners[k][2]
+			local s = b.fire > 0 and 1 or -1
+			plume(cx, cy, cy * s, -cx * s, len)
+		end
+	end
+	if b.puffAt and game.time - b.puffAt < 0.3 then
+		local c = corners[b.puffCorner]
+		plume(c[1], c[2], c[1], c[2], 70 * (1 - (game.time - b.puffAt) / 0.3))
+	end
+	for p = 1, b.panels do
+		local lx = (p - (b.panels + 1) / 2) * PANEL
+		lg.push(); lg.translate(lx, 0)
+		Light.drawHull(def, def.color or { 0.55, 0.63, 0.74 }, 0.37, outline(2), px)
+		local name, img, wipe, nextImg = b.ads[p], nil, 0, nil
+		if b.animated then
+			local every = Wl.billboards.deep.every
+			local t = (game.time + #b.key) / every
+			local i = floor(t) % #b.ads
+			name = b.ads[i + 1]
+			-- (the last half second of each: the next ad wipes across)
+			local f = (t % 1) * every - (every - 0.5)
+			if f > 0 then wipe, nextImg = f / 0.5, adImage(b.ads[(i + 1) % #b.ads + 1]) end
+		end
+		img = name and adImage(name)
+		local bw, bh = box.x1 - box.x0, box.y1 - box.y0
+		if img then
+			-- (lit up, so its bright colours catch the glow, like windows do)
+			lg.setColor(0.92, 0.92, 0.92)
+			lg.draw(img, box.x0, box.y0, 0, bw / img:getWidth(), bh / img:getHeight())
+		end
+		if nextImg and wipe > 0 then
+			wipeQuad = wipeQuad or lg.newQuad(0, 0, 1, 1, 1, 1)
+			local iw, ih = nextImg:getWidth(), nextImg:getHeight()
+			wipeQuad:setViewport(0, 0, max(1, floor(iw * wipe)), ih, iw, ih)
+			lg.setColor(0.92, 0.92, 0.92)
+			lg.draw(nextImg, wipeQuad, box.x0, box.y0, 0, bw / iw, bh / ih)
+			lg.setColor(1, 1, 1, 0.8)
+			lg.rectangle("fill", box.x0 + bw * wipe - 2 * px, box.y0, 2 * px, bh)
+		end
+		HullShape.drawLights(def, game.time, px)
+		-- (its screen on the screen this frame, for its hover card: Cargo.drawAdTooltip)
+		local ax, ay = lg.transformPoint(box.x0, box.y0)
+		local bx, by = lg.transformPoint(box.x1, box.y0)
+		local dx, dy = lg.transformPoint(box.x0, box.y1)
+		game.adsShown = game.adsShown or {}
+		table.insert(game.adsShown, { ax, ay, bx - ax, by - ay, dx - ax, dy - ay, text = name and (Wl.ads[name] or {}).text })
+		lg.pop()
+	end
 	lg.pop()
-	game.adsShown = game.adsShown or {}
-	table.insert(game.adsShown, { ax, ay, bx - ax, by - ay, dx - ax, dy - ay, text = (require("src.world_layout").ads[name] or {}).text })
 end
--- Whether (x, y) is within reach of the screen (for the ones in system space).
-local function adOnScreen(game, x, y)
-	local w, h = lg.getDimensions()
-	local reach = (sqrt(w * w + h * h) / 2 + 400) * Common.screenPx
-	return (x - game.camera.x) ^ 2 + (y - game.camera.y) ^ 2 < reach * reach
-end
--- The ads round the planets and moons in this map, and round its busy
--- stations (W.defaults.orbitAds, W.navigation[area].busy).
--- The ads a power runs (data/billboards.lua), in name order; and the one
--- that stands at a spot: picked from the pool by the spot's key, so it
--- stays put as the pool grows or shrinks around it.
-local adPools = {}
-local function adPool(power)
-	power = power or "independent"
-	local pool = adPools[power]
-	if not pool then
-		pool = {}
-		for name, ad in pairs(require("src.world_layout").ads) do
-			local runs = not ad.powers   -- (none listed: it runs everywhere)
-			for _, p in ipairs(ad.powers or {}) do runs = runs or p == power end
-			if runs then pool[#pool + 1] = name end
-		end
-		table.sort(pool)
-		adPools[power] = pool
-	end
-	return pool
-end
-local function powerOf(area, id)
-	local Rep = require("src.reputation")
-	return (id and Rep.NODES[id]) or Rep.ofArea(area) or Rep.ofArea(Fields.mapOf(area))
-end
-local function adAt(pool, key)
-	local h = 5381
-	for c = 1, #key do h = (h * 33 + key:byte(c)) % 2147483647 end
-	return pool[h % #pool + 1]
-end
-local adCounts
-local function drawOrbitAds(game, nearPoint)
-	local layout = require("src.world_layout")
-	local L = require("src.locations")
-	local clock = game.universe and game.universe.clock or 0
-	for area, nav in pairs(layout.navigation) do
-		local F = Fields[area]
-		local ads = adPool(powerOf(area))
-		if F and (area == game.fieldId or Fields.mapOf(area) == game.fieldId) then
-			local cx, cy = Fields.center(area)
-			local o = setmetatable(nav.orbitAds or {}, { __index = layout.defaults.orbitAds })
-			local n = 0
-			local function ring(count, radius)
-				for k = 1, count do
-					local m = { type = "orbit", radius = radius, surface = F.planetR, phase = o.phase + (k - 0.5) * pi * 2 / count + radius * 1e-4 }
-					local x, y, a = L.motionPosition(m, clock)
-					x, y = x + cx, y + cy
-					n = n + 1
-					if #ads > 0 and nearPoint(x, y, 600) then drawAd(game, x, y, a + pi / 2, adAt(ads, area .. radius .. ":" .. k)) end
-				end
-			end
-			if F.stationTrack then
-				ring(o.near, F.stationTrack + o.nearAt)
-				ring(o.far, F.stationTrack + ((F.radius or F.stationTrack * 2) - F.stationTrack) * o.farAt)
-			end
-			-- (round each station, as many as its traffic earns: W.stationAdCounts)
-			adCounts = adCounts or layout.stationAdCounts()
-			local d = layout.defaults.stationAds
-			for id, count in pairs(adCounts[area] or {}) do
-				local pool = adPool(powerOf(area, id))
-				if L.byId[id] and #pool > 0 then
-					local x, y = L.position(id, clock)
-					local seed = #id * 0.37
-					for k = 1, count do
-						-- (golden-angle turns, each a little further out: a loose cloud, not a ring)
-						local a = seed + k * 2.39996
-						local off = d.ring + max(0, k - 3) * d.ringEach
-						local ax, ay = x + cos(a) * off, y + sin(a) * off
-						if nearPoint(ax, ay, 600) then drawAd(game, ax, ay, a + pi / 2, adAt(pool, id .. ":" .. k)) end
-					end
-				end
-			end
-		end
+local function drawBoards(game, nearPoint)
+	if not game.billboards then return end
+	for _, b in ipairs(game:billboards()) do
+		if b.x and b.a and nearPoint(b.x, b.y, b.panels * PANEL / 2 + 200) then drawBoard(game, b) end
 	end
 end
 
@@ -1215,20 +1190,6 @@ local function drawSystemSpace(game, overlay)
 	local prop = nav and nav.buoyProp or layout.defaults and layout.defaults.buoyProp
 	if prop and not (data.wrecks[prop] and data.wrecks[prop].kind == "prop") then prop = nil end
 	local lr = max(5, 3 * Common.screenPx)
-	-- billboards in the gaps of the highways (by who holds the planet)
-	local ads = adPool(powerOf(planet))
-	local every, side = layout.defaults.billboardEvery or 2, layout.defaults.billboardSide or 900
-	local buoys = game.spaceBuoys or {}
-	for bi, b in ipairs(buoys) do
-		-- (in the gap after every billboardEvery-th buoy, halfway to the next of its chain)
-		local nb = buoys[bi + 1]
-		if #ads > 0 and b.k % every == 1 and nb and nb.from == b.from and nb.to == b.to and not (b.hidden or nb.hidden) then
-			local n = floor(bi / every)
-			local off = (n % 2 == 0) and side or -side
-			local ax, ay = (b.x + nb.x) / 2 - sin(b.a) * off, (b.y + nb.y) / 2 + cos(b.a) * off
-			if adOnScreen(game, ax, ay) then drawAd(game, ax, ay, b.a, adAt(ads, b.from .. b.to .. ":" .. b.k)) end
-		end
-	end
 	for _, b in ipairs(game.spaceBuoys or {}) do
 	if not b.hidden then
 		for _, arm in ipairs(b.arms or {}) do
@@ -1388,7 +1349,7 @@ function drawWorld(game, overlay, boundaryAngle)
 	if game.sleepers then
 		DebrisView.visit(game.sleepers, cx, cy, hw, hh, nearest, furthest, debris, moving)
 	end
-	drawOrbitAds(game, nearPoint)
+	drawBoards(game, nearPoint)
 	for _, e in ipairs(game.entities) do
 		if e.kind == "asteroid" and not e.giant and e.line then
 			local x, y = Pose.position(e)
