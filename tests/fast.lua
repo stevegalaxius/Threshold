@@ -121,7 +121,15 @@ return function(game)
  require("tests.hotbar")()
  require("tests.comms")(fresh())
  local g=fresh()
+ -- (moons and outposts are regions of their planet's map, so loading one
+ -- loads the planet again: each real map is loaded once, and the outposts
+ -- as regions are checked by tests/merged_space.lua)
+ local maps,seenMap={},{}
  for _,id in ipairs(Fields.list) do
+  local key=Fields.mergedMoon(id) or id
+  if not seenMap[key] then seenMap[key]=true;maps[#maps+1]=id end
+ end
+ for _,id in ipairs(maps) do
   local ok,err=xpcall(function() g:loadField(id);run(g,1) end,debug.traceback)
   assert(ok,('map %s: %s'):format(id,tostring(err)))
   if id=='jupiter' then
@@ -140,7 +148,7 @@ return function(game)
   end
   assert(#g.entities>0,'map '..id..' has no entities')
  end
- print('ok  content: '..#Fields.list..' maps load')
+ print('ok  content: '..#maps..' maps load ('..#Fields.list..' areas)')
  -- The station registry (docs/stations.md) matches src/world_layout.lua.
  do
   local f=io.open('src/world_layout.lua','r')
