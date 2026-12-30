@@ -520,9 +520,9 @@ function Game:step(dt, sample)
 				-- like a station's runway, the player flies on under a driver's
 				-- beam and can pull out of it
 				Ship.fly(e, dt)
-			elseif e.driverTractor or e.launch or (e==self.player and self.driverMenu) then
+			elseif e.driverTractor or e.launch or e.deepShot or (e==self.player and self.driverMenu) then
 				Fuel.step(e,e.stats,dt,false)
-				e.mainBurn=e.launch and e.launch.ghost and 1 or 0
+				e.mainBurn=(e.deepShot or e.launch and e.launch.ghost) and 1 or 0
 				e.sideBurn,e.retroBurn,e.foreBurn,e.turnBurn=0,0,0,0
 			else
 				if e.cruise then self:cruise(e, dt) elseif e.def and not e.piloted then AI.think(self, e, dt) end
@@ -780,13 +780,16 @@ function Game:followCamera(dt, aimX, aimY)
 		self:updateComputers(dt)
 		local ship = self:pilotedShip()
 		local x, y = Pose.position(ship)
-		if p.launch or p.runup or p.coasting then
+		if p.launch or p.runup or p.coasting or p.deepRide then
 			-- carried by a driver (launching, on the run-up, coasting the
 			-- lane): one rule for all of it, look
 			-- down the line ahead. The follow lags its target by v/8, so a
 			-- target v/4 out leaves the view v/8 ahead of the ship, held
 			-- within a fixed share of the screen so it never runs off.
 			local vx, vy = ship.body:getLinearVelocity()
+			-- (a deadspace gate's shot is faster than its body can say)
+			local L = p.launch
+			if L and L.shot and L.speed then vx, vy = L.shot.dx * L.speed, L.shot.dy * L.speed end
 			self.camera:follow(x + vx * 0.25, y + vy * 0.25, x + vx * 0.25, y + vy * 0.25, dt)
 			local w, h = love.graphics.getDimensions()
 			local cap = 0.3 * min(w, h) / max(self.camera.zoom, 0.01)

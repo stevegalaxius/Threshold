@@ -120,6 +120,8 @@ end
 -- last few thousand px stay clear for the drivers.
 function Game:populateLane()
 	local lane, trip = self.lane, self.trip
+	-- (a gate's lane is open space: nothing laid out on it)
+	if trip.gate then return end
 	local rng = love.math.newRandomGenerator(random(1, 2147483646))
 	local W = T.laneWidth
 	local s1, s2 = -lane.half + 3000, lane.half - 3000
@@ -246,6 +248,9 @@ function Game:shotLaunch()
 end
 function Game:shotSpeed(s)
 	local lane = self.lane
+	if self.trip and self.trip.deep then
+		return require("src.deadspace").laneSpeed(s + lane.half, 2 * lane.half, true)
+	end
 	local v0, v1 = self:shotLaunch(), T.laneEntrySpeed
 	local u = max(0, min(1, (s + lane.half) / (2 * lane.half)))
 	if u >= 1 then return 0 end
@@ -301,6 +306,17 @@ function Game:updateLane(dt)
 					end
 					e.laneFrame = true
 					if flow ~= 0 then e.flowX, e.flowY = tx * flow, ty * flow else e.flowX, e.flowY = nil, nil end
+					-- (past the lane's say on a deadspace lane: you're on your own)
+					if p.deepRide and self:shotSpeed(s) <= 0 then p.deepRide = nil end
+				elseif e.deepShot then
+					-- a ship a deadspace gate fired, flying the lane the way the
+					-- lane carries you, on its own line (src/deadspace.lua)
+					local v = require("src.deadspace").laneSpeed(s + lane.half, 2 * lane.half)
+					local want = e.deepLine or 0
+					local side = (want - n) * 2
+					b:setLinearVelocity(tx * v - ty * side, ty * v + tx * side)
+					b:setAngle(phi)
+					b:setAngularVelocity(0)
 				elseif e.cruise and not (self.trip and self.trip.moon) then
 					-- traffic rides the lane the same way, its own direction
 					local flow = T.laneFlow * (e.cruiseDir or 1) * k

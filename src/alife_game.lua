@@ -362,6 +362,21 @@ function A.install(Game)
     A.capture(self,e,false)
     self:remove(e,true)
     self.alifeOnline[id]=nil
+   elseif e.deepShot and self.lane and select(1,self:toLane(e.body:getPosition()))>=self.lane.half-400 then
+    -- out of the far end of a deadspace gate's lane, the way you come out:
+    -- into the map ahead if it's alive beside us (src/deadspace.lua)
+    local r=records[id]
+    A.capture(self,e,true)
+    e.deepShot=nil
+    local to=r and r.gateShot and r.gateShot.to
+    local target,dx,dy
+    if to then target,dx,dy=self:trafficNeighbour(to) end
+    local at=target and {x=x+dx,y=y+dy}
+    local hire=r and require('src.deadspace').offLane(self,r,at,clock)
+    if target then
+     cross(self,target,e,r,dx,dy)
+     if hire then r.escort=true end
+    else self:remove(e,true); self.alifeOnline[id]=nil end
    elseif e.alifeLane and select(1,self:toLane(e.body:getPosition()))*e.cruiseDir>=self.lane.half then
     A.capture(self,e,true)
     local r=records[id]

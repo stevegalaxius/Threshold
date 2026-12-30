@@ -11,7 +11,12 @@ The jobs, crews and names are placeholders. Who posts the contracts and why is l
 - It is the same acceleration gate as the ones inside sites (`Game:spawnSiteGate`, drawn as a small mass driver in `src/render.lua`); the breech, aim and shot are the mass drivers' (`src/transit_drivers.lua`).
 
 ## The shot
-Pick a destination and the gate swings round to it, the way a mass driver does (`D.aim`), then fires you down the sites' own gate lane (`Game:throughGate`, `launchTrip` with `T.gateLaneLength`) into the complex's first pocket, coming in the way the pocket is laid out to be entered (`D.bearing`; all of a complex's pockets are turned to its bearing). The gates between pockets are the sites' own. The way out is the same lane home, which comes out `T.deepLandSide` to the side of the planet's gate, clear of its way in (`trip.land`, `D.landing`). Hires following you ride the lane on your wing.
+Pick a destination and the gate swings round to it, the way a mass driver does (`D.aim`), and fires you.
+
+- **Over the system.** Out of the barrel at `T.deepLaneSpeed`, then `T.deepShotTime` s along the bearing, as fast as it takes to reach the far side of the system: out past its furthest moon or outpost, or the pocket's edge inside a complex (`D.reach`, `D.shot`). The speed swells and eases back to `T.deepLaneSpeed` for the white flash into the lane, so the lane picks up at the speed the shot left off. The ship is moved along the line by hand, since Box2D won't move a body faster than 15,360 px/s. The view looks down the line ahead, as on a driver's shot.
+- **The lane.** Every deadspace gate fires down a lane of `T.deepLaneLength` (`D.lane`, `trip.deep`): the planet's gate into the first pocket, the gates between pockets, and the way out home. You come in at its mouth with no run-up. The lane carries you from `T.deepLaneSpeed` down to `T.deepLaneEnd`, steering across it only, and lets you go for its last `T.deepLaneFree` px so you can turn and burn. Gate lanes lay out no rock (`Game:populateLane`).
+- **Coming out.** Into a pocket, the lane comes out `T.deepStandOff` px short of its edge, heading in, with room to stop before it. Nothing is cleared out of your way. The way home comes out `T.deepLandSide` to the side of the planet's gate, clear of its way in (`trip.land`, `D.landing`).
+- **Other ships.** NPCs and hires take the same shot and the same lane. A ship a gate fires is on a ride down that gate's lane (`r.gateShot`, `D.ride`). If you're on the same lane it's woken there as traffic you can see, carried as you are (`A.laneSample`, `e.deepShot`), and it crosses into the map ahead at the far end. Offline it comes out where the lane does, on the same clock. Hires near you when the gate fires go through right after you, `T.deepHireGap` s apart, and fly with you again once they're out (`D.boardHires`). A hire that was somewhere else flies to the gate and is fired after you (`lateHires`).
 
 ## The complex
 - A site (`data/sites.lua`, template `complex`, `deep = true`) that `src/sites.lua` and `src/wildcats.lua` handle like a hideout, except that it is in nobody's space, never raids, has no base and doesn't count as a hideout or its crew as part of the wildcat population.
@@ -32,7 +37,7 @@ Hires following you go through the gate with you, and through every gate after i
 ## NPC crews
 - Bounty hunters take the contract from the same task board, like a site bounty (kinds `complex`, and `complex_crew` for the rest of the taker's squad if it leads one).
 - A squad meets at the gate, waits up to `T.deepMuster`, and goes in. The first ones through hold back until the rest arrive. In the first pocket a ship that breaks may leave; past it nobody does.
-- Offline, each shot takes as long as yours and the pockets are fought round by round (`W.round`). Where you can see them, they fly into the gates and fight as live ships.
+- Offline, each shot takes as long as yours and the pockets are fought round by round (`W.round`). Where you can see them, they fly into the gates, the lane and the pockets, and fight as live ships.
 - Rival crews leave each other and you alone, unless you shoot them.
 
 ## Grudges

@@ -264,7 +264,8 @@ function H.update(game)
       if area then settle(game,r,area,node) end
      end
     end
-   elseif e and scene==game and not e.dockState and not p.dockState then
+   -- (not one a deadspace gate fired, flying its lane: src/deadspace.lua)
+   elseif e and scene==game and not e.dockState and not p.dockState and not r.gateShot then
     local x,y=e.body:getPosition()
     if (x-px)^2+(y-py)^2<T.hireEscortRange^2 then
      local area,node=H.place(game,x,y)

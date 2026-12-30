@@ -180,8 +180,11 @@ function Game:updateDriverLaunch(p,dt)
 				for _, f in ipairs(p.body:getFixtures()) do f:setSensor(true) end
 			end
 			local ft = L.t - T.driverAlign
-			-- (an acceleration gate is a much gentler shot than a driver)
-			local v0 = g.gate and T.gateExitSpeed or T.driverExitSpeed
+			-- (an acceleration gate is a much gentler shot than a driver; a
+			-- deadspace gate's carries you across the system, src/deadspace.lua)
+			local D = g.gate and require("src.deadspace")
+			local deep = D and D.isDeep(self, g)
+			local v0 = deep and T.deepLaneSpeed or g.gate and T.gateExitSpeed or T.driverExitSpeed
 			local v1 = g.gate and T.gateCoastSpeed or T.driverCoastSpeed
 			local s
 			if ft < T.driverFire then
@@ -189,6 +192,36 @@ function Game:updateDriverLaunch(p,dt)
 				local u = ft / T.driverFire
 				s = v0 * u * u
 				if p==self.player then self:shake(0.08 * u) end
+			elseif deep then
+				-- out over the system, faster the further it has to go, and
+				-- back to the lane's speed for the flash into it. Moved
+				-- along the line by hand: far faster than Box2D moves a body.
+				if not L.shot then
+					L.shot = D.shot(self, x, y, dx, dy)
+					-- (who was with you as it fired: they're fired after you)
+					if p==self.player then self.deepHires = D.hiresAtGate(self) end
+				end
+				local t = ft - T.driverFire
+				local along
+				along, s = D.shotAt(L.shot, t)
+				L.speed = s
+				p.body:setPosition(L.shot.x + dx * along, L.shot.y + dy * along)
+				if p==self.player and not L.kicked then
+					L.kicked = true
+					self:shake(0.6)
+					self:spark(x, y, 30, { 0.7, 0.95, 1 })
+				end
+				if t >= T.deepShotTime then
+					if p==self.player then
+					 self.driverCut = true
+					 self.flash = { t = 0, life = 0.7, peak = 1 }
+					 self.pendingGate = L.driver.gate; self.pendingGateTo = L.to
+					else
+					 p.launch=nil
+					 p.deepFired=true;self.deepFired=true
+					 if g.driverShip==p then g.driverShip=nil end
+					end
+				end
 			else
 				-- out of the muzzle and still climbing, the camera pulling
 				-- wide so everything falls away behind you

@@ -78,21 +78,36 @@ return function()
  assert(math.abs((trip.bearing-want+math.pi)%(2*math.pi)-math.pi)<0.01,'the lane does not leave on the bearing the gate swung to')
  local t0=g.time
  g.player.intent.thrust,g.player.intent.boost=0,false
- assert(until_(g,40,function() return g.fieldId==Sites.fieldId(inst.id,1) end),'the lane never came out in the pocket, but in '..tostring(g.fieldId))
+ -- the lane carries you, from the speed the shot left off at, then lets you go
+ local p0=g.player
+ local vx,vy=p0.body:getLinearVelocity()
+ assert(math.abs(math.sqrt(vx*vx+vy*vy)-T.deepLaneSpeed)<600,('the lane picked up at %d px/s, not the shot\'s %d'):format(math.sqrt(vx*vx+vy*vy),T.deepLaneSpeed))
+ assert(not p0.runup,'held on a run-up into a gate\'s lane')
+ local rock=0;for _,e in ipairs(g.entities) do if e.kind=='asteroid' then rock=rock+1 end end
+ assert(rock==0,rock..' rocks laid out on a gate\'s lane')
+ assert(until_(g,10,function() return not g.player.deepRide end),'never let go of in the lane')
+ local free=g.time-t0
+ -- from there on you can turn and brake, and stop short of the pocket
+ local function brake()
+  local p=g.player;local x,y=p.body:getPosition();local vx,vy=p.body:getLinearVelocity()
+  p.intent.aimX,p.intent.aimY=x-vx*10,y-vy*10
+  local a=p.body:getAngle();local want=math.atan2(-vy,-vx)
+  p.intent.thrust=math.cos(want-a)>0.9 and 1 or 0
+ end
+ assert(until_(g,10,function() brake();return g.fieldId==Sites.fieldId(inst.id,1) end),'the lane never came out in the pocket, but in '..tostring(g.fieldId))
  local x,y=g.player.body:getPosition()
- local vx,vy=g.player.body:getLinearVelocity()
+ vx,vy=g.player.body:getLinearVelocity()
  assert(math.cos(math.atan2(vy,vx)-math.atan2(-y,-x))>0.9,'came out of the lane flying some other way than in to the pocket')
- -- no brakes at all: it still ends inside the pocket, short of its crew
  local start=dist(x,y,0,0)
+ local R=Fields[g.fieldId].radius
+ assert(start>R,('came out of the lane %d px inside the pocket\'s edge'):format(R-start))
  g.player.armor=1e9
- -- (it comes in under way, along the line kept clear; drifting rock may
- -- still be in it, as anywhere)
- run(g,1)
- local x1,y1=g.player.body:getPosition()
- assert(dist(x1,y1,0,0)<start-1000,'did not come in under way')
- run(g,11)
+ until_(g,20,function() brake();local vx,vy=g.player.body:getLinearVelocity();return vx*vx+vy*vy<100^2 end)
  x,y=g.player.body:getPosition()
- print(('ok  gates: 8 stand clear; turned %.2f rad, lane %.1f s, %d px into the pocket'):format(swung,g.time-t0-12,start-dist(x,y,0,0)))
+ local stop=dist(x,y,0,0)
+ assert(stop>R,('braking from where the lane let go still ran %d px into the pocket'):format(R-stop))
+ g.player.intent.thrust=0
+ print(('ok  gates: 8 stand clear; turned %.2f rad, free of the lane after %.1f s, came out %d px short of the edge, stopped %d px short'):format(swung,free,start-R,stop-R))
  assert(not g.player.dead,'died coming in')
  local W=require('src.wildcats')
  for _,r in ipairs(W.members(u,g.fieldId)) do
@@ -112,6 +127,7 @@ return function()
  gate=D.findGate(g,'earth');local lx,ly=g:driverLocal(gate,x,y)
  assert(dist(x,y,gx,gy)<6000,('came home %d px from the gate'):format(dist(x,y,gx,gy)))
  assert(not (lx<200 and lx>-gate.zone-300 and math.abs(ly)<gate.zoneWidth+300),'came home in the gate\'s way in')
+ g.player.armor=1e9
  run(g,4)
  assert(not g.player.driverTractor and not g.driverMenu,'the gate caught the ship coming home')
  print(('ok  gates: out and back, %d px from the gate'):format(dist(x,y,gx,gy)))
@@ -156,6 +172,8 @@ return function()
 
  -- Through all three with a hire -------------------------------------------------
  local Squads,Hires=require('src.squads'),require('src.hires')
+ -- (whatever is about out by the gate is not what's tested here)
+ assert(not g.player.dead,'died by the gate after coming home');g.player.armor=1e9
  u.credits=1e6
  local prize=D.create(u,'earth');D.sign(u,prize,'player',u.clock)
  Q.state(u).next=0;Q.update(u,u.clock,g)
@@ -204,12 +222,19 @@ return function()
  local credits=u.credits
  for n=1,3 do
   assert(until_(g,30,function() return g.lane or g.fieldId=='lane' end),'no lane to pocket '..n)
+  -- fired after you, it flies the lane behind you, in sight
+  local function inLane() local e=require('src.live_ships').here(g,hire.id);return e and e.deepShot and e end
+  assert(until_(g,3,inLane),'the hire is not flying the lane to pocket '..n..' behind you')
+  local hs=g:toLane(inLane().body:getPosition());local ps=g:toLane(g.player.body:getPosition())
+  assert(hs<ps and ps-hs<T.deepLaneSpeed*T.deepHireGap*2,('the hire is %d px from you in the lane'):format(ps-hs))
   local came=until_(g,40,function() return g.fieldId==Sites.fieldId(prize.id,n) end)
   assert(came,'the lane to pocket '..n..' never came out: in '..tostring(g.fieldId))
   assert(g.fieldId==Sites.fieldId(prize.id,n),'expected pocket '..n..', got '..g.fieldId)
   g.player.armor=1e9;g.player.intent.thrust,g.player.intent.boost=0,false
-  run(g,.5)
-  assert(require('src.live_ships').here(g,hire.id),'the hire did not come through to pocket '..n)
+  -- (fired after you, it comes out of the lane after you)
+  local hs=hire.gateShot
+  assert(until_(g,5,function() return require('src.live_ships').here(g,hire.id)~=nil end),
+   ('the hire did not come through to pocket %d: %s, on a shot %s, awake %s'):format(n,tostring(hire.state),tostring(hs and hs.from..' to '..hs.to),tostring(require('src.live_ships').awake(g,hire.id))))
   require('src.live_ships').here(g,hire.id).armor=1e9
   assert(not Hires.command(g,hire,'home'),'a hire can leave a locked complex')
   local out=gateTo('exit')
@@ -348,17 +373,41 @@ return function()
   g.player.armor=1e9;g.player.body:setLinearVelocity(0,0)
   for _,h in ipairs(two) do local e=Live.here(g,h.id)
    if e and e.launch and not h.flew then h.flew=true;fired=fired+1 end
+   -- (held on the shot till you're on the lane yourself)
+   local s=h.gateShot;if s and not h.held then h.held=true;s.depart=u.clock+120;h.assault.hop=s.depart+D.laneTime(s.len) end
   end
   return two[1].assault and two[2].assault
  end)
  assert(took and fired>=1,('the crew did not take the gate: %s, %s, fired %d'):format(tostring(two[1].state),tostring(two[2].state),fired))
  assert(not Live.here(g,two[1].id),'a ship on the shot is still here')
- -- (held on the shot till you're there yourself)
- for _,h in ipairs(two) do h.assault.hop=u.clock+9 end
- D.sign(u,seen,'player',u.clock);g:enterSite(seen.id)
- assert(g.fieldId==Sites.fieldId(seen.id,1))
+ -- you go through after them, and see them in the lane ahead of you
+  D.sign(u,seen,'player',u.clock)
+ -- (once it's swung back from firing them)
+ until_(g,20,function() g.player.armor=1e9;return (gate.aimLeft or 0)<0.002 end)
+ -- (anything loose can knock you off the way in: line up again)
+ local took=false
+ for _=1,4 do
+  if took then break end
+  g.player.driverCooldown=0;approach(g,gate)
+  took=until_(g,10,function() g.player.armor=1e9;return List.isOpen(g) end)
+ end
+ assert(took,('the gate did not take you after the crew: ship %s, tractor %s, menu %s, cooldown %s, known %s, at %s, open %s %s, aim %s, field %s'):format(tostring(gate.driverShip),tostring(g.player.driverTractor~=nil),tostring(g.driverMenu~=nil),tostring(g.player.driverCooldown),tostring(D.knows(u,seen)),table.concat({g:driverLocal(gate,g.player.body:getPosition())}," "),tostring(g:gateOpen(gate)),tostring((select(2,g:gateOpen(gate)))),tostring(gate.aimLeft),g.fieldId));g:engageGate(seen.id)
+ assert(until_(g,30,function() return g.lane or g.fieldId=='lane' end),'no lane after the crew')
+ -- (a second ahead of you: the gate took them a while before it took you)
+ for _,h in ipairs(two) do
+  local s=assert(h.gateShot,'a hunter on the shot has no ride down the lane');assert(s.to==g.trip.to and s.from==g.trip.from,'the crew is on another lane than yours')
+  s.depart=u.clock-1;h.assault.hop=s.depart+D.laneTime(s.len)
+ end
+ local function ahead(h) local e=Live.here(g,h.id);return e and e.deepShot and g:toLane(e.body:getPosition())>g:toLane(g.player.body:getPosition()) end
+ assert(until_(g,2,function() return ahead(two[1]) and ahead(two[2]) end),'the crew is not in sight in the lane ahead of you')
+ assert(until_(g,15,function() g.player.armor=1e9;return g.fieldId==Sites.fieldId(seen.id,1) end),'the lane after the crew did not come out in its pocket')
  local both=until_(g,15,function() g.player.armor=1e9;return Live.here(g,two[1].id) and Live.here(g,two[2].id) end)
- assert(both,'the crew did not come in after you: '..tostring(two[1].assault and two[1].assault.hop)..' '..u.clock)
+ if not both then
+  local px,py=g.player.body:getPosition()
+  for _,h in ipairs(two) do local a=h.assault;print(h.id,h.state,a and a.pocket,a and a.x,a and a.y,a and a.hop,h.gateShot and 'shot',Live.awake(g,h.id),h.area,px,py,g.fieldId) end
+ end
+ assert(both,'the crew did not come out of the lane into the pocket: '..tostring(two[1].assault and two[1].assault.hop)..' '..u.clock)
+ for _,h in ipairs(two) do assert(not h.gateShot and not h.assault.hop,'out of the lane but still on the shot') end
  for _,h in ipairs(two) do
   local e=Live.here(g,h.id);local s1=Fields[g.fieldId].spawn
   assert(not require('src.combat').hostile(g,e,g.player),'a rival crew shoots at you for being there')
@@ -372,5 +421,5 @@ return function()
  local t1=u.clock
  local onward=until_(g,150,function() g.player.armor=1e9;return two[1].assault and two[1].assault.pocket==2 end)
  assert(onward,'the crew did not go on: '..tostring(two[1].state)..where(two[1]))
- print(('ok  gate: a live crew of 2 through it, on to the next pocket %.0f s after it was clear'):format(u.clock-t1))
+ print(('ok  gate: a live crew of 2 through it, in sight in the lane ahead of you and out into the pocket, on to the next %.0f s after it was clear'):format(u.clock-t1))
 end

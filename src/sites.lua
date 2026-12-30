@@ -482,7 +482,6 @@ function Sites.builders() return builders end
 function Sites.build(game, inst, n)
 	local def = Sites.template(inst)
 	local pk = Sites.pocket(inst, n)
-	if inst.deep then require("src.deadspace").keepOut(game, pk) end
 	inst.pockets[n] = inst.pockets[n] or {}
 	local ctx = { inst = inst, n = n, state = inst.pockets[n], restored = game.restoringArea ~= nil }
 	for _, pc in ipairs(pk.pieces or {}) do
@@ -588,21 +587,25 @@ function Game:throughGate(gate)
 	self.pendingGateTo = nil
 	local g = self:findGate(gate)
 	local bearing = g and g.angle or 0
-	-- a planet's gate (src/deadspace.lua): down the same lane into the
-	-- complex's first pocket, on the bearing it swung to
+	-- a planet's gate (src/deadspace.lua): down a deadspace lane into the
+	-- complex's first pocket, on the bearing it swung to; your hires are
+	-- fired after you
 	local D = require("src.deadspace")
 	if gate.deep then
 		local deep = to and Sites.list(u)[to]
-		if not deep or not Fields[Sites.fieldId(to, 1)] then return end
-		D.bringHires(self)
-		return self:launchTrip(Sites.fieldId(to, 1), nil, { bearing = bearing, length = T.gateLaneLength, gate = true })
+		local field = deep and Sites.fieldId(to, 1)
+		if not deep or not Fields[field] then return end
+		D.boardHires(self, field)
+		return self:launchTrip(field, nil, D.lane(bearing))
 	end
 	local inst = Sites.list(u)[gate.site]
-	if inst and inst.deep then D.bringHires(self) end
-	-- out of a complex: home down the lane, to beside the planet's gate
-	if inst and inst.deep and gate.to == "exit" then
-		return self:launchTrip(inst.home, nil, { bearing = bearing, length = T.gateLaneLength, gate = true,
-			land = D.landing(inst.home, bearing) })
+	-- inside a complex: on to the next pocket, or out of it home, to beside
+	-- the planet's gate
+	if inst and inst.deep then
+		local out = gate.to == "exit"
+		local field = out and inst.home or Sites.fieldId(inst.id, gate.to)
+		D.boardHires(self, field)
+		return self:launchTrip(field, nil, D.lane(bearing, out and D.landing(inst.home, bearing) or nil))
 	end
 	if gate.to == "exit" or not inst then
 		-- (a wildcat site closes only once its crew is beaten: W.cleared)

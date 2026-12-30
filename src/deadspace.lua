@@ -306,8 +306,8 @@ end
 -- themselves (e.gateRun, D.steer), and fight as live ships.
 
 local function alive(r) return r and r.state ~= "dead" and r.state ~= "escaped" end
--- (as long as your own shot down a gate's lane takes)
-local function hopTime() return T.driverAlign + T.driverFire + T.driverCoast + T.gateLaneLength / T.gateExitSpeed end
+-- From the gate taking a ship to its flash into the lane.
+local function shotTime() return T.driverAlign + T.driverFire + T.deepShotTime end
 local function armorShare(r)
 	local hull = r.ship and require("src.data").hulls[r.ship.hull]
 	local full = hull and require("src.stats").compute(hull, r.ship.loadout).armor or 1
@@ -419,15 +419,20 @@ function D.registerTasks(Tasks)
 	}))
 end
 
--- r is on a shot: into pocket `to` of inst, or "exit". It is on no map until
--- D.land puts it down.
-local function shoot(game, u, r, inst, to, clock)
+-- r is on a shot: into pocket `to` of inst, or "exit". lane: when it flashes
+-- into the lane (now, for a ship a gate in sight of you just fired). It is on
+-- no map but the lane's (A.laneSample: a ship on your lane is woken there as
+-- traffic) until it comes out of the far end of it.
+local function shoot(game, u, r, inst, to, clock, lane)
 	Live().release(game, r.id)
 	local was = r.assault
 	local n = to == "exit" and was.pocket or to
 	local f = Fields[Sites().fieldId(inst.id, n)]
+	lane = lane or clock + shotTime()
+	r.gateShot = D.ride(was and Sites().fieldId(inst.id, was.pocket) or inst.home,
+		to == "exit" and inst.home or Sites().fieldId(inst.id, to), lane, r.id)
 	r.assault = { site = inst.id, pocket = n, deep = true, x = f.spawn[1], y = f.spawn[2],
-		since = was and was.since or clock, hop = clock + hopTime(), out = to == "exit" or nil, reason = was and was.reason,
+		since = was and was.since or clock, hop = r.gateShot.depart + D.laneTime(r.gateShot.len), out = to == "exit" or nil, reason = was and was.reason,
 		beside = was and was.beside, saved = was and was.saved }
 	r.area = Sites().fieldId(inst.id, n); r.state = "assault"
 	r.route = {}; r.index = 1; r.node = nil; r.transit = nil; r.encounter = nil; r.driverState = nil; r.queue = nil
@@ -436,36 +441,41 @@ local function shoot(game, u, r, inst, to, clock)
 	require("src.alife_trace").note(r, clock, "wildcat", "shot to " .. inst.id .. " " .. tostring(to))
 end
 
--- The shot lands. In a map you're in it comes out of the lane in sight of
--- you, the way you do.
+-- A hunter out of the far end of its lane: in the pocket (or home). where:
+-- the spot it came out at, when it flew the end of the lane in sight; else
+-- it comes out where the lane does.
+local function landed(game, u, r, inst, clock, where)
+	local g = r.assault
+	r.gateShot = nil
+	local field = Sites().fieldId(inst.id, g.pocket)
+	if g.out then
+		Wildcats().endAssault(game, u, r, g.reason or "completed")
+		return
+	end
+	local x, y = D.arrival(u, { site = inst.id, pocket = g.pocket })
+	if where then x, y = where.x, where.y end
+	g.hop, g.x, g.y, g.landed = nil, x, y, clock
+	r.taskStatus = "clearing a complex"
+	local c = inst.crews[D.crewOf(u, inst, r.id) or ""]
+	if c then c.entered = c.entered or clock end
+	-- (nobody saw it come in: by now it's in among them)
+	if not where and not Fields.holds(game, field) and Wildcats().held(u, field) then g.x, g.y = Wildcats().assaultSpot(u, inst, g.pocket, r) end
+end
+
+-- The shot lands with nobody on its lane to see it. In a map you're in it
+-- comes out of the end of the lane the way you do, short of the edge and
+-- coming in.
 local function land(game, u, r, inst, clock)
 	local g = r.assault
 	local to = g.out and { planet = inst.home, from = inst.id } or { site = inst.id, pocket = g.pocket }
-	local x, y, a = D.arrival(u, to)
-	-- (each to its own line)
-	local k = (tonumber(tostring(r.id):match("%d+$")) or 0) % 5 - 2
-	x, y = x - sin(a) * k * 260, y + cos(a) * k * 260
-	local field = D.fieldOf(to)
-	local here = Fields.holds(game, field) and not game.lane
-	if g.out then
-		local reason = g.reason or "completed"
-		Wildcats().endAssault(game, u, r, reason)
-		if here and game.player and not game.player.dead then
-			local px, py = game.player.body:getPosition()
-			here = (px - x) ^ 2 + (py - y) ^ 2 < T.deepSeen ^ 2
-		end
-	else
-		g.hop, g.x, g.y, g.landed = nil, x, y, clock
-		r.taskStatus = "clearing a complex"
-		local c = inst.crews[D.crewOf(u, inst, r.id) or ""]
-		if c then c.entered = c.entered or clock end
-		-- (nobody saw it come in: by now it's in among them)
-		if not here and Wildcats().held(u, field) then g.x, g.y = Wildcats().assaultSpot(u, inst, g.pocket, r) end
+	local pose = D.comeOut(u, to, r.id, clock)
+	local here = pose and Fields.holds(game, D.fieldOf(to)) and not game.lane
+	if here and g.out and game.player and not game.player.dead then
+		local px, py = game.player.body:getPosition()
+		here = (px - pose.x) ^ 2 + (py - pose.y) ^ 2 < T.deepSeen ^ 2
 	end
-	if here then
-		local v = T.coastSpeed
-		require("src.alife").wake(game, r, { x = x, y = y, a = a, vx = cos(a) * v, vy = sin(a) * v, w = 0, clock = clock })
-	end
+	landed(game, u, r, inst, clock)
+	if here then require("src.alife").wake(game, r, pose) end
 end
 
 -- Send r at a gate of this map, live, or just through it when it isn't here.
@@ -600,7 +610,8 @@ local function inside(game, u, inst, clock, round)
 	for _, r in ipairs(W.hunters(u, inst.id)) do
 		local g = r.assault
 		if g.hop then
-			if clock >= g.hop then land(game, u, r, inst, clock) end
+			-- (one flying the lane in sight comes out of it by itself)
+			if clock >= g.hop and not Live().awake(game, r.id) then land(game, u, r, inst, clock) end
 		else by[g.pocket] = by[g.pocket] or {}; table.insert(by[g.pocket], r) end
 	end
 	for n = 1, last do
@@ -642,27 +653,34 @@ local function inside(game, u, inst, clock, round)
 end
 
 -- A hire that was somewhere else when you went in flies to the gate by itself
--- (Hires.place) and comes in after you.
+-- (Hires.place) and is fired after you, into the pocket you're in.
 local function lateHires(game, u, clock)
 	local p = game.player
 	local home = not game.lane and p and not p.dead and D.homeOf(game)
-	if not home then return end
+	if not home or not Sites().of(game.fieldId) then return end
 	local gate = L().canonical(D.gateNode(home))
 	for _, r in ipairs(require("src.squads").hires(u)) do
-		if alive(r) and not r.escort and (r.hireOrder or "follow") == "follow" and (r.state == "idle" or r.state == "docked")
+		if alive(r) and not r.escort and not r.gateShot and (r.hireOrder or "follow") == "follow" and (r.state == "idle" or r.state == "docked")
 			and r.node and L().canonical(r.node) == gate and not Live().awake(game, r.id) then
-			r.gateHop = r.gateHop or clock + hopTime()
-			if clock >= r.gateHop then
-				local id, n = Sites().of(game.fieldId)
-				local x, y, a = D.arrival(u, { site = id, pocket = n })
+			D.board(r, home, game.fieldId, clock + shotTime())
+		end
+	end
+end
+
+-- Hires on a shot that nobody saw come out of the end of the lane: out where
+-- the lane comes out, in the map you're in, flying with you again.
+local function hiresIn(game, u, clock)
+	for _, r in ipairs(require("src.squads").hires(u)) do
+		local s = r.gateShot
+		if s and alive(r) and clock >= s.depart + D.laneTime(s.len) and not Live().awake(game, r.id) then
+			r.gateShot = nil
+			local p = game.player
+			local pose = D.comeOut(u, D.placeOf(s.to, s.from), r.id, clock)
+			if pose and p and not p.dead and Fields.holds(game, s.to) and not game.lane and require("src.alife").wake(game, r, pose) then
 				local px, py = p.body:getPosition()
-				local v = T.coastSpeed
-				if require("src.alife").wake(game, r, { x = x, y = y, a = a, vx = cos(a) * v, vy = sin(a) * v, w = 0, clock = clock }) then
-					r.escort, r.escortOffset = true, { x = x - px, y = y - py, a = a }
-				end
-				r.gateHop = nil
+				r.escort, r.escortOffset = true, { x = pose.x - px, y = pose.y - py, a = pose.a }
 			end
-		else r.gateHop = nil end
+		end
 	end
 end
 
@@ -672,6 +690,7 @@ function D.tick(game, clock)
 	local u = game.universe
 	keepStocked(game, u, clock)
 	lateHires(game, u, clock)
+	hiresIn(game, u, clock)
 	local s = u.deadspace
 	local round = clock >= (s.fightNext or 0)
 	if round then s.fightNext = clock + T.offlineCombatTick end
@@ -764,23 +783,6 @@ function D.homeOf(game)
 	return inst and inst.deep and inst.home or nil
 end
 
--- A pocket keeps rock off the line you come in on and away from its gates.
-function D.keepOut(game, pk)
-	local list = game.rockKeepOut or {}
-	game.rockKeepOut = list
-	local x, y = pk.spawn[1], pk.spawn[2]
-	local d = sqrt(x * x + y * y)
-	-- (from outside the edge to a little past the middle)
-	for s = -2000, d + 2500, 700 do list[#list + 1] = { x * (1 - s / d), y * (1 - s / d), 900 } end
-	for _, pc in ipairs(pk.pieces or {}) do
-		if pc.type == "gate" then
-			-- (its approach is behind the breech)
-			local c, s = cos(pc.angle or 0), sin(pc.angle or 0)
-			for back = -600, T.gateZone + 900, 500 do list[#list + 1] = { pc.x - c * back, pc.y - s * back, 700 } end
-		end
-	end
-end
-
 -- The gate's shot ------------------------------------------------------------
 
 -- A destination is { site = id, pocket = n } or { planet = id }: the field it
@@ -819,14 +821,17 @@ function D.landing(planet, bearing)
 	return { x = x + px * side, y = y + py * side }
 end
 
--- Where a ship comes out (an NPC's hop, src/deadspace.lua land): x, y and
--- the heading it arrives on, as the lane would bring it.
+-- Where a lane comes out on the far side: x, y and the heading it comes in on.
+-- Into a pocket, deepStandOff px short of its edge and heading in, on the
+-- line the gate fires down; home, beside the planet's gate (D.landing).
 function D.arrival(u, to)
 	if to.site then
 		local f = Fields[Sites().fieldId(to.site, to.pocket)]
 		if not f then return end
 		local x, y = f.spawn[1], f.spawn[2]
-		return x, y, math.atan2(-y, -x)
+		local d = math.max(1, sqrt(x * x + y * y))
+		local out = (f.radius or 10000) + T.deepStandOff
+		return x / d * out, y / d * out, math.atan2(-y, -x)
 	end
 	-- (home down the lane out of the complex to.from: its return gates point
 	-- back the way its pockets are come into)
@@ -837,51 +842,185 @@ function D.arrival(u, to)
 	return at.x, at.y, h
 end
 
--- Your hires on this map that are following you go through the gate behind
--- you, however far back they are, and come out on your wing
--- (src/hires.lua wakes them there: r.escortOffset).
-function D.bringHires(game)
+-- Where a map's field id is, as a destination; from: the field the lane
+-- set out from (a lane home comes out beside the gate of the complex it
+-- left).
+function D.placeOf(field, from)
+	local site, n = Sites().of(field)
+	if site then return { site = site, pocket = n } end
+	return { planet = field, from = from and Sites().of(from) }
+end
+
+-- The pose ship `id` comes out of the end of a lane in: where the lane comes
+-- out, on its own line across it, at the lane's end speed.
+function D.comeOut(u, to, id, clock)
+	local x, y, a = D.arrival(u, to)
+	if not x then return end
+	local n = D.lineOf(id)
+	local v = T.deepLaneEnd
+	return { x = x - sin(a) * n, y = y + cos(a) * n, a = a, vx = cos(a) * v, vy = sin(a) * v, w = 0, clock = clock }
+end
+
+-- Each ship to its own line across a lane, so a crew fired one after another
+-- doesn't fly one inside another.
+function D.lineOf(id)
+	return ((tonumber(tostring(id):match("%d+$")) or 0) % 5 - 2) * 260
+end
+
+-- The lane every gate in deadspace fires down (Game:launchTrip; land: where
+-- in the map ahead it comes out, if not short of its edge).
+function D.lane(bearing, land)
+	return { bearing = bearing, length = T.deepLaneLength, gate = true, deep = true, land = land }
+end
+
+-- Is gate entity g one of deadspace's: a planet's, or one inside a complex?
+function D.isDeep(game, g)
+	local gate = g and g.gate
+	if not gate then return false end
+	if gate.deep then return true end
+	local inst = gate.site and Sites().list(game.universe)[gate.site]
+	return inst ~= nil and inst.deep == true
+end
+
+-- How far a gate's shot has to carry a ship to cross the map it's fired in:
+-- from (x, y) along (dx, dy) to the far side of the planet's system (out past
+-- its furthest moon or outpost, and its gate), or of a pocket.
+function D.reach(game, x, y, dx, dy)
+	local R = game.arenaRadius or 10000
+	local planet = Fields.systemOf and Fields.systemOf(game.fieldId)
+	if planet == game.fieldId and T.systemSpace[planet] then
+		local clock = game.universe.clock
+		R = Fields[planet].radius or R
+		-- (its moons and outposts, not a cycler going by)
+		for _, id in ipairs(Fields.systemBodies(planet, true)) do
+			local cx, cy = Fields.bodyCenter(id, clock)
+			R = math.max(R, sqrt(cx * cx + cy * cy) + (Fields[id] and Fields[id].radius or 0))
+		end
+		R = math.max(R, sqrt(x * x + y * y))
+	end
+	R = R + T.deepShotMargin
+	local b, c = x * dx + y * dy, x * x + y * y - R * R
+	local disc = b * b - c
+	return disc > 0 and math.max(0, -b + sqrt(disc)) or 0
+end
+
+-- The shot out of a deadspace gate (src/transit_drivers.lua): from the muzzle
+-- at (x, y) along (dx, dy), deepShotTime s at deepLaneSpeed and on top of it
+-- a swell (a half sine) big enough to carry it over the reach, back down to
+-- deepLaneSpeed for the flash, so the lane picks up at the speed it left off.
+function D.shot(game, x, y, dx, dy)
+	local tc, v = T.deepShotTime, T.deepLaneSpeed
+	local reach = D.reach(game, x, y, dx, dy)
+	return { x = x, y = y, dx = dx, dy = dy, swell = math.max(0, reach - v * tc) * pi / (2 * tc) }
+end
+-- Where the shot is t s out of the muzzle (along the line) and how fast.
+function D.shotAt(shot, t)
+	local tc, v = T.deepShotTime, T.deepLaneSpeed
+	t = math.min(t, tc)
+	return v * t + shot.swell * tc / pi * (1 - cos(pi * t / tc)), v + shot.swell * sin(pi * t / tc)
+end
+
+-- The lane, in time: its first stretch slows steadily from deepLaneSpeed to
+-- deepLaneEnd, and its last deepLaneFree px are flown at deepLaneEnd (by
+-- you, at what speed you like). How long it takes, and when the free
+-- stretch starts.
+function D.laneTime(len)
+	local free = math.min(T.deepLaneFree, len)
+	local carried = 2 * (len - free) / (T.deepLaneSpeed + T.deepLaneEnd)
+	return carried + free / T.deepLaneEnd, carried
+end
+-- How far along a lane of length len a ship is t s after it came in, and how
+-- fast it's going.
+function D.laneAlong(t, len)
+	local v0, v1 = T.deepLaneSpeed, T.deepLaneEnd
+	local _, carried = D.laneTime(len)
+	if t <= carried then
+		local a = carried > 0 and (v0 - v1) / carried or 0
+		return v0 * t - a * t * t / 2, v0 - a * t
+	end
+	return len - math.min(T.deepLaneFree, len) + v1 * (t - carried), v1
+end
+-- The lane's speed d px along it; mine: the player's (nothing in the free
+-- stretch, where you fly yourself).
+function D.laneSpeed(d, len, mine)
+	local free = math.min(T.deepLaneFree, len)
+	local v0, v1 = T.deepLaneSpeed, T.deepLaneEnd
+	if d >= len - free then return mine and 0 or v1 end
+	local u = math.max(0, d / math.max(1, len - free))
+	return sqrt(v0 * v0 * (1 - u) + v1 * v1 * u)
+end
+
+-- A ship's ride down a deadspace lane, from field `from` to `to`: in at
+-- `depart`, on its own line across it (D.lineOf).
+function D.ride(from, to, depart, id)
+	return { from = from, to = to, depart = depart, len = T.deepLaneLength, n = D.lineOf(id) }
+end
+
+-- Hire r is fired after you through the planet's gate, or a gate in a
+-- complex: on no map but the lane's till it comes out of it (A.laneSample).
+function D.board(r, from, to, depart)
+	r.gateShot = D.ride(from, to, depart, r.id)
+	r.gateShot.hire = true
+	r.escort, r.escortOffset = nil, nil
+	-- (nothing for it to decide till it's out)
+	r.nextDecisionAt = depart + D.laneTime(r.gateShot.len) + 5
+end
+
+-- Your hires on this map that are flying with you, close by as the gate
+-- fires you: they go through it right behind you (D.boardHires).
+function D.hiresAtGate(game)
 	local H = require("src.hires")
-	local p, n = game.player, 0
-	local a = p.body:getAngle()
+	local p = game.player
+	local list = {}
+	if not p or p.dead then return list end
+	local px, py = p.body:getPosition()
 	for _, e in ipairs(H.online(game)) do
 		local r = H.record(game, e)
 		if r and not e.dockState and (r.hireOrder or "follow") == "follow" then
-			n = n + 1
-			local side = (n % 2 == 1 and 1 or -1) * math.ceil(n / 2) * 420
-			local back = -math.ceil(n / 2) * 320
-			r.escort = true
-			r.escortOffset = { x = cos(a) * back - sin(a) * side, y = sin(a) * back + cos(a) * side, a = a }
+			local x, y = e.body:getPosition()
+			if (x - px) ^ 2 + (y - py) ^ 2 < T.hireEscortRange ^ 2 then list[#list + 1] = r.id end
 		end
 	end
+	table.sort(list, function(a, b) return tostring(a) < tostring(b) end)
+	return list
+end
+-- As the flash takes you into the lane to `to`, the hires that were with you
+-- at the gate are fired after you, one after another.
+function D.boardHires(game, to)
+	local list = game.deepHires or D.hiresAtGate(game)
+	game.deepHires = nil
+	local u = game.universe
+	local clock = u.clock or 0
+	for i, id in ipairs(list) do
+		local r = u.npcs[id]
+		if r and alive(r) and require("src.squads").hiredBy(u, r) then
+			Live().release(game, id)
+			D.board(r, game.fieldId, to, clock + i * T.deepHireGap)
+		end
+	end
+end
+
+-- A ship flying a deadspace lane (A.wake's deepShot) is out of its far end:
+-- its record off the lane and into the map ahead. at: where it came out, in
+-- that map. Returns true if it's a hire, to fly with you again.
+function D.offLane(game, r, at, clock)
+	local s = r.gateShot
+	if not s then return end
+	local u = game.universe
+	if s.hire then r.gateShot = nil return true end
+	local inst = r.assault and Sites().list(u)[r.assault.site]
+	if inst then landed(game, u, r, inst, clock, at) else r.gateShot = nil end
 end
 
 function D.install(Game)
 
--- Each step (src/game.lua): ships the gates fired, and your hires riding a
--- gate's lane with you.
+-- Each step (src/game.lua): ships the gates fired.
 function Game:deepStep()
 	self:takeDeepFired()
-	-- on a gate's lane your hires are on the same shot as you: held on your
-	-- wing (the lane drives you, not your engines, and theirs can't keep up)
-	local trip = self.lane and self.trip
-	local p = self.player
-	if not (trip and trip.gate) or not p or p.dead then return end
-	local H = require("src.hires")
-	local px, py = p.body:getPosition()
-	local vx, vy = p.body:getLinearVelocity()
-	for _, e in ipairs(H.online(self)) do
-		local r = H.record(self, e)
-		local o = r and r.escort and r.escortOffset
-		if o then
-			e.body:setPosition(px + o.x, py + o.y)
-			e.body:setLinearVelocity(vx, vy)
-			e.coasting = true
-		end
-	end
 end
 
--- NPCs a gate has just fired (src/transit_drivers.lua): off this map.
+-- NPCs a gate has just fired (src/transit_drivers.lua): off this map and
+-- into the lane.
 function Game:takeDeepFired()
 	if not self.deepFired then return end
 	self.deepFired = nil
@@ -891,9 +1030,7 @@ function Game:takeDeepFired()
 		local run = e.deepFired and e.gateRun
 		if run then
 			local r, inst = u.npcs[e.alifeId], Sites().list(u)[run.site]
-			local gx, gy = e.body:getPosition()
-			self:spark(gx, gy, 16, D.COLOR)
-			if r and inst then shoot(self, u, r, inst, run.to, u.clock or 0)
+			if r and inst then shoot(self, u, r, inst, run.to, u.clock or 0, u.clock or 0)
 			else self:remove(e) end
 		end
 	end

@@ -190,11 +190,26 @@ T.gateExitSpeed, T.gateCoastSpeed = 5000, 6500
 T.gateZone, T.gateZoneWidth = 900, 170
 -- A planet's gate to deadspace (src/deadspace.lua, data/gates.lua) is a
 -- site's acceleration gate (the gate* sizes above), with nothing loose
--- within deepGateClear of it. It fires down the same gate lane (gateLane*,
--- gateExitSpeed). The lane home out of a complex comes out deepLandSide px to
--- the side of the planet's gate, clear of its way in.
+-- within deepGateClear of it. The lane home out of a complex comes out
+-- deepLandSide px to the side of the planet's gate, clear of its way in.
 T.deepGateClear = 7000
 T.deepLandSide = 2500
+-- Its shot (and the gates inside a complex): out of the barrel at
+-- deepLaneSpeed, then deepShotTime s across the system, as fast as it takes
+-- to reach the far side of it (out past the furthest moon) and easing back to
+-- deepLaneSpeed for the flash into the lane, so the lane picks up at the
+-- speed the shot left off. The ship is moved along the line by hand, since
+-- Box2D won't move a body faster than 15,360 px/s.
+T.deepShotTime, T.deepShotMargin = 2.5, 15000
+-- The lane: deepLaneLength px, carried from deepLaneSpeed down to
+-- deepLaneEnd over all but its last deepLaneFree px, where you're on your
+-- own and can turn and burn. It comes out deepStandOff px short of the
+-- edge of the map ahead, room enough to stop before it.
+T.deepLaneLength, T.deepLaneFree = 30000, 6000
+T.deepLaneSpeed, T.deepLaneEnd = 9000, 3000
+T.deepStandOff = 6000
+-- your hires are fired after you, deepHireGap s apart
+T.deepHireGap = 0.8
 -- The complexes behind them. Up to deepMax are open at once, one a gate; a
 -- new one comes up about every deepEvery. Each is an open contract
 -- (src/tasks.lua) posted by a station in the gate's system: up to deepCrews
