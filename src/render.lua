@@ -841,44 +841,6 @@ local function drawLane(game)
 	end
 end
 
--- The lane buff: a crackling outline round any ship inside a transit
--- lane.
-local function drawLaneBuff(e)
-	-- the mass driver's glow: while it's firing you, then fading off as
-	-- its kick settles in the lane (not just for being in a lane)
-	local K = e.laneKick
-	local buff = e.driverProtected and 1 or K and max(0, 1 - K.t / T.laneKickTime) or e.laneFade
-	if not buff or buff <= 0 or (e.dockState and e.dockState.done and not e.dockState.berth) then return end
-	local x, y = Pose.position(e)
-	local size = e.halfLength
-	local hot = 0
-	local flick = (0.85 + love.math.random() * 0.3) * buff
-	lg.setBlendMode("add")
-	for k = 3, 1, -1 do
-		lg.setColor(0.45 + hot * 0.5, 0.85, 1 - hot * 0.4, (0.1 + 0.08 * hot) * (1.4 - k * 0.3))
-		lg.circle("fill", x, y, size * (1 + k * 0.35 + hot * 0.4) * flick)
-	end
-	lg.setColor(0.8 + hot * 0.2, 0.95, 1, 0.5 + 0.3 * hot)
-	lg.setLineWidth(max(1.5, size * 0.06))
-	lg.circle("line", x, y, size * (1.15 + hot * 0.25) * flick, 24)
-	-- streaks trailing behind, like re-entry flames but cold blue, longer
-	-- the faster you go
-	local vx, vy = e.body:getLinearVelocity()
-	local sp = sqrt(vx * vx + vy * vy)
-	if sp > 200 then
-		local dx, dy = vx / sp, vy / sp
-		local h = min(1.5, sp / T.laneEntrySpeed)
-		lg.setLineWidth(max(2, size * 0.14))
-		for k = -2, 2 do
-			local ox, oy = -dy * k * size * 0.35, dx * k * size * 0.35
-			local len = size * (2 + 4 * h) * (1 - math.abs(k) * 0.18) * flick
-			lg.setColor(0.5, 0.85, 1, (0.18 + 0.25 * h) * (1 - math.abs(k) * 0.25) * buff)
-			lg.line(x + ox, y + oy, x + ox - dx * len, y + oy - dy * len)
-		end
-	end
-	lg.setBlendMode("alpha")
-end
-
 local M_render_planets = require("src.render_planets")
 local drawPlanet, drawRingNoise, ringFade = M_render_planets.drawPlanet, M_render_planets.drawRingNoise, M_render_planets.ringFade
 
@@ -886,7 +848,6 @@ local function drawShip(game, e)
 	-- inside a station: not drawn (parked on a berth: drawn)
 	if e.dockState and e.dockState.done and not e.dockState.berth then return end
 	drawReentry(e, e.halfLength)
-	drawLaneBuff(e)
 	local x, y = Pose.position(e)
 	local a = Pose.angle(e)
 	local hull = e.hull

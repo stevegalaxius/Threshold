@@ -764,7 +764,6 @@ function Game:arrive(back)
 	p.body:setAngularVelocity(spin)
 	self:restoreFlight(p, carry, -ox, -oy)
 	p.driverCooldown = T.driverCooldown
-	if not moon then p.laneFade = 1 end
 
 	self.inputTranslation = { x = -ox, y = -oy }
 	self.camera.x, self.camera.y = camX - ox, camY - oy
@@ -886,7 +885,6 @@ function Game:placeAtDriver(p, exit)
 		end
 		p.body:setPosition(x, y)
 		-- the lane's glow and streaks fade off you instead of blinking out
-		if not exit.moon then p.laneFade = 1 end
 	else
 		local gx, gy = self:driverBreech(g)
 		local ix, iy = -cos(g.angle), -sin(g.angle)

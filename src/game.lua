@@ -725,11 +725,6 @@ end
 -- Per-frame update for things that aren't simulation: effects, camera, toasts.
 function Game:frame(dt, aimX, aimY)
 	-- (the zoom is the player's alone: nothing here takes it over)
-	local p = self.player
-	if p and p.laneFade then
-		p.laneFade = p.laneFade - dt / 1.5
-		if p.laneFade <= 0 then p.laneFade = nil end
-	end
 	if self.flash then
 		self.flash.t = self.flash.t + dt
 		if self.flash.t >= self.flash.life then self.flash = nil end
