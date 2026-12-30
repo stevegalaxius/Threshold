@@ -105,7 +105,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** More from clone bays (`src/clones.lua`): fee tiers, faction-run clinics, insurance.
-- **B-127** Deliver ships you already own. Ship haulers only carry new hulls off a lot (`src/ship_delivery.lua`); let the player, and NPC captains, have a hull parked at one station carried to another, on the same board.
+- **B-128** Deliver ships you already own. Ship haulers only carry new hulls off a lot (`src/ship_delivery.lua`); let the player, and NPC captains, have a hull parked at one station carried to another, on the same board.
 - **B-126** Redo the medical supply chain. Cell stock for clone bays is a placeholder made from food at The Apollo Heritage Foundation (Luna, Earth) (`make_cell_stock`, `data/industry.lua`); give it real inputs alongside medical supplies, with the Estates as the main supplier ([inbox.md](writing/inbox.md), The Estates' beauty house).
 - **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`). The fee is fronted against the ships you own, up to a point ([inbox.md](writing/inbox.md), Who gets cloned), so it needs a credit limit, and past it a plain game over that isn't made into a hard barrier; today credits can go negative without end.
 
