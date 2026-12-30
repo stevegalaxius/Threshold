@@ -57,6 +57,26 @@ def run():
         ("puck=np.abs(np.sin(An*NP+.35*np.sin(An*3)))**.5",
          "puck=np.interp(np.cos(An),vv,pleat[0]*throat[0]+(1-throat[0]))"),
         ("h+=.05*ring*(1-gap)+.035*ring2*(1-seg2)", ""),
+        # (the pleats' grooves run on out over the lip to where it folds in,
+        # as deep as they are on the body, not stopping at a smooth roll)
+        # (and the hide's own bumps over it, as rough as the body's)
+        # The folds and bumps shade the lip but don't move it: moved, its
+        # grooves folded the surface over itself and flickered.
+        ("h+=.075*(puck-1)*ss(.50,.62,Q)*(1-.5*ss(.9,1,Q))",
+         "hd=h.copy();lr=np.random.default_rng(12)\n"
+         "bn=lambda a,b:(lambda z:z/z.std())(GF(lr.normal(size=Q.shape),(a,b),mode='wrap'))\n"
+         "h=h+.085*(puck-1)*ss(.50,.62,Q)+(1.5*bn(2.5*RES,5*RES)+.55*bn(1.2*RES,2.4*RES)+.45*bn(1.4,1.0))/Re*ss(.3,.6,Q)"),
+        ("nn=np.cross(np.gradient(E3,axis=0),np.gradient(E3,axis=1));nn/=np.linalg.norm(nn,axis=-1)[...,None]+1e-9",
+         "nn=np.cross(np.gradient(E3,axis=0),np.gradient(E3,axis=1));nn/=np.linalg.norm(nn,axis=-1)[...,None]+1e-9\n"
+         "E3=C0+(nv*(Ro*np.cos(An))[...,None]+bv*(Ro*np.sin(An))[...,None]+ax*hd[...,None])*Re"),
+        # no seam where the lip meets the head: toward its rim the lip takes
+        # the hide's own colour and slope at that spot, so the skin carries
+        # straight on into it
+        ("EC=EC*(1-EM[...,None])+mc*EM[...,None]",
+         "EC=EC*(1-EM[...,None])+mc*EM[...,None]\n"
+         "sv=np.cos(An);wq=ss(.70,.97,Q)[...,None]\n"
+         "EC=EC*(1-wq)+np.stack([np.interp(sv,vv,C[6*RES,:,k]) for k in range(3)],-1)*wq\n"
+         "nn=nn*(1-.5*wq)+np.stack([np.interp(sv,vv,N[6*RES,:,k]) for k in range(3)],-1)*.5*wq;nn/=np.linalg.norm(nn,axis=-1)[...,None]+1e-9"),
         ("EM=.85*np.clip(ring*(1-gap),0,1)+.8*ring2*(1-seg2)", "EM=np.zeros_like(Q)"),
         ("ro=np.linspace(1,0.02,150);an=np.linspace(0,2*np.pi,361)",
          "ro=np.linspace(1,0.02,150*RES);an=np.linspace(0,2*np.pi,360*RES+1)"),
