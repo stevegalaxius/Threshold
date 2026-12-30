@@ -72,6 +72,7 @@ local Dealers = require("src.dealers")
 local Jobs = require("src.ui.jobs")
 local NewsView = require("src.ui.news")
 local CyclersView = require("src.ui.cyclers")
+local CloneBayView = require("src.ui.clonebay")
 local CaptainsView=require('src.ui.captains')
 local StallView = require("src.ui.stall")
 local Repair = require("src.ui.repair")
@@ -692,7 +693,7 @@ local inRect = require("src.ui.kit").inside
 -- over it. The window is the panels of whichever tab is showing.
 -- In order: trade and work first, then your ships and goods, then the
 -- station's own services to ships, then the station itself.
-local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='cyclers',label='Cyclers'},{id='captains',label='Captains'},{id='news',label='News'}}
+local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='cyclers',label='Cyclers'},{id='clonebay',label='Clone bay'},{id='captains',label='Captains'},{id='news',label='News'}}
 -- The tabs this station offers: Storage, Jobs, Manage and News everywhere
 -- (a satellite has no jobs or management), the rest by its services
 -- (Game.stationServices).
@@ -709,6 +710,8 @@ local function offered(game)
   if t.id=='moorings' then if FobView.has(st) then out[#out+1]=t end
   -- the departures board, wherever cyclers call (src/ui/cyclers.lua)
   elseif t.id=='cyclers' then if CyclersView.offered(game) then out[#out+1]=t end
+  -- register to wake here (src/ui/clonebay.lua)
+  elseif t.id=='clonebay' then if CloneBayView.offered(game) then out[#out+1]=t end
   -- who else is docked here, to talk to (src/ui/captains.lua)
   elseif t.id=='captains' then if CaptainsView.offered(game) then out[#out+1]=t end
   elseif always or t.id=='shipyard' and manufacturing or t.id~='shipyard' and have[t.id] then out[#out+1]=t end
@@ -1137,6 +1140,14 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 		end
 		if Cargo.tab == "news" then return NewsView.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "captains" then return CaptainsView.mousepressed(game,mx,my,button) end
+		if Cargo.tab == "clonebay" then
+			local act = CloneBayView.mousepressed(game, mx, my, button)
+			if act and act.register then
+				game.universe.cloneRegistration = act.register
+				game:toast("CLONE REGISTERED AT " .. require("src.locations").get(act.register).name:upper(), 2)
+			end
+			return
+		end
 		if Cargo.tab == "jobs" then return Jobs.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "stall" then return StallView.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "moorings" then
@@ -1717,6 +1728,11 @@ function Cargo.draw(game)
 		if Cargo.tab == "cyclers" then
    CyclersView.draw(game)
    Station.footer('Cyclers calling here: catch one in its slow stretch through the system and dock.', 'Each loop runs one way round its stops, forever \194\183 A short ride means a long pass')
+   return
+  end
+		if Cargo.tab == "clonebay" then
+   CloneBayView.draw(game, mx, my)
+   Station.footer('The clone bay: register to wake here when you lose your ship.', 'Each revival costs the fee and a cell stock \194\183 An empty bay still wakes you')
    return
   end
 		if Cargo.tab == "captains" then

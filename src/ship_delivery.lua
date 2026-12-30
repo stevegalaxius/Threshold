@@ -503,7 +503,8 @@ Tasks.register("ship_delivery", {
   end
   if t.npcOwner and not t.fob then
    -- an NPC's spare to its home station: parked there as its own
-   local owner=u.npcs and u.npcs[t.npcOwner]
+   -- (or one waiting in a clone bay for a ship: src/clones.lua)
+   local owner=u.npcs and u.npcs[t.npcOwner] or require('src.clones').record(u,t.npcOwner)
    if owner and owner.state~='dead' and owner.state~='escaped' then
     local ship={}
     for k,v in pairs(rec) do if k~='delivery' and k~='lot' and k~='bay' and k~='mooring' then ship[k]=v end end

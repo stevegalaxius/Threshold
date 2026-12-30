@@ -6,22 +6,25 @@
 --   * each revival uses one cell stock off the bay's shelf (made in the
 --     Estates, data/industry.lua; the station orders it like any good)
 --
--- An NPC pilot killed with the fee in the bank pays its bay and waits
--- there; a broke one is gone for good. A waiting clone comes back when
--- its population next sends someone to the same area and line of work
--- (src/population.lua) and its bay has stock: that arrival is the pilot,
--- under the same id (so the same name, personality, history and
--- goodwill), in a new ship got the way any arrival gets one. A bay out of
--- stock holds its clones until stock comes in or T.cloneBayHold runs out.
+-- An NPC pilot killed with at least the fee in the bank waits at its bay
+-- with no ship (state 'cloning', off u.npcs, in u.cloneBay); a broke one
+-- is gone for good. After T.cloneGrowTime, once the bay has a cell stock,
+-- it needs a ship: a spare it keeps at the bay (src/npc_assets.lua), a
+-- hull its faction issues (police), or the best one for its work it can
+-- buy on a lot in the bay's area with its own money. Then it wakes docked
+-- at the bay under the same id (so the same name, personality, history,
+-- rank, goodwill and spares), pays the fee and goes back to work. A hire
+-- rejoins the player's squad. One that can't get a ship within
+-- T.cloneBayHold is gone for good. While it waits, its place in its
+-- population is held for it (src/population.lua).
 --
 -- Freeports serve anyone. A raider can use only a freeport, in its own
 -- system, so one with no freeport there dies for good; lawful pilots use
 -- the labs too.
 --
--- The bay is u.cloneBay = { [id] = { record, area, role, bay, at } }.
--- Waiting clones are off u.npcs, so the dead still leave the gap that
--- brings an arrival. Online and offline share one path: the prune
--- (src/alife_bodies.lua) and the population timers run either way.
+-- u.cloneBay = { [id] = { record, area, role, bay, at } }. Online and
+-- offline share one path: the prune (src/alife_bodies.lua) and the
+-- population update (C.update) run either way.
 local T=require('src.tuning')
 local L=require('src.locations')
 local C={}
@@ -30,7 +33,7 @@ C.item='cell_stock'
 -- What a clone keeps of itself. Everything else (ship, route, work in
 -- hand, squad, a bounty on its head) comes fresh from the arrival.
 C.keep={'captain','origin','ambition','aggression','independence','history',
- 'rank','rankXp','workProfile','goodwill','assets'}
+ 'rank','rankXp','workProfile','goodwill','assets','home','homeStation'}
 
 local function stock() return require('src.stockpile') end
 
@@ -76,38 +79,137 @@ function C.useStock(u,bay)
  return false
 end
 
--- A dead pilot goes in: pays its bay the fee and waits. False when it
--- can't (broke, or no bay for it).
+-- A dead pilot goes in and waits at its bay with no ship. False when it
+-- can't (broke, or no bay for it). The fee is paid when it wakes.
 function C.admit(u,r,clock)
  if not r.populationGroup or r.state~='dead' then return false end
  if (r.credits or 0)<T.cloneFee then return false end
  local bay=C.bayFor(r,r.homeStation)
  if not bay then return false end
- r.credits=r.credits-T.cloneFee
- require('src.accounts').receive(u,bay,T.cloneFee,'sold','clone')
+ r.state='cloning'
  u.cloneBay=u.cloneBay or {}
  u.cloneBay[r.id]={record=r,area=require('src.population').where(r),role=r.populationGroup,bay=bay,at=clock}
  return true
 end
+-- The record of a pilot waiting in a bay, or nil (a ship hauler bringing it
+-- a hull looks it up like a live owner: src/ship_delivery.lua).
+function C.record(u,id) local c=u.cloneBay and u.cloneBay[id];return c and c.record end
+-- Waiting clones by population (area/role), so a stranger doesn't take the
+-- place a clone is coming back to (src/population.lua).
+function C.counts(u)
+ local n={}
+ for _,c in pairs(u.cloneBay or {}) do local k=c.area..'/'..c.role;n[k]=(n[k] or 0)+1 end
+ return n
+end
 
--- The oldest clone waiting for this area and role, or nil. Lapsed ones
--- (T.cloneBayHold) are dropped on the way; a bay with no stock keeps its
--- clones waiting (and counts the shortfall).
-function C.waiting(u,area,role,clock)
- local best
- for id,c in pairs(u.cloneBay or {}) do
-  if clock-c.at>T.cloneBayHold then u.cloneBay[id]=nil
-  elseif c.area==area and c.role==role and (not best or c.at<best.at or (c.at==best.at and id<best.record.id)) then best=c end
+-- A ship for a waking clone, at its bay: a spare it keeps there, a hull its
+-- faction issues (police), or the best one for its work it can buy on a lot
+-- in the bay's area with its own money (less the fee). Returns ship, how.
+local function shipFor(game,c)
+ local u,r,bay=game.universe,c.record,c.bay
+ local Assets=require('src.npc_assets')
+ local spare=Assets.shipsAt(u,r,bay)[1]
+ if spare then return Assets.unpark(u,r,bay,spare),{source='spare',hull=spare.hull} end
+ local P=require('src.population');local def=P.templates[c.role]
+ if not def then return end
+ local area=L.get(bay).area
+ local base=def.purchase and def.purchase(game,area) or require('src.npc_templates').purchase(c.role)
+ local Rank=require('src.npc_rank')
+ local policy=Rank.policy(base,r.rank or 'proficient')
+ local Supply=require('src.npc_ship_supply')
+ local owner=require('src.npc_access').owner(area)
+ if policy.fleets and policy.fleets[owner or ''] and require('src.dealers').serviceYard(owner) then
+  local ship,acq=Supply.fromYard(u,owner,policy,(policy.role or 'service')..'/'..area)
+  if ship then return ship,acq end
  end
- if best and stock().available(u,best.bay,C.item)<1 then
-  require('src.economy').demand(u,best.bay,C.item,1)
+ policy.budget=math.min(policy.budget,(r.credits or 0)-T.cloneFee)
+ if policy.budget<=0 then return end
+ local D=require('src.dealers')
+ local cand=D.purchaseCandidate(u,area,policy,false)
+ if not cand then return end
+ local lot=D.find(u,cand.station,cand.lot.id)
+ if not lot or lot.playerOrder or lot.soldTo then return end
+ local ship=D.ship(lot)
+ if cand.loadout then
+  local Stats,hull=require('src.stats'),require('src.data').hulls[ship.hull]
+  local before=math.max(1,Stats.compute(hull,ship.loadout).armor or 1)
+  ship.loadout=require('src.persistence').copy(cand.loadout)
+  ship.armor=Stats.compute(hull,ship.loadout).armor*math.min(1,(ship.armor or before)/before)
+ end
+ local price=cand.price or lot.price
+ D.take(u,cand.station,lot.id)
+ r.credits=r.credits-price
+ require('src.accounts').receive(u,cand.station,price,'sold','ship:'..lot.hull)
+ return ship,{source='bought',station=cand.station,hull=lot.hull,price=price}
+end
+
+-- A clone wakes: a fresh record of its line of work (its population's
+-- create, under its own id), with its self carried over, in the ship it
+-- got, docked at its bay.
+local function wake(game,c,ship,acquisition,clock)
+ local u,old,bay=game.universe,c.record,c.bay
+ local P=require('src.population');local def=P.templates[c.role]
+ game.arrivalShip=ship;game.arrivalClone={record=old}
+ local ok,r=pcall(def.create,game,L.get(bay).area,bay,clock)
+ local used=game.arrivalClone.used
+ game.arrivalShip=nil;game.arrivalClone=nil
+ if not ok then error(r) end
+ if not r or not used or r.id~=old.id then
+  -- (no work for it right now: the ship waits at the bay as its spare)
+  if r and r.id~=old.id then u.npcs[r.id]=nil end
+  require('src.npc_assets').park(u,old,bay,ship)
   return nil
  end
- return best
+ for _,k in ipairs(C.keep) do if old[k]~=nil then r[k]=old[k] end end
+ r.credits=old.credits-T.cloneFee
+ r.cloned=(old.cloned or 0)+1
+ r.ship=ship;r.speed=require('src.npc').travelSpeed(ship)
+ r.shipAcquisition=acquisition
+ if def.provision then def.provision(game,r) end
+ require('src.supplies').provision(r)
+ r.spawnedAt=clock;r.offset,r.pose,r.transit=nil,nil,nil
+ -- awake at the bay: docked there, its work chosen from there
+ r.route={bay,bay};r.index=1
+ require('src.npc').beginDocked(r,bay,clock,u,0)
+ -- a hire remembers who it flies for (src/squads.lua)
+ local Squads=require('src.squads')
+ local sid=old.hireSquad or old.squad
+ local q=sid==Squads.PLAYER and Squads.playerSquad(u,true) or sid and Squads.state(u).squads[sid]
+ if q and q.payer=='player' and #Squads.members(u,q)<q.size then
+  r.hireWage,r.hireOrder,r.loyalty,r.hireLost=old.hireWage,old.hireOrder,old.loyalty,nil
+  Squads.join(u,q,r)
+ end
+ require('src.accounts').receive(u,bay,T.cloneFee,'sold','clone')
+ C.useStock(u,bay)
+ require('src.simulation_history').note(u,'npc_cloned',clock,r.area,{r.id},{fee=T.cloneFee,bay=bay,hull=ship.hull,how=acquisition.source},bay)
+ return r
+end
+
+-- Every so often (from P.update): lapse clones held too long, grow the
+-- rest, and wake those whose bay has cell stock and who have a ship.
+function C.update(game,clock)
+ local u=game.universe
+ if not u.cloneBay or clock<(u.cloneBayNext or 0) then return end
+ u.cloneBayNext=clock+T.cloneBayTick
+ local ids={};for id in pairs(u.cloneBay) do ids[#ids+1]=id end;table.sort(ids)
+ for _,id in ipairs(ids) do
+  local c=u.cloneBay[id]
+  if clock-c.at>T.cloneBayHold then u.cloneBay[id]=nil
+  elseif clock-c.at>=T.cloneGrowTime then
+   if stock().available(u,c.bay,C.item)<1 then require('src.economy').demand(u,c.bay,C.item,1)
+   else
+    local ship,how=shipFor(game,c)
+    if ship then
+     u.cloneBay[id]=nil
+     if not wake(game,c,ship,how,clock) then u.cloneBay[id]=c end
+    end
+   end
+  end
+ end
 end
 
 -- The id for a new record: the waiting clone's while one is being made
--- (game.arrivalClone, set by P.spawn), otherwise the next fresh one.
+-- (game.arrivalClone, set while a clone wakes), otherwise the next fresh one.
 function C.nextId(game)
  local c=game.arrivalClone
  if c and not c.used then c.used=true;return c.record.id end
@@ -116,17 +218,5 @@ function C.nextId(game)
  return 'npc/'..u.nextNpcId
 end
 
--- Carry the clone's self onto the freshly made record r, use the bay's
--- stock and empty its place in the bay.
-function C.restore(u,r,c)
- local old=c.record
- for _,k in ipairs(C.keep) do if old[k]~=nil then r[k]=old[k] end end
- -- its own money, not an arrival's pocket money
- r.credits=old.credits
- r.cloned=(old.cloned or 0)+1
- C.useStock(u,c.bay)
- u.cloneBay[old.id]=nil
- require('src.simulation_history').note(u,'npc_cloned',u.clock,r.area,{r.id},{fee=T.cloneFee,bay=c.bay},c.bay)
-end
 
 return C

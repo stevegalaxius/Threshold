@@ -199,23 +199,17 @@ function P.spawn(game,area,role,nearPlayer)
  end
  local Rank=require('src.npc_rank')
  local base=def.purchase and def.purchase(game,area) or require('src.npc_templates').purchase(role)
- -- a pilot waiting in a clone bay here takes this place (src/clones.lua),
- -- at its own rank
- local Clones=require('src.clones')
- local clone=Clones.waiting(game.universe,area,role,clock)
- local policy=Rank.policy(base,clone and clone.record.rank or Rank.roll())
+ local policy=Rank.policy(base,Rank.roll())
  local Supply=require('src.npc_ship_supply')
  local ship,acquisition=Supply.acquire(game.universe,area,policy)
  -- a poor rank that can afford nothing arrives as proficient instead
  if not ship and policy.rank=='rookie' then policy=Rank.policy(base,'proficient');ship,acquisition=Supply.acquire(game.universe,area,policy) end
  if not ship then return nil,'No suitable manufactured hull within acquisition budget.' end
- game.arrivalShip=ship;game.arrivalClone=clone and {record=clone.record}
+ game.arrivalShip=ship
  local r=def.create(game,area,node,clock)
- local cloned=game.arrivalClone and game.arrivalClone.used and r and r.id==clone.record.id
- game.arrivalShip=nil;game.arrivalClone=nil
+ game.arrivalShip=nil
  if not r then return nil,'No starting work for '..role..'.' end
  Supply.complete(game.universe,r,acquisition,policy)
- if cloned then Clones.restore(game.universe,r,clone) end
  -- an arrival comes stocked to its own reserve targets (ammunition,
  -- flares, fuel: src/supplies.lua), never with empty magazines
  if def.provision then def.provision(game,r) end
@@ -250,7 +244,11 @@ function P.spawn(game,area,role,nearPlayer)
 end
 function P.update(game,clock)
  if game.preview then return end
- local u=game.universe;local counts={}
+ local u=game.universe
+ -- pilots waiting in clone bays wake on their own, and hold their places
+ local Clones=require('src.clones')
+ Clones.update(game,clock)
+ local counts=Clones.counts(u)
  for _,r in pairs(u.npcs) do
   if r.populationGroup and r.state~='dead' and r.state~='escaped' then
    local key=P.where(r)..'/'..r.populationGroup;counts[key]=(counts[key] or 0)+1

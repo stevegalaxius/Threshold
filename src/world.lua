@@ -391,7 +391,8 @@ end
 -- Respawn ---------------------------------------------------------------------
 
 -- After losing your ship you wake as a clone in a clone bay (src/clones.lua):
--- the station you last docked at if it has one, else the nearest bay to it
+-- the one you registered at (the Clone bay tab), else the station you last
+-- docked at if it has one, else the nearest bay to it
 -- (travelling there if it's in another level), or at the level's start if
 -- you never docked anywhere. Waking costs T.cloneFee, paid to the bay's
 -- station even into debt: credits can go negative and later income pays
@@ -407,8 +408,9 @@ function Game:respawn()
 	local Clones = require("src.clones")
 	local home = u.home
 	local L = require("src.locations")
-	local bay = home and Clones.bayFor(nil, L.canonical(home.key))
-	if bay and bay ~= L.canonical(home.key) then
+	-- the bay you registered at (src/ui/clonebay.lua), else the nearest one
+	local bay = Clones.hasBay(u.cloneRegistration) and u.cloneRegistration or home and Clones.bayFor(nil, L.canonical(home.key))
+	if bay and not (home and bay == L.canonical(home.key)) then
 		home = { key = bay, field = L.get(bay).area, name = L.get(bay).name }
 	end
 	if bay then

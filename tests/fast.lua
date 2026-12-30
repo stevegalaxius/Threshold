@@ -2338,49 +2338,54 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))
  end
  require('tests.moon_frames')(fresh())
- -- B-118: a dead pilot who can pay the clone fee comes back as itself in a
- -- new ship; a broke one is gone and its place goes to a stranger
+ -- B-118: a dead pilot who can pay the clone fee waits at a clone bay
+ -- with no ship, and wakes there as itself once the bay has cell stock and
+ -- it has a ship (here a spare it keeps there), paying the fee then; a
+ -- hire rejoins your squad; a broke one is gone for good
  do
   local g=fresh();local u=g.universe;local T=require('src.tuning')
-  local A=require('src.alife');local P=require('src.population')
+  local A=require('src.alife');local C=require('src.clones')
+  local Squads=require('src.squads')
   local rich,poor
   for _,r in pairs(u.npcs) do
    if r.populationGroup=='hauler' and r.state~='dead' and (not rich or r.id<rich.id) then rich=r end
   end
   for _,r in pairs(u.npcs) do
-   if r.populationGroup=='hauler' and r~=rich and r.home==rich.home and r.state~='dead' and (not poor or r.id<poor.id) then poor=r end
+   if r.populationGroup=='hauler' and r~=rich and r.state~='dead' and (not poor or r.id<poor.id) then poor=r end
   end
   assert(rich and poor,'no two haulers to kill')
-  local area=P.where(rich)
+  assert(Squads.hire(g,rich),'could not hire the hauler')
   local name=require('src.origins').fullName(rich)
-  local ambition=rich.ambition;local oldHull=rich.ship.hull
+  local ambition=rich.ambition
+  local spare=require('src.persistence').copy(rich.ship)
   rich.credits=T.cloneFee+500;poor.credits=T.cloneFee-1
   rich.state='dead';poor.state='dead';rich.ship.armor=0;poor.ship.armor=0
-  local online=g.alifeOnline or {}
-  online[rich.id]=nil;online[poor.id]=nil
+  u.squadsNext=0;Squads.update(g,u.clock)
+  assert(rich.hireSquad==Squads.PLAYER,'the hire was not marked lost from your squad')
   local clock=u.clock+T.alifeGoneLinger+1
   A.pruneGone(u,u.clock,{});A.pruneGone(u,clock,{})
   assert(not u.npcs[rich.id] and not u.npcs[poor.id],'the dead were not pruned')
-  assert(u.cloneBay and u.cloneBay[rich.id] and not u.cloneBay[poor.id],'the clone bay took the wrong pilots')
-  local bay=u.cloneBay[rich.id].bay
-  assert(require('src.clones').hasBay(bay),'the clone waits at a station with no bay: '..tostring(bay))
+  local c=u.cloneBay and u.cloneBay[rich.id]
+  assert(c and not u.cloneBay[poor.id],'the clone bay took the wrong pilots')
+  assert(C.hasBay(c.bay),'the clone waits at a station with no bay: '..tostring(c.bay))
+  assert(c.record.credits==T.cloneFee+500,'the fee was taken before waking')
+  assert(require('src.npc_assets').park(u,c.record,c.bay,spare),'no room for the spare at the bay')
   local Stock=require('src.stockpile')
-  -- an empty bay holds its clone; with stock in, the clone comes back
-  while Stock.available(u,bay,'cell_stock')>0 do Stock.take(u,bay,'cell_stock',1) end
-  assert(not require('src.clones').waiting(u,area,'hauler',u.clock),'an empty bay let a clone out')
-  Stock.add(u,bay,'cell_stock',1)
-  local r
-  for _=1,10 do
-   local made=P.spawn(g,area,'hauler',false)
-   if made and made.id==rich.id then r=made;break end
-  end
-  assert(r and u.npcs[rich.id]==r,'the clone never came back')
-  assert(r.credits==500,'the clone did not pay its fee: '..tostring(r.credits))
+  -- an empty bay holds its clone; with stock in, it wakes in its spare
+  while Stock.available(u,c.bay,'cell_stock')>0 do Stock.take(u,c.bay,'cell_stock',1) end
+  u.clock=clock+T.cloneGrowTime+1;u.cloneBayNext=0;C.update(g,u.clock)
+  assert(u.cloneBay[rich.id] and not u.npcs[rich.id],'an empty bay let a clone out')
+  Stock.add(u,c.bay,'cell_stock',1)
+  u.cloneBayNext=0;C.update(g,u.clock)
+  local r=u.npcs[rich.id]
+  assert(r and not u.cloneBay[rich.id],'the clone never woke')
+  assert(r.credits==500,'the clone did not pay its fee on waking: '..tostring(r.credits))
   assert(r.ambition==ambition and require('src.origins').fullName(r)==name,'the clone is not the same pilot')
-  assert(r.state~='dead' and r.ship and r.ship.armor>0 and r.cloned==1,'the clone has no new ship')
-  assert(not u.cloneBay[rich.id],'the clone is still in the bay')
-  assert(Stock.available(u,bay,'cell_stock')==0,'the revival used no cell stock')
-  print(('ok  clones: %s came back (%s, was %s); the broke one stayed dead'):format(name,r.ship.hull,oldHull))
+  assert(r.ship.hull==spare.hull and r.shipAcquisition.source=='spare','the clone did not take its spare')
+  assert(r.state=='docked' and r.node==c.bay,'the clone is not docked at its bay: '..tostring(r.state)..' '..tostring(r.node))
+  assert(Squads.of(u,r)==Squads.playerSquad(u),'the hire did not rejoin your squad')
+  assert(Stock.available(u,c.bay,'cell_stock')==0,'the revival used no cell stock')
+  print(('ok  clones: %s woke at %s in its spare and rejoined your squad; the broke one stayed dead'):format(name,c.bay))
  end
  require('tests.hail')()
  require('tests.hires')()
