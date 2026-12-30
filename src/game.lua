@@ -92,7 +92,7 @@ function Game:retainField(opts)
 	scene.trip = nil
 	if opts.lane then
 		scene.trip = {}
-		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au"}) do
+		for _, key in ipairs({"from","to","length","bearing","moon","rot","origin","destination","au","gate","deep","shot","land"}) do
 			scene.trip[key] = self.trip[key]
 		end
 	end
@@ -722,9 +722,26 @@ function Game:toast(text, duration, style, big)
 	if #self.toasts > 5 then table.remove(self.toasts, 1) end
 end
 
+-- How fast you're going, while a deadspace gate has you: on its shot (moved
+-- by hand, faster than your body can say) or in its lane. Nil otherwise.
+function Game:deepSpeed()
+	local p = self.player
+	if not p or p.dead or not p.body or p.body:isDestroyed() then return end
+	local L = p.launch
+	if L and L.shot then return L.speed or 0, L.shot.dx, L.shot.dy end
+	if self.lane and self.trip and self.trip.deep then
+		local vx, vy = p.body:getLinearVelocity()
+		local v = sqrt(vx * vx + vy * vy)
+		if v > 1 then return p.carrySpeed or v, vx / v, vy / v end
+	end
+end
+
 -- Per-frame update for things that aren't simulation: effects, camera, toasts.
 function Game:frame(dt, aimX, aimY)
 	-- (the zoom is the player's alone: nothing here takes it over)
+	-- fired by a deadspace gate: the view shakes, harder the faster you go
+	local fast = self:deepSpeed()
+	if fast then self.camera.trauma = max(self.camera.trauma, min(T.deepShakeMax, fast / T.deepShakeAt)) end
 	if self.flash then
 		self.flash.t = self.flash.t + dt
 		if self.flash.t >= self.flash.life then self.flash = nil end

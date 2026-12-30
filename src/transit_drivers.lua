@@ -184,7 +184,15 @@ function Game:updateDriverLaunch(p,dt)
 			-- deadspace gate's carries you across the system, src/deadspace.lua)
 			local D = g.gate and require("src.deadspace")
 			local deep = D and D.isDeep(self, g)
-			local v0 = deep and T.deepLaneSpeed or g.gate and T.gateExitSpeed or T.driverExitSpeed
+			if deep and not L.shot then
+				-- the shot it gives: as fast as the crossing needs, from the
+				-- breech along the barrel
+				local bx, by = breech(g)
+				L.shot = D.shot(self.fieldId, bx, by, dx, dy, self.universe.clock)
+				-- (who was with you as it fired: they're fired after you)
+				if p==self.player then self.deepHires = D.hiresAtGate(self) end
+			end
+			local v0 = deep and L.shot.v or g.gate and T.gateExitSpeed or T.driverExitSpeed
 			local v1 = g.gate and T.gateCoastSpeed or T.driverCoastSpeed
 			local s
 			if ft < T.driverFire then
@@ -193,27 +201,24 @@ function Game:updateDriverLaunch(p,dt)
 				s = v0 * u * u
 				if p==self.player then self:shake(0.08 * u) end
 			elseif deep then
-				-- out over the system, faster the further it has to go, and
-				-- back to the lane's speed for the flash into it. Moved
-				-- along the line by hand: far faster than Box2D moves a body.
-				if not L.shot then
-					L.shot = D.shot(self, x, y, dx, dy)
-					-- (who was with you as it fired: they're fired after you)
-					if p==self.player then self.deepHires = D.hiresAtGate(self) end
-				end
+				-- out over the system at the shot's speed, for as long as
+				-- the crossing takes, then the flash into the lane, which
+				-- picks up at that speed. Moved along the line by hand:
+				-- far faster than Box2D moves a body.
 				local t = ft - T.driverFire
-				local along
-				along, s = D.shotAt(L.shot, t)
+				s = L.shot.v
 				L.speed = s
-				p.body:setPosition(L.shot.x + dx * along, L.shot.y + dy * along)
+				L.from = L.from or { x = x, y = y }
+				p.body:setPosition(L.from.x + dx * s * t, L.from.y + dy * s * t)
 				if p==self.player and not L.kicked then
 					L.kicked = true
 					self:shake(0.6)
 					self:spark(x, y, 30, { 0.7, 0.95, 1 })
 				end
-				if t >= T.deepShotTime then
+				if t >= L.shot.time then
 					if p==self.player then
 					 self.driverCut = true
+					 self.deepShotSpeed = s
 					 self.flash = { t = 0, life = 0.7, peak = 1 }
 					 self.pendingGate = L.driver.gate; self.pendingGateTo = L.to
 					else

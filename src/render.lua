@@ -841,6 +841,67 @@ local function drawLane(game)
 	end
 end
 
+-- How fast you're going, fired by a deadspace gate (Game:deepSpeed): dust
+-- fixed in space all round you, each speck drawn as the streak it leaves in
+-- deepDustStreak s, so it pours past the faster you go. Where the specks are
+-- is worked out from the cell they're in, so nothing is kept.
+local function drawSpeedDust(game)
+	local v, dx, dy = game:deepSpeed()
+	if not v or v < 2000 then return end
+	local cam = game.camera
+	local w, h = lg.getDimensions()
+	local reach = sqrt(w * w + h * h) / 2 / cam.zoom
+	local C = T.deepDustCell
+	local len = min(v * T.deepDustStreak, C * 1.5)
+	local x1, x2 = floor((cam.x - reach) / C), floor((cam.x + reach) / C)
+	local y1, y2 = floor((cam.y - reach) / C), floor((cam.y + reach) / C)
+	local a = min(0.55, (v - 2000) / 20000 + 0.15)
+	lg.setLineWidth(max(1, 1.5 / cam.zoom))
+	for cx = x1, x2 do
+		for cy = y1, y2 do
+			local seed = (cx * 73856093 + cy * 19349663) % 2147483647
+			for k = 1, T.deepDust do
+				seed = (seed * 48271) % 2147483647
+				local fx = seed / 2147483647
+				seed = (seed * 48271) % 2147483647
+				local fy = seed / 2147483647
+				seed = (seed * 48271) % 2147483647
+				local b = 0.4 + 0.6 * seed / 2147483647
+				local x, y = (cx + fx) * C, (cy + fy) * C
+				lg.setColor(0.8, 0.85, 0.95, a * b)
+				lg.line(x, y, x + dx * len * b, y + dy * len * b)
+			end
+		end
+	end
+end
+
+-- Streaks off a ship a deadspace gate is carrying (you, or one flying its
+-- lane), as long as it goes in deepTrail s: thin lines, no glow.
+local function drawSpeedTrail(game, e)
+	local v, dx, dy
+	if e == game.player then v, dx, dy = game:deepSpeed()
+	elseif e.deepShot or e.launch and e.launch.shot then
+		local vx, vy = e.body:getLinearVelocity()
+		v = sqrt(vx * vx + vy * vy)
+		if e.launch and e.launch.speed then v = e.launch.speed end
+		if v > 1 then
+			local s = sqrt(vx * vx + vy * vy)
+			if s > 1 then dx, dy = vx / s, vy / s else v = nil end
+		end
+	end
+	if not v or not dx or v < 2000 then return end
+	local x, y = Pose.position(e)
+	local size = e.halfLength
+	local len = min(v * T.deepTrail, size * 40)
+	lg.setLineWidth(max(1, size * 0.05))
+	for k = -2, 2 do
+		local ox, oy = -dy * k * size * 0.3, dx * k * size * 0.3
+		local l = len * (1 - math.abs(k) * 0.2)
+		lg.setColor(0.85, 0.9, 1, 0.35 * (1 - math.abs(k) * 0.25))
+		lg.line(x + ox - dx * size * 0.6, y + oy - dy * size * 0.6, x + ox - dx * (size * 0.6 + l), y + oy - dy * (size * 0.6 + l))
+	end
+end
+
 local M_render_planets = require("src.render_planets")
 local drawPlanet, drawRingNoise, ringFade = M_render_planets.drawPlanet, M_render_planets.drawRingNoise, M_render_planets.ringFade
 
@@ -848,6 +909,7 @@ local function drawShip(game, e)
 	-- inside a station: not drawn (parked on a berth: drawn)
 	if e.dockState and e.dockState.done and not e.dockState.berth then return end
 	drawReentry(e, e.halfLength)
+	drawSpeedTrail(game, e)
 	local x, y = Pose.position(e)
 	local a = Pose.angle(e)
 	local hull = e.hull
@@ -1076,6 +1138,7 @@ function drawWorld(game, overlay, boundaryAngle)
 		end
 		drawLane(game)
 	end
+	drawSpeedDust(game)
 	drawRange(game)
 	if not overlay then drawJobSites(game) end
 	drawPickups(game)

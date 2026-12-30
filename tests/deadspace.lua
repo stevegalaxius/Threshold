@@ -81,7 +81,7 @@ return function()
  -- the lane carries you, from the speed the shot left off at, then lets you go
  local p0=g.player
  local vx,vy=p0.body:getLinearVelocity()
- assert(math.abs(math.sqrt(vx*vx+vy*vy)-T.deepLaneSpeed)<600,('the lane picked up at %d px/s, not the shot\'s %d'):format(math.sqrt(vx*vx+vy*vy),T.deepLaneSpeed))
+ assert(trip.shot and trip.shot>=T.deepShotMin and math.abs(math.sqrt(vx*vx+vy*vy)-trip.shot)<600,('the lane picked up at %d px/s, not the shot\'s %s'):format(math.sqrt(vx*vx+vy*vy),tostring(trip.shot)))
  assert(not p0.runup,'held on a run-up into a gate\'s lane')
  local rock=0;for _,e in ipairs(g.entities) do if e.kind=='asteroid' then rock=rock+1 end end
  assert(rock==0,rock..' rocks laid out on a gate\'s lane')
@@ -226,7 +226,7 @@ return function()
   local function inLane() local e=require('src.live_ships').here(g,hire.id);return e and e.deepShot and e end
   assert(until_(g,3,inLane),'the hire is not flying the lane to pocket '..n..' behind you')
   local hs=g:toLane(inLane().body:getPosition());local ps=g:toLane(g.player.body:getPosition())
-  assert(hs<ps and ps-hs<T.deepLaneSpeed*T.deepHireGap*2,('the hire is %d px from you in the lane'):format(ps-hs))
+  assert(hs<ps and ps-hs<g.trip.shot*T.deepHireGap*2,('the hire is %d px from you in the lane'):format(ps-hs))
   local came=until_(g,40,function() return g.fieldId==Sites.fieldId(prize.id,n) end)
   assert(came,'the lane to pocket '..n..' never came out: in '..tostring(g.fieldId))
   assert(g.fieldId==Sites.fieldId(prize.id,n),'expected pocket '..n..', got '..g.fieldId)
@@ -374,7 +374,7 @@ return function()
   for _,h in ipairs(two) do local e=Live.here(g,h.id)
    if e and e.launch and not h.flew then h.flew=true;fired=fired+1 end
    -- (held on the shot till you're on the lane yourself)
-   local s=h.gateShot;if s and not h.held then h.held=true;s.depart=u.clock+120;h.assault.hop=s.depart+D.laneTime(s.len) end
+   local s=h.gateShot;if s and not h.held then h.held=true;s.depart=u.clock+120;h.assault.hop=D.rideEnd(s) end
   end
   return two[1].assault and two[2].assault
  end)
@@ -393,13 +393,18 @@ return function()
  end
  assert(took,('the gate did not take you after the crew: ship %s, tractor %s, menu %s, cooldown %s, known %s, at %s, open %s %s, aim %s, field %s'):format(tostring(gate.driverShip),tostring(g.player.driverTractor~=nil),tostring(g.driverMenu~=nil),tostring(g.player.driverCooldown),tostring(D.knows(u,seen)),table.concat({g:driverLocal(gate,g.player.body:getPosition())}," "),tostring(g:gateOpen(gate)),tostring((select(2,g:gateOpen(gate)))),tostring(gate.aimLeft),g.fieldId));g:engageGate(seen.id)
  assert(until_(g,30,function() return g.lane or g.fieldId=='lane' end),'no lane after the crew')
- -- (a second ahead of you: the gate took them a while before it took you)
+ -- (a moment ahead of you: the gate took them a while before it took you)
  for _,h in ipairs(two) do
   local s=assert(h.gateShot,'a hunter on the shot has no ride down the lane');assert(s.to==g.trip.to and s.from==g.trip.from,'the crew is on another lane than yours')
-  s.depart=u.clock-1;h.assault.hop=s.depart+D.laneTime(s.len)
+  s.depart=u.clock-0.25;h.assault.hop=D.rideEnd(s)
  end
  local function ahead(h) local e=Live.here(g,h.id);return e and e.deepShot and g:toLane(e.body:getPosition())>g:toLane(g.player.body:getPosition()) end
- assert(until_(g,2,function() return ahead(two[1]) and ahead(two[2]) end),'the crew is not in sight in the lane ahead of you')
+ if not until_(g,2,function() return ahead(two[1]) and ahead(two[2]) end) then
+  local ps=g:toLane(g.player.body:getPosition())
+  for _,h in ipairs(two) do local e=Live.here(g,h.id);local smp=require('src.alife').laneSample(g,h,u.clock)
+   print(h.id,h.state,h.gateShot and h.gateShot.from,h.gateShot and h.gateShot.to,g.trip.from,g.trip.to,e and e.deepShot,e and g:toLane(e.body:getPosition()),ps,smp and smp.along,h.gateShot and u.clock-h.gateShot.depart) end
+  error('the crew is not in sight in the lane ahead of you')
+ end
  assert(until_(g,15,function() g.player.armor=1e9;return g.fieldId==Sites.fieldId(seen.id,1) end),'the lane after the crew did not come out in its pocket')
  local both=until_(g,15,function() g.player.armor=1e9;return Live.here(g,two[1].id) and Live.here(g,two[2].id) end)
  if not both then

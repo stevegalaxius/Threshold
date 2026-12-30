@@ -591,12 +591,15 @@ function Game:throughGate(gate)
 	-- complex's first pocket, on the bearing it swung to; your hires are
 	-- fired after you
 	local D = require("src.deadspace")
+	-- (the lane picks up at the speed the shot carried you at)
+	local v0 = self.deepShotSpeed or T.deepShotMin
+	self.deepShotSpeed = nil
 	if gate.deep then
 		local deep = to and Sites.list(u)[to]
 		local field = deep and Sites.fieldId(to, 1)
 		if not deep or not Fields[field] then return end
-		D.boardHires(self, field)
-		return self:launchTrip(field, nil, D.lane(bearing))
+		D.boardHires(self, field, v0)
+		return self:launchTrip(field, nil, D.lane(bearing, nil, v0))
 	end
 	local inst = Sites.list(u)[gate.site]
 	-- inside a complex: on to the next pocket, or out of it home, to beside
@@ -604,8 +607,8 @@ function Game:throughGate(gate)
 	if inst and inst.deep then
 		local out = gate.to == "exit"
 		local field = out and inst.home or Sites.fieldId(inst.id, gate.to)
-		D.boardHires(self, field)
-		return self:launchTrip(field, nil, D.lane(bearing, out and D.landing(inst.home, bearing) or nil))
+		D.boardHires(self, field, v0)
+		return self:launchTrip(field, nil, D.lane(bearing, out and D.landing(inst.home, bearing) or nil, v0))
 	end
 	if gate.to == "exit" or not inst then
 		-- (a wildcat site closes only once its crew is beaten: W.cleared)

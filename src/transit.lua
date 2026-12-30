@@ -63,7 +63,7 @@ function Game:tripShape(to, moon, lane)
 	end
 	local _, rot = Game.laneShape(half * 2, bearing, moon ~= nil)
 	return { from = from, to = to, au = au, length = half * 2, rot = rot, moon = moon ~= nil, bearing = bearing, gate = lane and lane.gate or nil,
-		deep = lane and lane.deep or nil, land = lane and lane.land or nil }
+		deep = lane and lane.deep or nil, land = lane and lane.land or nil, shot = lane and lane.shot or nil }
 end
 
 -- Where you come into a lane from the map's edge, in the lane's own
@@ -302,7 +302,7 @@ function Game:launchTrip(to, moon, lane)
 		-- into the mouth itself, with the lane's say over your speed and no
 		-- run-up, src/deadspace.lua)
 		local lead = deep and 0 or T.laneRunup
-		if deep then speed = T.deepLaneSpeed end
+		if deep then speed = self.trip.shot end
 		local x, y = mx - cos(h) * lead, my - sin(h) * lead
 		p = self.player
 		p.body:setPosition(x, y)

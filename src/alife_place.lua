@@ -328,7 +328,7 @@ function A.laneSample(game,r,clock)
   -- since it came in (src/deadspace.lua), on its own line
   local t=clock-r.gateShot.depart
   if t<0 then return end
-  local along,speed=require('src.deadspace').laneAlong(t,game.trip.length)
+  local along,speed=require('src.deadspace').laneAlong(t,game.trip.length,game.trip.shot)
   if along>=game.trip.length-400 then return end
   along=along-game.lane.half
   local n=r.gateShot.n or 0

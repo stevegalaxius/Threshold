@@ -194,22 +194,34 @@ T.gateZone, T.gateZoneWidth = 900, 170
 -- deepLandSide px to the side of the planet's gate, clear of its way in.
 T.deepGateClear = 7000
 T.deepLandSide = 2500
--- Its shot (and the gates inside a complex): out of the barrel at
--- deepLaneSpeed, then deepShotTime s across the system, as fast as it takes
--- to reach the far side of it (out past the furthest moon) and easing back to
--- deepLaneSpeed for the flash into the lane, so the lane picks up at the
--- speed the shot left off. The ship is moved along the line by hand, since
--- Box2D won't move a body faster than 15,360 px/s.
-T.deepShotTime, T.deepShotMargin = 2.5, 15000
--- The lane: deepLaneLength px, carried from deepLaneSpeed down to
--- deepLaneEnd over all but its last deepLaneFree px, where you're on your
--- own and can turn and burn. It comes out deepStandOff px short of the
--- edge of the map ahead, room enough to stop before it.
-T.deepLaneLength, T.deepLaneFree = 30000, 6000
-T.deepLaneSpeed, T.deepLaneEnd = 9000, 3000
+-- Its shot (and the gates inside a complex): out of the barrel, then
+-- straight on across the system to its far side (out past the furthest moon
+-- or outpost, deepShotMargin beyond; a pocket's edge inside a complex). The
+-- further that is, the faster: deepShotSpeed px/s for a crossing of
+-- deepShotReach px, by the square root of the distance, between deepShotMin
+-- and deepShotMax; so a longer crossing takes longer too. The ship is moved
+-- along the line by hand, since Box2D won't move a body faster than
+-- 15,360 px/s.
+T.deepShotSpeed, T.deepShotReach, T.deepShotMargin = 24000, 100000, 15000
+T.deepShotMin, T.deepShotMax = 16000, 60000
+-- The lane picks up at the shot's speed and takes deepLaneTime s: carried
+-- down steadily to deepLaneEnd (about a ship's own afterburner pace) over
+-- all but its last deepLaneFree px, where you're on your own and can turn and
+-- burn. It comes out deepStandOff px short of the edge of the map ahead,
+-- room enough to stop before it.
+T.deepLaneTime, T.deepLaneFree, T.deepLaneEnd = 7, 4000, 4500
 T.deepStandOff = 6000
 -- your hires are fired after you, deepHireGap s apart
-T.deepHireGap = 0.8
+T.deepHireGap = 0.3
+-- How fast you're going shows on the shot and in its lane (src/render.lua,
+-- Game:deepTells): dust fixed in space streaking past, deepDust specks in
+-- each deepDustCell px square, each streak as long as you go in
+-- deepDustStreak s; streaks off your ship as long as you go in deepTrail s;
+-- and the view shaking, harder the faster, up to deepShakeMax at
+-- deepShakeAt px/s.
+T.deepDustCell, T.deepDust, T.deepDustStreak = 1400, 3, 0.04
+T.deepTrail = 0.03
+T.deepShakeAt, T.deepShakeMax = 50000, 0.55
 -- The complexes behind them. Up to deepMax are open at once, one a gate; a
 -- new one comes up about every deepEvery. Each is an open contract
 -- (src/tasks.lua) posted by a station in the gate's system: up to deepCrews

@@ -307,7 +307,7 @@ end
 
 local function alive(r) return r and r.state ~= "dead" and r.state ~= "escaped" end
 -- From the gate taking a ship to its flash into the lane.
-local function shotTime() return T.driverAlign + T.driverFire + T.deepShotTime end
+local function shotTime(shot) return T.driverAlign + T.driverFire + shot.time end
 local function armorShare(r)
 	local hull = r.ship and require("src.data").hulls[r.ship.hull]
 	local full = hull and require("src.stats").compute(hull, r.ship.loadout).armor or 1
@@ -428,11 +428,12 @@ local function shoot(game, u, r, inst, to, clock, lane)
 	local was = r.assault
 	local n = to == "exit" and was.pocket or to
 	local f = Fields[Sites().fieldId(inst.id, n)]
-	lane = lane or clock + shotTime()
+	local shot = D.gateShot(u, inst, was and was.pocket, was and to or nil, clock)
+	lane = lane or clock + shotTime(shot)
 	r.gateShot = D.ride(was and Sites().fieldId(inst.id, was.pocket) or inst.home,
-		to == "exit" and inst.home or Sites().fieldId(inst.id, to), lane, r.id)
+		to == "exit" and inst.home or Sites().fieldId(inst.id, to), lane, r.id, shot.v)
 	r.assault = { site = inst.id, pocket = n, deep = true, x = f.spawn[1], y = f.spawn[2],
-		since = was and was.since or clock, hop = r.gateShot.depart + D.laneTime(r.gateShot.len), out = to == "exit" or nil, reason = was and was.reason,
+		since = was and was.since or clock, hop = D.rideEnd(r.gateShot), out = to == "exit" or nil, reason = was and was.reason,
 		beside = was and was.beside, saved = was and was.saved }
 	r.area = Sites().fieldId(inst.id, n); r.state = "assault"
 	r.route = {}; r.index = 1; r.node = nil; r.transit = nil; r.encounter = nil; r.driverState = nil; r.queue = nil
@@ -662,7 +663,9 @@ local function lateHires(game, u, clock)
 	for _, r in ipairs(require("src.squads").hires(u)) do
 		if alive(r) and not r.escort and not r.gateShot and (r.hireOrder or "follow") == "follow" and (r.state == "idle" or r.state == "docked")
 			and r.node and L().canonical(r.node) == gate and not Live().awake(game, r.id) then
-			D.board(r, home, game.fieldId, clock + shotTime())
+			local inst = Sites().list(u)[Sites().of(game.fieldId)]
+			local shot = D.gateShot(u, inst, nil, nil, clock)
+			D.board(r, home, game.fieldId, clock + shotTime(shot), shot.v)
 		end
 	end
 end
@@ -672,7 +675,7 @@ end
 local function hiresIn(game, u, clock)
 	for _, r in ipairs(require("src.squads").hires(u)) do
 		local s = r.gateShot
-		if s and alive(r) and clock >= s.depart + D.laneTime(s.len) and not Live().awake(game, r.id) then
+		if s and alive(r) and clock >= D.rideEnd(s) and not Live().awake(game, r.id) then
 			r.gateShot = nil
 			local p = game.player
 			local pose = D.comeOut(u, D.placeOf(s.to, s.from), r.id, clock)
@@ -869,8 +872,8 @@ end
 
 -- The lane every gate in deadspace fires down (Game:launchTrip; land: where
 -- in the map ahead it comes out, if not short of its edge).
-function D.lane(bearing, land)
-	return { bearing = bearing, length = T.deepLaneLength, gate = true, deep = true, land = land }
+function D.lane(bearing, land, v0)
+	return { bearing = bearing, length = D.laneLength(v0), gate = true, deep = true, land = land, shot = v0 }
 end
 
 -- Is gate entity g one of deadspace's: a planet's, or one inside a complex?
@@ -882,15 +885,15 @@ function D.isDeep(game, g)
 	return inst ~= nil and inst.deep == true
 end
 
--- How far a gate's shot has to carry a ship to cross the map it's fired in:
--- from (x, y) along (dx, dy) to the far side of the planet's system (out past
--- its furthest moon or outpost, and its gate), or of a pocket.
-function D.reach(game, x, y, dx, dy)
-	local R = game.arenaRadius or 10000
-	local planet = Fields.systemOf and Fields.systemOf(game.fieldId)
-	if planet == game.fieldId and T.systemSpace[planet] then
-		local clock = game.universe.clock
-		R = Fields[planet].radius or R
+-- How far a gate's shot has to carry a ship to cross the map it's fired in
+-- (field, at the clock): from (x, y) along (dx, dy) to the far side of the
+-- planet's system (out past its furthest moon or outpost, and its gate), or
+-- of a pocket.
+function D.reach(field, x, y, dx, dy, clock)
+	local F = Fields[field]
+	local R = F and F.radius or 10000
+	local planet = Fields.systemOf and Fields.systemOf(field)
+	if planet == field and T.systemSpace[planet] then
 		-- (its moons and outposts, not a cycler going by)
 		for _, id in ipairs(Fields.systemBodies(planet, true)) do
 			local cx, cy = Fields.bodyCenter(id, clock)
@@ -904,36 +907,34 @@ function D.reach(game, x, y, dx, dy)
 	return disc > 0 and math.max(0, -b + sqrt(disc)) or 0
 end
 
--- The shot out of a deadspace gate (src/transit_drivers.lua): from the muzzle
--- at (x, y) along (dx, dy), deepShotTime s at deepLaneSpeed and on top of it
--- a swell (a half sine) big enough to carry it over the reach, back down to
--- deepLaneSpeed for the flash, so the lane picks up at the speed it left off.
-function D.shot(game, x, y, dx, dy)
-	local tc, v = T.deepShotTime, T.deepLaneSpeed
-	local reach = D.reach(game, x, y, dx, dy)
-	return { x = x, y = y, dx = dx, dy = dy, swell = math.max(0, reach - v * tc) * pi / (2 * tc) }
-end
--- Where the shot is t s out of the muzzle (along the line) and how fast.
-function D.shotAt(shot, t)
-	local tc, v = T.deepShotTime, T.deepLaneSpeed
-	t = math.min(t, tc)
-	return v * t + shot.swell * tc / pi * (1 - cos(pi * t / tc)), v + shot.swell * sin(pi * t / tc)
+-- The shot out of a deadspace gate (src/transit_drivers.lua) from (x, y) in
+-- field along (dx, dy): the speed it holds across the system and how long
+-- that takes. The further the crossing, the faster, and the longer.
+function D.shot(field, x, y, dx, dy, clock)
+	local reach = D.reach(field, x, y, dx, dy, clock)
+	local v = T.deepShotSpeed * sqrt(reach / T.deepShotReach)
+	v = math.max(T.deepShotMin, math.min(T.deepShotMax, v))
+	return { x = x, y = y, dx = dx, dy = dy, v = v, time = math.max(0.5, reach / v) }
 end
 
--- The lane, in time: its first stretch slows steadily from deepLaneSpeed to
--- deepLaneEnd, and its last deepLaneFree px are flown at deepLaneEnd (by
--- you, at what speed you like). How long it takes, and when the free
--- stretch starts.
-function D.laneTime(len)
+-- The lane, for a shot that came in at v0: its first stretch slows steadily
+-- from v0 to deepLaneEnd, its last deepLaneFree px are flown at deepLaneEnd
+-- (by you, at what speed you like), and the whole of it takes deepLaneTime.
+function D.laneLength(v0)
+	local v1, free = T.deepLaneEnd, T.deepLaneFree
+	local carried = math.max(1, T.deepLaneTime - free / v1)
+	return carried * (v0 + v1) / 2 + free
+end
+-- How long it takes, and when the free stretch starts.
+function D.laneTime(len, v0)
 	local free = math.min(T.deepLaneFree, len)
-	local carried = 2 * (len - free) / (T.deepLaneSpeed + T.deepLaneEnd)
+	local carried = 2 * (len - free) / (v0 + T.deepLaneEnd)
 	return carried + free / T.deepLaneEnd, carried
 end
--- How far along a lane of length len a ship is t s after it came in, and how
--- fast it's going.
-function D.laneAlong(t, len)
-	local v0, v1 = T.deepLaneSpeed, T.deepLaneEnd
-	local _, carried = D.laneTime(len)
+-- How far along it a ship is t s after it came in, and how fast it's going.
+function D.laneAlong(t, len, v0)
+	local v1 = T.deepLaneEnd
+	local _, carried = D.laneTime(len, v0)
 	if t <= carried then
 		local a = carried > 0 and (v0 - v1) / carried or 0
 		return v0 * t - a * t * t / 2, v0 - a * t
@@ -942,28 +943,56 @@ function D.laneAlong(t, len)
 end
 -- The lane's speed d px along it; mine: the player's (nothing in the free
 -- stretch, where you fly yourself).
-function D.laneSpeed(d, len, mine)
+function D.laneSpeed(d, len, v0, mine)
 	local free = math.min(T.deepLaneFree, len)
-	local v0, v1 = T.deepLaneSpeed, T.deepLaneEnd
+	local v1 = T.deepLaneEnd
 	if d >= len - free then return mine and 0 or v1 end
 	local u = math.max(0, d / math.max(1, len - free))
 	return sqrt(v0 * v0 * (1 - u) + v1 * v1 * u)
 end
 
+-- Where a gate of inst fires from and which way: the planet's (pocket nil) or
+-- the one in pocket `pocket` to `to`. field, x, y, dx, dy.
+function D.gateLine(u, inst, pocket, to)
+	if not pocket then
+		local x, y = D.gateSpot(inst.home)
+		local a = D.bearing(inst)
+		return inst.home, x, y, cos(a), sin(a)
+	end
+	local field = Sites().fieldId(inst.id, pocket)
+	for _, pc in ipairs(Sites().pocket(inst, pocket).pieces or {}) do
+		if pc.type == "gate" and pc.to == to then
+			local a = pc.angle or 0
+			return field, pc.x or 0, pc.y or 0, cos(a), sin(a)
+		end
+	end
+	local f = Fields[field]
+	local x, y = f and f.spawn[1] or 0, f and f.spawn[2] or 0
+	local d = math.max(1, sqrt(x * x + y * y))
+	return field, x, y, -x / d, -y / d
+end
+-- The shot that gate gives a ship (D.shot), at the clock.
+function D.gateShot(u, inst, pocket, to, clock)
+	local field, x, y, dx, dy = D.gateLine(u, inst, pocket, to)
+	return D.shot(field, x or 0, y or 0, dx, dy, clock)
+end
+
 -- A ship's ride down a deadspace lane, from field `from` to `to`: in at
 -- `depart`, on its own line across it (D.lineOf).
-function D.ride(from, to, depart, id)
-	return { from = from, to = to, depart = depart, len = T.deepLaneLength, n = D.lineOf(id) }
+function D.ride(from, to, depart, id, v0)
+	return { from = from, to = to, depart = depart, v0 = v0, len = D.laneLength(v0), n = D.lineOf(id) }
 end
+-- When a ride comes out of the far end of its lane.
+function D.rideEnd(s) return s.depart + D.laneTime(s.len, s.v0) end
 
 -- Hire r is fired after you through the planet's gate, or a gate in a
 -- complex: on no map but the lane's till it comes out of it (A.laneSample).
-function D.board(r, from, to, depart)
-	r.gateShot = D.ride(from, to, depart, r.id)
+function D.board(r, from, to, depart, v0)
+	r.gateShot = D.ride(from, to, depart, r.id, v0)
 	r.gateShot.hire = true
 	r.escort, r.escortOffset = nil, nil
 	-- (nothing for it to decide till it's out)
-	r.nextDecisionAt = depart + D.laneTime(r.gateShot.len) + 5
+	r.nextDecisionAt = D.rideEnd(r.gateShot) + 5
 end
 
 -- Your hires on this map that are flying with you, close by as the gate
@@ -986,7 +1015,7 @@ function D.hiresAtGate(game)
 end
 -- As the flash takes you into the lane to `to`, the hires that were with you
 -- at the gate are fired after you, one after another.
-function D.boardHires(game, to)
+function D.boardHires(game, to, v0)
 	local list = game.deepHires or D.hiresAtGate(game)
 	game.deepHires = nil
 	local u = game.universe
@@ -995,7 +1024,7 @@ function D.boardHires(game, to)
 		local r = u.npcs[id]
 		if r and alive(r) and require("src.squads").hiredBy(u, r) then
 			Live().release(game, id)
-			D.board(r, game.fieldId, to, clock + i * T.deepHireGap)
+			D.board(r, game.fieldId, to, clock + i * T.deepHireGap, v0)
 		end
 	end
 end
