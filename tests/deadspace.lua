@@ -429,4 +429,24 @@ return function()
  local onward=until_(g,150,function() g.player.armor=1e9;return two[1].assault and two[1].assault.pocket==2 end)
  assert(onward,'the crew did not go on: '..tostring(two[1].state)..where(two[1]))
  print(('ok  gate: a live crew of 2 through it, in sight in the lane ahead of you and out into the pocket, on to the next %.0f s after it was clear'):format(u.clock-t1))
+
+ -- A hire that wasn't with you at the gate makes the trip on its own: it
+ -- flies its route to the planet's gate (where you are, as far as it's
+ -- concerned), the gate fires it, and it comes out of the lane where you are.
+ local late
+ for _,id in ipairs(ids) do local r=u.npcs[id];if not late and Squads.canHire(u,r) and not r.encounter and not (r.task and r.task.site) then late=r end end
+ assert(late,'nobody to hire late')
+ Live.release(g,late.id)
+ local st
+ for _,o in ipairs(L.list('earth')) do if o.kind=='station' and not st then st=o.id end end
+ late.area,late.node,late.state='earth',st,'docked';late.route={st,st};late.index=1
+ late.transit,late.queue,late.docking,late.offset,late.dockBerth,late.pose=nil,nil,nil,nil,nil,nil
+ assert(Squads.hire(g,late),'the late hire would not sign on')
+ late.hireOrder=nil
+ local gnode=L.canonical(D.gateNode('earth'))
+ local t2=u.clock
+ local made=until_(g,360,function() g.player.armor=1e9;return Live.here(g,late.id)~=nil end)
+ if not made then print(late.id,late.state,late.area,late.node,late.route and late.route[#late.route],gnode,late.gateShot and 'on a shot',late.taskStatus,g.fieldId) end
+ assert(made,'a hire left behind never made the trip through the gate to you')
+ print(('ok  gate: a hire left at %s made the trip through the gate on its own in %.0f s'):format(st,u.clock-t2))
 end
