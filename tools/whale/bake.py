@@ -51,6 +51,13 @@ def run():
          "H+=(1.5*g1+.55*g2)*np.clip(W/160,.2,1)*(1-.5*throat)\n"
          "fine=GF(np.random.default_rng(11).normal(size=(NU,NV)),(1.4,1.0),mode='nearest');fine/=fine.std()\n"
          "H+=.45*fine*np.clip(W/160,.2,1)*(1-.4*throat)"),
+        # the lip's folds carry on the throat pleats that run into it (each
+        # fold where a pleat meets the rim; plain where the back is plain),
+        # and no metal teeth inside it
+        ("puck=np.abs(np.sin(An*NP+.35*np.sin(An*3)))**.5",
+         "puck=np.interp(np.cos(An),vv,pleat[0]*throat[0]+(1-throat[0]))"),
+        ("h+=.05*ring*(1-gap)+.035*ring2*(1-seg2)", ""),
+        ("EM=.85*np.clip(ring*(1-gap),0,1)+.8*ring2*(1-seg2)", "EM=np.zeros_like(Q)"),
         ("ro=np.linspace(1,0.02,150);an=np.linspace(0,2*np.pi,361)",
          "ro=np.linspace(1,0.02,150*RES);an=np.linspace(0,2*np.pi,360*RES+1)"),
     ):
@@ -105,7 +112,7 @@ def main():
     skin = dict(p=place(g["X"], g["Y"]), n=g["N"], c=g["C"], m=g["M"], cut=(260, 20))
     # (the opening's first line is its rim: along the texture is round the ring)
     t = lambda a: np.swapaxes(a, 0, 1)
-    hole = dict(p=t((g["E3"][..., :2] - c0) * S), n=t(g["nn"]), c=t(g["EC"]), m=t(g["EM"]), cut=(180, 75))
+    hole = dict(p=t((g["E3"][..., :2] - c0) * S), n=t(g["nn"]), c=t(g["EC"]), m=t(g["EM"]), cut=(360, 75))
     W = max(skin["m"].shape[0], hole["m"].shape[0])
     H = skin["m"].shape[1] + GAP + hole["m"].shape[1]
     color, normal = np.zeros((H, W, 4)), np.zeros((H, W, 4))
