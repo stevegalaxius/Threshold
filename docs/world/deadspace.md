@@ -15,7 +15,7 @@ The gate fires you into the coast (`Fields.coast`): `T.gateCoast` seconds of ope
 
 ## The complex
 - A site (`data/sites.lua`, template `complex`, `deep = true`) that `src/sites.lua` and `src/wildcats.lua` handle like a hideout, except that it is in nobody's space, never raids, has no base and doesn't count as a hideout or its crew as part of the wildcat population.
-- Three pockets with 1 to 2, 2 to 3 and 3 to 4 ships. The gate on opens when the pocket is clear.
+- Three pockets with one ship in each. The gate on opens when the pocket is clear.
 - The first pocket has an open gate home. Going past it warns you, then locks you in until everyone in the complex is dead.
 - Dying in there works as it does anywhere, and the complex stays open for the others.
 - Cleared, it is gone for everyone once the last ship leaves.
@@ -30,9 +30,9 @@ The gate fires you into the coast (`Fields.coast`): `T.gateCoast` seconds of ope
 Hires following you go through the gate with you, and through every gate after it. One that was elsewhere flies to the gate and comes in after you. Orders to hold, dock or go home are refused in there.
 
 ## NPC crews
-- Bounty hunters take the contract from the same task board (kinds `complex` and `complex_crew`). A hunter signs only if it can raise a crew strong enough (`D.upTo`, `T.deepDare`) of up to `T.deepCrewMax`, from its squad and the nearest free hunters. A contract somebody already holds looks better to it.
-- They meet at the gate, wait up to `T.deepMuster`, and go in. The first ones through hold back until the rest arrive. In the first pocket a ship that breaks may leave; past it nobody does.
-- Offline, each shot takes as long as yours and the pockets are fought round by round (`W.round`). Between pockets they reload out of the wrecks. Where you can see them, they fly into the gates and fight as live ships.
+- Bounty hunters take the contract from the same task board, like a site bounty (kinds `complex`, and `complex_crew` for the rest of the taker's squad if it leads one).
+- A squad meets at the gate, waits up to `T.deepMuster`, and goes in. The first ones through hold back until the rest arrive. In the first pocket a ship that breaks may leave; past it nobody does.
+- Offline, each shot takes as long as yours and the pockets are fought round by round (`W.round`). Where you can see them, they fly into the gates and fight as live ships.
 - Rival crews leave each other and you alone, unless you shoot them.
 
 ## Grudges

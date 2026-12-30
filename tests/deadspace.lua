@@ -117,7 +117,7 @@ return function()
  assert(#open>=T.deepMax,'a new world opened only '..#open..' complexes')
  for _,i in ipairs(open) do
   assert(i.giver and Fields_.mapOf(L.get(i.giver).area)==i.home,'a contract posted from another system')
-  assert(W.posted(u,i.id)>=6 and not i.spot and not Sites.flown(i),'a complex without a crew, or on the map')
+  assert(W.posted(u,i.id)==3 and not i.spot and not Sites.flown(i),'a complex without a crew, or on the map')
  end
  local before=Sites.shortfall(u)
  local job=D.create(u,'earth')

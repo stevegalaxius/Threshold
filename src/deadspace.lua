@@ -293,9 +293,9 @@ end
 
 -- Bounty hunters ---------------------------------------------------------------
 --
--- A hunter (src/wildcats.lua) takes the contract off the same board and signs
--- on up to T.deepCrewMax - 1 others nearby (its own squad's, if it leads
--- one). They fly to the gate, wait there for each other, and go in.
+-- A hunter (src/wildcats.lua) takes the contract off the same board, like a
+-- site bounty. If it leads a squad (src/squads.lua) its squad comes too: they
+-- wait at the gate for each other, and go in.
 --
 --   r.task      complex (the one who signed) or complex_crew (its mates)
 --   r.assault   { site, pocket, x, y, since, deep = true, hop, out }
@@ -326,60 +326,12 @@ function D.aliveCrew(u, inst, holder)
 	return out
 end
 
--- Fit for the job: armed, whole, free, and not on somebody else's payroll.
--- (A job it has only set out for doesn't count: this pays better.)
-local function ready(u, r)
-	local t = r.task
-	local loose = not t or t.kind == "site_bounty" or t.kind == "salvage" and t.phase == "prepare"
-	return alive(r) and r.workProfile == "bounty_hunter" and loose and not r.suspendedTask and not r.assault and not r.encounter
-		and not r.service and not r.worldRecovery and (r.state == "idle" or r.state == "docked" or r.state == "travel")
-		and armorShare(r) >= T.hunterReadyHealth and require("src.encounters").profile(r).dps > 0
-end
 local function join(u, inst, r, holder, clock)
-	if r.task then Tasks().release(u, r, "joined a crew", clock) end
 	r.task = { id = "complex_crew/" .. r.id .. "/" .. math.floor(clock), kind = "complex_crew", site = inst.id, boss = holder,
 		source = inst.giver, target = D.gateNode(inst.home), phase = "hunting", assigned = clock }
 	r.taskStatus = nil
 	inst.crews[holder].members[r.id] = true
 end
--- How much of a fight a list of ships has in it: what it can deal times what
--- it can take. A crew goes in only if it has T.deepDare of the complex's.
-local function strength(list)
-	local dps, armor = 0, 0
-	for _, r in ipairs(list) do
-		dps = dps + require("src.encounters").profile(r).dps
-		armor = armor + (r.ship and r.ship.armor or 0)
-	end
-	return dps * armor
-end
-function D.upTo(u, inst, crew)
-	local need = 0
-	for n = 1, #Sites().template(inst).pockets do
-		need = need + strength(Wildcats().members(u, Sites().fieldId(inst.id, n)))
-	end
-	return strength(crew) >= need * T.deepDare
-end
--- Who boss would take along to inst: itself, then its squad or the nearest
--- free hunters, until they're enough for it. Nil if it can't get enough.
-local function raiseCrew(u, inst, boss, clock)
-	local S = require("src.squads")
-	local crew = { boss }
-	if D.upTo(u, inst, crew) then return crew end
-	local mine, free = S.of(u, boss), {}
-	for _, r in pairs(u.npcs) do
-		if r ~= boss and ready(u, r) and (not S.of(u, r) or S.of(u, r) == mine) then
-			local far = S.of(u, r) and -1 or Wildcats().hunterDistance(r, inst, clock)
-			if far <= T.hunterRangeAU then free[#free + 1] = { r = r, far = far } end
-		end
-	end
-	table.sort(free, function(a, b) return a.far < b.far or a.far == b.far and a.r.id < b.r.id end)
-	for _, f in ipairs(free) do
-		if #crew >= T.deepCrewMax then return end
-		crew[#crew + 1] = f.r
-		if D.upTo(u, inst, crew) then return crew end
-	end
-end
-
 -- Off the job. A holder who dies in there leaves it to its crew.
 local function released(u, r, t, reason, clock)
 	local inst = Sites().list(u)[t.site]
@@ -446,7 +398,6 @@ function D.registerTasks(Tasks)
 			local inst = Sites().list(u)[o.site]
 			-- (once a crew has given up on one it doesn't go back)
 			if not inst or inst.done or inst.crews[r.id] or inst.quit and inst.quit[r.id] then return false end
-			if (r.deepLook or 0) > clock then return false end
 			local q = require("src.squads").of(u, r)
 			if q and q.leader ~= r.id then return false end
 			if Wildcats().hunterDistance(r, inst, clock) > T.hunterRangeAU then return false end
@@ -456,23 +407,13 @@ function D.registerTasks(Tasks)
 		feasible = function(u, r, o, node, clock) return G().live(node, o.target, clock) ~= nil end,
 		score = function(u, r, o, node, clock)
 			local inst = Sites().list(u)[o.site]
-			-- (one another crew is after looks worth having: it's a race)
-			return -(inst and Wildcats().hunterDistance(r, inst, clock) or 0) * 10 + Tasks.holderCount(o) * T.deepRivalPull
+			return -(inst and Wildcats().hunterDistance(r, inst, clock) or 0) * 10 - Tasks.holderCount(o)
 		end,
 		prepare = function(u, r, t, node, clock)
 			local inst = Sites().list(u)[t.site]
-			if not inst then return false end
-			local crew = raiseCrew(u, inst, r, clock)
-			if not crew then r.deepLook = clock + T.deepLookAgain return false end
-			if not D.sign(u, inst, r.id, clock) then return false end
+			if not inst or not D.sign(u, inst, r.id, clock) then return false end
 			t.phase = "hunting"
 			inst.crews[r.id].members[r.id] = true
-			for i = 2, #crew do
-				local m = crew[i]
-				join(u, inst, m, r.id, clock)
-				m.nextDecisionAt = nil
-				if m.state ~= "travel" then m.untilTime = clock end
-			end
 			return true
 		end,
 	}))
@@ -617,25 +558,19 @@ local function muster(game, u, inst, clock)
 			local q = S.of(u, boss)
 			if q then
 				for _, r in pairs(u.npcs) do
-					if r ~= boss and alive(r) and S.of(u, r) == q and there(r) and not c.members[r.id] and #D.aliveCrew(u, inst, id) < T.deepCrewMax then
+					if r ~= boss and alive(r) and S.of(u, r) == q and there(r) and not c.members[r.id] then
 						Tasks().release(u, r, "into the complex", clock)
 						if not r.task then join(u, inst, r, id, clock) end
 					end
 				end
 			end
-			local here, waiting = {}, false
-			for _, r in ipairs(D.aliveCrew(u, inst, id)) do
-				if there(r) then here[#here + 1] = r else waiting = true end
-			end
-			local late = clock - c.here >= T.deepMuster
-			if (late or not waiting) and D.upTo(u, inst, here) then
+			local waiting = false
+			for _, r in ipairs(D.aliveCrew(u, inst, id)) do if not there(r) then waiting = true end end
+			if not waiting or clock - c.here >= T.deepMuster then
 				c.go = true
 				for _, r in ipairs(D.aliveCrew(u, inst, id)) do
 					if not there(r) then Tasks().release(u, r, "left behind", clock) end
 				end
-			elseif late then
-				-- (nobody else came, and it won't try this on its own)
-				Tasks().release(u, boss, "too few for it", clock)
 			end
 		end
 	end
@@ -674,11 +609,6 @@ local function inside(game, u, inst, clock, round)
 		if list and inst.done then
 			for _, r in ipairs(list) do through(game, u, r, inst, "exit", clock) end
 		elseif list and not W.held(u, field) then
-			-- (they reload out of the wrecks before going on: a full load of
-			-- rounds is less than one pocket's fight offline)
-			for _, r in ipairs(list) do
-				if not r.assault.moveAt and not Live().awake(game, r.id) then require("src.supplies").provision(r) end
-			end
 			if n < last then for _, r in ipairs(list) do through(game, u, r, inst, n + 1, clock) end end
 		elseif list then
 			for _, r in ipairs(list) do r.assault.moveAt = nil end
