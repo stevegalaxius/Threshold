@@ -15,6 +15,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 |---|---|
 | Play | `love .` |
 | Fast test suite (about 30 s; run before every PR) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
+| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, freight, factions, economy, salvage, captains, ui; defined in `tests/areas.lua`) | `love . --test <area>` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
