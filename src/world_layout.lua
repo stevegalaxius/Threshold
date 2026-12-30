@@ -585,6 +585,48 @@ W.navigation={
  }, population={patrol=1}},
 }
 
+-- Billboards: ads beside the lane buoys and off some stations. Each ad is
+-- a small pixel picture in data/billboards/ (80 by 40); edit it in any paint
+-- program, or drop in a new .png and name it here. at is a buoy of the area
+-- (trade_buoy_a) or a station id (docs/stations.md); x, y are px from it (y
+-- is down); scale sizes the picture (each image pixel is scale px). text is
+-- the ad copy, shown when the mouse is over it. They're scenery: nothing
+-- hits them and nothing saves. What shows says who holds the space: the
+-- Estates show no soda (they ban it), Zhuhai only quota notices, the Diwan
+-- nothing.
+local COPY={
+ beauty="TIMELESS. Paris - Venus.",
+ bowman="Bowman's No. 14. It is our pleasure to serve you.",
+ casino="Everybody wins. Credit available at the door.",
+ hotel="Rooms available. Neptune, every night of the year.",
+ liquor="State Reserve. The approved choice.",
+ milliways="Milliways. Dinner with a view, Pluto.",
+ quota="Steel quota 104%. The Mandate thanks you for your contribution.",
+ soda="Soda. It's only soda.",
+ waterpark="Bring the kids! Europa. All major debts accepted.",
+}
+local function ad(image,at,x,y,scale,text) return {image=image,at=at,x=x or 0,y=y or -400,scale=scale or 4,text=text or COPY[image]} end
+W.navigation.mercury.billboards={ad('beauty','trade_buoy_a'),ad('bowman','trade_buoy_b')}
+W.navigation.venus.billboards={ad('beauty','trade_buoy_a'),ad('bowman','trade_buoy_b'),
+ ad('beauty','station:venus_1',0,-2200)}      -- Cytheria (Venus)
+W.navigation.earth.billboards={ad('bowman','trade_buoy_a'),ad('beauty','trade_buoy_b'),
+ ad('bowman','station:earth_1',0,-2200)}      -- Jita Orbital Logistics (Earth)
+W.navigation.luna.billboards={ad('beauty','trade_buoy_a')}
+W.navigation.mars.billboards={ad('quota','trade_buoy_a'),ad('quota','trade_buoy_b'),
+ ad('quota','station:mars_5',0,-2200)}        -- Ziwei Huan (Mars)
+W.navigation.phobos.billboards={ad('quota','trade_buoy_a'),ad('quota','trade_buoy_c')}
+W.navigation.belt.billboards={ad('soda','trade_buoy_a'),ad('bowman','trade_buoy_b'),
+ ad('soda','station:belt_5',0,-2200)}         -- Ceres Commons (Ceres)
+W.navigation.ring.billboards={ad('beauty','trade_buoy_a'),ad('soda','trade_buoy_b'),
+ ad('casino','station:ring_1',0,-2200)}       -- Providence (Providence)
+W.navigation.jupiter.billboards={ad('casino','trade_buoy_a'),ad('soda','trade_buoy_b'),ad('liquor','trade_buoy_c'),
+ ad('casino','station:jupiter_3',0,-2200)}    -- Caudecus Prime (Jupiter)
+W.navigation.uranus.billboards={ad('bowman','trade_buoy_a'),ad('bowman','trade_buoy_b'),ad('soda','trade_buoy_c'),
+ ad('bowman','station:uranus_3',0,-2200)}     -- UAE-L (Uranus)
+W.navigation.neptune.billboards={ad('hotel','trade_buoy_a'),ad('soda','trade_buoy_b'),ad('hotel','trade_buoy_c')}
+W.navigation.pluto.billboards={ad('milliways','station:pluto_1',0,-2200)}  -- Milliways Freeport (Pluto)
+W.navigation.europa.billboards={ad('waterpark','trade_buoy_a')}
+
 -- Placement operations change this definition; WorldAuthoring applies/reloads it.
 function W.find(id)
  for area,entries in pairs(W.stations) do

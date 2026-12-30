@@ -696,6 +696,50 @@ end
 
 local SUN_AT = math.atan2(Light.SUN[2], Light.SUN[1])
 -- A navigation buoy uses its F2 prop, or the original beacon when unassigned.
+-- Billboards (W.navigation[area].billboards in src/world_layout.lua): a
+-- picture from data/billboards/ beside a buoy or station, drawn where that
+-- buoy or station is now. Upright, whatever the station's spin.
+local adsAt, adImages
+local function drawBillboards(game, e, nearPoint)
+	if not adsAt then
+		adsAt, adImages = {}, {}
+		for area, nav in pairs(require("src.world_layout").navigation) do
+			for _, b in ipairs(nav.billboards or {}) do
+				local at = b.at:find(":") and b.at or area .. "/" .. b.at
+				adsAt[at] = adsAt[at] or {}
+				table.insert(adsAt[at], b)
+			end
+		end
+	end
+	local list = e.locationId and adsAt[e.locationId]
+	if not list then return end
+	local x, y = Pose.position(e)
+	for _, b in ipairs(list) do
+		local bx, by = x + b.x, y + b.y
+		if nearPoint(bx, by, 80 * b.scale) then
+			local img = adImages[b.image]
+			if img == nil then
+				local path = "data/billboards/" .. b.image .. ".png"
+				img = love.filesystem.getInfo(path) and lg.newImage(path) or false
+				if img then img:setFilter("nearest", "nearest") end
+				adImages[b.image] = img
+			end
+			if img then
+				local w, h = img:getWidth() * b.scale, img:getHeight() * b.scale
+				lg.setColor(0.85, 0.85, 0.85)
+				lg.draw(img, bx, by, 0, b.scale, b.scale, img:getWidth() / 2, img:getHeight() / 2)
+				-- (the ad copy, under it while the mouse is over it)
+				local mx, my = lg.inverseTransformPoint(love.mouse.getPosition())
+				if b.text and math.abs(mx - bx) < w / 2 and math.abs(my - by) < h / 2 then
+					local px = Common.screenPx
+					lg.setColor(1, 1, 1)
+					lg.printf(b.text, bx - 150 * px, by + h / 2 + 6 * px, 300, "center", 0, px, px)
+				end
+			end
+		end
+	end
+end
+
 local function drawBuoy(game, e)
 	local x, y = Pose.position(e)
  local def=e.propId and data.wrecks[e.propId]
@@ -1229,8 +1273,10 @@ function drawWorld(game, overlay, boundaryAngle)
 			if visible(e) then
 				if e.city then drawCity(game, e) else drawStation(game, e) end
 			end
+			drawBillboards(game, e, nearPoint)
 		-- (the rest, too, only when some of it could be on screen)
 		elseif e.kind == "buoy" then if near(e, 1500) then drawBuoy(game, e) end
+			drawBillboards(game, e, nearPoint)
 		elseif e.kind == "driver" then
 			local bx, by = drawBreech(e)
 			if nearPoint(bx, by, (e.barrel or T.driverBarrel) + (e.zone or T.driverZone) + 400) then drawDriver(game, e) end
