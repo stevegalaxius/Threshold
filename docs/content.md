@@ -20,3 +20,16 @@ things or replace base ones by reusing their id. Data files run in a sandbox,
 so they can only define content.
 
 See also `mods/README.md` for mod folder layout.
+
+## Billboards
+
+- **Where ads show:** `data/billboards.lua`. It lists the ads for each faction's
+  buoy lanes and the stations with one beside them, and sets their size and spacing.
+- **What an ad looks like:** each is a prop, `data/wrecks/ad_*.lua`. In the
+  Shipyard (F2), pick Containers, then open it from the built-in designs. Select a
+  part to change its shape, colour or **Text**; the words are sized to fill the part.
+- **Saving from F2:** save into the `wrecks` folder. That copy (in
+  `mods/shipyard/data/wrecks/`) is used instead of the one in `data/wrecks/`.
+  Restart to see it.
+- **A new ad:** copy an `ad_*.lua` file, or make a New prop, give it its own id,
+  and add that id to `data/billboards.lua`.

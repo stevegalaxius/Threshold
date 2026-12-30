@@ -2337,6 +2337,22 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   end
   print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))
  end
+ -- billboards: every ad and station data/billboards.lua names exists, and
+ -- an ad's words survive the Shipyard
+ do
+  local list,L,data,Rep=require('data.billboards'),require('src.locations'),require('src.data'),require('src.reputation')
+  local Export=require('src.editor.export')
+  local function ad(id) assert(data.wrecks[id] and data.wrecks[id].kind=='prop','data/billboards.lua: no prop called '..tostring(id)) end
+  for faction,ads in pairs(list.lanes) do
+   assert(Rep.FACTIONS[faction],'data/billboards.lua: no faction called '..faction)
+   for _,id in ipairs(ads) do ad(id) end
+  end
+  for _,s in ipairs(list.stations) do ad(s.ad);assert(L.byId[s.station],'data/billboards.lua: no station '..tostring(s.station)) end
+  local def=Export.wreckDef(Export.fromWreck('ad_soda'))
+  local words={};for _,p in ipairs(def.parts) do words[#words+1]=p.text end
+  assert(#words==2,'the Shipyard drops the words on a billboard')
+  print('ok  billboards')
+ end
  require('tests.moon_frames')(fresh())
  require('tests.hail')()
  require('tests.hires')()

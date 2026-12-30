@@ -1677,6 +1677,21 @@ local function partWindow(E)
 		check(E, p.badge == true, "Badge (hold only, hidden in space)", function(v) p.badge = v or nil end)
 	end
 
+	if E.design.kind == "prop" then
+		-- words painted on this part, sized to fill it (billboards)
+		Slab.Separator()
+		Slab.Text("Text (fills the part; press Enter)")
+		textField(E, "yard_ptext" .. i, p.text, function(t) p.text = t ~= "" and t or nil end, 260)
+		if p.text then
+			for c, name in ipairs({ "r", "g", "b" }) do
+				Slab.Text(name); Slab.SameLine()
+				slider(E, "yard_ptextcol" .. name .. i, (p.textColor or HullShape.TEXT)[c], 0, 1, function(v)
+					p.textColor = p.textColor or { unpack(HullShape.TEXT) }
+					p.textColor[c] = v
+				end)
+			end
+		end
+	end
 	if E.design.kind == "satellite" then
 		-- a berth just off this part's outer side (src/satellites.lua): no
 		-- runway, the ship is pulled straight to it

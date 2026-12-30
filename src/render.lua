@@ -1114,6 +1114,7 @@ function drawWorld(game, overlay, boundaryAngle)
 	game.camera:apply()
 	drawLocalBoundary(game,boundaryAngle)
 	drawSystemSpace(game, overlay)
+	require("src.billboards").draw(game)
 	if game.lane then
 		-- the planet you left off the edge of (a moon trip loaded from a
 		-- save, whose map isn't kept alive behind the mouth)

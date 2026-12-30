@@ -112,6 +112,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Captains: hailing, history, origins, hires | `src/npc_chat.lua`, `src/dialogs/chat.lua`, `npc_history.lua`, `origins.lua`, `hires.lua` (the player's wingmen: targets, formation, orders, losses; pay and plan in `squads.lua`), `src/ui/captains.lua`, `src/ui/squad.lua` (V), `data/chat.lua`, `data/origins.lua` | `docs/npc/captains.md`; tests in `tests/hail.lua`, `tests/hires.lua` |
 | UI screens | `src/ui/` (the cargo screen's item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | |
 | The look: planets, lit hulls, rocks, glow | `src/planet_look.lua` (each planet's look), `src/render_light.lua`, `src/rock_look.lua` (loose rock, ice, scrap, giant asteroids) | `docs/look.md` |
+| Billboards | `data/billboards.lua` (which ads show where), one prop per ad in `data/wrecks/ad_*.lua`, drawn by `src/billboards.lua` | `docs/content.md` |
 | The whale at Pluto | `Fields.outposts.joint`, `Game:spawnWhale` (`src/game_scenery.lua`), `src/whale_look.lua`, `data/whale/` (baked by `tools/whale/bake.py`) | `docs/world/whale/README.md`; test in `tests/whale.lua` |
 | In-game editor | `src/editor/` | `docs/tools/icon-builder.md`, `docs/tools/station-editor.md` |
 | Lore and quest writing (ideas, cards, faction kits, the levers a quest can use) | | `docs/writing/README.md` (quest ideas go here, not in the backlog) |

@@ -979,6 +979,7 @@ function Canvas.draw(E)
 						for _, t in ipairs(tris) do lg.polygon("line", t) end
 					end
 				end
+				if s then HullShape.drawText({ q }, 1 / v.zoom) end
 				if q.lights and E.preview ~= "wreck" and E.preview ~= "break" then
 					HullShape.drawLights(nil, love.timer.getTime(), 1 / v.zoom, q, nil, nil,
 						{ damage = E.previewDamage, flash = E.previewFlash })

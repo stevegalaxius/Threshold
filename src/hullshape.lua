@@ -124,6 +124,35 @@ local function reflect(part)
 	return twin
 end
 
+-- Words painted on parts (part.text, in part.textColor), each as big as fits
+-- its part's box. The Shipyard edits both on a prop's parts. px: world units
+-- to a screen pixel, so small print is drawn from a small font and stays clean.
+HullShape.TEXT = { 1, 1, 1 }
+function HullShape.drawText(parts, px)
+	local lg = love.graphics
+	for _, part in ipairs(parts) do
+		if part.text then
+			local x1, y1, x2, y2 = math.huge, math.huge, -math.huge, -math.huge
+			for k = 1, #part.shape, 2 do
+				x1, x2 = min(x1, part.shape[k]), max(x2, part.shape[k])
+				y1, y2 = min(y1, part.shape[k + 1]), max(y2, part.shape[k + 1])
+			end
+			local HUD, previous = require("src.hud"), lg.getFont()
+			local font, w, h, size
+			for _, points in ipairs({ 128, 64, 32, 16 }) do
+				font = HUD.font(points)
+				w, h = font:getWidth(part.text), font:getHeight()
+				size = min((x2 - x1) / w, (y2 - y1) / h) * 0.9
+				if size >= px * 0.7 then break end
+			end
+			lg.setFont(font)
+			lg.setColor(part.textColor or HullShape.TEXT)
+			lg.print(part.text, (x1 + x2) / 2, (y1 + y2) / 2, 0, size, size, w / 2, h / 2)
+			lg.setFont(previous)
+		end
+	end
+end
+
 function HullShape.prepare(def)
 	def.parts = def.parts or { { shape = def.shape } }
 	-- mirrored parts get their twin right after them
