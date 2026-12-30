@@ -52,6 +52,10 @@ change. It's in the space's wheel frame (laid at clock 0; `SN.toSpace` and
 Nodes need not be clear: an edge through the thick of a belt is slow, not
 forbidden.
 
+**The whale beside Joint Research Station (Pluto)** is a hole in the mesh too: no node or edge
+enters the circle it turns in, with `T.navSolidClear` px to spare
+(`Fields.inWhale`).
+
 **Planets and moons open to the mesh.** With a planet's
 own map and its moons built into one map (`T.mergedPlanetSpace`,
 `T.mergedMoons`), those maps aren't holes in the mesh any more. Only each

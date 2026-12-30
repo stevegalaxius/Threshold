@@ -404,6 +404,9 @@ market { id = "market:deadreckoning_1", station = "Dead Reckoning", sells = {
 market { id = "market:longitude_1", station = "Longitude", sells = {
 	{ "rounds_s", 4 }, { "hold_pod_s", 1 }, { "cargo_container", 2 },
 } }
+market { id = "market:joint_1", station = "Joint Research Station", sells = {
+	{ "nav_computer", 1 },
+} }
 
 market { id = "sat:fuel", station = "Fuel buoy", bare = true, shops = { { name = "Fuel", description = "", sells = { { "deuterium_canister", 6 } } } } }
 market { id = "sat:vendor", station = "Vending satellite", bare = true, shops = { { name = "Vending", description = "", sells = {

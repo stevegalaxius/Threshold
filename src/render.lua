@@ -422,6 +422,14 @@ local function panes(e)
 	return e.panes
 end
 local function drawStructure(game, e)
+	if e.role == "whale" then
+		lg.push()
+		lg.translate(Pose.position(e))
+		lg.rotate(Pose.angle(e))
+		require("src.whale_look").draw(Common.screenPx, outline(2))
+		lg.pop()
+		return
+	end
 	-- a turning structure (the Heaven-Ladder's ring): its verts are in world
 	-- coordinates, so draw them through its body's transform
 	local moving = e.body:getType() ~= "static"

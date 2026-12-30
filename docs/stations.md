@@ -6,7 +6,7 @@ Do not edit by hand except the Notes column, which the script keeps. After chang
 
 When naming a station anywhere, give its location too, as in the index below: "Saturn Logistics (Saturn)".
 
-115 stations.
+116 stations.
 
 ## Index
 
@@ -65,6 +65,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 - **Dead Reckoning, Neptune space**: Dead Reckoning
 - **Longitude, Neptune space**: Longitude
 - **Milliways, Pluto**: Milliways Freeport
+- **Joint Research Station, Pluto space**: Joint Research Station
 - **Space station**: Test Hub
 
 ## Mercury
@@ -481,6 +482,12 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Station | Id | Faction | Role | Services | Facilities | Slots | Layout | Notes |
 |---|---|---|---|---|---|---|---|---|
 | Milliways Freeport | `station:pluto_1` | The Brand | trade, major | market, shipyard, hangar, repair | logistics hub; water | refine 1, chem 2, farm 1 | jovian_kink |  |
+
+### Joint Research Station, Pluto space
+
+| Station | Id | Faction | Role | Services | Facilities | Slots | Layout | Notes |
+|---|---|---|---|---|---|---|---|---|
+| Joint Research Station | `station:joint_1` | Providence | research, minor | market, hangar, repair | water | farm 1 | jovian_observatory |  |
 
 ## Space station
 

@@ -36,8 +36,8 @@ Stations may differ.
 An outpost is a small bubble map (`T.outpostRadius`) out in a planet's system
 space, holding one minor station. They are authored in `Fields.outposts`
 (`src/fields.lua`): parent planet, bearing at clock 0, distance, rock, and
-`buoys = false` for one you reach by flying the bearing instead of a buoy
-chain. Each becomes a `Fields.moons` entry with `outpost = true`, so it turns
+`whale` for the one with the whale in it, and `buoys = false` for one you
+reach by flying the bearing instead of a buoy chain. Each becomes a `Fields.moons` entry with `outpost = true`, so it turns
 with the wheel, stages, hands off and saves like a moon. Differences from a
 moon:
 

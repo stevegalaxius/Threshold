@@ -382,6 +382,7 @@ function A.baseSpot(u,area)
     local nx,ny=L.localPosition(id,clock)
     if (nx-x)^2+(ny-y)^2<T.npcBaseClear^2 then ok=false;break end
    end
+   if ok and Fields.inWhale(area,x,y,T.npcBaseClear) then ok=false end
    if not ok then break end
    for _,s in pairs(u.satellites or {}) do
     if s.field==area and not s.lost then
