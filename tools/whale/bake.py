@@ -6,7 +6,8 @@ skin out as a fine grid of points with a slope and a colour each, and writes
 that grid as what it is, a texture:
 
   data/whale/color.png    the hide's colour; opacity 1 everywhere
-  data/whale/normal.png   its slope (rgb), and how much bare metal shows (alpha)
+  data/whale/normal.png   its slope (rgb), and how much bare metal shows (alpha),
+                          dithered, so the shading doesn't band in 8 bits
   data/whale/shape.lua    a coarse mesh to hang them on, the outline, the rib
                           tips and the outline ships bump into
 
@@ -25,6 +26,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SRC = os.path.join(ROOT, "docs/world/whale/source")
 OUT = os.path.join(ROOT, "data/whale")
 SIZE = 2 / 3   # of the design's size (about 4,000 units long in the game)
+# How many more points than the design's generator works out (1300 along by
+# 220 across the skin): its noise is worked out at the design's own size and
+# smoothly blown up, so from afar it's the picture that was settled, and a
+# fine wrinkle of the hide is added at this size, so close up there's detail
+# and not blur.
+RES = 2
 GAP = 10   # rows between the two, repeating the edges, so neither bleeds into the other
 
 
@@ -35,8 +42,23 @@ def run():
         with open(os.path.join(SRC, f)) as i, open(os.path.join(tmp, f), "w") as o:
             o.write(i.read().replace("/tmp/whale", tmp))
     src = open(os.path.join(SRC, "ribbed_generator.py")).read().replace("/tmp/whale", tmp)
+    for a, b in (
+        ("NU,NV=1300,220", "NU,NV=1300*RES,220*RES"),
+        ("    a=GF(rng.normal(size=(NU,NV)),(su,sv),mode='nearest');return a/a.std()",
+         "    a=GF(rng.normal(size=(1300,220)),(su,sv),mode='nearest');a=a/a.std()\n"
+         "    return zoom(a,(NU/1300,NV/220),order=3)"),
+        ("H+=(1.5*g1+.55*g2)*np.clip(W/160,.2,1)*(1-.5*throat)",
+         "H+=(1.5*g1+.55*g2)*np.clip(W/160,.2,1)*(1-.5*throat)\n"
+         "fine=GF(np.random.default_rng(11).normal(size=(NU,NV)),(1.4,1.0),mode='nearest');fine/=fine.std()\n"
+         "H+=.45*fine*np.clip(W/160,.2,1)*(1-.4*throat)"),
+        ("ro=np.linspace(1,0.02,150);an=np.linspace(0,2*np.pi,361)",
+         "ro=np.linspace(1,0.02,150*RES);an=np.linspace(0,2*np.pi,360*RES+1)"),
+    ):
+        assert src.count(a) == 1, a
+        src = src.replace(a, b)
     argv, sys.argv = sys.argv, ["ribbed_generator.py", "belly"]
-    g = {"__name__": "whale"}
+    from scipy.ndimage import zoom
+    g = {"__name__": "whale", "RES": RES, "zoom": zoom}
     exec(compile(src, "ribbed_generator.py", "exec"), g)
     sys.argv = argv
     return g
@@ -113,8 +135,14 @@ def main():
                     if t.area > 1e-6: drawn.append(t.buffer(0))
         row += h + GAP
     os.makedirs(OUT, exist_ok=True)
-    for name, img in (("color", color), ("normal", normal)):
-        Image.fromarray(np.round(np.clip(img, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
+    Image.fromarray(np.round(np.clip(color, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "color.png"), optimize=True)
+    # (a slope rounded to 8 bits steps visibly over a smooth swell; a
+    # dither of a step either way hides it, looking as 16 bits did at a
+    # third of the size)
+    rng = np.random.default_rng(5)
+    d = rng.random(normal.shape) - rng.random(normal.shape)
+    n8 = np.clip(np.round(normal * 255 + d), 0, 255).astype(np.uint8)
+    Image.fromarray(n8, "RGBA").save(os.path.join(OUT, "normal.png"), optimize=True)
 
     # The outline: the edge of exactly what's drawn, so what ships hit is
     # what you see (src/game_scenery.lua collides with it as it is). The

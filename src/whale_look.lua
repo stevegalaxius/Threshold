@@ -25,9 +25,26 @@ end
 local GLSL = [[
 uniform Image normals;
 uniform vec3 sun;
+uniform vec2 size;
+// Smooth (cubic B-spline) sampling from four bilinear taps: magnified,
+// plain bilinear shows each texel as a soft diamond.
+vec4 cubic(Image t, vec2 uv) {
+	vec2 p = uv * size - 0.5;
+	vec2 f = fract(p);
+	p -= f;
+	vec2 f2 = f * f, f3 = f2 * f;
+	vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+	vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+	vec2 w3 = f3 / 6.0;
+	vec2 s0 = w0 + w1, s1 = w2 + w3;
+	vec2 o0 = (p - 0.5 + w1 / s0) / size, o1 = (p + 1.5 + w3 / s1) / size;
+	return (Texel(t, vec2(o0.x, o0.y)) * s0.x + Texel(t, vec2(o1.x, o0.y)) * s1.x) * s0.y
+		+ (Texel(t, vec2(o0.x, o1.y)) * s0.x + Texel(t, vec2(o1.x, o1.y)) * s1.x) * s1.y;
+}
 vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
-	vec3 hide = Texel(tex, tc).rgb;
-	vec4 q = Texel(normals, tc);
+	vec3 hide = cubic(tex, tc).rgb;
+	vec4 q = cubic(normals, tc);
 	vec3 n = normalize(q.xyz * 2.0 - 1.0);
 	float d = max(dot(n, sun), 0.0);
 	float x = d * 6.0;
@@ -79,6 +96,7 @@ local function ready()
 		local l = math.sqrt(v[1] ^ 2 + v[2] ^ 2 + v[3] ^ 2)
 		sh:send("sun", { v[1] / l, v[2] / l, v[3] / l })
 		sh:send("normals", look.normals)
+		sh:send("size", { color:getWidth(), color:getHeight() })
 		look.shader = sh
 	else print("whale shader: " .. tostring(sh)) end
 	return look
