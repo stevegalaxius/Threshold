@@ -84,6 +84,9 @@ end
 -- can't (broke, or no bay for it). The fee is paid when it wakes.
 function C.admit(u,r,clock)
  if not r.populationGroup or r.state~='dead' then return false end
+ -- (only the lines a population sends: wildcat crews and notables have
+ -- their own ends)
+ if not require('src.population').templates[r.populationGroup] or r.wildcat or r.notable then return false end
  if (r.credits or 0)<T.cloneFee then return false end
  local bay=C.bayFor(r,r.homeStation)
  if not bay then return false end
@@ -167,6 +170,12 @@ local function wake(game,c,ship,acquisition,clock)
   return nil
  end
  for _,k in ipairs(C.keep) do if old[k]~=nil then r[k]=old[k] end end
+ -- (a home that's gone while it waited, a forward base that came down
+ -- with no one fuelling it, say: it keeps the one it was just given)
+ for _,k in ipairs({'homeStation','home'}) do
+  local v=old[k];if v and not (L.byId[v] or require('src.fields')[v]) then r[k]=nil end
+ end
+ if not r.homeStation then require('src.npc_home').choose(u,r) end
  r.credits=old.credits-T.cloneFee
  r.cloned=(old.cloned or 0)+1
  r.ship=ship;r.speed=require('src.npc').travelSpeed(ship)
