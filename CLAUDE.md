@@ -33,6 +33,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Gates and deadspace (out and back, a complex cleared with a hire, hunters racing offline and live; about 30 s) | `love . --deadspacetest` |
 | New content through the Shipyard (F2): a hull, weapon and icon made with the editor's functions, exported, loaded again and flown (seconds; also in the fast suite and `--test editor`) | `love . --editortest` |
+| Same seed, same world: the game launched twice with one seed and compared part by part, flown then offline (about 30 s; `--seed N`; `REPEAT_DUMP=<folder>` to diff the states; also in the slow suite) | `love . --repeattest` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
@@ -40,6 +41,10 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Live game for Claude (MCP bridge) | `love . --bridge` (see `docs/tools/mcp-bridge.md`) |
 
 The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per frame.
+**A seeded run repeats exactly** (the tests, `--soak`, `--econhealth`, or a probe given `--seed N`; not live `--bridge` play, where the route thread answers when it can):
+LuaJIT orders string keys differently on every launch, so those runs swap in a `pairs` that goes in
+key order (`src/ordered.lua`). It can't order tables keyed by objects (ships, records, bodies): where
+such a loop's order can reach the world, keep a list instead. Play uses plain `pairs`.
 **The game clock runs in real time**: `u.clock` is seconds, and a game hour is a real hour of
 play. There is no calendar or day cycle to speak of. Size anything the player waits on
 (build times, downtime, timers) in minutes, not hours or days.

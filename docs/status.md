@@ -100,6 +100,7 @@ Last checked against `main`: 2026-12-31.
 - Debug panel (F1), A-Life inspector, item spawner, F8 performance dump.
 - In-game editor, including the ship builder and icon editor (`src/editor/`).
 - Three test levels: `love . --test <area>` (one area's files, seconds; `tests/areas.lua`), the fast suite `love . --test` (`tests/fast.lua`), and `love . --test slow` before a merge (the fast suite with its live flights and long sims, then each long run in a launch of its own). A fixed seed doesn't make runs repeat: LuaJIT orders tables differently on every launch. Also tuning probes (`tools/probes/`), and a live smoke test over the bridge (`tools/smoke/live_smoke.py`).
+- Same seed, same world: seeded runs (tests, soak, econhealth, `--seed N`) go through tables in a fixed order (`src/ordered.lua`), so two runs of one seed match exactly. `love . --repeattest` launches the game twice and compares them; it names the first moment and the parts that differ. With the bridge or in play the route thread's answers still land when they land, so a live session doesn't repeat.
 - Station screens are drawn at every station in the slow suite (`tests/screens.lua`, `love . --screenstest`), so a tab that trips over something the simulation made fails a test. It covers the Jobs tab stopping the game on a smuggling run.
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game ([tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
