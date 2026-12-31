@@ -57,6 +57,8 @@ end
 -- The player calls a ship: the nearest to the cursor, else to the ship.
 function UI.hail(game)
  local ch,why=require('src.npc_chat').hail(game)
+ -- no ship to call: a station in range answers (src/shakedown.lua)
+ if not ch and why=='no ship in hailing range' then ch,why=require('src.shakedown').hail(game) end
  if not ch then game:toast((why or 'no answer'):upper(),1.5);return true end
  UI.openId,UI.scroll=ch.id,0
  return true

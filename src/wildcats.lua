@@ -445,8 +445,11 @@ function W.outpostRaid(game,r,target)
  local u=game.universe;local clock=u.clock or 0
  local list=W.raidTargets(r.home)
  if not target then
-  if #list==0 then return false end
-  target=list[math.floor(random()*#list)+1]
+  -- (only a station that would pay: the crew knows which are soft)
+  local soft={}
+  for _,id in ipairs(list) do if require('src.shakedown').answer(u,id,{record=r})=='pay' then soft[#soft+1]=id end end
+  if #soft==0 then return false end
+  target=soft[math.floor(random()*#soft)+1]
  end
  local driver=doorOf(u,r.home,r.wildcat.site)
  if not driver or not require('src.travelgraph').live(driver,target,clock) then return false end
@@ -457,41 +460,11 @@ function W.outpostRaid(game,r,target)
  return require('src.npc').travel(game,r,target,clock)
 end
 
--- At the outpost: carry off a share of each shelved good (T.outpostRaidShare),
--- as much as the hold takes, marked stolen for the hoard. Returns units taken.
-function W.robOutpost(u,r,station,clock)
- local S=require('src.stockpile')
- local h=r.ship.hold and Hold.deserialize(r.ship.hold,function(id) return data.items[id]~=nil end)
- local cargo=h and Hold.totals(h) or r.ship.cargo or {}
- local room=math.max(0,(Stats.compute(data.hulls[r.ship.hull],r.ship.loadout).hold or 0))
- for id,n in pairs(cargo) do room=room-(data.items[id] and data.items[id].volume or 1)*n end
- local taken={};local total=0
- for i in ipairs(S.shops(station)) do
-  local stock=S.stock(u,station,i)
-  local ids={};for id in pairs(stock or {}) do if data.items[id] and not data.items[id].shot then ids[#ids+1]=id end end
-  table.sort(ids)
-  for _,id in ipairs(ids) do
-   local v=math.max(.001,data.items[id].volume or 1)
-   local want=math.floor(S.available(u,station,id,i)*T.outpostRaidShare)
-   local k=math.min(want,math.floor(room/v))
-   if h and k>0 then k=Hold.add(h,id,k) end
-   if k>0 and S.take(u,station,id,k,i) then
-    if not h then cargo[id]=(cargo[id] or 0)+k end
-    r.stolenCargo=r.stolenCargo or {};r.stolenCargo[id]=(r.stolenCargo[id] or 0)+k
-    taken[id]=(taken[id] or 0)+k;total=total+k;room=room-k*v
-   elseif h and k>0 then Hold.take(h,id,k) end
-  end
- end
- if h then r.ship.hold=Hold.serialize(h);cargo=Hold.totals(h) end
- r.ship.cargo=cargo
- local area=L.get(station).area
- require('src.simulation_history').note(u,'outpost_raid',clock,area,{r.id},{taken=taken,units=total,site=r.wildcat and r.wildcat.site},station)
- W.harm(u,r)
- local inst=r.wildcat and sites(u)[r.wildcat.site]
- if inst and total>0 then
-  W.news(u,inst,('Wildcats rob %s'):format(L.get(station).name),'robbed:'..station..':'..math.floor(clock))
- end
- trace(r,clock,('robbed %s of %d units'):format(station,total))
+-- At the outpost: the shakedown every demander gets (src/shakedown.lua),
+-- paid or refused. Returns units taken.
+function W.robOutpost(game,r,station)
+ local _,_,total=require('src.shakedown').demand(game,station,{record=r})
+ trace(r,game.universe.clock or 0,('shook down %s for %d units'):format(station,total))
  return total
 end
 Tasks.register('outpost_raid',{
@@ -506,7 +479,16 @@ Tasks.register('outpost_raid',{
    if path and #path>1 then return {route=path} end
    return {wait=2}
   end
-  W.robOutpost(c.u,r,t.target,c.clock)
+  -- (the sortie's time runs from here, not from leaving the site: the
+  -- far outposts are most of a sortie away)
+  r.wildcat.out=c.clock
+  local took=W.robOutpost(c.game or {universe=c.u},r,t.target)
+  if took<=0 then
+   -- refused, or nothing to take: it stays out raiding round here
+   -- until the sortie is up (outAdvance), the police on their way
+   Tasks.release(c.u,r,'refused',c.clock);r.taskStatus='raiding'
+   return {wait=2}
+  end
   -- home with the take, as from a fence run (W.fenced)
   local driver=doorOf(c.u,r.home,r.wildcat.site)
   Tasks.release(c.u,r,'robbed',c.clock)
@@ -658,7 +640,9 @@ local function outAdvance(r,clock,u,game)
  end
  if w.fencing or not game or r.state=='transit' or r.encounter then return end
  local full=maxArmor(r)
- if clock>=(w.out or clock)+T.wildcatSortieTime or (r.ship.armor or full)<full*T.pirateRetreatHealth then
+ -- (on the way to rob an outpost the sortie's time hasn't started)
+ local raid=r.task and r.task.kind=='outpost_raid'
+ if not raid and clock>=(w.out or clock)+T.wildcatSortieTime or (r.ship.armor or full)<full*T.pirateRetreatHealth then
   W.goHome(game,r,'sortie over')
  elseif not r.task and not r.piracy and (r.state=='idle' or r.state=='docked') then
   -- nothing to raid here right now: it waits a little, then goes home

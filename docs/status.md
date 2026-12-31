@@ -9,7 +9,7 @@ Last checked against `main`: 2026-12-31.
 
 ## Built
 
-- **Outpost traffic (B-085)**: any NPC of a planet can make its home at the planet's outposts, `T.outpostHomes` to each station (`src/npc_home.lua`); ships short of fuel take an outpost of their planet when it is nearer than the planet's stations (`Upkeep.outpostStop`); wildcat sorties sometimes rob a non-military outpost of their planet (`W.outpostRaid`, `T.wildcatOutpostRaidChance`). Test: `love . --test outposts`; counts per outpost: `love . --probe outposts`.
+- **Outpost traffic (B-085)**: any NPC of a planet can make its home at the planet's outposts, `T.outpostHomes` to each station (`src/npc_home.lua`); ships short of fuel take an outpost of their planet when it is nearer than the planet's stations (`Upkeep.outpostStop`); wildcat sorties sometimes shake down a soft outpost of their planet (`W.outpostRaid`). Shakedowns follow one rule for NPCs and the player (`src/shakedown.lua`, C at a station): a station pays according to how its guns compare with the demander's, refuses when it outguns them, and calls the police either way. Each station's guns are its own, rolled onto its design's hardpoints (`src/station_arms.lua`). Test: `love . --test outposts`; counts per outpost: `love . --probe outposts`.
 
 ### Flight, combat and ships
 - Box2D flight with drag, side thrusters and turn response (`src/ship.lua`).

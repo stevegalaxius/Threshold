@@ -909,7 +909,13 @@ T.outpostRadius = 18000
 -- wildcat's sortie goes to rob an outpost in its system instead of raiding traffic.
 T.outpostHomes = 2             -- NPC homes per outpost station
 T.wildcatOutpostRaidChance = 0.25
-T.outpostRaidShare = 0.3       -- share of each shelved good's stock a raid carries off, hold allowing
+-- Shakedowns (src/shakedown.lua): anyone armed threatening a station.
+T.shakedownShare = 0.3         -- share of each shelved good an unarmed station hands over, hold allowing
+T.shakedownStandFirm = 1       -- a station whose guns' dps is this many times the demander's refuses; less armed, it pays less
+T.stationArmsMax = 12          -- most guns any station carries (src/station_arms.lua)
+T.shakedownHeat = 80           -- heat at the station for the player who made the demand
+T.shakedownStanding = 10       -- standing lost with the station's owner
+T.shakedownCooldown = 600      -- s before the same station can be shaken down again
 T.hideoutSpread = 90000
 -- The moons hold still round their planet (0). A period in seconds turns them
 -- as one rigid wheel; that put every moon's stations in a moving frame for

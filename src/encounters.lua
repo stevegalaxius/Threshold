@@ -346,8 +346,9 @@ function E.stationDps(node)
  local id=node and L.canonical(node)
  if not id or not L.byId[id] or L.get(id).kind~='station' then return 0 end
  if stationDps[id] then return stationDps[id] end
- local ok,def=pcall(L.stationDefinition,id);local dps=0
- for _,t in ipairs(ok and def.turrets or {}) do
+ local dps=0
+ -- (the station's own guns: src/station_arms.lua)
+ for _,t in ipairs(require('src.station_arms').of(id)) do
   local m=data.modules[t.module];local w=m and m.weapon
   if w and w.kind~='drone' then
    local hit=w.damage or 0

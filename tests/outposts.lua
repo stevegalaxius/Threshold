@@ -122,7 +122,15 @@ return function()
   if away(h) and #W.raidTargets(h)>0 and Sites.freeHideout(u,h) then inst=Sites.spawn(u,'wildcat_hideout',{home=h});if inst then break end end
  end
  assert(inst,'no wildcat site on a planet with an outpost to rob')
- local target=W.raidTargets(inst.home)[1]
+ local w=W.crew(u,inst.id)[1]
+ local Shake=require('src.shakedown')
+ -- the softest outpost there: the one that would hand over the most
+ local target,share
+ for _,x in ipairs(W.raidTargets(inst.home)) do
+  local a,sh=Shake.answer(u,x,{record=w})
+  if a=='pay' and (not share or sh>share) then target,share=x,sh end
+ end
+ assert(target,'no outpost of '..inst.home..' would pay a wildcat')
  for _,x in ipairs(W.raidTargets(inst.home)) do
   local p=L.byId[x];assert(not (p.uses or {}).military and not (p.uses or {}).pirateBase,'raid target '..x..' is a military post or haven')
  end
@@ -138,7 +146,6 @@ return function()
  end
  local before=stocked()
  assert(before>0,target..' has nothing on its shelves')
- local w=W.crew(u,inst.id)[1]
  assert(W.outpostRaid(g,w,target),'no raid on '..target)
  assert(w.task and w.task.kind=='outpost_raid' and not w.garrison,'raider not out on the raid')
  assert(run(w,3000,function() return w.task and w.task.kind=='wildcat_home' end),
@@ -146,7 +153,75 @@ return function()
  local took=0;for _,k in pairs(w.stolenCargo or {}) do took=took+k end
  assert(took>0,'nothing taken at '..target)
  assert(stocked()==before-took,('stock %d -> %d, raider holds %d'):format(before,stocked(),took))
- assert(#require('src.simulation_history').recent(u,{kind='outpost_raid',node=target},1)==1,'raid not in the history')
+ assert(#require('src.simulation_history').recent(u,{kind='shakedown',node=target},1)==1,'raid not in the history')
  assert(w.wildcat.homing,'raider not heading home')
  print(('ok  outposts: wildcats of %s robbed %s of %d units'):format(inst.home,target,took))
+
+ -- The player's shakedown: the same rule. A station that pays fills the
+ -- player's hold, the player gets heat there and loses standing, and the
+ -- police are called; a military post refuses. Both through the comms
+ -- script the player gets by hailing a station.
+ local Comms,Rep=require('src.comms'),require('src.reputation')
+ local p=g.player
+ assert(p and not p.dead,'no player ship')
+ -- (the softest station for the player's guns: it may not be the wildcats')
+ local best
+ for _,place in pairs(L.byId) do
+  if place.kind=='station' and not place.accessOf and #S.shops(place.id)>0 then
+   local a,sh=Shake.answer(u,place.id,{entity=p})
+   if a=='pay' and (not best or sh>best or sh==best and place.id<target) then target,best=place.id,sh end
+  end
+ end
+ assert(best,'no station would pay the player')
+ u.shakedowns[target]=nil
+ assert(Shake.can(u,target,{entity=p}),'player can\'t shake down '..target)
+ for i,shop in ipairs(S.shops(target)) do
+  local st=S.stock(u,target,i)
+  if st then for _,e in ipairs(shop.sells or {}) do st[e[1]]=(st[e[1]] or 0)+20 end end
+ end
+ local owner=Rep.ofNode(target);local standing=Rep.standing(u,owner)
+ local had=0;for _,n in pairs(p.cargo or {}) do had=had+n end
+ local st={kind='station',locationId=target,name=L.get(target).name}
+ local ch=Comms.open(g,'shakedown',st,p,{station=target,quiet=true})
+ Comms.choose(ch,1)
+ assert(ch.node=='paid','shakedown of '..target..' went to '..tostring(ch.node))
+ local now=0;for _,n in pairs(p.cargo or {}) do now=now+n end
+ assert(now>had and now-had==ch.v.total,('player hold %d -> %d, station said %s'):format(had,now,tostring(ch.v.total)))
+ assert(Rep.heat(u,target)>0,'no heat on the player at '..target)
+ assert(not owner or Rep.standing(u,owner)<standing,'no standing lost with '..tostring(owner))
+ assert(not Shake.can(u,target,{entity=p}),'shaken down twice in a row')
+ local post
+ for id,m in pairs(Fields.moons) do
+  if m.outpost then for _,x in ipairs(L.stations(id)) do if (L.byId[x].uses or {}).military then post=x end end end
+  if post then break end
+ end
+ assert(post,'no military outpost')
+ ch=Comms.open(g,'shakedown',{kind='station',locationId=post},p,{station=post,quiet=true})
+ Comms.choose(ch,1)
+ assert(ch.node=='refused','military post '..post..' went to '..tostring(ch.node))
+ -- a station armed to the teeth that isn't a military post refuses too,
+ -- and calls the police just the same
+ local Arms,E=require('src.station_arms'),require('src.encounters')
+ local strong
+ for _,place in pairs(L.byId) do
+  if place.kind=='station' and not place.accessOf and not (place.uses or {}).military and Shake.answer(u,place.id,{entity=p})=='refuse' then
+   if not strong or place.id<strong then strong=place.id end
+  end
+ end
+ assert(strong,'no civilian station outguns the player')
+ ch=Comms.open(g,'shakedown',{kind='station',locationId=strong},p,{station=strong,quiet=true})
+ Comms.choose(ch,1)
+ assert(ch.node=='refused','well-armed '..strong..' went to '..tostring(ch.node))
+ assert(#require('src.simulation_history').recent(u,{kind='shakedown',node=strong},1)==1,'refusal not in the history')
+ -- guns are each station's own: two stations of one design armed differently
+ local byLayout,differ={},nil
+ for _,place in pairs(L.byId) do
+  if place.kind=='station' and not place.accessOf and place.layout then
+   local other=byLayout[place.layout]
+   if other and (#Arms.of(other)~=#Arms.of(place.id) or E.stationDps(other)~=E.stationDps(place.id)) then differ={other,place.id};break end
+   byLayout[place.layout]=place.id
+  end
+ end
+ assert(differ,'every station of a design is armed the same')
+ print(('ok  outposts: the player shook down %s; %s (military) and %s (%.0f dps) refused; %s and %s share a design, not guns'):format(target,post,strong,E.stationDps(strong),differ[1],differ[2]))
 end

@@ -58,6 +58,19 @@ that break wrecks into materials (they buy and sell like any market).
 
 - **Homes** (`src/npc_home.lua`): the home picker counts an outpost's station among its planet's own, with `T.outpostHomes` homes each, whatever the station's `uses`. A free one is taken first, as a residential home is, so NPCs of the planet (not its police) settle there, work the shared board and come home between jobs.
 - **Refuel stops** (`Upkeep.outpostStop`, `src/upkeep.lua`): a ship that needs fuel takes an outpost of its planet when the outpost is nearer over the nav mesh than any station in its region. The fuel range check counts outposts too.
-- **Raids** (`W.outpostRaid`, `src/wildcats.lua`): a wildcat crew going out on a sortie robs an outpost of its planet `T.wildcatOutpostRaidChance` of the time, but not a military post, a pirate haven or a cartel station. It carries off `T.outpostRaidShare` of each good on the shelves, as much as its hold takes, and brings it home to the hoard. The raid goes in the history (`outpost_raid`) and the news. It runs on the record, so it works the same online and offline.
+- **Raids** (`W.outpostRaid`, `src/wildcats.lua`): on `T.wildcatOutpostRaidChance` of sorties, a wildcat crew flies to an outpost of its planet that would pay it, skipping military posts, pirate havens and cartel stations, and shakes it down (below). The sortie's time starts when the crew gets there. Paid, it takes the goods home to the hoard. Refused, it stays out raiding until the sortie is up.
 
-Tested in `tests/outposts.lua` (`love . --test outposts`). `love . --probe outposts` counts homes, visits and fuel stops per outpost.
+Tested in `tests/outposts.lua` (`love . --test outposts`). Tested with the shakedowns in the same file. `love . --probe outposts` counts homes, visits and fuel stops per outpost.
+
+## Station guns and shakedowns
+
+**Guns** (`src/station_arms.lua`): a design's `turrets` are its hardpoints, the places a gun can sit. A design with too few gets more round its edge. How many are armed, and with what, is set per station from its role, size and uses, plus a roll on its id, so two stations of one design differ. Military posts, pirate havens, fences and major stations carry more and heavier guns, and research stations carry few or none. A station entry in `src/world_layout.lua` can set `arms = n` by hand. The online guns (`Game:armStation`), the offline fights (`E.stationDps`) and shakedowns all read these.
+
+**Shakedowns** (`src/shakedown.lua`): one rule for NPCs and the player. Anyone armed at a station can demand tribute. The station weighs its guns against the demander's (`Shake.answer`):
+- A military post never pays.
+- A station that outguns the demander by `T.shakedownStandFirm` or more refuses.
+- Any other station pays, handing over up to `T.shakedownShare` of each good on its shelves. The better armed it is, the less it hands over.
+
+Paid or refused, the station calls its faction's police to it (`Squads.call`), and it can't be shaken down again for `T.shakedownCooldown`. The player gets heat at the station (`T.shakedownHeat`) and loses standing with its owner (`T.shakedownStanding`), so the police treat them as hostile there. The goods are tagged stolen. Every shakedown goes in the history (`shakedown`) and the news.
+
+The player shakes a station down by pressing C with no ship in hailing range. The station answers with the comms script in `src/dialogs/shakedown.lua`.

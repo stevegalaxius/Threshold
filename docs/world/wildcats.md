@@ -80,3 +80,7 @@ garrison records are removed.
 `love . --test` covers the crew roll, a raid and the trip home, the bounty, an offline hunter
 fight, warping in mid-fight, save/load and a site opening on its own. `SOAK_FAST=1 love . --soak`
 prints a `sites` line each hour.
+
+## Outpost shakedowns
+
+On some sorties (`T.wildcatOutpostRaidChance`) a crew shakes down an outpost of its planet that would pay it, instead of raiding traffic. See [station-roles.md](station-roles.md#station-guns-and-shakedowns) for the rule, which the player shares.

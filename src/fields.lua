@@ -801,6 +801,7 @@ function Fields.configureLocations(area)
         place.fullMarket,place.stakeCap=entry.fullMarket,entry.stakeCap
         -- labels from the station review (docs/world/station-roles.md): what it is and how big
         place.role,place.size=entry.role,entry.size
+        place.arms=entry.arms   -- guns set by hand (src/station_arms.lua)
         -- a clone bay (src/clones.lua; world_layout's defaults)
         place.cloneBay=entry.cloneBay==true
         place.primary,place.uses=entry.primary,{trade=true,mining=true,patrol=true}
