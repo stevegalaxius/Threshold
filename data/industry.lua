@@ -58,6 +58,13 @@ local D={recipes={
  -- packaging go into every crate.
  {id='make_medical',item='medical_supplies',opening=0,batch=4,cap=128,inputs={{item='electronics',n=1},{item='water',n=1},{item='siloxanes',n=.5},{item='industrial_plastics',n=.5},{item='alkalines',n=.5}}},
  {id='use_medical',market=false,item='medical_supplies',cap=96},
+ -- Cell stock for clone bays, grown in the Estates' labs (src/clones.lua).
+ -- PLACEHOLDER: made from food until the medical supply chain is redone;
+ -- the real inputs are still to be decided. Each revival uses one, and
+ -- every bay uses a little more on its own residents (use_cell_stock,
+ -- world_layout's defaults.cloneBayUse).
+ {id='make_cell_stock',item='cell_stock',opening=0,cap=64,input={item='food_crate',n=4}},
+ {id='use_cell_stock',market=false,item='cell_stock',cap=32},
  -- Chip fabs run in noble-gas atmospheres (industrial gases, Uranus and Jupiter).
  {id='make_electronics',group='electronics',item='electronics',opening=0,batch=8,cap=256,
   inputs={{item='silicon',n=2},{item='industrial_acids',n=1},{item='industrial_gases',n=.5}}},
@@ -373,7 +380,7 @@ D.slots={
   roll_steel='refine',titanium_refinery='refine',press_canisters='refine',crack_ice='refine',
   water_melter='refine',process_nitrates='refine',burn_hydrogen='refine',terraform_water='refine',
   chemicals='chem',plastic_works='chem',hydrogen_plastic_works='chem',siloxane_works='chem',
-  composite_works='chem',ceramic_works='chem',coil_works='chem',electronics='chem',make_medical='chem',drug_lab='chem',
+  composite_works='chem',ceramic_works='chem',coil_works='chem',electronics='chem',make_medical='chem',make_cell_stock='chem',drug_lab='chem',
   farm='farm',moss_beds='farm',greenhouse='farm',
   ammunition='fab',guided_munitions='fab',drones='fab',pyrotechnics='fab',guns_works='fab',
   lasers_works='fab',launchers_works='fab',avionics_works='fab',bays_works='fab',drills_works='fab',

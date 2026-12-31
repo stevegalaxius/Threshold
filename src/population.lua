@@ -244,7 +244,11 @@ function P.spawn(game,area,role,nearPlayer)
 end
 function P.update(game,clock)
  if game.preview then return end
- local u=game.universe;local counts={}
+ local u=game.universe
+ -- pilots waiting in clone bays wake on their own, and hold their places
+ local Clones=require('src.clones')
+ Clones.update(game,clock)
+ local counts=Clones.counts(u)
  for _,r in pairs(u.npcs) do
   if r.populationGroup and r.state~='dead' and r.state~='escaped' then
    local key=P.where(r)..'/'..r.populationGroup;counts[key]=(counts[key] or 0)+1

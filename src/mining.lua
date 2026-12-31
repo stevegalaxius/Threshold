@@ -123,8 +123,7 @@ function M.create(game,area,clock)
  end
  local home=available.source
  local def=data.npcProfiles.miner;local hull=data.hulls[def.hull]
- u.nextNpcId=u.nextNpcId+1
- local r={id='npc/'..u.nextNpcId,aiProfile='miner',home=area,area=area,
+ local r={id=require('src.clones').nextId(game),aiProfile='miner',home=area,area=area,
   base=home,node=home,route={home,home},index=1,
   state='idle',spread=0,
   ship={hull=def.hull,loadout=copy(def.loadout),cargo={},armor=Stats.compute(hull,def.loadout).armor}}

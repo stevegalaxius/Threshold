@@ -662,7 +662,11 @@ function S.update(game,clock)
   -- (one that was on the list and is dead now was lost since the last update)
   for _,id in ipairs(hires.members or {}) do
    local m=u.npcs[id]
-   if m and m.state=='dead' and not m.hireLost then m.hireLost=true;require('src.hires').lost(u,m,'was killed') end
+   if m and m.state=='dead' and not m.hireLost then
+    m.hireLost=true;require('src.hires').lost(u,m,'was killed')
+    -- (a clone of it comes back to the squad: src/clones.lua)
+    m.hireSquad=hires.id
+   end
   end
   hires.members=list
   require('src.hires').flush(game)

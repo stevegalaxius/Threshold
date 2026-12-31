@@ -336,8 +336,7 @@ end
 function A.createTrader(game,area,i,group)
  local u,f=game.universe,Fields[area]
  local def=data.npcProfiles.hauler; local hull=data.hulls[def.hull]
- u.nextNpcId=u.nextNpcId+1
- local id='npc/'..u.nextNpcId
+ local id=require('src.clones').nextId(game)
  local loadout=copy(def.loadout or hull.loadout)
  local stats=Stats.compute(hull,loadout)
  local r={id=id,area=area,home=area,aiProfile='hauler',

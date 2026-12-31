@@ -390,10 +390,14 @@ end
 
 -- Respawn ---------------------------------------------------------------------
 
--- After losing your ship you wake as a clone at the station you last
--- docked at (travelling there if it's in another level), or at the level's
--- start if you never docked anywhere. Waking costs T.cloneFee, paid even
--- into debt: credits can go negative and later income pays it off.
+-- After losing your ship you wake as a clone in a clone bay (src/clones.lua):
+-- the one you registered at (the Clone bay tab), else the station you last
+-- docked at if it has one, else the nearest bay to it
+-- (travelling there if it's in another level), or at the level's start if
+-- you never docked anywhere. Waking costs T.cloneFee, paid to the bay's
+-- station even into debt: credits can go negative and later income pays
+-- it off. It uses one of the bay's cell stock if it has any; an empty bay
+-- still wakes you (the player is never left dead for want of stock).
 -- Everything you own is kept; what was aboard is in the wreck, for you to
 -- fetch before scavengers do. You wake in the first ship you have parked
 -- here, or, with none, in a free station shuttle (T.starterHull).
@@ -401,7 +405,18 @@ function Game:respawn()
 	if self.state ~= "dead" then return end
 	local u = self.universe
 	u.credits = (u.credits or 0) - T.cloneFee
+	local Clones = require("src.clones")
 	local home = u.home
+	local L = require("src.locations")
+	-- the bay you registered at (src/ui/clonebay.lua), else the nearest one
+	local bay = Clones.hasBay(u.cloneRegistration) and u.cloneRegistration or home and Clones.bayFor(nil, L.canonical(home.key))
+	if bay and not (home and bay == L.canonical(home.key)) then
+		home = { key = bay, field = L.get(bay).area, name = L.get(bay).name }
+	end
+	if bay then
+		require("src.accounts").receive(u, bay, T.cloneFee, "sold", "clone")
+		Clones.useStock(u, bay)
+	end
 	local rec, owned
 	local record = home and u.stations[home.key]
 	local Rent = require("src.berth_rent")
@@ -742,6 +757,15 @@ function Game:newGame()
 	self:newUniverse()
 	self.kills = 0
 	self:loadField(Fields.start, { skipCapture = true })
+	self:giveStartKit()
+end
+
+-- A new game's hold (T.startCargo): rounds for the starting gun, so it fires.
+function Game:giveStartKit()
+	local p = self.player
+	if not p then return end
+	local Ship = require("src.ship")
+	for id, n in pairs(T.startCargo or {}) do Ship.addCargo(p, id, n) end
 end
 
 function Game:autosave()

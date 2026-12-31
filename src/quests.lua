@@ -114,7 +114,7 @@ local function settle(u,q,status,clock,game,text)
    rep().addGoodwill(u,(u.npcs or {})[q.subject],rep().T.goodwillRescue)
    require('src.npc_history').note(u,(u.npcs or {})[q.subject],'rescued')
   end
-  if Q.sites and Q.sites[q.kind] or q.kind=='complex' then local pay=require('src.accounts').pay(u,q.giver,q.unit*q.amount,'quest');u.credits=u.credits+pay;q.paid=pay end
+  if Q.sites and Q.sites[q.kind] or q.kind=='complex' or q.kind=='hideout' then local pay=require('src.accounts').pay(u,q.giver,q.unit*q.amount,'quest');u.credits=u.credits+pay;q.paid=pay end
   if not q.quiet then rep().addStanding(u,faction,T.questStanding) end
   if q.onDone then require('src.news').apply(u,q.onDone,{quest=q,game=game}) end
   require('src.events').emit('quest_completed',q)
@@ -127,7 +127,7 @@ local function settle(u,q,status,clock,game,text)
   game:toast(text or (status=='done' and 'Bounty job done' or 'Bounty job over'),3)
  elseif game and game.toast and q.kind=='rescue' then
   game:toast(status=='done' and ('Rescue complete: paid %d CR'):format(q.paid or 0) or 'Rescue failed',3)
- elseif game and game.toast and Q.sites and (Q.sites[q.kind] or q.kind=='complex') then
+ elseif game and game.toast and Q.sites and (Q.sites[q.kind] or q.kind=='complex' or q.kind=='hideout') then
   game:toast(status=='done' and ('%s: paid %d CR'):format(q.title,q.paid or 0) or (text or 'Job failed'),3)
  end
 end
@@ -215,6 +215,7 @@ function Q.update(u,clock,game)
  for _,st in ipairs(ctx.stations) do arbitrate(u,st,clock,ctx,s) end
  Q.postBounties(u,clock,ctx,game)
  Q.postComplexes(u,clock,ctx)
+ Q.postHideouts(u,clock,ctx)
 end
 -- Every simulation tick: things that need a closer eye than once a minute.
 function Q.watch(game,clock)

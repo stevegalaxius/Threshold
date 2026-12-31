@@ -113,6 +113,9 @@ T.starterHull = "clone_shuttle"   -- issued free on waking at a station where yo
 T.wreckClaimTime = 900   -- game seconds your own wreck is off limits to salvage crews (pirates still loot it)
 T.wakeOut, T.wakeFade = 0.4, 0.4   -- waking as a clone: seconds to fade to white after pressing R, then back in (src/hud.lua)
 T.cloneFee = math.floor(HOUR * 25 / 3)  -- CR charged each time you wake as a clone; credits may go negative (owed)
+T.cloneBayHold = 7200  -- seconds a dead NPC pilot's clone waits at its bay for stock and a ship before it lapses (src/clones.lua)
+T.cloneGrowTime = 120  -- seconds a clone bay takes to grow a body
+T.cloneBayTick = 10    -- seconds between clone bay checks
 -- Level enemies leave you alone until you come this close (or shoot them).
 T.aggroRange = 2600
 -- Site ships with nothing to fight drift round their post (src/ai.lua AI.siteIdle)
@@ -727,6 +730,12 @@ T.headBountyStanding = 2   -- standing with the paying faction for each wanted s
 T.wreckBountyStanding = 0.5 -- and for each posted wreck you clear
 T.wreckBountyMarkRange = 600 -- the ring round a held wreck bounty's wreck, px
 T.bountySlots = 3             -- hunters the board sends at one site at once
+-- On top of the heads, clearing a hideout under bounty pays the crew that
+-- lands the last kill, if it's on the hideout's contract (src/wildcats.lua
+-- W.contract): hideoutClearBase plus hideoutClearPerHead per wildcat the
+-- site had when the bounty went up. Hunters on a slot are on it; the player
+-- signs it on the Bounties pane.
+T.hideoutClearBase, T.hideoutClearPerHead = 4 * HOUR, 2 * HOUR
 T.huntersPerSystem = 3        -- bounty hunters per owned system with a trade station
 T.hunterReadyHealth = 0.8     -- share of armour a hunter wants before it takes a bounty
 T.hunterRangeAU = 12          -- AU a hunter travels for a site bounty (its own system's first)
@@ -757,6 +766,7 @@ T.repairRate = 6          -- credits per armor point at a station repair bay (st
 -- stays for sale before it's sold on; and how long one more stack takes to
 -- come in, by kind (seconds of game time).
 T.startCredits = 5000
+T.startCargo = { rounds_s = 200 }   -- a new game's hold: rounds for the starting Gun S
 
 -- How far the camera zooms out (mouse wheel), as a scale.
 T.minZoom = 0.17 / 1.5   -- pulled out with T.mapScale
@@ -953,6 +963,9 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- A cycler plan's mesh searches are kept by their ends rounded to this
+-- (wheel-frame units), at most this many before the store is cleared (B-095)
+T.cyclerWayCacheStep, T.cyclerWayCacheSize = 400, 2000
 -- Over an open planet's map the mesh keeps navPullClear px past the body's
 -- pull band; belt rock is never laid within navBodyRockClear px of a body
 -- (src/space_nav.lua).
@@ -1170,6 +1183,9 @@ T.npcSpread=220
 -- chokepoint along the way in (px), each after it this much further.
 T.queueService={driver=10,dock=14}
 T.queueStart,T.queueGap=2200,600
+-- An offline ship moves to its place in line (and up it) at least this fast
+-- (px/s), or its own speed times queueGlidePace if that's more (B-077)
+T.queueGlideSpeed,T.queueGlidePace=300,1.25
 -- How far a ship holds to the side of its line, as a share of queueGap
 -- either way, and how far waiting points by a runway spread out (px).
 T.queueSpread,T.dockWaitSpread=.45,700
@@ -1368,5 +1384,10 @@ T.crisisQuestHours=1          -- the delivery covers this many hours of its cris
 T.crisisQuestMinAmount=6
 T.crisisQuestPremium=1.3      -- unit pay as a share of local price, at the crisis floor
 T.crisisQuestUrgency=.7       -- added to the premium at full intensity
+
+-- Developer tools: F1 debug panel, F2 editor, F4 traffic, F6 A-Life inspector,
+-- teleports from the local map (right-click and the destination list).
+-- On while the game is being built; `love . --nodev` plays without them.
+T.devTools=true
 
 return T

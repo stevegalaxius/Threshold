@@ -801,6 +801,8 @@ function Fields.configureLocations(area)
         place.fullMarket,place.stakeCap=entry.fullMarket,entry.stakeCap
         -- labels from the station review (docs/world/station-roles.md): what it is and how big
         place.role,place.size=entry.role,entry.size
+        -- a clone bay (src/clones.lua; world_layout's defaults)
+        place.cloneBay=entry.cloneBay==true
         place.primary,place.uses=entry.primary,{trade=true,mining=true,patrol=true}
         for purpose,enabled in pairs(entry.uses or {}) do place.uses[purpose]=enabled end
     end
@@ -1147,10 +1149,11 @@ function Fields.setHideouts(list)
 			Fields[id].navigationVersion = ("hideout@%.6f@%.1f"):format(a, d)
 		end
 	end
-	for planet in pairs(touched) do rebuildNav(planet) end
 	-- (a planet's map that's loaded builds or drops their regions:
-	-- Game:syncRegions)
+	-- Game:syncRegions; and the nav mesh's version, src/space_nav.lua, is
+	-- kept by it, so it's counted before anything rebuilds)
 	if next(touched) then Fields.hideoutsVersion = (Fields.hideoutsVersion or 0) + 1 end
+	for planet in pairs(touched) do rebuildNav(planet) end
 end
 
 for _,area in ipairs(Fields.list) do Fields.configureLocations(area) end

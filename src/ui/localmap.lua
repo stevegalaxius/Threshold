@@ -8,7 +8,7 @@ local Map = {}
 local lg = love.graphics
 local colors = {
  station={.55,.92,1}, buoy={.5,.65,.75}, driver={1,.75,.3},
- moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
+ moon_gate={.7,.65,1}, billboard={.95,.8,.45}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
 }
 
 function Map.isOpen(game) return game.localMap ~= nil end
@@ -130,6 +130,7 @@ function Map.toWorld(game,x,y)
  local v=viewport(); local m=game.localMap; local s=m.base*m.zoom
  return m.x+(x-v.x-v.w/2)/s,m.y+(y-v.y-v.h/2)/s
 end
+local function dev() return require('src.tuning').devTools end
 local function destinations() return require('src.debugtravel').areas() end
 local function destinationRows()
  return math.max(1,math.min(10,math.floor((lg.getHeight()-100)/24)))
@@ -194,7 +195,7 @@ end
 function Map.mousepressed(game,x,y,button)
  if not Map.isOpen(game) then return false end
  local v,w=viewport(); local m=game.localMap
- if button==1 and x>=24 and x<=304 and y>=52 and y<=78 then
+ if dev() and button==1 and x>=24 and x<=304 and y>=52 and y<=78 then
   m.destinationOpen=not m.destinationOpen;m.drag=nil;return true
  end
  if m.destinationOpen then
@@ -208,7 +209,7 @@ function Map.mousepressed(game,x,y,button)
  end
  if button==1 then
   if x>w-100 and y<65 then game.localMap=nil; return true end
-  if inside(v,x,y) then
+  if dev() and inside(v,x,y) then
    local id=require('src.ui.alife_overlay').pick(game,Map.toScreen,x,y)
    if id then
     require('src.ui.alife_overlay').select(id,game)
@@ -230,7 +231,7 @@ function Map.mousepressed(game,x,y,button)
   if inside(v,x,y) then for _,p in ipairs(Map.farStations(game)) do try(p) end end
   if hit then m.selected=hit.id;require('src.ui.alife_overlay').select(nil); return true end
  end
- if button==2 and inside(v,x,y) then
+ if dev() and button==2 and inside(v,x,y) then
   require('src.debugtravel').point(game,Map.toWorld(game,x,y))
   m.drag=nil
   return true
@@ -264,7 +265,7 @@ function Map.draw(game)
  lg.print('M / Esc  close',w-110,30)
  lg.print('Drag to pan   /   Wheel to zoom   /   Home fit region   /   P center on ship',24,h-33)
  lg.print('Live map',w-90,h-33)
- lg.print('Debug: right-click map to teleport   /   click an NPC to inspect (F6)   /   N connections   L labels',320,60)
+ if dev() then lg.print('Debug: right-click map to teleport   /   click an NPC to inspect (F6)   /   N connections   L labels',320,60) end
  lg.setColor(.3,.55,.65,.3); lg.rectangle('line',v.x,v.y,v.w,v.h)
  lg.setScissor(v.x,v.y,v.w,v.h)
  local cx,cy=Map.toScreen(game,0,0)
@@ -437,6 +438,20 @@ function Map.draw(game)
    end
   end
  end)
+ -- the billboards (Game:billboards): a small bar, one tick per panel; the
+ -- ad names beside it when zoomed in close enough to read them
+ if game.billboards then
+  lg.setColor(colors.billboard)
+  for _,b in ipairs(game:billboards()) do
+   if b.x and b.a then
+    local x,y=Map.toScreen(game,b.x,b.y)
+    local half=b.kind=='long' and 6 or 3
+    local c,s=math.cos(b.a),math.sin(b.a)
+    lg.line(x-c*half,y-s*half,x+c*half,y+s*half)
+    if scale>0.02 then lg.print(table.concat(b.ads,' / ')..(b.animated and ' (cycles)' or ''),x+6,y+2) end
+   end
+  end
+ end
  require('src.ui.alife_overlay').draw(game,Map.toScreen,HUD.font(12))
  local places,far=Map.places(game),Map.farStations(game)
  local function name(p,x,y)
@@ -489,7 +504,7 @@ function Map.draw(game)
  end
  for _,p in ipairs(far) do detail(p) end
  lg.setColor(HUD.DIM); lg.print('Nearby: ships / wrecks / cargo',w-280,h-65)
- drawDestinationDropdown(game)
+ if dev() then drawDestinationDropdown(game) end
  lg.pop()
 end
 return Map

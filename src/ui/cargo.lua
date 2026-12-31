@@ -72,6 +72,7 @@ local Dealers = require("src.dealers")
 local Jobs = require("src.ui.jobs")
 local NewsView = require("src.ui.news")
 local CyclersView = require("src.ui.cyclers")
+local CloneBayView = require("src.ui.clonebay")
 local CaptainsView=require('src.ui.captains')
 local StallView = require("src.ui.stall")
 local Repair = require("src.ui.repair")
@@ -242,6 +243,13 @@ local function filterOf(id)
 	return "misc"
 end
 
+-- Rows of a side's i-th grid on screen (side.rows, set by layout's fitRows);
+-- the rest scroll.
+local function shown(side, i)
+	local g = side.hold.grids[i]
+	return min(g.h, side.rows and side.rows[i] or g.h)
+end
+
 local function layout(game)
 	local sw, sh = lg.getDimensions()
 	local list = sides(game)
@@ -253,11 +261,11 @@ local function layout(game)
 	local eh = showEquip and (HEAD + HULL_H + #p.hull.slots * ROW + PAD) or 0
 	local function size(side, cs)
 		local g1 = side.hold.grids[1]
-		local g1h = side.rows or g1.h      -- rows shown; the rest scroll
+		local g1h = shown(side, 1)      -- rows shown; the rest scroll
 		local w, rowW, rowH = g1.w * cs, 0, 0
 		for i = 2, #side.hold.grids do
 			local g = side.hold.grids[i]
-			if side.trade then rowW=max(rowW,g.w*cs);rowH=rowH+g.h*cs+(i>2 and 24 or 0)
+			if side.trade then rowW=max(rowW,g.w*cs);rowH=rowH+shown(side,i)*cs+(i>2 and 24 or 0)
    else rowW = rowW + (i > 2 and GAP or 0) + g.w * cs;rowH = max(rowH, g.h * cs) end
 		end
 		local h
@@ -301,13 +309,18 @@ local function layout(game)
 			while true do
 				local _, ch = column(col, cs)
 				if ch + HEAD + PAD * 2 <= bodyH then break end
-				local big
+				-- take a row from the grid showing the most (a side's main
+				-- grid; at the market every trade grid, so its totals stay on screen)
+				local big, bi, br
 				for _, side in ipairs(col) do
-					local r = side.rows or side.hold.grids[1].h
-					if r > 1 and (not big or r > (big.rows or big.hold.grids[1].h)) then big = side end
+					for i = 1, side.trade and #side.hold.grids or 1 do
+						local r = shown(side, i)
+						if r > 1 and (not br or r > br) then big, bi, br = side, i, r end
+					end
 				end
 				if not big then break end
-				big.rows = (big.rows or big.hold.grids[1].h) - 1
+				big.rows = big.rows or {}
+				big.rows[bi] = br - 1
 			end
 		end
 	end
@@ -402,15 +415,18 @@ local function layout(game)
 		end
 		local gx, gy = x+PAD,y+((side.pick or side.market) and (side.market and 142 or 98) or side.trade and 70 or 58)
 		local g1 = side.hold.grids[1]
-		local rows = min(side.rows or g1.h, g1.h)
+		local rows = shown(side, 1)
 		local off = max(0, min(Cargo.scroll[g1] or 0, g1.h - rows))
 		Cargo.scroll[g1] = off
 		table.insert(L.grids, { side = side, g = g1, x = gx, y = gy - off * cs, vy = gy, vh = rows * cs, label = g1.name })
 		local rx, ry = gx, gy + rows * cs + 24
 		for i = 2, #side.hold.grids do
 			local g = side.hold.grids[i]
-			table.insert(L.grids, { side = side, g = g, x = rx, y = ry, vy = ry, vh = g.h * cs, label = g.name })
-			if side.trade then ry=ry+g.h*cs+24 else rx = rx + g.w * cs + GAP end
+			local n = shown(side, i)
+			local o = max(0, min(Cargo.scroll[g] or 0, g.h - n))
+			Cargo.scroll[g] = o
+			table.insert(L.grids, { side = side, g = g, x = rx, y = ry - o * cs, vy = ry, vh = n * cs, label = g.name })
+			if side.trade then ry=ry+n*cs+24 else rx = rx + g.w * cs + GAP end
 		end
 	end
 	L.bottom = y + ph
@@ -692,7 +708,7 @@ local inRect = require("src.ui.kit").inside
 -- over it. The window is the panels of whichever tab is showing.
 -- In order: trade and work first, then your ships and goods, then the
 -- station's own services to ships, then the station itself.
-local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='cyclers',label='Cyclers'},{id='captains',label='Captains'},{id='news',label='News'}}
+local TABS={{id='market',label='Market'},{id='jobs',label='Jobs'},{id='cargo',label='Storage'},{id='hangar',label='Hangar'},{id='repair',label='Repair'},{id='moorings',label='Moorings'},{id='shipyard',label='Shipyard'},{id='stall',label='Manage'},{id='cyclers',label='Cyclers'},{id='clonebay',label='Clone bay'},{id='captains',label='Captains'},{id='news',label='News'}}
 -- The tabs this station offers: Storage, Jobs, Manage and News everywhere
 -- (a satellite has no jobs or management), the rest by its services
 -- (Game.stationServices).
@@ -709,6 +725,8 @@ local function offered(game)
   if t.id=='moorings' then if FobView.has(st) then out[#out+1]=t end
   -- the departures board, wherever cyclers call (src/ui/cyclers.lua)
   elseif t.id=='cyclers' then if CyclersView.offered(game) then out[#out+1]=t end
+  -- register to wake here (src/ui/clonebay.lua)
+  elseif t.id=='clonebay' then if CloneBayView.offered(game) then out[#out+1]=t end
   -- who else is docked here, to talk to (src/ui/captains.lua)
   elseif t.id=='captains' then if CaptainsView.offered(game) then out[#out+1]=t end
   elseif always or t.id=='shipyard' and manufacturing or t.id~='shipyard' and have[t.id] then out[#out+1]=t end
@@ -997,8 +1015,10 @@ local function menuItems(game, L, r, s, mx, my)
 				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil, Tags.dominant(o))
 			end
 		end
-		if s.n > 1 then add("Eject one", eject(1)) end
-		add(s.n > 1 and ("Eject all (" .. s.n .. ")") or "Eject", eject(s.n))
+		-- a VIP goes out only on a rough-up job (src/notables.lua)
+		local held = s.id == "vip" and r.side.ship == game.player and not require("src.notables").mayAirlock(game) and "they won't go" or nil
+		if s.n > 1 then add("Eject one", eject(1), held) end
+		add(s.n > 1 and ("Eject all (" .. s.n .. ")") or "Eject", eject(s.n), held)
 	end
 	return items
 end
@@ -1145,6 +1165,14 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 		end
 		if Cargo.tab == "news" then return NewsView.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "captains" then return CaptainsView.mousepressed(game,mx,my,button) end
+		if Cargo.tab == "clonebay" then
+			local act = CloneBayView.mousepressed(game, mx, my, button)
+			if act and act.register then
+				game.universe.cloneRegistration = act.register
+				game:toast("CLONE REGISTERED AT " .. require("src.locations").get(act.register).name:upper(), 2)
+			end
+			return
+		end
 		if Cargo.tab == "jobs" then return Jobs.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "stall" then return StallView.mousepressed(game,mx,my,button) end
 		if Cargo.tab == "moorings" then
@@ -1727,6 +1755,11 @@ function Cargo.draw(game)
    Station.footer('Cyclers calling here: catch one in its slow stretch through the system and dock.', 'Each loop runs one way round its stops, forever \194\183 A short ride means a long pass')
    return
   end
+		if Cargo.tab == "clonebay" then
+   CloneBayView.draw(game, mx, my)
+   Station.footer('The clone bay: register to wake here when you lose your ship.', 'Each revival costs the fee and a cell stock \194\183 An empty bay still wakes you')
+   return
+  end
 		if Cargo.tab == "captains" then
    CaptainsView.draw(game)
    Station.footer('Captains docked here. They have time to talk while they wait.', 'Pick a captain, then Talk \194\183 1-9 answer \194\183 Esc leaves the conversation \194\183 Mouse wheel scrolls the list')
@@ -2084,7 +2117,7 @@ function Cargo.draw(game)
  if L.overflowX>0 or L.overflowY>0 then
   lg.setColor(.02,.03,.04,.96);lg.rectangle('fill',16,sh-28,sw-32,24)
   lg.setFont(HUD.font(12));lg.setColor(HUD.INK)
-  lg.print(('%d px cells | Shift-wheel: pan sideways (%d / %d) | Alt-wheel: pan vertically | Wheel over grid: scroll rows'):format(Station.CELL,Cargo.panX or 0,L.overflowX),24,sh-24)
+  lg.print(('Shift-wheel: pan sideways   /   Alt-wheel: pan vertically   /   Wheel over grid: scroll rows'),24,sh-24)
  end
 	drawMenu(game)
 end

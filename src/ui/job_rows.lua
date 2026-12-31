@@ -41,7 +41,8 @@ local function drawPassengerActive(game,f,t)
  text(r.x+14,r.y+48,r.w-230,('%s · %s · %s'):format(from(f,t.source),reach(t),purpose(t)),13)
  local detail=pickup and ('Next: board the party at %s (%d free climate seats).'):format(name(t.source),t.party) or ('Next: fly them to %s and drop them off.'):format(name(t.target))
  if not pickup and (game.player.cargo[t.item or 'passengers'] or 0)<t.party then detail='Passengers missing.' end
- if t.notable and not pickup then detail=detail..' Eject them in space to space them.' end
+ if t.notable and not pickup then local o=require('src.notables').order(game.universe,t.notable)
+  if o then detail=detail..(o.mode=='airlock' and ' The job: eject them in space.' or ' The job: put them down where you were told.') end end
  if t.lapsed then detail='Overdue: the next station you dock at will take them off your ship.'
  elseif t.deadline then detail=detail..(' Due in %s.'):format(minutes(t.deadline-game.universe.clock)) end
  text(r.x+14,r.y+76,r.w-230,detail,14,HUD.INK)
@@ -134,15 +135,15 @@ function View.drawQuest(game,f,row)
  text(row.x+14,row.y+10,row.w-230,title,15,row.active and HUD.AQUA or HUD.INK)
  right(row.x+14,row.y+10,row.w-28,reward,16,HUD.AQUA)
  local left=warrant and (row.active and q.deadline or q.expires)-clock
- local time=warrant and (left>1e6 and 'until the site is cleared' or q.kind=='wreck_bounty' and ('wreck there about %s more'):format(minutes(left)) or ('warrant stands %s more'):format(minutes(left))) or row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
+ local time=q.kind=='hideout' and 'until the hideout is cleared' or warrant and (left>1e6 and 'until the site is cleared' or q.kind=='wreck_bounty' and ('wreck there about %s more'):format(minutes(left)) or ('warrant stands %s more'):format(minutes(left))) or row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
  local who=('posted by %s (%s)'):format(name(q.giver),require('src.reputation').tierName(require('src.quests').attitude(u,q.giver)))
  text(row.x+14,row.y+46,row.w-225,detail~='' and (detail..' · '..time) or time,13)
  text(row.x+14,row.y+64,row.w-225,who,12,HUD.DIM)
  if row.active and warrant then
   Station.button(row.button,q.kind=='wreck_bounty' and 'On your map' or 'Hunting',false,false)
   Station.button(row.abandon,'Abandon',false,true)
- elseif row.active and q.kind=='complex' then
-  Station.button(row.button,'Fly to the gate',false,false)
+ elseif row.active and (q.kind=='complex' or q.kind=='hideout') then
+  Station.button(row.button,q.kind=='hideout' and 'On your map' or 'Fly to the gate',false,false)
   Station.button(row.abandon,'Abandon',false,true)
  elseif row.active and site then
   Station.button(row.button,'Use '..item(q.item)..' on site',false,false)
