@@ -535,6 +535,22 @@ Population.register('courier',{
   return r
  end,
 })
+-- Settlers: a local or two living at each outpost's station (the outposts
+-- are areas of their own in Fields.list). Haulers on the shared board,
+-- homed at the outpost, so they rest and wait for work out there.
+Population.register('settler',{
+ target=function(f,area)
+  local m=Fields.moons[area]
+  return m and m.outpost and #L.stations(area)>0 and T.outpostSettlers or 0
+ end,
+ nodes=function(game,area) return Fields[area].stationIds end,
+ create=function(game,area,node,clock)
+  local r=A.createTrader(game,area,game.universe.nextNpcId+1,'settler')
+  -- (homePurpose 'outpost' matches no station's uses: the home is set here)
+  Homes.assign(r,L.stations(area)[1]);r.homeDistributed=true
+  return r
+ end,
+})
 -- Faction technicians: a small crew per held system that has
 -- communications satellites, keeping the faction's satellites running (src/sat_jobs.lua).
 Population.register('technician',{

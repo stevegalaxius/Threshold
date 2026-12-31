@@ -22,6 +22,7 @@ local A={
  factions={call('tests.faction_travel'),call('tests.faction_combat'),call('tests.aggression'),call('tests.notables')},
  economy={call('tests.station_markets'),call('tests.pricing'),call('tests.retool'),call('tests.facility_prune'),call('tests.npc_base_orders')},
  salvage={call('tests.wreck_haul',nil,'game')},
+ outposts={call('tests.outposts')},
  captains={call('tests.comms',nil,'fresh'),call('tests.hail'),call('tests.hires')},
  ui={call('tests.icon_model',nil,'game'),call('tests.hotbar')},
 }

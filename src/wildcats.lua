@@ -417,6 +417,104 @@ function W.sortie(game,r)
  return true
 end
 
+-- Outposts a wildcat of `home` can rob: the outposts of its planet with a
+-- station that is no military post or pirate haven, and no cartel holding
+-- (the cartel's stations are the wildcats' own side of the street).
+function W.raidTargets(home)
+ local Rep=require('src.reputation')
+ local out={}
+ for _,m in ipairs(Fields.moonsOf(home)) do
+  if Fields.moons[m].outpost then
+   for _,id in ipairs(L.stations(m)) do
+    local p=L.byId[id];local uses=p.uses or {}
+    if not uses.military and not uses.pirateBase and Rep.ofNode(id)~=Rep.CARTEL then out[#out+1]=id end
+   end
+  end
+ end
+ return out
+end
+
+-- Out to rob an outpost of its planet: fly there, take what the hold can
+-- carry off its shelves (W.robOutpost), home with it. Record-level, so the
+-- same online and offline.
+function W.outpostRaid(game,r,target)
+ local u=game.universe;local clock=u.clock or 0
+ local list=W.raidTargets(r.home)
+ if not target then
+  if #list==0 then return false end
+  target=list[math.floor(random()*#list)+1]
+ end
+ local driver=doorOf(u,r.home,r.wildcat.site)
+ if not driver or not require('src.travelgraph').live(driver,target,clock) then return false end
+ leave(game,r,clock)
+ r.task={id='outpost_raid/'..r.id..'/'..clock,kind='outpost_raid',source=driver,target=target}
+ r.taskStatus='heading out to rob '..L.get(target).name
+ trace(r,clock,'out to rob '..target)
+ return require('src.npc').travel(game,r,target,clock)
+end
+
+-- At the outpost: carry off a share of each shelved good (T.outpostRaidShare),
+-- as much as the hold takes, marked stolen for the hoard. Returns units taken.
+function W.robOutpost(u,r,station,clock)
+ local S=require('src.stockpile')
+ local h=r.ship.hold and Hold.deserialize(r.ship.hold,function(id) return data.items[id]~=nil end)
+ local cargo=h and Hold.totals(h) or r.ship.cargo or {}
+ local room=math.max(0,(Stats.compute(data.hulls[r.ship.hull],r.ship.loadout).hold or 0))
+ for id,n in pairs(cargo) do room=room-(data.items[id] and data.items[id].volume or 1)*n end
+ local taken={};local total=0
+ for i in ipairs(S.shops(station)) do
+  local stock=S.stock(u,station,i)
+  local ids={};for id in pairs(stock or {}) do if data.items[id] and not data.items[id].shot then ids[#ids+1]=id end end
+  table.sort(ids)
+  for _,id in ipairs(ids) do
+   local v=math.max(.001,data.items[id].volume or 1)
+   local want=math.floor(S.available(u,station,id,i)*T.outpostRaidShare)
+   local k=math.min(want,math.floor(room/v))
+   if h and k>0 then k=Hold.add(h,id,k) end
+   if k>0 and S.take(u,station,id,k,i) then
+    if not h then cargo[id]=(cargo[id] or 0)+k end
+    r.stolenCargo=r.stolenCargo or {};r.stolenCargo[id]=(r.stolenCargo[id] or 0)+k
+    taken[id]=(taken[id] or 0)+k;total=total+k;room=room-k*v
+   elseif h and k>0 then Hold.take(h,id,k) end
+  end
+ end
+ if h then r.ship.hold=Hold.serialize(h);cargo=Hold.totals(h) end
+ r.ship.cargo=cargo
+ local area=L.get(station).area
+ require('src.simulation_history').note(u,'outpost_raid',clock,area,{r.id},{taken=taken,units=total,site=r.wildcat and r.wildcat.site},station)
+ W.harm(u,r)
+ local inst=r.wildcat and sites(u)[r.wildcat.site]
+ if inst and total>0 then
+  W.news(u,inst,('Wildcats rob %s'):format(L.get(station).name),'robbed:'..station..':'..math.floor(clock))
+ end
+ trace(r,clock,('robbed %s of %d units'):format(station,total))
+ return total
+end
+Tasks.register('outpost_raid',{
+ requires={capabilities={'armed'}},
+ docks=function() return false end,
+ stay=function() return 30 end,
+ complete=function() return false end,
+ continue=function(c)
+  local r,t=c.r,c.r.task
+  if L.canonical(c.node)~=L.canonical(t.target) then
+   local path=require('src.travelgraph').live(c.node,t.target,c.clock)
+   if path and #path>1 then return {route=path} end
+   return {wait=2}
+  end
+  W.robOutpost(c.u,r,t.target,c.clock)
+  -- home with the take, as from a fence run (W.fenced)
+  local driver=doorOf(c.u,r.home,r.wildcat.site)
+  Tasks.release(c.u,r,'robbed',c.clock)
+  r.wildcat.homing=c.clock
+  r.task={id='wildcat_home/'..r.id..'/'..c.clock,kind='wildcat_home',source=c.node,target=driver}
+  r.taskWorker=true;r.taskStatus='back to its site'
+  local path=driver and require('src.travelgraph').live(c.node,driver,c.clock)
+  if path and #path>1 then return {route=path} end
+  return {wait=2}
+ end,
+})
+
 -- Out to sell the hoard at a fence.
 function W.fenceRun(game,r,inst)
  local u=game.universe;local clock=u.clock or 0
@@ -534,6 +632,7 @@ local function postedAdvance(r,clock,u,game)
  if W.hoardUnits(u,inst)>=T.hoardFenceAt and not (inst.fencer and alive(u.npcs[inst.fencer])) then
   if W.fenceRun(game,r,inst) then return true end
  end
+ if random()<T.wildcatOutpostRaidChance and W.outpostRaid(game,r) then return true end
  W.sortie(game,r)
  return true
 end

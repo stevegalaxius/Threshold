@@ -90,6 +90,30 @@ function U.neighbourStop(area,at,clock,ok,speed,exposure)
  return station,trip
 end
 
+-- The nearest outpost station of the planet r is round (its own region's
+-- outposts in a planet's one map, flown straight over the nav mesh) that
+-- ok accepts, if it is quicker to reach from at than `than` seconds.
+-- Returns station, node list out, node list back.
+function U.outpostStop(r,at,clock,than,ok)
+ local Fields=require('src.fields')
+ local planet=Fields.moons[r.area] and Fields.moons[r.area].outpost and Fields.moons[r.area].parent or r.area
+ local best,station
+ for _,m in ipairs(Fields.moonsOf(planet)) do
+  if Fields.moons[m].outpost and m~=r.area then
+   for _,id in ipairs(L.stations(m)) do
+    if ok(id) then
+     local d=Graph.meshTime(at,id,clock,r.speed)
+     if d and (not than or d<than) and (not best or d<best) then best,station=d,id end
+    end
+   end
+  end
+ end
+ if not station then return end
+ local go=Graph.itinerary(at,station,clock);local ret=go and Graph.itinerary(station,at,clock)
+ if not ret then return end
+ return station,go,ret,best
+end
+
 -- Fuel by route: the fixed "low" mark can be less than the trip to the
 -- nearest fuel stop in a big region (the gas giants), so also go when what's
 -- left wouldn't cover the rest of this leg plus that trip, with a margin.
@@ -111,6 +135,9 @@ function U.shortOfFuel(r,e,g,at,clock,u)
   end
  end
  best=best or Graph.nearestDuration(g,at,stops,clock,r.speed)
+ -- (an outpost nearer than the region's stations: that's the stop)
+ local _,_,_,near=U.outpostStop(r,at,clock,best,function(id) return Supplies.supports(id) and Access.canDock(r,id,u) end)
+ best=near or best
  if not best then
   local _,trip=U.neighbourStop(r.area,at,clock,function(id) return Supplies.supports(id) and Access.canDock(r,id,u) end,r.speed)
   if not trip then return false end
@@ -160,7 +187,14 @@ function U.plan(r,clock,e,u)
   end
  end
  local trip -- node lists out and back, for a stop in a neighbouring region
- if not out then
+ -- Fuel can't wait: an outpost of this planet (Fields.outposts) nearer than
+ -- any station in the region is the stop, out on the long legs where
+ -- the planet's own stations are far behind.
+ if need=='fuel' then
+  local id,go,ret=U.outpostStop(r,at,clock,best,function(id) return serves(need,id) and canDock(r,e,id,clock,u) end)
+  if id then station,trip,out=id,{out=go,back=ret},nil end
+ end
+ if not out and not trip then
   station,trip=U.neighbourStop(r.area,at,clock,function(id) return serves(need,id) and canDock(r,e,id,clock,u) end,r.speed,
    function(id) return Access.travelRisk(r,at,id,u) end)
   if not station then r.nextServiceAt=clock+T.npcFuelStopRetry

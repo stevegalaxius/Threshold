@@ -692,6 +692,7 @@ T.population = {
  technician={minDelay=240,maxDelay=420},
  miner={minDelay=180,maxDelay=300},
  hunter={minDelay=300,maxDelay=600},
+ settler={minDelay=240,maxDelay=420},
 }
 -- Wildcat sites (src/sites.lua Sites.tick, src/wildcats.lua)
 -- Sized to the population: wildcat crews make up about T.siteShare of the
@@ -884,6 +885,12 @@ T.quarryDrillRoom = 2500
 T.hideoutGap = 30000
 -- An outpost's bubble (Fields.outposts): one minor station and a little rock.
 T.outpostRadius = 18000
+-- Outpost traffic (docs/world/station-roles.md): locals homed at each
+-- outpost's station (population 'settler'), and how often a wildcat's
+-- sortie goes to rob an outpost in its system instead of raiding traffic.
+T.outpostSettlers = 1          -- settlers per outpost station
+T.wildcatOutpostRaidChance = 0.25
+T.outpostRaidShare = 0.3       -- share of each shelved good's stock a raid carries off, hold allowing
 T.hideoutSpread = 90000
 -- The moons hold still round their planet (0). A period in seconds turns them
 -- as one rigid wheel; that put every moon's stations in a moving frame for

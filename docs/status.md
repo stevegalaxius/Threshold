@@ -9,6 +9,8 @@ Last checked against `main`: 2026-12-17.
 
 ## Built
 
+- **Outpost traffic (B-085)**: settlers homed at every outpost's station (population `settler`, `T.outpostSettlers`); ships short of fuel take an outpost of their planet when it is nearer than the planet's stations (`Upkeep.outpostStop`); wildcat sorties sometimes rob a non-military outpost of their planet (`W.outpostRaid`, `T.wildcatOutpostRaidChance`). Test: `love . --test outposts`; counts per outpost: `love . --probe outposts`.
+
 ### Flight, combat and ships
 - Box2D flight with drag, side thrusters and turn response (`src/ship.lua`).
 - Guns, artillery, lasers, missiles, torpedoes and drone launchers (`data/items.lua`, `src/weapons.lua`).
