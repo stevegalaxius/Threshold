@@ -11,7 +11,7 @@ modules, icons and quests instead of chasing bugs. Work the **Now: pre-alpha**
 items first; until they are done, add content, not new systems. Bugs that crash
 or make tests flaky are fixed when found, not when they next show in play;
 balance items wait unless content work runs into them. New ids take the next
-free number after the highest one used anywhere in this file (B-139 now),
+free number after the highest one used anywhere in this file (B-140 now),
 checked against `main` just before merging.
 
 ## Now: pre-alpha
