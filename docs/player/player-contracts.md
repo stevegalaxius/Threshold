@@ -31,7 +31,9 @@ Ships move between stations on a carrier's berths (`src/ship_delivery.lua`). Two
 - **Dealer restocks:** a dealer that sells but doesn't build ships wants a hull a shipyard has on its lot. Pays 3% of the ship's price plus 1,500 credits per AU of route (`T.shipDeliveryRate`, `T.shipDeliveryPerAU`); the ship joins the dealer's lot.
 - **NPC buyers' spares:** an NPC buys a spare hull away from home and has it delivered to its home station, or to its forward base if it has one (`A.buySpare` in `src/npc_assets.lua`). The buyer pays the price and the fee up front; the carrier gets the fee and the ship parks, or moors, as the NPC's.
 
-Your own ship orders aren't on the list: you've paid an NPC hauler to bring them.
+- **Owned ships:** a ship already owned, parked at one station, sent to another (`SD.orderOwned`, `SD.orderNpcSpare`). In the Hangar tab, pick a stored ship and use **Deliver to…**: step through the stations with a route (Previous / Next station) and confirm; you pay only the hauler's fee (the same rate, on the ship's value). The ship stays parked, marked `rec.deliveryOrder`, until a hauler loads it; it can't be flown, sold or put on a berth meanwhile, and **Cancel delivery** gives the fee back. It parks in your hangar at the far end and its rent is owed there from then on. An NPC whose home moves sends its station spares the same way (`A.rehome`), and only moves or sells them outright when no hauler can. If the hauler is lost with the ship aboard, the owner gets the ship's resale value (`Game.shipSellPrice`) and the fee back, and the ship is not thrown off as a derelict: losing it never pays more than selling it.
+
+Your own ship orders aren't on the list, nor are NPCs' owned spares (for now only NPC haulers move those): you've paid an NPC hauler to bring them.
 
 Steps:
 

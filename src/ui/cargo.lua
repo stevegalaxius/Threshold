@@ -1129,6 +1129,14 @@ function Cargo.mousepressed(game, mx, my, button, mods)
 					Hangar.sel = game.player
 					game:toast(why or (act.load and "SHIP LOADED ONTO BERTH" or "SHIP UNLOADED"), 1.2)
 				else game:toast(why, 1.4) end
+			elseif act and act.deliver then
+				local order, why = require("src.ship_delivery").orderOwned(game.universe, act.source, act.deliver, act.target)
+				game:toast(order and "DELIVERY POSTED: A HAULER WILL COLLECT IT" or tostring(why):upper(), 1.8)
+			elseif act and act.cancelDelivery then
+				local ok, why = require("src.ship_delivery").cancelPlayer(game.universe, act.cancelDelivery)
+				game:toast(ok and "DELIVERY CANCELED. FEE RETURNED" or tostring(why):upper(), 1.6)
+			elseif act and act.toast then
+				game:toast(act.toast:upper(), 1.4)
 			elseif act and act.move then
     local ok,why=game:moveStationShip(game.player.dockState.station,act.move,act.outside)
     if not ok then game:toast(why,1.4) end

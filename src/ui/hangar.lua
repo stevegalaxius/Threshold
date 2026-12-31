@@ -30,7 +30,7 @@ local Station = require("src.ui.station")
 local Sheet = require("src.ui.shipsheet")
 local Parking = require("src.dealer_parking")
 
-local Hangar = { sel = nil, hand = nil, scroll = 0, confirmSell = nil }
+local Hangar = { sel = nil, hand = nil, scroll = 0, confirmSell = nil, deliver = nil }
 
 local lg = love.graphics
 local floor, max, min = math.floor, math.max, math.min
@@ -143,6 +143,8 @@ local function layout(game)
 	L.cargo = { x = bx, y = L.sell.y - 38, w = half, h = 30 }
 	L.move = { x = bx + half + 8, y = L.cargo.y, w = bw2 - half - 8, h = 30 }
 	L.fly = { x = bx, y = L.cargo.y - 38, w = bw2, h = 30 }
+	-- send a stored ship to another station on a hauler (src/ship_delivery.lua)
+	L.deliver = { x = bx, y = L.fly.y - 38, w = bw2, h = 30 }
 	-- a carrier gets a berth button beside Fly (src/berths.lua)
 	if require('src.berths').count(p.hull) > 0 then
 		L.fly.w = half
@@ -384,6 +386,51 @@ local function drawBerths(game, L, mx, my, sel)
 	end
 end
 
+-- Sending a stored ship elsewhere: Hangar.deliver holds the choice while
+-- you pick a station (Fly becomes Back, the hold and move buttons step
+-- through stations). True when it drew the card's buttons itself.
+local function SD() return require("src.ship_delivery") end
+local function stationKey(L)
+	local st = L.station
+	if st.locationId and st.locationId ~= st.key then return nil end
+	return require("src.stockpile").key(st)
+end
+local function deliveryQuote(game, L, owner)
+	local d = Hangar.deliver
+	if not (d and d.owner == owner) then return nil end
+	local target = d.targets[d.i]
+	if not target then return nil end
+	if not (d.quote and d.quote.target == target) then
+		d.quote = SD().ownedQuote(game.universe, stationKey(L), owner, target, game.universe.clock)
+	end
+	return d.quote
+end
+local function drawDelivery(game, L, mx, my, owner, busy)
+	local u, Loc = game.universe, require("src.locations")
+	local order = SD().orderOf(u, owner)
+	lg.setFont(HUD.font(13))
+	lg.setColor(HUD.DIM)
+	if order then
+		local to = Loc.byId[order.target]
+		lg.printf("Waiting for a hauler to take it to " .. (to and to.name or order.target), L.deliver.x, L.deliver.y - 40, L.deliver.w)
+		Sheet.button(L.deliver, "Cancel delivery \194\183 fee back", not busy and inRect(L.deliver, mx, my), HUD.WARN)
+		return false
+	end
+	local q = deliveryQuote(game, L, owner)
+	if not q then
+		Sheet.button(L.deliver, "Deliver to\226\128\166", not busy and inRect(L.deliver, mx, my), nil, stationKey(L) ~= nil)
+		return false
+	end
+	local d = Hangar.deliver
+	lg.printf(("Station %d of %d \194\183 %s"):format(d.i, #d.targets, require("src.transport").etaText(q.eta)), L.deliver.x, L.deliver.y - 18, L.deliver.w)
+	Sheet.button(L.deliver, ("Deliver to %s \194\183 %s"):format(Loc.byId[q.target].name or q.target, HUD.credits(q.fee)),
+		inRect(L.deliver, mx, my), Sheet.GREEN, u.credits >= q.fee)
+	Sheet.button(L.fly, "Back", inRect(L.fly, mx, my))
+	Sheet.button(L.cargo, "Previous station", inRect(L.cargo, mx, my))
+	Sheet.button(L.move, "Next station", inRect(L.move, mx, my))
+	return true
+end
+
 local function drawCard(game, L, mx, my, sel)
 	local p, h = game.player, Hangar.hand
 	local I = L.info
@@ -426,7 +473,7 @@ local function drawCard(game, L, mx, my, sel)
 	local fitted = 0
 	for i in ipairs(hull.slots) do if loadout[i] then fitted = fitted + 1 end end
 	y = Sheet.label(("Fit \194\183 %d of %d slots"):format(fitted, #hull.slots), x, y)
-	y = Sheet.slots(hull, loadout, x, y, w, L.fly.y - 22) + 4
+	y = Sheet.slots(hull, loadout, x, y, w, L.deliver.y - 22) + 4
 
  if sel and sel.tenant then
   lg.setFont(HUD.font(13))
@@ -466,9 +513,10 @@ local function drawCard(game, L, mx, my, sel)
 			parked = parked .. (" \194\183 %s owed"):format(HUD.credits(Rent.owed(owner)))
 		end
 	end
-	lg.printf(parked, x, L.fly.y - 18, w)
+	lg.printf(parked, x, L.deliver.y - 18, w)
 
 	local busy = h ~= nil
+	if not flying and drawDelivery(game, L, mx, my, owner, busy) then return end
 	local canMove = owner.bay and game:mooringFit(L.station, hull.id, owner)
 		or not owner.bay and game:hangarFit(L.station, hull.id, owner)
 	Sheet.button(L.fly, flying and "Flying this ship" or "Fly this ship", not busy and inRect(L.fly, mx, my),
@@ -532,7 +580,29 @@ function Hangar.mousepressed(game, mx, my, button)
    if ti and buyConfirmation~=owner then Hangar.confirmBuy=owner;return end
    return {buy=owner,tradeIn=ti}
   end
+ elseif parked and SD().orderOf(game.universe, owner) and inRect(L.deliver, mx, my) then
+  return { cancelDelivery = SD().orderOf(game.universe, owner).id }
+ elseif parked and Hangar.deliver and Hangar.deliver.owner == owner then
+  -- picking a station to send it to
+  local d = Hangar.deliver
+  if inRect(L.deliver, mx, my) then
+   local q = deliveryQuote(game, L, owner)
+   Hangar.deliver = nil
+   if q then return { deliver = owner, target = q.target, source = stationKey(L) } end
+   return
+  elseif inRect(L.cargo, mx, my) then d.i = (d.i - 2) % #d.targets + 1; return
+  elseif inRect(L.move, mx, my) then d.i = d.i % #d.targets + 1; return
+  elseif inRect(L.fly, mx, my) then Hangar.deliver = nil; return end
+  Hangar.deliver = nil
+ elseif parked and inRect(L.deliver, mx, my) and stationKey(L) then
+  local targets = SD().ownedTargets(game.universe, stationKey(L), game.universe.clock)
+  if #targets == 0 then return { toast = "No station has a route from here" } end
+  Hangar.deliver = { owner = owner, targets = targets, i = 1 }
+  return
  else
+	if parked and SD().orderOf(game.universe, owner) and (inRect(L.sell, mx, my) or inRect(L.fly, mx, my) or L.berth and inRect(L.berth, mx, my)) then
+		return { toast = "Cancel its delivery first" }
+	end
 	if inRect(L.sell, mx, my) then
 		if not parked then return nil end
 		if confirm == owner then return { sell = parked } end
@@ -624,7 +694,7 @@ end
 function Hangar.cancel()
 	Hangar.hand = nil
  Hangar.tradeIn,Hangar.confirmBuy=nil,nil
-	Hangar.confirmSell = nil
+	Hangar.confirmSell, Hangar.deliver = nil, nil
 end
 
 Hangar.layout = layout

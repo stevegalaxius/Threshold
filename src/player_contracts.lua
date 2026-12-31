@@ -56,7 +56,9 @@ local function supported(o)
  -- forward base (you may dock at that base while you carry it, Sat.permits).
  -- Not a ship you ordered yourself: that's paid for already.
  if o.kind=='ship_delivery' then
-  return not o.playerDelivery and L.byId[o.source] and L.byId[o.target] and true or false
+  -- (nor an NPC moving a spare it already owns: that's loaded from its
+  -- parking, not a lot, and only NPC haulers take it for now)
+  return not o.playerDelivery and not o.owned and L.byId[o.source] and L.byId[o.target] and true or false
  end
  return o.kind=='transport' and o.order and (o.stocked or o.mine) and not o.playerOrder and not o.trade and L.byId[o.source] and L.byId[o.target]
 end
