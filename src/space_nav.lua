@@ -649,7 +649,15 @@ end
 -- Returns the node list and the time.
 local function search(m, starts, goal, p, gx, gy, extra)
 	local best, from, h, k = {}, {}, { size = 0 }, {}
-	for n, c in pairs(starts) do best[n] = c; push(h, k, n, c) end
+	-- (by place, not in table order: the nodes are keyed by address, which
+	-- changes every launch, and the order settles ties between routes)
+	local first = {}
+	for n in pairs(starts) do first[#first + 1] = n end
+	table.sort(first, function(a, b)
+		if a.x ~= b.x then return a.x < b.x end
+		return a.y < b.y
+	end)
+	for _, n in ipairs(first) do best[n] = starts[n]; push(h, k, n, starts[n]) end
 	local cruise = p.cruise
 	local function guess(n) return gx and sqrt((n.x - gx) ^ 2 + (n.y - gy) ^ 2) / cruise or 0 end
 	-- (a goal can carry a tail, the time on from it to the target: the

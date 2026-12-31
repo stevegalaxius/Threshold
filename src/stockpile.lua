@@ -384,7 +384,8 @@ function S.reserved(u,st,id,except)
  -- (the same sum the freight board keeps sorted while it's being read)
  local Transport=package.loaded['src.transport']
  if Transport and Transport.scanning(u) then return Transport.reserved(u,key,id,except,false) end
- for _,o in pairs(u.tasks and u.tasks.offers or {}) do
+ -- (raw pairs: whole units, the same sum in any order)
+ for _,o in require('src.ordered').raw(u.tasks and u.tasks.offers or {}) do
   if o.order and o.source==key and o.item==id and not o.relay and not o.loaded and o.state~='available'
    and (not except or o.id~=except and o.manifestRoot~=except) then n=n+o.amount end
  end

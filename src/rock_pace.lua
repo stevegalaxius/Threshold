@@ -22,9 +22,12 @@ local profiles = {}   -- area -> { bin = px, cover = { [ring] = share } }
 -- loadout changed in place since is worked out again.
 local handling = setmetatable({}, { __mode = 'k' })
 local NOFIT = {}   -- hull -> an empty fit of its own
+-- (raw pairs: asked for every edge a route search weighs, and the order
+-- doesn't matter to a yes or no)
+local rawPairs = require('src.ordered').raw
 local function sameFit(kept, fit)
- for k, v in pairs(fit) do if kept[k] ~= v then return false end end
- for k, v in pairs(kept) do if fit[k] ~= v then return false end end
+ for k, v in rawPairs(fit) do if kept[k] ~= v then return false end end
+ for k, v in rawPairs(kept) do if fit[k] ~= v then return false end end
  return true
 end
 local function handlingOf(ship)
