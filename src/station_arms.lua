@@ -1,11 +1,9 @@
--- Station guns: each station's own, not its design's. A design
--- (data/stations/<layout>.lua) gives hardpoints, the places a gun can sit
--- (its `turrets`: x, y, heading, turn, and a module that says only what
--- kind of mount it is, a turret or a bay; tools/stations/hardpoints.py put
--- first ones on designs that had none). A station never has more guns
--- than its design has hardpoints. Which of them are armed, and with what, is worked out here from the
--- station itself: its role, size, uses and a roll on its id, so two
--- stations of one design are armed differently. A station in
+-- Station guns. A design (data/stations/<layout>.lua, the station editor)
+-- puts guns on hardpoints (its `turrets`: x, y, heading, turn, module;
+-- tools/stations/hardpoints.py put first ones on designs that had none).
+-- How many of them a station mans is worked out here from the station
+-- itself: its role, size, uses and a roll on its id, so two stations of
+-- one design are armed differently, under a cap on firepower. A station in
 -- src/world_layout.lua can say `arms = n` (guns) to set it by hand.
 --
 -- Used by Game:armStation (online, src/game_scenery.lua), the offline
@@ -21,44 +19,48 @@ local function hash(s)
  return h
 end
 
--- How many guns, and whether it gets the heavy ones.
-local ROLE={patrol=4,trade=2,shipyard=2,mining=1,salvage=1,industrial=1,residential=1,research=0}
+-- How many hardpoints are manned. Kept low: a station already has the
+-- defender's edge (it can't die and its police are coming), so most carry
+-- a gun or two, and only military posts and pirate havens more.
+local ROLE={patrol=2,trade=1,shipyard=1,mining=1,salvage=1,industrial=1,residential=1,research=0}
 function Arms.plan(id)
  local p=L.byId[L.canonical(id)]
- if not p or p.kind~='station' then return 0,false end
- if p.arms then return p.arms,(p.uses or {}).military or p.size=='major' end
+ if not p or p.kind~='station' then return 0 end
+ if p.arms then return p.arms end
  local uses=p.uses or {}
  local n=ROLE[p.role] or 1
- if p.size=='major' then n=n*2+1 end
- if uses.military then n=n+3 end
- if uses.pirateBase then n=n+2 end
- if uses.fence then n=n+1 end
+ if p.size=='major' then n=n+1 end
+ if uses.military then n=n+2 end
+ if uses.pirateBase then n=n+1 end
  -- (a roll on the id: one more, one fewer or as planned)
  n=math.max(0,n+(hash(p.id)%3)-1)
- return math.min(n,T.stationArmsMax),uses.military or p.size=='major'
+ return math.min(n,T.stationArmsMax)
 end
 
--- What can go in a hardpoint: a turret takes a gun, a bay (a launcher in
--- the design) a launcher. Heavy stations get the bigger ones.
-local GUNS={light={'gun_m_base'},heavy={'gun_m_base','artillery_m_base'}}
-local BAYS={light={'missile_m_base'},heavy={'missile_m_base','drone_m_base'}}
+-- The guns: the ones the design puts on its hardpoints (data/stations,
+-- set in the station editor), as many as the plan mans, and never more
+-- than T.stationDpsMax together, so a station can always be outlasted or
+-- outrun. Its turrets also turn no faster than T.stationTurretTurn.
 local cache={}
+local gunDps
 function Arms.of(id)
  id=L.canonical(id)
  if cache[id] then return cache[id] end
- local data=require('src.data')
  local ok,def=pcall(L.stationDefinition,id)
  local points=ok and def and def.turrets or {}
- local n,heavy=Arms.plan(id)
+ local n=Arms.plan(id)
  local h=hash(id)
- local list={}
- -- (which hardpoints are filled: a turn of the design's list by the roll,
+ local list,dps={},0
+ -- (which hardpoints are manned: a turn of the design's list by the roll,
  -- so two stations of one design don't use the same ones)
- for i=1,math.min(n,#points) do
+ for i=1,#points do
+  if #list>=n then break end
   local pt=points[(h+i-1)%#points+1]
-  local sample=data.modules[pt.module]
-  local pool=(sample and sample.family=='bay' and BAYS or GUNS)[heavy and 'heavy' or 'light']
-  list[#list+1]={x=pt.x,y=pt.y,heading=pt.heading,turn=pt.turn,module=pool[(h+i*7)%#pool+1]}
+  local d=gunDps(pt.module)
+  if dps+d<=T.stationDpsMax then
+   dps=dps+d
+   list[#list+1]={x=pt.x,y=pt.y,heading=pt.heading,turn=math.min(pt.turn or 90,T.stationTurretTurn),module=pt.module}
+  end
  end
  cache[id]=list
  return list
@@ -121,7 +123,7 @@ end
 
 -- Damage per second of the guns that have rounds to fire (lasers need
 -- none). u nil: as though every magazine were full.
-local function gunDps(module)
+function gunDps(module)
  local data=require('src.data')
  local m=data.modules[module];local w=m and m.weapon
  if not w or w.kind=='drone' then return 0 end

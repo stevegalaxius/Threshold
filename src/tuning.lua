@@ -912,7 +912,9 @@ T.wildcatOutpostRaidChance = 0.25
 -- Shakedowns (src/shakedown.lua): anyone armed threatening a station.
 T.shakedownShare = 0.3         -- share of each shelved good an unarmed station hands over, hold allowing
 T.shakedownStandFirm = 2       -- a station whose guns' dps is this many times the demander's refuses; less armed, it pays less
-T.stationArmsMax = 12          -- most guns any station carries (src/station_arms.lua)
+T.stationArmsMax = 4            -- most guns a station mans (src/station_arms.lua)
+T.stationDpsMax = 300           -- most damage per second a station's guns do together
+T.stationTurretTurn = 30        -- degrees a second a station turret turns at most: fast ships can outrun it
 T.stationMagazineRounds = 120  -- rounds each station gun keeps in its magazine, topped up off the station's shelves
 T.shakedownHeat = 80           -- heat at the station for the player who made the demand
 T.shakedownStanding = 10       -- standing lost with the station's owner

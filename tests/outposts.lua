@@ -258,6 +258,11 @@ return function()
  local mag=Arms.magazine(u,gunned)
  local full=E.stationDps(gunned,u)
  assert(full>0,'armed station '..gunned..' has no dps')
+ -- (the cap: no station out of line, and its turrets slow enough to outrun)
+ for id,p in pairs(L.byId) do if p.kind=='station' then
+  assert(Arms.dps(id)<=T.stationDpsMax,id..' has '..Arms.dps(id)..' dps, over the cap')
+  for _,g in ipairs(Arms.of(id)) do assert(g.turn<=T.stationTurretTurn,id..' turns its turrets too fast') end
+ end end
  for _=1,1000 do Arms.spend(u,gunned,10) end
  for a,n in pairs(mag) do assert(n==0,'magazine of '..gunned..' still holds '..n..' '..a) end
  assert(E.stationDps(gunned,u)<full,'empty guns still count at '..gunned)

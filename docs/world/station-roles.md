@@ -65,8 +65,9 @@ Tested in `tests/outposts.lua` (`love . --test outposts`). Tested with the shake
 ## Station guns and shakedowns
 
 **Guns** (`src/station_arms.lua`):
-- A design's `turrets` are its hardpoints, authored in `data/stations/<layout>.lua` and edited in the station editor. Each hardpoint's module says only what kind of mount it is, a turret or a bay. `tools/stations/hardpoints.py` wrote a first set onto the designs that had none.
-- What each station mounts, and how many, comes from a formula on the station itself: its role, size and uses, plus a roll on its id. It never mounts more guns than its design has hardpoints. A station entry in `src/world_layout.lua` can set `arms = n` by hand.
+- A design's `turrets` are its guns on hardpoints, authored in `data/stations/<layout>.lua` and edited in the station editor, each with its own weapon. `tools/stations/hardpoints.py` wrote a first set onto the designs that had none.
+- How many of them a station mans comes from a formula on the station itself: its role, size and uses, plus a roll on its id. Most stations man one or two, military posts and pirate havens more, never over `T.stationArmsMax`. Their damage together stays under `T.stationDpsMax` (300), and their turrets turn no faster than `T.stationTurretTurn`, so a quick ship can outrun them. Only manned guns are drawn, so what you see on a station is what fires. A station entry in `src/world_layout.lua` can set `arms = n` by hand.
+- `love . --probe station_guns` lists every station's guns and firepower.
 - Guns fire real rounds from the station's magazine (`u.stationMagazines`, saved), online and offline (`Arms.spend`). Each economy minute the magazine tops up from the station's own shelves (`Arms.refill`, booked as use through `E.consume`). When the shelves are empty it records demand instead, so the armory orders the ammo and freight brings it. A gun with no rounds counts for nothing (`Arms.dps`).
 - The online guns (`Game:armStation`), offline fights (`E.stationDps`) and shakedowns all read the same guns.
 
