@@ -757,6 +757,15 @@ function Game:newGame()
 	self:newUniverse()
 	self.kills = 0
 	self:loadField(Fields.start, { skipCapture = true })
+	self:giveStartKit()
+end
+
+-- A new game's hold (T.startCargo): rounds for the starting gun, so it fires.
+function Game:giveStartKit()
+	local p = self.player
+	if not p then return end
+	local Ship = require("src.ship")
+	for id, n in pairs(T.startCargo or {}) do Ship.addCargo(p, id, n) end
 end
 
 function Game:autosave()

@@ -21,7 +21,10 @@ S.BODY_Y=172
 function S.ledgerText(x,y,title,sub,warn)
  local lg=love.graphics
  lg.setFont(HUD.font(16));lg.setColor(warn and HUD.WARN or HUD.INK);lg.print(title or '',x+14,y+9)
- lg.setFont(HUD.font(12));lg.setColor(HUD.DIM);lg.print(sub or '',x+14,y+30)
+ -- a long hint line steps down a font size or two to stay inside a small window
+ local _,fw=S.frame();local size=12
+ while size>10 and HUD.font(size):getWidth(sub or '')>fw-28 do size=size-1 end
+ lg.setFont(HUD.font(size));lg.setColor(HUD.DIM);lg.print(sub or '',x+14,y+30)
 end
 -- The body every tab draws in: under the two ledgers, down to the screen edge.
 function S.body()

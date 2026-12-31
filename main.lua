@@ -46,6 +46,9 @@ local Bridge = require("src.debug_bridge")
 local Pose = require("src.render_pose")
 
 function love.load(args)
+	for _, a in ipairs(args or {}) do
+		if a == "--nodev" then require("src.tuning").devTools = false end
+	end
 	-- --bridge [--port N]: open the localhost debug bridge for tools/mcp_bridge
 	-- (docs/tools/mcp-bridge.md). Off unless asked for, since it runs any Lua sent to it.
 	for i, a in ipairs(args or {}) do
@@ -192,6 +195,8 @@ function love.load(args)
 	require("src.worker").start()
 	if require("src.save").newest() then
 		game:loadFrom()                    -- carry on from the latest save
+	else
+		game:giveStartKit()
 	end
 end
 
@@ -340,10 +345,11 @@ local function toggleHelm()
 end
 
 function love.keypressed(key)
-	if key == "f1" then Debug.toggle(); return end
-	if key == "f6" then Debug.toggleALife(); return end
+	local dev = require("src.tuning").devTools
+	if dev and key == "f1" then Debug.toggle(); return end
+	if dev and key == "f6" then Debug.toggleALife(); return end
 	if key == "f7" then require("src.profiler").toggle(require("src.game")); return end
-	if key=="f4" then Traffic.toggle(game);return end
+	if dev and key=="f4" then Traffic.toggle(game);return end
 	if Traffic.keypressed(game,key) then return end
 	if Editor.keypressed(key) then return end
 	if Debug.blocksKeyboard() then return end
@@ -366,7 +372,7 @@ function love.keypressed(key)
 	elseif key == "q" and game.player and not game.player.dead then
 		local ok, why = require("src.item_use").quick(game, game.player, "repair")
 		if not ok and why then game:toast(why, 1.5) end
-	elseif key == "f2" then Editor.toggle(game)
+	elseif key == "f2" and dev then Editor.toggle(game)
 	elseif key == "f5" then Cargo.clearTrade(game); game:saveTo("quick")
 	elseif key == "f9" then Cargo.close(game); game:loadFrom()
 	end
@@ -377,7 +383,7 @@ function love.gamepadpressed(_, button)
 	if Pause.isOpen() or Editor.isOpen() or LocalMap.isOpen(game) or Traffic.isOpen(game) then return end
 	if game.state == "docked" and button == "a" then game:undock(); return end
 	if button == "start" then relaunch()
-	elseif button == "back" then Debug.toggle()
+	elseif button == "back" and require("src.tuning").devTools then Debug.toggle()
 	elseif button == "leftstick" and game.player and not game.player.dead then toggleHelm()
 	end
 end
