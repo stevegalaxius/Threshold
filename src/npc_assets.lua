@@ -249,7 +249,7 @@ function A.buySpare(u,r,key,clock)
  local rec=A.park(u,r,key,ship)
  if not rec then return end
  D.take(u,key,best.id)
- r.credits=r.credits-best.price
+ r.credits=r.credits-best.price;r.shipSpent=(r.shipSpent or 0)+best.price
  require('src.accounts').receive(u,key,best.price,'sold','ship:'..best.hull)
  require('src.simulation_history').note(u,'npc_hull_bought',clock,r.area,{r.id},{hull=best.hull,price=best.price},key)
  return rec
