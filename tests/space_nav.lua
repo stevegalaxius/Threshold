@@ -123,6 +123,8 @@ return function()
   local m0=assert(SN.mesh(planet),'no mesh for Providence')
   local was=Fields.hideoutsOf
   Fields.hideoutsOf=function(p) if p==planet then return {'navtest_hideout'} end return was(p) end
+  -- (as Fields.setHideouts counts a change: the mesh's version is kept by it)
+  Fields.hideoutsVersion=(Fields.hideoutsVersion or 0)+1
   local ok,err=pcall(function()
    assert(SN.mesh(planet)==m0 and SN.rebuilding(planet),'a hideout change rebuilt the mesh in one go')
    while SN.rebuilding(planet) do
@@ -141,6 +143,7 @@ return function()
    assert(#m1.nodes==#m2.nodes,('the spread rebuild has %d nodes, the one at once %d'):format(#m1.nodes,#m2.nodes))
   end)
   Fields.hideoutsOf=was
+  Fields.hideoutsVersion=Fields.hideoutsVersion+1
   SN.drop(planet)
   assert(ok,err)
   assert(slices>1,'the rebuild ran in one step')

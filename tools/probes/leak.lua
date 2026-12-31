@@ -14,7 +14,7 @@ local function snap(g,label)
   collectgarbage("collect")
   local s=P.stats or love.graphics.getStats()
   local w=g.world local kinds={}
-  for _,e in ipairs(g.entities) do kinds[e.kind or "?"]=(kinds[e.kind or "?"] or 0)+1 end
+  for _,e in ipairs(g.entities) do local k=e.kind or "?" if k=="ship" then k="ship"..(e.team or "")..(e.dead and "d" or "")..(e.npcId and "n" or "") end kinds[k]=(kinds[k] or 0)+1 end
   local ks={} for k,v in pairs(kinds) do ks[#ks+1]=k.."="..v end table.sort(ks)
   print(("[probe %s t=%.0f] ms/draw=%.2f ms/upd=%.2f gcKB=%.0f draws=%d canv=%d img=%d texMB=%.1f bodies=%d contacts=%d ents=%d %s"):format(
     label,P.t,P.frames>0 and P.cost/P.frames*1000 or 0,P.frames>0 and (P.up or 0)/P.frames*1000 or 0,collectgarbage("count"),s.drawcalls,s.canvases,s.images,s.texturememory/2^20,
@@ -49,8 +49,10 @@ local Game=getmetatable(_G.__game) and getmetatable(_G.__game).__index or nil
 P.prof={}
 local depth=0
 if Game then for k,f in pairs(Game) do if type(f)=="function" then
-  Game[k]=function(...) depth=depth+1 local t0=love.timer.getTime() local a,b,c,d=f(...) depth=depth-1
-    local r=P.prof[k] or {0,0} r[1]=r[1]+love.timer.getTime()-t0 r[2]=r[2]+1 P.prof[k]=r return a,b,c,d end end end end
+  -- (every value passed back: a method with more than four, tryHangarTractor's dock, came back nil)
+  local function out(k,t0,...) depth=depth-1
+    local r=P.prof[k] or {0,0} r[1]=r[1]+love.timer.getTime()-t0 r[2]=r[2]+1 P.prof[k]=r return ... end
+  Game[k]=function(...) depth=depth+1 return out(k,love.timer.getTime(),f(...)) end end end end
 local os_=snap
 snap=function(g,l) os_(g,l)
   local L={} for k,v in pairs(P.prof) do L[#L+1]={k,v[1],v[2]} end table.sort(L,function(a,b) return a[2]>b[2] end)

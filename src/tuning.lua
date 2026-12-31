@@ -955,6 +955,9 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- A cycler plan's mesh searches are kept by their ends rounded to this
+-- (wheel-frame units), at most this many before the store is cleared (B-095)
+T.cyclerWayCacheStep, T.cyclerWayCacheSize = 400, 2000
 -- Over an open planet's map the mesh keeps navPullClear px past the body's
 -- pull band; belt rock is never laid within navBodyRockClear px of a body
 -- (src/space_nav.lua).
@@ -1172,6 +1175,9 @@ T.npcSpread=220
 -- chokepoint along the way in (px), each after it this much further.
 T.queueService={driver=10,dock=14}
 T.queueStart,T.queueGap=2200,600
+-- An offline ship moves to its place in line (and up it) at least this fast
+-- (px/s), or its own speed times queueGlidePace if that's more (B-077)
+T.queueGlideSpeed,T.queueGlidePace=300,1.25
 -- How far a ship holds to the side of its line, as a share of queueGap
 -- either way, and how far waiting points by a runway spread out (px).
 T.queueSpread,T.dockWaitSpread=.45,700

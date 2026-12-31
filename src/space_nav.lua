@@ -323,10 +323,17 @@ end
 -- The mesh of one space. Built lazily, kept per planet and the hideouts
 -- open at the time (they come and go: Fields.setHideouts).
 local meshes = {}
+-- (kept until the hideouts change, Fields.hideoutsVersion: every terrain
+-- sample asks, and building the string each time was a good part of a
+-- cycler plan's cost, B-095)
+local versions, versionsAt = {}, nil
 function versionOf(planet)
-	local v = {}
-	for _, h in ipairs(Fields.hideoutsOf(planet)) do v[#v + 1] = h end
-	return table.concat(v, ",")
+	if versionsAt ~= Fields.hideoutsVersion then versions, versionsAt = {}, Fields.hideoutsVersion end
+	local v = versions[planet]
+	if v then return v end
+	v = table.concat(Fields.hideoutsOf(planet), ",")
+	versions[planet] = v
+	return v
 end
 
 -- A rebuild after a hideout opens or closes is spread over sim steps
@@ -597,32 +604,43 @@ end
 function SN.drop(planet) meshes[planet] = nil; rebuilding[planet] = nil; SN.forget(planet) end
 
 -- A small binary heap of (node, cost) for the searches.
-local function push(h, n, c)
-	local i = #h + 1
-	h[i] = { n, c }
+-- (a binary heap kept in two flat arrays, nodes and their keys: no table
+-- per entry and no table.remove, B-095; a cycler plan's searches spent
+-- much of their time here)
+local function push(h, k, n, c)
+	local i = h.size + 1
+	h.size = i
 	while i > 1 do
 		local p = floor(i / 2)
-		if h[p][2] <= h[i][2] then break end
-		h[p], h[i] = h[i], h[p]
+		local pc = k[p]
+		if pc <= c then break end
+		h[i], k[i] = h[p], pc
 		i = p
 	end
+	h[i], k[i] = n, c
 end
-local function pop(h)
-	local top = h[1]
-	local last = table.remove(h)
-	if #h > 0 then
-		h[1] = last
+local function pop(h, k)
+	local size = h.size
+	local top, topc = h[1], k[1]
+	local last, lastc = h[size], k[size]
+	h[size], k[size] = nil, nil
+	size = size - 1
+	h.size = size
+	if size > 0 then
 		local i = 1
 		while true do
-			local l, r, s = 2 * i, 2 * i + 1, i
-			if h[l] and h[l][2] < h[s][2] then s = l end
-			if h[r] and h[r][2] < h[s][2] then s = r end
-			if s == i then break end
-			h[i], h[s] = h[s], h[i]
+			local l = 2 * i
+			if l > size then break end
+			local s, sc = l, k[l]
+			local r = l + 1
+			if r <= size and k[r] < sc then s, sc = r, k[r] end
+			if sc >= lastc then break end
+			h[i], k[i] = h[s], sc
 			i = s
 		end
+		h[i], k[i] = last, lastc
 	end
-	return top[1], top[2]
+	return top, topc
 end
 
 -- The cheapest way from any of `starts` (node -> cost already spent) to
@@ -630,15 +648,16 @@ end
 -- at cruise as its guess (never more than the real time, so it's exact).
 -- Returns the node list and the time.
 local function search(m, starts, goal, p, gx, gy, extra)
-	local best, from, h = {}, {}, {}
-	for n, c in pairs(starts) do best[n] = c; push(h, n, c) end
-	local function guess(n) return gx and sqrt((n.x - gx) ^ 2 + (n.y - gy) ^ 2) / p.cruise or 0 end
+	local best, from, h, k = {}, {}, { size = 0 }, {}
+	for n, c in pairs(starts) do best[n] = c; push(h, k, n, c) end
+	local cruise = p.cruise
+	local function guess(n) return gx and sqrt((n.x - gx) ^ 2 + (n.y - gy) ^ 2) / cruise or 0 end
 	-- (a goal can carry a tail, the time on from it to the target: the
 	-- first goal reached isn't the best then, so the search goes on until
 	-- nothing left can beat the best goal's total)
 	local found, total = nil, huge
-	while #h > 0 do
-		local n, f = pop(h)
+	while h.size > 0 do
+		local n, f = pop(h, k)
 		if f >= total then break end
 		local c = best[n]
 		if f - (gx and guess(n) or 0) <= c + 1e-6 then
@@ -650,7 +669,7 @@ local function search(m, starts, goal, p, gx, gy, extra)
 				local nc = c + edgeCost(e, p)
 				if nc < (best[e.to] or huge) then
 					best[e.to], from[e.to] = nc, n
-					push(h, e.to, nc + guess(e.to))
+					push(h, k, e.to, nc + guess(e.to))
 				end
 			end
 		end
@@ -734,18 +753,24 @@ function SN.path(m, x, y, tx, ty, p, flying)
 	end
 	-- (straight there, if that's no slower than the mesh: a short hop)
 	local direct = { to = false, len = max(1, sqrt((tx - x) ^ 2 + (ty - y) ^ 2)), cover = {}, boulders = 0, cost = {} }
-	local k = max(1, floor(direct.len / T.navEdgeSample + 0.5))
-	for j = 1, k do
-		local t = (j - 0.5) / k
-		local c, bo = SN.terrain(planet, x + (tx - x) * t, y + (ty - y) * t)
-		direct.cover[j] = c
-		direct.boulders = direct.boulders + bo / k
-	end
-	local straight = crossesBubble(fieldsOf(planet), x, y, tx, ty, 0) and huge or edgeCost(direct, p)
 	local path, time = search(m, starts, function(n)
 		local c = ends[n]
 		return c ~= nil, c
 	end, p, tx, ty)
+	-- (sampled only when nothing blocks it and it could beat the mesh: it
+	-- takes at least its length at cruise. A long line sampled for nothing
+	-- was a good part of a cycler plan's searches, B-095)
+	local straight = huge
+	if not (path and direct.len / p.cruise > time) and not crossesBubble(fieldsOf(planet), x, y, tx, ty, 0) then
+		local k = max(1, floor(direct.len / T.navEdgeSample + 0.5))
+		for j = 1, k do
+			local t = (j - 0.5) / k
+			local c, bo = SN.terrain(planet, x + (tx - x) * t, y + (ty - y) * t)
+			direct.cover[j] = c
+			direct.boulders = direct.boulders + bo / k
+		end
+		straight = edgeCost(direct, p)
+	end
 	if not path or straight <= time then
 		if straight == huge or not flying then return { { tx, ty } }, straight, { straight } end
 		local t = edgeTime(direct, p)
