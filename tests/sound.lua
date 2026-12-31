@@ -15,7 +15,7 @@ return function()
   local r=data.sounds[id]
   for _,scale in ipairs({0.4,1,2.5}) do
    local buf,n,right=Synth.render(r,scale,3)
-   assert((right~=nil)==(r.room~=nil),id..' should be in stereo when it has a room, and only then')
+   assert((right~=nil)==Synth.stereo(r),id..' should be in stereo when something in it is off to a side')
    local peak,sum=0,0
    for i=0,n-1 do
     local other=right and right[i] or 0
@@ -110,7 +110,9 @@ return function()
   thread={getError=function() end,isRunning=function() return true end,wait=function() end}}
  Sound.start(link)
  local ok,err=xpcall(function()
-  for id,r in pairs(Sound.recipes()) do assert((r.room~=nil)==(data.sounds[id].room~=nil),id..' lost its room on the way to the audio thread') end
+  for id,r in pairs(Sound.recipes()) do
+   for _,k in ipairs({'layers','gain','drive','vary','takes','max','room','shell','lp'}) do assert(r[k]==data.sounds[id][k],id..' lost its '..k..' on the way to the audio thread') end
+  end
   assert(sent.want and #sent.want>40,'nothing was asked for ahead of time')
   local p=g.player
   g.camera.x,g.camera.y=p.body:getPosition()

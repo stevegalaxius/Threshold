@@ -4,7 +4,7 @@ There are no audio files. Every sound is worked out from numbers, by code small
 enough to read in one sitting:
 
 - **One-off sounds** (shots, hits, blasts, clicks) are recipes in
-  [`data/sounds.lua`](../data/sounds.lua): a few layers (torn noise, struck plate, stacks of
+  [`data/sounds.lua`](../data/sounds.lua): a few layers (torn noise, grains, stacks of
   harmonics), each with a filter and a fade, and the room it goes off in. They're rendered once, a few takes each,
   while the game loads, then played back.
 - **Steady sounds** (engines, beams, drills, tractor beams, missiles, wind,
@@ -21,9 +21,9 @@ tools/sound/render.lua bench`), as a share of one core:
 |---|---|
 | One engine | 0.3% |
 | An ordinary session (measured in the running game) | about 3% |
-| A full fight: 28 steady sounds and 40 one-offs at once | about 13% |
-| Making every one-off sound at scale 1, once, at start | 3.4 s |
-| Memory, with every weapon's sounds ready | about 65 MB, never more than 96 |
+| A full fight: 28 steady sounds and 40 one-offs at once | about 9% |
+| Making every one-off sound at scale 1, once, at start | 3 s |
+| Memory, with every weapon's sounds ready | about 60 MB, never more than 96 |
 
 A session's sounds are all ready about 12 s after the game opens; until then one
 that isn't is made on the spot, or a near size stands in.
@@ -76,16 +76,22 @@ mixer makes them audible:
 
 ## What makes one sound real
 
-The first set sounded like an old console, for reasons worth not repeating
-(measured beside recorded effects from an open-source game, as a yardstick only):
+Two sets of these were thrown out. What was wrong with them is worth not
+repeating; `tools/sound/measure.py` puts numbers on it:
 
-- **Length.** A recorded gun takes 0.2 to 1 s to fall by 10 dB. Ours took 0.07.
-- **Bare tones.** One sine, square or triangle above a few hundred Hz is a beep,
-  and one sliding down fast is a "pew". Use `stack` (dozens of harmonics) or
-  `ring` (dozens of resonances of a plate), and `drive` them: distortion is what
-  fills in the harmonics.
-- **Thumps** are clipped low noise or a driven stack, not a sine sweeping down.
-- **Sameness.** Give each sound one thing no other has. `crackle` is for rock.
+- **Beeps.** One sine, square or triangle above a few hundred Hz is a console
+  game. Use noise, or a `stack` of harmonics pushed by `drive`.
+- **Bells.** Anything that feeds back into itself (`shell`, `comb`, a `ring`, an
+  ordinary reverb) has notes of its own. Put on every sound it gives them all the
+  same metal tail. The echoes are now plain copies at random moments
+  (`Synth.taps`), which can't ring. Only a round on armour still does.
+- **Tinny.** Weight is 80 to 400 Hz, and treble is heard far louder than it
+  measures. Heavy things have a lid (`lp`) after the drive.
+- **Taps.** A recorded blast swells and holds for half a second or more. One that
+  is loudest at once and dies is something being hit.
+- **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
+  has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
+  a monitor degaussing.
 
 ## Adding or changing a sound
 

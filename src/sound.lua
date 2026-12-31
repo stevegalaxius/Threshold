@@ -432,7 +432,7 @@ end
 function Sound.recipes()
 	local recipes = {}
 	for id, r in pairs(data.sounds) do
-		recipes[id] = { layers = r.layers, gain = r.gain, drive = r.drive, vary = r.vary, takes = r.takes, max = r.max, room = r.room }
+		recipes[id] = { layers = r.layers, gain = r.gain, drive = r.drive, vary = r.vary, takes = r.takes, max = r.max, room = r.room, shell = r.shell, lp = r.lp }
 	end
 	return recipes
 end

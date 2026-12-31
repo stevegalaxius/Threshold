@@ -34,10 +34,22 @@ local BLOCK = Mixer.BLOCK
 
 -- The echo: four delays feeding each other. Prime lengths, so it doesn't ring.
 local DELAYS = { 1559, 1949, 2389, 2903 }
--- The space one-off sounds go off in: bigger, and with a first reflection
--- off to each side before the rest arrives.
-local FIELD = { 2111, 2657, 3191, 3823, 4447, 5099, 5749, 6481 }
-local FIRST = 16384
+-- The space one-off sounds go off in: copies at random moments and nothing
+-- fed back (Synth.taps says why), one set for open space and one for the
+-- inside of a station. close: how each echo is made of many. far: when they come.
+local MEMORY = 65536
+local function space(seed, first, seconds, tau, count)
+	local set, s = {}, Synth.seedState(seed)
+	for ear = 1, 2 do
+		local e = {}
+		e.closeLate, e.closeLevel, s = Synth.taps(12, 0.035, 0.05, s)
+		e.late, e.level, s = Synth.taps(count, seconds, tau, s)
+		for i = 1, count do e.late[i] = e.late[i] + floor((first + (ear - 1) * 0.019) * RATE) end
+		set[ear] = e
+	end
+	return set
+end
+local OPEN, HALL = space(5, 0.07, 1.05, 0.3, 26), space(9, 0.018, 0.75, 0.22, 26)
 local BUSES = { "voiceL", "voiceR", "shotL", "shotR", "farL", "farR", "echoL", "echoR", "fieldL", "fieldR" }
 
 function Mixer.new(recipes)
@@ -48,8 +60,8 @@ function Mixer.new(recipes)
 	for _, k in ipairs(BUSES) do self[k] = ffi.new("float[?]", BLOCK) end
 	self.lines, self.at, self.damp = {}, { 0, 0, 0, 0 }, ffi.new("float[4]")
 	for i, n in ipairs(DELAYS) do self.lines[i] = ffi.new("float[?]", n) end
-	self.field, self.fieldAt, self.fieldDamp = ffi.new("float[?]", FIELD[8] * 8), ffi.new("int[8]"), ffi.new("double[8]")
-	self.first, self.firstAt, self.firstDamp, self.low = ffi.new("float[?]", FIRST * 2), 0, ffi.new("double[2]"), ffi.new("double[2]")
+	self.heard, self.heardAt, self.fieldDamp, self.low = {}, 0, ffi.new("double[4]"), ffi.new("double[2]")
+	for i = 1, 4 do self.heard[i] = ffi.new("float[?]", MEMORY) end
 	return self
 end
 
@@ -294,50 +306,51 @@ local function reverb(self, L, R, n)
 	self.at[1], self.at[2], self.at[3], self.at[4] = i1, i2, i3, i4
 end
 
+-- Add buf, `late` samples ago, to out.
+local band = require("bit").band
+local function copy(buf, w, late, g, out, n)
+	local from = w - late
+	for i = 0, n - 1 do out[i] = out[i] + buf[band(from + i, MEMORY - 1)] * g end
+end
+
 -- The same for what goes off outside: takes the sends in L and R, leaves
--- what comes back. First two reflections, each on the other side from the
--- sound and dull, then the open dark behind them. Inside a station it's
--- shorter and brighter.
+-- what comes back.
 local function outside(self, L, R, n)
-	local first, w, fd = self.first, self.firstAt, self.firstDamp
-	local line, at, damp, most = self.field, self.fieldAt, self.fieldDamp, FIELD[8]
-	local room = self.roomNow
-	local back, k = 0.83 - 0.13 * room, 0.8 - 0.35 * room
-	local near, late = floor(RATE * (0.083 - 0.05 * room)), floor(RATE * (0.127 - 0.07 * room))
-	local pre = floor(RATE * 0.024)
-	local z0, z1 = fd[0], fd[1]
-	for i = 0, n - 1 do
-		local a, b = L[i], R[i]
-		first[w * 2], first[w * 2 + 1] = a, b
-		local e, f, g = (w - near) % FIRST * 2, (w - late) % FIRST * 2, (w - pre) % FIRST * 2
-		-- (crossed over: the left ear's reflection is of what the right heard)
-		z0 = first[e + 1] + (z0 - first[e + 1]) * 0.72
-		z1 = first[f] + (z1 - first[f]) * 0.72
-		local inL, inR, sum = first[g] + z0 * 0.5, first[g + 1] + z1 * 0.5, 0
-		local o0, o1, side = 0, 0, 1
-		for j = 0, 7 do
-			local x = line[j * most + at[j]]
-			x = x + (damp[j] - x) * k
-			damp[j] = x; sum = sum + x
-			if j % 2 == 0 then o0 = o0 + x * side else o1 = o1 + x * side; side = -side end
+	local w, d, room = self.heardAt, self.fieldDamp, self.roomNow
+	local k = 0.8 - 0.35 * room
+	for ear = 1, 2 do
+		local buf, sent, thick = ear == 1 and L or R, self.heard[ear], self.heard[ear + 2]
+		local z = d[ear - 1]
+		for i = 0, n - 1 do
+			z = buf[i] + (z - buf[i]) * k
+			sent[band(w + i, MEMORY - 1)] = z + 1e-18
+			buf[i] = 0
 		end
-		sum = sum * 0.25
-		for j = 0, 7 do
-			local p = at[j]
-			line[j * most + p] = (j % 2 == 0 and inL or inR) * 0.5 + (damp[j] - sum) * back + 1e-18
-			p = p + 1; if p == FIELD[j + 1] then p = 0 end
-			at[j] = p
-		end
-		w = (w + 1) % FIRST
-		L[i], R[i] = z0 * 0.55 + o0, z1 * 0.45 + o1
+		d[ear - 1] = z
+		local e = OPEN[ear]
+		for i = 1, #e.closeLate do copy(sent, w, e.closeLate[i], e.closeLevel[i], buf, n) end
+		-- (each time round loses more of its edge)
+		z = d[ear + 1]
+		for i = 0, n - 1 do z = buf[i] + (z - buf[i]) * k; thick[band(w + i, MEMORY - 1)] = z; buf[i] = 0 end
+		d[ear + 1] = z
 	end
-	fd[0], fd[1], self.firstAt = z0, z1, w
+	for ear = 1, 2 do
+		local buf = ear == 1 and L or R
+		for pass = 1, 2 do
+			local e, g = (pass == 1 and OPEN or HALL)[ear], (pass == 1 and 1 - room or room) * 1.5
+			if g > 0.01 then
+				-- (every third one comes from the other side)
+				for i = 1, #e.late do copy(self.heard[2 + (i % 3 == 0 and 3 - ear or ear)], w, e.late[i], e.level[i] * g, buf, n) end
+			end
+		end
+	end
+	self.heardAt = band(w + n, MEMORY - 1)
 end
 
 -- Far things give way to near ones, and leave the lowest notes to them:
 -- a rumble has no direction, and a dozen of them are mud.
 local function stepBack(self, sL, sR, fL, fR, eL, eR, n, duck)
-	local low, k, release = self.low, 1 - exp(-2 * pi * 55 / RATE), exp(-1 / (RATE * 0.15))
+	local low, k, release = self.low, 1 - exp(-2 * pi * 80 / RATE), exp(-1 / (RATE * 0.15))
 	local a, b = low[0], low[1]
 	for i = 0, n - 1 do
 		duck = max(abs(sL[i]), abs(sR[i]), duck * release)
