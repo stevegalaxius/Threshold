@@ -98,7 +98,7 @@ function love.load(args)
 		if a == "--seed" then seed = tonumber(args[i + 1]) end
 		if not seed and (a == "--test" or a:match("^%-%-%a+test$") or a == "--soak") then seed = 1 end
 		-- (the same run every time: nothing stops early on the wall clock)
-		if a == "--test" or a:match("^%-%-%a+test$") or a == "--soak" or a == "--probe" then require("src.tuning").wallClockBudgets = false end
+		if a == "--test" or a:match("^%-%-%a+test$") or a == "--soak" or a == "--probe" then require("src.tuning").wallClockBudgets = false; require("src.tuning").crashNet = false end
 	end
 	if seed then
 		love.math.setRandomSeed(seed)

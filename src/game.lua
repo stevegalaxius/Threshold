@@ -29,6 +29,7 @@ local ItemUse = require("src.item_use")
 local Mining = require("src.mining")
 
 local FloatOrigin = require("src.float_origin")
+local Net = require("src.crash_net")
 
 local Game = {}
 Game.__index = Game
@@ -477,6 +478,43 @@ function Game:setPlayerIntent(intent)
 	for k, v in pairs(intent) do p.intent[k] = v end
 end
 
+local function stepShip(self, e, dt)
+	-- (a ship folded back into its record earlier this step has lost its
+	-- body but is still listed until the sweep: skip it, B-127)
+	if e.kind == "ship" and not e.dead and not (e.removed or (e.body and e.body:isDestroyed())) then
+		if e.casting or e.auras then ItemUse.update(self, e, dt) end
+		if e.life then
+			e.life = e.life - dt
+			if e.life <= 0 then e.dead = true end
+		end
+		if e.dockState then
+			-- the player flies on under the beam until it's pulled inside
+			if e == self.player and e.dockState.phase == "tractor" then Ship.fly(e, dt) end
+			self:updateDockedShip(e, dt)
+		elseif e.dockExit and not e.isPlayer then
+			-- Follow the supported city runway until the entire hull is clear.
+			local a=Game.dockAngle(e.dockExit.station,e.dockExit.side,e.dockExit.dock)
+			local x,y=e.body:getPosition()
+			e.intent.thrust,e.intent.strafe,e.intent.boost=0,0,false
+			e.intent.aimX,e.intent.aimY=x+cos(a)*300,y+sin(a)*300
+			e.intent.firePrimary,e.intent.fireSecondary,e.intent.fireTertiary=false,false,false
+			Ship.fly(e,dt)
+		elseif e == self.player and e.driverTractor and not e.launch and not self.driverMenu then
+			-- like a station's runway, the player flies on under a driver's
+			-- beam and can pull out of it
+			Ship.fly(e, dt)
+		elseif e.driverTractor or e.launch or e.deepShot or (e==self.player and self.driverMenu) then
+			Fuel.step(e,e.stats,dt,false)
+			e.mainBurn=(e.deepShot or e.launch and e.launch.ghost) and 1 or 0
+			e.sideBurn,e.retroBurn,e.foreBurn,e.turnBurn=0,0,0,0
+		else
+			if e.cruise then self:cruise(e, dt) elseif e.def and not e.piloted then AI.think(self, e, dt) end
+			Ship.fly(e, dt)
+			if not e.driverProtected then Weapons.update(self, e, dt) end
+		end
+	end
+end
+
 local function markStep(sample, section)
 	local now = love.timer.getTime()
 	sample[section] = (now - (sample.last or sample.start)) * 1000
@@ -499,40 +537,7 @@ function Game:step(dt, sample)
 	end
 
 	for _, e in ipairs(self.entities) do
-		-- (a ship folded back into its record earlier this step has lost its
-		-- body but is still listed until the sweep: skip it, B-127)
-		if e.kind == "ship" and not e.dead and not (e.removed or (e.body and e.body:isDestroyed())) then
-			if e.casting or e.auras then ItemUse.update(self, e, dt) end
-			if e.life then
-				e.life = e.life - dt
-				if e.life <= 0 then e.dead = true end
-			end
-			if e.dockState then
-				-- the player flies on under the beam until it's pulled inside
-				if e == self.player and e.dockState.phase == "tractor" then Ship.fly(e, dt) end
-				self:updateDockedShip(e, dt)
-			elseif e.dockExit and not e.isPlayer then
-				-- Follow the supported city runway until the entire hull is clear.
-				local a=Game.dockAngle(e.dockExit.station,e.dockExit.side,e.dockExit.dock)
-				local x,y=e.body:getPosition()
-				e.intent.thrust,e.intent.strafe,e.intent.boost=0,0,false
-				e.intent.aimX,e.intent.aimY=x+cos(a)*300,y+sin(a)*300
-				e.intent.firePrimary,e.intent.fireSecondary,e.intent.fireTertiary=false,false,false
-				Ship.fly(e,dt)
-			elseif e == self.player and e.driverTractor and not e.launch and not self.driverMenu then
-				-- like a station's runway, the player flies on under a driver's
-				-- beam and can pull out of it
-				Ship.fly(e, dt)
-			elseif e.driverTractor or e.launch or e.deepShot or (e==self.player and self.driverMenu) then
-				Fuel.step(e,e.stats,dt,false)
-				e.mainBurn=(e.deepShot or e.launch and e.launch.ghost) and 1 or 0
-				e.sideBurn,e.retroBurn,e.foreBurn,e.turnBurn=0,0,0,0
-			else
-				if e.cruise then self:cruise(e, dt) elseif e.def and not e.piloted then AI.think(self, e, dt) end
-				Ship.fly(e, dt)
-				if not e.driverProtected then Weapons.update(self, e, dt) end
-			end
-		end
+		Net.run(self, "ship step", e, stepShip, self, e, dt)
 	end
 
 	for id,e in pairs(self.alifeOnline or {}) do
@@ -544,12 +549,12 @@ function Game:step(dt, sample)
 	if sample then markStep(sample, "ships_and_station_guns") end
 	self:updateSleepers()
 	if sample then markStep(sample, "sleepers") end
-	self:updateALife(nil,sample)
+	Net.run(self, "alife", nil, self.updateALife, self, nil, sample)
 	if sample then markStep(sample, "alife") end
 	-- ship-to-ship conversations, and police inspections that open them
-	require("src.comms").update(self)
-	require("src.contraband").update(self)
-	require("src.ship_scan").update(self)   -- Deep Scanner: ships in range
+	Net.run(self, "comms", nil, require("src.comms").update, self)
+	Net.run(self, "contraband", nil, require("src.contraband").update, self)
+	Net.run(self, "ship scan", nil, require("src.ship_scan").update, self)
 	self:applyBoundary()
 	self:applyCurrent(dt)
 	require("src.satellites").keep(self, dt)

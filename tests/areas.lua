@@ -26,5 +26,6 @@ local A={
  screens={call('tests.screens','quick','fresh')},
  ui={call('tests.icon_model',nil,'game'),call('tests.hotbar')},
  editor={call('tests.editor_content',nil,'fresh')},
+ crashnet={call('tests.crash_net',nil,'fresh')},
 }
 return A

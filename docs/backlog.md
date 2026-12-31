@@ -16,7 +16,6 @@ checked against `main` just before merging.
 
 ## Now: pre-alpha
 
-- **B-132** A crash net in the sim step: a Lua error in one entity's update is logged with the entity, its map and the stack (to the F8 dump and the soak log), and that entity is skipped or reaped, so one bad hull, module or quest can't end a session. Tests and `--soak` keep failing hard on it.
 - **B-133** A short clean soak before merges: seeds 1 to 3 for an hour each with no errors and no runaway counts (entities, containers, records). Cargo containers never despawn (23 more after six fight waves in `love . --probe leak`); give them a lifetime as part of this.
 - **B-134** Audit the reads of `game.alifeOnline` outside its owners (CLAUDE.md, Live ships across maps): about 15 files read it directly. Keep the ones that own it, move the rest to `Live.*` and `Sides.*`, so online and offline can't drift apart there.
 - **B-135** Widen the content check in `love . --test`: every hull, module, item and quest card loads, and every reference resolves (slots, icons, recipes, makers in `data/manufacturers.lua`, items a quest gives or asks for), so a content mistake fails a test instead of showing in play.
