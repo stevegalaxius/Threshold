@@ -166,6 +166,11 @@ end
 -- How much of the old value a one-pole filter keeps for a cutoff.
 local function keep(cutoff) return exp(-2 * pi * min(cutoff, 20000) / RATE) end
 
+-- What the space between leaves of a blast, in Hz: all of it on top of you,
+-- only the weight from across the screen. It's set when the blast starts and
+-- stays put, because a filter closing on a bang is a laser gun.
+local function muting(far) return 260 + 19000 * exp(-13 * far) end
+
 function Mixer:play(id, scale, gain, pan, cutoff, echo, rate, far)
 	if #self.shots >= self.MAX_SHOTS then
 		-- full: the quietest one makes way, if it's quieter than this
@@ -182,7 +187,8 @@ function Mixer:play(id, scale, gain, pan, cutoff, echo, rate, far)
 	local l, r, dl, dr, kl, kr = ears(pan)
 	self.seed = Synth.nextRandom(self.seed)
 	local big = self.recipes[id].big
-	self.shots[#self.shots + 1] = { take = take, big = big, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
+	if big then gain = gain * (1 + 2 * far) end      -- (muting takes loudness too: give some back)
+	self.shots[#self.shots + 1] = { take = take, big = big, mute = big and keep(muting(far)) or 0, muted = { 0, 0, 0, 0 }, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
 		far = far, echo = echo, keepL = keep(cutoff * kl), keepR = keep(cutoff * kr), z = 0, y = 0, rate = rate * bend * (1 + 0.025 * self.seed / 2147483648) }
 end
 
@@ -260,7 +266,8 @@ local function addAside(v, mono, L, R, EL, ER, FL, FR, n, l1, r1, dl, dr, kl, kr
 	v.z, v.y, v.dl, v.dr = z, y, dl, dr
 end
 
-local function addShot(left, right, count, L, R, FL, FR, n, pos, rate, z, y, kl, kr, lateL, lateR, l, r, dry, wet)
+local function addShot(left, right, count, L, R, FL, FR, n, pos, rate, z, y, kl, kr, lateL, lateR, l, r, dry, wet, k, m)
+	local z1, z2, y1, y2 = m[1], m[2], m[3], m[4]
 	for i = 0, n - 1 do
 		if pos - max(lateL, lateR) >= count - 2 then return pos, z, y, true end
 		local at, x = pos - lateL, 0
@@ -271,11 +278,14 @@ local function addShot(left, right, count, L, R, FL, FR, n, pos, rate, z, y, kl,
 		j = floor(at)
 		if j >= 0 and j + 1 < count then x = (right[j] + (right[j + 1] - right[j]) * (at - j)) * (1 / 32767) end
 		y = x + (y - x) * kr
-		local a, b = z * l, y * r
+		z1 = z + (z1 - z) * k; z2 = z1 + (z2 - z1) * k
+		y1 = y + (y1 - y) * k; y2 = y1 + (y2 - y1) * k
+		local a, b = z2 * l, y2 * r
 		L[i], R[i] = L[i] + a * dry, R[i] + b * dry
 		FL[i], FR[i] = FL[i] + a * wet, FR[i] + b * wet
 		pos = pos + rate
 	end
+	m[1], m[2], m[3], m[4] = z1, z2, y1, y2
 	return pos, z, y, false
 end
 
@@ -424,7 +434,7 @@ function Mixer:block(out, at)
 		-- its weight and pushes the rest down, however many hits are nearer)
 		local near = s.far < (s.big and 0.5 or 0.12)
 		s.pos, s.z, s.y, done = addShot(s.take.buf, s.take.right, s.take.n, near and self.shotL or self.farL, near and self.shotR or self.farR, self.fieldL, self.fieldR,
-			n, s.pos, s.rate, s.z, s.y, s.keepL, s.keepR, s.lateL, s.lateR, s.l, s.r, 1 - 0.5 * s.far, s.echo)
+			n, s.pos, s.rate, s.z, s.y, s.keepL, s.keepR, s.lateL, s.lateR, s.l, s.r, 1 - 0.5 * s.far, s.echo, s.mute, s.muted)
 		if done then self.shots[i] = self.shots[#self.shots]; self.shots[#self.shots] = nil else i = i + 1 end
 	end
 	reverb(self, self.echoL, self.echoR, n)

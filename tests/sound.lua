@@ -81,6 +81,14 @@ return function()
   for i=0,BLOCK-1 do if b>60 then jump=math.max(jump,math.abs(ear[i*2]-last)) end;last=ear[i*2] end
  end
  assert(jump<2500,'a sound crossing over clicks: '..jump)
+ -- a blast far off keeps its weight and loses its edge
+ local function edge(far)
+  local m=Mixer.new(data.sounds);m:receive({volume=1,shots={'explosion',1,0.5,0,20000,0,1,far}});m.vol=1
+  local sum,diff,was=0,0,0
+  for _=1,60 do m:block(ear,0);for i=0,BLOCK-1 do local x=ear[i*2];sum=sum+x*x;diff=diff+(x-was)^2;was=x end end
+  return diff/sum
+ end
+ assert(edge(0.4)<edge(0)*0.3,'a far blast should be muted')
  -- a size that isn't ready borrows a near one, and is made next
  local take,bend=mixer:take('explosion',1.35)
  assert(take and bend~=1,'an unready size should borrow a near one')
@@ -134,14 +142,8 @@ return function()
   assert(has(sent.shots,'fire_gun',Mixer.SHOT,0),'your gun is silent')
   local blasts=0
   for i=1,#sent.shots,Mixer.SHOT do if tostring(sent.shots[i]):find('^explosion') then blasts=blasts+1 end end
-  assert(blasts==1 and (has(sent.shots,'ship_death',Mixer.SHOT,0) or has(sent.shots,'ship_death_near',Mixer.SHOT,0)),'a dying ship should be heard once, and a blast far away not at all')
+  assert(blasts==1 and has(sent.shots,'ship_death',Mixer.SHOT,0),'a dying ship should be heard once, and a blast far away not at all')
   assert(love.math.getRandomState()==before,'sound drew on the world\'s random numbers')
-  -- a blast is open on top of you and muted by the space between further off
-  events.emit('explosion',g,x+10,y,90,50,'missile');Sound.update(g)
-  assert(has(sent.shots,'explosion_near',Mixer.SHOT,0),'a blast on top of you should be the open one')
-  events.emit('explosion',g,x+1200,y,90,50,'missile');Sound.update(g)
-  local away=has(sent.shots,'explosion',Mixer.SHOT,0)
-  assert(away and sent.shots[away+4]<=2500,'a blast across the screen should be muted')
   -- a round on you is crisp, the same round on someone else is dull
   events.emit('hit',p,20,foe,'shot');events.emit('hit',foe,20,p,'shot')
   Sound.update(g)

@@ -108,10 +108,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Flat.** A blast rendered as loud as a bullet hit is heard 13 dB quieter, because the
   ear hardly counts its lows. Blasts are played louder and marked `big`, so they stay
   in front of small sounds nearer by. Check a fight, not only one sound at a time.
-- **Up close.** Blasts were written as if you stood next to them. Nearly all are far off
-  across empty space, so `explosion` and `ship_death` are the distant ones: an edge, then the
-  top shuts within a tenth of a second and the weight rolls on. `_near` is the same blast
-  with nothing in the way, for within about a sixth of the way out of earshot.
+- **Lasers.** A low-pass closing fast on a blast is a laser gun, whatever is under it. A
+  recipe is the blast up close; one marked `big` is muted by a filter the mixer sets from
+  its distance and then leaves alone.
 - **Taps.** A recorded blast swells and holds for half a second or more. One that
   is loudest at once and dies is something being hit.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun

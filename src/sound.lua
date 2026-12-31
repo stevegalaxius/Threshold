@@ -177,22 +177,13 @@ local function onHit(e, amount, source, cause)
 	Sound.at(burn and "hit_burn" or "hit_other", scale, 0.6, x, y, 1, true)
 end
 
--- A blast: open when it's on top of you, shut off by the space between when
--- it isn't, which is nearly always.
-local NEAR = 0.16
-local function blast(id, scale, gain, x, y, reach)
-	local _, _, _, _, far = heard(x, y, reach)
-	if far and far < NEAR then Sound.at(id .. "_near", scale, gain, x, y, reach)
-	else Sound.at(id, scale, gain, x, y, reach, true) end
-end
-
 local lastBlast, lastBlastX, lastBlastY
 local function onExplosion(scene, x, y, radius, damage, cause)
 	local ox, oy = origin(scene)
 	if not ox then return end
 	lastBlast, lastBlastX, lastBlastY = nShot, x, y
 	if cause == "airburst" then Sound.at("airburst", (radius / 90) ^ 0.6, 0.55, x + ox, y + oy) return end
-	blast("explosion", max(0.35, min(3.5, (radius / 90) ^ 0.8)), damage > 0 and 1.6 or 1, x + ox, y + oy, 1.2 + radius / 150)
+	Sound.at("explosion", max(0.35, min(3.5, (radius / 90) ^ 0.8)), damage > 0 and 1.6 or 1, x + ox, y + oy, 1.2 + radius / 150)
 end
 
 local function hullScale(e) return max(0.35, min(3.5, ((e.hull and e.hull.mass or 95) / 95) ^ 0.5)) end
@@ -204,7 +195,7 @@ local function onKill(e)
 	local x, y = e.body:getPosition()
 	-- (its blast was just reported: this one takes its place)
 	if lastBlast and lastBlastX == x and lastBlastY == y then nShot = min(nShot, lastBlast) end
-	blast("ship_death", hullScale(e), 2, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
+	Sound.at("ship_death", hullScale(e), 2, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
 end
 
 local function mine(e) return game ~= nil and e ~= nil and e == game.player end
