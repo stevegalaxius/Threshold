@@ -1211,7 +1211,7 @@ T.wreckHaulIntactRate=.12    -- share of the hull's stock price a yard pays for 
 T.wreckHaulScrapRate=.05     -- and for one missing pieces (times the share left)
 T.wreckScrap={electronics=.02,heavy_metals=.03,industrial_plastics=.02} -- goods a yard gets per tonne of hull it scraps, beside steel plate
 T.partsCounterRate=.6        -- a salvage yard's parts counter sells stripped modules at this share of list (above T.sellRate, so no flipping)
-T.partsCounterTime=3600      -- seconds a stripped module waits on the counter before it's sold on
+T.partsCounterTime=4*3600    -- seconds a stripped module waits on the counter, pawn-shop style (the cap below keeps it from piling up)
 T.partsCounterMax=24         -- stripped modules a yard keeps waiting at once (oldest go first)
 T.wreckCargoRate=.2          -- share of list price a yard pays for cargo left in a wreck
 T.refurbishChance=.4         -- an intact wreck a yard refits and puts on its lot
