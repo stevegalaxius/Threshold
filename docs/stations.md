@@ -132,7 +132,7 @@ When naming a station anywhere, give its location too, as in the index below: "S
 | Station | Id | Faction | Role | Services | Facilities | Slots | Layout | Notes |
 |---|---|---|---|---|---|---|---|---|
 | Thule Prime | `station:luna_1` | The Estates | industrial, major | market, hangar | coil works, titanium refinery, titanium shipworks, water | extract 1, refine 2, chem 2, farm 1, fab 2, yard 2 | estates_palace |  |
-| The Apollo Heritage Foundation | `station:luna_2` | The Estates | research, major | market, hangar | water | refine 2, chem 1, fab 1, yard 2 | estates_palace |  |
+| The Apollo Heritage Foundation | `station:luna_2` | The Estates | research, major | market, hangar | make cell stock, water | refine 2, chem 1, fab 1, yard 2 | estates_palace |  |
 | Tranquility Commons | `station:luna_3` | The Estates | residential, major | market, hangar | homes for 3000; water | refine 1, farm 1, fab 1 | estates_quadrangle |  |
 | Kepler Avionics Works | `station:luna_4` | The Estates | industrial, major | market, hangar | guidance works, uplink works, water | extract 1, refine 2, chem 2, farm 1, fab 2 | utility_exchange |  |
 | Luna Customs | `station:luna_5` | The Estates | customs, major | market, hangar, repair | ice wells, titanium mine, water | extract 3, refine 3, chem 3, farm 1 | customs_1 |  |

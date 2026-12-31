@@ -62,10 +62,18 @@ function Game:eject(e, id, count, inner, tag)
 		events.emit("eject", e, id, count, nil, boxes)
 		return
 	end
-	-- a VIP pushed out of the hold is an airlock (src/notables.lua): what
-	-- floats away is their body
-	if data.items[id].passengers and id == "vip" and e == self.player then
-		require("src.notables").airlock(self)
+	-- a VIP pushed out of the hold is an airlock (src/notables.lua), and
+	-- only a rough-up job allows it: otherwise they stay aboard. What
+	-- floats away is their body; they wake at a clone bay.
+	if id == "vip" and e == self.player then
+		local NB = require("src.notables")
+		if not NB.mayAirlock(self) then
+			if e.hold then Hold.add(e.hold, id, count); e.cargo = Hold.totals(e.hold) else e.cargo[id] = (e.cargo[id] or 0) + count end
+			Ship.updateMass(e)
+			self:toast("THE VIP WON'T GO NEAR THE AIRLOCK", 1.6)
+			return
+		end
+		NB.airlock(self)
 		id = "vip_remains"
 	end
 	local pickup = self:pickupView(x + c * back - s * side, y + s * back + c * side, id, count,

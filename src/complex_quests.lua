@@ -5,6 +5,12 @@
 	signs the player on (its hires fly with it and count as the same crew) and
 	puts the complex on its gate's list; dropping it takes it off again.
 
+	A wildcat hideout under bounty has a contract too ('hideout'): a prize
+	for clearing it on top of its heads, winner takes all (src/wildcats.lua
+	W.contract). It sends nobody and caps nobody: hunters on the board's
+	slots are on it already. Taking it signs you and your hires on and
+	marks the hideout on your map; it is listed first on the Bounties pane.
+
 	Like bounties it skips the arbiter's per-station slots. The race is
 	settled by D.cleared, not here; this only catches what it missed.
 ]]
@@ -59,8 +65,62 @@ return function(Q)
    end
   end
  end
- -- The gate a held contract goes through, on this map.
+ -- Hideouts: one offer each while it's under bounty.
+ local function hideoutOf(u,q)
+  local inst=require('src.sites').list(u)[q.subject]
+  return inst and not inst.done and not inst.deep and inst.bounty and inst.pay and inst or nil
+ end
+ local function hideoutDetail(u,inst)
+  local F=require('src.fields')
+  return ('%d wildcats left · off %s · winner takes all · on top of every head'):format(require('src.wildcats').posted(u,inst.id),
+   F[inst.home] and F[inst.home].name or inst.home)
+ end
+ Q.generators.hideout={
+  label='Hideout',
+  keep=function(u,q)
+   local inst=hideoutOf(u,q)
+   if not inst then return false end
+   q.unit,q.detail=inst.pay,hideoutDetail(u,inst)
+   return true
+  end,
+  refuse=function(u,q) if not hideoutOf(u,q) then return 'The hideout is gone' end end,
+  accepted=function(u,q) hideoutOf(u,q).playerSigned=true end,
+  abandoned=function(u,q) local inst=hideoutOf(u,q);if inst then inst.playerSigned=nil end end,
+  deadline=function() return math.huge end,
+  resolve=function(game,q)
+   local inst=hideoutOf(game.universe,q)
+   if not inst then return 'failed','The hideout is gone' end
+   q.detail=hideoutDetail(game.universe,inst)
+  end,
+ }
+ function Q.postHideouts(u,clock,ctx)
+  local s=Q.state(u)
+  local list={}
+  for _,inst in pairs(require('src.sites').list(u)) do if hideoutOf(u,{subject=inst.id}) then list[#list+1]=inst end end
+  table.sort(list,function(a,b) return a.id<b.id end)
+  for _,inst in ipairs(list) do
+   local key='hideout|'..inst.id
+   local giver=inst.bounty.station
+   if not ctx.taken[key] and L.byId[giver] then
+    s.nextId=s.nextId+1
+    local id='quest/'..s.nextId
+    s.offers[id]={id=id,kind='hideout',giver=giver,subject=inst.id,area=inst.home,key=key,unit=inst.pay,amount=1,quiet=true,
+     title='Clear the hideout: '..require('src.sites').name(inst),detail=hideoutDetail(u,inst),posted=clock,expires=math.huge}
+    ctx.taken[key]=true
+   end
+  end
+ end
+ -- The gate a held contract goes through, or the hideout, on this map.
  function Q.complexMarker(game,q)
+  if q.kind=='hideout' then
+   local inst=hideoutOf(game.universe,q)
+   if not inst then return end
+   local F=require('src.fields')
+   local hid=require('src.sites').fieldId(inst.id,1)
+   if not F.holds(game,hid) then return end
+   local x,y=F.center(hid)
+   return x,y,'Hideout: '..require('src.sites').name(inst),F[hid] and F[hid].radius
+  end
   local inst=instOf(game.universe,q)
   if not inst or game.fieldId~=require('src.fields').mapOf(inst.home) then return end
   local x,y=D.gateSpot(inst.home)
@@ -69,7 +129,7 @@ return function(Q)
  -- The race is over for the player (D.cleared, D.closing).
  function Q.complexOver(u,inst,status,text,game)
   for _,q in pairs(Q.state(u).active) do
-   if q.kind=='complex' and q.subject==inst.id then Q.settle(u,q,status,u.clock or 0,game,text);return q end
+   if (q.kind=='complex' or q.kind=='hideout') and q.subject==inst.id then Q.settle(u,q,status,u.clock or 0,game,text);return q end
   end
  end
 end

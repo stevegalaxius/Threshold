@@ -1,5 +1,6 @@
 -- The whole test suite: love . --test
--- Quick checks of every major system, about half a minute in total. Add a
+-- Quick checks of every major system. love . --test slow adds the live
+-- flights and long sims, and runs once before a merge. Add a
 -- check here only if it is fast; longer runs get their own tests/*.lua and
 -- love . --<flag>, and measurements for tuning belong in tools/probes/.
 return function(game)
@@ -8,6 +9,9 @@ return function(game)
  local Save=require('src.save')
  local Stock=require('src.stockpile')
  local L=require('src.locations')
+ -- love . --test slow sets this: the live flights and long sims below run
+ -- only then, once before a merge, so the everyday run stays quick.
+ local slow=_G.TEST_SLOW
  local function fresh() local g=Game.new();g.autosaveOff=true;return g end
  local function run(g,seconds) for _=1,math.floor(seconds*60) do g:step(1/60) end end
  local function finite(n) return type(n)=='number' and n==n and n~=math.huge and n~=-math.huge end
@@ -82,21 +86,23 @@ return function(game)
  require("tests.aggression")()
  require("tests.encounter_handoff")()
  require("tests.open_edge")()
- require("tests.merged_space")()
- require("tests.nav_local")()
+ if slow then require("tests.merged_space")() end
+ if slow then require("tests.nav_local")() end
  require("tests.whale").quick()
  require("tests.space_nav")()
  require("tests.local_map")()
  require("tests.float_origin")()
- require("tests.space_traffic")()
+ if slow then require("tests.space_traffic")() end
  require("tests.loaded_freight")()
  require("tests.cargo_tags")()
  require("tests.delivery_parking")()
+ require("tests.owned_delivery")()
  require("tests.player_contract_loss")()
  require("tests.dock_traffic")()
  require("tests.wreck_haul")(game)
- require("tests.deadspace")()
- require("tests.trip_twin")()
+ -- (gates and deadspace, tests/deadspace.lua: about a minute, so they run in
+ -- love . --test slow, as love . --deadspacetest, and in love . --test deadspace)
+ if slow then require("tests.trip_twin")() end
  -- A ship riding a cycler is berthed aboard it: offline, as online and for
  -- the player, its reactor burns nothing for the ride.
  do
@@ -112,7 +118,7 @@ return function(game)
  end
  require("tests.tractor_flow")()
  require("tests.docking")()
- require("tests.dock_routes").lanes()
+ if slow then require("tests.dock_routes").lanes() end
  require("tests.notables")()
  require("tests.station_slots")()
  require("tests.retool")()
@@ -122,7 +128,15 @@ return function(game)
  require("tests.hotbar")()
  require("tests.comms")(fresh())
  local g=fresh()
+ -- (moons and outposts are regions of their planet's map, so loading one
+ -- loads the planet again: each real map is loaded once, and the outposts
+ -- as regions are checked by tests/merged_space.lua)
+ local maps,seenMap={},{}
  for _,id in ipairs(Fields.list) do
+  local key=Fields.mergedMoon(id) or id
+  if not seenMap[key] then seenMap[key]=true;maps[#maps+1]=id end
+ end
+ for _,id in ipairs(maps) do
   local ok,err=xpcall(function() g:loadField(id);run(g,1) end,debug.traceback)
   assert(ok,('map %s: %s'):format(id,tostring(err)))
   if id=='jupiter' then
@@ -141,7 +155,7 @@ return function(game)
   end
   assert(#g.entities>0,'map '..id..' has no entities')
  end
- print('ok  content: '..#Fields.list..' maps load')
+ print('ok  content: '..#maps..' maps load ('..#Fields.list..' areas)')
  -- The station registry (docs/stations.md) matches src/world_layout.lua.
  do
   local f=io.open('src/world_layout.lua','r')
@@ -211,7 +225,9 @@ return function(game)
  local Econ=require('src.economy')
  require('src.supplies').universe=u
  local start=u.clock
- for clock=start,start+3600,60 do u.clock=clock;Econ.update(u,clock) end
+ for clock=start,start+(slow and 3600 or 900),60 do u.clock=clock;Econ.update(u,clock) end
+ -- (the checks after this one count on an hour having passed)
+ u.clock=start+3600
  local stations=0
  for _,area in ipairs(Fields.list) do
   for _,id in ipairs(L.stations(area,'trade')) do
@@ -223,7 +239,7 @@ return function(game)
   end
  end
  assert(stations>0,'no trade stations')
- print('ok  economy: 1h across '..stations..' stations')
+ print('ok  economy: '..(slow and '1h' or '15 min')..' across '..stations..' stations')
 
  -- News: an hour of outlets prints stories, their price nudges stay inside
  -- the cap, and reports alone can't make a faction hostile.
@@ -1553,6 +1569,39 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   r.credits,r.node,r.state,r.area,r.assets=saved.credits,saved.node,saved.state,saved.area,saved.assets
  end
  print('ok  npc errands: base errand job (kit, deploy), spare flown out to the base')
+ -- The player carries an NPC's own spare to its new home for the fee
+ -- (src/ship_delivery.lua owned ships), and can hand it back at the pickup.
+ do
+  local u=game.universe
+  local SD,Assets,Board,data=require('src.ship_delivery'),require('src.npc_assets'),require('src.player_contracts'),require('src.data')
+  local copy=require('src.persistence').copy
+  local source,target='station:belt_2','station:ring_1'
+  local npc={id='npc/test-spare-owner',name='Owner',state='idle',credits=1e6,ship={hull='mack_mustang'}}
+  u.npcs[npc.id]=npc
+  local tenant=assert(Assets.park(u,npc,source,{hull='mack_mustang',loadout={},cargo={}}))
+  local o=assert(SD.orderNpcSpare(u,npc,source,tenant,target),'spare order not posted')
+  o.readyAt=0
+  local p=game.player;local saved={hull=p.hull,loadout=p.loadout,carried=p.carried}
+  p.hull=data.hulls.mack_longhorn_carrier;p.loadout=copy(p.hull.loadout or {});p.carried={}
+  local station=Board.station;Board.station=function() return source end
+  local ok,msg=Board.accept(game,o.id);assert(ok,msg)
+  if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+  assert(next(p.carried) and #Assets.shipsAt(u,npc,source)==0,'player did not collect the spare')
+  -- handed back at the pickup: parked again, the job back on the board
+  ok,msg=Board.cancel(game);assert(ok,msg)
+  assert(not next(p.carried) and #Assets.shipsAt(u,npc,source)==1 and SD.ownedRec(u,o),'cancelled spare not parked back')
+  local o2=require('src.tasks').state(u).offers[o.id];o2.readyAt=0
+  ok,msg=Board.accept(game,o.id);assert(ok,msg)
+  if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+  local credits=u.credits
+  Board.station=function() return target end
+  ok,msg=Board.advance(game);assert(ok,msg)
+  assert(u.credits==credits+o.npcFee and #Assets.shipsAt(u,npc,target)==1,'player spare delivery not paid or not parked')
+  Board.station=station;p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
+  for _,s in ipairs(Assets.ships(u,npc)) do Assets.unpark(u,npc,s.key,s.rec) end
+  u.npcs[npc.id]=nil
+ end
+ print('ok  owned ship delivery: the player carries an NPC spare for the fee')
 
  -- Passengers: residential demand stays capped and expires; a fast,
  -- comfortable ship earns more than a pod hauler, within the bounds; a
@@ -1820,7 +1869,8 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(inst.bounty and inst.discovered,'no bounty on the site')
   local slots=0
   for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='site_bounty' and o.site==inst.id then slots=slots+1 end end
-  assert(slots==require('src.tuning').bountySlots,'bounty slots '..slots)
+  assert(slots==math.max(require('src.tuning').bountySlots,math.ceil(#crew/2)),'bounty slots '..slots)
+  assert(inst.pay and inst.pay>0,'no prize on the hideout\'s contract')
   -- the player's kill goes on the pending payout from the paying station
   local B=require('src.wreck_bounty')
   local station=inst.bounty.station
@@ -1829,6 +1879,47 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   local victim=crew[2];victim.state='dead'
   local pay=W.death(gu,victim,'player')
   assert(pay and B.state(gu).recent.by[station]==before+pay,'player bounty not pending')
+  -- the hideout's contract: you take it off the Bounties pane, a hunter on
+  -- one of its slots lands the last kill and takes the prize on top of its
+  -- heads, and your job ends with nothing; a last kill by a ship not on it
+  -- pays no prize
+  do
+   local D,Q=require('src.deadspace'),require('src.quests')
+   local h=assert(freeHome(),'no hideout for the contract check')
+   local race=assert(Sites.spawn(gu,'wildcat_hideout',{home=h}),'no site for the contract check')
+   W.postBounty(gu,race)
+   assert(race.pay,'no contract on the hideout')
+   Q.state(gu).next=0;Q.update(gu,gu.clock,g)
+   local offer
+   for _,q in pairs(Q.state(gu).offers) do if q.kind=='hideout' and q.subject==race.id then offer=q end end
+   assert(offer and offer.giver==race.bounty.station and offer.unit==race.pay,'the hideout contract is on no board')
+   assert(Q.accept(gu,offer.id,gu.clock,g) and race.playerSigned,'the player could not take the hideout contract')
+   local rival
+   for _,o in pairs(gu.npcs) do
+    if not rival and o.state~='dead' and o.state~='escaped' and not o.wildcat and not o.squad and not o.assault and require('src.npc_access').capabilities(o).armed then rival=o end
+   end
+   assert(rival,'no armed record to race you')
+   rival.task={id='test/race',kind='site_bounty',site=race.id,target=W.door(gu,race.home,race.id)}
+   local money=rival.credits or 0
+   local heads=0
+   for _,c in ipairs(W.crew(gu,race.id)) do heads=heads+W.perHead(c);W.kill(gu,c,gu.clock,rival.id) end
+   W.cleared(g,gu,race,'hunters')
+   assert(race.done and race.winner==rival.id,'the contract went to '..tostring(race.winner))
+   assert(math.abs((rival.credits or 0)-(money+heads+race.pay))<1,('the winner got %d, heads %d and contract %d'):format((rival.credits or 0)-money,heads,race.pay))
+   assert(Q.state(gu).active[offer.id]==nil and Q.state(gu).last.id==offer.id and Q.state(gu).last.status=='failed','the player\'s contract did not end when another crew cleared it')
+   Sites.close(gu,race,g)
+   rival.task=nil
+   -- nobody on the contract got the last kill: no prize
+   local h2=assert(freeHome(),'no hideout for the outsider check')
+   local other=assert(Sites.spawn(gu,'wildcat_hideout',{home=h2}),'no site for the outsider check')
+   W.postBounty(gu,other)
+   money=rival.credits or 0;heads=0
+   for _,c in ipairs(W.crew(gu,other.id)) do heads=heads+W.perHead(c);W.kill(gu,c,gu.clock,rival.id) end
+   W.cleared(g,gu,other,'attrition')
+   assert(not other.winner and math.abs((rival.credits or 0)-(money+heads))<1,'a ship not on the contract was paid its prize')
+   Sites.close(gu,other,g)
+   print(('ok  wildcats: hideout contract of %d CR went to the crew that cleared it, on top of %d CR of heads'):format(race.pay,heads))
+  end
   -- hunters: two armed records go in and fight it out offline
   local hunters={}
   for _,o in pairs(gu.npcs) do
@@ -2339,7 +2430,120 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   print(('ok  looks: %d parts lit, %d planets and moons drawn'):format(n,bodies))
  end
  require('tests.moon_frames')(fresh())
+ -- B-118: a dead pilot who can pay the clone fee waits at a clone bay
+ -- with no ship, and wakes there as itself once the bay has cell stock and
+ -- it has a ship (here a spare it keeps there), paying the fee then; a
+ -- hire rejoins your squad; a broke one is gone for good
+ do
+  local g=fresh();local u=g.universe;local T=require('src.tuning')
+  local A=require('src.alife');local C=require('src.clones')
+  local Squads=require('src.squads')
+  local rich,poor
+  for _,r in pairs(u.npcs) do
+   if r.populationGroup=='hauler' and r.state~='dead' and (not rich or r.id<rich.id) then rich=r end
+  end
+  for _,r in pairs(u.npcs) do
+   if r.populationGroup=='hauler' and r~=rich and r.state~='dead' and (not poor or r.id<poor.id) then poor=r end
+  end
+  assert(rich and poor,'no two haulers to kill')
+  assert(Squads.hire(g,rich),'could not hire the hauler')
+  local name=require('src.origins').fullName(rich)
+  local ambition=rich.ambition
+  local spare=require('src.persistence').copy(rich.ship)
+  rich.credits=T.cloneFee+500;poor.credits=T.cloneFee-1
+  rich.state='dead';poor.state='dead';rich.ship.armor=0;poor.ship.armor=0
+  u.squadsNext=0;Squads.update(g,u.clock)
+  assert(rich.hireSquad==Squads.PLAYER,'the hire was not marked lost from your squad')
+  local clock=u.clock+T.alifeGoneLinger+1
+  A.pruneGone(u,u.clock,{});A.pruneGone(u,clock,{})
+  assert(not u.npcs[rich.id] and not u.npcs[poor.id],'the dead were not pruned')
+  local c=u.cloneBay and u.cloneBay[rich.id]
+  assert(c and not u.cloneBay[poor.id],'the clone bay took the wrong pilots')
+  assert(C.hasBay(c.bay),'the clone waits at a station with no bay: '..tostring(c.bay))
+  assert(c.record.credits==T.cloneFee+500,'the fee was taken before waking')
+  assert(require('src.npc_assets').park(u,c.record,c.bay,spare),'no room for the spare at the bay')
+  local Stock=require('src.stockpile')
+  -- an empty bay holds its clone; with stock in, it wakes in its spare
+  while Stock.available(u,c.bay,'cell_stock')>0 do Stock.take(u,c.bay,'cell_stock',1) end
+  u.clock=clock+T.cloneGrowTime+1;u.cloneBayNext=0;C.update(g,u.clock)
+  assert(u.cloneBay[rich.id] and not u.npcs[rich.id],'an empty bay let a clone out')
+  Stock.add(u,c.bay,'cell_stock',1)
+  u.cloneBayNext=0;C.update(g,u.clock)
+  local r=u.npcs[rich.id]
+  assert(r and not u.cloneBay[rich.id],'the clone never woke')
+  assert(r.credits==500,'the clone did not pay its fee on waking: '..tostring(r.credits))
+  assert(r.ambition==ambition and require('src.origins').fullName(r)==name,'the clone is not the same pilot')
+  assert(r.ship.hull==spare.hull and r.shipAcquisition.source=='spare','the clone did not take its spare')
+  assert(r.state=='docked' and r.node==c.bay,'the clone is not docked at its bay: '..tostring(r.state)..' '..tostring(r.node))
+  assert(Squads.of(u,r)==Squads.playerSquad(u),'the hire did not rejoin your squad')
+  assert(Stock.available(u,c.bay,'cell_stock')==0,'the revival used no cell stock')
+  -- one whose spare is at another station wakes in the courtesy shuttle,
+  -- flies there and swaps into it; the shuttle isn't kept
+  local far
+  for _,o in pairs(u.npcs) do
+   if o.populationGroup=='hauler' and o.state~='dead' and not o.squad and (not far or o.id<far.id) then far=o end
+  end
+  local farSpare=require('src.persistence').copy(far.ship)
+  far.credits=T.cloneFee+100;far.state='dead';far.ship.armor=0
+  A.pruneGone(u,u.clock,{});A.pruneGone(u,u.clock+T.alifeGoneLinger+1,{})
+  local fc=u.cloneBay[far.id];assert(fc,'the second clone is not in a bay')
+  local elsewhere
+  for id,p in pairs(require('src.locations').byId) do
+   if p.kind=='station' and id~=fc.bay and not p.accessOf and p.area==require('src.locations').get(fc.bay).area and (not elsewhere or id<elsewhere) then elsewhere=id end
+  end
+  assert(elsewhere and require('src.npc_assets').park(u,fc.record,elsewhere,farSpare),'no other station for the spare')
+  Stock.add(u,fc.bay,'cell_stock',1)
+  u.clock=u.clock+T.alifeGoneLinger+T.cloneGrowTime+2;u.cloneBayNext=0;C.update(g,u.clock)
+  local fr=u.npcs[far.id]
+  assert(fr and fr.ship.hull==T.starterHull and fr.task and fr.task.kind=='ship_errand' and fr.task.target==elsewhere,'the clone did not set off in the shuttle for its spare')
+  require('src.tasks').definitions.ship_errand.continue({u=u,r=fr,clock=u.clock,node=elsewhere})
+  assert(fr.ship.hull==farSpare.hull and not fr.task and not fr.ship.issuedBy,'the clone did not swap into its spare')
+  assert(#require('src.npc_assets').ships(u,fr)==0,'the shuttle was kept as a spare')
+  -- every line of work wakes: one pilot of each, in its own spare at its bay
+  local woke={}
+  for _,role in ipairs(require('src.population').order) do
+   local pick
+   for _,o in pairs(u.npcs) do
+    if o.populationGroup==role and o.state~='dead' and o.state~='escaped' and o.ship and not Squads.hiredBy(u,o) and not o.flagship
+     and C.bayFor(o,o.homeStation) and (not pick or o.id<pick.id) then pick=o end
+   end
+   -- (couriers, technicians and hunters only arrive later: send one)
+   if not pick then
+    for _,area in ipairs(require('src.fields').list) do
+     local made=require('src.population').spawn(g,area,role,false)
+     if made and made.ship and C.bayFor(made,made.homeStation) then pick=made;break end
+    end
+   end
+   if pick then
+    local ship=require('src.persistence').copy(pick.ship);ship.carried=nil
+    pick.credits=T.cloneFee+10;pick.state='dead';pick.ship.armor=0
+    -- (straight into the bay: the prune waits on anyone still pointing at it)
+    u.npcs[pick.id]=nil
+    assert(C.admit(u,pick,u.clock),'a '..role..' did not go into a bay')
+    local pc=u.cloneBay[pick.id]
+    if pc and not require('src.npc_assets').park(u,pc.record,pc.bay,ship) then print('    clones: no room for a '..role..' spare at '..pc.bay) end
+    if pc and require('src.npc_assets').shipsAt(u,pc.record,pc.bay)[1] then
+     -- (stock first after the clock moves: the bay's residents use some)
+     u.clock=u.clock+T.alifeGoneLinger+T.cloneGrowTime+2
+     Stock.available(u,pc.bay,'cell_stock');Stock.add(u,pc.bay,'cell_stock',1)
+     u.cloneBayNext=0;C.update(g,u.clock)
+     local back=u.npcs[pick.id]
+     assert(back and back.ship and back.ship.hull==ship.hull and back.populationGroup==role,'a '..role..' clone did not wake in its spare: '..tostring(back and back.ship and back.ship.hull)..' vs '..ship.hull..', in bay '..tostring(u.cloneBay[pick.id]~=nil)..', spares '..#require('src.npc_assets').ships(u,pc.record))
+     woke[#woke+1]=role
+    end
+   end
+  end
+  print('    clones woke: '..table.concat(woke,', '))
+  assert(#woke>=5,'too few lines of work woke: '..table.concat(woke,', '))
+  -- with no ship to fetch, the shuttle is refitted for the work: a miner
+  -- gets a drill
+  local minerArea
+  for _,o in pairs(u.npcs) do if o.populationGroup=='miner' and o.home and (not minerArea or o.home<minerArea) then minerArea=o.home end end
+  assert(C.worksInShuttle(g,'miner',minerArea),'the shuttle cannot be fitted for mining at '..tostring(minerArea))
+  assert(C.worksInShuttle(g,'hauler','earth'),'the shuttle cannot be fitted for hauling')
+  print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; %s woke too; the broke one stayed dead'):format(name,c.bay,table.concat(woke,', ')))
+ end
  require('tests.hail')()
- require('tests.hires')()
+ if slow then require('tests.hires')() end
  print('ALL TESTS PASSED')
 end

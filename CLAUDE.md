@@ -14,7 +14,9 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | What | Command |
 |---|---|
 | Play | `love .` |
-| Fast test suite (about 30 s; run before every PR) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
+| Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
+| Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler and deadspace runs, each in a launch of its own; once before a merge) | `love . --test slow` |
+| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, ui; defined in `tests/areas.lua`) | `love . --test <area>` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
@@ -147,5 +149,5 @@ F1 debug panel, F2 editor, F4 NPC traffic, F6 A-Life inspector, F7 frame profile
 ## Working on this repo
 
 - **Pull requests:** keep follow-up work on a thread's existing PR. Open a new PR only for clearly unrelated work or when asked.
-- Before opening or updating a PR, run `love . --test`. If LÖVE is not available (cloud containers), say which checks you could not run.
+- For a small change, run `love . --test <area>` for what you touched. Run `love . --test` before opening a PR, and `love . --test slow` once before it merges. If LÖVE is not available (cloud containers), say which checks you could not run.
 - Shared notes, mockups and soak logs live in the project folder (`notes/`, `mockups/`, `soaks/`), not the repo. Anything an agent will need again belongs in `docs/`.

@@ -66,12 +66,17 @@ function A.rehome(u,r,to)
  -- (A.forfeit: the sale less rent owed, never left where its owner can't
  -- dock or swap)
  for _,s in ipairs(A.ships(u,r)) do
-  if s.key~=to and not s.key:match('^sat:') then
+  if s.key~=to and not s.key:match('^sat:') and not s.rec.deliveryOrder then
    local L=require('src.locations')
-   local fits=to and L.byId[to] and L.byId[to].kind=='station' and L.canonical(to)==to
-    and require('src.dealer_parking').plan(u,to,s.rec.hull,1,nil,true)[1]
-   if fits then A.park(u,r,to,A.unpark(u,r,s.key,s.rec))
-   else A.forfeit(u,s.key,s.rec,'rehomed') end
+   -- a hauler takes it there when one can (src/ship_delivery.lua);
+   -- moved straight over, or sold, only when none can
+   local SD=require('src.ship_delivery')
+   if not (to and SD.orderNpcSpare(u,r,s.key,s.rec,to)) then
+    local fits=to and L.byId[to] and L.byId[to].kind=='station' and L.canonical(to)==to
+     and require('src.dealer_parking').plan(u,to,s.rec.hull,1,nil,true)[1]
+    if fits then A.park(u,r,to,A.unpark(u,r,s.key,s.rec))
+    else A.forfeit(u,s.key,s.rec,'rehomed') end
+   end
   end
  end
 end
@@ -167,6 +172,8 @@ end
 function A.swap(u,r,key,rec,clock)
  local Refit=require('src.npc_refit')
  local spare=rec.ship
+ -- (one waiting for a hauler to take it home stays put)
+ if rec.deliveryOrder then return false end
  local hull=data.hulls[spare.hull];if not hull then return false end
  local hold=Refit.moveHold(r,hull,spare.loadout)
  if not hold then return false end
@@ -178,7 +185,9 @@ function A.swap(u,r,key,rec,clock)
  for k,v in pairs(old) do parked[k]=v end
  parked.hold,parked.cargo,parked.carried=nil,{},nil
  r.ship=spare
- if not A.park(u,r,key,parked) then
+ -- (a clone bay's courtesy shuttle isn't the pilot's to keep: it goes back
+ -- to the bay, src/clones.lua)
+ if not old.issuedBy and not A.park(u,r,key,parked) then
   -- no room after all: undo
   r.ship=old
   local list=A.tenants(u,key);list[#list+1]=rec
@@ -691,11 +700,17 @@ function A.pendingDeliveries(u,r)
   if o.kind=='ship_delivery' and o.npcOwner==r.id then
    -- one no hauler took in time: called off, the money back
    if o.state=='available' and (u.clock or 0)-(o.placed or 0)>T.npcDeliveryWait then
-    local lot=require('src.dealers').find(u,o.source,o.lot)
-    if lot and lot.soldTo==id then lot.soldTo=nil end
     offers[id]=nil
-    r.credits=(r.credits or 0)+(o.price or 0)+(o.npcFee or 0)
-    require('src.accounts').pay(u,o.source,o.price or 0,'bought','ship:'..tostring(o.hull))
+    if o.owned then
+     -- its own spare, still parked where it was: only the fee back
+     for _,rec in ipairs(A.tenants(u,o.source)) do if rec.deliveryOrder==id then rec.deliveryOrder=nil end end
+     r.credits=(r.credits or 0)+(o.npcFee or 0)
+    else
+     local lot=require('src.dealers').find(u,o.source,o.lot)
+     if lot and lot.soldTo==id then lot.soldTo=nil end
+     r.credits=(r.credits or 0)+(o.price or 0)+(o.npcFee or 0)
+     require('src.accounts').pay(u,o.source,o.price or 0,'bought','ship:'..tostring(o.hull))
+    end
    else n=n+1 end
   end
  end
