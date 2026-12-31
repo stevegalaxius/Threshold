@@ -4,7 +4,7 @@ Code: `src/notables.lua`, `src/worldstate.lua`. Data: `data/notables.lua`. Gener
 
 ## The idea
 
-A fixed cast of unique named people, three for each of the four powers and the cartel: a journalist (the editor of the faction's paper), a leader, and a magnate who owns real production lines. The corporations are smaller: Ceres Concern and Bowman Atmospherics each have a CEO, and the Beltway (Ceres's paper) has an editor. They are not pilots and they never respawn. When the player kills one (or hands one over to another faction), the world changes for good, Kenshi-style.
+A fixed cast of unique named people, three for each of the four powers and the cartel: a journalist (the editor of the faction's paper), a leader, and a magnate who owns real production lines. The corporations are smaller: Ceres Concern and Bowman Atmospherics each have a CEO, and the Beltway (Ceres's paper) has an editor. They are not pilots. They can afford clone bays, so in open play nobody keeps them dead: a death sends them to a bay and back to work ([Endings](#endings)). Only the faction lines and the ending take one out for good, and then the world changes for good, Kenshi-style.
 
 **Who gets the writing.** Five of the cast carry the story: the four powers' magnates are the questgivers and the Beltway's editor is the journalist ([questlines.md](questlines.md)). The rest stay thin: a leader needs one belief, an editor needs a voice for their paper.
 
@@ -16,12 +16,15 @@ A fixed cast of unique named people, three for each of the four powers and the c
 
 ## Endings
 
-> **Planned change (B-115):** notables stop being killable in open play. This section describes the game as it is today.
+In open play (B-115) a notable can't be killed or handed over. Every VIP run follows the same rules:
 
-- **Airlock.** With a VIP aboard, eject them from the hold in space. They die, the contract ends unpaid, and what floats away is "Remains in a pressure suit". Their faction booked them onto your ship, so it always knows: it counts as a witnessed killing wherever it happens.
-- **Destroy the transport.** If the player kills an NPC carrying a VIP, the VIP dies.
-- **Hand over.** The powers aren't at odds enough to hold each other's people. The cartel will take anyone's: cancel a VIP contract at a cartel station and they're captured. A power hostile to the cartel (the Estates, the Diwan) will arrest a cartel notable the same way. Same consequences as a death, their faction knows it was you, and the captor warms to you. Cancelling anywhere else just leaves them there.
-- Anything else (pirates kill the transport, your own ship is wrecked) and they escape in a pod and go back. Only the player changes the world.
+- **Their transport is destroyed**, by the player or anyone else, or the player's own ship is wrecked with them aboard: they die and wake at the clone bay nearest where they boarded (`N.clone`, `C.bayFor` in `src/clones.lua`; the bay uses a cell stock if it has one). A trip they were on is missed, a summit with it, and they stay at the bay a while before going on. Whoever killed the ship pays for it as for any kill. Nothing goes into the ledger.
+- **No airlock.** Ejecting a VIP from the hold is refused; they stay aboard.
+- **No hand-over.** Cancelling anywhere just leaves them there.
+
+**Rough-up jobs.** A side quest can pay the player to scare a notable for their enemies: the equivalent of beating someone up and leaving them on the turnpike. The quest calls `N.roughUp(u, id, { mode = 'airlock' | 'handover', station = ..., client = faction, quest = id })` and only then does the action work on that notable's run: eject them in space (they wake at a clone bay) or cancel at the named station (they go on from there; with no station, anywhere but where they boarded). Either way they come back, the player loses standing with their faction (`roughUpStanding`) and gets heat at their seat, the client warms a little, and nothing in the world changes. `notable_roughed_up` (id, order, how) fires for the quest to settle. `N.cancelRoughUp` withdraws an order.
+
+**Endings for good.** `N.kill` and `N.capture` are kept for the faction lines and the ending ([questlines.md](questlines.md)); nothing in open play calls them. They run the consequences below.
 
 ## Consequences (role rules, `D.consequences`)
 

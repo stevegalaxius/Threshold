@@ -167,7 +167,11 @@ D.T = {
 	comfortMin = 0.5,      -- seats this comfortable or better
 	standingMin = -15,     -- their staff won't book a captain their faction is wary of
 	deliverStanding = 2,   -- a safe delivery, with their faction
-	reportedCap = 15,      -- most a rival faction can warm to you for one death
+	reportedCap = 15,
+	-- rough-up jobs (src/notables.lua N.roughUp): they come back, nothing in the world changes
+	roughUpStanding = -15, -- with their faction
+	roughUpHeat = 20,      -- at their seat
+	roughUpClient = 5,     -- with the faction that wanted it done      -- most a rival faction can warm to you for one death
 	-- the role rules
 	outletReach = 0.35,    -- a journalist's paper keeps this share of its reach
 	worksOutput = 0.4,     -- a magnate's lines keep this share of their output

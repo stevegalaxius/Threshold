@@ -112,7 +112,6 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 ### Quests and dialogue (comes last)
 
-- **B-115** Notables can't be killed or handed over in open play. VIP transport stays as a plain passenger job with the same rules for every VIP: no airlock and no hand-overs unless a side quest asks for it (and then they come back, at a cost in standing), and if the player shoots down a ship carrying one they get away in a pod, as they already do from pirates ([notables.md](world/notables.md#endings)). Keep the ledger and its effects (prices, output, patrols, stances) for the faction lines and the ending ([questlines.md](world/questlines.md)) to set off.
 - **B-114** Settling with a hostile power at its embassy on Providence: pay in money, property or a hire who takes the blame ([questlines.md](world/questlines.md#the-way-back-a-settlement-at-providence)). Today a hostile station offers no quests (`Q.willOffer`) and standing only drifts back by 2 an hour. Needs embassies with someone to talk to, a record of which hires were with you when you did it, and a way for a hire to be arrested. Property waits on B-066.
 - **B-113** Send hires on jobs. Today a hire can follow, hold, dock, go home or attack ([captains.md](npc/captains.md#hires)). Let the player give one a job or quest to do alone, as questgivers do with the player ([questlines.md](world/questlines.md#where-it-leads-the-player-becomes-the-questgiver)). NPCs already take work from the shared board, so start from that. Works offline too.
 - **B-004** Task generation layers (simulation, economy, director) and a picker that rotates between them. Only the station-job generators exist ([alife-design.md](npc/alife-design.md#task-generation)). Waits on ownership: quests need owned things, hires and NPC memory to act on.
@@ -123,6 +122,13 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-117** Rename Estates captains. `data/origins.lua` still gives Earth-born and Venus-born captains English names, but the Estates are French and German in manner ([lore.md](world/lore.md#the-estates-earth-venus-mercury-luna)). Not urgent: do it when captains' names matter in play. Captains already in a save keep the name they have.
 - **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); a prototype of a fuller conversation system is in [captain-conversations.md](npc/captain-conversations.md), set aside until it's settled what a call is for in play. It would take in quest givers through `Comms.extend` and lines that read NPC memory (B-074).
+- **B-130** Rough-up quests: the side quests that use `N.roughUp` ([notables.md](world/notables.md#endings), the "Rough up a VIP" inbox idea). The hooks are built; the quests aren't. Settle these when writing them:
+  - An order never expires: a dropped or failed quest must call `N.cancelRoughUp`, or orders get a timeout.
+  - One job costs -15 with the notable's faction, which is exactly their staff's booking floor (`standingMin`), so a player at neutral may not be able to book the next run. Let a rough-up job book below the floor, or make the cost smaller.
+  - Name the hand-over station; with none, anywhere but where they boarded counts.
+  - Shooting down an NPC carrying a VIP costs only what any kill costs. Decide whether it should cost more.
+  - A cloned notable is away about 32 minutes (clone growth plus a stay); a leader on the way to a summit misses it.
+  - A spaced VIP still leaves "Remains in a pressure suit" floating; check it reads right and isn't worth selling.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
   Three quest templates for it, each started by something the simulation already does:
   - **B-108** Flight recorder. A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.

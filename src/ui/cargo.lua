@@ -1000,8 +1000,10 @@ local function menuItems(game, L, r, s, mx, my)
 				game:eject(r.side.ship, s.id, n, s.n <= 0 and s.inner or nil, Tags.dominant(o))
 			end
 		end
-		if s.n > 1 then add("Eject one", eject(1)) end
-		add(s.n > 1 and ("Eject all (" .. s.n .. ")") or "Eject", eject(s.n))
+		-- a VIP goes out only on a rough-up job (src/notables.lua)
+		local held = s.id == "vip" and r.side.ship == game.player and not require("src.notables").mayAirlock(game) and "they won't go" or nil
+		if s.n > 1 then add("Eject one", eject(1), held) end
+		add(s.n > 1 and ("Eject all (" .. s.n .. ")") or "Eject", eject(s.n), held)
 	end
 	return items
 end
