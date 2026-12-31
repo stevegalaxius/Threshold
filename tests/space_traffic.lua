@@ -88,9 +88,16 @@ return function()
     -- (the station moves, so check the departure still holds planned
     -- from the moment it leaves)
     if t0>=at and fly<300 then
-     local d=fresh(id,at0);A.start(d,t0,at0)
-     local again=d.transit and d.transit.plan
-     if again and again[3].kind=='merge' and again[4].depart==probe[4].depart then return t0,again end
+     -- (the way out from there can be shorter than the one timed above:
+     -- leave that much later, so it still goes just in time)
+     for _=1,4 do
+      local d=fresh(id,at0);A.start(d,t0,at0)
+      local again=d.transit and d.transit.plan
+      if not (again and again[3].kind=='merge' and again[4].depart==probe[4].depart) then break end
+      local spare=again[1].t1-again[1].t0
+      if spare<3.5 then return t0,again end
+      t0=t0+spare-3
+     end
     end
     at=probe[4].depart+1
    end
