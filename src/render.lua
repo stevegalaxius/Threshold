@@ -728,14 +728,17 @@ end
 -- One board (Game:billboards, src/game_scenery.lua): its panels side by side,
 -- each the billboard prop with an ad on its screen; a lone deep one wipes to
 -- its next ad every so often; thruster puffs at its corners as it turns.
-local PANEL = 384
+local PANEL, PANEL_H = 384, 216
 local wipeQuad
 local function drawBoard(game, b)
 	local def = data.wrecks.billboard
 	if not def then return end
 	local box = screenBox(def)
 	local Wl = require("src.world_layout")
-	local half = b.panels * PANEL / 2
+	-- (a double stacks its panels one above the other; a long one sets them side by side)
+	local stack = b.kind == "double"
+	local half = stack and PANEL / 2 or b.panels * PANEL / 2
+	local halfH = stack and PANEL_H or PANEL_H / 2
 	lg.push(); lg.translate(b.x, b.y); lg.rotate(b.a)
 	-- puffs: a turn fires a diagonal pair, against the way the corner moves;
 	-- a station-keeping puff is one corner, straight out
@@ -746,7 +749,7 @@ local function drawBoard(game, b)
 		lg.setColor(0.75, 0.88, 1, 0.55)
 		lg.polygon("fill", cx - dy * w, cy + dx * w, cx + dy * w, cy - dx * w, cx + dx * len, cy + dy * len)
 	end
-	local corners = { { -half - 6, -110 }, { half + 6, -110 }, { half + 6, 110 }, { -half - 6, 110 } }
+	local corners = { { -half - 6, -halfH - 4 }, { half + 6, -halfH - 4 }, { half + 6, halfH + 4 }, { -half - 6, halfH + 4 } }
 	if math.abs(b.fire or 0) > 0.05 then
 		local len = (40 + 50 * math.abs(b.fire)) * (0.85 + 0.15 * math.sin(game.time * 40))
 		local pair = b.fire > 0 and { 2, 4 } or { 1, 3 }
@@ -761,8 +764,9 @@ local function drawBoard(game, b)
 		plume(c[1], c[2], c[1], c[2], 70 * (1 - (game.time - b.puffAt) / 0.3))
 	end
 	for p = 1, b.panels do
-		local lx = (p - (b.panels + 1) / 2) * PANEL
-		lg.push(); lg.translate(lx, 0)
+		local lx, ly = (p - (b.panels + 1) / 2) * PANEL, 0
+		if stack then lx, ly = 0, (p - 1.5) * PANEL_H end
+		lg.push(); lg.translate(lx, ly)
 		Light.drawHull(def, def.color or { 0.55, 0.63, 0.74 }, 0.37, outline(2), px)
 		local name, img, wipe, nextImg = b.ads[p], nil, 0, nil
 		if b.animated then
@@ -777,8 +781,9 @@ local function drawBoard(game, b)
 		img = name and adImage(name)
 		local bw, bh = box.x1 - box.x0, box.y1 - box.y0
 		if img then
-			-- (lit up, so its bright colours catch the glow, like windows do)
-			lg.setColor(0.92, 0.92, 0.92)
+			-- (lit up, so its bright colours catch the glow, like windows do;
+			-- a long-forgotten one is dark and faded)
+			if b.faded then lg.setColor(0.32, 0.31, 0.3) else lg.setColor(0.92, 0.92, 0.92) end
 			lg.draw(img, box.x0, box.y0, 0, bw / img:getWidth(), bh / img:getHeight())
 		end
 		if nextImg and wipe > 0 then
@@ -790,7 +795,7 @@ local function drawBoard(game, b)
 			lg.setColor(1, 1, 1, 0.8)
 			lg.rectangle("fill", box.x0 + bw * wipe - 2 * px, box.y0, 2 * px, bh)
 		end
-		HullShape.drawLights(def, game.time, px)
+		if not b.faded then HullShape.drawLights(def, game.time, px) end
 		-- (its screen on the screen this frame, for its hover card: Cargo.drawAdTooltip)
 		local ax, ay = lg.transformPoint(box.x0, box.y0)
 		local bx, by = lg.transformPoint(box.x1, box.y0)

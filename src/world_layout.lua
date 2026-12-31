@@ -586,36 +586,53 @@ W.navigation={
 }
 
 -- Billboards: where they stand. The ads themselves (picture, hover text, whose
--- space runs each) are in data/billboards.lua. A board is one to four panels
--- side by side, each an ordinary F2 prop (data/wrecks/billboard.lua) showing
--- an ad. They're scenery: nothing hits them and nothing saves. A spot shows
--- the same ads each time, picked from the ads that run in that space. Placed
--- and turned by Game:updateBillboards (src/game_scenery.lua); the local map
--- shows them. W.billboards holds every number here:
+-- space runs each) are in data/billboards.lua. A board is a single panel, a
+-- double (two panels stacked, one above the other) or, rarely, a long one
+-- (three side by side); each panel is an ordinary F2 prop
+-- (data/wrecks/billboard.lua) showing an ad. Nearly all of them hold still;
+-- only a long one turns, on thrusters, to face the nearest ship. They're
+-- scenery: nothing hits them and nothing saves. A spot shows the same ads
+-- each time, picked from the ads that run in that space. Placed and turned
+-- by Game:billboards / Game:updateBillboards (src/game_scenery.lua); the
+-- local map shows them. W.billboards holds every number:
 --
+-- clutter: a loose scatter round each station, one board per `per` of its
+--  traffic (below), up to max, from `near` px out, each next `step` further.
+--  One in `doubleEvery` is a double.
+-- long: a station with traffic of at least `at` gets one long turning board,
+--  `ahead` px along its orbit.
+-- quiet: a station with traffic under `under` gets just one single board
+--  instead, `off` px out, that cycles through `cycle` ads, `every` seconds
+--  apiece: a company making the most of the one spot it has.
+-- paths: on the ways ships fly: `between` boards spread along the orbit
+--  between each pair of neighbouring stations, and `toBuoy` on the line from
+--  each station to its nearest trade buoy. `side` px off the path, either
+--  way, and turned up to `tilt` rad off it, so they don't sit on a ruler.
 -- highways: in system space, a board in the gaps between highway buoys.
 --  Every gap within nearEnds of either end (where the lane meets a planet
 --  or moon), then one gap in every `every` further out; a cycler corridor
---  (a belt's way out to the cyclers' arcs) gets one in every gap. side is px
---  off the lane. A lane out of a busy body (its stations' traffic, below, at
---  least busyBody) gets `busyPanels` panels on its near-end boards.
--- stations: boards along a station's orbit, ahead of and behind it, where
---  the traffic between stations runs: one board per `perBoard` traffic,
---  up to maxBoards, the first `ahead` px off and each next `spacing` further.
---  A board has 2 panels, plus one per `perPanel` traffic, up to 4; a quiet
---  station (traffic under `single`) gets one single panel.
--- deep: a few lone boards out in the deep space round each planet and
---  moon, on a ring `at` of the way from the station track to the map's
---  edge. Each cycles through `cycle` ads, `every` seconds apiece: the only
---  boards that animate, since they stand alone.
--- turn: how a board swings to face the nearest ship within `watch` px, by
---  thrusters: at most `rate` rad/s, `accel` rad/s/s. `keep` is the seconds
---  between station-keeping puffs (a range).
+--  (a belt's way out to the cyclers' arcs) gets one in every gap. A lane out
+--  of a busy body (its stations' traffic, summed, at least busyBody) gets
+--  doubles on its near-end boards.
+-- cyclers: out in the deep space where the cyclers pass, `per` boards round
+--  each loop's boarding window (where ships gather to meet the hull), spread
+--  `spread` px along the pass and `side` px off it. They move to the next
+--  pass's window once you're well away from them.
+-- plaster: old, crowded space (Earth and Jove) by area: clutter, the boards
+--  between stations and the highway boards there multiplied by this, and
+--  fadedShare of all its boards long forgotten (screens dim, lights dead).
+-- turn: how a long board swings to face the nearest ship within `watch` px:
+--  at most `rate` rad/s, `accel` rad/s/s; `keep` is the seconds between its
+--  station-keeping puffs (a range).
 W.billboards={
- highways={nearEnds=2,every=3,side=0,busyBody=10,busyPanels=2},
- stations={perBoard=3,maxBoards=3,ahead=3800,spacing=2600,perPanel=3,single=2},
- deep={count=3,at=0.5,cycle=3,every=18},
- turn={watch=6000,rate=0.25,accel=0.12,keep={6,14}},
+ clutter={per=1.5,max=8,near=3000,step=500,doubleEvery=3},
+ long={at=5,ahead=4200},
+ quiet={under=2,off=2600,cycle=3,every=18},
+ paths={between=2,toBuoy=1,side=700,tilt=0.35},
+ highways={nearEnds=2,every=3,busyBody=10,side=500,tilt=0.25},
+ turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
+ cyclers={per=3,spread=1800,side=900},
+ plaster={earth=2.5,luna=1.5,jupiter=2.5,io=1.5,europa=1.5,ganymede=1.5,callisto=1.5,fadedShare=0.35},
 }
 -- A station's traffic: its role (W.defaults.stationAds), +hub if it's a
 -- logistics hub, +perHome for each 1000 people living there, +perRoute for

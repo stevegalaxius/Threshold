@@ -444,7 +444,7 @@ function Map.draw(game)
   for _,b in ipairs(game:billboards()) do
    if b.x and b.a then
     local x,y=Map.toScreen(game,b.x,b.y)
-    local half=1.5+b.panels*1.5
+    local half=b.kind=='long' and 6 or 3
     local c,s=math.cos(b.a),math.sin(b.a)
     lg.line(x-c*half,y-s*half,x+c*half,y+s*half)
     if scale>0.02 then lg.print(table.concat(b.ads,' / ')..(b.animated and ' (cycles)' or ''),x+6,y+2) end
