@@ -501,4 +501,360 @@ function Game:spawnAsteroids(n, minD)
 	end
 end
 
+
+-- Billboards (B-116): scenery, placed from W.billboards (src/world_layout.lua)
+-- and the ads in data/billboards.lua; drawn by src/render.lua, shown on the
+-- local map. Nothing collides with them and nothing saves: the list is
+-- rebuilt for each map (and again when its highway buoys change).
+
+-- (their own random numbers: cosmetic puffs mustn't move the simulation's)
+local boardRandom = love.math.newRandomGenerator(116)
+
+-- The ads a power runs, in name order (none listed: it runs everywhere).
+local adPools = {}
+local function adPool(power)
+	power = power or "independent"
+	local pool = adPools[power]
+	if not pool then
+		pool = {}
+		for name, ad in pairs(require("src.world_layout").ads) do
+			local runs = not ad.powers
+			for _, p in ipairs(ad.powers or {}) do runs = runs or p == power end
+			if runs then pool[#pool + 1] = name end
+		end
+		table.sort(pool)
+		adPools[power] = pool
+	end
+	return pool
+end
+local function powerOf(area, id)
+	local Rep = require("src.reputation")
+	return (id and Rep.NODES[id]) or Rep.ofArea(area) or Rep.ofArea(Fields.mapOf(area))
+end
+-- n ads for a spot, picked by its key (so it shows the same ones every time,
+-- and a new ad only moves the spots it lands on), none twice on one board.
+local function adsAt(pool, key, n)
+	local h = 5381
+	for c = 1, #key do h = (h * 33 + key:byte(c)) % 2147483647 end
+	local out = {}
+	for k = 1, min(n, #pool) do out[k] = pool[(h + (k - 1) * 7) % #pool + 1] end
+	for k = 2, #out do if out[k] == out[k - 1] then out[k] = pool[(h + k) % #pool + 1] end end
+	return out
+end
+
+-- A steady number from a key in [0, 1): a spot's own jitter, the same each time.
+local function jitter(key, salt)
+	local h = 7
+	for c = 1, #key do h = (h * 31 + key:byte(c)) % 1000003 end
+	-- (scrambled, so keys a letter apart land far apart)
+	local v = math.sin(h * 12.9898 + salt * 78.233) * 43758.5453
+	return v - floor(v)
+end
+
+function Game:billboards()
+	local key = self.spaceBuoys or false
+	if self.boardList and self.boardKey == key then return self.boardList end
+	local W = require("src.world_layout")
+	local cfg = W.billboards
+	local list = {}
+	self.boardList, self.boardKey = list, key
+	-- kind: "single", "double" (stacked) or "long" (three across, turns)
+	local plaster = cfg.plaster
+	local function add(b, pool, keyName, kind, animated, area)
+		if #pool == 0 then return end
+		b.key, b.kind = keyName, kind
+
+		b.panels = kind == "single" and 1 or kind == "double" and 2 or 3
+		b.ads = adsAt(pool, keyName, animated and cfg.quiet.cycle or b.panels)
+		b.animated = animated or nil
+		b.turns = kind == "long" or nil
+		-- (never on top of another: where it is now against the rest; a
+		-- station's scatter turns as one, so the gaps hold as it orbits)
+		local x, y = b.place(self, self.universe and self.universe.clock or 0)
+		if x then
+			local r = b.panels == 3 and 590 or b.panels == 2 and 290 or 220
+			for _, o in ipairs(list) do
+				if o.x0 and not (b.packed and o.packed) and (o.x0 - x) ^ 2 + (o.y0 - y) ^ 2 < (r + o.r + cfg.gap) ^ 2 then return end
+			end
+			b.x0, b.y0, b.r = x, y, r
+		end
+		b.w, b.fire = 0, 0
+		b.keepAt = self.time + cfg.turn.keep[1] + boardRandom:random() * (cfg.turn.keep[2] - cfg.turn.keep[1])
+		list[#list + 1] = b
+	end
+	-- a spot off a path: side px to either side, turned a little off it
+	local function off(keyName, side, tilt)
+		return (jitter(keyName, 1) * 2 - 1) * side, (jitter(keyName, 2) * 2 - 1) * tilt
+	end
+	for area, F in pairs(Fields) do
+		if type(F) == "table" and F.stationIds and (area == self.fieldId or Fields.mapOf(area) == self.fieldId) then
+			local cx, cy = Fields.center(area)
+			local pool = adPool(powerOf(area))
+			local tracks = {}
+			for _, id in ipairs(F.stationIds) do
+				local place = Locations.byId[id]
+				if place then
+					local per = W.stationAds[id]
+					local quiet = per == nil
+					local spool = adPool(powerOf(area, id))
+					local m = place.motion
+					if m.type == "orbit" and m.radius and m.radius > 0 then
+						tracks[m.radius] = tracks[m.radius] or {}
+						table.insert(tracks[m.radius], m)
+					end
+					-- a ring round it, evenly spaced, facing it, turning with its orbit
+					-- (not its spin)
+					local C = cfg.circle
+					local ringN = W.stationRings[id] or 0
+					local phase0 = jitter(id .. ":ring", 1) * pi * 2
+					for k = 1, ringN do
+						local a = phase0 + (k - 1) / ringN * pi * 2
+						add({ place = function(_, clock)
+							local x, y, oa = Locations.position(id, clock)
+							local aa = a + (m.type == "orbit" and oa or 0)
+							return x + cos(aa) * C.radius, y + sin(aa) * C.radius, aa + pi / 2
+						end }, spool, id .. ":ring:" .. k, "single", nil, area)
+					end
+					-- a line beside each dock's runway, turning with the station: a
+					-- quiet station's one board cycles its ads; a busy one fills its
+					-- lines further out and gets a long turning board past the first
+					local A = cfg.approach
+					local st
+					for _, e in ipairs(self.entities) do
+						if e.kind == "station" and e.locationId == id then st = e break end
+					end
+					per = per or 1
+					local ends = {}
+					for di, d in ipairs(st and st.docks or {}) do
+						for _, side in ipairs(d.both and { 1, -1 } or { 1 }) do ends[#ends + 1] = { d = d, side = side, k = di .. (side < 0 and "b" or "") } end
+					end
+					-- (a dock frame's point x along, y across, to the world; see
+					-- dockWorld in src/docking.lua)
+					local function at(d, side, lx, ly)
+						local c, sn = cos(d.a or 0), sin(d.a or 0)
+						local rx, ry = lx * side + (d.xc or 0), ly * side + (d.yc or 0)
+						local x, y = st.body:getWorldPoint(rx * c - ry * sn, rx * sn + ry * c)
+						return x, y, st.body:getAngle() + (d.a or 0) + (side < 0 and pi or 0)
+					end
+					-- (a quiet station's one board stands at its first dock only)
+					for ei, en in ipairs(ends) do
+						if quiet and ei > 1 then break end
+						local d, side = en.d, en.side
+						local across = (d.hw + A.side) * (jitter(id .. en.k, 1) < 0.5 and 1 or -1)
+						for k = 1, per do
+							local kk = id .. ":dock" .. en.k .. ":" .. k
+							local along = d.x2 + A.first + (k - 1) * A.step
+							add({ place = function()
+								if not st.body or st.body:isDestroyed() then return end
+								local x, y, a = at(d, side, along, across)
+								return x, y, a + pi / 2
+							end, packed = true }, spool, kk, "single", quiet or nil, area)
+						end
+					end
+					-- a long board off to the side, `ahead` px along the station's
+					-- orbit: it keeps its place by the station but not its spin, and
+					-- turns to face ships on its own (updateBillboards)
+					if W.longBoards[id] then
+						local ahead = cfg.long.ahead
+						add({ place = function(_, clock)
+							if m.type == "orbit" and m.radius and m.radius > 0 then
+								local m2 = setmetatable({ phase = m.phase + ahead / m.radius }, { __index = m })
+								local x, y, a = Locations.motionPosition(m2, clock)
+								return x + cx, y + cy, a + pi / 2
+							end
+							local x, y = Locations.position(id, clock)
+							return x + ahead, y, pi / 2
+						end }, spool, id .. ":long", "long", nil, area)
+					end
+				end
+			end
+			-- a ring on the stations' own orbit (the track with the most of them),
+			-- spread through the gaps between them, more in a wider gap
+			local count = cfg.orbitRing[area] or 0
+			local track, best = nil, 0
+			for _, ms in pairs(tracks) do if #ms > best then track, best = ms, #ms end end
+			if track and count > 0 then
+				table.sort(track, function(p, q) return p.phase % (pi * 2) < q.phase % (pi * 2) end)
+				local placed = 0
+				for i, m1 in ipairs(track) do
+					local m2 = track[i % #track + 1]
+					local gap = #track == 1 and pi * 2 or (m2.phase - m1.phase) % (pi * 2)
+					local nb = i == #track and count - placed or math.floor(count * gap / (pi * 2) + 0.5)
+					nb = max(0, min(nb, count - placed))
+					placed = placed + nb
+					for k = 1, nb do
+						local mk = setmetatable({ phase = m1.phase + gap * k / (nb + 1) }, { __index = m1 })
+						add({ place = function(_, clock)
+							local x, y, a = Locations.motionPosition(mk, clock)
+							return x + cx, y + cy, a + pi / 2
+						end }, pool, area .. ":orbit:" .. i .. ":" .. k, k % 2 == 0 and "double" or "single", nil, area)
+					end
+				end
+			end
+			-- a second ring, evenly spaced, `out` px beyond that orbit
+			local OR = cfg.outerRing
+			local n2 = OR[area] or 0
+			if track and n2 > 0 then
+				local m1 = track[1]
+				for k = 1, n2 do
+					local mk = setmetatable({ radius = m1.radius + OR.out, phase = m1.phase + (k - 0.5) / n2 * pi * 2 }, { __index = m1 })
+					add({ place = function(_, clock)
+						local x, y, a = Locations.motionPosition(mk, clock)
+						return x + cx, y + cy, a + pi / 2
+					end }, pool, area .. ":outer:" .. k, k % 2 == 0 and "double" or "single", nil, area)
+				end
+			end
+		end
+	end
+	-- in the gaps of the system-space highways
+	local buoys = self.spaceBuoys or {}
+	local h = cfg.highways
+	local last = {}
+	for _, b in ipairs(buoys) do local ch = b.from .. ">" .. b.to; last[ch] = max(last[ch] or 0, b.k) end
+	local pool = adPool(powerOf(Fields.systemOf(self.fieldId)))
+	for i, b in ipairs(buoys) do
+		local nb = buoys[i + 1]
+		if nb and nb.from == b.from and nb.to == b.to and not (b.hidden or nb.hidden) then
+			local count = last[b.from .. ">" .. b.to]
+			local d = min(b.k, count - 1 - b.k)
+			local corridor = b.to:find(":cyclers", 1, true)
+			local dense = (plaster[b.from] or 1) > 1 or (plaster[b.to] or 1) > 1
+			if corridor or dense or d < h.nearEnds or b.k % h.every == 1 then
+				local body = b.k <= count - 1 - b.k and b.from or b.to
+				local kk = b.from .. ">" .. b.to .. ":" .. b.k
+				local kind = (d < h.nearEnds and plaster[body]) and "double" or "single"
+				local sd, tilt = off(kk, h.side, h.tilt)
+				local t = 0.35 + jitter(kk, 8) * 0.3
+				add({ place = function()
+					if not b.x or not nb.x then return end
+					return b.x + (nb.x - b.x) * t - sin(b.a) * sd, b.y + (nb.y - b.y) * t + cos(b.a) * sd, b.a + tilt
+				end }, pool, kk, kind, nil, (plaster[b.from] and b.from) or (plaster[b.to] and b.to) or nil)
+			end
+		end
+	end
+	-- where the cyclers pass: round each loop's boarding window (the spots
+	-- are set by updateBillboards: cyclerSpots)
+	local planet = Fields.systemOf(self.fieldId)
+	local Cyc = require("src.cyclers")
+	local c = cfg.cyclers
+	self.cyclerSpots, self.cyclerSpotsAt = {}, 0
+	for _, at in ipairs(planet and Cyc.stopsAt(planet) or {}) do
+		local loopId = at.loop.id
+		for k = 1, c.per do
+			local kk = planet .. ":cyc:" .. loopId .. ":" .. k
+			local along = ((k - 1) / max(1, c.per - 1) - 0.5) * 2 * c.spread
+			local side = (jitter(kk, 1) * 2 - 1) * c.side
+			local tilt = (jitter(kk, 2) - 0.5) * 0.6
+			add({ loopId = loopId, place = function(game)
+				local s = game.cyclerSpots[loopId]
+				if not s then return end
+				return s.x + cos(s.a) * along - sin(s.a) * side, s.y + sin(s.a) * along + cos(s.a) * side, s.a + tilt
+			end }, pool, kk, k == 2 and "double" or "single")
+		end
+	end
+	-- long-forgotten boards adrift in the deep space where the cyclers pass
+	local dr = cfg.derelicts
+	local count = planet and dr[planet]
+	local SS = planet and T.systemSpace and T.systemSpace[planet]
+	if count and SS then
+		local ox, oy = 0, 0
+		local clock = self.universe and self.universe.clock or 0
+		if not self.space then ox, oy = Fields.bodyCenter(self.fieldId, clock); ox, oy = -ox, -oy end
+		-- (the bearings of the loops' boarding windows, or anywhere if none)
+		local bearings = {}
+		for _, leg in ipairs(Cyc.departuresFrom(planet, clock)) do
+			local x, y = Cyc.boardPoint(leg)
+			if x then bearings[#bearings + 1] = math.atan2(y, x) end
+		end
+		for k = 1, count do
+			local kk = planet .. ":derelict:" .. k
+			local around = #bearings > 0 and bearings[(k - 1) % #bearings + 1] or jitter(kk, 1) * pi * 2
+			local a = around + (jitter(kk, 2) * 2 - 1) * dr.near
+			local r = SS.radius * (dr.from + jitter(kk, 3) * (dr.to - dr.from))
+			local x0, y0 = cos(a) * r + ox, sin(a) * r + oy
+			local spin = (jitter(kk, 4) * 2 - 1) * dr.spin
+			local da, dv = jitter(kk, 5) * pi * 2, jitter(kk, 6) * dr.drift
+			local a0 = jitter(kk, 7) * pi * 2
+			local n = #list
+			add({ place = function(_, t)
+				-- (a slow drift back and forth, never off on its own for good)
+				local d = dv * 600 * sin(t / 600 + a0)
+				return x0 + cos(da) * d, y0 + sin(da) * d, a0 + spin * t
+			end }, pool, kk, jitter(kk, 8) < 0.25 and "double" or "single")
+			if #list > n then list[#list].faded = true end
+		end
+	end
+	return list
+end
+
+-- Where each board is, and a long board's turn toward the nearest ship:
+-- thrusters at its corners swing it (b.fire, -1 to 1, for the drawing) and now and then
+-- give a station-keeping puff (b.puffAt, b.puffCorner). Only boards near you
+-- turn; the rest hold their heading.
+function Game:updateBillboards(dt)
+	if self.preview then return end
+	local boards = self:billboards()
+	if #boards == 0 then return end
+	local cfg = require("src.world_layout").billboards.turn
+	local clock = self.universe and self.universe.clock or 0
+	local fx, fy
+	if self.player and self.player.body and not self.player.body:isDestroyed() then fx, fy = self.player.body:getPosition()
+	elseif self.camera then fx, fy = self.camera.x, self.camera.y end
+	local reach = 16000
+	local ships = {}
+	if fx then
+		for _, e in ipairs(self.entities) do
+			if e.kind == "ship" and not e.dead and e.body and not e.body:isDestroyed() then
+				local x, y = e.body:getPosition()
+				if (x - fx) ^ 2 + (y - fy) ^ 2 < reach * reach then ships[#ships + 1] = x; ships[#ships + 1] = y end
+			end
+		end
+	end
+	-- each loop's next boarding window, moved on only while you're far from it
+	if (self.cyclerSpotsAt or 0) <= self.time then
+		self.cyclerSpotsAt = self.time + 5
+		local planet = Fields.systemOf(self.fieldId)
+		local Cyc = require("src.cyclers")
+		local ox, oy = 0, 0
+		if not self.space then ox, oy = Fields.bodyCenter(self.fieldId, clock); ox, oy = -ox, -oy end
+		for _, leg in ipairs(planet and Cyc.departuresFrom(planet, clock) or {}) do
+			local s = self.cyclerSpots and self.cyclerSpots[leg.loop]
+			local far = not s or not fx or (s.x - fx) ^ 2 + (s.y - fy) ^ 2 > (reach + 4000) ^ 2
+			if far and leg.depart then
+				local x, y, vx, vy = Cyc.boardPoint(leg)
+				if x then self.cyclerSpots[leg.loop] = { x = x + ox, y = y + oy, a = math.atan2(vy or 0, vx or 1) } end
+			end
+		end
+	end
+	for _, b in ipairs(boards) do
+		local x, y, base = b.place(self, clock)
+		b.x, b.y = x, y
+		if x then
+			b.fire = 0
+			if not b.turns then b.a = base
+			elseif not b.a then b.a = base end
+			if b.turns and fx and (x - fx) ^ 2 + (y - fy) ^ 2 < reach * reach then
+				local best, tx, ty = cfg.watch * cfg.watch
+				for k = 1, #ships, 2 do
+					local d2 = (ships[k] - x) ^ 2 + (ships[k + 1] - y) ^ 2
+					if d2 < best then best, tx, ty = d2, ships[k], ships[k + 1] end
+				end
+				-- (its face, the +y side, toward the ship)
+				local want = tx and math.atan2(ty - y, tx - x) - pi / 2 or b.a
+				local err = (want - b.a + pi) % (pi * 2) - pi
+				local goal = max(-cfg.rate, min(cfg.rate, err * 0.6))
+				local push = max(-cfg.accel, min(cfg.accel, (goal - b.w) / max(dt, 1e-3)))
+				if math.abs(push) < cfg.accel * 0.05 then push = 0 end
+				b.w = b.w + push * dt
+				b.a = b.a + b.w * dt
+				b.fire = push / cfg.accel
+				if self.time > b.keepAt then
+					b.puffAt, b.puffCorner = self.time, floor(boardRandom:random() * 4) + 1
+					b.keepAt = self.time + cfg.keep[1] + boardRandom:random() * (cfg.keep[2] - cfg.keep[1])
+				end
+			end
+		end
+	end
+end
+
 end

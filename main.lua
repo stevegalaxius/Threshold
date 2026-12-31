@@ -307,7 +307,7 @@ function love.draw()
 	if game.state ~= "docked" then
 		HUD.draw(game, lastIntent.aimX, lastIntent.aimY, Cargo.isOpen(game))
 	end
-	if game.state ~= "docked" then Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game) end
+	if game.state ~= "docked" then Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game); Cargo.drawAdTooltip(game) end
 	if Cargo.isOpen(game) then
 		Cargo.draw(game)
 		HUD.drawToasts(game, Cargo.toastY(game))
