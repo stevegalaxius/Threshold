@@ -102,6 +102,7 @@ return function(game)
  require("tests.dock_traffic")()
  require("tests.wreck_haul")(game)
  require("tests.outposts")()
+ require("tests.station_acts")()
  -- (gates and deadspace, tests/deadspace.lua: about a minute, so they run in
  -- love . --test slow, as love . --deadspacetest, and in love . --test deadspace)
  if slow then require("tests.trip_twin")() end
