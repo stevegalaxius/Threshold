@@ -127,6 +127,7 @@ return function(game)
  require("tests.facility_prune")()
  require("tests.pricing")()
  require("tests.hotbar")()
+ require("tests.sound")()
  require("tests.comms")(fresh())
  local g=fresh()
  -- (moons and outposts are regions of their planet's map, so loading one

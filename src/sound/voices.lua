@@ -1,0 +1,270 @@
+--[[
+	Sounds that go on for as long as something does, and change with it:
+	engines, beams, drills, tractor beams, wind, the hum of a station. These
+	can't be made ahead of time, so they are worked out live, a short block at
+	a time, by the audio thread (src/sound/mixer.lua). No LÖVE calls here.
+
+	Each is fill(v, out, n): write n samples into out. v holds:
+	  p1, p2, p3   what drives it (each kind says which), 0..1, already smoothed
+	  bend         pitch factor: 1, or the doppler shift of something passing
+	  scale        how big the thing is (1 = a small ship or a medium gun)
+	  char         0..1, fixed per hull or weapon, so two makes don't sound alike
+	  rng          its own noise
+	and whatever it keeps between blocks. Levels here are around 0.3.
+]]
+local bit = require("bit")
+local Synth = require("src.sound.synth")
+local bxor, lshift, rshift = bit.bxor, bit.lshift, bit.rshift
+local sin, tan, abs, min, max, pi, exp = math.sin, math.tan, math.abs, math.min, math.max, math.pi, math.exp
+local RATE, TAU, NOISE = Synth.RATE, 2 * math.pi, 1 / 2147483648
+local blep = Synth.blep
+
+local Voices = {}
+
+-- State variable filter numbers for a cutoff and sharpness.
+local function filter(c, q)
+	local g, k = tan(pi * min(0.45, max(12, c) / RATE)), 1 / q
+	local a1 = 1 / (1 + g * (g + k))
+	return a1, g * a1, g * g * a1, k
+end
+
+-- A slow wander in -1..1, moved on once a block, so nothing holds perfectly
+-- still. speed: roughly how many times a second it changes its mind.
+local function wander(v, key, speed, n)
+	v.rng = Synth.nextRandom(v.rng)
+	local dt = n / RATE
+	local w = v[key] or 0
+	w = w + (-w * speed * dt) + v.rng * NOISE * (2.4 * speed * dt) ^ 0.5
+	w = max(-1, min(1, w))
+	v[key] = w
+	return w
+end
+
+-- p1 throttle (how far the engine has spooled up), p2 afterburner,
+-- p3 maneuvering jets.
+-- Two layers do most of it: the exhaust, noise whose filter opens with the
+-- throttle, and the machinery, a pair of saws a hair apart.
+function Voices.engine(v, out, n)
+	local thr, burn, jets, k, c = v.p1, v.p2, v.p3, v.scale ^ -0.6, v.char
+	local f = 46 * k * (0.9 + 0.25 * c) * (1 + 0.6 * thr + 0.3 * burn) * v.bend * (1 + 0.012 * wander(v, "w1", 3, n))
+	local gust = 1 + 0.22 * wander(v, "w2", 9, n)
+	local s1, s2, whine = f / RATE, f * (1.006 + 0.008 * c) / RATE, f * (11 + 7 * c) / RATE
+	local a1, a2, a3 = filter((70 + 290 * thr ^ 1.4 + 480 * burn) * v.scale ^ -0.4 * gust, 0.7)
+	local b1, b2, b3 = filter(f * (2.5 + 3 * thr + 3 * burn), 1.1)
+	local c1, c2, c3, ck = filter(1150 * v.scale ^ -0.4 * gust * v.bend, 0.8)
+	local h1, h2, h3, hk = filter(2100 * v.scale ^ -0.3, 0.6)
+	local gExhaust, gTone, gWhine = thr * (2.5 + 0.6 * burn), 0.05 + 0.3 * thr, 0.012 * thr * thr
+	local gRoar, gJets = burn * 0.3, jets * 0.3
+	local p, q, w = v.a or 0, v.b or 0.37, v.c or 0
+	local x1, x2, y1, y2, z1, z2, j1, j2 = v.x1 or 0, v.x2 or 0, v.y1 or 0, v.y2 or 0, v.z1 or 0, v.z2 or 0, v.j1 or 0, v.j2 or 0
+	local r = v.rng
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		local noise = r * NOISE
+		local t3 = noise - x2
+		local t1 = a1 * x1 + a2 * t3
+		local low = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * low - x2
+		p = p + s1; if p >= 1 then p = p - 1 end
+		q = q + s2; if q >= 1 then q = q - 1 end
+		local saw = p + q - 1 - 0.5 * (blep(p, s1) + blep(q, s2))
+		t3 = saw - y2
+		t1 = b1 * y1 + b2 * t3
+		local tone = y2 + b2 * y1 + b3 * t3
+		y1, y2 = 2 * t1 - y1, 2 * tone - y2
+		w = w + whine; if w >= 1 then w = w - 1 end
+		t3 = noise - z2
+		t1 = c1 * z1 + c2 * t3
+		local t2 = z2 + c2 * z1 + c3 * t3
+		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
+		local roar = ck * t1
+		t3 = noise - j2
+		t1 = h1 * j1 + h2 * t3
+		t2 = j2 + h2 * j1 + h3 * t3
+		j1, j2 = 2 * t1 - j1, 2 * t2 - j2
+		local mix = low * gExhaust + tone * gTone + sin(w * TAU) * gWhine + roar * gRoar + hk * t1 * gJets
+		out[i] = mix / (1 + abs(mix) * 0.6)
+	end
+	v.a, v.b, v.c, v.rng = p, q, w, r
+	v.x1, v.x2, v.y1, v.y2, v.z1, v.z2, v.j1, v.j2 = x1, x2, y1, y2, z1, z2, j1, j2
+end
+
+-- p1 on, p2 touching something. A beam laser: a mains-like buzz that lands
+-- on its note from above, with spit in it where it burns.
+function Voices.beam(v, out, n)
+	v.age = (v.age or 0) + n / RATE
+	local on, hit = v.p1, v.p2
+	local f = 104 * v.scale ^ -0.6 * (0.9 + 0.3 * v.char) * v.bend * (1 + 0.9 * exp(-v.age / 0.03)) * (1 + 0.006 * wander(v, "w1", 6, n))
+	local s1, s2, s3 = f / RATE, f * 1.505 / RATE, 31 / RATE
+	local a1, a2, a3 = filter((1500 + 900 * hit) * v.scale ^ -0.3, 1.2)
+	local b1, b2, b3, bk = filter(5200, 0.8)
+	local p, q, m = v.a or 0, v.b or 0, v.c or 0
+	local x1, x2, z1, z2, r, spark = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng, v.spark or 0
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		local noise = r * NOISE
+		p = p + s1; if p >= 1 then p = p - 1 end
+		q = q + s2; if q >= 1 then q = q - 1 end
+		m = m + s3; if m >= 1 then m = m - 1 end
+		local buzz = (2 * p - 1 - blep(p, s1)) * 0.6 + (2 * q - 1 - blep(q, s2)) * 0.4
+		buzz = buzz * (0.78 + 0.22 * sin(m * TAU))
+		local t3 = buzz - x2
+		local t1 = a1 * x1 + a2 * t3
+		local tone = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * tone - x2
+		if noise > 0.985 then spark = noise * 1.2 end
+		spark = spark * 0.96
+		t3 = noise * (0.12 + spark * hit) - z2
+		t1 = b1 * z1 + b2 * t3
+		local t2 = z2 + b2 * z1 + b3 * t3
+		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
+		out[i] = (tone * 0.42 + bk * t1 * (0.3 + 0.5 * hit)) * on
+	end
+	v.a, v.b, v.c, v.x1, v.x2, v.z1, v.z2, v.rng, v.spark = p, q, m, x1, x2, z1, z2, r, spark
+end
+
+-- p1 how far the drill is out and turning, p2 biting. The motor bogs down
+-- when it bites, and the teeth chop the grinding into beats.
+function Voices.drill(v, out, n)
+	local spin, bite = v.p1, v.p2
+	local f = (38 + 105 * spin) * v.scale ^ -0.5 * (1 - 0.24 * bite) * v.bend * (1 + (0.01 + 0.05 * bite) * wander(v, "w1", 11, n))
+	local s1, s2, s3 = f / RATE, f * 4.03 / RATE, f * 0.25 / RATE
+	local a1, a2, a3 = filter(700 + 900 * spin, 1)
+	local b1, b2, b3, bk = filter((1300 + 500 * wander(v, "w2", 7, n)) * v.scale ^ -0.35, 1.3)
+	local p, q, m = v.a or 0, v.b or 0, v.c or 0
+	local x1, x2, z1, z2, r, spark = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng, v.spark or 0
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		local noise = r * NOISE
+		p = p + s1; if p >= 1 then p = p - 1 end
+		q = q + s2; if q >= 1 then q = q - 1 end
+		m = m + s3; if m >= 1 then m = m - 1 end
+		local motor = (2 * p - 1 - blep(p, s1)) * 0.55 + (4 * abs(q - 0.5) - 1) * 0.3
+		local t3 = motor - x2
+		local t1 = a1 * x1 + a2 * t3
+		local tone = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * tone - x2
+		if noise > 0.992 then spark = noise * 2 end
+		spark = spark * 0.985
+		local tooth = 1 - m
+		t3 = noise * (0.35 + spark) * (0.35 + 0.65 * tooth * tooth) - z2
+		t1 = b1 * z1 + b2 * t3
+		local t2 = z2 + b2 * z1 + b3 * t3
+		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
+		local x = tone * 0.3 * spin + (bk * t1 + t2 * 0.8) * bite * 1.5
+		out[i] = x / (1 + abs(x) * 0.8)
+	end
+	v.a, v.b, v.c, v.x1, v.x2, v.z1, v.z2, v.rng, v.spark = p, q, m, x1, x2, z1, z2, r, spark
+end
+
+-- p1 on, p2 holding something: a chord that shivers, and settles when it
+-- has hold of something.
+function Voices.tractor(v, out, n)
+	local on, held = v.p1, v.p2
+	local f = 164 * v.scale ^ -0.3 * v.bend * (1 + 0.004 * wander(v, "w1", 5, n)) * (1 + 0.12 * held)
+	local s1, s2, s3, s4 = f / RATE, f * 1.4983 / RATE, f * 2.006 / RATE, (8.5 - 3 * held) / RATE
+	local p, q, m, t = v.a or 0, v.b or 0, v.c or 0, v.d or 0
+	for i = 0, n - 1 do
+		p = p + s1; if p >= 1 then p = p - 1 end
+		q = q + s2; if q >= 1 then q = q - 1 end
+		m = m + s3; if m >= 1 then m = m - 1 end
+		t = t + s4; if t >= 1 then t = t - 1 end
+		local shiver = 0.62 + 0.38 * sin(t * TAU)
+		local x = sin(p * TAU + 0.9 * sin(m * TAU)) * 0.5 + sin(q * TAU) * 0.3 * shiver + sin(m * TAU) * 0.18 * (1.3 - shiver)
+		out[i] = x * on * (0.2 + 0.08 * held) * (0.6 + 0.4 * shiver)
+	end
+	v.a, v.b, v.c, v.d = p, q, m, t
+end
+
+-- p1 burning: a missile's motor.
+function Voices.missile(v, out, n)
+	local a1, a2, a3, ak = filter(1250 * v.scale ^ -0.4 * v.bend * (1 + 0.2 * wander(v, "w1", 12, n)), 1.1)
+	local x1, x2, r, on = v.x1 or 0, v.x2 or 0, v.rng, v.p1
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		local t3 = r * NOISE - x2
+		local t1 = a1 * x1 + a2 * t3
+		local t2 = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
+		out[i] = (ak * t1 * 0.6 + t2 * 0.55) * on
+	end
+	v.x1, v.x2, v.rng = x1, x2, r
+end
+
+-- p1 how hard it blows (air, clouds, a lane's glow streaming past), p2 how
+-- bright: thick air is dull, a lane hisses.
+function Voices.wind(v, out, n)
+	local blow, bright = v.p1, v.p2
+	local gust = wander(v, "w1", 0.9, n)
+	local a1, a2, a3, ak = filter((160 + 500 * blow + 700 * bright) * (1 + 0.35 * gust), 0.9)
+	local b1, b2, b3, bk = filter((700 + 1300 * blow + 1800 * bright) * (1 + 0.25 * wander(v, "w2", 1.7, n)), 2.2)
+	local x1, x2, z1, z2, r = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng
+	local g, whistle = blow * (0.8 + 0.25 * gust), blow * blow * (0.1 + 0.25 * bright)
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		local noise = r * NOISE
+		local t3 = noise - x2
+		local t1 = a1 * x1 + a2 * t3
+		local t2 = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
+		local low = ak * t1 * 0.9 + t2 * 1.2
+		t3 = noise - z2
+		t1 = b1 * z1 + b2 * t3
+		t2 = z2 + b2 * z1 + b3 * t3
+		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
+		out[i] = low * g + bk * t1 * whistle
+	end
+	v.x1, v.x2, v.z1, v.z2, v.rng = x1, x2, z1, z2, r
+end
+
+-- p1 how near a station is (1 = docked in it): transformers and air ducts,
+-- and a pump that turns over every couple of seconds.
+function Voices.station(v, out, n)
+	local near = v.p1
+	local f = 50 * v.scale ^ -0.25 * (0.88 + 0.26 * v.char)
+	local s, beat = f / RATE, 0.45 / RATE
+	local a1, a2, a3 = filter(330 + 60 * wander(v, "w1", 0.7, n), 0.8)
+	local p, m, x1, x2, r = v.a or 0, v.b or 0, v.x1 or 0, v.x2 or 0, v.rng
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		p = p + s; if p >= 2 then p = p - 2 end
+		m = m + beat; if m >= 1 then m = m - 1 end
+		local t3 = r * NOISE - x2
+		local t1 = a1 * x1 + a2 * t3
+		local air = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * air - x2
+		local pump = 0.5 + 0.5 * sin(m * TAU)
+		local hum = sin(p * TAU) * 0.5 + sin(p * 2 * TAU) * 0.3 * (0.7 + 0.3 * pump) + sin(p * 3.5 * TAU) * 0.07
+		out[i] = (hum * 0.22 + air * (0.32 + 0.16 * pump * pump)) * near
+	end
+	v.a, v.b, v.x1, v.x2, v.rng = p, m, x1, x2, r
+end
+
+-- p1 how present. Open space: a few very low notes that swell and fade on
+-- their own time. The char picks the key, so each world has its own.
+local ROOTS = { 41.2, 43.65, 46.25, 49, 51.91, 55, 58.27, 61.74 }
+local CHORD = { 1, 2, 2.9966, 4.4898, 5.9932, 8 }
+function Voices.space(v, out, n)
+	local root = ROOTS[1 + math.floor(min(0.999, v.char) * #ROOTS)]
+	v.notes = v.notes or {}
+	for i = 0, n - 1 do out[i] = 0 end
+	for k = 1, #CHORD do
+		local note = v.notes[k]
+		if not note then note = { a = 0, b = 0.5, t = k * 1.7 }; v.notes[k] = note end
+		note.t = note.t + n / RATE
+		local swell = 0.55 + 0.45 * sin(note.t * TAU / (17 + 6.3 * k))
+		local g, was = swell * swell * v.p1 * (k == 1 and 0.1 or 0.13 / k ^ 0.7), note.g or 0
+		local f = root * CHORD[k]
+		local s1, s2 = f / RATE, (f + 0.13 + 0.07 * k) / RATE
+		local p, q, step = note.a, note.b, (g - was) / n
+		for i = 0, n - 1 do
+			p = p + s1; if p >= 1 then p = p - 1 end
+			q = q + s2; if q >= 1 then q = q - 1 end
+			was = was + step
+			out[i] = out[i] + (sin(p * TAU + 0.6 * sin(q * TAU)) + sin(q * TAU)) * was
+		end
+		note.a, note.b, note.g = p, q, g
+	end
+end
+
+return Voices

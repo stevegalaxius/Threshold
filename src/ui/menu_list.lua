@@ -48,6 +48,7 @@ end
 
 local function activate(self, item)
 	if not item or item.enabled == false then return end
+	require("src.sound").ui("ui_click")
 	local nextPage = item.run and item.run()
 	if type(nextPage) == "function" then self:push(nextPage) end
 end
@@ -137,8 +138,16 @@ function List.settings()
 	local items = {}
 	for _, s in ipairs(Settings.LIST) do
 		local on = Settings.get(s.key)
-		items[#items + 1] = { label = s.label, detail = on and "On" or "Off",
-			run = function() Settings.set(s.key, not Settings.get(s.key)) end }
+		if s.steps then
+			-- a level: each press goes to the next one round
+			local at = 1
+			for i, v in ipairs(s.steps) do if v == on then at = i end end
+			items[#items + 1] = { label = s.label, detail = on == 0 and "Off" or on .. "%",
+				run = function() Settings.set(s.key, s.steps[at % #s.steps + 1]) end }
+		else
+			items[#items + 1] = { label = s.label, detail = on and "On" or "Off",
+				run = function() Settings.set(s.key, not Settings.get(s.key)) end }
+		end
 	end
 	return { title = "SETTINGS", items = items, note = "Esc to go back" }
 end

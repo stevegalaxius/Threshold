@@ -12,7 +12,12 @@ function love.conf(t)
 	t.window.resizable = true
 	t.window.vsync = 1
 
-	-- No audio in the flight toy yet (the design doc puts audio later).
-	t.modules.audio = false
-	t.modules.sound = false
+	-- Sound (src/sound.lua) is for playing: tests, probes and tools run
+	-- without it. --nosound turns it off for a session.
+	local plays = { ["--nodev"] = true, ["--plainsave"] = true, ["--bridge"] = true, ["--port"] = true, ["--seed"] = true, ["--soundtest"] = true }
+	for _, a in ipairs(arg or {}) do
+		if type(a) == "string" and a:match("^%-%-") and not plays[a] then
+			t.modules.audio, t.modules.sound = false, false
+		end
+	end
 end

@@ -580,6 +580,7 @@ function Weapons.updateProjectiles(game, dt)
 				game:damageHit(hit, dmg, p.owner, p.kind)
 				if hit.entity.kind == "ship" and not hit.entity.driverProtected then hit.entity.body:applyLinearImpulse(p.vx / sp * k, p.vy / sp * k, hit.lx or hit.x, hit.ly or hit.y) end
 				game:spark(hit.x, hit.y, 4, { 1, 0.85, 0.5 })
+				events.emit("impact", game, hit.x, hit.y, hit.entity, dmg)
 			end
 			done = true
 		else

@@ -1,0 +1,124 @@
+-- Sound (src/sound.lua, src/sound/): every recipe renders clean at the sizes
+-- the game asks for, the steady sounds stay in bounds, the mixer lets go of
+-- what has stopped, every weapon has a sound, and listening to the game
+-- changes nothing in it. The audio thread itself needs a device: play, or
+-- the live run in docs/sound.md.
+return function()
+ local data=require('src.data')
+ local ffi=require('ffi')
+ local Synth,Voices,Mixer,Sound=require('src.sound.synth'),require('src.sound.voices'),require('src.sound.mixer'),require('src.sound')
+ local BLOCK=Mixer.BLOCK
+ local function finite(x) return x==x and x<1e6 and x>-1e6 end
+
+ -- Recipes: no gaps, no NaN, no click at the end, not far over their level.
+ for _,id in ipairs(data.list.sounds) do
+  local r=data.sounds[id]
+  for _,scale in ipairs({0.4,1,2.5}) do
+   local buf,n=Synth.render(r,scale,3)
+   local peak,sum=0,0
+   for i=0,n-1 do
+    assert(finite(buf[i]),id..' has a bad sample at scale '..scale)
+    peak=math.max(peak,math.abs(buf[i]));sum=sum+buf[i]
+   end
+   assert(peak>0.02 and peak<=(r.gain or 0.8)+0.001,('%s peaks at %.3f at scale %g'):format(id,peak,scale))
+   assert(math.abs(buf[n-1])<0.002,id..' ends on a click')
+   assert(math.abs(sum/n)<0.02,id..' sits off centre')
+   assert(n/Synth.RATE<=7,id..' runs too long')
+  end
+ end
+ -- the same take twice is the same sound, and a paused render matches
+ local a,n=Synth.render(data.sounds.explosion,1,5)
+ local job=coroutine.wrap(function() local b,m=Synth.render(data.sounds.explosion,1,5,coroutine.yield);return b,m,true end)
+ local b,m,done
+ repeat b,m,done=job() until done
+ assert(n==m and ffi.string(a,n*4)==ffi.string(b,m*4),'a render in slices differs from one in a go')
+
+ -- Steady sounds, pushed to every corner.
+ local out=ffi.new('float[?]',BLOCK)
+ for kind,fill in pairs(Voices) do
+  for _,scale in ipairs({0.35,1,3.5}) do
+   local v={p1=0,p2=0,p3=0,bend=1,scale=scale,char=0.6,rng=77}
+   for i=1,300 do
+    v.p1,v.p2,v.p3=i%7<4 and 1 or 0,i%5<2 and 1 or 0,i%3==0 and 1 or 0
+    v.bend=i%2==0 and 0.75 or 1.3
+    fill(v,out,BLOCK)
+    for k=0,BLOCK-1 do assert(finite(out[k]) and math.abs(out[k])<2.5,kind..' runs away') end
+   end
+  end
+ end
+
+ -- The mixer.
+ local mixer=Mixer.new(data.sounds)
+ local pcm=ffi.new('int16_t[?]',BLOCK*2)
+ local function run(blocks) local peak=0;for _=1,blocks do mixer:block(pcm,0);for i=0,BLOCK*2-1 do peak=math.max(peak,math.abs(pcm[i])) end end;return peak end
+ assert(run(50)==0,'silence is not silent')
+ local engine={'e1','engine',1,0.5,0.5,0,20000,0.1,1,1,0,0}
+ mixer:receive({voices=engine,volume=1})
+ assert(run(100)>500 and #mixer.order==1,'an engine makes no sound')
+ mixer:receive({voices={}});run(400)
+ assert(#mixer.order==0,'a stopped engine is still being mixed')
+ local many={}
+ for _=1,120 do for _,x in ipairs({'explosion',1,1,0,20000,0.3,1}) do many[#many+1]=x end end
+ mixer:receive({shots=many})
+ assert(#mixer.shots<=Mixer.MAX_SHOTS,'too many sounds at once')
+ assert(run(200)<=32767*0.93,'the limiter let a pile of explosions through')
+ -- a size that isn't ready borrows a near one, and is made next
+ local take,bend=mixer:take('explosion',1.35)
+ assert(take and bend~=1,'an unready size should borrow a near one')
+ while mixer:prepare() do end
+ take,bend=mixer:take('explosion',1.35)
+ assert(take and bend==1,'the size asked for was never made')
+
+ -- Every weapon, with everything it can load.
+ for _,id in ipairs(data.list.modules) do
+  local w=data.modules[id].weapon
+  if w and not w.beam and w.kind~='drill' then
+   for _,ammo in ipairs(w.kind=='laser' and {false} or data.ammoOptions(data.modules[id])) do
+    local sound,scale=Sound.fireSound({w=w,ammo=ammo or nil})
+    assert(sound and data.sounds[sound],('%s with %s has no firing sound'):format(id,tostring(ammo)))
+    assert(scale>0.2 and scale<4,id..' has an odd scale')
+   end
+  end
+ end
+
+ -- Watching a real map: the right messages go out and the world isn't touched.
+ assert(not Sound.on,'sound should be off in a test run')
+ Sound.update(nil);Sound.ui('ui_click')
+ local events=require('src.events')
+ local g=require('src.game').new();g.autosaveOff=true
+ local sent
+ local link={inbox={push=function(_,x) sent=x end,getCount=function() return 0 end},outbox={pop=function() end},
+  thread={getError=function() end,isRunning=function() return true end,wait=function() end}}
+ Sound.start(link)
+ local ok,err=xpcall(function()
+  assert(sent.want and #sent.want>40,'nothing was asked for ahead of time')
+  local p=g.player
+  g.camera.x,g.camera.y=p.body:getPosition()
+  local before=love.math.getRandomState()
+  Sound.update(g)
+  local function has(list,what,step,at) for i=1,#list,step do if list[i+at]==what then return i end end end
+  assert(has(sent.voices,'engine',Mixer.VOICE,1) and #sent.voices%Mixer.VOICE==0,'your own engine is silent')
+  assert(#sent.shots==0,'something played by itself')
+  local x,y=p.body:getPosition()
+  local foe=g:spawnEnemy('gunner',x+300,y)
+  before=love.math.getRandomState()
+  events.emit('fire',p,p.weapons[1].w.beam and p.weapons[2] or p.weapons[1])
+  events.emit('explosion',g,x+100,y,90,50,'missile')
+  local ex,ey=foe.body:getPosition()
+  events.emit('explosion',g,ex,ey,foe.halfLength*1.6,0)
+  events.emit('kill',foe,p)
+  events.emit('explosion',g,x+1e6,y,90,50,'missile')
+  Sound.update(g)
+  assert(has(sent.shots,'fire_gun',Mixer.SHOT,0),'your gun is silent')
+  local blasts=0
+  for i=1,#sent.shots,Mixer.SHOT do if sent.shots[i]=='explosion' then blasts=blasts+1 end end
+  assert(blasts==1 and has(sent.shots,'ship_death',Mixer.SHOT,0),'a dying ship should be heard once, and a blast far away not at all')
+  assert(love.math.getRandomState()==before,'sound drew on the world\'s random numbers')
+  Sound.update(g,true)
+  assert(sent.quiet==1 and #sent.shots==0,'a sound played twice')
+ end,debug.traceback)
+ Sound.stop()
+ assert(ok,err)
+ assert(not Sound.on,'sound did not stop')
+ print('sound: '..#data.list.sounds..' recipes, every weapon heard')
+end

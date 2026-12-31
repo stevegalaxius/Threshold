@@ -54,6 +54,7 @@ function Notify.post(u,n)
  while #s.history>Notify.T.keep do table.remove(s.history,1) end
  table.insert(Notify.live,{n=n,t=0,life=n.life or Notify.T.life})
  while #Notify.live>Notify.T.maxLive do table.remove(Notify.live,1) end
+ require('src.events').emit('notice',n)
  return n
 end
 

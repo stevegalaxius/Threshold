@@ -12,7 +12,7 @@
 local Save = require("src.save")
 
 local Settings = { values = { fullscreen = false, vsync = true, showHelp = true,
-	richPlanets = true, litHulls = true, glow = true,
+	richPlanets = true, litHulls = true, glow = true, sound = 75,
 	windows = {} } }      -- where the UI's windows were left (src/ui/windows.lua)
 local FILE = "settings.lua"
 
@@ -22,6 +22,7 @@ Settings.LIST = {
 	{ key = "richPlanets", label = "Detailed planets" },
 	{ key = "litHulls", label = "Lit hulls, stations and rocks" },
 	{ key = "glow", label = "Glow" },
+	{ key = "sound", label = "Sound", steps = { 0, 25, 50, 75, 100 } },
 	{ key = "showHelp", label = "Controls help on the HUD (H)" },
 }
 
@@ -32,6 +33,7 @@ local function apply(v)
 	require("src.planet_look").on = v.richPlanets
 	local Light = require("src.render_light")
 	Light.hulls, Light.glow = v.litHulls, v.glow
+	require("src.sound").volume = (v.sound / 100) ^ 1.5   -- (even steps to the ear)
 end
 
 function Settings.load()

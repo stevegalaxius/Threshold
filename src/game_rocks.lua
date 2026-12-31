@@ -15,6 +15,7 @@ local Mining = require("src.mining")
 local Ore = require("src.ore")
 local RockChips = require("src.rock_chips")
 local Sides = require("src.side_maps")
+local events = require("src.events")
 local sqrt, cos, sin, max, min, floor, pi, random, exp = math.sqrt, math.cos, math.sin, math.max, math.min, math.floor, math.pi, love.math.random, math.exp
 
 return function(Game)
@@ -452,6 +453,7 @@ function Game:breakAsteroid(e)
 	-- loose rock and ice chip away instead of splitting (src/rock_chips.lua)
 	if RockChips.breakRock(self, e, x, y, vx, vy) then
 		self:spark(x, y, 4 + floor(e.radius / 4), e.line or { 0.65, 0.65, 0.7 })
+		events.emit("rock_broken", self, x, y, e.radius)
 		self:addEffect({ kind = "explosion", x = x, y = y, r = e.radius * 0.8, life = 0.3, t = 0, dust = true })
 		return
 	end
@@ -476,6 +478,7 @@ function Game:breakAsteroid(e)
 	end
 	Mining.breakRock(self,e,pickup)
 	self:spark(x, y, 8 + floor(e.radius / 4), e.line or { 0.65, 0.65, 0.7 })
+	events.emit("rock_broken", self, x, y, e.radius)
 	self:addEffect({ kind = "explosion", x = x, y = y, r = e.radius * 0.8, life = 0.3, t = 0, dust = true })
 end
 
