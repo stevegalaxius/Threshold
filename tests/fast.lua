@@ -18,6 +18,7 @@ return function(game)
 
  -- 1. Content: every map loads and runs a second without crashing.
  -- This is the check for station, layout and data edits.
+ require("tests.windows")((function() local g=require("src.game").new();g.autosaveOff=true;return g end)())
  require("tests.icon_model")(game)
  -- A standoff can fit the ship and still leave a station wall in the way.
  do

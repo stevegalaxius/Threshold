@@ -819,6 +819,10 @@ function Game:followCamera(dt, aimX, aimY)
 			if d > cap then
 				self.camera.x, self.camera.y = x + dx * cap / d, y + dy * cap / d
 			end
+		elseif self.freeCam then
+			-- docked: look around from the parked ship (src/ui/desk.lua)
+			x, y = x + self.freeCam.x, y + self.freeCam.y
+			self.camera:follow(x, y, x, y, dt)
 		else
 			self.camera:follow(x, y, aimX or x, aimY or y, dt)
 		end

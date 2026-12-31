@@ -1,14 +1,17 @@
--- Every station screen, opened and drawn: each tab, and each pane of Jobs
--- and Manage, at every station that can be docked at. A screen that trips
--- over something the simulation made stops the game for the player, and
--- nothing else in the tests draws them. love . --test screens looks once at
--- a fresh world; love . --screenstest lets the world run for 2 game hours
--- (SCREENS_HOURS=N), looking again every half hour.
+-- Every station screen, opened and drawn: each tab, each pane of the
+-- Market, Ships, Jobs and Station windows, and every window of your own,
+-- at every station that can be docked at. A screen that trips over something
+-- the simulation made stops the game for the player, and nothing else in the
+-- tests draws them. love . --test screens looks once at a fresh world;
+-- love . --screenstest lets the world run for 2 game hours (SCREENS_HOURS=N),
+-- looking again every half hour, by turns in a small window (960x540) and a
+-- big one (1920x1080).
 local S={}
 
 -- Draw every screen at every station of the map that's loaded.
 local function lookHere(g,seen,bad)
- local Cargo=require('src.ui.cargo');local Jobs=require('src.ui.jobs');local Stall=require('src.ui.stall')
+ local Desk=require('src.ui.desk');local WM=require('src.ui.windows')
+ local Panes={jobs=require('src.ui.jobs'),station=require('src.ui.station_info')}
  local function try(what,f)
   local ok,err=xpcall(f,debug.traceback)
   if ok then return end
@@ -21,23 +24,40 @@ local function lookHere(g,seen,bad)
   if e.kind=='station' and e.locationId and e.dock and not seen.stations[e.locationId] then
    seen.stations[e.locationId]=true;seen.n=seen.n+1
    g.state='docked';g.player.dockState={station=e,done=true}
-   for _,t in ipairs(Cargo.tabs) do
+   local id=e.locationId
+   WM.closeAll(g)
+   try(id..' free view',function() Desk.update(g,0);Desk.draw(g) end)
+   for _,t in ipairs(Desk.TABS) do
     local offered
-    try(e.locationId..' '..t.id,function() offered=Cargo.setTab(g,t.id)~=false and Cargo.tab==t.id end)
+    try(id..' '..t.id,function() offered=Desk.setTab(g,t.id) end)
     if offered then
      seen.tabs[t.id]=(seen.tabs[t.id] or 0)+1
-     local view=t.id=='jobs' and Jobs or t.id=='stall' and Stall
-     if view then
-      local panes={}
-      try(e.locationId..' '..t.id,function() for _,p in ipairs(view.layout(g).panes) do panes[#panes+1]=p.id end end)
-      for _,p in ipairs(panes) do
-       view.pane=p
-       try(e.locationId..' '..t.id..' '..p,function() Cargo.draw(g) end)
+     if t.id=='market' or t.id=='ships' then
+      for _,p in ipairs(Desk.panes(g,t.id)) do
+       try(id..' '..t.id..' '..p.id,function() assert(Desk.setTab(g,t.id,p.id));Desk.draw(g) end)
       end
-      view.pane=t.id=='stall' and 'stall' or nil
-     else try(e.locationId..' '..t.id,function() Cargo.draw(g) end) end
+      WM.close(g,t.id)
+     else
+      local view=Panes[t.id]
+      local list={false}
+      if view then try(id..' '..t.id,function() WM.view(t.id,function() list=view==Panes.jobs and view.layout(g).panes or view.panes(g) end) end) end
+      for _,p in ipairs(list) do
+       if p then view.pane=p.id end
+       try(id..' '..t.id..' '..(p and p.id or ''),function() Desk.draw(g) end)
+      end
+      if view then view.pane=view~=Panes.jobs and 'overview' or nil end
+     end
     end
    end
+   -- your own windows, over the station's (all of them at once)
+   for _,own in ipairs({'hold','business','squad','standing','messages','map'}) do
+    try(id..' '..own,function() assert(WM.show(g,own),own..' did not open');Desk.draw(g) end)
+    seen.tabs[own]=(seen.tabs[own] or 0)+1
+   end
+   WM.closeAll(g)
+   -- finish a frame, as the game does: LÖVE keeps everything drawn since the
+   -- last one, and the whole run without any took 5 GB and then crashed
+   love.graphics.present()
   end
  end
  g.state,g.player.dockState=state,dock
@@ -105,7 +125,11 @@ function S.long(g)
     require('src.quests').update(u,clock,g)
    end
   end
+  local w,h,flags=love.window.getMode()
+  local size=k%2==1 and {960,540} or {1920,1080}
+  love.window.setMode(size[1],size[2],flags)
   local seen=S.look(g,bad)
+  love.window.setMode(w,h,flags)
   print(('  %d min in, every tab drawn at %s'):format(k*30,report(seen,bad)))
  end
  print('ok  screens: '..hours..' game hours, every station')

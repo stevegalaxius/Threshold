@@ -17,7 +17,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
 | Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler, deadspace and station-screen runs, each in a launch of its own; once before a merge) | `love . --test slow` |
 | One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, screens, ui, editor; defined in `tests/areas.lua`) | `love . --test <area>` |
-| Every station screen (each tab, and each pane of Jobs and Manage, drawn at every station as the world runs 2 game hours; about 2 min; one quick look: `love . --test screens`) | `love . --screenstest` |
+| Every station screen (each tab and pane, and your own windows, drawn at every station as the world runs 2 game hours; about 2 min; one quick look: `love . --test screens`) | `love . --screenstest` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
@@ -116,7 +116,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
 | Captains: hailing, history, origins, hires | `src/npc_chat.lua`, `src/dialogs/chat.lua`, `npc_history.lua`, `origins.lua`, `hires.lua` (the player's wingmen: targets, formation, orders, losses; pay and plan in `squads.lua`), `src/ui/captains.lua`, `src/ui/squad.lua` (V), `data/chat.lua`, `data/origins.lua` | `docs/npc/captains.md`; tests in `tests/hail.lua`, `tests/hires.lua` |
-| UI screens | `src/ui/` (the cargo screen's item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | |
+| UI screens and windows | `src/ui/desk.lua` (every window, the station's tabs, who gets each click and key), `ui/windows.lua` (the frames), `src/ui/` (goods and the market in `ui/cargo.lua`, item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | `docs/player/windows.md`; test in `tests/windows.lua` |
 | The look: planets, lit hulls, rocks, glow | `src/planet_look.lua` (each planet's look), `src/render_light.lua`, `src/rock_look.lua` (loose rock, ice, scrap, giant asteroids) | `docs/look.md` |
 | The whale at Pluto | `Fields.outposts.joint`, `Game:spawnWhale` (`src/game_scenery.lua`), `src/whale_look.lua`, `data/whale/` (baked by `tools/whale/bake.py`) | `docs/world/whale/README.md`; test in `tests/whale.lua` |
 | In-game editor | `src/editor/` | `docs/tools/icon-builder.md`, `docs/tools/station-editor.md` |

@@ -23,10 +23,8 @@ local Render = require("src.render")
 local HUD = require("src.hud")
 local Debug = require("src.debugui")
 local Cargo = require("src.ui.cargo")
-local CommsUI = require("src.ui.comms")
-local SquadUI = require("src.ui.squad")
-local GateWarning = require("src.ui.gate_warning")
-local GateList = require("src.ui.gate_list")
+local Desk = require("src.ui.desk")
+local WM = require("src.ui.windows")
 local LocalMap = require("src.ui.localmap")
 local Hotbar = require("src.hotbar")
 local Traffic=require("src.ui.npc_traffic")
@@ -79,6 +77,7 @@ function love.load(args)
 	end
 	if plain then
 		require("src.settings").load()
+		WM.restore(require("src.settings").get("windows"))
 		MainMenu.open(function(slot)
 			Intro.start(function()
 				data.load()
@@ -231,24 +230,26 @@ function love.update(dt, trace)
 
 	local intent
 	do
-		intent = Input.read(game, Debug.blocksMouse() or CommsUI.blocksMouse(game) or SquadUI.blocksMouse(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or GateList.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game), Debug.blocksKeyboard() or LocalMap.isOpen(game) or Traffic.isOpen(game))
-		-- With the cargo screen up the mouse is busy, so hold the aim
-		-- straight ahead instead of chasing the cursor. The camera keeps
-		-- the lead it had when the screen opened, so the view doesn't jump.
+		local away = LocalMap.isOpen(game) or Traffic.isOpen(game)
+		local blocked = Debug.blocksMouse() or away or Desk.blocksMouse(game)
+		intent = Input.read(game, blocked, Debug.blocksKeyboard() or away)
+		-- With the pointer on a window the mouse is busy, so the ship holds
+		-- the heading it had when the pointer went over it, and the camera
+		-- keeps the lead it had, so the view doesn't jump. (A gamepad's
+		-- stick still aims.)
 		local p = game.player
-		if (Cargo.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game)) and p and not p.dead then
-			local x, y = p.body:getPosition()
-			local a = p.body:getAngle()
-			intent.aimX, intent.aimY = x + math.cos(a) * 700, y + math.sin(a) * 700
-			local held = camAimHeld or { 0, 0 }
-			camAimX, camAimY = x + held[1], y + held[2]
+		local x, y = 0, 0
+		if p and not p.dead then x, y = p.body:getPosition() end
+		if blocked and p and not p.dead and Input.device ~= "pad" then
+			if not camAimHeld then
+				local a = p.body:getAngle()
+				camAimHeld = { math.cos(a) * 700, math.sin(a) * 700 }
+			end
+			intent.aimX, intent.aimY = x + camAimHeld[1], y + camAimHeld[2]
 		elseif p and not p.dead and intent.aimX then
-			local x, y = p.body:getPosition()
 			camAimHeld = { intent.aimX - x, intent.aimY - y }
-			camAimX, camAimY = intent.aimX, intent.aimY
-		else
-			camAimX, camAimY = intent.aimX, intent.aimY
 		end
+		camAimX, camAimY = intent.aimX, intent.aimY
 	end
 	lastIntent = intent
 	game:setPlayerIntent(intent)
@@ -280,8 +281,8 @@ function love.update(dt, trace)
 	end
 	Pose.interpolate(game, accumulator / STEP)
 	game:frame(dt, camAimX, camAimY)
-	Cargo.update(game)
-	love.mouse.setVisible(Debug.blocksMouse() or CommsUI.wantsCursor(game) or SquadUI.isOpen(game) or Cargo.isOpen(game) or GateWarning.isOpen(game) or GateList.isOpen(game) or LocalMap.isOpen(game) or Traffic.isOpen(game))
+	Desk.update(game, dt)
+	love.mouse.setVisible(Debug.blocksMouse() or LocalMap.isOpen(game) or Traffic.isOpen(game) or Desk.wantsCursor(game))
 end
 
 -- Bridge "step": advance the paused sim n fixed steps with the last input.
@@ -309,16 +310,10 @@ function love.draw()
 		return
 	end
 	Render.world(game)
-	if game.state ~= "docked" then
-		HUD.draw(game, lastIntent.aimX, lastIntent.aimY, Cargo.isOpen(game))
-	end
-	if game.state ~= "docked" then Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game); Cargo.drawAdTooltip(game) end
-	if Cargo.isOpen(game) then
-		Cargo.draw(game)
-		HUD.drawToasts(game, Cargo.toastY(game))
-	end
-	if game.state ~= "docked" then CommsUI.draw(game); SquadUI.draw(game) end
-	if game.state ~= "docked" then GateWarning.draw(game); GateList.draw(game) end
+	HUD.draw(game, lastIntent.aimX, lastIntent.aimY, Desk.hud(game))
+	Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game); Cargo.drawAdTooltip(game)
+	Desk.draw(game)
+	HUD.drawToasts(game)
 	HUD.drawWake(game)
 	Pause.draw(game)
 	Debug.draw()
@@ -328,10 +323,6 @@ end
 -- respawn once the fade is done)
 local function relaunch()
 	if game.state == "dead" then game.wakeStart = game.wakeStart or game.time end
-end
-
-function love.textinput(text)
- Cargo.textinput(game,text)
 end
 
 -- Switch the player's helm between strafe (nose on the aim, A/D strafe) and
@@ -355,14 +346,11 @@ function love.keypressed(key)
 	if Debug.blocksKeyboard() then return end
 	if Pause.keypressed(game, key) then return end
 	if LocalMap.isOpen(game) and LocalMap.keypressed(game, key) then return end
-	if GateWarning.keypressed(game, key) or GateList.keypressed(game, key) then return end
+	if Desk.keypressed(game, key) then return end
 	if LocalMap.keypressed(game, key) then return end
 	if key == "f8" then PerfSnap.snap(game, love.keyboard.isDown("lshift", "rshift")); return end
-	if Cargo.keypressed(game, key) then return end
-	if CommsUI.keypressed(game, key) then return end
-	if SquadUI.keypressed(game, key) then return end
 	if game.state ~= "docked" and Hotbar.slotFor(key) then Hotbar.activate(game, Hotbar.slotFor(key)); return end
-	if game.state == "docked" and (key == "e" or key == "return" or key == "kpenter") then game:undock(); return end
+	if game.state == "docked" and (key == "e" or key == "return" or key == "kpenter") then Desk.undock(game); return end
 	if key == "escape" then Pause.toggle(game)
 	elseif key == "h" then HUD.showHelp = not HUD.showHelp
 	elseif key == "t" then HUD.cycleNav(love.keyboard.isDown("lshift", "rshift") and -1 or 1)
@@ -374,14 +362,14 @@ function love.keypressed(key)
 		if not ok and why then game:toast(why, 1.5) end
 	elseif key == "f2" and dev then Editor.toggle(game)
 	elseif key == "f5" then Cargo.clearTrade(game); game:saveTo("quick")
-	elseif key == "f9" then Cargo.close(game); game:loadFrom()
+	elseif key == "f9" then Cargo.clearTrade(game); Cargo.close(game); game:loadFrom()
 	end
 end
 
 function love.gamepadpressed(_, button)
 	if button == "start" and game.state ~= "dead" then Pause.toggle(game) return end
 	if Pause.isOpen() or Editor.isOpen() or LocalMap.isOpen(game) or Traffic.isOpen(game) then return end
-	if game.state == "docked" and button == "a" then game:undock(); return end
+	if game.state == "docked" and button == "a" then Desk.undock(game); return end
 	if button == "start" then relaunch()
 	elseif button == "back" and require("src.tuning").devTools then Debug.toggle()
 	elseif button == "leftstick" and game.player and not game.player.dead then toggleHelm()
@@ -394,10 +382,7 @@ function love.mousepressed(x, y, button)
 	if Debug.blocksMouse() then return end
 	if Pause.mousepressed(game, x, y, button) then return end
 	if LocalMap.mousepressed(game, x, y, button) then return end
-	if GateWarning.mousepressed(game, x, y, button) or GateList.mousepressed(game, x, y, button) then return end
-	if CommsUI.mousepressed(game, x, y, button) then return end
-	if SquadUI.mousepressed(game, x, y, button) then return end
-	Cargo.mousepressed(game, x, y, button)
+	Desk.mousepressed(game, x, y, button)
 end
 
 function love.mousereleased(x, y, button)
@@ -405,7 +390,7 @@ function love.mousereleased(x, y, button)
 	if Editor.mousereleased(x, y, button) then return end
 	if Debug.blocksMouse() then return end
 	if LocalMap.mousereleased(game) then return end
-	Cargo.mousereleased(game, x, y, button)
+	Desk.mousereleased(game, x, y, button)
 end
 
 function love.wheelmoved(x, y)
@@ -414,8 +399,7 @@ function love.wheelmoved(x, y)
 	if Debug.blocksMouse() then return end
 	if Pause.isOpen() then return end
 	if LocalMap.wheelmoved(game, y) then return end
-	if CommsUI.wheelmoved(game, y) then return end
-	if Cargo.wheelmoved(game,y,x) then return end
+	if Desk.wheelmoved(game, y, x) then return end
 	if y > 0 then game.camera:zoomBy(1.1) elseif y < 0 then game.camera:zoomBy(1 / 1.1) end
 end
 
@@ -438,7 +422,7 @@ do
 		Intro.draw()
 	end
 	local menu = { keypressed = MainMenu.keypressed, mousepressed = function(x, y, b) MainMenu.mousepressed(x, y, b) end }
-	for _, name in ipairs({ "textinput", "keypressed", "gamepadpressed", "mousepressed", "mousereleased", "wheelmoved" }) do
+	for _, name in ipairs({ "keypressed", "gamepadpressed", "mousepressed", "mousereleased", "wheelmoved" }) do
 		local f = love[name]
 		love[name] = function(...)
 			if MainMenu.isOpen() then if menu[name] then menu[name](...) end return end

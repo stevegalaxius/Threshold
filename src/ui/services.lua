@@ -1,5 +1,5 @@
 --[[
-	The Services pane of the station screen's Manage tab (src/ui/stall.lua):
+	The Supplies pane of the Station window (src/ui/station_info.lua):
 	what this station uses up just by having people aboard (food, water:
 	src/station_needs.lua), and the crews on shore leave here
 	(src/crew_fatigue.lua). One card per service: its base use, what the
@@ -51,8 +51,7 @@ function View.draw(game, mx, my, x, y, w, h)
 	if #rows == 0 then
 		Station.panel(x, cy, w, 60)
 		text(x + PAD, cy + PAD, w - PAD * 2, "This station uses no food or water.", 15, HUD.DIM)
-		View.drawUse(game, k, x, cy + 60 + GAP, w)
-		return
+		return 76 + GAP + 60 + GAP + View.drawUse(game, k, x, cy + 60 + GAP, w)
 	end
 	local cols = w >= 760 and 2 or 1
 	local cw = floor((w - GAP * (cols - 1)) / cols)
@@ -76,7 +75,8 @@ function View.draw(game, mx, my, x, y, w, h)
 			text(cx + PAD, ly, cw - PAD * 2, line[2], 13, HUD.INK, "right")
 		end
 	end
-	View.drawUse(game, k, x, cy + math.ceil(#rows / cols) * (150 + GAP), w)
+	local used = math.ceil(#rows / cols) * (150 + GAP)
+	return 76 + GAP + used + View.drawUse(game, k, x, cy + used, w)
 end
 
 -- What the residents use up besides food and water: medicine and the drugs
@@ -93,7 +93,7 @@ function View.drawUse(game, k, x, y, w)
 			end
 		end
 	end
-	if #list == 0 then return end
+	if #list == 0 then return 0 end
 	table.sort(list, function(a, b) return a.item < b.item end)
 	Station.panel(x, y, w, 40 + #list * 24)
 	text(x + PAD, y + 10, w - PAD * 2, "RESIDENTS ALSO USE", 13, HUD.DIM)
@@ -102,6 +102,7 @@ function View.drawUse(game, k, x, y, w)
 		text(x + PAD, ly, w - PAD * 2, data.items[e.item] and data.items[e.item].name or e.item, 13, HUD.INK)
 		text(x + PAD, ly, w - PAD * 2, ("%g / h \194\183 %d on hand"):format(floor(e.rate * 10 + 0.5) / 10, Stock.count(u, k, e.item)), 13, HUD.DIM, "right")
 	end
+	return 40 + #list * 24
 end
 
 return View

@@ -1,12 +1,12 @@
 --[[
-	The Repair tab of the station screen, at stations whose definition
+	The Repair pane of the ships screen, at stations whose definition
 	lists "repair" in services. Every ship you have here (the one you're
 	flying first, then stored ones) gets a row: armor meter, what's
 	missing and what fixing it costs at this station's rate
 	(Game.repairRate). Repair starts a paid-as-completed job; Repair all
 	starts one for each damaged ship. Plate shortages slow the work.
 
-	This only draws and reports clicks; src/ui/cargo.lua owns the tabs.
+	This only draws and reports clicks; src/ui/ships_desk.lua acts on them.
 ]]
 
 local data = require("src.data")

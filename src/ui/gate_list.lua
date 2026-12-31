@@ -1,11 +1,13 @@
 --[[
 	The list at a planet's gate to deadspace (src/deadspace.lua): the
-	destinations you know there, up while the gate holds you at its breech
+	destinations you know there, a window up while the gate holds you at its
+	breech
 	(game.driverMenu = { driver, deep }). Pick one and it fires you at it
 	(Game:engageGate); Esc or Leave drifts you free (Game:closeDriverMenu).
 ]]
 local HUD = require("src.hud")
 local Kit = require("src.ui.kit")
+local Station = require("src.ui.station")
 local lg = love.graphics
 local inside = Kit.inside
 local W = {}
@@ -14,13 +16,11 @@ function W.isOpen(game) return game.driverMenu ~= nil and game.driverMenu.deep =
 
 local ROW = 54
 local function layout(game)
-	local w, h = lg.getDimensions()
 	local list = require("src.deadspace").known(game.universe, game.driverMenu.driver.gate.deep)
-	local pw, ph = 520, 156 + math.max(1, #list) * ROW
-	local x, y = math.floor((w - pw) / 2), math.floor((h - ph) / 2)
-	local L = { x = x, y = y, w = pw, h = ph, list = list, rows = {},
-		leave = { x = x + pw - 204, y = y + ph - 58, w = 180, h = 38 } }
-	for i in ipairs(list) do L.rows[i] = { x = x + 24, y = y + 60 + (i - 1) * ROW, w = pw - 48, h = ROW - 8 } end
+	local x, y, w = Station.body()
+	local L = { x = x, y = y, w = w, h = math.max(1, #list) * ROW + 44, list = list, rows = {} }
+	L.leave = { x = x + w - 180, y = y + L.h - 36, w = 180, h = 34 }
+	for i in ipairs(list) do L.rows[i] = { x = x, y = y + (i - 1) * ROW, w = w, h = ROW - 8 } end
 	return L
 end
 
@@ -30,17 +30,16 @@ local function detail(game, inst)
 	return left and ("Closes in about %d min"):format(math.max(1, math.ceil(left / 60))) or "Open"
 end
 
+function W.title(game) return game.driverMenu and game.driverMenu.driver.name or "Gate" end
 function W.draw(game)
 	if not W.isOpen(game) then return end
 	local menu = game.driverMenu
 	local L = layout(game)
-	local mx, my = love.mouse.getPosition()
+	local mx, my = Kit.mouse()
 	menu.pick = math.max(1, math.min(menu.pick or 1, math.max(1, #L.list)))
-	HUD.panel(L.x, L.y, L.w, L.h)
 	local col = require("src.deadspace").COLOR
-	Kit.text(L.x + 24, L.y + 20, L.w - 48, (menu.driver.name or "GATE"):upper(), 16, col)
 	if #L.list == 0 then
-		Kit.text(L.x + 24, L.y + 66, L.w - 48, "No known destinations.", 14)
+		Kit.text(L.x, L.y + 8, L.w, "No known destinations.", 14)
 	end
 	for i, inst in ipairs(L.list) do
 		local r = L.rows[i]
@@ -54,7 +53,9 @@ function W.draw(game)
 		Kit.text(r.x + 14, r.y + 26, r.w - 28, detail(game, inst), 11, HUD.DIM)
 		if on then Kit.text(r.x + 14, r.y + 15, r.w - 28, "FIRE  [Enter]", 12, col, "right") end
 	end
+	lg.setFont(HUD.font(13))
 	Kit.button(L.leave, "LEAVE  [Esc]", inside(L.leave, mx, my))
+	return L.h
 end
 
 function W.keypressed(game, key)
@@ -66,7 +67,8 @@ function W.keypressed(game, key)
 	if key == "escape" then game:closeDriverMenu()
 	elseif key == "down" or key == "s" then menu.pick = menu.pick % math.max(1, n) + 1
 	elseif key == "up" or key == "w" then menu.pick = (menu.pick - 2) % math.max(1, n) + 1
-	elseif (key == "return" or key == "kpenter") and list[menu.pick] then game:engageGate(list[menu.pick].id) end
+	elseif (key == "return" or key == "kpenter") and list[menu.pick] then game:engageGate(list[menu.pick].id)
+	else return false end
 	return true
 end
 
