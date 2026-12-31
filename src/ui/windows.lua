@@ -6,6 +6,8 @@
 	  WM.define(id, def)     def = {
 	    title                string, or function(game)
 	    w, h, minW, minH     the size it opens at, and the least it takes
+	                         (h may be a function of the screen's height)
+	    clear()              room it leaves at the bottom instead of WM.CLEAR
 	    half                 true: opens no wider than half the screen, so two
 	                         fit side by side for dragging goods across
 	    place(sw, sh, w, h)  where it opens the first time (x, y)
@@ -149,11 +151,14 @@ function WM.rect(id)
 	local r = WM.rects[id]
 	if not r then
 		local lw, lh = least(def)
-		local w, h = min(def.w or 480, sw - 16), min(def.h or 360, max(lh, sh - WM.CLEAR))
+		local room = sh - (def.clear and def.clear() or WM.CLEAR)
+		local h = type(def.h) == "function" and def.h(sh) or def.h or 360
+		local w = min(def.w or 480, sw - 16)
+		h = min(h, max(lh, room))
 		if def.half then w = min(w, max(lw, floor(sw / 2) - 20)) end
 		local x, y
 		if def.place then x, y = def.place(sw, sh, w, h) else x, y = (sw - w) / 2, (sh - h) / 2 end
-		y = min(y, sh - WM.CLEAR - h)
+		y = min(y, room - h)
 		-- (not remembered until you move it: a new screen size starts fresh)
 		return clamp({ x = floor(x), y = floor(y), w = w, h = h })
 	end

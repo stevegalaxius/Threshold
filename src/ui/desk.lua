@@ -48,6 +48,7 @@ local floor, max, min = math.floor, math.max, math.min
 local Desk = { full = nil, pane = { market = "shops", ships = "hangar" } }
 local look            -- the free camera's drag: { mx, my, x, y, moved }
 local suspended = {}  -- station windows open at the last undock
+local wasDocked = false
 
 local function docked(game) return game.state == "docked" and game.player ~= nil and game.player.dockState ~= nil end
 local function station(game) return docked(game) and game.player.dockState.station or nil end
@@ -110,8 +111,10 @@ view("map", "Local map", LocalMap, { w = 360, h = 360, minW = 200, minH = 200, p
 	draw = function(game, c) LocalMap.drawSmall(game, c) end, press = function() end, wheel = function(_, dy) return LocalMap.wheelSmall(dy) end })
 view("contact", Contact.title, Contact, { w = 480, h = 420, minW = 320, minH = 180, place = right(1), station = true,
 	shown = function(game) if not docked(game) then Contact.entity = nil end return Contact.shown() end, onClose = function() Contact.entity = nil end })
-view("call", CommsUI.title, CommsUI, { w = 760, h = 340, minW = 420, minH = 200, keepFocus = true, key = CommsUI.key,
-	place = function(sw, sh, w, h) return max(354, (sw - w) / 2), sh - h - WM.CLEAR end,
+-- (low and short in flight: it opens by itself, and mustn't hide your ship)
+local function callClear() return wasDocked and WM.CLEAR or 128 end
+view("call", CommsUI.title, CommsUI, { w = 760, h = function(sh) return sh < 900 and 240 or 340 end, clear = callClear, minW = 420, minH = 200, keepFocus = true, key = CommsUI.key,
+	place = function(sw, sh, w, h) return max(354, (sw - w) / 2), sh - h - callClear() end,
 	shown = CommsUI.isOpen, onClose = function(game) CommsUI.hide(game) end })
 local function leaveGate(game) game:closeDriverMenu() end
 view("gates", GateList.title, GateList, { w = 540, h = 340, minW = 360, minH = 160, place = middle, keepFocus = true, key = GateList.keypressed,
@@ -381,7 +384,6 @@ function Desk.wantsCursor(game) return Desk.blocksMouse(game) end
 
 -- Every frame ------------------------------------------------------------------------
 
-local wasDocked = false
 function Desk.update(game, dt)
 	local now = docked(game)
 	if wasDocked and not now then
