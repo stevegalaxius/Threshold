@@ -107,7 +107,7 @@ What a captain can report:
 | Police | `r.workProfile == 'local_police'` | Their own short menu: conditions and warnings |
 | Company computers | Courier records already belong to a faction and have a company label ("Jove Logistics"), `src/alife.lua` | A flag on some of them, set from the record id, and names. Not hireable |
 | "We" for a crew | Ships have crew fatigue, but no crew count | Only wording |
-| Dying as a nuisance | The player wakes as a clone. Dead captains don't come back (B-118) | Leave these lines out until B-118 is built |
+| Dying as a nuisance | The player wakes as a clone, and captains with money come back as clones too (B-118, `r.cloned`) | Lines to write: B-129 |
 | Calling you first | `Comms.open` with the captain as speaker rings the player | When to do it, and a limit on how often |
 | Your job | `PlayerContracts.active` and `destination`, `Quests.active` | A helper that lists the places and missing goods of every job you hold. Freight is loaded where you accept it, so "a job that needs food" only fits quest deliveries (`Q.deliveries`) |
 

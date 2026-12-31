@@ -353,7 +353,7 @@ function C.endVIP(game,reason)
  local u=game.universe;local r=owner(u);local t=r.task
  if not (t and t.notable) then return end
  Tasks.state(u).offers[t.id]=nil
- t.settled=true   -- (no courier-standing charge: the faction is about to learn far worse)
+ t.settled=true   -- (no courier-standing charge: the rough-up costs more)
  Tasks.release(u,r,reason,u.clock)
  r.contractLoss={kind=t.kind,reason=reason}
 end
@@ -425,12 +425,11 @@ function C.cancel(game)
   if t.phase=='delivery' then Tasks.state(game.universe).offers[t.id]=nil end
   Tasks.release(game.universe,owner(game.universe),'cancelled',game.universe.clock)
   if t.notable and t.phase=='delivery' and n>0 then
-   -- a VIP put down where someone wants them is a VIP handed over (the
-   -- cartel holds anyone; a power hostile to the cartel arrests its people)
-   local NB,Rep=require('src.notables'),require('src.reputation')
-   local captor=Rep.ofNode(L.canonical(here))
-   if here~=t.source and NB.capture(game.universe,t.notable,here) then
-    return true,('%s handed over to %s'):format(t.vipName or 'The VIP',Rep.FACTIONS[captor].name)
+   -- on a rough-up job, put down where it was asked for: handed over
+   -- (src/notables.lua). Anywhere else they just get off.
+   local NB=require('src.notables')
+   if NB.handoverAt(game.universe,t.notable,here,t.source) and NB.handOver(game.universe,t.notable,here) then
+    return true,('%s handed over'):format(t.vipName or 'The VIP')
    end
    NB.leftAt(game.universe,t.notable,L.canonical(here))
    return true,('Contract cancelled: %s got off here'):format(t.vipName or 'the VIP')

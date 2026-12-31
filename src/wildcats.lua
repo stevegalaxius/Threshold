@@ -1202,8 +1202,7 @@ Population.register('hunter',{
   local u=game.universe
   local def=data.npcProfiles.police;local hull=data.hulls[def.hull]
   local loadout=copy(def.loadout or hull.loadout)
-  u.nextNpcId=u.nextNpcId+1
-  local r={id='npc/'..u.nextNpcId,home=area,area=area,aiProfile='police',spread=0,
+  local r={id=require('src.clones').nextId(game),home=area,area=area,aiProfile='police',spread=0,
    route={node,node},index=1,node=node,state='idle',untilTime=clock,
    ship={hull=def.hull,loadout=loadout,cargo={},armor=Stats.compute(hull,loadout).armor}}
   if game.arrivalShip then r.ship=copy(game.arrivalShip) end
