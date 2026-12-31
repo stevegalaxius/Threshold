@@ -608,6 +608,11 @@ W.navigation={
 --  between each pair of neighbouring stations, and `toBuoy` on the line from
 --  each station to its nearest trade buoy. `side` px off the path, either
 --  way, and turned up to `tilt` rad off it, so they don't sit on a ruler.
+-- outbound: past the orbit, out where ships head for the highways and the
+--  cyclers: base boards beyond each station, plus one per `per` traffic
+--  (times plaster), each from `from` to `to` px further out than the
+--  station and up to `spread` rad round from straight out, facing back
+--  toward the station.
 -- highways: in system space, a board in the gaps between highway buoys.
 --  Every gap within nearEnds of either end (where the lane meets a planet
 --  or moon), then one gap in every `every` further out; a cycler corridor
@@ -628,7 +633,8 @@ W.billboards={
  clutter={per=1.5,max=8,near=3000,step=500,doubleEvery=3},
  long={at=5,ahead=4200},
  quiet={under=2,off=2600,cycle=3,every=18},
- paths={between=1,toBuoy=1,side=700,tilt=0.35},
+ paths={between=0,toBuoy=0,side=700,tilt=0.35},
+ outbound={base=1,per=3,from=2500,to=14000,spread=0.7},
  highways={nearEnds=2,every=3,busyBody=10,side=500,tilt=0.25},
  turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
  cyclers={per=3,spread=1800,side=900},

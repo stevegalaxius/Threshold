@@ -507,6 +507,9 @@ end
 -- local map. Nothing collides with them and nothing saves: the list is
 -- rebuilt for each map (and again when its highway buoys change).
 
+-- (their own random numbers: cosmetic puffs mustn't move the simulation's)
+local boardRandom = love.math.newRandomGenerator(116)
+
 -- The ads a power runs, in name order (none listed: it runs everywhere).
 local adPools = {}
 local function adPool(power)
@@ -564,7 +567,7 @@ function Game:billboards()
 		b.animated = animated or nil
 		b.turns = kind == "long" or nil
 		b.w, b.fire = 0, 0
-		b.keepAt = self.time + cfg.turn.keep[1] + random() * (cfg.turn.keep[2] - cfg.turn.keep[1])
+		b.keepAt = self.time + cfg.turn.keep[1] + boardRandom:random() * (cfg.turn.keep[2] - cfg.turn.keep[1])
 		list[#list + 1] = b
 	end
 	-- a spot off a path: side px to either side, turned a little off it
@@ -589,23 +592,24 @@ function Game:billboards()
 					local orbit = m.type == "orbit" and m.radius and m.radius > 0
 					if orbit then orbiting[#orbiting + 1] = { id = id, m = m } end
 					-- a spot round the station, at angle a and distance d (turning with
-					-- its orbit, so the scatter keeps its shape round it)
+					-- its orbit, so the scatter keeps its shape round it), its face
+					-- toward the station, give or take turn
 					local function round(a, d, turn)
 						return function(_, clock)
 							local x, y, oa = Locations.position(id, clock)
 							oa = orbit and oa or 0
-							return x + cos(a + oa) * d, y + sin(a + oa) * d, oa + turn
+							return x + cos(a + oa) * d, y + sin(a + oa) * d, a + oa + pi / 2 + turn
 						end
 					end
 					if n < cfg.quiet.under then
 						local k = id .. ":quiet"
-						add({ place = round(jitter(k, 3) * pi * 2, cfg.quiet.off, (jitter(k, 4) - 0.5) * 0.6) }, spool, k, "single", true, area)
+						add({ place = round(jitter(k, 3) * pi * 2, cfg.quiet.off, (jitter(k, 4) - 0.5) * 0.2) }, spool, k, "single", true, area)
 					else
 						local c = cfg.clutter
 						for k = 1, floor(min(c.max, n / c.per) * more) do
 							local kk = id .. ":" .. k
 							-- (golden-angle turns, each a little further out: a loose cloud)
-							add({ place = round(jitter(id, 5) * pi * 2 + k * 2.39996, c.near + (k - 1) * c.step + jitter(kk, 6) * 400, (jitter(kk, 7) - 0.5) * 1.2) },
+							add({ place = round(jitter(id, 5) * pi * 2 + k * 2.39996, c.near + (k - 1) * c.step + jitter(kk, 6) * 400, (jitter(kk, 7) - 0.5) * 0.3) },
 								spool, kk, k % c.doubleEvery == 0 and "double" or "single", nil, area)
 						end
 						if n >= cfg.long.at and orbit then
@@ -615,6 +619,22 @@ function Game:billboards()
 								local x, y, a = Locations.motionPosition(m2, clock)
 								return x + cx, y + cy, a + pi / 2
 							end }, spool, id .. ":long", "long", nil, area)
+						end
+					end
+					-- beyond it, out past the orbit
+					local o = cfg.outbound
+					if orbit then
+						for k = 1, floor((o.base + n / o.per) * more) do
+							local kk = id .. ":out:" .. k
+							local dist = o.from + jitter(kk, 10) * (o.to - o.from)
+							local swing = (jitter(kk, 11) * 2 - 1) * o.spread
+							add({ place = function(_, clock)
+								local x, y, oa = Locations.position(id, clock)
+								local a = oa + swing * min(1, 6000 / dist)
+								local bx, by = x + cos(a) * dist, y + sin(a) * dist
+								local back = math.atan2(y - by, x - bx)
+								return bx, by, back - pi / 2 + (jitter(kk, 12) - 0.5) * 0.3
+							end }, spool, kk, k % 4 == 0 and "double" or "single", nil, area)
 						end
 					end
 					-- on the line out to its nearest trade buoy
@@ -779,8 +799,8 @@ function Game:updateBillboards(dt)
 				b.a = b.a + b.w * dt
 				b.fire = push / cfg.accel
 				if self.time > b.keepAt then
-					b.puffAt, b.puffCorner = self.time, floor(random() * 4) + 1
-					b.keepAt = self.time + cfg.keep[1] + random() * (cfg.keep[2] - cfg.keep[1])
+					b.puffAt, b.puffCorner = self.time, floor(boardRandom:random() * 4) + 1
+					b.keepAt = self.time + cfg.keep[1] + boardRandom:random() * (cfg.keep[2] - cfg.keep[1])
 				end
 			end
 		end
