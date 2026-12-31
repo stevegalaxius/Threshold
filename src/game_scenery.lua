@@ -590,7 +590,7 @@ function Game:billboards()
 		if type(F) == "table" and F.stationIds and (area == self.fieldId or Fields.mapOf(area) == self.fieldId) then
 			local cx, cy = Fields.center(area)
 			local pool = adPool(powerOf(area))
-			local outer = 0
+			local tracks = {}
 			for _, id in ipairs(F.stationIds) do
 				local place = Locations.byId[id]
 				if place then
@@ -598,7 +598,23 @@ function Game:billboards()
 					local quiet = per == nil
 					local spool = adPool(powerOf(area, id))
 					local m = place.motion
-					if m.type == "orbit" and m.radius then outer = max(outer, m.radius) end
+					if m.type == "orbit" and m.radius and m.radius > 0 then
+						tracks[m.radius] = tracks[m.radius] or {}
+						table.insert(tracks[m.radius], m)
+					end
+					-- a ring round it, evenly spaced, facing it, turning with its orbit
+					-- (not its spin)
+					local C = cfg.circle
+					local ringN = W.stationRings[id] or 0
+					local phase0 = jitter(id .. ":ring", 1) * pi * 2
+					for k = 1, ringN do
+						local a = phase0 + (k - 1) / ringN * pi * 2
+						add({ place = function(_, clock)
+							local x, y, oa = Locations.position(id, clock)
+							local aa = a + (m.type == "orbit" and oa or 0)
+							return x + cos(aa) * C.radius, y + sin(aa) * C.radius, aa + pi / 2
+						end }, spool, id .. ":ring:" .. k, "single", nil, area)
+					end
 					-- a line beside each dock's runway, turning with the station: a
 					-- quiet station's one board cycles its ads; a busy one fills its
 					-- lines further out and gets a long turning board past the first
@@ -645,18 +661,27 @@ function Game:billboards()
 					end
 				end
 			end
-			-- a ring in orbit round the body, out past its stations, evenly spaced
-			local R = cfg.orbitRing
-			local count = R[area] or 0
-			if outer > 0 and count > 0 then
-				local radius = outer + R.out
-				local phase0 = jitter(area .. ":orbit", 1) * pi * 2
-				for k = 1, count do
-					local a = phase0 + (k - 1) / count * pi * 2
-					add({ place = function(_, clock)
-						local aa = a + clock * R.spin
-						return cx + cos(aa) * radius, cy + sin(aa) * radius, aa + pi / 2
-					end }, pool, area .. ":orbit:" .. k, k % 2 == 0 and "double" or "single", nil, area)
+			-- a ring on the stations' own orbit (the track with the most of them),
+			-- spread through the gaps between them, more in a wider gap
+			local count = cfg.orbitRing[area] or 0
+			local track, best = nil, 0
+			for _, ms in pairs(tracks) do if #ms > best then track, best = ms, #ms end end
+			if track and count > 0 then
+				table.sort(track, function(p, q) return p.phase % (pi * 2) < q.phase % (pi * 2) end)
+				local placed = 0
+				for i, m1 in ipairs(track) do
+					local m2 = track[i % #track + 1]
+					local gap = #track == 1 and pi * 2 or (m2.phase - m1.phase) % (pi * 2)
+					local nb = i == #track and count - placed or math.floor(count * gap / (pi * 2) + 0.5)
+					nb = max(0, min(nb, count - placed))
+					placed = placed + nb
+					for k = 1, nb do
+						local mk = setmetatable({ phase = m1.phase + gap * k / (nb + 1) }, { __index = m1 })
+						add({ place = function(_, clock)
+							local x, y, a = Locations.motionPosition(mk, clock)
+							return x + cx, y + cy, a + pi / 2
+						end }, pool, area .. ":orbit:" .. i .. ":" .. k, k % 2 == 0 and "double" or "single", nil, area)
+					end
 				end
 			end
 		end

@@ -604,8 +604,10 @@ W.navigation={
 --  the end of its first runway.
 -- quiet: a station not in W.stationAds has one board, at its first dock,
 --  that cycles through `cycle` ads, `every` seconds apiece.
--- orbitRing: this many boards evenly round each planet or moon (by area),
---  `out` px past its outermost station's orbit, going round at `spin` rad/s.
+-- circle: a station's ring (W.stationRings, below) stands `radius` px round
+--  it, evenly spaced, facing it.
+-- orbitRing: this many boards, by planet or moon, on the orbit its stations
+--  share, spread through the gaps between them (more in a wider gap).
 -- highways: in system space, a board in the gaps between highway buoys.
 --  Every gap within nearEnds of either end (where the lane meets a planet
 --  or moon), then one gap in every `every` further out; a cycler corridor
@@ -631,7 +633,8 @@ W.billboards={
  approach={first=300,step=600,side=420},
  long={out=900},
  quiet={cycle=3,every=18},
- orbitRing={earth=5,luna=1,jupiter=4,mars=2,venus=1,saturn=2,ring=1,out=9000,spin=0.0005},
+ circle={radius=3400},
+ orbitRing={earth=5,luna=1,jupiter=4,mars=2,venus=1,saturn=2,ring=1},
  highways={nearEnds=2,every=3,side=500,tilt=0.25},
  turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
  cyclers={per=0,spread=1800,side=900},
@@ -673,6 +676,16 @@ W.stationAds={
  ['station:triton_3']=2,    -- Triton Logistics (Triton, Neptune)
  ['station:triton_4']=1,    -- Harland House (Triton, Neptune)
  ['station:pluto_1']=2,     -- Milliways Freeport (Pluto)
+}
+-- How many boards stand in a ring round each station, by hand (not listed:
+-- none).
+W.stationRings={
+ ['station:earth_1']=6,['station:earth_2']=6,['station:luna_3']=3,
+ ['station:venus_1']=4,['station:venus_4']=6,['station:mercury_2']=6,
+ ['station:mars_3']=6,['station:mars_5']=6,['station:ring_1']=6,
+ ['station:belt_3']=6,['station:jupiter_3']=6,['station:jupiter_1']=3,
+ ['station:saturn_3']=6,['station:saturn_2']=3,['station:uranus_3']=6,
+ ['station:triton_3']=6,['station:pluto_1']=6,
 }
 -- Stations with a long turning board past the end of their first runway.
 W.longBoards={
