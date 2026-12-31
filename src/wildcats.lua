@@ -421,107 +421,6 @@ function W.sortie(game,r)
  return true
 end
 
--- Outposts a wildcat of `home` can rob: the outposts of its planet with a
--- station that is no military post or pirate haven, and no cartel holding
--- (the cartel's stations are the wildcats' own side of the street).
-function W.raidTargets(home)
- local Rep=require('src.reputation')
- local out={}
- for _,m in ipairs(Fields.moonsOf(home)) do
-  if Fields.moons[m].outpost then
-   for _,id in ipairs(L.stations(m)) do
-    local p=L.byId[id];local uses=p.uses or {}
-    if not uses.military and not uses.pirateBase and Rep.ofNode(id)~=Rep.CARTEL then out[#out+1]=id end
-   end
-  end
- end
- return out
-end
-
--- Out to rob an outpost of its planet: fly there, take what the hold can
--- carry off its shelves (W.robOutpost), home with it. Record-level, so the
--- same online and offline.
-function W.outpostRaid(game,r,target)
- local u=game.universe;local clock=u.clock or 0
- local list=W.raidTargets(r.home)
- if not target then
-  -- (only a station the crew thinks would pay, going by its guess at
-  -- the guns: sometimes wrong, and refused when it gets there)
-  local Shake=require('src.shakedown')
-  local soft={}
-  for _,id in ipairs(list) do if Shake.answer(u,id,{record=r},Shake.guess(id,r))=='pay' then soft[#soft+1]=id end end
-  if #soft==0 then return false end
-  target=soft[math.floor(random()*#soft)+1]
- end
- local driver=doorOf(u,r.home,r.wildcat.site)
- if not driver or not require('src.travelgraph').live(driver,target,clock) then return false end
- leave(game,r,clock)
- r.task={id='outpost_raid/'..r.id..'/'..clock,kind='outpost_raid',source=driver,target=target}
- r.taskStatus='heading out to rob '..L.get(target).name
- trace(r,clock,'out to rob '..target)
- return require('src.npc').travel(game,r,target,clock)
-end
-
--- At the outpost: the shakedown every demander gets (src/shakedown.lua).
--- Live, a standoff the crew presses by firing on the station; offline,
--- the same played out at once. Returns true while it is still going.
-function W.robOutpost(game,r,station)
- local Shake=require('src.shakedown')
- if r.shakedown then return Shake.standoff(game.universe,r.shakedown.station)~=nil end
- if r.shakedownDone then return false end
- if Live.awake(game,r.id) then
-  local so=Shake.open(game,station,{record=r})
-  if not so then r.shakedownDone={station=station,outcome='refused',total=0};return false end
-  return not so.closed
- end
- Shake.settle(game,station,{record=r})
- if not r.shakedownDone then r.shakedownDone={station=station,outcome='refused',total=0} end
- return false
-end
-Tasks.register('outpost_raid',{
- requires={capabilities={'armed'}},
- docks=function() return false end,
- stay=function() return 30 end,
- complete=function() return false end,
- continue=function(c)
-  local r,t=c.r,c.r.task
-  if L.canonical(c.node)~=L.canonical(t.target) then
-   local path=require('src.travelgraph').live(c.node,t.target,c.clock)
-   if path and #path>1 then return {route=path} end
-   return {wait=2}
-  end
-  -- (the sortie's time runs from here, not from leaving the site: the
-  -- far outposts are most of a sortie away)
-  if not r.shakedown and not r.shakedownDone then r.wildcat.out=c.clock end
-  if W.robOutpost(c.game or {universe=c.u},r,t.target) then return {wait=2} end
-  local done=r.shakedownDone or {};r.shakedownDone=nil
-  local took,loose=done.total or 0,done.loose
-  trace(r,c.clock,('shakedown at %s: %s, %d units%s'):format(t.target,tostring(done.outcome),took,loose and ', pushed out to collect' or ''))
-  if loose then
-   -- live: the tribute is floating outside the station; it scoops it up
-   -- like any loose cargo (src/scavenge.lua) and goes home when the
-   -- sortie is up
-   Tasks.release(c.u,r,'collecting',c.clock);r.taskStatus='collecting tribute'
-   return {wait=2}
-  end
-  if took<=0 then
-   -- refused, or nothing to take: it stays out raiding round here
-   -- until the sortie is up (outAdvance), the police on their way
-   Tasks.release(c.u,r,'refused',c.clock);r.taskStatus='raiding'
-   return {wait=2}
-  end
-  -- home with the take, as from a fence run (W.fenced)
-  local driver=doorOf(c.u,r.home,r.wildcat.site)
-  Tasks.release(c.u,r,'robbed',c.clock)
-  r.wildcat.homing=c.clock
-  r.task={id='wildcat_home/'..r.id..'/'..c.clock,kind='wildcat_home',source=c.node,target=driver}
-  r.taskWorker=true;r.taskStatus='back to its site'
-  local path=driver and require('src.travelgraph').live(c.node,driver,c.clock)
-  if path and #path>1 then return {route=path} end
-  return {wait=2}
- end,
-})
-
 -- Out to sell the hoard at a fence.
 function W.fenceRun(game,r,inst)
  local u=game.universe;local clock=u.clock or 0
@@ -545,7 +444,7 @@ function W.goHome(game,r,reason)
  local driver=doorOf(u,r.home,r.wildcat.site)
  if not driver then r.state='escaped';return false end
  Tasks.release(u,r,reason or 'heading home',clock)
- r.piracy=nil;r.service=nil;r.serviced=nil;r.shakedown=nil
+ r.piracy=nil;r.service=nil;r.serviced=nil
  r.wildcat.homing=clock
  local source=r.state=='travel' and r.route[r.index] or r.node or r.route[r.index] or driver
  r.task={id='wildcat_home/'..r.id..'/'..clock,kind='wildcat_home',source=source,target=driver}
@@ -639,7 +538,6 @@ local function postedAdvance(r,clock,u,game)
  if W.hoardUnits(u,inst)>=T.hoardFenceAt and not (inst.fencer and alive(u.npcs[inst.fencer])) then
   if W.fenceRun(game,r,inst) then return true end
  end
- if random()<T.wildcatOutpostRaidChance and W.outpostRaid(game,r) then return true end
  W.sortie(game,r)
  return true
 end
@@ -661,9 +559,7 @@ local function outAdvance(r,clock,u,game)
  end
  if w.fencing or not game or r.state=='transit' or r.encounter then return end
  local full=maxArmor(r)
- -- (on the way to rob an outpost the sortie's time hasn't started)
- local raid=r.task and r.task.kind=='outpost_raid'
- if not raid and clock>=(w.out or clock)+T.wildcatSortieTime or (r.ship.armor or full)<full*T.pirateRetreatHealth then
+ if clock>=(w.out or clock)+T.wildcatSortieTime or (r.ship.armor or full)<full*T.pirateRetreatHealth then
   W.goHome(game,r,'sortie over')
  elseif not r.task and not r.piracy and (r.state=='idle' or r.state=='docked') then
   -- nothing to raid here right now: it waits a little, then goes home

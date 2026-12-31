@@ -657,19 +657,7 @@ local function relativeDockSpeed2(e, st)
 	return (vx - fx)^2 + (vy - fy)^2
 end
 
--- A station that was shaken down by this ship lately won't take it in
--- (src/shakedown.lua).
-local function barred(game, e, st)
-	if not (st.locationId and require("src.shakedown").barred(game.universe, st.locationId, e)) then return false end
-	if e == game.player and (game.barredHintAt or -99) < game.time - 4 then
-		game.barredHintAt = game.time
-		game:toast("DOCKING REFUSED: THEY REMEMBER YOU", 2)
-	end
-	return true
-end
-
 function Game:tryBerthTractor(e, st, dock, berth, pose)
-	if barred(self, e, st) then return false end
 	local lane = berthLane(pose, e.hull)
 	local lx, ly = dockLocal(st, 1, e.body:getX(), e.body:getY(), lane)
 	local reach, width = tractorSize(lane)
@@ -681,7 +669,6 @@ function Game:tryBerthTractor(e, st, dock, berth, pose)
 end
 
 function Game:tryHangarTractor(e, st, assignedDock)
-	if barred(self, e, st) then return false end
 	local x, y = e.body:getPosition()
 	local inZone, lx, _, side, dock = self:inTractorZone(st, x, y, assignedDock)
 	if not inZone or relativeDockSpeed2(e, st) > 550^2 then return false end

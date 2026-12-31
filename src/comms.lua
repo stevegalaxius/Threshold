@@ -81,7 +81,6 @@ function Comms.nameOf(e,game)
  local r=satRecord(game,e)
  if r then return r.name or 'satellite' end
  if e.isPlayer then return e.hull and e.hull.name or 'your ship' end
- if e.kind=='station' then return e.locationId and require('src.locations').byId[e.locationId] and require('src.locations').byId[e.locationId].name or e.name or 'station' end
  return e.def and e.def.name or (e.hull and e.hull.name) or 'unknown ship'
 end
 function Comms.factionOf(game,e)

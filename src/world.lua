@@ -564,7 +564,7 @@ function Game:saveState()
 		-- station ownership, stalls, buy orders and retools (these weren't saved before)
 		stakes = Persistence.copy(u.stakes), stakeOffers = Persistence.copy(u.stakeOffers), stalls = Persistence.copy(u.stalls),
 		buyOrders = Persistence.copy(u.buyOrders), retool = Persistence.copy(u.retool),
-		stationMagazines = Persistence.copy(u.stationMagazines), shakedowns = Persistence.copy(u.shakedowns), standoffs = Persistence.copy(u.standoffs), shakeBarred = Persistence.copy(u.shakeBarred),
+		stationMagazines = Persistence.copy(u.stationMagazines),
 		wreckContractNotice = self.state == "dead" and self.wreckContractNotice or nil }
 	local p = self.player
 	if p and not p.dead then
@@ -613,11 +613,8 @@ function Game:loadState(state)
 	self.universe.stalls = Persistence.copy(state.stalls)
 	self.universe.buyOrders = Persistence.copy(state.buyOrders)
 	self.universe.retool = Persistence.copy(state.retool)
-	-- station guns' rounds and recent shakedowns (src/station_arms.lua, src/shakedown.lua)
+	-- station guns' rounds (src/station_arms.lua)
 	self.universe.stationMagazines = Persistence.copy(state.stationMagazines)
-	self.universe.shakedowns = Persistence.copy(state.shakedowns)
-	self.universe.standoffs = Persistence.copy(state.standoffs)
-	self.universe.shakeBarred = Persistence.copy(state.shakeBarred)
 	-- retooled stations' facilities, before anything reads the layout
 	require('src.retool').apply(self.universe)
 	self.universe.notifications = Persistence.copy(state.notifications)

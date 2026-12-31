@@ -905,28 +905,12 @@ T.hideoutGap = 30000
 -- An outpost's bubble (Fields.outposts): one minor station and a little rock.
 T.outpostRadius = 18000
 -- Outpost traffic (docs/world/station-roles.md): homes at each outpost's
--- station open to NPCs of its planet (src/npc_home.lua), and how often a
--- wildcat's sortie goes to rob an outpost in its system instead of raiding traffic.
+-- station open to NPCs of its planet (src/npc_home.lua).
 T.outpostHomes = 2             -- NPC homes per outpost station
-T.wildcatOutpostRaidChance = 0.25
--- Shakedowns (src/shakedown.lua): anyone armed threatening a station.
-T.shakedownShare = 0.3         -- share of each shelved good an unarmed station hands over, hold allowing
-T.shakedownStandFirm = 2       -- a station whose guns' dps is this many times the demander's refuses; less armed, it pays less
 T.stationArmsMax = 4            -- most guns a station mans (src/station_arms.lua)
 T.stationDpsMax = 300           -- most damage per second a station's guns do together
 T.stationTurretTurn = 30        -- degrees a second a station turret turns at most: fast ships can outrun it
 T.stationMagazineRounds = 120  -- rounds each station gun keeps in its magazine, topped up off the station's shelves
-T.shakedownHeat = 80           -- heat at the station for the player who made the demand
-T.shakedownStanding = 10       -- standing lost with the station's owner
-T.shakedownCooldown = 600      -- s before the same station can be shaken down again
-T.shakedownBar = 1800          -- s a station won't let a ship that shook it down dock
-T.shakedownWindow = 60         -- s a station has to give in before its answer stands
-T.shakedownPressure = 3000     -- damage on a station that matches its full nerve
-T.shakedownHelpNerve = 0.6     -- nerve police on their way (before the deadline) add
-T.shakedownCounter = 0.4       -- a counter-offer's cut of the share before any pressure
-T.shakedownTakeCut = 0.5       -- an NPC takes a counter worth this share of its demand, or presses
-T.shakedownPoliceClose = 20    -- s out: police this close count as at the station
-T.shakedownGuess = 0.5         -- how far off (either way) a crew's guess at a station's guns can be
 T.hideoutSpread = 90000
 -- The moons hold still round their planet (0). A period in seconds turns them
 -- as one rigid wheel; that put every moon's stations in a moving frame for

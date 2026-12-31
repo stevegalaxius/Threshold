@@ -7,8 +7,7 @@
 -- src/world_layout.lua can say `arms = n` (guns) to set it by hand.
 --
 -- Used by Game:armStation (online, src/game_scenery.lua), the offline
--- fights (src/encounters.lua E.stationDps) and shakedowns (src/shakedown.lua),
--- so all three see the same guns.
+-- fights (src/encounters.lua E.stationDps), so both see the same guns.
 local L=require('src.locations')
 local T=require('src.tuning')
 local Arms={}

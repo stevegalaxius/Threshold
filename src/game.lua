@@ -553,8 +553,6 @@ function Game:step(dt, sample)
 	if sample then markStep(sample, "alife") end
 	-- ship-to-ship conversations, and police inspections that open them
 	Net.run(self, "comms", nil, require("src.comms").update, self)
-	-- station shakedowns under way: deadlines, a demander gone (src/shakedown.lua)
-	if not self.sideScene and not self.preview then require("src.shakedown").update(self) end
 	Net.run(self, "contraband", nil, require("src.contraband").update, self)
 	Net.run(self, "ship scan", nil, require("src.ship_scan").update, self)
 	self:applyBoundary()

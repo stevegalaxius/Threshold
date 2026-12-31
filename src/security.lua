@@ -307,12 +307,6 @@ function S.reportRaid(game,attacker,victim,entry)
 end
 
 function S.hostile(game,e,o)
- -- the station a ship is pressing in a shakedown (S.target)
- if o and o.kind=='station' and o.locationId then
-  local r=e.alifeRecord or e.alifeId and game.universe.npcs[e.alifeId]
-  local so=r and r.shakedown and require('src.shakedown').standoff(game.universe,r.shakedown.station)
-  return so~=nil and so.station==require('src.locations').canonical(o.locationId) and so.stance~='pay'
- end
  if not o or o==e or o.kind~='ship' or o.dead or o.removed or o.dockState or o.driverProtected or o.unpiloted or o.podHidden
   or Combat.allied(game.universe,e,o) then return false end
  if o==e.aggressor then return true end
@@ -351,17 +345,6 @@ function S.hostile(game,e,o)
 end
 function S.target(game,e)
  local record=game.universe.npcs[e.alifeId]
- -- pressing a station in a shakedown (src/shakedown.lua): its guns are
- -- the target until it gives in or the standoff ends
- if record and record.shakedown then
-  local Shake=require('src.shakedown')
-  local so=Shake.standoff(game.universe,record.shakedown.station)
-  local st=so and so.stance~='pay' and game:locationEntity(so.station)
-  if st and st.body and not st.body:isDestroyed() then
-   e.combatTarget,e.lock=st,st;record.targetId=nil
-   return st
-  end
- end
  if game.time<(e.securityThink or 0) then return S.hostile(game,e,e.combatTarget) and e.combatTarget or nil end
  e.securityThink=game.time+T.securityThink
  -- a squad ship shoots at what its leader shoots at
