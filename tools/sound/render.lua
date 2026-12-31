@@ -28,14 +28,20 @@ local function wav(path, samples, frames, channels)
 	f:close()
 end
 
+-- Played through the mixer, so it's what you'd hear from your own ship.
 local function shot(folder, id, scale)
 	local t = os.clock()
-	local buf, n = Synth.render(recipes[id], scale, 1)
+	local _, n = Synth.render(recipes[id], scale, 1)
 	local took = (os.clock() - t) * 1000
-	local out, peak, sum = ffi.new("int16_t[?]", n), 0, 0
-	for i = 0, n - 1 do out[i] = buf[i] * 32767; peak = math.max(peak, math.abs(buf[i])); sum = sum + buf[i] end
-	wav(("%s/%s%s.wav"):format(folder, id, scale ~= 1 and "_x" .. scale or ""), out, n, 1)
-	print(("%-16s x%-4g %.2f s  peak %.2f  offset %+.4f  rendered in %.1f ms"):format(id, scale, n / Synth.RATE, peak, sum / n, took))
+	local mixer = Mixer.new(recipes)
+	mixer:receive({ volume = 1, shots = { id, scale, 0.85, 0, 20000, 0.12, 1, 0 } })
+	mixer.vol = 1
+	local blocks = math.ceil((n / Synth.RATE + 0.25) * Synth.RATE / Mixer.BLOCK)
+	local out, peak = ffi.new("int16_t[?]", blocks * Mixer.BLOCK * 2), 0
+	for b = 0, blocks - 1 do mixer:block(out, b * Mixer.BLOCK) end
+	for i = 0, blocks * Mixer.BLOCK * 2 - 1 do peak = math.max(peak, math.abs(out[i]) / 32767) end
+	wav(("%s/%s%s.wav"):format(folder, id, scale ~= 1 and "_x" .. scale or ""), out, blocks * Mixer.BLOCK, 2)
+	print(("%-16s x%-4g %.2f s  peak %.2f  rendered in %.1f ms"):format(id, scale, n / Synth.RATE, peak, took))
 end
 
 local function scene(folder, name, s)
@@ -67,7 +73,7 @@ local function bench()
 		for _ = 1, 400 do mixer:block(out, 0) end
 		local t0, worst = os.clock(), 0
 		for b = 1, blocks do
-			if shots and b % 8 == 0 then mixer:receive({ shots = { "explosion", 1, 0.4, 0, 9000, 0.2, 1, "fire_gun", 1, 0.4, 0.3, 9000, 0.2, 1 } }) end
+			if shots and b % 8 == 0 then mixer:receive({ shots = { "explosion", 1, 0.4, -0.5, 9000, 0.4, 1, 0.5, "fire_gun", 1, 0.4, 0.3, 9000, 0.4, 1, 0.5 } }) end
 			local a = os.clock()
 			mixer:block(out, 0)
 			worst = math.max(worst, os.clock() - a)
@@ -77,7 +83,7 @@ local function bench()
 	end
 	local function many(kind, n)
 		local v = {}
-		for i = 1, n do for _, x in ipairs({ kind .. i, kind, 1, i / n, 0.3, 0, 9000, 0.2, 1, 1, 0.5, 0.5 }) do v[#v + 1] = x end end
+		for i = 1, n do for _, x in ipairs({ kind .. i, kind, 1, i / n, 0.3, i / n - 0.5, 9000, 0.2, 1, 1, 0.5, 0.5, 0.4 }) do v[#v + 1] = x end end
 		return v
 	end
 	run("silence (the echo and limiter alone)", {})

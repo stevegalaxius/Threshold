@@ -56,34 +56,43 @@ end
 
 -- What it sounds like from here ------------------------------------------------
 
--- Gain, pan, how much of the treble survives and how much echo, for
--- something at x, y. Distance is counted in half screens, so what you see
--- is what you hear at any zoom. reach: how much further it carries.
+-- Gain, direction, how much of the treble survives, how much of the space
+-- around it you hear, and how far off it is (0..1), for something at x, y.
+-- Distance is counted in half screens, so what you see is what you hear at
+-- any zoom. reach: how much further it carries.
+-- You listen from a little above the map, facing up the screen: what passes
+-- close by swings across smoothly, and what's below you is behind you, so duller.
+local ABOVE = 0.3
 local function heard(x, y, reach)
-	local dx, dy = x - camera.x, y - camera.y
-	local d = sqrt(dx * dx + dy * dy) / (camera.half * (reach or 1))
+	local dx, dy = (x - camera.x) / camera.half, (y - camera.y) / camera.half
+	local d = sqrt(dx * dx + dy * dy)
+	local pan = dx / sqrt(d * d + ABOVE * ABOVE)
+	local behind = max(0, dy / sqrt(d * d + ABOVE * ABOVE))
+	d = d / (reach or 1)
 	if d > 4 then return nil end
-	local edge = 1 - d * d / 16
-	return edge / (1 + 1.7 * d * d) * camera.far, max(-0.8, min(0.8, dx / camera.half * 0.65)), 400 + 17600 * exp(-1.2 * d), 0.12 + 0.13 * d
+	local edge, far = 1 - d * d / 16, d / (d + 0.9)
+	return edge / (1 + 1.7 * d * d) * camera.far, pan, (400 + 17600 * exp(-1.2 * d)) * (1 - 0.45 * behind), 0.1 + 0.6 * far, far
 end
 
-local function voice(id, kind, scale, char, gain, pan, cutoff, echo, bend, p1, p2, p3)
+local function voice(id, kind, scale, char, gain, pan, cutoff, echo, bend, p1, p2, p3, far)
 	local v, i = voices, nVoice
 	v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5], v[i + 6] = id, kind, scale, char, gain, pan
-	v[i + 7], v[i + 8], v[i + 9], v[i + 10], v[i + 11], v[i + 12] = cutoff, echo, bend, p1, p2, p3
-	nVoice = i + 12
+	v[i + 7], v[i + 8], v[i + 9], v[i + 10], v[i + 11], v[i + 12], v[i + 13] = cutoff, echo, bend, p1, p2, p3, far or 0
+	nVoice = i + 13
 end
 
-local function shot(id, scale, gain, pan, cutoff, echo)
+local function shot(id, scale, gain, pan, cutoff, echo, far)
 	-- three of one sound within a few hundredths of a second is a volley;
 	-- more only makes it louder
 	local now, r = love.timer.getTime(), recent[id]
 	if not r then r = { 0, 0, 0 }; recent[id] = r end
 	if now - r[1] < 0.045 or gain < 0.01 then return end
+	-- the same thing again and again, off somewhere, sinks into the background
+	if far and far > 0.12 and now - r[1] < 0.35 then gain = gain * 0.75 end
 	r[1], r[2], r[3] = r[2], r[3], now
 	local s, i = shots, nShot
-	s[i + 1], s[i + 2], s[i + 3], s[i + 4], s[i + 5], s[i + 6], s[i + 7] = id, scale, gain, pan, cutoff, echo, 1
-	nShot = i + 7
+	s[i + 1], s[i + 2], s[i + 3], s[i + 4], s[i + 5], s[i + 6], s[i + 7], s[i + 8] = id, scale, gain, pan, cutoff, echo, 1, far or 0
+	nShot = i + 8
 end
 
 function Sound.ui(id, gain)
@@ -92,8 +101,8 @@ end
 
 function Sound.at(id, scale, gain, x, y, reach)
 	if not Sound.on then return end
-	local g, pan, cutoff, echo = heard(x, y, reach)
-	if g then shot(id, scale, g * gain, pan, cutoff, echo) end
+	local g, pan, cutoff, echo, far = heard(x, y, reach)
+	if g then shot(id, scale, g * gain, pan, cutoff, echo, far) end
 end
 
 -- Where a map's own coordinates sit in the map you're in; nil if it's not
@@ -133,7 +142,12 @@ local function onFire(e, slot)
 	local id, scale = Sound.fireSound(slot)
 	local x, y = place(e)
 	if not id or not x then return end
-	if e.isPlayer then shot(id, scale, 0.75, 0, 20000, 0.12)
+	if e.isPlayer then
+		-- from the side of the ship it's mounted on
+		local mount = slot.slot
+		local px = e.body:getPosition()
+		local mx = e.body:getWorldPoint(mount and mount.x or 0, mount and mount.y or 0)
+		shot(id, scale, 0.75, max(-0.35, min(0.35, (mx - px) / max(20, e.halfLength or 40) * 0.5)), 20000, 0.12)
 	else Sound.at(id, scale, 0.6, x, y, 1 + 0.25 * scale) end
 end
 
@@ -148,7 +162,16 @@ local function onHit(e, amount, source, cause)
 	local x, y = place(e)
 	if not x then return end
 	local burn = cause == "laser" or cause == "heat" or cause == "crushed"
-	Sound.at(burn and "hit_burn" or "hit_metal", max(0.6, min(2, (amount / 20) ^ 0.35)), e.isPlayer and 0.9 or 0.45, x, y)
+	local id, scale = burn and "hit_burn" or "hit_metal", max(0.6, min(2, (amount / 20) ^ 0.35))
+	if e.isPlayer then
+		-- on the side of whoever did it
+		local sx, sy
+		if type(source) == "table" and source ~= e then sx, sy = place(source) end
+		local dx, dy = (sx or x) - x, (sy or y) - y
+		shot(id, scale, 0.9, dx / sqrt(dx * dx + dy * dy + 1) * 0.55, 20000, 0.12)
+		return
+	end
+	Sound.at(id, scale, 0.45, x, y)
 end
 
 local lastBlast, lastBlastX, lastBlastY
@@ -169,7 +192,7 @@ local function onKill(e)
 	local x, y = e.body:getPosition()
 	-- (its blast was just reported: this one takes its place)
 	if lastBlast and lastBlastX == x and lastBlastY == y then nShot = min(nShot, lastBlast) end
-	Sound.at("ship_death", hullScale(e), e.isPlayer and 1 or 0.85, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
+	Sound.at("ship_death", hullScale(e), 1, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
 end
 
 local function mine(e) return game ~= nil and e ~= nil and e == game.player end
@@ -242,26 +265,27 @@ local function shipSounds(e, scene, own)
 	local ds = e.dockState
 	if ds and ds.phase ~= "tractor" then return end
 	local x, y, vx, vy = Live.pose(game, e)
-	local g, pan, cutoff, echo, bend = 1, 0, 20000, 0.06, 1
+	local g, pan, cutoff, echo, bend, far = 1, 0, 20000, 0.06, 1, 0
 	if not own then
-		g, pan, cutoff, echo = heard(x, y)
+		g, pan, cutoff, echo, far = heard(x, y)
 		if not g then return end
+		echo = 0.12 + 0.2 * far
 		bend = doppler(x, y, vx, vy)
 	end
 	local id, scale, char = idOf(e), hullScale(e), charOf(e.hull and e.hull.id)
 	local burn = min(1, abs(e.mainBurn or 0))
 	local jets = min(1, max(abs(e.sideBurn or 0), e.retroBurn or 0, e.foreBurn or 0, abs(e.turnBurn or 0) * 0.6))
 	if own or burn > 0.03 or jets > 0.05 then
-		voice("e" .. id, "engine", scale, char, g * (own and 0.42 or 0.36) * scale ^ 0.25, pan, cutoff, echo, bend, burn, e.afterburn and burn or 0, own and jets or jets * 0.6)
+		voice("e" .. id, "engine", scale, char, g * (own and 0.42 or 0.36) * scale ^ 0.25, pan, cutoff, echo, bend, burn, e.afterburn and burn or 0, own and jets or jets * 0.6, far)
 	end
 	for i, slot in ipairs(e.weapons or {}) do
 		local w = slot.w
 		if w.beam and slot.beams and scene.time - slot.beams.t < 0.06 then
 			local hit
 			for _, l in ipairs(slot.beams.lines) do hit = hit or l[5] end
-			voice("b" .. id .. "." .. i, "beam", max(0.5, (w.damage / 85) ^ 0.5), charOf(slot.module and slot.module.id), g * 0.5 * (slot.beams.alpha or 1), pan, cutoff, echo + 0.06, bend, 1, hit and 1 or 0, 0)
+			voice("b" .. id .. "." .. i, "beam", max(0.5, (w.damage / 85) ^ 0.5), charOf(slot.module and slot.module.id), g * 0.5 * (slot.beams.alpha or 1), pan, cutoff, echo + 0.06, bend, 1, hit and 1 or 0, 0, far)
 		elseif w.kind == "drill" and (slot.extend or 0) > 0.02 then
-			voice("d" .. id .. "." .. i, "drill", max(0.6, (w.damage / 25) ^ 0.5), char, g * 0.55, pan, cutoff, echo, bend, slot.extend, slot.drillHit and 1 or 0, 0)
+			voice("d" .. id .. "." .. i, "drill", max(0.6, (w.damage / 25) ^ 0.5), char, g * 0.55, pan, cutoff, echo, bend, slot.extend, slot.drillHit and 1 or 0, 0, far)
 		end
 	end
 end
@@ -282,10 +306,10 @@ local function missileSounds()
 	for i = n + 1, #missiles do missiles[i] = nil end
 	for _, m in ipairs(closest(missiles, 6)) do
 		local p = m.p
-		local g, pan, cutoff, echo = heard(p.x, p.y)
+		local g, pan, cutoff, _, far = heard(p.x, p.y)
 		if g then
 			local big = p.size == "L" and 1.8 or p.size == "M" and 1.2 or 0.8
-			voice("m" .. idOf(p), "missile", big, 0.5, g * 0.3, pan, cutoff, echo, doppler(p.x, p.y, p.vx, p.vy), 1, 0, 0)
+			voice("m" .. idOf(p), "missile", big, 0.5, g * 0.3, pan, cutoff, 0.12 + 0.2 * far, doppler(p.x, p.y, p.vx, p.vy), 1, 0, 0, far)
 		end
 	end
 end
@@ -404,19 +428,24 @@ local function wanted()
 	return list
 end
 
+-- What the audio thread needs of each recipe.
+function Sound.recipes()
+	local recipes = {}
+	for id, r in pairs(data.sounds) do
+		recipes[id] = { layers = r.layers, gain = r.gain, drive = r.drive, vary = r.vary, takes = r.takes, max = r.max, room = r.room }
+	end
+	return recipes
+end
+
 -- Content must be loaded. Safe to call again. link stands in for the audio
 -- thread in the tests: { inbox, outbox, thread }.
 function Sound.start(link)
 	if Sound.on or not link and not (love.audio and love.sound and love.thread) then return end
-	local recipes = {}
-	for id, r in pairs(data.sounds) do
-		recipes[id] = { layers = r.layers, gain = r.gain, drive = r.drive, vary = r.vary, takes = r.takes, max = r.max }
-	end
 	if link then inbox, outbox, thread = link.inbox, link.outbox, link.thread
 	else
 		inbox, outbox = love.thread.newChannel(), love.thread.newChannel()
 		thread = love.thread.newThread("src/sound/thread.lua")
-		thread:start(inbox, outbox, recipes)
+		thread:start(inbox, outbox, Sound.recipes())
 	end
 	inbox:push({ want = wanted() })
 	for name, f in pairs(listeners) do events.on(name, f) end

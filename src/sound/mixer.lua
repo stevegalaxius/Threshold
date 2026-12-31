@@ -10,6 +10,14 @@
 	  volume, room (0 open space .. 1 inside a station), quiet (0..1: hold
 	           the world's sounds down, for the pause menu)
 
+	Where a sound is: the last number in each is how far off it is, 0 at your
+	own ship to 1 at the edge of earshot, and pan is its direction, -1..1.
+	Something to one side reaches the far ear a little later and duller
+	(ears), and something far off is mostly heard as the space it's in: its
+	own sound sinks and its reflections come up (outside), so a dozen things
+	at once stay a dozen things in different places. Screen sounds have no
+	place at all, which is what keeps them apart from the world.
+
 	One-off sounds are rendered from their recipe the first time they're
 	needed and kept (Mixer:take); the game has most of them made while it
 	loads. Everything else is worked out as it plays.
@@ -20,21 +28,28 @@ local Voices = require("src.sound.voices")
 local RATE = Synth.RATE
 local abs, min, max, exp, floor, cos, sin, pi = math.abs, math.min, math.max, math.exp, math.floor, math.cos, math.sin, math.pi
 
-local Mixer = { BLOCK = 128, VOICE = 12, SHOT = 7, MAX_SHOTS = 40, KEEP = 48 * 1024 * 1024 }
+local Mixer = { BLOCK = 128, VOICE = 13, SHOT = 8, MAX_SHOTS = 40, KEEP = 96 * 1024 * 1024 }
 Mixer.__index = Mixer
 local BLOCK = Mixer.BLOCK
 
 -- The echo: four delays feeding each other. Prime lengths, so it doesn't ring.
 local DELAYS = { 1559, 1949, 2389, 2903 }
+-- The space one-off sounds go off in: bigger, and with a first reflection
+-- off to each side before the rest arrives.
+local FIELD = { 2111, 2657, 3191, 3823, 4447, 5099, 5749, 6481 }
+local FIRST = 16384
+local BUSES = { "voiceL", "voiceR", "shotL", "shotR", "farL", "farR", "echoL", "echoR", "fieldL", "fieldR" }
 
 function Mixer.new(recipes)
 	local self = setmetatable({ recipes = recipes or {}, bank = {}, bytes = 0, clock = 0, wanted = {},
 		voices = {}, order = {}, shots = {}, volume = 0.8, room = 0, quiet = 0, seed = 7,
 		vol = 0, hush = 0, roomNow = 0, limit = 0, duck = 0 }, Mixer)
 	self.mono = ffi.new("float[?]", BLOCK)
-	for _, k in ipairs({ "voiceL", "voiceR", "shotL", "shotR", "echoL", "echoR" }) do self[k] = ffi.new("float[?]", BLOCK) end
+	for _, k in ipairs(BUSES) do self[k] = ffi.new("float[?]", BLOCK) end
 	self.lines, self.at, self.damp = {}, { 0, 0, 0, 0 }, ffi.new("float[4]")
 	for i, n in ipairs(DELAYS) do self.lines[i] = ffi.new("float[?]", n) end
+	self.field, self.fieldAt, self.fieldDamp = ffi.new("float[?]", FIELD[8] * 8), ffi.new("int[8]"), ffi.new("double[8]")
+	self.first, self.firstAt, self.firstDamp, self.low = ffi.new("float[?]", FIRST * 2), 0, ffi.new("double[2]"), ffi.new("double[2]")
 	return self
 end
 
@@ -54,12 +69,17 @@ end
 
 local function renderTake(self, e, pause)
 	local i = #e.takes + 1
-	local buf, n = Synth.render(self.recipes[e.id], 2 ^ (e.step / 3), i * 7919 + #e.id * 131 + e.id:byte(-1), pause)
+	local buf, n, right = Synth.render(self.recipes[e.id], 2 ^ (e.step / 3), i * 7919 + #e.id * 131 + e.id:byte(-1), pause)
 	-- (kept in 16 bits: half the memory)
-	local kept = ffi.new("int16_t[?]", n)
-	for j = 0, n - 1 do kept[j] = buf[j] * 32767 end
-	e.takes[i] = { buf = kept, n = n }
-	self.bytes = self.bytes + n * 2
+	local function keep(b)
+		local kept = ffi.new("int16_t[?]", n)
+		for j = 0, n - 1 do kept[j] = b[j] * 32767 end
+		return kept
+	end
+	local kept = keep(buf)
+	local take = { buf = kept, right = right and keep(right) or kept, n = n, bytes = n * (right and 4 or 2) }
+	e.takes[i] = take
+	self.bytes = self.bytes + take.bytes
 	-- over the budget: drop what hasn't been heard for longest
 	while self.bytes > self.KEEP do
 		local oldest, key
@@ -67,7 +87,7 @@ local function renderTake(self, e, pause)
 			if o ~= e and #o.takes > 0 and (not oldest or o.used < oldest.used) then oldest, key = o, k end
 		end
 		if not oldest then break end
-		for _, t in ipairs(oldest.takes) do self.bytes = self.bytes - t.n * 2 end
+		for _, t in ipairs(oldest.takes) do self.bytes = self.bytes - t.bytes end
 		self.bank[key] = nil
 	end
 end
@@ -122,16 +142,19 @@ end
 
 -- Messages -----------------------------------------------------------------------
 
--- Equal power: something crossing the screen doesn't dip in the middle.
-local function sides(pan)
-	local a = (max(-1, min(1, pan)) + 1) * pi / 4
-	return cos(a), sin(a)
+-- What each ear gets from a direction: level, delay in samples, and how
+-- much treble the head leaves (as a share of the cutoff).
+local EAR = 0.00066 * RATE
+local function ears(pan)
+	pan = max(-1, min(1, pan))
+	local a = (pan * 0.82 + 1) * pi / 4
+	return cos(a), sin(a), max(0, pan) * EAR, max(0, -pan) * EAR, 1 - 0.8 * max(0, pan), 1 - 0.8 * max(0, -pan)
 end
 
 -- How much of the old value a one-pole filter keeps for a cutoff.
 local function keep(cutoff) return exp(-2 * pi * min(cutoff, 20000) / RATE) end
 
-function Mixer:play(id, scale, gain, pan, cutoff, echo, rate)
+function Mixer:play(id, scale, gain, pan, cutoff, echo, rate, far)
 	if #self.shots >= self.MAX_SHOTS then
 		-- full: the quietest one makes way, if it's quieter than this
 		local q, qi
@@ -144,10 +167,10 @@ function Mixer:play(id, scale, gain, pan, cutoff, echo, rate)
 	end
 	local take, bend = self:take(id, scale)
 	if not take then return end
-	local l, r = sides(pan)
+	local l, r, dl, dr, kl, kr = ears(pan)
 	self.seed = Synth.nextRandom(self.seed)
-	self.shots[#self.shots + 1] = { take = take, pos = 0, gain = gain, l = l * gain, r = r * gain, echo = echo, keep = keep(cutoff), z = 0,
-		rate = rate * bend * (1 + 0.025 * self.seed / 2147483648) }
+	self.shots[#self.shots + 1] = { take = take, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
+		far = far, echo = echo, keepL = keep(cutoff * kl), keepR = keep(cutoff * kr), z = 0, y = 0, rate = rate * bend * (1 + 0.025 * self.seed / 2147483648) }
 end
 
 function Mixer:receive(m)
@@ -166,14 +189,14 @@ function Mixer:receive(m)
 			if v then
 				v.scale, v.char, v.goal, v.pan = list[i + 2], list[i + 3], list[i + 4], list[i + 5]
 				v.keep, v.echo, v.bendGoal = keep(list[i + 6]), list[i + 7], list[i + 8]
-				v.t1, v.t2, v.t3 = list[i + 9], list[i + 10], list[i + 11]
+				v.t1, v.t2, v.t3, v.far = list[i + 9], list[i + 10], list[i + 11], list[i + 12]
 				v.bend = v.bend or v.bendGoal
 			end
 		end
 	end
 	list = m.shots
 	for i = 1, list and #list or 0, Mixer.SHOT do
-		self:play(list[i], list[i + 1], list[i + 2], list[i + 3], list[i + 4], list[i + 5], list[i + 6])
+		self:play(list[i], list[i + 1], list[i + 2], list[i + 3], list[i + 4], list[i + 5], list[i + 6], list[i + 7])
 	end
 	list = m.want
 	for i = 1, list and #list or 0, 2 do self:want(list[i], list[i + 1]) end
@@ -197,19 +220,50 @@ local function addVoice(mono, L, R, EL, ER, n, z, k, l0, r0, l1, r1, echo)
 	return z
 end
 
-local function addShot(buf, count, L, R, EL, ER, n, pos, rate, z, k, l, r, echo)
+-- The same for something off to a side: the far ear hears it late and dull.
+-- tail holds the last 32 samples of the block before.
+local function addAside(v, mono, L, R, EL, ER, FL, FR, n, l1, r1, dl, dr, kl, kr, echo, field)
+	local tail = v.tail
+	if not tail then tail = ffi.new("float[?]", 32 + BLOCK); v.tail = tail end
+	ffi.copy(tail + 32, mono, n * 4)
+	local l0, r0, z, y = v.l or 0, v.r or 0, v.z, v.y or 0
+	local p0, q0 = v.dl or dl, v.dr or dr
+	local sl, sr, sp, sq = (l1 - l0) / n, (r1 - r0) / n, (dl - p0) / n, (dr - q0) / n
 	for i = 0, n - 1 do
-		local j = floor(pos)
-		if j + 1 >= count then return pos, z, true end
-		local f = pos - j
-		local x = (buf[j] + (buf[j + 1] - buf[j]) * f) * (1 / 32767)
-		z = x + (z - x) * k
-		local a, b = z * l, z * r
+		l0, r0, p0, q0 = l0 + sl, r0 + sr, p0 + sp, q0 + sq
+		local at = 32 + i - p0
+		local j = floor(at)
+		local x = tail[j] + (tail[min(j + 1, 32 + i)] - tail[j]) * (at - j)
+		z = x + (z - x) * kl
+		at = 32 + i - q0; j = floor(at)
+		x = tail[j] + (tail[min(j + 1, 32 + i)] - tail[j]) * (at - j)
+		y = x + (y - x) * kr
+		local a, b = z * l0, y * r0
 		L[i], R[i] = L[i] + a, R[i] + b
 		EL[i], ER[i] = EL[i] + a * echo, ER[i] + b * echo
+		FL[i], FR[i] = FL[i] + a * field, FR[i] + b * field
+	end
+	ffi.copy(tail, tail + n, 32 * 4)
+	v.z, v.y, v.dl, v.dr = z, y, dl, dr
+end
+
+local function addShot(left, right, count, L, R, FL, FR, n, pos, rate, z, y, kl, kr, lateL, lateR, l, r, dry, wet)
+	for i = 0, n - 1 do
+		if pos - max(lateL, lateR) >= count - 2 then return pos, z, y, true end
+		local at, x = pos - lateL, 0
+		local j = floor(at)
+		if j >= 0 and j + 1 < count then x = (left[j] + (left[j + 1] - left[j]) * (at - j)) * (1 / 32767) end
+		z = x + (z - x) * kl
+		at, x = pos - lateR, 0
+		j = floor(at)
+		if j >= 0 and j + 1 < count then x = (right[j] + (right[j + 1] - right[j]) * (at - j)) * (1 / 32767) end
+		y = x + (y - x) * kr
+		local a, b = z * l, y * r
+		L[i], R[i] = L[i] + a * dry, R[i] + b * dry
+		FL[i], FR[i] = FL[i] + a * wet, FR[i] + b * wet
 		pos = pos + rate
 	end
-	return pos, z, false
+	return pos, z, y, false
 end
 
 -- In place: takes the sends in L and R, leaves the echo there.
@@ -240,6 +294,62 @@ local function reverb(self, L, R, n)
 	self.at[1], self.at[2], self.at[3], self.at[4] = i1, i2, i3, i4
 end
 
+-- The same for what goes off outside: takes the sends in L and R, leaves
+-- what comes back. First two reflections, each on the other side from the
+-- sound and dull, then the open dark behind them. Inside a station it's
+-- shorter and brighter.
+local function outside(self, L, R, n)
+	local first, w, fd = self.first, self.firstAt, self.firstDamp
+	local line, at, damp, most = self.field, self.fieldAt, self.fieldDamp, FIELD[8]
+	local room = self.roomNow
+	local back, k = 0.83 - 0.13 * room, 0.8 - 0.35 * room
+	local near, late = floor(RATE * (0.083 - 0.05 * room)), floor(RATE * (0.127 - 0.07 * room))
+	local pre = floor(RATE * 0.024)
+	local z0, z1 = fd[0], fd[1]
+	for i = 0, n - 1 do
+		local a, b = L[i], R[i]
+		first[w * 2], first[w * 2 + 1] = a, b
+		local e, f, g = (w - near) % FIRST * 2, (w - late) % FIRST * 2, (w - pre) % FIRST * 2
+		-- (crossed over: the left ear's reflection is of what the right heard)
+		z0 = first[e + 1] + (z0 - first[e + 1]) * 0.72
+		z1 = first[f] + (z1 - first[f]) * 0.72
+		local inL, inR, sum = first[g] + z0 * 0.5, first[g + 1] + z1 * 0.5, 0
+		local o0, o1, side = 0, 0, 1
+		for j = 0, 7 do
+			local x = line[j * most + at[j]]
+			x = x + (damp[j] - x) * k
+			damp[j] = x; sum = sum + x
+			if j % 2 == 0 then o0 = o0 + x * side else o1 = o1 + x * side; side = -side end
+		end
+		sum = sum * 0.25
+		for j = 0, 7 do
+			local p = at[j]
+			line[j * most + p] = (j % 2 == 0 and inL or inR) * 0.5 + (damp[j] - sum) * back + 1e-18
+			p = p + 1; if p == FIELD[j + 1] then p = 0 end
+			at[j] = p
+		end
+		w = (w + 1) % FIRST
+		L[i], R[i] = z0 * 0.55 + o0, z1 * 0.45 + o1
+	end
+	fd[0], fd[1], self.firstAt = z0, z1, w
+end
+
+-- Far things give way to near ones, and leave the lowest notes to them:
+-- a rumble has no direction, and a dozen of them are mud.
+local function stepBack(self, sL, sR, fL, fR, eL, eR, n, duck)
+	local low, k, release = self.low, 1 - exp(-2 * pi * 55 / RATE), exp(-1 / (RATE * 0.15))
+	local a, b = low[0], low[1]
+	for i = 0, n - 1 do
+		duck = max(abs(sL[i]), abs(sR[i]), duck * release)
+		local g = 1 / (1 + 1.4 * duck)
+		local l, r = fL[i] + eL[i], fR[i] + eR[i]
+		a, b = a + (l - a) * k, b + (r - b) * k
+		sL[i], sR[i] = sL[i] + (l - a) * g, sR[i] + (r - b) * g
+	end
+	low[0], low[1] = a, b
+	return duck
+end
+
 -- The last step: volume, engines giving way under explosions, and a limiter
 -- (it turns down at once for a peak and recovers over a fifth of a second),
 -- so a big fight gets dense rather than breaking up. Out in 16 bits.
@@ -265,7 +375,7 @@ function Mixer:block(out, at)
 	local n = BLOCK
 	self.clock = self.clock + n / RATE
 	local size = n * 4
-	for _, b in ipairs({ self.voiceL, self.voiceR, self.shotL, self.shotR, self.echoL, self.echoR }) do ffi.fill(b, size) end
+	for _, b in ipairs(BUSES) do ffi.fill(self[b], size) end
 	self.hush = self.hush + (self.quiet - self.hush) * SMOOTH * 0.4
 	self.roomNow = self.roomNow + (self.room - self.roomNow) * SMOOTH * 0.1
 	local world = 1 - self.hush
@@ -281,9 +391,13 @@ function Mixer:block(out, at)
 		else
 			if v.g > 0.0004 then
 				v.fill(v, self.mono, n)
-				local l, r = sides(v.pan)
+				local l, r, dl, dr, kl, kr = ears(v.pan)
 				l, r = l * v.g, r * v.g
-				v.z = addVoice(self.mono, self.voiceL, self.voiceR, self.echoL, self.echoR, n, v.z, v.keep, v.l or 0, v.r or 0, l, r, v.echo)
+				if v.pan == 0 and not v.tail then
+					v.z = addVoice(self.mono, self.voiceL, self.voiceR, self.echoL, self.echoR, n, v.z, v.keep, v.l or 0, v.r or 0, l, r, v.echo)
+				else
+					addAside(v, self.mono, self.voiceL, self.voiceR, self.echoL, self.echoR, self.fieldL, self.fieldR, n, l, r, dl, dr, v.keep ^ (1 / kl), v.keep ^ (1 / kr), v.echo, v.far * 0.35)
+				end
 				v.l, v.r = l, r
 			end
 			i = i + 1
@@ -292,10 +406,14 @@ function Mixer:block(out, at)
 	i = 1
 	while i <= #self.shots do
 		local s, done = self.shots[i], nil
-		s.pos, s.z, done = addShot(s.take.buf, s.take.n, self.shotL, self.shotR, self.echoL, self.echoR, n, s.pos, s.rate, s.z, s.keep, s.l, s.r, s.echo)
+		local near = s.far < 0.12
+		s.pos, s.z, s.y, done = addShot(s.take.buf, s.take.right, s.take.n, near and self.shotL or self.farL, near and self.shotR or self.farR, self.fieldL, self.fieldR,
+			n, s.pos, s.rate, s.z, s.y, s.keepL, s.keepR, s.lateL, s.lateR, s.l, s.r, 1 - 0.5 * s.far, s.echo)
 		if done then self.shots[i] = self.shots[#self.shots]; self.shots[#self.shots] = nil else i = i + 1 end
 	end
 	reverb(self, self.echoL, self.echoR, n)
+	outside(self, self.fieldL, self.fieldR, n)
+	self.nearby = stepBack(self, self.shotL, self.shotR, self.farL, self.farR, self.fieldL, self.fieldR, n, self.nearby or 0)
 	local vol = self.vol + (self.volume - self.vol) * SMOOTH
 	self.limit, self.duck = finish(out, at * 2, self.voiceL, self.voiceR, self.shotL, self.shotR, self.echoL, self.echoR, n, self.vol, vol, self.limit, self.duck)
 	self.vol = vol

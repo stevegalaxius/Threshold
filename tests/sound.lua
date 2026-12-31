@@ -14,11 +14,13 @@ return function()
  for _,id in ipairs(data.list.sounds) do
   local r=data.sounds[id]
   for _,scale in ipairs({0.4,1,2.5}) do
-   local buf,n=Synth.render(r,scale,3)
+   local buf,n,right=Synth.render(r,scale,3)
+   assert((right~=nil)==(r.room~=nil),id..' should be in stereo when it has a room, and only then')
    local peak,sum=0,0
    for i=0,n-1 do
-    assert(finite(buf[i]),id..' has a bad sample at scale '..scale)
-    peak=math.max(peak,math.abs(buf[i]));sum=sum+buf[i]
+    local other=right and right[i] or 0
+    assert(finite(buf[i]) and finite(other),id..' has a bad sample at scale '..scale)
+    peak=math.max(peak,math.abs(buf[i]),math.abs(other));sum=sum+buf[i]
    end
    assert(peak>0.02 and peak<=(r.gain or 0.8)+0.001,('%s peaks at %.3f at scale %g'):format(id,peak,scale))
    assert(math.abs(buf[n-1])<0.002,id..' ends on a click')
@@ -52,16 +54,33 @@ return function()
  local pcm=ffi.new('int16_t[?]',BLOCK*2)
  local function run(blocks) local peak=0;for _=1,blocks do mixer:block(pcm,0);for i=0,BLOCK*2-1 do peak=math.max(peak,math.abs(pcm[i])) end end;return peak end
  assert(run(50)==0,'silence is not silent')
- local engine={'e1','engine',1,0.5,0.5,0,20000,0.1,1,1,0,0}
+ local engine={'e1','engine',1,0.5,0.5,0,20000,0.1,1,1,0,0,0}
  mixer:receive({voices=engine,volume=1})
  assert(run(100)>500 and #mixer.order==1,'an engine makes no sound')
  mixer:receive({voices={}});run(400)
  assert(#mixer.order==0,'a stopped engine is still being mixed')
  local many={}
- for _=1,120 do for _,x in ipairs({'explosion',1,1,0,20000,0.3,1}) do many[#many+1]=x end end
+ for _=1,120 do for _,x in ipairs({'explosion',1,1,0,20000,0.3,1,0}) do many[#many+1]=x end end
  mixer:receive({shots=many})
  assert(#mixer.shots<=Mixer.MAX_SHOTS,'too many sounds at once')
  assert(run(200)<=32767*0.93,'the limiter let a pile of explosions through')
+ -- something off to the right reaches the right ear first and louder, and
+ -- an engine moving across from one side to the other doesn't click
+ local side=Mixer.new({tick={layers={{wave='noise',d=0.004}},takes=1}})
+ side:receive({volume=1,shots={'tick',1,1,1,20000,0,1,0.6}});side.vol=1
+ local ear=ffi.new('int16_t[?]',BLOCK*8)
+ for b=0,3 do side:block(ear,b*BLOCK) end
+ local first,loud={},{0,0}
+ for i=0,BLOCK*8-1 do local e=i%2+1;local x=math.abs(ear[i]);loud[e]=math.max(loud[e],x);if x>200 and not first[e] then first[e]=math.floor(i/2) end end
+ assert(first[2] and first[1] and first[1]-first[2]>=20 and loud[2]>loud[1]*1.5,'a sound on the right should reach the right ear first and louder')
+ side=Mixer.new({})
+ local last,jump=0,0
+ for b=0,200 do
+  local pan=math.sin(b/20)
+  side:receive({volume=1,voices={'t','station',1,0.5,0.5,pan,20000,0,1,1,0,0,0.5}});side:block(ear,0)
+  for i=0,BLOCK-1 do if b>60 then jump=math.max(jump,math.abs(ear[i*2]-last)) end;last=ear[i*2] end
+ end
+ assert(jump<2500,'a sound crossing over clicks: '..jump)
  -- a size that isn't ready borrows a near one, and is made next
  local take,bend=mixer:take('explosion',1.35)
  assert(take and bend~=1,'an unready size should borrow a near one')
@@ -91,6 +110,7 @@ return function()
   thread={getError=function() end,isRunning=function() return true end,wait=function() end}}
  Sound.start(link)
  local ok,err=xpcall(function()
+  for id,r in pairs(Sound.recipes()) do assert((r.room~=nil)==(data.sounds[id].room~=nil),id..' lost its room on the way to the audio thread') end
   assert(sent.want and #sent.want>40,'nothing was asked for ahead of time')
   local p=g.player
   g.camera.x,g.camera.y=p.body:getPosition()

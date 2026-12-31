@@ -89,38 +89,54 @@ function Voices.engine(v, out, n)
 	v.x1, v.x2, v.y1, v.y2, v.z1, v.z2, v.j1, v.j2 = x1, x2, y1, y2, z1, z2, j1, j2
 end
 
--- p1 on, p2 touching something. A beam laser: a mains-like buzz that lands
--- on its note from above, with spit in it where it burns.
+-- p1 on, p2 touching something. A beam laser: a transformer under load.
+-- Three saws a hair apart on a note too low to call one, pushed until they
+-- fill up with harmonics, and a throat that wanders. The arc tears at it,
+-- and harder where it burns.
 function Voices.beam(v, out, n)
 	v.age = (v.age or 0) + n / RATE
 	local on, hit = v.p1, v.p2
-	local f = 104 * v.scale ^ -0.6 * (0.9 + 0.3 * v.char) * v.bend * (1 + 0.9 * exp(-v.age / 0.03)) * (1 + 0.006 * wander(v, "w1", 6, n))
-	local s1, s2, s3 = f / RATE, f * 1.505 / RATE, 31 / RATE
-	local a1, a2, a3 = filter((1500 + 900 * hit) * v.scale ^ -0.3, 1.2)
-	local b1, b2, b3, bk = filter(5200, 0.8)
-	local p, q, m = v.a or 0, v.b or 0, v.c or 0
-	local x1, x2, z1, z2, r, spark = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng, v.spark or 0
+	local strike = exp(-v.age / 0.05)                  -- (it slams on, it doesn't fade in)
+	local f = 57 * v.scale ^ -0.5 * (0.88 + 0.3 * v.char) * v.bend * (1 - 0.05 * hit) * (1 + 0.007 * wander(v, "w1", 6, n))
+	local s1, s2, s3 = f / RATE, f * 1.0071 / RATE, f * 1.4953 / RATE
+	local a1, a2, a3 = filter((1500 + 900 * hit + 2500 * strike) * v.scale ^ -0.3, 0.7)
+	local b1, b2, b3, bk = filter((520 + 160 * wander(v, "w2", 2.5, n) + 330 * hit) * v.scale ^ -0.3, 2.4)
+	local c1, c2, c3, ck = filter((1300 + 420 * wander(v, "w3", 9, n)) * v.scale ^ -0.3, 0.8)
+	local p, q, m = v.a or 0, v.b or 0.31, v.c or 0.67
+	local x1, x2, y1, y2, z1, z2, r = v.x1 or 0, v.x2 or 0, v.y1 or 0, v.y2 or 0, v.z1 or 0, v.z2 or 0, v.rng
+	local torn, to, wait = v.torn or 1, v.to or 1, v.wait or 0
+	local depth, push = 0.35 + 0.6 * hit, 2.2 + 2 * hit + 3 * strike
+	local gBurn = 0.12 + 0.75 * hit + 0.5 * strike
 	for i = 0, n - 1 do
 		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
 		local noise = r * NOISE
+		wait = wait - 1
+		if wait <= 0 then to = 1 - depth * abs(noise); wait = RATE / 75 * (1.3 + noise * 0.6 * (torn - 0.5)) end
+		torn = torn + (to - torn) * 0.012
 		p = p + s1; if p >= 1 then p = p - 1 end
 		q = q + s2; if q >= 1 then q = q - 1 end
 		m = m + s3; if m >= 1 then m = m - 1 end
-		local buzz = (2 * p - 1 - blep(p, s1)) * 0.6 + (2 * q - 1 - blep(q, s2)) * 0.4
-		buzz = buzz * (0.78 + 0.22 * sin(m * TAU))
-		local t3 = buzz - x2
+		local x = (2 * (p + q) - 2 - blep(p, s1) - blep(q, s2)) * 0.5 + (2 * m - 1 - blep(m, s3)) * 0.35
+		x = x * push * torn
+		x = x / (1 + abs(x))
+		local t3 = x - x2
 		local t1 = a1 * x1 + a2 * t3
 		local tone = x2 + a2 * x1 + a3 * t3
 		x1, x2 = 2 * t1 - x1, 2 * tone - x2
-		if noise > 0.985 then spark = noise * 1.2 end
-		spark = spark * 0.96
-		t3 = noise * (0.12 + spark * hit) - z2
-		t1 = b1 * z1 + b2 * t3
-		local t2 = z2 + b2 * z1 + b3 * t3
+		t3 = x - y2
+		t1 = b1 * y1 + b2 * t3
+		local t2 = y2 + b2 * y1 + b3 * t3
+		y1, y2 = 2 * t1 - y1, 2 * t2 - y2
+		local throat = bk * t1
+		t3 = noise * torn * torn - z2
+		t1 = c1 * z1 + c2 * t3
+		t2 = z2 + c2 * z1 + c3 * t3
 		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
-		out[i] = (tone * 0.42 + bk * t1 * (0.3 + 0.5 * hit)) * on
+		x = tone * 0.3 + throat * 0.55 + (ck * t1 + t2 * 0.6) * gBurn
+		out[i] = x / (1 + abs(x) * 0.7) * on
 	end
-	v.a, v.b, v.c, v.x1, v.x2, v.z1, v.z2, v.rng, v.spark = p, q, m, x1, x2, z1, z2, r, spark
+	v.a, v.b, v.c, v.x1, v.x2, v.y1, v.y2, v.z1, v.z2, v.rng = p, q, m, x1, x2, y1, y2, z1, z2, r
+	v.torn, v.to, v.wait = torn, to, wait
 end
 
 -- p1 how far the drill is out and turning, p2 biting. The motor bogs down

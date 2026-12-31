@@ -3,7 +3,8 @@
 	no LÖVE calls, so the audio thread (src/sound/mixer.lua) and the command
 	line tool (tools/sound/render.lua) share it.
 
-	  Synth.render(recipe, scale, seed[, pause])  ->  float array, length in samples
+	  Synth.render(recipe, scale, seed[, pause])  ->  left, length in samples, right
+	  (right is nil when both ears hear the same)
 
 	scale is how big the thing making the sound is, 1 being what the recipe
 	was written for. Bigger things ring lower and longer, so one explosion
@@ -22,7 +23,7 @@ local bit = require("bit")
 local bxor, lshift, rshift, tobit = bit.bxor, bit.lshift, bit.rshift, bit.tobit
 local sqrt, sin, exp, tan, abs, max, min, floor, pi = math.sqrt, math.sin, math.exp, math.tan, math.abs, math.max, math.min, math.floor, math.pi
 
-local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6 } }
+local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7 } }
 local RATE = Synth.RATE
 local TAU = 2 * pi
 
@@ -61,14 +62,124 @@ local function sweep(v, k)
 	return v * k, v * k, 1
 end
 
-local function layerLength(l, long)
-	return (l.at or 0) * long + ((l.a or 0) + (l.h or 0) + (l.d or 0.1) * 6.9) * long
+-- (a resonance rings on after what set it off has died)
+local function combTail(l, pitch) return l.comb and 6.9 / (l.comb[1] * pitch) / -math.log(abs(l.comb[2])) or 0 end
+
+local function layerLength(l, long, pitch)
+	return (l.at or 0) * long + ((l.a or 0) + (l.h or 0) + (l.d or 0.1) * 6.9) * long + combTail(l, pitch)
 end
 
 function Synth.length(recipe, scale)
-	local long, t = (scale or 1) ^ LENGTH, 0
-	for _, l in ipairs(recipe.layers) do t = max(t, layerLength(l, long)) end
+	local long, pitch, t = (scale or 1) ^ LENGTH, (scale or 1) ^ PITCH, 0
+	for _, l in ipairs(recipe.layers) do t = max(t, layerLength(l, long, pitch)) end
+	if recipe.room then t = t + recipe.room[1] * long * 4 end
 	return min(t, recipe.max or 6)
+end
+
+-- Things that ring ---------------------------------------------------------------
+
+-- How a sheet of plate divides up when it's struck: every whole number of
+-- waves across by every whole number along. Dense and never in tune with
+-- itself, which is what makes it metal and not a chime.
+local PLATE = {}
+for i = 1, 12 do for j = 1, 12 do PLATE[#PLATE + 1] = (i * i + j * j * 0.47) / 1.47 end end
+table.sort(PLATE)
+
+-- wave = "ring": something struck. n resonances up from f, each with its own
+-- length: the high ones die first (damp). A few milliseconds of noise set
+-- them off, softened above `strike` Hz, so no two hits start alike.
+local function ring(src, count, l, f0, long, cutoff, s, pause)
+	local modes, n = l.modes or PLATE, l.n or 24
+	if l.modes then n = min(n, #modes) end
+	local burst = max(8, floor((l.burst or 0.003) * long * RATE))
+	local strike, damp, tilt = (l.strike or 3000) * cutoff, l.damp or 0.7, l.tilt or 0.4
+	local total = 0
+	for k = 1, n do
+		if pause and k % 4 == 0 then pause() end
+		s = nextRandom(s); local off = 1 + s * NOISE * (l.modes and 0.002 or 0.025)
+		s = nextRandom(s); local amp = l.modes and 1 or 0.65 + 0.35 * s * NOISE
+		local ratio = modes[k]
+		local f = f0 * ratio * off
+		if f < RATE * 0.42 then
+			amp = amp * ratio ^ -tilt * exp(-f / strike)
+			local tau = l.d * long / ratio ^ damp
+			-- each is a pair a hair apart, so it shimmers as it dies
+			for pair = 0, 1 do
+				local w = TAU * f * (1 + pair * 0.0035) / RATE
+				local r = exp(-1 / (tau * RATE))
+				local b1, b2, drive = 2 * r * math.cos(w), -r * r, sin(w) * amp * (burst * 0.33) ^ -0.5
+				local y1, y2 = 0, 0
+				local last = min(count - 1, burst + floor(tau * 6.9 * RATE))
+				for i = 0, last do
+					local x = 0
+					if i < burst then s = nextRandom(s); x = s * NOISE * drive end
+					local y = x + b1 * y1 + b2 * y2
+					y2, y1 = y1, y
+					src[i] = src[i] + y
+				end
+			end
+			total = total + amp * amp
+		end
+	end
+	local g = 1 / max(1e-6, total) ^ 0.5
+	for i = 0, count - 1 do src[i] = src[i] * g end
+	return s
+end
+
+-- wave = "stack": n harmonics of one low note, held together or let slide
+-- apart (fan), the high ones dying first (damp). A single one is a beep;
+-- forty are a horn, a transformer or an arc.
+local function stack(src, count, l, f0, f1, ft, long, s, pause)
+	local n, slope, damp, fan, stretch = l.n or 24, l.slope or 1, l.damp or 0, l.fan or 0, l.stretch or 0
+	local total, tau = 0, (l.d or 0.1) * long
+	local lead = ((l.a or 0) + (l.h or 0)) * long
+	for v = 1, l.voices or 2 do
+		for k = 1, n do
+			if pause and k % 4 == 0 then pause() end
+			s = nextRandom(s); local off = 1 + s * NOISE * (l.detune or 0.004)
+			s = nextRandom(s); local slide = 1 + s * NOISE * fan
+			s = nextRandom(s); local angle = s * NOISE * pi
+			local ratio = (l.odd and 2 * k - 1 or k) * (1 + stretch * k * k) ^ 0.5 * off
+			if f1 * ratio < RATE * 0.4 then
+				local amp = ratio ^ -slope
+				total = total + amp * amp
+				local x, y = math.cos(angle) * amp, sin(angle) * amp
+				local fade = damp > 0 and exp(-damp * (k - 1) / (tau * RATE)) or 1
+				local c, d = 1, 0
+				for i = 0, count - 1 do
+					if i % 32 == 0 then
+						local t = i / RATE
+						local w = TAU * min(0.45, (f1 + (f0 - f1) * slide * exp(-t / ft)) * ratio / RATE)
+						c, d = math.cos(w), sin(w)
+						if t > lead then c, d = c * fade, d * fade end
+					end
+					x, y = x * c - y * d, x * d + y * c
+					src[i] = src[i] + y
+				end
+			end
+		end
+	end
+	local g = 1 / max(1e-6, total) ^ 0.5
+	for i = 0, count - 1 do src[i] = src[i] * g end
+	return s
+end
+
+-- comb = { f, back, lp }: the layer heard down a pipe f Hz long. Noise comes
+-- out with a note and all its harmonics, the way a barrel or a tank gives one
+-- to a blast. back: how much comes round again, below 0 for a pipe with one
+-- end shut (odd harmonics). lp: what the walls soak up.
+local function comb(buf, n, first, f, back, lp)
+	local size = max(2, RATE / f - 0.5)
+	local whole = floor(size)
+	local part = size - whole
+	local k = exp(-TAU * min(lp or 4000, 18000) / RATE)
+	local z, g = 0, (1 - back * back) ^ 0.5
+	for i = first + whole + 1, n - 1 do
+		local late = buf[i - whole] + (buf[i - whole - 1] - buf[i - whole]) * part
+		z = late + (z - late) * k
+		buf[i] = buf[i] + z * back
+	end
+	for i = first, n - 1 do buf[i] = buf[i] * g end
 end
 
 -- One layer, added into out. The filter is a state variable filter, which
@@ -90,6 +201,21 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 	local attack, hold = max(0.0004, (l.a or 0) * long), (l.h or 0) * long
 	local decay = (l.d or 0.1) * long
 	local count = min(n - first, floor(((l.a or 0) + (l.h or 0) + (l.d or 0.1) * 6.9) * long * RATE))
+	-- Struck things and stacks are worked out first, then shaped like the
+	-- rest; a struck one fades by itself.
+	local src
+	if kind == 7 and count > 0 then
+		src = ffi.new("float[?]", count)
+		if wave == "ring" then
+			s = ring(src, count, l, f0, long, scale ^ CUTOFF, s, pause); hold = count
+		else
+			s = stack(src, count, l, f0, f1, ft, long, s, pause)
+		end
+	end
+	-- rough = { times a second, depth }: the level jumps about like a torn
+	-- flame or a bad contact
+	local rough, roughDepth, torn, tornTo, nextTear = l.rough and l.rough[1] or 0, l.rough and l.rough[2] or 0, 1, 1, 0
+	local tear = 1 - exp(-rough * 5 / RATE)
 	local kq = 1 / (l.q or 0.8)
 	local drive = l.drive or 0
 	local ratio, index, indexTau = l.ratio or 1.5, l.index or 2, (l.indexDecay or l.d or 0.1) * long
@@ -140,6 +266,8 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 		elseif kind == 5 then
 			mod = mod + step * ratio; if mod >= 1 then mod = mod - floor(mod) end
 			x = sin(phase * TAU + idx * sin(mod * TAU))
+		elseif kind == 7 then
+			x = src[i]
 		else
 			-- random clicks, f of them a second, that each die in about a millisecond
 			s = nextRandom(s)
@@ -164,40 +292,119 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 			tphase = tphase + trem; if tphase >= 1 then tphase = tphase - 1 end
 			x = x * (1 - tremDepth * (0.5 + 0.5 * sin(tphase * TAU)))
 		end
+		if rough > 0 then
+			if i >= nextTear then
+				s = nextRandom(s); tornTo = 1 - roughDepth * abs(s * NOISE)
+				s = nextRandom(s); nextTear = i + RATE / rough * (1 + 0.7 * s * NOISE)
+			end
+			torn = torn + (tornTo - torn) * tear
+			x = x * torn
+		end
 		out[first + i] = out[first + i] + x * level * gain
 		level = level + levelStep
 	end
 	return s
 end
 
+-- room = { seconds, how much, lp }: the space around it, sixteen echoes a
+-- moment that never line up. Turns one channel into two.
+local ROOM = { 1021, 1277, 1481, 1693, 1933, 2179, 2411, 2689 }
+local function room(L, R, n, long, r, pause)
+	local mix, k = r[2], exp(-TAU * (r[3] or 3500) / RATE)
+	local size = min(1.6, max(0.45, r[1] * long * 1.4))
+	local line, len, back, at, damp = {}, ffi.new("int[8]"), ffi.new("double[8]"), ffi.new("int[8]"), ffi.new("double[8]")
+	for j = 0, 7 do
+		len[j] = floor(ROOM[j + 1] * size)
+		back[j] = exp(-len[j] / RATE / (r[1] * long))
+	end
+	local most = len[7] + 1
+	line = ffi.new("float[?]", most * 8)
+	local x = ffi.new("double[8]")
+	for i = 0, n - 1 do
+		if pause and i % 2048 == 0 then pause() end
+		local sum = 0
+		for j = 0, 7 do
+			local y = line[j * most + at[j]]
+			damp[j] = y + (damp[j] - y) * k
+			x[j] = damp[j]; sum = sum + damp[j]
+		end
+		sum = sum * 0.25
+		local l, q = L[i], R[i]
+		for j = 0, 7 do
+			line[j * most + at[j]] = (j % 2 == 0 and l or q) + (x[j] - sum) * back[j]
+			local a = at[j] + 1; at[j] = a == len[j] and 0 or a
+		end
+		L[i] = l + (x[0] - x[2] + x[4] - x[6]) * mix
+		R[i] = q + (x[1] - x[3] + x[5] - x[7]) * mix
+	end
+end
+
 function Synth.render(recipe, scale, seed, pause)
 	scale = scale or 1
 	local n = max(64, floor(Synth.length(recipe, scale) * 1.1 * RATE))
-	local out = ffi.new("float[?]", n)
-	local s = Synth.seedState(seed or 1)
-	for _, l in ipairs(recipe.layers) do s = addLayer(out, n, l, scale, s, recipe.vary or 0.06, pause) end
+	local out, right = ffi.new("float[?]", n), recipe.room and ffi.new("float[?]", n)
+	local s, vary, pitch = Synth.seedState(seed or 1), recipe.vary or 0.06, scale ^ PITCH
+	for _, l in ipairs(recipe.layers) do
+		if l.comb or l.pan or l.wide then
+			-- (wide: each ear hears its own noise)
+			for side = 1, l.wide and right and 2 or 1 do
+				local part = ffi.new("float[?]", n)
+				s = addLayer(part, n, l, scale, s, vary, pause)
+				if l.comb then comb(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.comb[1] * pitch, l.comb[2], l.comb[3]) end
+				local pan = l.wide and side * 2 - 3 or l.pan or 0
+				local a, b = l.wide and (side == 1 and 1 or 0.15) or min(1, 1 - pan), l.wide and (side == 2 and 1 or 0.15) or min(1, 1 + pan)
+				for i = 0, n - 1 do
+					out[i] = out[i] + part[i] * a
+					if right then right[i] = right[i] + part[i] * b end
+				end
+				if pause then pause() end
+			end
+		elseif right then
+			local part = ffi.new("float[?]", n)
+			s = addLayer(part, n, l, scale, s, vary, pause)
+			for i = 0, n - 1 do out[i], right[i] = out[i] + part[i], right[i] + part[i] end
+		else
+			s = addLayer(out, n, l, scale, s, vary, pause)
+		end
+	end
 	-- The layers together push into a soft ceiling, then the whole thing is
 	-- set to the recipe's level: by its peak, or by its loudest 50 ms if
 	-- that's what stands out, so gain means the same in every recipe.
-	local drive, peak, sum = 1 + (recipe.drive or 0), 1e-6, 0
-	local window = floor(RATE * 0.05)
-	for i = 0, n - 1 do
-		local x = out[i] * drive
-		x = x / (1 + abs(x) * 0.5)
-		out[i] = x
-		sum = sum + x * x
-		if i >= window then sum = sum - out[i - window] * out[i - window] end
-		peak = max(peak, abs(x), 2.2 * sqrt(max(0, sum) / window))
+	local drive = 1 + (recipe.drive or 0)
+	local function push(b)
+		if pause then pause() end
+		for i = 0, n - 1 do local x = b[i] * drive; b[i] = x / (1 + abs(x) * 0.5) end
 	end
+	push(out)
+	if right then push(right); room(out, right, n, scale ^ LENGTH, recipe.room, pause) end
+	local window, peak = floor(RATE * 0.05), 1e-6
+	local function loudest(b)
+		if pause then pause() end
+		local sum = 0
+		for i = 0, n - 1 do
+			local x = b[i]
+			sum = sum + x * x
+			if i >= window then sum = sum - b[i - window] * b[i - window] end
+			peak = max(peak, abs(x), 2.2 * sqrt(max(0, sum) / window))
+		end
+	end
+	loudest(out)
+	if right then loudest(right) end
 	local g = (recipe.gain or 0.8) / peak
 	-- (what's too quiet to hear at the end is only memory)
-	while n > 64 and abs(out[n - 1]) * g < 0.0012 do n = n - 1 end
-	local fade = min(n, 512)
-	for i = 0, n - 1 do
-		local left = n - 1 - i
-		out[i] = out[i] * g * (left < fade and left / fade or 1)
+	local floorLevel = right and 0.0025 or 0.0012
+	while n > 64 and abs(out[n - 1]) * g < floorLevel and (not right or abs(right[n - 1]) * g < floorLevel) do n = n - 1 end
+	local fade = min(n, right and 4096 or 512)
+	local function trim(b)
+		if pause then pause() end
+		for i = 0, n - 1 do
+			local left = n - 1 - i
+			b[i] = b[i] * g * (left < fade and left / fade or 1)
+		end
 	end
-	return out, n
+	trim(out)
+	if right then trim(right) end
+	return out, n, right
 end
 
 return Synth
