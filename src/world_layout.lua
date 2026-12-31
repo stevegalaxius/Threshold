@@ -624,8 +624,14 @@ W.navigation={
 --  `spread` px along the pass and `side` px off it. They move to the next
 --  pass's window once you're well away from them.
 -- plaster: old, crowded space (Earth and Jove) by area: its station clutter
---  multiplied by this, a board in every highway gap, and
---  fadedShare of all its boards long forgotten (screens dim, lights dead).
+--  multiplied by this, and a board in every highway gap.
+-- derelicts: long-forgotten boards (screens dark, lights dead) adrift in a
+--  planet's deep space, out where the cyclers pass: this many in that
+--  planet's system, from `from` to `to` of the way out to the system's edge,
+--  within `near` rad round of a cycler loop's boarding window, tumbling at
+--  up to `spin` rad/s and drifting up to `drift` px/s.
+-- gap: the least px between two boards' edges; a spot closer than that to
+--  one already placed is left empty.
 -- turn: how a long board swings to face the nearest ship within `watch` px:
 --  at most `rate` rad/s, `accel` rad/s/s; `keep` is the seconds between its
 --  station-keeping puffs (a range).
@@ -638,7 +644,9 @@ W.billboards={
  highways={nearEnds=2,every=3,busyBody=10,side=500,tilt=0.25},
  turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
  cyclers={per=3,spread=1800,side=900},
- plaster={earth=2.5,luna=1.5,jupiter=2.5,io=1.5,europa=1.5,ganymede=1.5,callisto=1.5,fadedShare=0.35},
+ gap=250,
+ plaster={earth=2.5,luna=1.5,jupiter=2.5,io=1.5,europa=1.5,ganymede=1.5,callisto=1.5},
+ derelicts={earth=10,jupiter=14,from=0.6,to=0.95,near=0.5,spin=0.03,drift=8},
 }
 -- A station's traffic: its role (W.defaults.stationAds), +hub if it's a
 -- logistics hub, +perHome for each 1000 people living there, +perRoute for

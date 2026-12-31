@@ -545,8 +545,10 @@ end
 -- A steady number from a key in [0, 1): a spot's own jitter, the same each time.
 local function jitter(key, salt)
 	local h = 7
-	for c = 1, #key do h = (h * 31 + key:byte(c) + salt) % 1000003 end
-	return h / 1000003
+	for c = 1, #key do h = (h * 31 + key:byte(c)) % 1000003 end
+	-- (scrambled, so keys a letter apart land far apart)
+	local v = math.sin(h * 12.9898 + salt * 78.233) * 43758.5453
+	return v - floor(v)
 end
 
 function Game:billboards()
@@ -561,11 +563,21 @@ function Game:billboards()
 	local function add(b, pool, keyName, kind, animated, area)
 		if #pool == 0 then return end
 		b.key, b.kind = keyName, kind
-		b.faded = (area and plaster[area] and not animated and kind ~= "long" and jitter(keyName, 9) < plaster.fadedShare) or nil
+
 		b.panels = kind == "single" and 1 or kind == "double" and 2 or 3
 		b.ads = adsAt(pool, keyName, animated and cfg.quiet.cycle or b.panels)
 		b.animated = animated or nil
 		b.turns = kind == "long" or nil
+		-- (never on top of another: where it is now against the rest; a
+		-- station's scatter turns as one, so the gaps hold as it orbits)
+		local x, y = b.place(self, self.universe and self.universe.clock or 0)
+		if x then
+			local r = b.panels == 3 and 590 or b.panels == 2 and 290 or 220
+			for _, o in ipairs(list) do
+				if o.x0 and (o.x0 - x) ^ 2 + (o.y0 - y) ^ 2 < (r + o.r + cfg.gap) ^ 2 then return end
+			end
+			b.x0, b.y0, b.r = x, y, r
+		end
 		b.w, b.fire = 0, 0
 		b.keepAt = self.time + cfg.turn.keep[1] + boardRandom:random() * (cfg.turn.keep[2] - cfg.turn.keep[1])
 		list[#list + 1] = b
@@ -732,6 +744,38 @@ function Game:billboards()
 				if not s then return end
 				return s.x + cos(s.a) * along - sin(s.a) * side, s.y + sin(s.a) * along + cos(s.a) * side, s.a + tilt
 			end }, pool, kk, k == 2 and "double" or "single")
+		end
+	end
+	-- long-forgotten boards adrift in the deep space where the cyclers pass
+	local dr = cfg.derelicts
+	local count = planet and dr[planet]
+	local SS = planet and T.systemSpace and T.systemSpace[planet]
+	if count and SS then
+		local ox, oy = 0, 0
+		local clock = self.universe and self.universe.clock or 0
+		if not self.space then ox, oy = Fields.bodyCenter(self.fieldId, clock); ox, oy = -ox, -oy end
+		-- (the bearings of the loops' boarding windows, or anywhere if none)
+		local bearings = {}
+		for _, leg in ipairs(Cyc.departuresFrom(planet, clock)) do
+			local x, y = Cyc.boardPoint(leg)
+			if x then bearings[#bearings + 1] = math.atan2(y, x) end
+		end
+		for k = 1, count do
+			local kk = planet .. ":derelict:" .. k
+			local around = #bearings > 0 and bearings[(k - 1) % #bearings + 1] or jitter(kk, 1) * pi * 2
+			local a = around + (jitter(kk, 2) * 2 - 1) * dr.near
+			local r = SS.radius * (dr.from + jitter(kk, 3) * (dr.to - dr.from))
+			local x0, y0 = cos(a) * r + ox, sin(a) * r + oy
+			local spin = (jitter(kk, 4) * 2 - 1) * dr.spin
+			local da, dv = jitter(kk, 5) * pi * 2, jitter(kk, 6) * dr.drift
+			local a0 = jitter(kk, 7) * pi * 2
+			local n = #list
+			add({ place = function(_, t)
+				-- (a slow drift back and forth, never off on its own for good)
+				local d = dv * 600 * sin(t / 600 + a0)
+				return x0 + cos(da) * d, y0 + sin(da) * d, a0 + spin * t
+			end }, pool, kk, jitter(kk, 8) < 0.25 and "double" or "single")
+			if #list > n then list[#list].faded = true end
 		end
 	end
 	return list
