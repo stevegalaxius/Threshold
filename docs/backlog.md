@@ -30,9 +30,6 @@ backend exists; what's missing is what owning lets you do, and a way to hire.
 Fix when they show in play; they don't set the direction.
 
 - **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it. `love . --probe leak` (six waves of gunners near the player, December 2026): step time rises during the fights and is back to where it started about 80 s after the last one, as the husks are reaped; nothing grows without bound but cargo containers, which never despawn (23 more after six waves). Needs a save from a session where it happened.
-- **B-105** `tests/hail.lua:76` ("no answer from ...") failed in 2 of 4 `love . --test` runs (seed 1): the "captain on a call holds still" check picks any nearby ship that isn't busy, but `Chat.ignores` can still turn the hail away. Pick a ship that doesn't ignore you, or clear its reason first.
-- **B-098** `tests/space_traffic.lua:110` ("a ship leaving just in time waits out by the station") failed once in `love . --test` (seed 1) and passed on two reruns of the same code: the cycler-catch check looks timing-sensitive.
-- **B-125** A crash when a forward base is lost while a ship is on its way there from another planet: `Sat.syncNodes` (`src/satellites.lua`) sends ships bound for a lost base home, but skips those in transit, and theirs stops on `unknown location .../base/...` when they arrive (`src/alife.lua`, `start`). Seen once, in the second hour of a fast soak (a base in Uranus's space).
 
 ## Economy balance
 
@@ -143,7 +140,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 Content and flavour, after ownership.
 
-- **B-116** Billboards in space: ads along the buoy lanes and off some stations, as scenery nothing collides with, like the nav buoys (`Game:spawnBuoy`, `src/game_scenery.lua`). Which ads show depends on who holds the space. The brands are in the writing inbox ([inbox.md](writing/inbox.md)).
+- **B-121** Wildcat hideout bounties on open contracts (one contract per hideout, up to 3 crews, winner takes all; per-head pay stays), using the open contract the complexes have ([deadspace.md](world/deadspace.md), [wildcats.md](world/wildcats.md)).
 - **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the tug crew was on in the opening cutscene ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).

@@ -696,6 +696,123 @@ end
 
 local SUN_AT = math.atan2(Light.SUN[2], Light.SUN[1])
 -- A navigation buoy uses its F2 prop, or the original beacon when unassigned.
+-- Billboards (the ads are in data/billboards.lua): the frame is the
+-- billboard prop (data/wrecks/billboard.lua), lit like any hull, and the
+-- ad's picture (data/billboards/<name>.png) fills its part named "screen".
+local adImages, adScreen = {}, nil
+local function adImage(name)
+	local img = adImages[name]
+	if img == nil then
+		local path = "data/billboards/" .. name .. ".png"
+		img = love.filesystem.getInfo(path) and lg.newImage(path) or false
+		if img then img:setFilter("nearest", "nearest") end
+		adImages[name] = img
+	end
+	return img
+end
+local function screenBox(def)
+	if adScreen and adScreen.def == def then return adScreen end
+	local box = { def = def, x0 = -160, y0 = -80, x1 = 160, y1 = 80 }
+	for _, part in ipairs(def.parts or {}) do
+		if part.name == "screen" then
+			box.x0, box.y0, box.x1, box.y1 = math.huge, math.huge, -math.huge, -math.huge
+			for k = 1, #part.shape, 2 do
+				box.x0, box.x1 = min(box.x0, part.shape[k]), max(box.x1, part.shape[k])
+				box.y0, box.y1 = min(box.y0, part.shape[k + 1]), max(box.y1, part.shape[k + 1])
+			end
+		end
+	end
+	adScreen = box
+	return box
+end
+-- One board (Game:billboards, src/game_scenery.lua): its panels side by side,
+-- each the billboard prop with an ad on its screen; a lone deep one wipes to
+-- its next ad every so often; thruster puffs at its corners as it turns.
+local PANEL, PANEL_H = 384, 216
+local wipeQuad
+local function drawBoard(game, b)
+	local def = data.wrecks.billboard
+	if not def then return end
+	local box = screenBox(def)
+	local Wl = require("src.world_layout")
+	-- (a double stacks its panels one above the other; a long one sets them side by side)
+	local stack = b.kind == "double"
+	local half = stack and PANEL / 2 or b.panels * PANEL / 2
+	local halfH = stack and PANEL_H or PANEL_H / 2
+	lg.push(); lg.translate(b.x, b.y); lg.rotate(b.a)
+	-- puffs: a turn fires a diagonal pair, against the way the corner moves;
+	-- a station-keeping puff is one corner, straight out
+	local px = Common.screenPx
+	local function plume(cx, cy, dx, dy, len)
+		local l = sqrt(dx * dx + dy * dy); dx, dy = dx / l, dy / l
+		local w = 10
+		lg.setColor(0.75, 0.88, 1, 0.55)
+		lg.polygon("fill", cx - dy * w, cy + dx * w, cx + dy * w, cy - dx * w, cx + dx * len, cy + dy * len)
+	end
+	local corners = { { -half - 6, -halfH - 4 }, { half + 6, -halfH - 4 }, { half + 6, halfH + 4 }, { -half - 6, halfH + 4 } }
+	if math.abs(b.fire or 0) > 0.05 then
+		local len = (40 + 50 * math.abs(b.fire)) * (0.85 + 0.15 * math.sin(game.time * 40))
+		local pair = b.fire > 0 and { 2, 4 } or { 1, 3 }
+		for _, k in ipairs(pair) do
+			local cx, cy = corners[k][1], corners[k][2]
+			local s = b.fire > 0 and 1 or -1
+			plume(cx, cy, cy * s, -cx * s, len)
+		end
+	end
+	if b.puffAt and game.time - b.puffAt < 0.3 then
+		local c = corners[b.puffCorner]
+		plume(c[1], c[2], c[1], c[2], 70 * (1 - (game.time - b.puffAt) / 0.3))
+	end
+	for p = 1, b.panels do
+		local lx, ly = (p - (b.panels + 1) / 2) * PANEL, 0
+		if stack then lx, ly = 0, (p - 1.5) * PANEL_H end
+		lg.push(); lg.translate(lx, ly)
+		Light.drawHull(def, def.color or { 0.55, 0.63, 0.74 }, 0.37, outline(2), px)
+		local name, img, wipe, nextImg = b.ads[p], nil, 0, nil
+		if b.animated then
+			local every = Wl.billboards.quiet.every
+			local t = (game.time + #b.key) / every
+			local i = floor(t) % #b.ads
+			name = b.ads[i + 1]
+			-- (the last half second of each: the next ad wipes across)
+			local f = (t % 1) * every - (every - 0.5)
+			if f > 0 then wipe, nextImg = f / 0.5, adImage(b.ads[(i + 1) % #b.ads + 1]) end
+		end
+		img = name and adImage(name)
+		local bw, bh = box.x1 - box.x0, box.y1 - box.y0
+		if img then
+			-- (lit up, so its bright colours catch the glow, like windows do;
+			-- a long-forgotten one is dark and faded)
+			if b.faded then lg.setColor(0.32, 0.31, 0.3) else lg.setColor(0.92, 0.92, 0.92) end
+			lg.draw(img, box.x0, box.y0, 0, bw / img:getWidth(), bh / img:getHeight())
+		end
+		if nextImg and wipe > 0 then
+			wipeQuad = wipeQuad or lg.newQuad(0, 0, 1, 1, 1, 1)
+			local iw, ih = nextImg:getWidth(), nextImg:getHeight()
+			wipeQuad:setViewport(0, 0, max(1, floor(iw * wipe)), ih, iw, ih)
+			lg.setColor(0.92, 0.92, 0.92)
+			lg.draw(nextImg, wipeQuad, box.x0, box.y0, 0, bw / iw, bh / ih)
+			lg.setColor(1, 1, 1, 0.8)
+			lg.rectangle("fill", box.x0 + bw * wipe - 2 * px, box.y0, 2 * px, bh)
+		end
+		if not b.faded then HullShape.drawLights(def, game.time, px) end
+		-- (its screen on the screen this frame, for its hover card: Cargo.drawAdTooltip)
+		local ax, ay = lg.transformPoint(box.x0, box.y0)
+		local bx, by = lg.transformPoint(box.x1, box.y0)
+		local dx, dy = lg.transformPoint(box.x0, box.y1)
+		game.adsShown = game.adsShown or {}
+		table.insert(game.adsShown, { ax, ay, bx - ax, by - ay, dx - ax, dy - ay, text = name and (Wl.ads[name] or {}).text })
+		lg.pop()
+	end
+	lg.pop()
+end
+local function drawBoards(game, nearPoint)
+	if not game.billboards then return end
+	for _, b in ipairs(game:billboards()) do
+		if b.x and b.a and nearPoint(b.x, b.y, b.panels * PANEL / 2 + 200) then drawBoard(game, b) end
+	end
+end
+
 local function drawBuoy(game, e)
 	local x, y = Pose.position(e)
  local def=e.propId and data.wrecks[e.propId]
@@ -1112,6 +1229,7 @@ function drawWorld(game, overlay, boundaryAngle)
 	-- (a live side scene is stepped, so its bodies are where they are)
 	local restorePreview = overlay and not game.live and require("src.preview").begin(game)
 	Common.screenPx = 1 / game.camera.zoom
+	game.adsShown = {}
 	if not overlay then
 		Render.background(game.camera, game.fieldId, game)
 	end
@@ -1236,6 +1354,7 @@ function drawWorld(game, overlay, boundaryAngle)
 	if game.sleepers then
 		DebrisView.visit(game.sleepers, cx, cy, hw, hh, nearest, furthest, debris, moving)
 	end
+	drawBoards(game, nearPoint)
 	for _, e in ipairs(game.entities) do
 		if e.kind == "asteroid" and not e.giant and e.line then
 			local x, y = Pose.position(e)

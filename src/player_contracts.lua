@@ -71,7 +71,9 @@ end
 -- Can the player's ship take offer o? false and why not, if it can't.
 local function access(game,o)
  local A=require('src.npc_access');local p=game.player
- local r={ship={hull=p.hull.id,loadout=p.loadout}}
+ -- (marked as the player: the rules for NPCs, who dares run contraband say,
+ -- read a captain's id and temper, which the player hasn't got)
+ local r={id='player',player=true,ship={hull=p.hull.id,loadout=p.loadout}}
  local caps=A.capabilities(r)
  if A.eligible(r,o,caps) and A.eligible(r,Tasks.definitions[o.kind],caps) then return true end
  local missing,seen={},{}

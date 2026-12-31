@@ -663,6 +663,24 @@ function CT.replan(r,clock,x,y)
  return true
 end
 
+-- The place a ship on a cycler trip was bound for is gone (a base lost,
+-- Sat.syncNodes): its way in, off the hull or from where it is on it now,
+-- goes to station toId instead.
+function CT.redirect(r,clock,toId)
+ local t=r.transit
+ t.toId=toId
+ local plan=t.plan
+ local s=plan and plan[#plan]
+ if not (s and s.kind=='fly' and s.home) then return end
+ local at,x,y=s.t0,s.pts[1],s.pts[2]
+ if clock>at then local w=CT.point(r,clock);at,x,y=clock,w.x,w.y end
+ local bx,by=L.position(toId,at)
+ local speed=CT.flySpeed(r)
+ local way=snapWay(wayIn(t.to,x,y,bx,by,at,speed,r))
+ s.t0,s.t1,s.pts,s.station=at,at+wayTime(way,speed),way,true
+ r.arrive=s.t1;t.arrive=r.arrive
+end
+
 -- A ship boarded its hull at clock (online, maybe before the plan said).
 function CT.boarded(plan,i,clock)
  local s=plan[i]

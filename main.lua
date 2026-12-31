@@ -106,7 +106,7 @@ function love.load(args)
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--whaletest"] = "tests.whale", ["--econhealth"] = "tests.econ_health", ["--deadspacetest"] = "tests.deadspace" }
+	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--whaletest"] = "tests.whale", ["--econhealth"] = "tests.econ_health", ["--deadspacetest"] = "tests.deadspace", ["--screenstest"] = "tests.screens", ["--editortest"] = "tests.editor_content" }
 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
 	-- measures the service demand it uses (data/economy_baseline.lua).
 	for _, a in ipairs(args or {}) do
@@ -159,7 +159,7 @@ function love.load(args)
 					-- now and then for reasons that weren't theirs (B-127).
 					local exe, source = arg[-2], love.filesystem.getSource()
 					local failed = {}
-					for _, flag in ipairs({ "--whaletest", "--spacerocktest", "--dockroutes", "--cyclercrowd", "--hirecycler", "--deadspacetest" }) do
+					for _, flag in ipairs({ "--whaletest", "--spacerocktest", "--dockroutes", "--cyclercrowd", "--hirecycler", "--deadspacetest", "--screenstest" }) do
 						print("== love . " .. flag)
 						local command = ('"%s" "%s" %s'):format(exe, source, flag)
 						-- (cmd.exe drops the outer quotes of a line that starts with one)
@@ -307,7 +307,7 @@ function love.draw()
 	if game.state ~= "docked" then
 		HUD.draw(game, lastIntent.aimX, lastIntent.aimY, Cargo.isOpen(game))
 	end
-	if game.state ~= "docked" then Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game) end
+	if game.state ~= "docked" then Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game); Cargo.drawAdTooltip(game) end
 	if Cargo.isOpen(game) then
 		Cargo.draw(game)
 		HUD.drawToasts(game, Cargo.toastY(game))

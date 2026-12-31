@@ -272,6 +272,7 @@ function Game:loadField(id, opts)
 	self.arenaRadius = self.field.radius or 10000
 	self.well, self.lane, self.driverMenu, self.ladder = nil, nil, nil, nil
 	self.space, self.spaceBuoys, self.regions = nil, nil, nil
+	self.boardList = nil
 	self.beltLanes, self.rockKeepOut = nil, nil
 	if not self.field.transit then self.trip = nil end
 	self.stationCount = 0
@@ -572,6 +573,7 @@ function Game:step(dt, sample)
 	if self.streamTick <= 0 then self.streamTick = 30; self:streamStations() end
 	self:updateOrbits(dt)
 	self:updateCities(dt)
+	self:updateBillboards(dt)
 	self:updateTow(dt)
 	self:updateLootHold(dt)
 	if sample then markStep(sample, "navigation_and_world") end
