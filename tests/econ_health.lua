@@ -7,9 +7,10 @@
 -- or a station: what to shock is picked from what the world uses most.
 --
 --   stock      no good's world stock keeps climbing by the end of the run
---   shock      the makers of the most-used goods are shut for a while: a
---              shortage shows (fill drops) and recovers once they're back
+--   shock      every maker of the most-used goods (not already short) is
+--              shut for a while: a shortage shows (fill drops) and recovers once they're back
 --   prices     no station's price for a good swings back and forth
+--   broke      no job has more than 10% of its captains under 100 credits
 --   money      the money in the world (accounts, captains, the player) and
 --              what's created each hour stay bounded
 --
@@ -33,6 +34,7 @@ return function(game)
  local SWING=.15     -- a price move this big counts toward a swing
  local SWINGS=3      -- this many reversals in the second half is a swing
  local MINT=.05      -- money created an hour, as a share of all money
+ local BROKE,BROKE_SHARE=100,.10  -- no job with more than this share of captains under this many credits
 
  local stations={}
  for _,area in ipairs(Fields.list) do for _,st in ipairs(L.stations(area,'trade')) do stations[#stations+1]=st end end
@@ -57,22 +59,32 @@ return function(game)
   return total
  end
 
- -- the biggest installation making an item, as {key,inst}
- local function biggestMaker(item)
-  local best
+ -- every installation making an item, as {key,inst,capacity,all}: the
+ -- biggest, with all of them in all (shutting only the biggest never showed
+ -- for a good with several makers: the others had the slack to cover it)
+ local function makers(item)
+  local best,all
   for key,p in pairs(L.byId) do
    for id,inst in pairs(p.facilities or {}) do
     local def=D.facilities[inst.type or id]
     for _,rid in ipairs(def and (inst.recipes or def.recipes) or {}) do
      local c=C.byId[rid]
      if c then for _,o in ipairs(C.outputs(c)) do
-      if o.item==item and (inst.capacity or 0)>0 and (not best or inst.capacity>best.inst.capacity) then best={key=key,inst=inst,capacity=inst.capacity} end
+      if o.item==item and (inst.capacity or 0)>0 then
+       all=all or {}
+       local seen=false;for _,a in ipairs(all) do if a.inst==inst then seen=true end end
+       if not seen then all[#all+1]={inst=inst,capacity=inst.capacity} end
+       if not best or inst.capacity>best.inst.capacity then best={key=key,inst=inst,capacity=inst.capacity} end
+      end
      end end
     end
    end
   end
+  if best then best.all=all end
   return best
  end
+ local function shut(m) for _,a in ipairs(m.all) do a.inst.capacity=0 end end
+ local function reopen(m) for _,a in ipairs(m.all) do a.inst.capacity=a.capacity end end
 
  local series={}       -- item -> { sample, ... } every SAMPLE seconds
  local prices={}       -- 'station|item' -> { price, ... }
@@ -99,22 +111,42 @@ return function(game)
   local used={}
   for _,r in ipairs(ranked) do
    if #shocked>=SHOCKS then break end
-   local m=biggestMaker(r.item)
-   if m and not used[m.inst] then
+   -- (nor one the miners bring in: shutting its drills' stations leaves the
+   -- crews' deliveries, so it never shows)
+   local mined=false;for _,id in pairs(require('src.ore').items) do if id==r.item then mined=true end end
+   local m=not mined and makers(r.item)
+   -- (a good already short can't show a dip: it starts at the bottom)
+   local fill=series[r.item][#series[r.item]].fill
+   if m and not used[m.inst] and fill>=.5 then
     used[m.inst]=true
-    shocked[#shocked+1]={item=r.item,maker=m,before=series[r.item][#series[r.item]].fill}
+    local last=series[r.item][#series[r.item]]
+    shocked[#shocked+1]={item=r.item,maker=m,before=last.fill,cover=last.use>0 and last.stock/last.use or 0}
    end
   end
-  for _,s in ipairs(shocked) do s.maker.inst.capacity=0 end
+  for _,s in ipairs(shocked) do shut(s.maker) end
  end
 
  local t0=os.clock()
+ -- The same offline world the game runs (the soak's fast mode): every record
+ -- visited, fights, police pay and wildcats every step, and the A-Life chores
+ -- (drills, arrivals, the board, the economy) every minute. A loop of its own
+ -- left out wages, fights and passengers, so whole jobs looked broke here
+ -- that aren't in play.
+ local Encounters,Squads=require('src.encounters'),require('src.squads')
+ local Director,Sats,Stalls,Rent=require('src.director'),require('src.satellites'),require('src.stalls'),require('src.berth_rent')
+ game.alifeOnline={}
  for clock=start,start+H*3600-1,5 do
   if clock==start+SHOCK_AT then pickShocks() end
-  if clock==start+SHOCK_AT+SHOCK_FOR then for _,s in ipairs(shocked) do s.maker.inst.capacity=s.maker.capacity end end
-  u.clock=clock;require('src.mining').produce(game,clock)
-  for _,r in pairs(u.npcs) do A.advance(r,clock,u,game) end
-  if clock%60==0 then Tasks.clean(u,clock);E.update(u,clock);require('src.quests').update(u,clock);require('src.arbiter').update(u,clock);require('src.population').update(game,clock) end
+  if clock==start+SHOCK_AT+SHOCK_FOR then for _,s in ipairs(shocked) do reopen(s.maker) end end
+  u.clock=clock
+  for id,r in pairs(u.npcs) do game:alifeVisit(id,r,clock,nil,nil,true,true) end
+  Encounters.update(game,clock);Squads.update(game,clock);require('src.wildcats').tick(game,clock)
+  if clock%60==0 then
+   game.alifeStage=1
+   while game.alifeStage and game.alifeStage<=4 do game:alifeChore(clock,true) end
+   game.alifeStage=nil
+   Director.update(u);Sats.tick(u);Stalls.tick(u,game);Rent.tick(u,game)
+  end
   if (clock-start)%SAMPLE==0 then
    record()
    for _,s in ipairs(shocked) do
@@ -124,7 +156,7 @@ return function(game)
    end
   end
  end
- for _,s in ipairs(shocked) do s.maker.inst.capacity=s.maker.capacity end
+ for _,s in ipairs(shocked) do reopen(s.maker) end
 
  local fails={}
  local function fail(check,msg) fails[#fails+1]=check..': '..msg end
@@ -150,10 +182,10 @@ return function(game)
  -- shock: a dip that recovers
  for _,s in ipairs(shocked) do
   local where=L.byId[s.maker.key]
-  local name=('%s (maker %s, %s, %s)'):format(s.item,where and where.name or s.maker.key,s.maker.key,where and where.area or '?')
+  local name=('%s (%d makers, biggest %s, %s, %s)'):format(s.item,#s.maker.all,where and where.name or s.maker.key,s.maker.key,where and where.area or '?')
   local dipped=s.low<s.before*(1-DIP)
   local back=s.last>=s.before*BACK
-  print(('shock   %s: fill %.0f%% before, low %.0f%%, %.0f%% at the end: %s'):format(name,s.before*100,s.low*100,s.last*100,
+  print(('shock   %s: %.1f hours of stock; fill %.0f%% before, low %.0f%%, %.0f%% at the end: %s'):format(name,s.cover,s.before*100,s.low*100,s.last*100,
    not dipped and "didn't show" or back and 'recovered' or "didn't recover"))
   if not dipped then fail('shock',s.item.." shut and nobody fell short (too much slack to notice)")
   elseif not back then
@@ -208,7 +240,33 @@ return function(game)
  print(('money   %.0f at the start, %.0f at the end; last hour %+.1f%%; subsidy drawn %.0f'):format(cash[1],b,made*100,sub))
  if math.abs(made)>MINT then fail('money',('%+.1f%% in the last hour'):format(made*100)) end
 
+ -- broke: captains of any job under BROKE credits at the end
+ local jobs={}
+ for _,r in pairs(u.npcs or {}) do if r.state~='dead' and r.state~='escaped' then
+  local g=r.populationGroup or 'other';local j=jobs[g] or {n=0,broke=0};jobs[g]=j
+  j.n=j.n+1;if (r.credits or 0)<BROKE then j.broke=j.broke+1 end
+ end end
+ local names={};for g in pairs(jobs) do names[#names+1]=g end;table.sort(names)
+ local row={}
+ for _,g in ipairs(names) do local j=jobs[g]
+  row[#row+1]=('%s %d/%d'):format(g,j.broke,j.n)
+  if j.n>=5 and j.broke>BROKE_SHARE*j.n then fail('broke',('%d of %d %s under %d cr'):format(j.broke,j.n,g,BROKE)) end
+ end
+ print(('broke   under %d cr by job: %s'):format(BROKE,table.concat(row,', ')))
+ -- for a broke job, where its broke captains' money went: each earned/spent
+ -- tally, averaged over them
+ for _,g in ipairs(names) do local j=jobs[g]
+  if j.broke>BROKE_SHARE*j.n then
+   local sum={}
+   for _,r in pairs(u.npcs) do if (r.populationGroup or 'other')==g and r.state~='dead' and r.state~='escaped' and (r.credits or 0)<BROKE then
+    for k,v in pairs(r) do if type(v)=='number' and (k:match('Earnings$') or k:match('Spen[dt]$')) then sum[k]=(sum[k] or 0)+v end end
+   end end
+   local parts={};for k,v in pairs(sum) do parts[#parts+1]=('%s %.0f'):format(k,v/j.broke) end;table.sort(parts)
+   print(('          broke %s average: %s'):format(g,table.concat(parts,', ')))
+  end
+ end
+
  print(('econ health: %d game hours in %.0f s'):format(H,os.clock()-t0))
  if #fails>0 then error('economy health failed:\n  '..table.concat(fails,'\n  '),0) end
- print('ok  economy health: stock, shock, prices, money')
+ print('ok  economy health: stock, shock, prices, money, broke')
 end

@@ -562,6 +562,7 @@ end
 -- the ship has started moving (or was given something to wait for).
 function N.decide(u,r,node,at,game)
  if at<N.readyAt(r) then return false end
+ if require('src.alife').goneBase(r,at) then return true end
  -- (fatigue first, while the record still says how it spent the time)
  require('src.crew_fatigue').settle(r,at)
  r.nextDecisionAt=nil
@@ -581,6 +582,14 @@ function N.decide(u,r,node,at,game)
  if Upkeep.plan(r,at,nil,u) then return true end
  -- between jobs at home: swap into a spare hull, or buy one (src/npc_assets.lua)
  if require('src.npc_assets').consider(ctx) then return true end
+ -- a raider home from a fence run (rested, refitted, nothing to do) goes out
+ -- hunting again: only a new launch was ever sent out, so two-thirds of the
+ -- pirates sat at their bases for good, broke
+ if not r.task and not r.piracy and not r.wildcat and r.populationGroup=='pirate'
+  and r.homeStation and L.canonical(node)==L.canonical(r.homeStation) and game then
+  local hunt=require('src.security').huntingGround(u,node,at)
+  if hunt and require('src.piracy').deploy(game,r,node,hunt) then r.stuckSince=nil;return true end
+ end
  local plan=j.next(ctx)
  if plan and plan.route then
   r.stuckSince=nil;r.waitingHomeBerth=nil

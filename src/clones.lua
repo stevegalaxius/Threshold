@@ -142,7 +142,7 @@ local function shipFor(game,c)
  end
  local price=cand.price or lot.price
  D.take(u,cand.station,lot.id)
- r.credits=r.credits-price
+ r.credits=r.credits-price;r.shipSpent=(r.shipSpent or 0)+price
  require('src.accounts').receive(u,cand.station,price,'sold','ship:'..lot.hull)
  return ship,{source='bought',station=cand.station,hull=lot.hull,price=price}
 end

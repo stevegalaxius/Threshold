@@ -47,8 +47,8 @@ Symptoms from soaks. Pick one up only with a specific proposed change, or when i
   - *NPC miners' pay*: on the root, but badly spread. With prices on, the average miner earns about 1.6 crew-hours an hour, yet two thirds earn nothing, waiting at full drills (`love . --probe miners`). Waits on ore hauling and selling keeping up with the drills, not on the wage.
   - A 4-hour `love . --econhealth` failed the same 5 ways with prices on as off (moss and plastics swinging at Earth stations), so those failures aren't caused by this work.
 - **B-102** Canisters don't recover from losing Heaven-Ladder (Mars) on some worlds. Olympus (Jupiter) uses most of them; Pele Works (Io, Jupiter) can't cover it alone because Io's press is short of iron ore, and Heaven-Ladder's stock costs about 75 a canister landed at Jupiter against Olympus's price of about 50 (list 45). Olympus's price stays low because the orders already claimed from Io count as stock on hand, so it only pays for the Mars haul after hours in shortage. Options: price on stock plus loaded cargo only, more iron ore at Io, or a bigger press in the Jupiter system. `love . --econhealth` lists who's still short and the cheapest landed stock.
-- **B-104** Gold ore and cryo crystals have no use: miners and prospectors sell them to any station at list price (`Prospect.sell`), past the rule that stops the player selling a good nobody wants, and stock climbs. Give them a use with luxury goods (B-090), then make NPC rare-ore sales follow the same rule as the player's.
-- **B-100** Captains who own a forward base are mostly broke. The bases seeded at game start go to captains holding 2,000 credits or less, and two loads of missiles cost about 7,000. In a fresh world (seed 1), half of the 25 owners were at or near 0 after an hour, so their bases' shortfalls go unordered and unbid (`NpcAssets.baseBids` bids only what the captain can pay). Look at what base owners earn and spend (shelf rearming, spares, upkeep) before changing the depot itself.
+- **B-104** Gold ore and cryo crystals have no use. NPCs now sell them only where a station would buy them off the player (`Prospect.sell`) and carry at most `T.prospectCarry`, so nothing buys them at all: give them a use with luxury goods (B-090).
+- **B-100** Captains who own a forward base: owners now keep `T.npcBaseOrderReserve` (3 crew-hours) back from munition orders, so they no longer order themselves broke, but a base's shortfalls go unbid whenever its owner is short (`NpcAssets.baseBids`). Look at what base owners earn against shelf rearming, spares and upkeep.
 - **B-101** Drones have one maker, Ashgrove Drone Foundry (Mercury). It splits its time between three drone sizes, and in a fresh world only 1 to 5 small drones exist at any time, at about 6,000 to 7,000 credits each. A second foundry, or a faction retooling a slot toward drones (station-industry plan step 4), would let supply follow demand.
 
 Trade and freight:
@@ -58,7 +58,6 @@ Trade and freight:
 - **B-079** Show the player which stations want a good they're carrying (the market only shows when the docked one pays a dump price).
 
 Mining and production:
-- **B-080** Early-game miner pay: in the first two hours of a fresh world most miners earn nothing until drills and depots get going.
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
 - **B-048** Many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
 
