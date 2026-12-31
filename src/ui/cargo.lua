@@ -324,20 +324,8 @@ local function layout(game)
 			end
 		end
 	end
- -- Shrink the cells until the panels fit across the window (a 1280x720
- -- window can't take a wide station storage or the trade grids at full
- -- size, across or down); only past the
- -- smallest size does the layout pan.
  local cs = Station.CELL
  fitRows(cs)
- local function over(c)
-  local tw, th = measure(c)
-  return tw > sw - 32 or th > bodyH
- end
- while cs > Station.MIN_CELL and over(cs) do
-  cs = cs - 2
-  fitRows(cs)
- end
 
 	local L = { cs = cs, sides = list, grids = {} }
 	local tw, ph = measure(cs)

@@ -1,9 +1,8 @@
 -- Station controls use the existing player inventory presentation.
 local HUD=require('src.hud')
 local S={}
--- Inventory cell size; grids shrink toward MIN_CELL to fit the window, then pan.
+-- Fixed inventory cell size; oversized workspaces pan instead of shrinking.
 S.CELL=50
-S.MIN_CELL=30   -- hold grids shrink to this before a screen pans (src/ui/cargo.lua)
 -- One frame for every station tab (and the in-flight inventory), so the
 -- header and tab row never move when the tab changes.
 function S.frameW()
