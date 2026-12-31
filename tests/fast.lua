@@ -2544,6 +2544,8 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; %s woke too; the broke one stayed dead'):format(name,c.bay,table.concat(woke,', ')))
  end
  require('tests.hail')()
+ -- last: it loads the data again, as a restart does
+ require('tests.editor_content')(fresh())
  if slow then require('tests.hires')() end
  print('ALL TESTS PASSED')
 end
