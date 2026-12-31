@@ -643,10 +643,10 @@ W.billboards={
  outbound={base=1,per=3,from=2500,to=14000,spread=0.7},
  highways={nearEnds=2,every=3,busyBody=10,side=500,tilt=0.25},
  turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
- cyclers={per=3,spread=1800,side=900},
+ cyclers={per=0,spread=1800,side=900},
  gap=250,
  plaster={earth=2.5,luna=1.5,jupiter=2.5,io=1.5,europa=1.5,ganymede=1.5,callisto=1.5},
- derelicts={earth=10,jupiter=14,from=0.6,to=0.95,near=0.5,spin=0.03,drift=8},
+ derelicts={earth=0,jupiter=0,from=0.6,to=0.95,near=0.5,spin=0.03,drift=8},
 }
 -- A station's traffic: its role (W.defaults.stationAds), +hub if it's a
 -- logistics hub, +perHome for each 1000 people living there, +perRoute for
