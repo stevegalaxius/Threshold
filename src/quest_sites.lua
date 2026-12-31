@@ -64,9 +64,9 @@ return function(Q)
   local out={}
   for _,q in pairs(Q.state(game.universe).active) do
    local def=Q.sites[q.kind]
-   if q.kind=='complex' then
-    local x,y,label=Q.complexMarker(game,q)
-    if x then out[#out+1]={x=x,y=y,label=label,quest=q} end
+   if q.kind=='complex' or q.kind=='hideout' then
+    local x,y,label,range=Q.complexMarker(game,q)
+    if x then out[#out+1]={x=x,y=y,range=range,label=label,quest=q} end
    elseif q.kind=='bounty' or q.kind=='wreck_bounty' then
     local x,y,range,label=Q.bountyMarker(game,q)
     if x then out[#out+1]={x=x,y=y,range=range,label=label,quest=q} end

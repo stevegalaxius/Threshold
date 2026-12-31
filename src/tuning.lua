@@ -113,6 +113,9 @@ T.starterHull = "clone_shuttle"   -- issued free on waking at a station where yo
 T.wreckClaimTime = 900   -- game seconds your own wreck is off limits to salvage crews (pirates still loot it)
 T.wakeOut, T.wakeFade = 0.4, 0.4   -- waking as a clone: seconds to fade to white after pressing R, then back in (src/hud.lua)
 T.cloneFee = math.floor(HOUR * 25 / 3)  -- CR charged each time you wake as a clone; credits may go negative (owed)
+T.cloneBayHold = 7200  -- seconds a dead NPC pilot's clone waits at its bay for stock and a ship before it lapses (src/clones.lua)
+T.cloneGrowTime = 120  -- seconds a clone bay takes to grow a body
+T.cloneBayTick = 10    -- seconds between clone bay checks
 -- Level enemies leave you alone until you come this close (or shoot them).
 T.aggroRange = 2600
 -- Site ships with nothing to fight drift round their post (src/ai.lua AI.siteIdle)
@@ -726,6 +729,12 @@ T.headBountyStanding = 2   -- standing with the paying faction for each wanted s
 T.wreckBountyStanding = 0.5 -- and for each posted wreck you clear
 T.wreckBountyMarkRange = 600 -- the ring round a held wreck bounty's wreck, px
 T.bountySlots = 3             -- hunters the board sends at one site at once
+-- On top of the heads, clearing a hideout under bounty pays the crew that
+-- lands the last kill, if it's on the hideout's contract (src/wildcats.lua
+-- W.contract): hideoutClearBase plus hideoutClearPerHead per wildcat the
+-- site had when the bounty went up. Hunters on a slot are on it; the player
+-- signs it on the Bounties pane.
+T.hideoutClearBase, T.hideoutClearPerHead = 4 * HOUR, 2 * HOUR
 T.huntersPerSystem = 3        -- bounty hunters per owned system with a trade station
 T.hunterReadyHealth = 0.8     -- share of armour a hunter wants before it takes a bounty
 T.hunterRangeAU = 12          -- AU a hunter travels for a site bounty (its own system's first)

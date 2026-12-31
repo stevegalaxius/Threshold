@@ -499,7 +499,9 @@ function Game:step(dt, sample)
 	end
 
 	for _, e in ipairs(self.entities) do
-		if e.kind == "ship" and not e.dead then
+		-- (a ship folded back into its record earlier this step has lost its
+		-- body but is still listed until the sweep: skip it, B-127)
+		if e.kind == "ship" and not e.dead and not (e.removed or (e.body and e.body:isDestroyed())) then
 			if e.casting or e.auras then ItemUse.update(self, e, dt) end
 			if e.life then
 				e.life = e.life - dt

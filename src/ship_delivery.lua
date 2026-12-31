@@ -31,6 +31,8 @@ T.shipDeliveryRate = T.shipDeliveryRate or 0.03          -- share of the ship's 
 T.shipDeliveryPerAU = T.shipDeliveryPerAU or 1500        -- plus credits per AU of route
 
 local function Transport() return require("src.transport") end
+-- A player order still to settle: on the board, or on a hauler's berth.
+local function active(order) return order.status=='listed' or order.status=='in transit' end
 local function Dealers() return require("src.dealers") end
 
 -- A stand-in carrier for berth checks on an NPC record.
@@ -62,7 +64,7 @@ SD.stations = stations
 -- Is a delivery for this target and hull already on the board?
 function SD.pending(u, target, hull)
 	local found
-	offers(u, function(o) if not o.playerDelivery and o.target == target and (not hull or o.hull == hull) then found = o end end)
+	offers(u, function(o) if not o.playerDelivery and not o.owned and o.target == target and (not hull or o.hull == hull) then found = o end end)
 	return found
 end
 
@@ -105,7 +107,7 @@ function SD.refresh(u, clock)
 	-- drop offers whose ship has gone (sold off the lot) before pickup
 	local state = Tasks.state(u)
 	for id, o in pairs(state.offers) do
-		if o.kind == "ship_delivery" and o.state == "available" and not D.find(u, o.source, o.lot) then state.offers[id] = nil end
+		if o.kind == "ship_delivery" and o.state == "available" and not o.owned and not D.find(u, o.source, o.lot) then state.offers[id] = nil end
 	end
  SD.updatePlayerOrders(u,clock)
 end
@@ -180,7 +182,7 @@ local function destinationParking(u,offer)
  if offer.fob then return SD.fobRoom(u,offer.fob,offer.id) and {fob=offer.fob} or nil end
  local Parking=require('src.dealer_parking')
  -- a buyer's ship (yours, or an NPC's) parks as theirs, not as dealer stock
- local private=offer.playerDelivery or offer.npcOwner
+ local private=offer.playerDelivery or offer.npcOwner or offer.owned
  if not private and not offer.parking then
   local stock,def=Dealers().state(u,offer.target)
   if not stock then return end
@@ -279,7 +281,7 @@ function SD.catalogue(u,target,clock)
  end
  table.sort(sources)
  local cheapest,compatible,promised={},{},{}
- offers(u,function(o) promised[o.source.."/"..o.lot]=true end)
+ offers(u,function(o) if o.lot then promised[o.source.."/"..o.lot]=true end end)
  for _,source in ipairs(sources) do
   local lots=D.lots(u,source)
   local route
@@ -336,9 +338,153 @@ function SD.orderPlayer(u,quote)
  return orders[posted.id]
 end
 
+-- Owned ships ------------------------------------------------------------------
+-- A ship you, or an NPC, already own, parked at one station, carried to
+-- another on the same board as everything else. It stays parked, marked
+-- with its order (rec.deliveryOrder), until a hauler loads it; only the
+-- hauler's fee is paid. If the hauler is lost with it aboard, the owner
+-- gets the ship's resale value and the fee back (as a lost factory order
+-- refunds): never more than selling it, so losing it on purpose gains nothing.
+
+-- The parked record an owned-ship offer o is for, with its list and index.
+function SD.ownedRec(u,o)
+ local list
+ if o.npcOwner then list=require('src.npc_assets').tenants(u,o.source)
+ else list=require('src.stockpile').record(u,o.source).hangar or {} end
+ for i,rec in ipairs(list) do if rec.deliveryOrder==o.id then return rec,i,list end end
+end
+-- The player's order for parked record rec, if it's promised to one.
+function SD.orderOf(u,rec)
+ local order=rec and rec.deliveryOrder and playerOrders(u)[rec.deliveryOrder]
+ return order and active(order) and order or nil
+end
+local function canCarry(hullId) return carrierExists(hullId) end
+
+-- Stations an owned ship at source could be sent to: every station with a
+-- route from it, by name. (Parking at the far end is checked on order.)
+function SD.ownedTargets(u,source,clock)
+ local list={}
+ for key,place in pairs(L.byId) do
+  if key~=source and place.kind=='station' and not place.accessOf and L.canonical(key)==key
+   and G.itinerary(source,key,clock,true) then list[#list+1]=key end
+ end
+ table.sort(list,function(a,b) return (L.byId[a].name or a)<(L.byId[b].name or b) end)
+ return list
+end
+
+-- Your stored ships parked at other stations that could be brought to
+-- station here: a list of { source, rec }, by station name then hull.
+function SD.ownedElsewhere(u,here,clock)
+ local list={}
+ for key,record in pairs(u.stations or {}) do
+  if key~=here and L.byId[key] and L.byId[key].kind=='station' then
+   local route
+   for _,rec in ipairs(record.hangar or {}) do
+    if not SD.orderOf(u,rec) and canCarry(rec.hull) then
+     if route==nil then route=G.itinerary(key,here,clock,true) and true or false end
+     if route then list[#list+1]={source=key,rec=rec} end
+    end
+   end
+  end
+ end
+ local function name(e) return (L.byId[e.source].name or e.source)..'/'..((data.hulls[e.rec.hull] or {}).name or e.rec.hull) end
+ table.sort(list,function(a,b) return name(a)<name(b) end)
+ return list
+end
+
+-- What sending rec from source to target costs: the offer, with its fee.
+function SD.ownedQuote(u,source,rec,target,clock)
+ local offer={kind='ship_delivery',source=source,target=target,hull=rec.hull,owned=true,
+  price=require('src.game').shipValue(rec),placed=clock}
+ offer.fee=payment(offer,clock)
+ offer.eta=Transport().eta(source,target,clock)
+ return offer
+end
+
+function SD.orderOwned(u,source,rec,target)
+ local list=require('src.stockpile').record(u,source).hangar or {}
+ local here=false
+ for _,r in ipairs(list) do if r==rec then here=true end end
+ if not here then return nil,'That ship is not parked here' end
+ if SD.orderOf(u,rec) then return nil,'That ship is already waiting for a hauler' end
+ if not (L.byId[target] and L.byId[target].kind=='station') then return nil,'No delivery station' end
+ if require('src.berth_rent').owed(rec)>0 then return nil,'Pay the rent it owes first' end
+ if not canCarry(rec.hull) then return nil,'No carrier design can transport this hull' end
+ if not G.itinerary(source,target,u.clock,true) then return nil,'No delivery route' end
+ local offer=SD.ownedQuote(u,source,rec,target,u.clock)
+ local fee=offer.fee
+ offer.fee,offer.eta=nil,nil
+ if u.credits<fee then return nil,'Not enough credits' end
+ offer.requires={capabilities={'berths'}}
+ offer.playerDelivery=true
+ offer.order=true
+ offer.parking=destinationParking(u,offer)
+ if not offer.parking then return nil,'No suitable parking at that station' end
+ local posted=Tasks.post(u,offer)
+ u.credits=u.credits-fee
+ rec.deliveryOrder=posted.id
+ local orders=playerOrders(u)
+ orders[posted.id]={id=posted.id,hull=rec.hull,source=source,target=target,price=0,fee=fee,value=offer.price,owned=true,
+  status='listed',pickupBy=u.clock+PICKUP_WINDOW}
+ return orders[posted.id]
+end
+
+-- NPC r sends its spare rec, parked at station source, to station target
+-- (its new home: src/npc_assets.lua A.rehome). It pays the fee now and
+-- the spare parks there as its own on arrival. Returns the offer, or nil.
+function SD.orderNpcSpare(u,r,source,rec,target)
+ if rec.deliveryOrder or rec.owner~=r.id then return nil end
+ if not (L.byId[target] and L.byId[target].kind=='station') or target==source then return nil end
+ if not canCarry(rec.hull) or not G.itinerary(source,target,u.clock,true) then return nil end
+ local offer={kind='ship_delivery',source=source,target=target,hull=rec.hull,owned=true,npcOwner=r.id,
+  price=require('src.game').shipValue(rec),placed=u.clock,requires={capabilities={'berths'}},order=true}
+ offer.npcFee=payment(offer,u.clock)
+ if (r.credits or 0)<offer.npcFee then return nil end
+ offer.parking=destinationParking(u,offer)
+ if not offer.parking then return nil end
+ local posted=Tasks.post(u,offer)
+ rec.deliveryOrder=posted.id
+ r.credits=r.credits-offer.npcFee
+ return posted
+end
+
+-- Take an owned ship off its parking for a hauler: its ship table.
+local function takeOwned(u,t)
+ local rec,i,list=SD.ownedRec(u,t)
+ if not rec then return nil end
+ if t.npcOwner then
+  local ship=copy(require('src.npc_assets').unpark(u,u.npcs and u.npcs[t.npcOwner],t.source,rec) or {hull=rec.hull,loadout=rec.loadout})
+  ship.hull,ship.color,ship.paint=rec.hull,ship.color or copy(rec.color),ship.paint or rec.paint
+  return ship
+ end
+ table.remove(list,i)
+ rec.deliveryOrder,rec.bay,rec.mooring=nil,nil,nil
+ return rec
+end
+
+-- An owned ship lost with its hauler: the owner is paid its resale value.
+local function ownedLost(u,t,order,rec)
+ local value=require('src.game').shipSellPrice(rec or {hull=t.hull})
+ if order then
+  order.status='lost'
+  u.credits=u.credits+order.fee+value
+  require('src.notify').post(u,{kind='ship',title='Ship lost in transit',
+   text=(data.hulls[t.hull] and data.hulls[t.hull].name or t.hull)..': the hauler pays '..value..' cr and the fee back',key='ownedlost:'..t.id})
+ elseif t.npcOwner then
+  local owner=u.npcs and u.npcs[t.npcOwner]
+  if owner and owner.state~='dead' and owner.state~='escaped' then owner.credits=(owner.credits or 0)+value+(t.npcFee or 0) end
+ end
+end
+
 local function refundOrder(u,order,status)
- local lot=Dealers().find(u,order.source,order.lot)
- if lot and lot.soldTo==order.id then lot.soldTo=nil end
+ if order.owned then
+  -- your own ship, still parked: it stays yours, just no longer promised
+  local rec=SD.ownedRec(u,{id=order.id,source=order.source})
+  if rec then rec.deliveryOrder=nil end
+ else
+  local lot=Dealers().find(u,order.source,order.lot)
+  if lot and lot.soldTo==order.id then lot.soldTo=nil end
+ end
  Tasks.state(u).offers[order.id]=nil
  u.credits=u.credits+order.price+order.fee
  order.status=status
@@ -378,6 +524,25 @@ end
 
 -- Load the promised ship onto a free berth. False if it's gone or won't fit.
 local function load(u, r, t)
+ if t.owned then
+  if t.playerDelivery then
+   local order=playerOrders(u)[t.id]
+   if not order or order.status~='listed' or u.clock>=order.pickupBy then return false end
+  end
+  local rec=SD.ownedRec(u,t)
+  if not rec then return false end
+  local slot=Berths.free(carrierOf(r),rec.hull)
+  if not slot then return false end
+  if not reserveParking(u,t) then return false,"destination parking unavailable" end
+  local ship=takeOwned(u,t)
+  ship.delivery,ship.ownedDelivery=t.id,true
+  r.ship.carried=r.ship.carried or {}
+  r.ship.carried[slot]=ship
+  if t.playerDelivery then playerOrders(u)[t.id].status='in transit' end
+  Tasks.state(u).offers[t.id].loaded=true
+  t.berth,t.phase=slot,"delivery"
+  return true
+ end
 	local D = Dealers()
 	local lot = D.find(u, t.source, t.lot)
 	if not lot or lot.soldTo and lot.soldTo~=t.id then return false end
@@ -443,8 +608,12 @@ Tasks.register("ship_delivery", {
   end
 		if station ~= o.source and (r.task or not L.byId[station]) then return false end
 		if not (L.byId[o.source] and L.byId[o.target]) then return false end
-		local lot=Dealers().find(u,o.source,o.lot)
-        if not lot or lot.soldTo and lot.soldTo~=o.id then return false end
+		if o.owned then
+			if not SD.ownedRec(u,o) then return false end
+		else
+			local lot=Dealers().find(u,o.source,o.lot)
+			if not lot or lot.soldTo and lot.soldTo~=o.id then return false end
+		end
 		return Berths.free(carrierOf(r), o.hull) ~= nil
 	end,
 	feasible = function(u, r, o, station, clock)
@@ -465,6 +634,16 @@ Tasks.register("ship_delivery", {
 	end,
  release = function(u,r,t)
   local board=Tasks.state(u).offers
+  if t.owned and not t.settled and t.phase=='delivery' then
+   -- lost with the hauler (or dropped on the way): the owner is paid for it
+   local carried=r.ship and r.ship.carried
+   local rec=carried and t.berth and carried[t.berth]
+   if rec and rec.delivery==t.id then carried[t.berth]=nil;if not next(carried) then r.ship.carried=nil end end
+   local order=t.playerDelivery and playerOrders(u)[t.id]
+   ownedLost(u,t,order and order.status=='in transit' and order or nil,rec)
+   board[t.id]=nil
+   return
+  end
   if not t.playerDelivery then
    if t.phase=='delivery' then board[t.id]=nil
    elseif board[t.id] then board[t.id].parking=nil end
@@ -503,10 +682,11 @@ Tasks.register("ship_delivery", {
   end
   if t.npcOwner and not t.fob then
    -- an NPC's spare to its home station: parked there as its own
-   local owner=u.npcs and u.npcs[t.npcOwner]
+   -- (or one waiting in a clone bay for a ship: src/clones.lua)
+   local owner=u.npcs and u.npcs[t.npcOwner] or require('src.clones').record(u,t.npcOwner)
    if owner and owner.state~='dead' and owner.state~='escaped' then
     local ship={}
-    for k,v in pairs(rec) do if k~='delivery' and k~='lot' and k~='bay' and k~='mooring' then ship[k]=v end end
+    for k,v in pairs(rec) do if k~='delivery' and k~='lot' and k~='bay' and k~='mooring' and k~='ownedDelivery' then ship[k]=v end end
     ship.cargo=ship.cargo or {}
     -- (the board's claim on the spot is let go so the owner's parking can use it)
     local offer=Tasks.state(u).offers[t.id]
@@ -541,7 +721,7 @@ Tasks.register("ship_delivery", {
    local parking=reserveParking(u,t)
    if not parking then order.waitingParking=true;return false end
    order.waitingParking=nil
-   rec.delivery,rec.lot=nil,nil
+   rec.delivery,rec.lot,rec.ownedDelivery=nil,nil,nil
    rec.bay,rec.mooring=parking.bay,parking.mooring
    local record=require('src.stockpile').record(u,station)
    record.hangar=record.hangar or {}
@@ -549,7 +729,13 @@ Tasks.register("ship_delivery", {
    carried[t.berth]=nil
    if not next(carried) then r.ship.carried=nil end
    mirror(game,r)
+   if t.owned then
+    -- your own ship: its rent is owed here from now on
+    require('src.berth_rent').lease(u,station,rec)
+    require('src.notify').post(u,{kind='ship',title='Ship delivered',text=(data.hulls[rec.hull] and data.hulls[rec.hull].name or rec.hull)..' parked at '..(L.byId[station].name or station),key='owneddeliver:'..t.id})
+   else
    require('src.accounts').receive(u,t.source,order.price,'sold','ship:'..rec.hull)
+   end
    r.credits=(r.credits or 0)+order.fee
    r.freightEarnings=(r.freightEarnings or 0)+order.fee
    order.status='delivered'

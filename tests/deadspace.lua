@@ -1,7 +1,8 @@
 -- Acceleration gates and deadspace (src/deadspace.lua, docs/world/deadspace.md):
 -- the gates stand clear in every planet's space, one lists what you know and
 -- swings and fires you down the gate lane into a pocket, and back beside it.
--- Run on its own with love . --deadspacetest; part of love . --test.
+-- Run on its own with love . --deadspacetest or love . --test deadspace;
+-- part of love . --test slow.
 return function()
  local T=require('src.tuning')
  local Game=require('src.game')

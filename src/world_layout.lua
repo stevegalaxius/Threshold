@@ -64,7 +64,7 @@ W.stations = {
 		-- sells parts, not ships. Its ore comes up through Luna Customs.
 		{ id = "station:luna_1", role = "industrial", size = "major", facilities={titanium_refinery={capacity=27},titanium_shipworks={capacity=2},coil_works={capacity=12}}, services = { "market", "hangar" }, spin = 0.05, phase = -0.8, primary = true, marketId = "market:luna_1", name = "Thule Prime", layout = "estates_palace"   },
 		-- research only: the old landing sites and lost early tech
-		{ id = "station:luna_2", role = "research", size = "major", services = { "market", "hangar" }, marketId = "market:luna_2", spin = -0.05, phase = 2.3415926535897933, name = "The Apollo Heritage Foundation", layout = "estates_palace"   },
+		{ id = "station:luna_2", role = "research", size = "major", facilities={make_cell_stock={capacity=20}}, services = { "market", "hangar" }, marketId = "market:luna_2", spin = -0.05, phase = 2.3415926535897933, name = "The Apollo Heritage Foundation", layout = "estates_palace"   },
 		-- residential (src/passengers.lua): housing only, no industry or ship sales
 		{ id = "station:luna_3", role = "residential", size = "major", marketId = "market:luna_3", services = { "market", "hangar" }, spin = 0.04, phase = 4.7, name = "Tranquility Commons", layout = "estates_quadrangle",
 		  residential = { population = 3000, homes = 8, routes = {
@@ -464,7 +464,13 @@ W.stations = {
 }
 -- IDs are "<home area>_<n>" slugs, assigned once. They never change when a
 -- station is renamed, retuned or moved; markets reuse their station's slug.
-W.defaults={marketId='market:general',waterUse=16,foodUse=32,foodReserveHours=4,
+W.defaults={marketId='market:general',
+ -- clone bays (src/clones.lua): every major research station and every
+ -- freeport (fullMarket or a pirate base) has one (an entry's cloneBay =
+ -- true or false overrides), using cloneBayUse cell stock a game hour on
+ -- its own residents
+ cloneBayRoles={research=true},cloneBayUse=1,
+waterUse=16,foodUse=32,foodReserveHours=4,
  -- drugs every crewed market station takes, per food crate it eats an hour
  -- (src/crisis.lua: stims and fentanyl at their crisis peak, moss at its
  -- steady rate). An entry's own use_* facility overrides; drugs = false
@@ -862,6 +868,18 @@ local function takesDrugs(entry,area)
   if not entry.facilities[id] and food*per>0 then entry.facilities[id]={capacity=-food*per} end
  end
 end
+-- Clone bays: defaults.cloneBayRoles at major stations, every freeport, or
+-- the entry's own cloneBay. A bay keeps cell stock for revivals (src/clones.lua).
+local function cloneBay(entry)
+ if entry.cloneBay==nil then
+  local freeport=entry.fullMarket or (entry.uses and entry.uses.pirateBase)
+  entry.cloneBay=(freeport or entry.size=='major' and W.defaults.cloneBayRoles[entry.role]) and true or false
+ end
+ if entry.cloneBay then
+  entry.facilities=entry.facilities or {}
+  entry.facilities.use_cell_stock=entry.facilities.use_cell_stock or {capacity=-W.defaults.cloneBayUse}
+ end
+end
 -- Each manufacturer's assembly hall sits at its yard (data/manufacturers.lua).
 local function installYards()
  for _,m in ipairs(require('data.manufacturers')) do
@@ -872,8 +890,8 @@ local function installYards()
 end
 function W.applyDefaults()
  installYards()
- for area,entries in pairs(W.stations) do for _,entry in ipairs(entries) do drinks(entry);takesDrugs(entry,area) end end
- for _,entry in pairs(W.specials) do if entry.id then drinks(entry);takesDrugs(entry) end end
+ for area,entries in pairs(W.stations) do for _,entry in ipairs(entries) do drinks(entry);takesDrugs(entry,area);cloneBay(entry) end end
+ for _,entry in pairs(W.specials) do if entry.id then drinks(entry);takesDrugs(entry);cloneBay(entry) end end
 end
 W.applyDefaults()
 return W
