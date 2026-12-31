@@ -462,6 +462,12 @@ T.alifeSweepBudget = 0.00075 -- wall seconds before deferring the rest of an off
 -- on how fast the machine is: map staging and the A-Life sweep then finish
 -- their work instead of stopping at a wall-clock budget.
 T.wallClockBudgets = true
+-- In play, an error in one ship's update or in a world update is logged and
+-- that ship dropped instead of ending the session (src/crash_net.lua, B-132).
+-- Test, soak and probe runs turn it off so errors still fail them.
+T.crashNet = true
+-- seconds an unclaimed cargo container drifts before it is cleared (B-133)
+T.containerLife = 30 * 60
 T.alifeSweepStep = 1 / 120 -- offline record visits are spread over the tick in steps this long (see Game:updateALife)
 T.securityThink, T.securityRange = 0.5, 6000
 T.aggressionWindow = 90 -- game seconds to retain recent attacks for local response
