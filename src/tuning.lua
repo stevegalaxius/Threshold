@@ -765,6 +765,7 @@ T.repairRate = 6          -- credits per armor point at a station repair bay (st
 -- stays for sale before it's sold on; and how long one more stack takes to
 -- come in, by kind (seconds of game time).
 T.startCredits = 5000
+T.startCargo = { rounds_s = 200 }   -- a new game's hold: rounds for the starting Gun S
 
 -- How far the camera zooms out (mouse wheel), as a scale.
 T.minZoom = 0.17 / 1.5   -- pulled out with T.mapScale
@@ -1370,5 +1371,10 @@ T.crisisQuestHours=1          -- the delivery covers this many hours of its cris
 T.crisisQuestMinAmount=6
 T.crisisQuestPremium=1.3      -- unit pay as a share of local price, at the crisis floor
 T.crisisQuestUrgency=.7       -- added to the premium at full intensity
+
+-- Developer tools: F1 debug panel, F2 editor, F4 traffic, F6 A-Life inspector,
+-- teleports from the local map (right-click and the destination list).
+-- On while the game is being built; `love . --nodev` plays without them.
+T.devTools=true
 
 return T

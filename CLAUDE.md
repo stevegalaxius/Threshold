@@ -13,7 +13,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 
 | What | Command |
 |---|---|
-| Play | `love .` |
+| Play | `love .` (`--nodev` hides the developer keys and map teleports) |
 | Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
 | Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler and deadspace runs, each in a launch of its own; once before a merge) | `love . --test slow` |
 | One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, ui; defined in `tests/areas.lua`) | `love . --test <area>` |
@@ -138,6 +138,8 @@ When a backlog item ships, delete it from `docs/backlog.md` and add it under Bui
 ## Debug keys
 
 F1 debug panel, F2 editor, F4 NPC traffic, F6 A-Life inspector, F7 frame profiler, F8 performance snapshot.
+F1, F2, F4, F6 and the local map's teleports (right-click, destination list) are developer
+tools behind `T.devTools` in `src/tuning.lua` (on by default); `love . --nodev` plays without them.
 
 ## Code conventions
 

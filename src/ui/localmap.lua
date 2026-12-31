@@ -130,6 +130,7 @@ function Map.toWorld(game,x,y)
  local v=viewport(); local m=game.localMap; local s=m.base*m.zoom
  return m.x+(x-v.x-v.w/2)/s,m.y+(y-v.y-v.h/2)/s
 end
+local function dev() return require('src.tuning').devTools end
 local function destinations() return require('src.debugtravel').areas() end
 local function destinationRows()
  return math.max(1,math.min(10,math.floor((lg.getHeight()-100)/24)))
@@ -194,7 +195,7 @@ end
 function Map.mousepressed(game,x,y,button)
  if not Map.isOpen(game) then return false end
  local v,w=viewport(); local m=game.localMap
- if button==1 and x>=24 and x<=304 and y>=52 and y<=78 then
+ if dev() and button==1 and x>=24 and x<=304 and y>=52 and y<=78 then
   m.destinationOpen=not m.destinationOpen;m.drag=nil;return true
  end
  if m.destinationOpen then
@@ -208,7 +209,7 @@ function Map.mousepressed(game,x,y,button)
  end
  if button==1 then
   if x>w-100 and y<65 then game.localMap=nil; return true end
-  if inside(v,x,y) then
+  if dev() and inside(v,x,y) then
    local id=require('src.ui.alife_overlay').pick(game,Map.toScreen,x,y)
    if id then
     require('src.ui.alife_overlay').select(id,game)
@@ -230,7 +231,7 @@ function Map.mousepressed(game,x,y,button)
   if inside(v,x,y) then for _,p in ipairs(Map.farStations(game)) do try(p) end end
   if hit then m.selected=hit.id;require('src.ui.alife_overlay').select(nil); return true end
  end
- if button==2 and inside(v,x,y) then
+ if dev() and button==2 and inside(v,x,y) then
   require('src.debugtravel').point(game,Map.toWorld(game,x,y))
   m.drag=nil
   return true
@@ -264,7 +265,7 @@ function Map.draw(game)
  lg.print('M / Esc  close',w-110,30)
  lg.print('Drag to pan   /   Wheel to zoom   /   Home fit region   /   P center on ship',24,h-33)
  lg.print('Live map',w-90,h-33)
- lg.print('Debug: right-click map to teleport   /   click an NPC to inspect (F6)   /   N connections   L labels',320,60)
+ if dev() then lg.print('Debug: right-click map to teleport   /   click an NPC to inspect (F6)   /   N connections   L labels',320,60) end
  lg.setColor(.3,.55,.65,.3); lg.rectangle('line',v.x,v.y,v.w,v.h)
  lg.setScissor(v.x,v.y,v.w,v.h)
  local cx,cy=Map.toScreen(game,0,0)
@@ -489,7 +490,7 @@ function Map.draw(game)
  end
  for _,p in ipairs(far) do detail(p) end
  lg.setColor(HUD.DIM); lg.print('Nearby: ships / wrecks / cargo',w-280,h-65)
- drawDestinationDropdown(game)
+ if dev() then drawDestinationDropdown(game) end
  lg.pop()
 end
 return Map

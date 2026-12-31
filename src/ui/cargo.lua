@@ -243,6 +243,13 @@ local function filterOf(id)
 	return "misc"
 end
 
+-- Rows of a side's i-th grid on screen (side.rows, set by layout's fitRows);
+-- the rest scroll.
+local function shown(side, i)
+	local g = side.hold.grids[i]
+	return min(g.h, side.rows and side.rows[i] or g.h)
+end
+
 local function layout(game)
 	local sw, sh = lg.getDimensions()
 	local list = sides(game)
@@ -254,11 +261,11 @@ local function layout(game)
 	local eh = showEquip and (HEAD + HULL_H + #p.hull.slots * ROW + PAD) or 0
 	local function size(side, cs)
 		local g1 = side.hold.grids[1]
-		local g1h = side.rows or g1.h      -- rows shown; the rest scroll
+		local g1h = shown(side, 1)      -- rows shown; the rest scroll
 		local w, rowW, rowH = g1.w * cs, 0, 0
 		for i = 2, #side.hold.grids do
 			local g = side.hold.grids[i]
-			if side.trade then rowW=max(rowW,g.w*cs);rowH=rowH+g.h*cs+(i>2 and 24 or 0)
+			if side.trade then rowW=max(rowW,g.w*cs);rowH=rowH+shown(side,i)*cs+(i>2 and 24 or 0)
    else rowW = rowW + (i > 2 and GAP or 0) + g.w * cs;rowH = max(rowH, g.h * cs) end
 		end
 		local h
@@ -302,18 +309,35 @@ local function layout(game)
 			while true do
 				local _, ch = column(col, cs)
 				if ch + HEAD + PAD * 2 <= bodyH then break end
-				local big
+				-- take a row from the grid showing the most (a side's main
+				-- grid; at the market every trade grid, so its totals stay on screen)
+				local big, bi, br
 				for _, side in ipairs(col) do
-					local r = side.rows or side.hold.grids[1].h
-					if r > 1 and (not big or r > (big.rows or big.hold.grids[1].h)) then big = side end
+					for i = 1, side.trade and #side.hold.grids or 1 do
+						local r = shown(side, i)
+						if r > 1 and (not br or r > br) then big, bi, br = side, i, r end
+					end
 				end
 				if not big then break end
-				big.rows = (big.rows or big.hold.grids[1].h) - 1
+				big.rows = big.rows or {}
+				big.rows[bi] = br - 1
 			end
 		end
 	end
+ -- Shrink the cells until the panels fit across the window (a 1280x720
+ -- window can't take a wide station storage or the trade grids at full
+ -- size, across or down); only past the
+ -- smallest size does the layout pan.
  local cs = Station.CELL
  fitRows(cs)
+ local function over(c)
+  local tw, th = measure(c)
+  return tw > sw - 32 or th > bodyH
+ end
+ while cs > Station.MIN_CELL and over(cs) do
+  cs = cs - 2
+  fitRows(cs)
+ end
 
 	local L = { cs = cs, sides = list, grids = {} }
 	local tw, ph = measure(cs)
@@ -403,15 +427,18 @@ local function layout(game)
 		end
 		local gx, gy = x+PAD,y+((side.pick or side.market) and (side.market and 142 or 98) or side.trade and 70 or 58)
 		local g1 = side.hold.grids[1]
-		local rows = min(side.rows or g1.h, g1.h)
+		local rows = shown(side, 1)
 		local off = max(0, min(Cargo.scroll[g1] or 0, g1.h - rows))
 		Cargo.scroll[g1] = off
 		table.insert(L.grids, { side = side, g = g1, x = gx, y = gy - off * cs, vy = gy, vh = rows * cs, label = g1.name })
 		local rx, ry = gx, gy + rows * cs + 24
 		for i = 2, #side.hold.grids do
 			local g = side.hold.grids[i]
-			table.insert(L.grids, { side = side, g = g, x = rx, y = ry, vy = ry, vh = g.h * cs, label = g.name })
-			if side.trade then ry=ry+g.h*cs+24 else rx = rx + g.w * cs + GAP end
+			local n = shown(side, i)
+			local o = max(0, min(Cargo.scroll[g] or 0, g.h - n))
+			Cargo.scroll[g] = o
+			table.insert(L.grids, { side = side, g = g, x = rx, y = ry - o * cs, vy = ry, vh = n * cs, label = g.name })
+			if side.trade then ry=ry+n*cs+24 else rx = rx + g.w * cs + GAP end
 		end
 	end
 	L.bottom = y + ph
@@ -2102,7 +2129,7 @@ function Cargo.draw(game)
  if L.overflowX>0 or L.overflowY>0 then
   lg.setColor(.02,.03,.04,.96);lg.rectangle('fill',16,sh-28,sw-32,24)
   lg.setFont(HUD.font(12));lg.setColor(HUD.INK)
-  lg.print(('%d px cells | Shift-wheel: pan sideways (%d / %d) | Alt-wheel: pan vertically | Wheel over grid: scroll rows'):format(Station.CELL,Cargo.panX or 0,L.overflowX),24,sh-24)
+  lg.print(('Shift-wheel: pan sideways   /   Alt-wheel: pan vertically   /   Wheel over grid: scroll rows'),24,sh-24)
  end
 	drawMenu(game)
 end

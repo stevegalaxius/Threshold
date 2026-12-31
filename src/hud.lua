@@ -394,34 +394,34 @@ end
 
 local HELP = {
 	"W engine  S retro  A/D side",
-	"mouse aim (ship points at it)",
-	"LMB primary   RMB secondary   MMB tertiary",
-	"(pick each slot's fire group and ammo in the hold)",
-	"E tractor beam",
-	"G fly a drone (drone uplink)",
-	"Q patch hull (patch kits)   1-0 hotbar",
-	"  (in the hold: hover an item or module, press 1-0 to bind)",
-	"C hail the ship by the cursor, or answer a hail",
-	"V squad orders (your hires)",
-	"U in the hold: use the item under the mouse",
-	"tap E open wreck/container   hold E tow",
-	"Tab cargo hold   M local map",
-	"T / Shift+T pick a nav destination",
-	"Shift afterburner   X switch helm (strafe / turn)",
-	"wheel zoom   F1 debug panel",
-	"fly into a mass driver to travel   F1 debug travel   F2 shipyard",
-	"F5 save   F9 load (docking autosaves)",
+	"mouse aim   LMB/RMB/MMB fire groups",
+	"Shift afterburner   X helm (strafe/turn)",
+	"E tractor: tap open, hold tow",
+	"Q patch hull   1-0 hotbar",
+	"G drone   C hail   V squad",
+	"Tab hold   M map   T/Shift+T nav",
+	"travel: fly out to a cycler or gate",
+	"F5 save   F9 load   R relaunch",
 	"H hide help   Esc pause",
 }
+local DEV_HELP = "F1 debug  F2 editor  F4 traffic  F6 A-Life"
 
 local function drawHelp()
 	if not HUD.showHelp then return end
-	local w = lg.getWidth()
-	local pw, ph = 230, 18 + #HELP * 16
+	local w, h = lg.getDimensions()
+	local f = font(12)
+	lg.setFont(f)
+	local lines = {}
+	for _, l in ipairs(HELP) do lines[#lines + 1] = l end
+	if require("src.tuning").devTools then lines[#lines + 1] = DEV_HELP end
+	-- sized to its text so it stays inside a small (1280x720) window
+	local tw = 0
+	for _, l in ipairs(lines) do tw = max(tw, f:getWidth(l)) end
+	local lh = 15
+	local pw, ph = tw + 20, 14 + #lines * lh
 	panel(w - pw - 16, 12, pw, ph)
-	lg.setFont(font(12))
 	lg.setColor(DIM)
-	for i, line in ipairs(HELP) do lg.print(line, w - pw - 4, 12 + 8 + (i - 1) * 16) end
+	for i, line in ipairs(lines) do lg.print(line, w - pw - 6, 12 + 7 + (i - 1) * lh) end
 end
 
 -- y: where the list starts (default near the top; screens over the
