@@ -11,7 +11,7 @@ modules, icons and quests instead of chasing bugs. Work the **Now: pre-alpha**
 items first; until they are done, add content, not new systems. Bugs that crash
 or make tests flaky are fixed when found, not when they next show in play;
 balance items wait unless content work runs into them. New ids take the next
-free number after the highest one used anywhere in this file (B-138 now),
+free number after the highest one used anywhere in this file (B-139 now),
 checked against `main` just before merging.
 
 ## Now: pre-alpha
@@ -56,6 +56,7 @@ Trade and freight:
 - **B-079** Show the player which stations want a good they're carrying (the market only shows when the docked one pays a dump price).
 
 Mining and production:
+- **B-139** Some goods' world stock keeps climbing over a 4-hour `love . --econhealth` run (seeds 1 to 3, December 2026): food about 11,400 to 15,500 crates, medium rounds about 2,400 to 3,600, hydrocarbons about 220 to 470, large shot and hull frames a few dozen. More is made than used. In play it shows as those goods at the price floor everywhere, their makers idle on full output, or few freight jobs for them. Look at farm and ammo plant output against use before adding uses. The `stock` report in econhealth lists them.
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
 - **B-048** Many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
 
