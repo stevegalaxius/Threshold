@@ -15,6 +15,17 @@ end
 io.stdout:setvbuf("no")  -- print() shows up immediately in the console
 love.graphics.setDefaultFilter("nearest", "nearest")
 
+-- The seed a run was given, or the fixed one test runs start from, so a
+-- failure happens again on the next run; --seed N picks another (probes
+-- stay random unless given one). Worked out before anything else loads: a
+-- seeded run also needs pairs to go in a fixed order (src/ordered.lua).
+local seed
+for i, a in ipairs(arg or {}) do
+	if a == "--seed" then seed = tonumber(arg[i + 1]) end
+	if not seed and (a == "--test" or a:match("^%-%-%a+test$") or a == "--soak" or a == "--econhealth") then seed = 1 end
+end
+if seed then require("src.ordered").install() end
+
 local data = require("src.data")
 local T = require("src.tuning")
 local Game = require("src.game")
@@ -91,14 +102,9 @@ function love.load(args)
 		end)
 		return
 	end
-	-- Test runs start from a fixed random seed so a failure happens again on
-	-- the next run; --seed N picks another (probes stay random unless given one).
-	local seed
-	for i, a in ipairs(args or {}) do
-		if a == "--seed" then seed = tonumber(args[i + 1]) end
-		if not seed and (a == "--test" or a:match("^%-%-%a+test$") or a == "--soak") then seed = 1 end
+	for _, a in ipairs(args or {}) do
 		-- (the same run every time: nothing stops early on the wall clock)
-		if a == "--test" or a:match("^%-%-%a+test$") or a == "--soak" or a == "--probe" then require("src.tuning").wallClockBudgets = false end
+		if a == "--test" or a:match("^%-%-%a+test$") or a == "--soak" or a == "--econhealth" or a == "--probe" then require("src.tuning").wallClockBudgets = false end
 	end
 	if seed then
 		love.math.setRandomSeed(seed)
@@ -109,7 +115,7 @@ function love.load(args)
 	Debug.init()
 	game = Game.new()
 	-- Test run: love . --test (tests/fast.lua, about half a minute).
-	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--whaletest"] = "tests.whale", ["--econhealth"] = "tests.econ_health", ["--deadspacetest"] = "tests.deadspace", ["--screenstest"] = "tests.screens", ["--editortest"] = "tests.editor_content" }
+	local suites = { ["--test"] = "tests.fast", ["--commstest"] = "tests.comms_run", ["--commsshot"] = "tests.comms_shot", ["--soak"] = "tests.soak", ["--dockprobe"] = "tools.probes.dock", ["--playerdock"] = "tools.probes.player_dock", ["--docktest"] = "tests.docking", ["--dockroutes"] = "tests.dock_routes", ["--cyclercrowd"] = "tests.cycler_crowd", ["--hirecycler"] = "tests.hire_cycler", ["--spacenavtest"] = "tests.space_nav", ["--spacerocktest"] = "tests.space_rock", ["--mergedtest"] = "tests.merged_space", ["--navlocaltest"] = "tests.nav_local", ["--wreckhaul"] = "tests.wreck_haul", ["--whaletest"] = "tests.whale", ["--repeattest"] = "tests.repeat", ["--econhealth"] = "tests.econ_health", ["--deadspacetest"] = "tests.deadspace", ["--screenstest"] = "tests.screens", ["--editortest"] = "tests.editor_content" }
 	-- Economy model (src/economy_model.lua): --econmodel prints it, --econcapture
 	-- measures the service demand it uses (data/economy_baseline.lua).
 	for _, a in ipairs(args or {}) do
@@ -157,12 +163,11 @@ function love.load(args)
 					_G.TEST_SLOW = true
 					require("tests.fast")(game)
 					-- Each long run gets a launch of its own, as from its own flag: run
-					-- after the suite in the same game they inherited its leftovers, and
-					-- LuaJIT orders tables differently on every launch, so they failed
-					-- now and then for reasons that weren't theirs (B-127).
+					-- after the suite in the same game they inherited its leftovers and
+					-- failed now and then for reasons that weren't theirs (B-127).
 					local exe, source = arg[-2], love.filesystem.getSource()
 					local failed = {}
-					for _, flag in ipairs({ "--whaletest", "--spacerocktest", "--dockroutes", "--cyclercrowd", "--hirecycler", "--deadspacetest", "--screenstest" }) do
+					for _, flag in ipairs({ "--whaletest", "--spacerocktest", "--dockroutes", "--cyclercrowd", "--hirecycler", "--deadspacetest", "--screenstest", "--repeattest" }) do
 						print("== love . " .. flag)
 						local command = ('"%s" "%s" %s'):format(exe, source, flag)
 						-- (cmd.exe drops the outer quotes of a line that starts with one)

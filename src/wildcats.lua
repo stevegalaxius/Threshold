@@ -920,18 +920,21 @@ local function assaultRound(game,u,inst,n,hunters,clock)
  local crew=W.members(u,field)
  local fight=inst.fight or {seed=(#inst.id*7919+math.floor(clock))%2147483647}
  inst.fight=fight
- local dealt={}
+ local dealt,struck={},{}
  local Aggression=require('src.aggression')
  local function hit(a,b)
   local d=E.damage(a,T.offlineCombatTick,roll(fight),b)
   if d<=0 then return end
   Aggression.record(u,a.id,b.id,field,clock,'combat')
-  dealt[b]=dealt[b] or {}
+  if not dealt[b] then dealt[b]={};struck[#struck+1]=b end
   dealt[b][#dealt[b]+1]={a.id,d}
  end
  for _,h in ipairs(hunters) do hit(h,crew[1+math.floor(roll(fight)*#crew)%#crew]) end
  for _,c in ipairs(crew) do hit(c,hunters[1+math.floor(roll(fight)*#hunters)%#hunters]) end
- for target,list in pairs(dealt) do
+ -- (in the order they were hit, not by address: the dead are looted and
+ -- replaced as they fall, so the order carries on into the world)
+ for _,target in ipairs(struck) do
+  local list=dealt[target]
   local total,killer=0,nil
   for _,d in ipairs(list) do
    total=total+d[2]
