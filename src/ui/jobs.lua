@@ -87,7 +87,7 @@ local function entries(game,f)
  if #freight==0 then note('freight','No unclaimed freight picks up in this system right now. NPCs use this same board.') end
  -- Bounties
  if #hideouts>0 then
-  head('bounties',('HIDEOUTS · %d under bounty · up to %d crews race to clear each · the crew that clears it takes the contract'):format(#hideouts,T.hideoutCrews))
+  head('bounties',('HIDEOUTS · %d under bounty · the crew on it that lands the last kill takes the prize, on top of the heads'):format(#hideouts))
   for _,q in ipairs(hideouts) do add('bounties',{quest=q,h=100}) end
  end
  if #warrants>0 then

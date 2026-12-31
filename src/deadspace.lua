@@ -126,24 +126,11 @@ end
 --
 -- An open offer on the task board (src/tasks.lua) that up to T.deepCrews
 -- crews hold at once. inst.crews remembers each of them past the offer, for
--- who did what in there. A wildcat hideout under bounty has the same
--- contract (src/wildcats.lua W.postBounty), posted as site_bounty at its
--- door instead of complex at the gate:
+-- who did what in there:
 --   inst.crews[holder] = { at, members = { [npc id] = true }, kills, lost,
 --                          entered, here }
 -- holder is 'player' (its hires fly on its contract) or the record id of the
 -- hunter who signed.
-
--- The task kinds of the one who signed and of its crewmates.
-function D.kinds(inst)
-	if inst.deep then return "complex", "complex_crew" end
-	return "site_bounty", "site_crew"
-end
--- Where the contract is picked up and flown to: the gate, or the hideout's door.
-function D.target(u, inst)
-	if inst.deep then return D.gateNode(inst.home) end
-	return (Wildcats().door(u, inst.home, inst.id))
-end
 
 -- The contract's offer, posted again if something swept it off the board.
 function D.offer(u, inst)
@@ -151,8 +138,8 @@ function D.offer(u, inst)
 	local Tasks = Tasks()
 	local o = inst.offer and Tasks.state(u).offers[inst.offer]
 	if not o then
-		o = Tasks.post(u, { kind = (D.kinds(inst)), source = inst.giver, target = D.target(u, inst), site = inst.id,
-			open = true, cap = inst.deep and T.deepCrews or T.hideoutCrews, holders = {}, cooldown = 60, amount = 1, creditsPerUnit = inst.pay })
+		o = Tasks.post(u, { kind = "complex", source = inst.giver, target = D.gateNode(inst.home), site = inst.id,
+			open = true, cap = T.deepCrews, holders = {}, cooldown = 60, amount = 1, creditsPerUnit = inst.pay })
 		inst.offer = o.id
 		for id, c in pairs(inst.crews) do if not c.off then Tasks.sign(o, id, c.at) end end
 	end
@@ -166,8 +153,7 @@ function D.sign(u, inst, id, clock)
 	local c = inst.crews[id] or { members = {}, kills = 0, lost = 0 }
 	c.at, c.off = clock, nil
 	inst.crews[id] = c
-	-- (a hideout has no hour: it stays till it's cleared)
-	if inst.deep then inst.expires = math.max(inst.expires or 0, clock + T.deepSiteLife) end
+	inst.expires = math.max(inst.expires or 0, clock + T.deepSiteLife)
 	if id == "player" then inst.known = true end
 	return true
 end
@@ -177,7 +163,6 @@ function D.drop(u, inst, id)
 	Tasks().unsign(o, id)
 	if inst.crews[id] then inst.crews[id].off = true end
 	-- (its hour counts from the last crew still on it)
-	if not inst.deep then return end
 	local last = inst.spawned
 	for _, c in pairs(inst.crews) do if not c.off then last = math.max(last, c.at) end end
 	inst.expires = math.min(inst.expires, last + T.deepSiteLife)
@@ -231,48 +216,37 @@ end
 function D.cleared(game, u, inst)
 	if inst.done then return end
 	local clock = u.clock or 0
+	local winner = inst.lastKill
 	-- (nobody's kill, a rock or the clock: whoever in there shot the most)
-	local winner = D.winner(u, inst)
+	if not winner then
+		local best = 0
+		for id, c in pairs(inst.crews) do
+			if not c.off and c.kills > best then winner, best = id, c.kills end
+		end
+	end
+	if winner and inst.crews[winner].off then winner = nil end
 	inst.done, inst.clearedAt, inst.clearedBy = true, clock, winner
 	for n = 1, #Sites().template(inst).pockets do
 		inst.pockets[n] = inst.pockets[n] or {}
 		inst.pockets[n].cleared = true
 	end
-	D.settle(game, u, inst, winner)
-	if winner == "player" then D.grudges(game, u, inst)
-	elseif winner then D.beside(u, inst, winner) end
-	require("src.simulation_history").note(u, "complex_cleared", clock, inst.home, {}, { site = inst.id, by = winner }, inst.giver)
-end
--- The crew that cleared it is paid the contract, split among those of it
--- still alive; everyone else's contract ends with nothing. Complexes and
--- hideouts both (src/wildcats.lua W.cleared).
-function D.winner(u, inst)
-	local winner = inst.lastKill
-	if not winner then
-		local best = 0
-		for id, c in pairs(inst.crews or {}) do
-			if not c.off and c.kills > best then winner, best = id, c.kills end
-		end
-	end
-	if winner and inst.crews[winner].off then winner = nil end
-	return winner
-end
-function D.settle(game, u, inst, winner)
 	local Q = require("src.quests")
-	local what = inst.deep and "complex" or "hideout"
 	if winner == "player" then
 		Q.complexOver(u, inst, "done", nil, game)
+		D.grudges(game, u, inst)
 	else
-		Q.complexOver(u, inst, "failed", winner and ("Another crew cleared the " .. what .. " first") or ("The " .. what .. " was cleared"), game)
+		Q.complexOver(u, inst, "failed", winner and "Another crew cleared the complex first" or "The complex was cleared", game)
 		if winner then
 			local crew = D.aliveCrew(u, inst, winner)
 			for _, r in ipairs(crew) do
 				require("src.wreck_bounty").payTo(u, inst.giver, inst.pay / #crew, "head", r)
 				if inst.crews.player and not inst.crews.player.off then require("src.npc_history").note(u, r, "outraced_you") end
 			end
+			D.beside(u, inst, winner)
 		end
 	end
 	Tasks().state(u).offers[inst.offer or ""] = nil
+	require("src.simulation_history").note(u, "complex_cleared", clock, inst.home, {}, { site = inst.id, by = winner }, inst.giver)
 end
 
 -- It closes with its crew still in it: nobody came, or they ran out of time.
@@ -280,7 +254,7 @@ end
 function D.closing(u, inst, game)
 	if not inst.done then
 		inst.done = true
-		require("src.quests").complexOver(u, inst, "failed", inst.deep and "The complex closed before anyone cleared it" or "The hideout was abandoned", game)
+		require("src.quests").complexOver(u, inst, "failed", "The complex closed before anyone cleared it", game)
 	end
 	Tasks().state(u).offers[inst.offer or ""] = nil
 	for _, r in pairs(u.npcs or {}) do
@@ -353,17 +327,15 @@ function D.aliveCrew(u, inst, holder)
 end
 
 local function join(u, inst, r, holder, clock)
-	local _, crewKind = D.kinds(inst)
-	r.task = { id = crewKind .. "/" .. r.id .. "/" .. math.floor(clock), kind = crewKind, site = inst.id, boss = holder,
-		source = inst.giver, target = D.target(u, inst), phase = "hunting", assigned = clock }
+	r.task = { id = "complex_crew/" .. r.id .. "/" .. math.floor(clock), kind = "complex_crew", site = inst.id, boss = holder,
+		source = inst.giver, target = D.gateNode(inst.home), phase = "hunting", assigned = clock }
 	r.taskStatus = nil
 	inst.crews[holder].members[r.id] = true
 end
 -- Off the job. A holder who dies in there leaves it to its crew.
 local function released(u, r, t, reason, clock)
 	local inst = Sites().list(u)[t.site]
-	-- (a hideout's hunter from a save before its contract: no crews)
-	if not inst or not inst.crews then return end
+	if not inst then return end
 	local holder = t.boss or r.id
 	local c = inst.crews[holder]
 	if not c then return end
@@ -371,7 +343,7 @@ local function released(u, r, t, reason, clock)
 	if r.id == holder then
 		local next_
 		for _, m in ipairs(D.aliveCrew(u, inst, holder)) do
-			if m ~= r and not next_ and m.task and m.task.kind == select(2, D.kinds(inst)) then next_ = m end
+			if m ~= r and not next_ and m.task and m.task.kind == "complex_crew" then next_ = m end
 		end
 		if next_ and not inst.done and (not alive(r) or next_.assault) then
 			local o = D.offer(u, inst)
@@ -379,7 +351,7 @@ local function released(u, r, t, reason, clock)
 			inst.crews[holder], inst.crews[next_.id] = nil, c
 			c.members[r.id], c.members[next_.id] = nil, true
 			if alive(r) then inst.quit = inst.quit or {}; inst.quit[r.id] = true end
-			next_.task.kind, next_.task.boss, next_.task.id = (D.kinds(inst)), nil, o.id
+			next_.task.kind, next_.task.boss, next_.task.id = "complex", nil, o.id
 			Tasks().sign(o, next_.id, c.at)
 			for _, m in ipairs(D.aliveCrew(u, inst, next_.id)) do if m.task and m.task.boss == holder then m.task.boss = next_.id end end
 			if inst.lastKill == holder then inst.lastKill = next_.id end
@@ -392,8 +364,6 @@ local function released(u, r, t, reason, clock)
 		end
 	elseif not inst.done then c.members[r.id] = nil end
 end
-
-D.join, D.released = join, released
 
 function D.registerTasks(Tasks)
 	local G = function() return require("src.travelgraph") end
@@ -421,16 +391,13 @@ function D.registerTasks(Tasks)
 		for k, v in pairs(extra) do out[k] = v end
 		return out
 	end
-	-- The one who signs: a complex's contract, or a hideout's (its crew
-	-- under bounty, inst.crews made when it was posted).
-	local function contract(deep)
-		return kind({
+	Tasks.register("complex_crew", kind({}))
+	Tasks.register("complex", kind({
 		requires = { capabilities = { "armed" } },
 		eligible = function(u, r, o, node, clock)
 			local inst = Sites().list(u)[o.site]
-			if not inst or not inst.crews or not inst.deep ~= not deep or not deep and not inst.bounty then return false end
 			-- (once a crew has given up on one it doesn't go back)
-			if inst.done or inst.crews[r.id] or inst.quit and inst.quit[r.id] then return false end
+			if not inst or inst.done or inst.crews[r.id] or inst.quit and inst.quit[r.id] then return false end
 			local q = require("src.squads").of(u, r)
 			if q and q.leader ~= r.id then return false end
 			if Wildcats().hunterDistance(r, inst, clock) > T.hunterRangeAU then return false end
@@ -449,12 +416,7 @@ function D.registerTasks(Tasks)
 			inst.crews[r.id].members[r.id] = true
 			return true
 		end,
-		})
-	end
-	Tasks.register("complex_crew", kind({}))
-	Tasks.register("complex", contract(true))
-	Tasks.register("site_crew", kind({}))
-	Tasks.register("site_bounty", contract(false))
+	}))
 end
 
 -- r is on a shot: into pocket `to` of inst, or "exit". lane: when it flashes

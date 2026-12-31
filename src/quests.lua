@@ -215,6 +215,7 @@ function Q.update(u,clock,game)
  for _,st in ipairs(ctx.stations) do arbitrate(u,st,clock,ctx,s) end
  Q.postBounties(u,clock,ctx,game)
  Q.postComplexes(u,clock,ctx)
+ Q.postHideouts(u,clock,ctx)
 end
 -- Every simulation tick: things that need a closer eye than once a minute.
 function Q.watch(game,clock)

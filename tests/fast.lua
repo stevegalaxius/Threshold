@@ -1818,11 +1818,10 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   -- every site is under bounty: on the driver, with hunter slots on the board
   W.postBounty(gu,inst)
   assert(inst.bounty and inst.discovered,'no bounty on the site')
-  -- one open contract for the hideout, up to T.hideoutCrews crews on it
-  local contracts,contract=0
-  for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='site_bounty' and o.site==inst.id then contracts=contracts+1;contract=o end end
-  assert(contracts==1 and contract.open and contract.cap==require('src.tuning').hideoutCrews,'hideout contracts '..contracts)
-  assert(inst.crews and inst.pay and inst.pay>0 and inst.giver==inst.bounty.station,'hideout contract not set up')
+  local slots=0
+  for _,o in pairs(Tasks.state(gu).offers) do if o.kind=='site_bounty' and o.site==inst.id then slots=slots+1 end end
+  assert(slots==math.max(require('src.tuning').bountySlots,math.ceil(#crew/2)),'bounty slots '..slots)
+  assert(inst.pay and inst.pay>0,'no prize on the hideout\'s contract')
   -- the player's kill goes on the pending payout from the paying station
   local B=require('src.wreck_bounty')
   local station=inst.bounty.station
@@ -1831,26 +1830,27 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   local victim=crew[2];victim.state='dead'
   local pay=W.death(gu,victim,'player')
   assert(pay and B.state(gu).recent.by[station]==before+pay,'player bounty not pending')
-  -- the hideout's contract: you take it off the Bounties pane, an NPC crew
-  -- signs too, it lands the last kill and takes the whole contract, and
-  -- your job ends with nothing (each head still paid to whoever shot it)
+  -- the hideout's contract: you take it off the Bounties pane, a hunter on
+  -- one of its slots lands the last kill and takes the prize on top of its
+  -- heads, and your job ends with nothing; a last kill by a ship not on it
+  -- pays no prize
   do
    local D,Q=require('src.deadspace'),require('src.quests')
    local h=assert(freeHome(),'no hideout for the contract check')
    local race=assert(Sites.spawn(gu,'wildcat_hideout',{home=h}),'no site for the contract check')
    W.postBounty(gu,race)
-   assert(race.crews,'no contract on the hideout')
+   assert(race.pay,'no contract on the hideout')
    Q.state(gu).next=0;Q.update(gu,gu.clock,g)
    local offer
    for _,q in pairs(Q.state(gu).offers) do if q.kind=='hideout' and q.subject==race.id then offer=q end end
-   assert(offer and offer.giver==race.giver and offer.unit==race.pay,'the hideout contract is on no board')
-   assert(Q.accept(gu,offer.id,gu.clock,g) and D.offer(gu,race).holders.player,'the player could not take the hideout contract')
+   assert(offer and offer.giver==race.bounty.station and offer.unit==race.pay,'the hideout contract is on no board')
+   assert(Q.accept(gu,offer.id,gu.clock,g) and race.playerSigned,'the player could not take the hideout contract')
    local rival
    for _,o in pairs(gu.npcs) do
     if not rival and o.state~='dead' and o.state~='escaped' and not o.wildcat and not o.squad and not o.assault and require('src.npc_access').capabilities(o).armed then rival=o end
    end
-   assert(rival and D.sign(gu,race,rival.id,gu.clock),'the rival crew could not sign on')
-   race.crews[rival.id].members[rival.id]=true
+   assert(rival,'no armed record to race you')
+   rival.task={id='test/race',kind='site_bounty',site=race.id,target=W.door(gu,race.home,race.id)}
    local money=rival.credits or 0
    local heads=0
    for _,c in ipairs(W.crew(gu,race.id)) do heads=heads+W.perHead(c);W.kill(gu,c,gu.clock,rival.id) end
@@ -1858,8 +1858,17 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
    assert(race.done and race.winner==rival.id,'the contract went to '..tostring(race.winner))
    assert(math.abs((rival.credits or 0)-(money+heads+race.pay))<1,('the winner got %d, heads %d and contract %d'):format((rival.credits or 0)-money,heads,race.pay))
    assert(Q.state(gu).active[offer.id]==nil and Q.state(gu).last.id==offer.id and Q.state(gu).last.status=='failed','the player\'s contract did not end when another crew cleared it')
-   assert(not Tasks.state(gu).offers[race.offer],'the contract stayed on the board')
    Sites.close(gu,race,g)
+   rival.task=nil
+   -- nobody on the contract got the last kill: no prize
+   local h2=assert(freeHome(),'no hideout for the outsider check')
+   local other=assert(Sites.spawn(gu,'wildcat_hideout',{home=h2}),'no site for the outsider check')
+   W.postBounty(gu,other)
+   money=rival.credits or 0;heads=0
+   for _,c in ipairs(W.crew(gu,other.id)) do heads=heads+W.perHead(c);W.kill(gu,c,gu.clock,rival.id) end
+   W.cleared(g,gu,other,'attrition')
+   assert(not other.winner and math.abs((rival.credits or 0)-(money+heads))<1,'a ship not on the contract was paid its prize')
+   Sites.close(gu,other,g)
    print(('ok  wildcats: hideout contract of %d CR went to the crew that cleared it, on top of %d CR of heads'):format(race.pay,heads))
   end
   -- hunters: two armed records go in and fight it out offline

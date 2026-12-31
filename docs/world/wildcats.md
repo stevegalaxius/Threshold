@@ -42,30 +42,27 @@ load and close once you're out of them.
    (`src/npc_refit.lua`): if it can afford a better ship on that station's used lot, it trades its
    own in. Wildcats and hunters are scored by the role they buy ships as (pirate, patrol).
 7. **A bounty is posted.** The system's paying station (the one that pays the wreck bounty) counts
-   what a site's wildcats rob or kill. After `T.bountyLosses` it posts a bounty, and one open contract
-   to clear the hideout goes on the board (`W.openContract`, `site_bounty`): the same contract the
-   deadspace complexes have ([deadspace.md](deadspace.md)), held by up to `T.hideoutCrews` crews at once.
-   Winner takes all: the crew that lands the last kill (or, if that wasn't anyone on it, the one on it
-   with the most kills) is paid `inst.pay`, `T.hideoutClearBase` plus `T.hideoutClearPerHead` per wildcat
-   the site started with, split among its living members (`D.winner`, `D.settle` in `src/deadspace.lua`).
-   Everyone else's contract ends with nothing. You take it as a Hideout job, listed first on the Jobs
-   tab's Bounties pane (`src/complex_quests.lua`); your hires count as your crew, and it marks the
-   hideout on your map. A save from before the contract gets one on load and loses its old hunter slots.
+   what a site's wildcats rob or kill. After `T.bountyLosses` it posts a bounty, and `T.bountySlots` `site_bounty`
+   offers go on the board (one per two wildcats for a big crew).
 8. **Kills are paid.** Once a site has a bounty, each of its wildcats is worth `W.perHead` to
    whoever lands the last hit, wherever it dies. An NPC is paid into its credits. The player's pay
    goes on the same tab as the wreck bounty, collected on the Jobs tab at any station in that
    system. Each wildcat of a site under bounty is its own job on the Jobs tab's Bounties pane
-   (`src/bounty_quests.lua`); taken, it marks the hideout on your map. The heads are paid whether or
-   not you hold the hideout's contract, on top of it.
-9. **Hunters go in.** Bounty hunters (template `hunter`, `T.huntersPerSystem` per owned system)
-   sign the hideout's contract, fly out to the hideout's door (`W.door`: its holding position) and enter
-   the site (`r.assault`). A hunter leading a crew (`src/squads.lua`) signs for all of it: its crewmates
-   don't take a place on the contract, and follow it in from the door (`site_crew`, `W.joinAssault`).
-   If the one who signed dies in there, a crewmate inside takes the contract over. Offline, `W.tick` rolls
+   (`src/bounty_quests.lua`); taken, it marks the hideout on your map.
+9. **Clearing it pays a prize (B-121).** On top of the heads, the hideout has a contract
+   (`W.contract`): `T.hideoutClearBase` plus `T.hideoutClearPerHead` per wildcat at the time of the
+   bounty, winner takes all. It sends and caps nobody. Every hunter on one of the `site_bounty` slots
+   is on it, with its crewmates (`src/squads.lua`); the player signs it as a Hideout job, listed first
+   on the Bounties pane (`src/complex_quests.lua`), and its hires count with it. The crew on the
+   contract that lands the last kill takes the prize, split among those of it alive (`W.payContract`).
+   A last kill by anyone not on it (a patrol, a ship with no slot, attrition) pays no prize.
+10. **Hunters go in.** Bounty hunters (template `hunter`, `T.huntersPerSystem` per owned system)
+   take `site_bounty`, fly out to the hideout's door (`W.door`: its holding position) and enter the
+   site (`r.assault`). Offline, `W.tick` rolls
    the fight pocket by pocket with the offline combat rule. A hunter that breaks pulls out and may
    not make it (`T.hunterBreakKill`). When you're in the pocket, both sides are live ships and fight
    there: you can warp in on them mid-fight and help, watch, or loot afterwards.
-10. **The site closes.** When no crew is left at any post, the site is done and closes once you're
+11. **The site closes.** When no crew is left at any post, the site is done and closes once you're
     out of it. If you killed the last of them, the hoard drops in containers in that pocket. If
     hunters did, what's left goes back to the station that posted the bounty. Wildcats still out
     raiding when their site closes scatter when they get back.

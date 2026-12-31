@@ -37,13 +37,12 @@ local Live=require('src.live_ships')
 	site shows on its system map for everyone, and each wildcat of that
 	site is worth W.perHead to whoever lands the last hit on it, paid
 	straight into their credits (the player gets a periodic notice:
-	src/wreck_bounty.lua B.notice). On top of the heads, the hideout is
-	one open contract (W.openContract, src/deadspace.lua): up to
-	T.hideoutCrews crews race to clear it, and the one that does takes all.
+	src/wreck_bounty.lua B.notice). On top of the heads, clearing the
+	hideout pays a prize to the crew on its contract that lands the last
+	kill, winner takes all (W.contract).
 
-	Hunters: a small population of armed NPCs (template 'hunter') sign
-	the contract ('site_bounty'; their crewmates 'site_crew'), fly out to
-	the hideout and go in.
+	Hunters: a small population of armed NPCs (template 'hunter') take
+	the bounty off the board ('site_bounty'), fly out to the hideout and go in.
 	  r.assault   { site, pocket, x, y }   while it is inside a site
 	Offline, W.tick rolls the fight pocket by pocket with the offline
 	combat rule (src/encounters.lua E.damage). A broken hunter pulls out.
@@ -214,8 +213,6 @@ end
 -- The site closed: posted crew scatter with it, hunters inside pull out.
 -- Wildcats out raiding find nothing when they get home, and scatter then.
 function W.disband(u,site,game)
- local inst=sites(u)[site]
- if inst and inst.crews and not inst.deep then require('src.deadspace').closing(u,inst,game) end
  for _,r in pairs(u.npcs or {}) do
   if alive(r) and r.garrison and r.garrison.site==site then
    r.state='escaped';r.garrison=nil
@@ -227,6 +224,8 @@ function W.disband(u,site,game)
  for id,o in pairs(Tasks.state(u).offers) do
   if o.kind=='site_bounty' and o.site==site and o.state=='available' then Tasks.state(u).offers[id]=nil end
  end
+ local inst=sites(u)[site]
+ if inst and not inst.deep and not inst.done then require('src.quests').complexOver(u,inst,'failed','The hideout was abandoned',game) end
 end
 
 -- Base and hoard ----------------------------------------------------------------
@@ -695,22 +694,8 @@ W.news=news
 local function siteName(inst) return require('src.sites').name(inst) end
 local function areaName(a) return Fields[a] and Fields[a].name or a end
 
--- The contract to clear a hideout: the same open contract a complex has
--- (src/deadspace.lua), up to T.hideoutCrews crews racing for it, the crew
--- that clears it paid inst.pay. Every head is paid on top (W.death).
--- (also how a save from before it gets one: its old hunter slots go)
-function W.openContract(u,inst)
- if inst.crews or not inst.bounty then return end
- inst.crews={}
- inst.giver=inst.bounty.station
- inst.pay=math.floor(T.hideoutClearBase+T.hideoutClearPerHead*math.max(inst.size or 0,W.posted(u,inst.id))+.5)
- for id,o in pairs(Tasks.state(u).offers) do
-  if o.kind=='site_bounty' and o.site==inst.id and not o.open then Tasks.state(u).offers[id]=nil end
- end
- require('src.deadspace').offer(u,inst)
-end
 -- The station posts a bounty on the site: it goes on the driver for
--- everyone, and on the board as one contract for the hunters.
+-- everyone, and on the board for the hunters.
 function W.postBounty(u,inst)
  if inst.bounty or inst.done then return end
  local station=require('src.wreck_bounty').payer(inst.home)
@@ -719,14 +704,44 @@ function W.postBounty(u,inst)
  inst.bounty={station=station,postedAt=clock}
  require('src.sites').discover(u,inst)
  local driver=doorOf(u,inst.home,inst.id)
- inst.size=inst.size or W.posted(u,inst.id)
- W.openContract(u,inst)
+ W.contract(u,inst)
+ -- a big crew draws more hunters: a slot per two wildcats, at least bountySlots
+ local crew=W.posted(u,inst.id)
+ for slot=1,math.max(T.bountySlots,math.ceil(crew/2)) do
+  Tasks.post(u,{kind='site_bounty',source=station,target=driver,site=inst.id,slot=slot,cooldown=60})
+ end
  news(u,inst,('Bounty posted on the wildcats of %s off %s'):format(siteName(inst),areaName(inst.home)),'posted')
  require('src.notify').post(u,{kind='news',title='Bounty posted',
   text=('%s pays for every wildcat of %s, off %s. %s'):format(L.byId[station] and L.byId[station].name or station,siteName(inst),areaName(inst.home),
    L.get(driver).area==inst.home and 'It is on the mass driver now.' or 'Its hideout is out in the open, past the moons.'),
   key='bounty:'..inst.id})
  require('src.simulation_history').note(u,'site_bounty',clock,inst.home,{},{site=inst.id,station=station},station)
+end
+-- The hideout's contract: a prize for clearing it, on top of the heads.
+-- It doesn't send anyone: the hunters still go on the board's slots, and
+-- every hunter on one (with its crewmates) is on the contract; the player
+-- signs it as a job on the Bounties pane (src/complex_quests.lua), its
+-- hires with it. Whichever of them lands the last kill takes the prize;
+-- anyone else's last kill (a patrol, a ship not on it) pays no prize.
+-- (a site from a save before it gets one here: W.tick)
+function W.contract(u,inst)
+ if inst.pay or not inst.bounty or inst.deep then return end
+ inst.pay=math.floor(T.hideoutClearBase+T.hideoutClearPerHead*W.posted(u,inst.id)+.5)
+end
+-- Whose crew a ship is on, of those on the hideout's contract: 'player'
+-- for itself and its hires (if it signed), a hunter's id for itself and
+-- its crewmates; nil for anyone else.
+function W.crewOf(u,inst,id)
+ local S=require('src.squads')
+ if id=='player' then return inst.playerSigned and 'player' or nil end
+ local r=id and u.npcs and u.npcs[id]
+ if not r then return end
+ if S.hiredBy(u,r) then return inst.playerSigned and 'player' or nil end
+ local function onIt(h) return h and h.task and h.task.kind=='site_bounty' and h.task.site==inst.id end
+ if onIt(r) then return r.id end
+ local q=S.of(u,r)
+ local boss=q and q.leader~=r.id and u.npcs[q.leader or '']
+ if boss and onIt(boss) then return boss.id end
 end
 -- A wildcat robbed or killed someone round its planet.
 function W.harm(u,r)
@@ -736,7 +751,6 @@ function W.harm(u,r)
 end
 
 -- A ship died. killer: 'player', an NPC id or nil. Pays a wildcat's bounty
--- (and counts it for the killer's crew, if it's on the site's contract)
 -- to whoever landed the last hit, and counts a wildcat's kill against its
 -- site. Returns what the player was owed for it, if anything.
 function W.death(u,r,killer)
@@ -747,7 +761,8 @@ function W.death(u,r,killer)
  -- (a bounty job held on it ends either way: src/bounty_quests.lua)
  if inst and inst.bounty then local Q=package.loaded['src.quests'];if Q and Q.warrantDeath then Q.warrantDeath(u,r,killer) end end
  if not inst or not inst.bounty or not (k or killer=='player') then return end
- if inst.crews then require('src.deadspace').killed(u,inst,r,killer) end
+ if inst.deep then require('src.deadspace').killed(u,inst,r,killer)
+ else inst.lastKill=W.crewOf(u,inst,killer) end
  local station=inst.bounty.station
  local pay=W.perHead(r)
  inst.bounty.paid=(inst.bounty.paid or 0)+1
@@ -790,29 +805,14 @@ local function enterPocket(u,r,inst,n)
  r.pose,r.offset,r.savedOnline,r.docking,r.action=nil,nil,nil,nil,nil
  r.taskStatus='clearing '..siteName(inst)
 end
--- At the site's door with its contract: in. Its crewmates follow it in
--- from the door (W.tick). (A hunter from a save before the contract signs
--- on now if there's room, and goes in either way.)
+-- At the site's door with a site bounty: in.
 function W.beginAssault(u,r)
  local clock=u.clock or 0
  local inst=sites(u)[r.task.site]
  local n=inst and not inst.done and frontPocket(u,inst)
  if not n then Tasks.release(u,r,'site gone',clock);return false end
- local D=require('src.deadspace')
- if inst.crews and r.task.kind=='site_bounty' and not inst.crews[r.id] and D.sign(u,inst,r.id,clock) then inst.crews[r.id].members[r.id]=true end
  enterPocket(u,r,inst,n)
  trace(r,clock,'went into '..inst.id..' pocket '..n)
- return true
-end
--- A crewmate in after its boss.
-function W.joinAssault(u,m,inst,holder)
- local clock=u.clock or 0
- local n=not inst.done and frontPocket(u,inst)
- if not n then return false end
- Tasks.release(u,m,'into the hideout',clock)
- require('src.deadspace').join(u,inst,m,holder,clock)
- enterPocket(u,m,inst,n)
- trace(m,clock,'went into '..inst.id..' pocket '..n..' with its crew')
  return true
 end
 -- Out of the site and back at its door, task done or dropped.
@@ -831,17 +831,13 @@ function W.endAssault(game,u,r,reason)
  trace(r,clock,'came out of the site ('..reason..')')
 end
 
--- The last of the crew is gone. Whichever crew on the contract cleared it
--- takes the whole of it (src/deadspace.lua D.settle).
+-- The last of the crew is gone.
 function W.cleared(game,u,inst,by)
  if inst.done then return end
- local D=require('src.deadspace')
- if inst.deep then return D.cleared(game,u,inst) end
+ if inst.deep then return require('src.deadspace').cleared(game,u,inst) end
  local clock=u.clock or 0
- local winner=inst.crews and D.winner(u,inst)
- if winner then by=winner=='player' and 'player' or 'hunters' end
- inst.done=true;inst.clearedAt=clock;inst.clearedBy=by;inst.winner=winner
- if inst.crews then D.settle(game,u,inst,winner) end
+ inst.done=true;inst.clearedAt=clock;inst.clearedBy=by
+ W.payContract(game,u,inst)
  u.sitesCleared=(u.sitesCleared or 0)+1
  local def=require('src.sites').template(inst)
  for n=1,#def.pockets do inst.pockets[n]=inst.pockets[n] or {};inst.pockets[n].cleared=true end
@@ -858,6 +854,33 @@ function W.cleared(game,u,inst,by)
  end
  news(u,inst,(by=='player' and 'Wildcats of %s off %s wiped out by a lone pilot' or 'Bounty hunters clear the wildcats out of %s off %s'):format(siteName(inst),areaName(inst.home)),'cleared')
  require('src.simulation_history').note(u,'site_cleared',clock,inst.home,{},{site=inst.id,by=by},nil)
+end
+
+-- The prize, to the contract's crew that landed the last kill: split
+-- among those of it still alive. A held job of yours ends either way.
+function W.payContract(game,u,inst)
+ local winner=inst.lastKill
+ if winner and winner~='player' and not alive(u.npcs[winner]) then
+  -- (the hunter who signed died in there: its crew still gets it)
+  local S=require('src.squads');local q=S.of(u,u.npcs[winner] or {})
+  if not q then winner=nil end
+ end
+ inst.winner=winner
+ local Q=require('src.quests')
+ if winner=='player' then Q.complexOver(u,inst,'done',nil,game);return end
+ Q.complexOver(u,inst,'failed',winner and 'Another crew cleared the hideout first' or 'The hideout was cleared',game)
+ if not winner or not inst.pay then return end
+ local crew={}
+ local boss=u.npcs[winner]
+ if alive(boss) then crew[1]=boss end
+ local S=require('src.squads');local q=boss and S.of(u,boss)
+ if q and q.leader==winner then
+  local ids={}
+  for id,m in pairs(u.npcs) do if m~=boss and alive(m) and S.of(u,m)==q then ids[#ids+1]=id end end
+  table.sort(ids,function(a,b) return tostring(a)<tostring(b) end)
+  for _,id in ipairs(ids) do crew[#crew+1]=u.npcs[id] end
+ end
+ for _,m in ipairs(crew) do require('src.wreck_bounty').payTo(u,inst.bounty.station,inst.pay/#crew,'head',m) end
 end
 
 -- An offline wreck inside a site: no wreck record (the pocket keeps its
@@ -956,10 +979,7 @@ function W.tick(game,clock)
    local def=require('src.sites').template(inst)
    if def and def.wild then W.postBounty(u,inst) end
   end
-  -- its contract, posted again if something swept it off the board
-  if inst.bounty and not inst.done and not inst.deep then
-   if inst.crews then require('src.deadspace').offer(u,inst) else W.openContract(u,inst) end
-  end
+  if not inst.done then W.contract(u,inst) end
  end
  require('src.wreck_bounty').notice(u,clock)
  -- live ships at the end of a road into a site go through the lane
@@ -967,7 +987,7 @@ function W.tick(game,clock)
   if alive(r) and r.task and (r.state=='idle' or r.state=='docked') and r.node
    and L.canonical(r.node)==L.canonical(r.task.target or '') then
    local kind=r.task.kind
-   if kind=='wildcat_home' or kind=='site_bounty' or kind=='site_crew' then
+   if kind=='wildcat_home' or kind=='site_bounty' then
     local e=online[id]
     if e then
      require('src.alife').capture(game,e,false)
@@ -975,28 +995,6 @@ function W.tick(game,clock)
      online[id]=nil
     end
     if kind=='wildcat_home' then W.arrive(u,r) else W.beginAssault(u,r) end
-   end
-  end
- end
- -- a hunter's crewmate at the door after its boss went in: in after it
- do
-  local S=require('src.squads')
-  for _,inst in pairs(sites(u)) do
-   if inst.crews and not inst.deep and not inst.done then
-    local door=L.canonical(doorOf(u,inst.home,inst.id))
-    for holder,c in pairs(inst.crews) do
-     local boss=holder~='player' and not c.off and u.npcs[holder]
-     local q=boss and boss.assault and S.of(u,boss)
-     if q and q.leader==holder then
-      for _,m in pairs(u.npcs) do
-       if m~=boss and alive(m) and not m.assault and S.of(u,m)==q and (m.state=='idle' or m.state=='docked') and m.node and L.canonical(m.node)==door then
-        local e=online[m.id]
-        if e then require('src.alife').capture(game,e,false);if not e.removed then game:remove(e,true) end;online[m.id]=nil end
-        W.joinAssault(u,m,inst,holder)
-       end
-      end
-     end
-    end
    end
   end
  end
@@ -1148,6 +1146,38 @@ end
 
 W.hunterDistance=hunterDistance
 require('src.deadspace').registerTasks(Tasks)
+Tasks.register('site_bounty',{
+ requires={capabilities={'armed'}},
+ eligible=function(u,r,o,node,clock)
+  local inst=sites(u)[o.site]
+  if not inst or inst.done or not inst.bounty then return false end
+  -- hunters go where the bounties are, out to T.hunterRangeAU from where
+  -- they are now (their own system's first: score)
+  if hunterDistance(r,inst,clock)>T.hunterRangeAU then return false end
+  if require('src.encounters').profile(r).dps<=0 then return false end
+  return (r.ship.armor or 0)>=maxArmor(r)*T.hunterReadyHealth
+ end,
+ feasible=function(u,r,o,node,clock) return require('src.travelgraph').live(node,o.target,clock)~=nil end,
+ score=function(u,r,o,node,clock)
+  local inst=sites(u)[o.site]
+  return -(inst and hunterDistance(r,inst,clock) or 0)*10-(o.slot or 0)
+ end,
+ prepare=function(u,r,t) t.phase='hunting';return true end,
+ plan=function(t,node,clock) return require('src.travelgraph').live(node,t.target,clock) end,
+ docks=function() return false end,
+ stay=function() return 2 end,
+ complete=function() return false end,
+ continue=function(c)
+  local t=c.r.task
+  if not sites(c.u)[t.site] or sites(c.u)[t.site].done then Tasks.release(c.u,c.r,'site gone',c.clock);return end
+  if L.canonical(c.node)~=L.canonical(t.target) then
+   local path=require('src.travelgraph').live(c.node,t.target,c.clock)
+   if path and #path>1 then return {route=path} end
+  end
+  return {wait=2}
+ end,
+})
+
 -- Bounty hunters: a few armed freelancers per system who live off site
 -- bounties, and sweep wrecks when there are none.
 local Population=require('src.population')
