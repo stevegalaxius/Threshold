@@ -45,6 +45,10 @@ The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per 
 LuaJIT orders string keys differently on every launch, so those runs swap in a `pairs` that goes in
 key order (`src/ordered.lua`). It can't order tables keyed by objects (ships, records, bodies): where
 such a loop's order can reach the world, keep a list instead. Play uses plain `pairs`.
+**New code can break this**: a `pairs` loop over a table keyed by objects, the wall clock, or a sort by
+`tostring(table)` in the simulation. After adding any of these run `love . --repeattest`; it only flies
+20 s and runs 5 min offline, so for rarer code (fights, sites) also give it `REPEAT_LIVE` (seconds) and
+`REPEAT_MINUTES`, and don't take a pass as proof.
 **The game clock runs in real time**: `u.clock` is seconds, and a game hour is a real hour of
 play. There is no calendar or day cycle to speak of. Size anything the player waits on
 (build times, downtime, timers) in minutes, not hours or days.
