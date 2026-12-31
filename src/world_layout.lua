@@ -632,7 +632,7 @@ W.navigation={
 --  at most `rate` rad/s, `accel` rad/s/s; `keep` is the seconds between its
 --  station-keeping puffs (a range).
 W.billboards={
- approach={per=2,max=5,first=300,step=600,side=420,doubleEvery=2},
+ approach={per=2,max=2,first=300,step=600,side=420,doubleEvery=99},
  long={at=5,longOut=900},
  quiet={under=2,cycle=3,every=18},
  orbitRing={per=6,max=6,out=9000,spin=0.0005},
