@@ -59,11 +59,11 @@ local D={recipes={
  {id='make_medical',item='medical_supplies',opening=0,batch=4,cap=128,inputs={{item='electronics',n=1},{item='water',n=1},{item='siloxanes',n=.5},{item='industrial_plastics',n=.5},{item='alkalines',n=.5}}},
  {id='use_medical',market=false,item='medical_supplies',cap=96},
  -- Cell stock for clone bays, grown in the Estates' labs (src/clones.lua).
- -- PLACEHOLDER: made from food until the medical supply chain is redone;
- -- the real inputs are still to be decided. Each revival uses one, and
+ -- Grown in a medium of medical supplies, water and food (rough amounts;
+ -- the Estates as main supplier is B-126). Each revival uses one, and
  -- every bay uses a little more on its own residents (use_cell_stock,
  -- world_layout's defaults.cloneBayUse).
- {id='make_cell_stock',item='cell_stock',opening=0,cap=64,input={item='food_crate',n=4}},
+ {id='make_cell_stock',item='cell_stock',opening=0,cap=64,inputs={{item='medical_supplies',n=1},{item='water',n=1},{item='food_crate',n=1}}},
  {id='use_cell_stock',market=false,item='cell_stock',cap=32},
  -- Chip fabs run in noble-gas atmospheres (industrial gases, Uranus and Jupiter).
  {id='make_electronics',group='electronics',item='electronics',opening=0,batch=8,cap=256,

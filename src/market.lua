@@ -66,7 +66,12 @@ local function tradeValue(s)
  end
  return Game.stackValue(s.id,s.n,s.inner)
 end
-function Game.buyPrice(s) local item=ShipEntry.item(s.id);return floor((item and item.price or tradeValue(s))*Game.priceFactor) end
+function Game.buyPrice(s)
+ local item=ShipEntry.item(s.id)
+ -- a salvage yard's parts counter sells stripped modules cheap (src/wreck_haul.lua)
+ local used=not item and require('src.wreck_haul').usedPart(Game.marketStation,s) and T.partsCounterRate or 1
+ return floor((item and item.price or tradeValue(s))*used*Game.priceFactor)
+end
 function Game.sellPrice(s)
  if ShipEntry.item(s.id) then return s.shipRecord and Game.shipSellPrice(s.shipRecord) or 0 end
  local C=require('src.markets')
@@ -253,6 +258,7 @@ function Game:shopTick(st, i, shop, away)
 			if s.resale and s.resale <= now then Grid.remove(g, s) end
 		end
 	end
+	if i == 1 then require('src.wreck_haul').stockCounter(self.universe, Stock.key(st), mk.hold) end
 	for _, e in ipairs(shop.sells or {}) do
 		local id = e[1]
 		local _, _, cap = Shapes.of(id)
