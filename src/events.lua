@@ -19,7 +19,8 @@
 	simulation_history.recent(u, { kind, node, area, participant, since }).
 	For what is seen and heard (src/sound.lua): explosion(game, x, y, radius,
 	damage, cause), impact(game, x, y, target, damage) for a round landing,
-	rock_broken(game, x, y, radius), with game the map it happened in;
+	rock_broken(game, x, y, radius), casing(game, x, y, scale) for spent brass
+	(nothing sends it yet), with game the map it happened in;
 	notice(n) for a new notification, window(open) for a screen opening or closing.
 	Civilian scavenging emits salvage_sale(npcId, stationId, itemCounts, credits).
 	The news emits news_published(story), a copy of each story printed

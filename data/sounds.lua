@@ -84,29 +84,39 @@
 
 -- Weapons ---------------------------------------------------------------------
 
--- Autocannon: a small sharp blast, a puff of gas, and the bolt going home.
+-- Autocannon: a small sharp blast and a puff of gas. Only the shot: the brass
+-- it throws out is a sound of its own (casing).
 sound { id = "fire_gun", gain = 0.72, muted = true, drive = 1.6, takes = 5, vary = 0.08, layers = {
 	{ wave = "shock", len = 0.0024, n = 80, spread = 0.015, roll = 0.5, soft = 0.0008, gain = 1 },
 	{ wave = "fire", shape = { { 60, -3, 0.001, 0.025, 0.05 }, { 140, 0, 0.001, 0.025, 0.045 }, { 500, -7, 0.001, 0.012, 0.03 }, { 2000, -9, 0.0005, 0.006, 0.03 }, { 9000, -14, 0.0005, 0.004, 0.022 } }, gusts = { 5, 0.8 }, gain = 0.7, wide = true },
-	{ wave = "shock", len = 0.0005, n = 5, spread = 0.004, at = 0.055, through = { 520, 18, 0.008, 0.3, 0.8 }, gain = 0.6, pan = 0.25 },
 } }
 
--- Explosive shells: a big one, and the breech opening and shutting after it.
+-- Explosive shells: a big one.
 sound { id = "fire_artillery", gain = 0.92, muted = true, drive = 1.6, takes = 3, vary = 0.08, layers = {
 	{ wave = "shock", len = 0.0055, n = 200, spread = 0.035, roll = 0.6, soft = 0.0009, gain = 1 },
 	{ wave = "fire", shape = { { 40, -2, 0.002, 0.08, 0.14 }, { 90, 0, 0.002, 0.08, 0.12 }, { 300, -7, 0.001, 0.04, 0.1 }, { 1500, -12, 0.001, 0.02, 0.09 }, { 9000, -17, 0.001, 0.01, 0.06 } }, gusts = { 6, 0.85 }, gain = 0.75, wide = true },
-	{ wave = "shock", len = 0.0011, n = 8, spread = 0.008, at = 0.42, through = { 210, 24, 0.018, 0.35, 0.85 }, gain = 0.75, pan = -0.25 },
-	{ wave = "shock", len = 0.0016, n = 8, spread = 0.008, at = 0.55, through = { 150, 26, 0.02, 0.35, 0.85 }, gain = 1.0, pan = 0.2 },
 } }
 
--- Scatter shells: one blast with a hundred ragged little ones round it, then
--- the pump: back, and home.
+-- Scatter shells: one blast with a hundred ragged little ones round it.
 sound { id = "fire_scatter", gain = 0.8, muted = true, drive = 1.8, takes = 4, vary = 0.1, layers = {
 	{ wave = "shock", len = 0.0032, n = 60, spread = 0.02, roll = 0.5, soft = 0.0008, gain = 1 },
 	{ wave = "shock", len = 0.0011, n = 110, spread = 0.028, roll = 0.6, soft = 0.0006, rest = 1.4, gain = 0.6, wide = true },
 	{ wave = "fire", shape = { { 70, -2, 0.001, 0.03, 0.06 }, { 200, 0, 0.001, 0.03, 0.06 }, { 800, -6, 0.001, 0.025, 0.055 }, { 3000, -8, 0.0005, 0.02, 0.05 }, { 10000, -14, 0.0005, 0.01, 0.04 } }, gusts = { 8, 0.8 }, gain = 0.6, wide = true },
-	{ wave = "shock", len = 0.0006, n = 9, spread = 0.012, at = 0.34, through = { 430, 20, 0.009, 0.3, 0.85 }, gain = 1.0, pan = 0.25 },
-	{ wave = "shock", len = 0.0009, n = 7, spread = 0.007, at = 0.47, through = { 290, 22, 0.012, 0.3, 0.85 }, gain = 1.2, pan = 0.1 },
+} }
+
+-- Spent brass: a thin cup, shut at one end, bouncing off the hull closer and
+-- closer together. It rings the way a tube does as it's squeezed out of round
+-- (1, 2.83, 5.42, 8.77), each note split in two because no case is quite round,
+-- with the bending of the whole tube in between. The upper ones are the clang:
+-- let the lowest lead and it's a bloop.
+sound { id = "casing", gain = 0.3, takes = 6, vary = 0.09, layers = {
+	{ wave = "ring", f = 1650, modes = { 1, 1.02, 1.58, 1.94, 2.41, 2.83, 2.89, 3.37, 4.1, 5.42, 5.51, 7.2, 8.77 }, n = 13, d = 0.085, damp = 0.12, tilt = -0.75, strike = 14000, burst = 0.0006, gain = 1 },
+	{ wave = "shock", len = 0.0003, n = 4, spread = 0.001, gain = 0.35 },
+	{ wave = "ring", at = 0.115, f = 1700, modes = { 1, 1.02, 1.58, 1.94, 2.41, 2.83, 2.89, 3.37, 4.1, 5.42, 5.51, 7.2, 8.77 }, n = 13, d = 0.06, damp = 0.12, tilt = -0.75, strike = 14000, burst = 0.0006, gain = 0.62 },
+	{ wave = "shock", at = 0.115, len = 0.0003, n = 4, spread = 0.001, gain = 0.22 },
+	{ wave = "ring", at = 0.195, f = 1630, modes = { 1, 1.02, 1.58, 1.94, 2.41, 2.83, 2.89, 3.37, 4.1, 5.42, 5.51, 7.2, 8.77 }, n = 13, d = 0.05, damp = 0.12, tilt = -0.75, strike = 14000, burst = 0.0006, gain = 0.42 },
+	{ wave = "ring", at = 0.245, f = 1720, modes = { 1, 1.02, 1.58, 1.94, 2.41, 2.83, 2.89, 3.37, 4.1, 5.42, 5.51, 7.2, 8.77 }, n = 13, d = 0.04, damp = 0.12, tilt = -0.75, strike = 14000, burst = 0.0006, gain = 0.27 },
+	{ wave = "ring", at = 0.278, f = 1675, modes = { 1, 1.02, 1.58, 1.94, 2.41, 2.83, 2.89, 3.37, 4.1, 5.42, 5.51, 7.2, 8.77 }, n = 13, d = 0.035, damp = 0.12, tilt = -0.75, strike = 14000, burst = 0.0006, gain = 0.17 },
 } }
 
 -- Pulse laser: a monitor degaussing, cut short. A relay thumps, the coil

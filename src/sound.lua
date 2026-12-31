@@ -207,6 +207,11 @@ local listeners = {
 		local ox, oy = origin(scene)
 		if ox then Sound.at(target.kind == "asteroid" and "hit_rock" or "hit_metal", max(0.6, min(2, (damage / 20) ^ 0.35)), 0.35, x + ox, y + oy, 1, target.kind ~= "asteroid") end
 	end,
+	-- casing(game, x, y, scale): spent brass knocking on a hull
+	casing = function(scene, x, y, scale)
+		local ox, oy = origin(scene)
+		if ox then Sound.at("casing", scale or 1, 0.4, x + ox, y + oy) end
+	end,
 	rock_broken = function(scene, x, y, radius)
 		local ox, oy = origin(scene)
 		if ox then Sound.at("rock_break", max(0.4, min(4, (radius / 40) ^ 0.7)), 0.6, x + ox, y + oy) end
