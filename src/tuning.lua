@@ -97,7 +97,8 @@ T.wreckShotRecovery = 0.5 -- each cargo unit survives shooting a wreck; drilling
 
 -- Station storage grid, in 1 m3 cells (every station has its own).
 -- default station storage; a station sets its own with storage = { w, h }
-T.storageW, T.storageH = 16, 18
+-- (narrow and tall, so it stands under your hold and beside the market)
+T.storageW, T.storageH = 9, 32
 
 -- Looting and towing. A tap of the tractor key (shorter than tapTime
 -- seconds) on a wreck or container opens it; holding it tows a container
@@ -773,9 +774,9 @@ T.dockPan = 9000         -- how far you can look from your parked ship (src/ui/d
 T.dockPanSpeed = 900     -- W A S D while docked: screen pixels a second
 T.smallMapAcross = 24000 -- the small map's width in world units, before zooming
 
-T.tradeW, T.tradeH = 12, 10
--- original widths, taller for bigger modules: tall grids scroll
-T.marketW, T.marketH = 14, 24
+T.tradeW, T.tradeH = 7, 17
+-- (your inventory and the market fit side by side on a 1920 px screen)
+T.marketW, T.marketH = 12, 28
 T.resaleTime = 600
 T.restockAmmo, T.restockS, T.restockM, T.restockL = 180, 300, 600, 1200
 

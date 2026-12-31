@@ -3,19 +3,16 @@ local HUD=require('src.hud')
 local S={}
 -- Fixed inventory cell size; oversized workspaces pan instead of shrinking.
 S.CELL=50
--- Where a view lays itself out. While a window is drawn or clicked, S.view is
--- its inside (src/ui/windows.lua); asked at any other time, it's the inside
--- of the big window the market and the ships screen share (S.area, set by
--- src/ui/desk.lua).
+-- Where a view lays itself out: the inside of its window (S.view, set while
+-- it's drawn or clicked: src/ui/windows.lua). Asked at any other time, the
+-- market's or the ships window's (S.area, set by src/ui/desk.lua).
 S.view=nil
 function S.body()
- local v=S.view or S.area()
- return v.x,v.y,v.w,v.h
+ local v=S.view
+ if v then return v.x,v.y,v.w,v.h end
+ return S.area()
 end
-function S.frame()
- local v=S.view or S.area()
- return v.x,v.w
-end
+function S.frame() local x,_,w=S.body();return x,w end
 -- What the docked station has to pay with (src/accounts.lua).
 function S.funds(game)
  local p=game.player;local st=p and p.dockState and p.dockState.station
@@ -28,7 +25,7 @@ function S.funds(game)
  end
  return 'Station funds '..n
 end
--- The line beside a big window's panes: what's under the pointer, or what you
+-- The line beside a window's panes in its title bar: what's under the pointer, or what you
 -- can do here. A view sets it as it draws; the frame prints it.
 S.status=nil
 function S.footer(title,details,warn) S.status={title=title,details=details,warn=warn} end

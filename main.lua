@@ -232,7 +232,7 @@ function love.update(dt, trace)
 	do
 		local away = LocalMap.isOpen(game) or Traffic.isOpen(game)
 		local blocked = Debug.blocksMouse() or away or Desk.blocksMouse(game)
-		intent = Input.read(game, blocked, Debug.blocksKeyboard() or away or Desk.isFull(game))
+		intent = Input.read(game, blocked, Debug.blocksKeyboard() or away)
 		-- With the pointer on a window the mouse is busy, so the ship holds
 		-- the heading it had when the pointer went over it, and the camera
 		-- keeps the lead it had, so the view doesn't jump. (A gamepad's
@@ -313,7 +313,7 @@ function love.draw()
 	HUD.draw(game, lastIntent.aimX, lastIntent.aimY, Desk.hud(game))
 	Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game); Cargo.drawAdTooltip(game)
 	Desk.draw(game)
-	HUD.drawToasts(game, Desk.toastY(game))
+	HUD.drawToasts(game)
 	HUD.drawWake(game)
 	Pause.draw(game)
 	Debug.draw()

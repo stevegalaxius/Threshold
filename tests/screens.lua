@@ -1,5 +1,5 @@
--- Every station screen, opened and drawn: each tab, each pane of the full
--- screens and of the Jobs and Station windows, and every window of your own,
+-- Every station screen, opened and drawn: each tab, each pane of the
+-- Market, Ships, Jobs and Station windows, and every window of your own,
 -- at every station that can be docked at. A screen that trips over something
 -- the simulation made stops the game for the player, and nothing else in the
 -- tests draws them. love . --test screens looks once at a fresh world;
@@ -32,11 +32,11 @@ local function lookHere(g,seen,bad)
     try(id..' '..t.id,function() offered=Desk.setTab(g,t.id) end)
     if offered then
      seen.tabs[t.id]=(seen.tabs[t.id] or 0)+1
-     if t.full then
+     if t.id=='market' or t.id=='ships' then
       for _,p in ipairs(Desk.panes(g,t.id)) do
        try(id..' '..t.id..' '..p.id,function() assert(Desk.setTab(g,t.id,p.id));Desk.draw(g) end)
       end
-      Desk.leaveFull(g)
+      WM.close(g,t.id)
      else
       local view=Panes[t.id]
       local list={false}
@@ -55,6 +55,9 @@ local function lookHere(g,seen,bad)
     seen.tabs[own]=(seen.tabs[own] or 0)+1
    end
    WM.closeAll(g)
+   -- finish a frame, as the game does: LÖVE keeps everything drawn since the
+   -- last one, and the whole run without any took 5 GB and then crashed
+   love.graphics.present()
   end
  end
  g.state,g.player.dockState=state,dock

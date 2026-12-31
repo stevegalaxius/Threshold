@@ -1,33 +1,35 @@
 --[[
-	Goods, laid out in grids you move things between by hand. Each hold is a
-	window of its own (src/ui/windows.lua), and you drag between any two:
+	Goods, laid out in grids you move things between by hand, in two windows
+	(src/ui/windows.lua, src/ui/desk.lua):
 
-	  hold      your ship's hold and what's fitted to it (Tab, anywhere). The
-	            game keeps running: you fly, aim and shoot with it open.
-	  storage   this station's storage, or a forward base's locker (docked)
-	  parked    the hold of a ship you have parked here (docked): Ships on
-	            the storage window, or Cargo on the hangar's card
-	  loot      a wreck or container you opened with a tap of E, beside your
-	            hold. Your tractor beam tries to keep it in reach, and the
-	            window closes if it slips out of range anyway.
-	  inner     a loaded cargo container opened with a double-click (a
-	            Hauler's wreck packs its cargo in them). A ship with room can
-	            move the whole container across instead.
-
-	The market is the exception: a big window (src/ui/desk.lua), your hold
-	or storage, one shared trade grid and the station's shelf side by side.
-	Both sides put goods on the trade grid (each stack keeps owner =
-	"player" or "station"), and Complete trade settles it (src/market.lua).
-	The offer stays there while you look at something else; everything on it
-	goes home when you undock.
+	  Inventory   (Tab, anywhere; window id "hold") always your ship's hold,
+	              with what's fitted to it on the left, and in its other half
+	              whatever you're beside, one at a time from the row of tabs:
+	                storage   this station's, or a forward base's locker
+	                parked    the hold of a ship you have parked here
+	                loot      a wreck or container you opened with a tap of
+	                          E. Your tractor beam tries to keep it in reach,
+	                          and it goes if it slips out of range anyway.
+	                inner     a loaded cargo container opened with a
+	                          double-click (a Hauler's wreck packs its cargo
+	                          in them). A ship with room can move the whole
+	                          container across instead.
+	              A stack dropped on a tab goes in there. The game keeps
+	              running: you fly, aim and shoot with it open.
+	  Market      the trade grid and the station's shelf. Drag your goods in
+	              from the inventory. Both sides put goods on the trade grid
+	              (each stack keeps owner = "player" or "station"), and
+	              Complete trade settles it (src/market.lua). The offer stays
+	              while the market is closed; everything on it goes home when
+	              you undock.
 
 	Mouse:
 	  drag            pick up a stack and drop it somewhere else; dropping
 	                  on a part-full stack of the same item tops it up
 	  R (dragging)    rotate
 	  Shift-drag      take half the stack
-	  Ctrl-click      quick move: from your hold to the front goods window
-	                  open beside it, from anywhere else to your hold
+	  Ctrl-click      quick move: between your hold and the other half, or with the
+	                  market open to and from the trade grid
 	  double-click    open a container, fit a module (docked), use a
 	                  usable item, or else quick move like Ctrl-click
 	  right-click     a menu of what you can do with the stack: use it
@@ -73,24 +75,25 @@ local WM=require("src.ui.windows")
 local stats = require("src.stats")
 local T = require("src.tuning")
 
--- market: the market screen is up (src/ui/desk.lua sets it). loot, other
--- and inner are what the loot, parked and container windows show, and are
--- open while they're set. equipment: the fitted modules beside your hold.
-local Cargo = { scroll = setmetatable({}, { __mode = "k" }), pan = {}, loot = nil, other = nil, inner = nil,
-	market = false, filter = "all", marketLeft = "hold", equipment = true, equipScroll = 0 }
+-- market: the market's shops are up (src/ui/desk.lua sets it). half: which
+-- tab the inventory's other half is on ("storage", "parked", "loot",
+-- "inner"); other, loot and inner are the parked ship, the wreck and the
+-- container it can show. equipment: the fitted modules beside your hold
+-- (nil: when there's room).
+local Cargo = { scroll = setmetatable({}, { __mode = "k" }), pan = {}, half = "storage", loot = nil, other = nil, inner = nil,
+	market = false, filter = "all", equipment = nil, equipScroll = 0 }
 local function trading() return Cargo.market end
 
 local lg = love.graphics
 local floor, max, min = math.floor, math.max, math.min
 local Icons = require("src.icons")
 
-local GAP, PAD, HEAD = 16, 14, 40
+local GAP, PAD = 12, 10
 local sendHome, drawTrade
 
--- Is your hold (or the market) up?
+-- Is your inventory (or the market) up?
 function Cargo.isOpen(game)
-	if trading() and game.state == "docked" then return true end
-	return WM.isOpen("hold") and game.player ~= nil and not game.player.dead
+	return game.player ~= nil and not game.player.dead and (WM.isOpen("hold") or trading() and game.state == "docked")
 end
 
 -- Is the pointer busy with the windows, so nothing out in the world should
@@ -114,38 +117,28 @@ end
 
 function Cargo.storageName(st) return st and st.fob and "Locker" or "Station storage" end
 
--- The holds on show: { title, hold, ship (if it's a ship's hold), win (its
--- window) }. Your own is always listed, open or not, so things can go to it.
+-- Every hold within reach: { title, hold, ship (if it's a ship's hold), key
+-- (its tab), win (its window) }. Your own is first. The others are the tabs
+-- of the inventory's other half: only the one with on = true shows.
 local function sides(game)
 	local p = game.player
 	if not p or p.dead or not p.hold then return {} end
-	local list = { { title = "Your hold \194\183 " .. p.hull.name, hold = p.hold, ship = p, win = "hold" } }
-	if game.state == "docked" and p.dockState then
-		-- station storage, then a parked ship's hold if one is open (Cargo.other)
-		local st = p.dockState.station
+	local list = { { title = "Ship hold", hold = p.hold, ship = p, win = "hold", on = true } }
+	local function add(side) side.win = "hold"; list[#list + 1] = side end
+	local docked = game.state == "docked" and p.dockState
+	if docked then
 		-- (a satellite has no storage, but a forward base has its locker:
 		-- src/satellites.lua)
-		if (not st.sat or st.fob) and (trading() or WM.isOpen("storage")) then
-			table.insert(list, { title = Cargo.storageName(st), hold = game:stationStorage(st), storage = true, station = st, win = "storage" })
+		local st = p.dockState.station
+		if not st.sat or st.fob then add({ key = "storage", title = Cargo.storageName(st), hold = game:stationStorage(st), storage = true, station = st }) end
+		local found = false
+		for _, rec in ipairs(game:hangar(st)) do
+			if rec.hold then
+				found = found or rec == Cargo.other
+				add({ key = "parked", title = data.hulls[rec.hull].name, hold = rec.hold, parked = rec, station = st })
+			end
 		end
-		if trading() then
-			-- the market: your hold or storage (one at a time, picked with the
-			-- panel's own tabs), the trade grid, then the station's shelf
-			if st.sat then Cargo.marketLeft = "hold" elseif Cargo.marketLeft == "storage" then table.remove(list, 1) else table.remove(list, 2) end
-   list[1].pick = true
-			Cargo.tradeStation = st
-			table.insert(list, { title = "Trade", hold = tradeHold(), trade = true, station = st })
-			table.insert(list, { title = st.name, hold = game:stationMarket(st).hold, market = true, station = st })
-			return list
-		end
-		local rec = Cargo.other
-		local parked = false
-		for _, r in ipairs(game:hangar(st)) do if r == rec and r.hold then parked = true end end
-		if parked then
-			table.insert(list, { title = "Parked " .. data.hulls[rec.hull].name, hold = rec.hold, parked = rec, station = st, win = "parked" })
-		else
-			Cargo.other = nil
-		end
+		if not found then Cargo.other = nil end
 	elseif Cargo.loot then
 		local e = Cargo.loot
 		local title = e.kind == "husk" and "Wreck" or "Container"
@@ -157,9 +150,9 @@ local function sides(game)
 		elseif e.kind == "husk" and e.hull and e.hull.name then
 			title = title .. " \194\183 " .. e.hull.name
 		end
-		table.insert(list, { title = title, hold = e.hold, entity = e, win = "loot" })
+		add({ key = "loot", title = title, hold = e.hold, entity = e })
 	end
-	-- an opened container, if it's still in one of the holds on show
+	-- an opened container, if it's still in one of these holds
 	-- (Cargo.inner is the container's own hold: the stack table holding it
 	-- changes whenever it's picked up and put down)
 	local c = Cargo.inner
@@ -170,21 +163,32 @@ local function sides(game)
 				for _, st in ipairs(g.stacks) do if st.inner == c then parent = side end end
 			end
 		end
-		-- Picking up the open container must not remove its panel and resize
-  -- every grid beneath the cursor. Keep the same parent while it is held.
-  if not parent and Cargo.hand and Cargo.hand.inner==c then
-   for _,side in ipairs(list) do
-    if side.hold==Cargo.hand.side.hold then parent=side;break end
-   end
-  end
-		if parent then
-			table.insert(list, { title = "Container", hold = c, innerOf = c, parent = parent, win = "inner" })
-		elseif not (Cargo.hand and Cargo.hand.inner == c) then
-			Cargo.inner = nil
+		-- (picking up the open container mustn't close it under the cursor)
+		if not parent and Cargo.hand and Cargo.hand.inner == c then
+			for _, side in ipairs(list) do if side.hold == Cargo.hand.side.hold then parent = side end end
 		end
+		if parent then add({ key = "inner", title = "Cargo container", hold = c, innerOf = c, parent = parent })
+		elseif not (Cargo.hand and Cargo.hand.inner == c) then Cargo.inner = nil end
+	end
+	-- the tab picked, or the first there is
+	local on
+	for i = 2, #list do
+		local s = list[i]
+		if s.key == Cargo.half and (s.key ~= "parked" or s.parked == Cargo.other) then on = on or s end
+	end
+	on = on or list[2]
+	if on then on.on = true end
+	if docked and trading() then
+		local st = p.dockState.station
+		Cargo.tradeStation = st
+		list[#list + 1] = { title = "Trade offer", hold = tradeHold(), trade = true, station = st, win = "market", on = true }
+		list[#list + 1] = { title = st.name, hold = game:stationMarket(st).hold, market = true, station = st, win = "market", on = true }
 	end
 	return list
 end
+
+-- Show one of the other half's tabs.
+local function pickHalf(side) Cargo.half, Cargo.other = side.key, side.parked or Cargo.other end
 
 local function stockMatch(stack)
  local item=itemFor(stack.id)
@@ -209,260 +213,234 @@ local function filterOf(id)
 	return "misc"
 end
 
--- Rows of a side's i-th grid on screen (side.rows, set by layout's fitRows);
--- the rest scroll.
-local function shown(side, i)
-	local g = side.hold.grids[i]
-	return min(g.h, side.rows and side.rows[i] or g.h)
+-- The market window: the trade offer, then the shelf beside it, each a panel
+-- whose grids scroll by the row. In a window too narrow for that the shelf
+-- goes over the offer (wide: that panel's width), with what you give and what
+-- you get side by side, so neither is cut off.
+local function marketLayout(L, side, x, y, h, wide)
+	local cs = L.cs
+	local grids = side.hold.grids
+	local across = wide and side.trade
+	side.x, side.y, side.ph, side.compact = x, y, h, across
+	side.pw = wide or grids[1].w * cs + PAD * 2
+	-- (stacked, the shelf does without its title: every row counts)
+	local up = wide and side.market and 32 or 0
+	side.titled = not wide
+	local top = side.market and 142 - up or across and 28 or 62
+	local room = h - top - (side.trade and (across and 50 or 194 + 24) or PAD)
+	if side.trade then
+		local by = y + h
+		side.complete = { x = x + PAD, y = by - 46, w = side.pw - PAD * 2 - 108, h = 32 }
+		side.clear = { x = x + side.pw - PAD - 100, y = by - 46, w = 100, h = 32 }
+		if across then
+			side.complete = { x = x + side.pw - PAD - 216, y = by - 40, w = 140, h = 30 }
+			side.clear = { x = x + side.pw - PAD - 70, y = by - 40, w = 70, h = 30 }
+		end
+	else
+		-- the station's shops: a dropdown (the menu opens below it)
+		side.shopMenu = { x = x + PAD, y = y + 40 - up, w = side.pw - PAD * 2, h = 28 }
+		side.shops = {}
+		for i, shop in ipairs(Game.marketShops(side.station)) do
+			table.insert(side.shops, { i = i, label = shop.name, desc = shop.description,
+				x = side.shopMenu.x, y = side.shopMenu.y + side.shopMenu.h + 2 + (i - 1) * 44, w = side.shopMenu.w, h = 42 })
+		end
+		side.filters = {}
+		local fx = x + PAD
+		for _, f in ipairs(FILTERS) do
+			local fw = HUD.font(11):getWidth(f.label) + 12
+			table.insert(side.filters, { id = f.id, label = f.label, x = fx, y = y + 98 - up, w = fw, h = 20 })
+			fx = fx + fw + 4
+		end
+	end
+	local gx, gy = x + PAD, y + top
+	for _, g in ipairs(grids) do
+		local rows = max(1, min(g.h, floor(room / (across and 1 or #grids) / cs)))
+		local off = max(0, min(Cargo.scroll[g] or 0, g.h - rows))
+		Cargo.scroll[g] = off
+		L.grids[#L.grids + 1] = { side = side, g = g, win = "market", rows = true, label = g.name,
+			x = gx, y = gy - off * cs, vx = gx, vy = gy, vw = g.w * cs, vh = rows * cs }
+		if across then gx = gx + g.w * cs + GAP else gy = gy + rows * cs + 24 end
+	end
 end
 
--- The market: each side a panel, next to each other. A side's main grid is on
--- top, any further grids (Cargo Pods) in a row underneath.
-local function marketLayout(game)
-	local list = sides(game)
-	if #list == 0 then return nil end
-	local bodyX, bodyY, bodyW, bodyRoom = Station.body()
-	local function size(side, cs)
-		local g1 = side.hold.grids[1]
-		local g1h = shown(side, 1)      -- rows shown; the rest scroll
-		local w, rowW, rowH = g1.w * cs, 0, 0
-		for i = 2, #side.hold.grids do
-			local g = side.hold.grids[i]
-			if side.trade then rowW=max(rowW,g.w*cs);rowH=rowH+shown(side,i)*cs+(i>2 and 24 or 0)
-   else rowW = rowW + (i > 2 and GAP or 0) + g.w * cs;rowH = max(rowH, g.h * cs) end
-		end
-		local h
-  do
-   local header=(side.pick or side.market) and (side.market and 142 or 98) or side.trade and 70 or 58
-   h=g1h*cs+(rowH>0 and (24+rowH) or 0)+header+(side.trade and 194 or 14)-HEAD-PAD*2
-  end
-		return max(w, rowW, (side.innerOf or side.parked) and 380 or side.market and 360 or (side.entity or side.station) and 340 or 300), h
+-- A side's grids, left to right in vw, a new line when the next won't fit:
+-- where each goes, and how much room they take.
+local function flow(side, vw, cs)
+	local spots, x, y, rowH, right = {}, 0, 17, 0, 0
+	for i, g in ipairs(side.hold.grids) do
+		local gw, gh = g.w * cs, g.h * cs
+		if x > 0 and x + gw > vw then x, y, rowH = 0, y + rowH + 24, 0 end
+		spots[i] = { x, y }
+		right, rowH = max(right, x + gw), max(rowH, gh)
+		x = x + gw + GAP
 	end
-	local cols = {}
-	for _, side in ipairs(list) do cols[#cols + 1] = { side } end
-	local STACKED = HEAD + PAD * 2 + GAP          -- what a panel under another adds besides its own height
-	local function column(col, cs)
-		local cw, ch = 0, 0
-		for k, side in ipairs(col) do
-			local w, h = size(side, cs)
-			cw, ch = max(cw, w), ch + h + (k > 1 and STACKED or 0)
-		end
-		return cw, ch
-	end
-	local function measure(cs)
-		local tw, th = 0, 0
-		for i, col in ipairs(cols) do
-			local w, h = column(col, cs)
-			tw, th = tw + w + PAD * 2 + (i > 1 and GAP or 0), max(th, h)
-		end
-		return tw, th + HEAD + PAD * 2
-	end
-	-- Cells stay full size where they can: a grid too tall for the screen
-	-- shows fewer rows and scrolls. Wide layouts pan at the same fixed size.
-	local bodyH = max(200, bodyRoom)
-	local function fitRows(cs)
-		for _, col in ipairs(cols) do
-			for _, side in ipairs(col) do side.rows = nil end
-			while true do
-				local _, ch = column(col, cs)
-				if ch + HEAD + PAD * 2 <= bodyH then break end
-				-- take a row from the grid showing the most (a side's main
-				-- grid; at the market every trade grid, so its totals stay on screen)
-				local big, bi, br
-				for _, side in ipairs(col) do
-					for i = 1, side.trade and #side.hold.grids or 1 do
-						local r = shown(side, i)
-						if r > 1 and (not br or r > br) then big, bi, br = side, i, r end
-					end
-				end
-				if not big then break end
-				big.rows = big.rows or {}
-				big.rows[bi] = br - 1
-			end
-		end
-	end
- local cs = Station.CELL
- fitRows(cs)
-
-	local L = { cs = cs, sides = list, grids = {} }
-	local tw, ph = measure(cs)
-	ph = max(ph, bodyH)   -- panels reach the bottom of the window
-	for _, side in ipairs(list) do side.w, side.h = size(side, cs) end
- L.overflowX=max(0,tw-bodyW);L.overflowY=max(0,ph-bodyH)
- Cargo.panX=max(0,min(Cargo.panX or 0,L.overflowX));Cargo.panY=max(0,min(Cargo.panY or 0,L.overflowY))
- local x=bodyX+(L.overflowX>0 and -Cargo.panX or floor((bodyW-tw)/2))
- local y=bodyY-Cargo.panY
-
-	L.equip = { slots = {}, hidden = true }
-	for _,col in ipairs(cols) do
-		local cw=column(col,cs)
-		local cy = y
-		for k, side in ipairs(col) do
-			side.x, side.y, side.pw = x, cy, cw + PAD * 2
-			side.ph = k < #col and (side.h + HEAD + PAD * 2) or (y + ph - cy)
-			cy = cy + side.ph + GAP
-		end
-		x = x + cw + PAD * 2 + GAP
-	end
-	for _, side in ipairs(list) do
-		local x, y = side.x, side.y
-		side.sort = { x = x + side.pw - PAD - 56, y = y + 12, w = 56, h = 22 }
-		if side.trade or side.market or side.shipEntries then side.sort = nil end
-		if side.trade then
-			local by=y+side.ph
-   side.complete={x=x+PAD,y=by-54,w=side.pw-PAD*2-108,h=32}
-   side.clear={x=x+side.pw-PAD-100,y=by-54,w=100,h=32}
-		end
-		if side.pick then
-			-- the market's left panel: Hold / Storage tabs in place of the title
-			side.picks = {
-				{ id = "hold", label = "Ship hold", x = x + PAD, y = y + 48, w = 96, h = 24 },
-				{ id = "storage", label = "Station storage", x = x + PAD + 100, y = y + 48, w = 124, h = 24 },
-			}
-			if side.station and side.station.sat then side.picks[2] = nil end
-		end
-		if side.market then
-			-- filter buttons along the grid's label row
-			side.filters = {}
-			-- the station's shops: a dropdown (the menu opens below it)
-			local shops = Game.marketShops(side.station)
-			side.shopMenu = { x = x + PAD, y = y + 44, w = side.pw - PAD * 2, h = 28 }
-			side.shops = {}
-			for i, shop in ipairs(shops) do
-				table.insert(side.shops, { i = i, label = shop.name, desc = shop.description,
-					x = side.shopMenu.x, y = side.shopMenu.y + side.shopMenu.h + 2 + (i - 1) * 44, w = side.shopMenu.w, h = 42 })
-			end
-			local fx = x + PAD
-			for _, f in ipairs(FILTERS) do
-				local fw = HUD.font(11):getWidth(f.label) + 12
-				table.insert(side.filters, { id = f.id, label = f.label, x = fx, y = y + 100, w = fw, h = 20 })
-				fx = fx + fw + 4
-			end
-		end
-		if side.entity or side.innerOf then side.take = { x = side.sort.x - 82, y = y + 12, w = 76, h = 22 } end
-		if side.innerOf then side.close = { x = side.take.x - 28, y = y + 12, w = 22, h = 22 } end
-		local gx, gy = x+PAD,y+((side.pick or side.market) and (side.market and 142 or 98) or side.trade and 70 or 58)
-		local g1 = side.hold.grids[1]
-		local rows = shown(side, 1)
-		local off = max(0, min(Cargo.scroll[g1] or 0, g1.h - rows))
-		Cargo.scroll[g1] = off
-		table.insert(L.grids, { side = side, g = g1, x = gx, y = gy - off * cs, vx = gx, vw = g1.w * cs, vy = gy, vh = rows * cs, label = g1.name })
-		local rx, ry = gx, gy + rows * cs + 24
-		for i = 2, #side.hold.grids do
-			local g = side.hold.grids[i]
-			local n = shown(side, i)
-			local o = max(0, min(Cargo.scroll[g] or 0, g.h - n))
-			Cargo.scroll[g] = o
-			table.insert(L.grids, { side = side, g = g, x = rx, y = ry - o * cs, vx = rx, vw = g.w * cs, vy = ry, vh = n * cs, label = g.name })
-			if side.trade then ry=ry+n*cs+24 else rx = rx + g.w * cs + GAP end
-		end
-	end
-	L.bottom = y + ph
-	return L
+	return spots, right + 1, y + rowH + 2
 end
 
--- Every goods window that's open: its buttons in a row along the top, your
--- fitted modules on the left of your own hold, and the rest a view onto its
--- grids at full size, which scrolls when the window is too small for them.
-local function windowLayout(game)
-	local list = sides(game)
-	if #list == 0 then return nil end
-	local p, cs = game.player, Station.CELL
-	local L = { cs = cs, sides = list, grids = {}, windowed = true, equip = { slots = {}, hidden = true } }
-	for _, side in ipairs(list) do
-		local id = side.win
-		if WM.isOpen(id) then
-			local c = WM.content(id)
-			side.x, side.y, side.pw, side.ph, side.shown = c.x, c.y, c.w, c.h, true
-			local bx = c.x + c.w
-			local function button(w, label)
-				bx = bx - w
-				local r = { x = bx, y = c.y, w = w, h = 22, label = label }
-				bx = bx - 6
-				return r
-			end
-			side.sort = button(50, "Sort")
-			if side.entity or side.innerOf then side.take = button(74, "Take All") end
-			if side.ship then side.gear = button(84, "Equipment") end
-			-- storage: open a parked ship's hold; a parked ship: the next one
-			local hangar = (side.storage or side.parked) and #game:hangar(side.station) or 0
-			if side.storage and hangar > 0 and not Cargo.other then side.switch = button(56, "Ships")
-			elseif side.parked and hangar > 1 then side.switch = button(56, "Next") end
-			side.textW = bx - c.x
-			local vx, vy, vw, vh = c.x, c.y + TOOLS, c.w, max(0, c.h - TOOLS)
-			if side.ship and Cargo.equipment then
-				local w = min(EW, floor(vw * 0.6))
-				local E = { x = vx, y = vy, pw = w, ph = vh, slots = {}, win = id }
-				local full = HULL_H + #p.hull.slots * ROW
-				E.over = max(0, full - vh)
-				Cargo.equipScroll = max(0, min(Cargo.equipScroll, E.over))
-				local ey = vy - Cargo.equipScroll
-				E.hull = { x = vx, y = ey, w = w - 8, h = HULL_H - 12 }
-				-- the hull outline's scale and middle, nose to the right
-				local shape = p.hull.shape
-				local x1, y1, x2, y2 = math.huge, math.huge, -math.huge, -math.huge
-				for k = 1, #shape, 2 do
-					x1, x2 = min(x1, shape[k]), max(x2, shape[k])
-					y1, y2 = min(y1, shape[k + 1]), max(y2, shape[k + 1])
-				end
-				local hb = E.hull
-				E.sc = min((hb.w - 20) / (x2 - x1), (hb.h - 10) / (y2 - y1))
-				E.ox, E.oy = hb.x + hb.w / 2 - (x1 + x2) / 2 * E.sc, hb.y + hb.h / 2 - (y1 + y2) / 2 * E.sc
-				for i, slot in ipairs(p.hull.slots) do
-					local r = { i = i, slot = slot, x = vx, y = ey + HULL_H + (i - 1) * ROW, w = w - 8, h = ROW - 4 }
-					-- weapon slots get a button that picks which trigger fires them
-					if slot.family == "hardpoint" or slot.family == "bay" then
-						r.trig = { x = r.x + r.w - 46, y = r.y + 4, w = 40, h = r.h - 8 }
-						-- and one that picks which ammo it loads
-						r.load = { x = r.trig.x - 96, y = r.y + 4, w = 92, h = r.h - 8 }
-					end
-					-- its marker on the outline
-					if slot.x then r.mx, r.my = E.ox + slot.x * E.sc, E.oy + (slot.y or 0) * E.sc end
-					E.slots[i] = r
-				end
-				L.equip = E
-				vx, vw = vx + w + 8, max(0, vw - w - 8)
-			end
-			-- the grids, left to right, a new line when the next won't fit
-			local spots, x, y, rowH, right = {}, 0, 17, 0, 0
-			vw = vw - 8                               -- (room for the scroll bar)
-			for i, g in ipairs(side.hold.grids) do
-				local gw, gh = g.w * cs, g.h * cs
-				if x > 0 and x + gw > vw then x, y, rowH = 0, y + rowH + 24, 0 end
-				spots[i] = { x, y }
-				right, rowH = max(right, x + gw), max(rowH, gh)
-				x = x + gw + GAP
-			end
-			local pan = Cargo.pan[id] or { x = 0, y = 0 }
-			Cargo.pan[id] = pan
-			side.overX, side.overY = max(0, right + 1 - vw), max(0, y + rowH + 2 - vh)
-			pan.x, pan.y = max(0, min(pan.x, side.overX)), max(0, min(pan.y, side.overY))
-			side.view = { x = vx, y = vy, w = vw, h = vh }
-			for i, g in ipairs(side.hold.grids) do
-				L.grids[#L.grids + 1] = { side = side, g = g, win = id, label = g.name,
-					x = vx + spots[i][1] - pan.x, y = vy + spots[i][2] - pan.y, vx = vx, vy = vy, vw = vw, vh = vh }
-			end
-		end
+-- One half of the inventory: its row of buttons, and its grids at full size
+-- in a view that scrolls both ways when it's too small for them.
+local function halfLayout(L, side, x, y, w, h, tools)
+	side.x, side.y, side.pw, side.ph = x, y, w, h
+	local v = { x = x, y = y + tools, w = max(0, w - 8), h = max(0, h - tools) }
+	local key = side.ship and "hold" or "half"
+	local pan = Cargo.pan[key] or { x = 0, y = 0 }
+	Cargo.pan[key] = pan
+	local spots, fw, fh = flow(side, v.w, L.cs)
+	-- (a bar along the bottom takes a little room of its own)
+	if fw > v.w then v.h = max(0, v.h - 8) end
+	side.view, side.pan = v, pan
+	side.overX, side.overY = max(0, fw - v.w), max(0, fh - v.h)
+	pan.x, pan.y = max(0, min(pan.x, side.overX)), max(0, min(pan.y, side.overY))
+	for i, g in ipairs(side.hold.grids) do
+		L.grids[#L.grids + 1] = { side = side, g = g, win = "hold", label = g.name,
+			x = v.x + spots[i][1] - pan.x, y = v.y + spots[i][2] - pan.y, vx = v.x, vy = v.y, vw = v.w, vh = v.h }
 	end
-	return L
 end
 
+-- The fitted modules, down the left of the inventory.
+local function equipLayout(L, p, x, y, h)
+	local E = { x = x, y = y, pw = EW, ph = h, slots = {}, win = "hold" }
+	E.over = max(0, HULL_H + #p.hull.slots * ROW - h)
+	Cargo.equipScroll = max(0, min(Cargo.equipScroll, E.over))
+	local ey = y - Cargo.equipScroll
+	E.hull = { x = x, y = ey, w = EW - 8, h = HULL_H - 12 }
+	-- the hull outline's scale and middle, nose to the right
+	local shape = p.hull.shape
+	local x1, y1, x2, y2 = math.huge, math.huge, -math.huge, -math.huge
+	for k = 1, #shape, 2 do
+		x1, x2 = min(x1, shape[k]), max(x2, shape[k])
+		y1, y2 = min(y1, shape[k + 1]), max(y2, shape[k + 1])
+	end
+	local hb = E.hull
+	E.sc = min((hb.w - 20) / (x2 - x1), (hb.h - 10) / (y2 - y1))
+	E.ox, E.oy = hb.x + hb.w / 2 - (x1 + x2) / 2 * E.sc, hb.y + hb.h / 2 - (y1 + y2) / 2 * E.sc
+	for i, slot in ipairs(p.hull.slots) do
+		local r = { i = i, slot = slot, x = x, y = ey + HULL_H + (i - 1) * ROW, w = EW - 8, h = ROW - 4 }
+		-- weapon slots get a button that picks which trigger fires them
+		if slot.family == "hardpoint" or slot.family == "bay" then
+			r.trig = { x = r.x + r.w - 46, y = r.y + 4, w = 40, h = r.h - 8 }
+			-- and one that picks which ammo it loads
+			r.load = { x = r.trig.x - 96, y = r.y + 4, w = 92, h = r.h - 8 }
+		end
+		-- its marker on the outline
+		if slot.x then r.mx, r.my = E.ox + slot.x * E.sc, E.oy + (slot.y or 0) * E.sc end
+		E.slots[i] = r
+	end
+	L.equip = E
+end
+
+-- The inventory: equipment on the left, then your hold over the other half,
+-- or beside it in a window wide enough for both.
+local function inventoryLayout(game, L)
+	local c, cs = WM.content("hold"), L.cs
+	local mine, half, tabs = L.sides[1], nil, {}
+	for i = 2, #L.sides do
+		local s = L.sides[i]
+		if s.win == "hold" then tabs[#tabs + 1] = s; if s.on then half = s end end
+	end
+	local x, w = c.x, c.w
+	local fits = c.w >= EW + 8 + (half and 380 or 250)
+	L.gearOn = Cargo.equipment == nil and fits or Cargo.equipment == true
+	if L.gearOn then
+		equipLayout(L, game.player, c.x, c.y, c.h)
+		x, w = c.x + EW + 8, max(0, c.w - EW - 8)
+	end
+	-- (buttons run from the right of a half's top row)
+	local function buttons(side, y, list)
+		local bx = side.x + side.pw
+		for _, b in ipairs(list) do
+			bx = bx - b[2]
+			side[b[1]] = { x = bx, y = y, w = b[2], h = 22, label = b[3] }
+			bx = bx - 6
+		end
+		side.textW = bx - side.x
+	end
+	if not half then
+		halfLayout(L, mine, x, c.y, w, c.h, TOOLS)
+		buttons(mine, c.y, { { "sort", 50, "Sort" }, { "gear", 84, "Equipment" } })
+		return
+	end
+	-- the tabs, wrapped to the width they get
+	local function tabRows(tx, ty, tw)
+		local bx, by = tx, ty
+		for _, s in ipairs(tabs) do
+			local label = Kit.fit(HUD.font(13), s.title, max(60, tw - 24))
+			local bw = HUD.font(13):getWidth(label) + 20
+			if bx > tx and bx + bw > tx + tw then bx, by = tx, by + 28 end
+			s.tab = { x = bx, y = by, w = bw, h = 24, label = label, side = s }
+			bx = bx + bw + 6
+		end
+		return by + 28 - ty
+	end
+	local _, mw, mh = flow(mine, w - 8, cs)
+	local _, hw, hh = flow(half, w - 8, cs)
+	if w >= mw + hw + GAP + 16 or c.h < 380 and w >= 420 then
+		local a = min(mw + 8, max(floor(w / 2), w - hw - 8 - GAP))
+		halfLayout(L, mine, x, c.y, a, c.h, TOOLS)
+		local rows = tabRows(x + a + GAP, c.y, w - a - GAP)
+		halfLayout(L, half, x + a + GAP, c.y, w - a - GAP, c.h, rows + 26)
+		buttons(half, c.y + rows, half.entity and { { "sort", 50, "Sort" }, { "take", 74, "Take All" } } or half.innerOf and { { "sort", 50, "Sort" }, { "take", 74, "Take All" } } or { { "sort", 50, "Sort" } })
+	else
+		-- your hold gets what it needs, up to half the height, or more when
+		-- the other one is small
+		local a = min(TOOLS + mh, max(floor(c.h / 2), c.h - hh - 28 - 26 - 10))
+		halfLayout(L, mine, x, c.y, w, a, TOOLS)
+		local y = c.y + a + 10
+		L.divider = { x = x, y = y - 5, w = w }
+		local rows = tabRows(x, y, w)
+		halfLayout(L, half, x, y, w, c.y + c.h - y, rows + 26)
+		buttons(half, y + rows, (half.entity or half.innerOf) and { { "sort", 50, "Sort" }, { "take", 74, "Take All" } } or { { "sort", 50, "Sort" } })
+	end
+	buttons(mine, c.y, { { "sort", 50, "Sort" }, { "gear", 84, "Equipment" } })
+end
+
+-- The inside of the market's frame, scrolled.
+local function marketArea()
+	local c = WM.content("market")
+	return c.x, c.y - (WM.scroll.market or 0), c.w, c.h
+end
+
+-- Where everything is, in both windows.
 local function layout(game)
-	if trading() and game.state == "docked" then return marketLayout(game) end
-	return windowLayout(game)
+	local list = sides(game)
+	if #list == 0 then return nil end
+	local L = { cs = Station.CELL, sides = list, grids = {}, equip = { slots = {}, hidden = true }, overflowX = 0 }
+	if WM.isOpen("hold") then inventoryLayout(game, L) end
+	local trade, shelf = list[#list - 1], list[#list]
+	if shelf.market and WM.isOpen("market") then
+		local x, y, w, h = marketArea()
+		local tw, sw = trade.hold.grids[1].w * L.cs, shelf.hold.grids[1].w * L.cs
+		local total = tw + sw + PAD * 4 + GAP + 6
+		local stacked = w < total
+		if stacked then total = max(tw * 2 + GAP + 6, sw) + PAD * 2 end
+		L.overflowX = max(0, total - w)
+		Cargo.panX = max(0, min(Cargo.panX or 0, L.overflowX))
+		x = x - Cargo.panX
+		if stacked then
+			-- (the least that shows two rows of each)
+			h = max(h, 110 + PAD + 178 + GAP + 2 * L.cs)
+			local low = 78 + (h >= 640 and 3 or 2) * L.cs
+			marketLayout(L, shelf, x, y, h - low - GAP, max(w, total))
+			marketLayout(L, trade, x, y + h - low, low, max(w, total))
+		else
+			-- (the least that shows a row of each trade grid)
+			h = max(h, 62 + 24 + 194 + 2 * L.cs)
+			x = x + floor((w - total) / 2)
+			marketLayout(L, trade, x, y, h)
+			marketLayout(L, shelf, x + trade.pw + GAP, y, h)
+		end
+		L.marketH = h
+	end
+	return L
 end
 
 -- Which grid cell is under a screen point.
 local function cellAt(L, mx, my)
 	local top = WM.at(mx, my)
-	if not L.windowed then
-		-- (not under a window that's over the market, nor its title bar)
-		if top ~= "market" or my < WM.content(top).y then return end
-		top = nil
-	end
+	if not top or not Kit.inside(WM.content(top), mx, my) then return end
 	for _, r in ipairs(L.grids) do
 		local cx, cy = floor((mx - r.x) / L.cs), floor((my - r.y) / L.cs)
-		if r.win == (top or nil) and cx >= 0 and cy >= 0 and cx < r.g.w and cy < r.g.h
+		if r.win == top and cx >= 0 and cy >= 0 and cx < r.g.w and cy < r.g.h
 			and mx >= r.vx and mx < r.vx + r.vw and my >= r.vy and my < r.vy + r.vh then return r, cx, cy end
 	end
 end
@@ -501,7 +479,7 @@ local function keepRefused(game, c)
 	if not (st and c.owner == "player") or ShipEntry.item(c.id) then return end
 	-- a station with only a quartermaster won't take goods it has no shelf for
 	if not require('src.station_services').buys(require('src.stockpile').key(st), c.id) then
-		local back = { id = c.id, n = c.n, inner = c.inner, origin = c.origin, wear = c.wear, owner = "player" }
+		local back = { id = c.id, n = c.n, inner = c.inner, origin = c.origin, wear = c.wear, owner = "player", home = c.home }
 		c.n = 0
 		sendHome(game, back)
 		game:toast("NO MARKET HERE: THE QUARTERMASTER WON'T BUY THAT", 1.6)
@@ -510,7 +488,7 @@ local function keepRefused(game, c)
 	if not c.origin then return end
 	local sellable, refused = Tags.sellable(game.universe, require('src.stockpile').key(st), c)
 	if not next(refused) then return end
-	local back = { id = c.id, n = 0, owner = "player" }
+	local back = { id = c.id, n = 0, owner = "player", home = c.home }
 	for _, p in pairs(refused) do
 		local o, k = Tags.takeFrom(c, p.n, p)
 		back.origin = Tags.combine(back.origin, o)
@@ -552,8 +530,13 @@ function sendHome(game, s)
 	end
 	local p = game.player
 	local left = s.n
-	if p and not p.dead and p.hold then left = left - moveInto(p.hold, s) end
 	local storage = game:stationStorage(st)
+	-- (what you took out of storage goes back there)
+	if s.home == "storage" then
+		left = left - moveInto(storage, s)
+		if left > 0 then s = { id = s.id, n = left, inner = s.inner, origin = s.origin } end
+	end
+	if left > 0 and p and not p.dead and p.hold then left = left - moveInto(p.hold, s) end
 	while left > 0 do
 		local rest = { id = s.id, n = left, inner = s.inner, origin = s.origin }
 		left = left - moveInto(storage, rest)
@@ -596,7 +579,8 @@ local function toTrade(L, r, s)
 	local n = r.side.market and min(s.n, cap) or s.n
 	local origin = s.origin
 	if n < s.n then origin = Tags.takeFrom({ n = s.n, origin = Tags.copyOrigin(s.origin) }, n, nil) end
-	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, origin = origin, owner = r.side.market and "station" or "player" }
+	local c = { id = s.id, n = n, inner = s.inner, shipRecord=s.shipRecord, resale = s.resale, wear = s.wear, origin = origin, owner = r.side.market and "station" or "player",
+		home = r.side.storage and "storage" or nil }
 	local grid=trade.hold.grids[c.owner=='station' and 2 or 1]
  if not Hold.placeStack({grids={grid}},c) then return false end
 	if n < s.n then Tags.takeFrom(s, n, nil);s.n = s.n - n else Grid.remove(r.g, s) end
@@ -628,7 +612,7 @@ local function returnHand(game)
 	local fw, fh = h.w0, h.h0
 	if Grid.isFree(f.grid, f.x, f.y, fw, fh) then
 		Grid.place(f.grid, { id = h.id, n = h.n, x = f.x, y = f.y, w = fw, h = fh, rot = h.rot0, inner = h.inner, shipRecord=h.shipRecord,
-			owner = h.side.trade and h.owner or nil, resale = h.resale, wear = h.wear, origin = h.origin })
+			owner = h.side.trade and h.owner or nil, home = h.side.trade and h.home or nil, resale = h.resale, wear = h.wear, origin = h.origin })
 		return
 	end
 	if h.side.trade or h.side.market then sendHome(game, h) return end
@@ -654,35 +638,37 @@ local function finish(game, L)
 end
 
 -- Put away whatever is open for the moment: what's in hand, the menu, and
--- the wreck, container and parked ship. (Before loading, teleporting and the
--- like: your own windows stay where they are.)
--- quick: only leaving the market, so the parked ship and the rest stay.
-function Cargo.close(game, quick)
+-- the wreck and container. (Before loading, teleporting and the like: your
+-- windows stay where they are.)
+function Cargo.close(game)
 	Cargo.menu, Cargo.shopOpen = nil, false
 	finish(game, layout(game))
-	if quick then return end
-	if Cargo.loot and Cargo.holdForLoot and not WM.pinned.hold then WM.close(game, "hold", true) end
-	Cargo.loot, Cargo.holdForLoot, Cargo.inner, Cargo.other = nil, nil, nil, nil
+	if Cargo.loot then Cargo.closeLoot(game) end
+	Cargo.inner, Cargo.other, Cargo.half = nil, nil, "storage"
 end
 
--- A goods window is closing: nothing may be left in hand from it.
+-- One of the two windows is closing: nothing may be left in hand from it.
 function Cargo.windowClosed(game, id)
 	if Cargo.hand then finish(game, nil) end
-	Cargo.menu = nil
-	if id == "loot" then
-		if Cargo.holdForLoot and not WM.pinned.hold then WM.close(game, "hold", true) end
-		Cargo.loot, Cargo.holdForLoot = nil, nil
-	elseif id == "inner" then Cargo.inner = nil
-	elseif id == "parked" then Cargo.other = nil end
+	Cargo.menu, Cargo.shopOpen = nil, false
+	if id == "hold" then Cargo.loot, Cargo.holdForLoot, Cargo.inner = nil, nil, nil end
 end
 
--- Open a wreck or container next to your hold.
+-- Open a wreck or container in your inventory's other half.
 function Cargo.openLoot(game, e)
 	if Cargo.hand then finish(game, layout(game)) end
-	Cargo.loot = e
-	-- (the hold it opened closes with it)
-	if not WM.isOpen("hold") then Cargo.holdForLoot = true; WM.show(game, "hold") end
-	WM.show(game, "loot")
+	-- (an inventory it had to open closes with it)
+	if not WM.isOpen("hold") then Cargo.holdForLoot = true end
+	Cargo.loot, Cargo.half = e, "loot"
+	WM.show(game, "hold")
+end
+
+function Cargo.closeLoot(game)
+	if Cargo.hand then finish(game, nil) end
+	Cargo.menu = nil
+	local whole = Cargo.holdForLoot and not WM.pinned.hold
+	Cargo.loot, Cargo.holdForLoot = nil, nil
+	if whole then WM.close(game, "hold") end
 end
 
 -- Is the thing being looted still there and in reach?
@@ -708,7 +694,7 @@ function Cargo.update(game)
 		end
 		local docked = game.state == "docked"
 		if not docked and Cargo.loot.removed then game:toast("IT'S GONE", 1.2) end
-		Cargo.windowClosed(game, "loot")
+		Cargo.closeLoot(game)
 	end
 	game.looting = Cargo.loot      -- the tractor beam holds it in reach (Game:updateLootHold)
 	if Cargo.hand and (not game.player or game.player.dead or game.state == "dead") then
@@ -741,21 +727,17 @@ local function playerSideOf(L)
 	end
 end
 
--- Where a quick move sends a stack: from your hold to the goods window
--- nearest the front, from anywhere else to your hold.
+-- Where a move across sends a stack: from your hold to the other half, from
+-- anywhere else to your hold.
 local function destination(L, r)
 	if not r.side.ship then return playerSideOf(L) end
-	if not L.windowed then return L.sides[#L.sides] ~= r.side and L.sides[#L.sides] or nil end
-	for i = #WM.open, 1, -1 do
-		for _, sd in ipairs(L.sides) do
-			if sd.shown and sd.win == WM.open[i] and sd ~= r.side then return sd end
-		end
-	end
+	for _, sd in ipairs(L.sides) do if sd.on and sd.tab then return sd end end
 end
 
 -- Ctrl-click: send a stack to the other side.
-local function quickMove(game, L, r, s)
-	if trading() and game.state == "docked" then
+-- With the market up that's the trade grid, unless across is set.
+local function quickMove(game, L, r, s, across)
+	if trading() and game.state == "docked" and not across then
 		if r.side.trade then
 			Grid.remove(r.g, s)
 			sendHome(game, s)
@@ -848,6 +830,7 @@ local function fitHand(game, L, i)
 	if game.state ~= "docked" then game:toast("DOCK AT A STATION TO REFIT", 1.4) return false end
 	if not m or not data.fits(slot, m) then return false end
 	if h.from.slot == i then return false end
+	if h.owner == "station" or h.side.trade then game:toast("COMPLETE THE TRADE FIRST", 1.4) return false end
 	local old = p.loadout[i]
 	if old and podBusy(p, i) then game:toast("EMPTY THE CARGO POD FIRST", 1.4) return false end
 	if old then
@@ -921,22 +904,24 @@ local function menuItems(game, L, r, s, mx, my)
 			if ok2 then changed(r.side) elseif why2 then game:toast(why2, 1.5) end
 		end, not ok and why or nil)
 	end
-	if item.kind == "container" and not atMarket then
+	local counter = r.side.market or r.side.trade
+	if item.kind == "container" and not counter then
 		add("Open", function()
-			if s.inner then Cargo.inner = s.inner else game:toast("IT'S EMPTY", 1) end
+			if s.inner then Cargo.inner, Cargo.half = s.inner, "inner" else game:toast("IT'S EMPTY", 1) end
 		end, not s.inner and "empty" or nil)
 	end
-	if item.kind == "module" and not atMarket then
+	if item.kind == "module" and not counter then
 		add("Fit to ship", function() quickFit(game, L, r, s) end, not docked and "dock to refit" or nil)
 	end
 	local dest = destination(L, r)
-	if dest or atMarket then
-		local label = (r.side.entity or r.side.innerOf) and "Take"
-			or r.side.market and "Put on trade grid"
-			or atMarket and "Move to trade grid"
-			or "Move to " .. (dest.ship and "your hold" or dest.entity and "the " .. (dest.entity.kind == "husk" and "wreck" or "container")
-				or dest.parked and "the parked ship" or dest.innerOf and "the container" or dest.title:lower())
-		add(label, function() quickMove(game, L, r, s) end)
+	if atMarket then
+		add(r.side.trade and "Take off trade grid" or r.side.market and "Put on trade grid" or "Offer for sale", function() quickMove(game, L, r, s) end)
+	end
+	if dest and not counter then
+		local label = (r.side.entity or r.side.innerOf) and "Take" or "Move to " .. (dest.ship and "your hold"
+			or dest.entity and "the " .. (dest.entity.kind == "husk" and "wreck" or "container")
+			or dest.parked and "the parked ship" or dest.innerOf and "the container" or dest.title:lower())
+		add(label, function() quickMove(game, L, r, s, true) end)
 	end
 	if s.n > 1 and not r.side.market then
 		add("Split stack", function()
@@ -1036,7 +1021,7 @@ local function shopPressed(game, mx, my, button)
 	end
 end
 
--- A press on a goods window or the market.
+-- A press inside the inventory or the market.
 -- mods: { ctrl, shift } to stand in for the keyboard (tests use it).
 function Cargo.press(game, mx, my, button, mods)
 	if Cargo.shopOpen then shopPressed(game, mx, my, button) return true end
@@ -1044,18 +1029,11 @@ function Cargo.press(game, mx, my, button, mods)
 	if not L then return true end
 	if Cargo.hand then return true end
 	-- (a button in a window behind this one isn't under the pointer)
-	local top = L.windowed and WM.at(mx, my)
-	local function at(side, b) return b ~= nil and (not L.windowed or side.win == top) and inRect(b, mx, my) end
+	local top = WM.at(mx, my)
+	local function at(side, b) return b ~= nil and side.win == top and inRect(b, mx, my) end
 	for _, side in ipairs(L.sides) do
-		if button == 1 and at(side, side.switch) then
-			-- each parked ship in turn
-			local list = game:hangar(side.station)
-			local nextRec = list[1]
-			for i, r in ipairs(list) do if r == Cargo.other then nextRec = list[i + 1] or list[1] end end
-			Cargo.other = nextRec
-			return true
-		end
-		if button == 1 and side.complete and inRect(side.complete, mx, my) then
+		if button == 1 and at(side, side.tab) then pickHalf(side) return true end
+		if button == 1 and at(side, side.complete) then
 			local ok, res = game:completeTrade(side.station, side.hold)
 			if ok then
     Cargo.shipOwned=nil
@@ -1066,25 +1044,18 @@ function Cargo.press(game, mx, my, button, mods)
 			end
 			return true
 		end
-		if button == 1 and side.clear and inRect(side.clear, mx, my) then
+		if button == 1 and at(side, side.clear) then
 			Cargo.clearTrade(game)
 			return true
 		end
-  if button==1 and side.shopMenu and inRect(side.shopMenu,mx,my) and #side.shops>1 then Cargo.shopOpen=true;return true end
+  if button==1 and at(side,side.shopMenu) and #side.shops>1 then Cargo.shopOpen=true;return true end
 		for _, f in ipairs(side.filters or {}) do
-			if button == 1 and inRect(f, mx, my) then Cargo.filter = f.id; return true end
+			if button == 1 and at(side, f) then Cargo.filter = f.id; return true end
 		end
-		for _, pk in ipairs(side.picks or {}) do
-			if button == 1 and inRect(pk, mx, my) then Cargo.marketLeft = pk.id return true end
-		end
-		if button == 1 and side.gear and at(side, side.gear) then Cargo.equipment = not Cargo.equipment; return true end
+		if button == 1 and side.gear and at(side, side.gear) then Cargo.equipment = not L.gearOn; return true end
 		if button == 1 and at(side, side.sort) then
 			if not Hold.sort(side.hold) then game:toast("CAN'T SORT: IT WOULDN'T ALL FIT", 1.4) end
 			changed(side)
-			return true
-		end
-		if button == 1 and at(side, side.close) then
-			Cargo.inner = nil
 			return true
 		end
 		if button == 1 and at(side, side.take) then
@@ -1122,7 +1093,7 @@ function Cargo.press(game, mx, my, button, mods)
 		return true
 	end
 	if button == 1 and double and itemFor(s.id).kind == "container" then
-		if s.inner then Cargo.inner = s.inner else game:toast("IT'S EMPTY", 1) end
+		if s.inner then Cargo.inner, Cargo.half = s.inner, "inner" else game:toast("IT'S EMPTY", 1) end
 		return true
 	end
 	if button == 1 and double and itemFor(s.id).kind == "module" then
@@ -1157,7 +1128,7 @@ function Cargo.press(game, mx, my, button, mods)
 		local hand = {
 			id = s.id, n = take, w = s.w, h = s.h, rot = s.rot, w0 = s.w, h0 = s.h, rot0 = s.rot, inner = s.inner, shipRecord=s.shipRecord,
 			dx = cx - s.x, dy = cy - s.y, side = r.side,
-			owner = r.side.market and "station" or s.owner or "player", resale = s.resale, wear = s.wear,
+			owner = r.side.market and "station" or s.owner or "player", home = r.side.storage and "storage" or s.home, resale = s.resale, wear = s.wear,
 			origin = take < s.n and Tags.takeFrom(s, take, nil) or s.origin,
 			from = { grid = r.g, hold = r.side.hold, x = s.x, y = s.y },
 		}
@@ -1226,6 +1197,20 @@ function Cargo.mousereleased(game, mx, my, button)
 		game:toast("DOCK AT A STATION TO REFIT", 1.4)
 		return true
 	end
+	-- onto a tab of the other half: into that hold, wherever there's room
+	for _, side in ipairs(L.sides) do
+		if side.tab and WM.at(mx, my) == "hold" and inRect(side.tab, mx, my) then
+			if h.owner ~= "station" and h.inner ~= side.hold and side.hold ~= h.from.hold then
+				Cargo.hand = nil
+				local k = moveInto(side.hold, h)
+				if h.from.slot then h.from = { grid = game.player.hold.grids[1], hold = game.player.hold, x = -1, y = -1 } end
+				h.n = h.n - k
+				if h.n > 0 then game:toast("NO ROOM", 1); Cargo.hand = h; returnHand(game) end
+				changed(side); changed(h.side)
+			else finish(game, L) end
+			return true
+		end
+	end
 	local er = slotAt(L, mx, my)
 	if er then
 		if not fitHand(game, L, er.i) then finish(game, L) end
@@ -1243,7 +1228,7 @@ function Cargo.mousereleased(game, mx, my, button)
 	elseif how == "place" then
 		Cargo.hand = nil
 		local placed = { id = h.id, n = h.n, x = x, y = y, w = h.w, h = h.h, rot = h.rot, inner = h.inner, shipRecord=h.shipRecord,
-			owner = r.side.trade and h.owner or nil, resale = (r.side.trade or r.side.market) and h.resale or nil, wear = h.wear, origin = h.origin }
+			owner = r.side.trade and h.owner or nil, home = r.side.trade and h.home or nil, resale = (r.side.trade or r.side.market) and h.resale or nil, wear = h.wear, origin = h.origin }
 		Grid.place(r.g, placed)
 		if r.side.trade then keepRefused(game, placed); if placed.n <= 0 then Grid.remove(r.g, placed) end end
 		changed(r.side); changed(h.side)
@@ -1265,7 +1250,7 @@ function Cargo.keypressed(game, key)
 		return true
 	end
 	if key == "escape" and Cargo.menu then Cargo.menu = nil; return true end
-	if key == "e" and Cargo.loot and game.state ~= "docked" then Cargo.windowClosed(game, "loot"); game.eatTractor = true; return true end
+	if key == "e" and Cargo.loot and game.state ~= "docked" then Cargo.closeLoot(game); game.eatTractor = true; return true end
 	-- a number over something usable binds it to that hotbar key (src/hotbar.lua)
 	local Hotbar = require("src.hotbar")
 	local slot = Hotbar.slotFor(key)
@@ -1450,9 +1435,19 @@ function drawTrade(game, L, side, mx, my)
 	local get, pay = Game.tradeTotals(side.hold)
 	local credits = game.universe.credits
 	local x, w = side.x + PAD, side.pw - PAD * 2
-	local y=side.y+side.ph-190
+	local after = credits + get - pay
+	local problem = (get+pay>0) and game:tradeProblem(side.station,side.hold)
+	local y=side.y+side.ph-180
+	if side.compact then
+		-- one line, left of the buttons
+		local room = side.complete.x - x - 12
+		local line = ("Sell %s   Buy %s   Balance %s"):format(HUD.credits(get), HUD.credits(pay), HUD.credits(after))
+		lg.setFont(HUD.font(13)); lg.setColor((problem or after < 0) and HUD.WARN or HUD.INK)
+		lg.print(Kit.fit(HUD.font(13), problem or line, room), x, side.complete.y + 6)
+	end
 	lg.setFont(HUD.font(13))
 	local function row(label, value, color, k)
+		if side.compact then return end
 		lg.setColor(HUD.DIM)
 		lg.print(label, x, y + k * 19)
 		lg.setColor(color)
@@ -1461,10 +1456,8 @@ function drawTrade(game, L, side, mx, my)
 	row("Sell value",HUD.credits(get),HUD.INK,0)
  row("Buy cost",HUD.credits(pay),HUD.INK,1)
  row(pay>=get and "You pay" or "You receive",HUD.credits(math.abs(pay-get)),pay>=get and THEIRS or MINE,2)
-	local after = credits + get - pay
 	row("Balance", HUD.credits(credits) .. "  ->  " .. HUD.credits(after), after < 0 and HUD.WARN or HUD.INK, 3)
-	local problem = (get+pay>0) and game:tradeProblem(side.station,side.hold)
-	if problem then
+	if problem and not side.compact then
 		lg.setColor(HUD.WARN)
 		lg.printf(problem, x, y + 4 * 19, w, "right")
 	end
@@ -1476,9 +1469,10 @@ function drawTrade(game, L, side, mx, my)
 end
 
 -- Draw a grid and what's in it.
-local function drawGrid(game, L, r, market)
+local function drawGrid(game, L, r)
 	local cs = L.cs
-	if r.win and (r.x > r.vx + r.vw or r.y > r.vy + r.vh + 17 or r.y + r.g.h * cs < r.vy) then return end
+	local market = trading() and game.state == "docked"
+	if not r.rows and (r.x > r.vx + r.vw or r.y > r.vy + r.vh + 17 or r.y + r.g.h * cs < r.vy) then return end
 	local docked = game.state == "docked"
 	lg.setFont(HUD.font(12))
 	lg.setColor(HUD.DIM)
@@ -1494,9 +1488,9 @@ local function drawGrid(game, L, r, market)
     end
    end
    -- (in a window the label scrolls with its grid)
-   if r.win then Kit.clip(r.vx,r.vy,r.vw,r.vh) end
-   lg.print(label,r.x,(r.win and r.y or r.vy)-17)
-   if r.win then Kit.unclip() end
+   if not r.rows then Kit.clip(r.vx,r.vy,r.vw,r.vh) end
+   lg.print(label,r.x,(r.rows and r.vy or r.y)-17)
+   if not r.rows then Kit.unclip() end
   end
   Kit.clip(r.vx,r.vy,r.vw,r.vh)
 	lg.setColor(0, 0, 0, 0.35)
@@ -1527,7 +1521,7 @@ local function drawGrid(game, L, r, market)
 		end
 	end
 	Kit.unclip()
-	if r.win then return end
+	if not r.rows then return end
 	-- scrollbar when rows are hidden
 	local total = r.g.h * cs
 	if total > r.vh + 0.5 then
@@ -1549,64 +1543,58 @@ local function smallButton(b, hot, color)
 	lg.printf(b.label or "", b.x, b.y + 4, b.w, "center")
 end
 
--- What's inside a goods window (its frame is src/ui/windows.lua's).
-function Cargo.drawWindow(game, id)
+local function bars(v, pan, overX, overY)
+	lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.5)
+	if overY > 0 then
+		local bh = max(20, v.h * v.h / (v.h + overY))
+		lg.rectangle("fill", v.x + v.w + 3, v.y + (v.h - bh) * pan.y / overY, 4, bh, 2, 2)
+	end
+	if overX > 0 then
+		local bw = max(20, v.w * v.w / (v.w + overX))
+		lg.rectangle("fill", v.x + (v.w - bw) * pan.x / overX, v.y + v.h + 3, bw, 4, 2, 2)
+	end
+end
+
+-- What's inside the inventory's frame.
+function Cargo.drawInventory(game)
 	local L = layout(game)
 	if not L then return end
 	local mx, my = Kit.mouse()
+	if not L.equip.hidden then drawEquipment(game, L, mx, my) end
+	if L.divider then
+		lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.25)
+		lg.rectangle("fill", L.divider.x, L.divider.y, L.divider.w, 1)
+	end
 	for _, side in ipairs(L.sides) do
-		if side.shown and side.win == id then
+		if side.tab then
+			lg.setFont(HUD.font(13))
+			Station.button(side.tab, side.tab.label, side.on or inRect(side.tab, mx, my))
+		end
+		if side.on and side.view then
 			local used, total = Hold.cells(side.hold)
-			lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
 			local s = ("%d / %d m3"):format(used, total)
-			if side.ship then s = s .. ("  \194\183  %.0f t"):format(side.ship.body:getMass()) end
-			lg.print(Kit.fit(HUD.font(12), s, side.textW), side.x, side.y + 4)
-			for _, b in ipairs({ side.sort or false, side.switch or false }) do
-				if b then smallButton(b, not Cargo.hand and inRect(b, mx, my)) end
-			end
+			if side.ship then s = ("Ship hold  \194\183  %s  \194\183  %.0f t"):format(s, side.ship.body:getMass()) end
+			lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
+			lg.print(Kit.fit(HUD.font(12), s, side.textW), side.x, side.sort.y + 4)
+			smallButton(side.sort, not Cargo.hand and inRect(side.sort, mx, my))
 			if side.take then smallButton(side.take, not Cargo.hand and inRect(side.take, mx, my), { 0.3, 1, 0.5 }) end
-			if side.gear then smallButton(side.gear, Cargo.equipment or inRect(side.gear, mx, my)) end
-			if side.ship then drawEquipment(game, L, mx, my) end
+			if side.gear then smallButton(side.gear, L.gearOn or inRect(side.gear, mx, my)) end
 			for _, r in ipairs(L.grids) do if r.side == side then drawGrid(game, L, r) end end
-			-- scroll bars, for a window its grids don't fit
-			local v, pan = side.view, Cargo.pan[id]
-			lg.setColor(HUD.AQUA[1], HUD.AQUA[2], HUD.AQUA[3], 0.5)
-			if side.overY > 0 then
-				local bh = max(20, v.h * v.h / (v.h + side.overY))
-				lg.rectangle("fill", v.x + v.w + 3, v.y + (v.h - bh) * pan.y / side.overY, 4, bh, 2, 2)
-			end
-			if side.overX > 0 then
-				local bw = max(20, v.w * v.w / (v.w + side.overX))
-				lg.rectangle("fill", v.x + (v.w - bw) * pan.x / side.overX, v.y + v.h - 4, bw, 4, 2, 2)
-			end
+			bars(side.view, side.pan, side.overX, side.overY)
 		end
 	end
 end
 
--- The market, in its big window (src/ui/desk.lua).
+-- What's inside the market's frame. Returns the height it takes.
 function Cargo.drawMarket(game)
 	local L = layout(game)
 	if not L then return end
 	local mx, my = Kit.mouse()
-	for _, side in ipairs(L.sides) do
+	for _, side in ipairs(L.sides) do if side.win == "market" then
 		Station.panel(side.x, side.y, side.pw, side.ph)
 		lg.setFont(HUD.font(16)); lg.setColor(HUD.INK)
-		if side.picks then
-			lg.print("Your inventory", side.x + PAD, side.y + 12)
-			for _, pk in ipairs(side.picks) do
-				lg.setFont(HUD.font(13)); Station.button(pk, pk.label, Cargo.marketLeft == pk.id)
-			end
-		else
-			lg.print(side.trade and "Trade offer" or side.market and ("Shops \194\183 " .. side.station.name) or side.title, side.x + PAD, side.y + 12)
-		end
-		local used, total = Hold.cells(side.hold)
-		lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
-		-- (the tabs take the title's place: the fill goes on the grid's label row)
-		if side.picks then lg.printf(("%d / %d m3"):format(used, total), side.x, side.y + 80, side.pw - PAD, "right")
-		elseif not side.trade and not side.market then lg.printf(("%d / %d m3"):format(used, total), side.x + PAD, side.y + 41, side.pw - PAD * 2, "right") end
-		if side.sort then side.sort.label = "Sort"; smallButton(side.sort, not Cargo.hand and inRect(side.sort, mx, my)) end
-		if side.take then side.take.label = "Take All"; smallButton(side.take, not Cargo.hand and inRect(side.take, mx, my), { 0.3, 1, 0.5 }) end
-		if side.close then side.close.label = "x"; smallButton(side.close, not Cargo.hand and inRect(side.close, mx, my)) end
+		local shops = Game.marketShops(side.station)
+		lg.print(not side.titled and "" or side.trade and "Trade offer" or #shops > 1 and "Shops" or "Shop", side.x + PAD, side.y + 10)
 		if side.trade then drawTrade(game, L, side, mx, my) end
   if side.shopMenu then
    local cur=game:currentShop(side.station);local shops=Game.marketShops(side.station)
@@ -1619,7 +1607,7 @@ function Cargo.drawMarket(game)
     lg.polygon('fill',ax-5,ay-3,ax+5,ay-3,ax,ay+3)
    end
    local desc=shops[cur] and shops[cur].description or ''
-   if desc~='' then lg.setFont(HUD.font(12));lg.setColor(HUD.DIM);lg.printf(desc,side.x+PAD,side.y+76,side.pw-PAD*2) end
+   if desc~='' then lg.setFont(HUD.font(12));lg.setColor(HUD.DIM);lg.printf(desc,side.x+PAD,side.shopMenu.y+33,side.pw-PAD*2) end
   end
 		for _, f in ipairs(side.filters or {}) do
 			local on = Cargo.filter == f.id
@@ -1629,12 +1617,17 @@ function Cargo.drawMarket(game)
 			lg.setColor(on and HUD.INK or HUD.DIM)
 			lg.printf(f.label, f.x, f.y + 2, f.w, "center")
 		end
+	end end
+	for _, r in ipairs(L.grids) do if r.win == "market" then drawGrid(game, L, r) end end
+	if L.overflowX > 0 then
+		local x, _, w = marketArea()
+		local c = WM.content("market")
+		bars({ x = x, y = c.y, w = w, h = c.h - 5 }, { x = Cargo.panX, y = 0 }, L.overflowX, 0)
 	end
-	for _, r in ipairs(L.grids) do drawGrid(game, L, r, true) end
 	-- what's under the pointer, or what you can do here, along the top
 	local p, market, docked = game.player, true, true
-	local hint = "Drag goods onto the trade grid   Ctrl-click or double-click moves them across   Right-click actions   Shift-drag splits"
-	if L.overflowX > 0 or L.overflowY > 0 then hint = "Shift-wheel pans sideways   Alt-wheel up and down" end
+	local hint = "Drag goods in from your inventory, or Ctrl-click them"
+	if L.overflowX > 0 then hint = "Shift-wheel pans sideways" end
 	do
   local r,cx,cy=cellAt(L,mx,my);local selected=Cargo.hand or r and Grid.at(r.g,cx,cy)
   if selected and not Cargo.hand and r.side.market and not stockMatch(selected) then selected=nil end
@@ -1649,12 +1642,13 @@ function Cargo.drawMarket(game)
   Station.footer(title,details,problem and not selected)
 
  end
+ return L.marketH
 end
 
 -- Over every window: the stack in hand and where it would land, or the card
 -- of what's under the pointer; then the open menu.
 function Cargo.drawTop(game)
-	local L = Cargo.isOpen(game) and layout(game) or (Cargo.hand or WM.isOpen("storage") or WM.isOpen("loot") or WM.isOpen("parked")) and layout(game)
+	local L = (Cargo.hand or Cargo.isOpen(game)) and layout(game)
 	if not L then return end
 	local cs, p = L.cs, game.player
 	local mx, my = love.mouse.getPosition()
@@ -1688,6 +1682,11 @@ function Cargo.drawTop(game)
 			lg.rectangle("fill", mx + 14, my - 30, HUD.font(16):getWidth("EJECT") + 16, 24, 4, 4)
 			lg.setColor(HUD.WARN)
 			lg.print("EJECT", mx + 22, my - 28)
+		end
+		for _, side in ipairs(L.sides) do
+			if side.tab and WM.at(mx, my) == "hold" and inRect(side.tab, mx, my) and h.owner ~= "station" then
+				lg.setColor(0.3, 1, 0.5, 0.8); lg.rectangle("line", side.tab.x + 0.5, side.tab.y + 0.5, side.tab.w - 1, side.tab.h - 1, 5, 5)
+			end
 		end
 		local er = slotAt(L, mx, my)
 		local hm = data.modules[h.id]
@@ -1795,40 +1794,44 @@ function Cargo.drawTop(game)
 	drawMenu(game)
 end
 
--- The wheel over a goods window: up and down, or sideways with Shift.
-function Cargo.windowWheel(game, id, dy, dx)
+-- The wheel over the inventory: up and down, or sideways with Shift, in
+-- the half under the pointer.
+function Cargo.wheel(game, dy, dx)
 	local L = layout(game)
 	local mx, my = love.mouse.getPosition()
 	local E = L and L.equip
-	if E and not E.hidden and E.win == id and mx < E.x + E.pw then
+	if E and not E.hidden and mx < E.x + E.pw then
 		Cargo.equipScroll = Kit.scroll(Cargo.equipScroll, dy, ROW, E.over)
 		return true
 	end
-	local pan = Cargo.pan[id]
-	if not pan then return true end
-	-- (clamped by the next layout)
-	if (dx or 0) ~= 0 or love.keyboard.isDown("lshift", "rshift") then
-		pan.x = pan.x - ((dx or 0) ~= 0 and dx or dy) * Station.CELL
-	else pan.y = pan.y - dy * Station.CELL end
+	for _, side in ipairs(L and L.sides or {}) do
+		if side.view and inRect({ x = side.x, y = side.y, w = side.pw, h = side.ph }, mx, my) then
+			-- (clamped by the next layout)
+			local sideways = (dx or 0) ~= 0 or love.keyboard.isDown("lshift", "rshift") or side.overY == 0
+			if sideways then side.pan.x = side.pan.x - ((dx or 0) ~= 0 and dx or dy) * Station.CELL
+			else side.pan.y = side.pan.y - dy * Station.CELL end
+		end
+	end
 	return true
 end
 
-function Cargo.marketWheel(game, y, horizontal)
+-- Over the market: the grid's rows, sideways with Shift, or else (false) the
+-- window itself.
+function Cargo.marketWheel(game, dy, dx)
 	local L = layout(game)
-	if not L then return end
+	if not L then return false end
 	local mx, my = love.mouse.getPosition()
-	if (horizontal or 0) ~= 0 or love.keyboard.isDown("lshift", "rshift") then
-		Cargo.panX = max(0, min(L.overflowX, (Cargo.panX or 0) - ((horizontal or 0) ~= 0 and horizontal or y) * Station.CELL))
-	elseif love.keyboard.isDown("lalt", "ralt") then
-		Cargo.panY = max(0, min(L.overflowY, (Cargo.panY or 0) - y * Station.CELL))
-	else
-		for _, r in ipairs(L.grids) do
-			if mx >= r.x and mx < r.x + r.g.w * L.cs + 8 and my >= r.vy and my < r.vy + r.vh and r.g.h * L.cs > r.vh + 0.5 then
-				Cargo.scroll[r.g] = (Cargo.scroll[r.g] or 0) - y * 2   -- clamped by the next layout
-				return
-			end
+	if (dx or 0) ~= 0 or love.keyboard.isDown("lshift", "rshift") then
+		Cargo.panX = (Cargo.panX or 0) - ((dx or 0) ~= 0 and dx or dy) * Station.CELL
+		return true
+	end
+	for _, r in ipairs(L.grids) do
+		if r.rows and mx >= r.x and mx < r.x + r.vw + 8 and my >= r.vy and my < r.vy + r.vh and r.g.h * L.cs > r.vh + 0.5 then
+			Cargo.scroll[r.g] = (Cargo.scroll[r.g] or 0) - dy * 2   -- clamped by the next layout
+			return true
 		end
 	end
+	return false
 end
 
 Cargo.layout, Cargo.sides = layout, sides

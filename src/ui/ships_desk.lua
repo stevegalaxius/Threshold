@@ -1,5 +1,5 @@
 --[[
-	The ships screen (docked, a big window: src/ui/desk.lua), one pane at a
+	The ships window (docked: src/ui/desk.lua), one pane at a
 	time: the hangar, repairs, the shipyard, ordering a ship delivered here,
 	and the moorings at one of your forward bases. The panes only draw and
 	report what a click asked for; this does it.
@@ -52,9 +52,8 @@ local function hangarPressed(game, mx, my, button)
 		Cargo.other = nil
 		game:flyFromHangar(act.fly)
 	elseif act and act.cargo ~= nil then
-		-- back in the free view, its hold beside yours
-		Cargo.other = act.cargo or nil
-		require("src.ui.desk").leaveFull(game)
+		-- its hold, in your inventory's other half
+		if act.cargo then Cargo.other, Cargo.half = act.cargo, "parked" else Cargo.equipment = true end
 		require("src.ui.windows").show(game, "hold")
 	elseif act and act.sell then
 		local st = game.player.dockState.station

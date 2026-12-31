@@ -10,7 +10,7 @@
 	  clonebay   register to wake here (src/ui/clonebay.lua)
 
 	Info.line and Info.role also give the short description under a
-	station's name (the service bar, the full screens' header).
+	station's name (the service bar, the windows' title bars).
 ]]
 local HUD, Station = require("src.hud"), require("src.ui.station")
 local Kit = require("src.ui.kit")

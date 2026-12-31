@@ -18,10 +18,12 @@ return function(game)
   local Cargo,Hold,WM=require('src.ui.cargo'),require('src.inventory.hold'),require('src.ui.windows')
   local oldHold,oldState=game.player.hold,game.state
   require('src.ui.desk')
+  local position=love.mouse.getPosition
   game.player.hold=Hold.new({{key='wide-test',w=30,h=20}});game.state='playing';assert(WM.show(game,'hold'))
   local cell=require('src.ui.station').CELL
   local first=Cargo.layout(game);assert(first.cs==cell and first.sides[1].overX>0,'wide inventory shrinks instead of scrolling')
-  Cargo.windowWheel(game,'hold',0,-3);local second=Cargo.layout(game)
+  for _=1,3 do love.mouse.getPosition=function() return first.grids[1].vx+5,first.grids[1].vy+5 end;Cargo.wheel(game,0,-1) end;love.mouse.getPosition=position
+  local second=Cargo.layout(game)
   assert(second.cs==cell and second.grids[1].x<first.grids[1].x,'scrolling the hold sideways does not move its hit targets')
   WM.close(game,'hold');Cargo.pan={};game.player.hold=oldHold;game.state=oldState
  end

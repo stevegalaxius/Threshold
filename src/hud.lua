@@ -399,7 +399,7 @@ local HELP = {
 	"E tractor: tap open, hold tow",
 	"Q patch hull   1-0 hotbar",
 	"G drone   C hail   V squad",
-	"Tab hold (fly with it open)   M map",
+	"Tab inventory   M map",
 	"Shift+M small map   T/Shift+T nav",
 	"travel: fly out to a cycler or gate",
 	"F5 save   F9 load   R relaunch",
@@ -409,7 +409,7 @@ local DOCK_HELP = {
 	"drag look around   wheel zoom",
 	"W A S D look   Home back to your ship",
 	"click a ship or station: who they are",
-	"Tab hold   V squad   M map",
+	"Tab inventory   V squad   M map",
 	"E or Enter launch",
 	"Esc close a window, then pause",
 	"F5 save   F9 load   H hide help",
@@ -901,22 +901,19 @@ function HUD.draw(game, aimX, aimY, ui)
 		lg.setColor(0.85, 0.95, 1, wash)
 		lg.rectangle("fill", 0, 0, lg.getDimensions())
 	end
-	-- (the market or the ships screen fills the view above the bar: only the
-	-- ship's status and the hotbar still show)
-	if not ui.full then
-		drawStrip(game)
-		drawOffscreen(game)
-		drawTrip(game)
-		drawHoldGrid(game)
-		drawTopBar(game)
-	end
+	drawStrip(game)
+	drawOffscreen(game)
+	drawTrip(game)
+	drawHoldGrid(game)
+	drawTopBar(game)
 	drawDeath(game)
 	HUD.statusTop = nil
 	if not ui.hideStatus then drawStatus(game) end
-	if not ui.full then require("src.notify").draw(game, (ui.notifyBottom or HUD.statusTop or lg.getHeight() - 16) - 10) end
+	require("src.notify").draw(game, (ui.notifyBottom or HUD.statusTop or lg.getHeight() - 16) - 10)
 	drawCast(game)
 	require("src.hotbar").draw(game)
-	if not ui.full then drawHelp(docked); drawPlaceTitle(game) end
+	drawHelp(docked)
+	drawPlaceTitle(game)
 	if ui.over or docked then return end
 	drawReticle(game, aimX, aimY)
 	drawPickupTip(game)

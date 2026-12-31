@@ -6,7 +6,7 @@
 	  WM.define(id, def)     def = {
 	    title                string, or function(game)
 	    w, h, minW, minH     the size it opens at, and the least it takes
-	                         (h may be a function of the screen's height)
+	                         (w and h may be functions of the screen's size)
 	    clear()              room it leaves at the bottom instead of WM.CLEAR
 	    half                 true: opens no wider than half the screen, so two
 	                         fit side by side for dragging goods across
@@ -20,10 +20,9 @@
 	                         call, a wreck in reach): open while this is
 	                         true. Its onClose must end that something.
 	    onClose(game)        the player closed it
-	    full()               a big window: returns the rect it fills. It stays
-	                         behind the others and can't be moved or pinned.
 	    header(game, r)      draws in the title bar, right of the title, after
-	                         draw; headerPress(game, mx, my) takes clicks there
+	                         draw; headerPress(game, mx, my) returns true for a
+	                         click it used (else the click drags the window)
 	    station              true: closes on undocking, back on the next dock
 	    keepFocus            keeps its keys when you click out in the world
 	  }
@@ -46,7 +45,7 @@ local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
 local WM = { defs = {}, ids = {}, open = {}, rects = {}, pinned = {}, scroll = {}, focus = nil }
 WM.TITLE, WM.PAD, WM.SNAP, WM.GRIP = 28, 10, 10, 16
-WM.BIG_TITLE = 36      -- a big window's title bar, with its panes in it
+WM.BIG_TITLE = 34      -- the title bar of a window with a header
 -- Kept clear at the bottom of a small screen by windows you haven't placed
 -- yourself: the hotbar and the service bar.
 WM.CLEAR = 190
@@ -77,8 +76,7 @@ function WM.raise(id)
 	local i = indexOf(id)
 	if not i then return end
 	table.remove(WM.open, i)
-	-- (a big window stays at the back, or it would hide the rest)
-	table.insert(WM.open, WM.defs[id].full and 1 or #WM.open + 1, id)
+	WM.open[#WM.open + 1] = id
 	WM.focus = id
 end
 
@@ -117,18 +115,23 @@ function WM.closeAll(game)
 	for i = #WM.open, 1, -1 do WM.close(game, WM.open[i]) end
 end
 
--- Put windows away for a while without closing them (their owner isn't told),
--- and bring them back, behind whatever has opened since.
-function WM.stow(which)
-	local away = {}
-	for i = #WM.open, 1, -1 do
-		if which(WM.open[i], WM.defs[WM.open[i]]) then table.insert(away, 1, table.remove(WM.open, i)) end
+-- Is another window in front of any of this one?
+function WM.covered(id)
+	local i, r = indexOf(id), nil
+	if not i then return false end
+	r = WM.rect(id)
+	for k = i + 1, #WM.open do
+		local q = WM.rect(WM.open[k])
+		if q.x < r.x + r.w and r.x < q.x + q.w and q.y < r.y + r.h and r.y < q.y + q.h then return true end
 	end
-	for _, id in ipairs(away) do if WM.focus == id then WM.focus = nil end end
-	return away
+	return false
 end
-function WM.unstow(away)
-	for i = #away, 1, -1 do if not indexOf(away[i]) then table.insert(WM.open, 1, away[i]) end end
+
+-- What a window's button does: open it, bring it out from behind another, or
+-- close it.
+function WM.press(game, id)
+	if WM.isOpen(id) and WM.covered(id) then WM.raise(id) return true end
+	return WM.toggle(game, id)
 end
 
 function WM.front() return WM.open[#WM.open] end
@@ -167,14 +170,13 @@ end
 
 function WM.rect(id)
 	local def = WM.defs[id]
-	if def.full then return clamp(def.full()) end
 	local sw, sh = lg.getDimensions()
 	local r = WM.rects[id]
 	if not r then
 		local lw, lh = least(def)
 		local room = sh - (def.clear and def.clear() or WM.CLEAR)
 		local h = type(def.h) == "function" and def.h(sh) or def.h or 360
-		local w = min(def.w or 480, sw - 16)
+		local w = min(type(def.w) == "function" and def.w(sw) or def.w or 480, sw - 16)
 		h = min(h, max(lh, room))
 		if def.half then w = min(w, max(lw, floor(sw / 2) - 20)) end
 		local x, y
@@ -199,7 +201,7 @@ end
 
 -- What's inside the frame.
 function WM.content(id)
-	local r, title = WM.rect(id), WM.defs[id].full and WM.BIG_TITLE or WM.TITLE
+	local r, title = WM.rect(id), WM.defs[id].header and WM.BIG_TITLE or WM.TITLE
 	return { x = r.x + WM.PAD, y = r.y + title + 6, w = r.w - WM.PAD * 2, h = max(0, r.h - title - 6 - WM.PAD) }
 end
 
@@ -251,9 +253,10 @@ end
 function WM.busy() return grab ~= nil or next(held) ~= nil end
 function WM.take(button) held[button] = true end
 
-local function buttons(r, full)
-	if full then return { x = r.x + r.w - 30, y = r.y + 8, w = 20, h = 20 } end
-	return { x = r.x + r.w - 26, y = r.y + 4, w = 20, h = 20 }, { x = r.x + r.w - 50, y = r.y + 4, w = 20, h = 20 }
+local function titleH(def) return def.header and WM.BIG_TITLE or WM.TITLE end
+local function buttons(r, def)
+	local y = r.y + floor((titleH(def) - 20) / 2)
+	return { x = r.x + r.w - 26, y = y, w = 20, h = 20 }, { x = r.x + r.w - 50, y = y, w = 20, h = 20 }
 end
 
 local function grips(r)
@@ -271,18 +274,17 @@ function WM.mousepressed(game, mx, my, button, mods)
 	WM.take(button)
 	WM.raise(id)
 	local def, r = WM.defs[id], WM.rect(id)
-	local close, pin = buttons(r, def.full)
+	local close, pin = buttons(r, def)
 	if button == 1 and inside(close, mx, my) then WM.close(game, id) return true end
-	if def.full then
-		if button == 1 and my < r.y + WM.BIG_TITLE then def.headerPress(game, mx, my) return true end
-	elseif button == 1 then
+	if button == 1 then
 		if inside(pin, mx, my) then WM.pinned[id] = not WM.pinned[id] or nil; WM.save() return true end
 		local right, left = grips(r)
 		if inside(right, mx, my) or inside(left, mx, my) then
 			grab = { id = id, size = inside(left, mx, my) and "left" or "right", mx = mx, my = my, r = r }
 			return true
 		end
-		if my < r.y + WM.TITLE then
+		if my < r.y + titleH(def) then
+			if def.header and def.headerPress(game, mx, my) then return true end
 			grab = { id = id, mx = mx, my = my, r = r }
 			return true
 		end
@@ -309,7 +311,7 @@ local function snapLines(id, r)
 	local sw, sh = lg.getDimensions()
 	local xs, ys = { 0, sw }, { 0, sh }
 	for _, o in ipairs(WM.open) do
-		if o ~= id and not WM.defs[o].full then
+		if o ~= id then
 			local q = WM.rect(o)
 			-- only a window beside this one, not one across the screen
 			if r.y < q.y + q.h + WM.SNAP and r.y + r.h > q.y - WM.SNAP then xs[#xs + 1] = q.x; xs[#xs + 1] = q.x + q.w end
@@ -392,7 +394,7 @@ function WM.keypressed(game, key)
 		return false
 	end
 	local id = WM.focus
-	if not id or id ~= WM.front() and not WM.defs[id].full then return false end
+	if not id or id ~= WM.front() then return false end
 	local def, used = WM.defs[id], false
 	if def.key then WM.view(id, function() used = def.key(game, key) end) end
 	return used and true or false
@@ -413,10 +415,9 @@ end
 
 local function drawFrame(game, id, r, mx, my)
 	local def = WM.defs[id]
-	local on = WM.focus == id and (def.full or WM.front() == id)
-	local A, bar = HUD.AQUA, def.full and WM.BIG_TITLE or WM.TITLE
-	-- (a big one lets the traffic show through: its panels have backs of their own)
-	lg.setColor(0.02, 0.045, 0.07, def.full and 0.72 or 0.94)
+	local on = WM.focus == id and WM.front() == id
+	local A, bar = HUD.AQUA, titleH(def)
+	lg.setColor(0.02, 0.045, 0.07, 0.94)
 	lg.rectangle("fill", r.x, r.y, r.w, r.h, 8, 8)
 	lg.setColor(A[1], A[2], A[3], on and 0.2 or 0.09)
 	lg.rectangle("fill", r.x, r.y, r.w, bar, 8, 8)
@@ -426,11 +427,10 @@ local function drawFrame(game, id, r, mx, my)
 	local title = type(def.title) == "function" and def.title(game) or def.title or id
 	lg.setFont(HUD.font(14)); lg.setColor(HUD.INK)
 	lg.print(Kit.fit(HUD.font(14), title, r.w - 76), r.x + 12, r.y + bar / 2 - 8)
-	local close, pin = buttons(r, def.full)
+	local close, pin = buttons(r, def)
 	local hot = inside(close, mx, my)
 	lg.setColor(A[1], A[2], A[3], hot and 0.4 or 0.15); lg.rectangle("fill", close.x, close.y, close.w, close.h, 4, 4)
 	lg.setColor(HUD.INK); lg.line(close.x + 6, close.y + 6, close.x + 14, close.y + 14); lg.line(close.x + 14, close.y + 6, close.x + 6, close.y + 14)
-	if def.full then return end
 	hot = inside(pin, mx, my)
 	local pinned = WM.pinned[id]
 	lg.setColor(A[1], A[2], A[3], pinned and 0.55 or hot and 0.4 or 0.15); lg.rectangle("fill", pin.x, pin.y, pin.w, pin.h, 4, 4)
@@ -443,12 +443,12 @@ local function drawFrame(game, id, r, mx, my)
 	end
 end
 
--- The room in a big window's title bar, between its title and the x.
+-- The room in a title bar between the title and the buttons.
 function WM.headerRect(game, id)
 	local r, def = WM.rect(id), WM.defs[id]
 	local title = type(def.title) == "function" and def.title(game) or def.title
 	local x = r.x + 12 + HUD.font(14):getWidth(title) + 18
-	return { x = x, y = r.y + 5, w = r.x + r.w - 38 - x, h = WM.BIG_TITLE - 10 }
+	return { x = x, y = r.y + 5, w = r.x + r.w - 60 - x, h = WM.BIG_TITLE - 10 }
 end
 
 function WM.draw(game)

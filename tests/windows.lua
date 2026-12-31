@@ -66,7 +66,7 @@ return function(g)
   WM.reset();WM.show(g,'hold')
   local function count(id) return Hold.totals(p.hold)[id] or 0 end
   local function cellOf(win,id)
-   for _,grid in ipairs(Cargo.layout(g).grids) do if grid.win==win then
+   for _,grid in ipairs(Cargo.layout(g).grids) do if win=='hold' and grid.side.ship or win=='half' and grid.side.tab or win=='offer' and grid.side.trade then
     for _,s in ipairs(grid.g.stacks) do if not id or s.id==id then return grid.x+s.x*50+25,grid.y+s.y*50+25,s end end
     if not id then return grid.x+25,grid.y+25 end
    end end
@@ -93,47 +93,77 @@ return function(g)
   Desk.keypressed(g,'home');assert(g.freeCam.x==0,'Home does not look back at your ship')
   Desk.lookBy(g,1e7,0);assert(g.freeCam.x<=require('src.tuning').dockPan+1,'the docked camera has no limit');Desk.home(g)
   Hold.add(p.hold,'steel_plate',3);p.cargo=Hold.totals(p.hold)
-  WM.reset();assert(Desk.setTab(g,'storage') and WM.show(g,'hold') and #WM.open==2,'storage and hold do not open together')
-  -- (side by side, whatever the screen)
-  WM.setRect('hold',0,0,470,350);WM.setRect('storage',480,0,470,350)
-  x,y=cellOf('hold','steel_plate');local tx,ty=cellOf('storage')
-  drag(x,y,tx,ty)
-  assert((Hold.totals(g:stationStorage(st)).steel_plate or 0)==3 and count('steel_plate')==0,'goods do not drag from the hold window to storage')
-  x,y=cellOf('storage','steel_plate');tx,ty=cellOf('hold')
-  drag(x,y,tx,ty)
-  assert(count('steel_plate')==3,'goods do not drag back from storage')
+  WM.reset();WM.show(g,'hold')
+  -- (over each other in a tall window, side by side in a wide one)
+  for _,wh in ipairs({{500,560},{960,340}}) do
+   WM.setRect('hold',0,0,wh[1],wh[2])
+   x,y=cellOf('hold','steel_plate');local tx,ty=cellOf('half')
+   drag(x,y,tx,ty)
+   assert((Hold.totals(g:stationStorage(st)).steel_plate or 0)==3 and count('steel_plate')==0,'goods do not drag from your hold to storage')
+   x,y=cellOf('half','steel_plate');tx,ty=cellOf('hold')
+   drag(x,y,tx,ty)
+   assert(count('steel_plate')==3,'goods do not drag back from storage')
+  end
+  -- (onto storage's tab, wherever there's room in it)
+  local tab;for _,s in ipairs(Cargo.layout(g).sides) do if s.storage then tab=s.tab end end
+  x,y=cellOf('hold','steel_plate');drag(x,y,tab.x+5,tab.y+5)
+  assert(count('steel_plate')==0,'goods dropped on the storage tab do not go in')
+  x,y=cellOf('half','steel_plate');local tx,ty=cellOf('hold');drag(x,y,tx,ty)
 
-  -- The market: a big window opened from the bar, which stays where it is
+  -- The market opens beside your inventory, whole, on a screen with room
   local function button(id) for _,b in ipairs(Desk.bar(g).items) do if b.id==id then return b end end end
   local function tap(q) to(q.x+q.w/2,q.y+q.h/2);press();release() end
+  for _,wh in ipairs({{1280,720},{1920,1080}}) do
+   size(wh[1],wh[2]);WM.reset();WM.closeAll(g);Desk.setTab(g,'market','shops')
+   local at=wh[1]..'x'..wh[2]
+   local a,b=WM.rect('hold'),WM.rect('market');local L=Cargo.layout(g)
+   assert(a.x+a.w<=b.x,'the market opens over your inventory at '..at)
+   assert(L.overflowX==0,'the market is cut off at '..at)
+   local c=WM.content('market')
+   for _,q in ipairs(L.grids) do if q.win=='market' then assert(q.vx>=c.x and q.vx+q.g.w*50<=c.x+c.w and q.vy>=c.y and q.vy+q.vh<=c.y+c.h,'part of the market is out of its window at '..at) end end
+  end
+  -- (every item goes on the trade grid, one way round or the other)
+  local Shapes=require('src.inventory.shapes')
+  for id in pairs(require('src.data').items) do local iw,ih=Shapes.of(id);assert(math.min(iw,ih)<=require('src.tuning').tradeW,id..' is too wide to trade') end
+  WM.reset();WM.closeAll(g)
   local was=button('market');tap(was)
-  assert(Desk.isFull(g) and Cargo.market and #WM.open==1,'the market does not open from the bar, or leaves the other windows in its way')
-  for _,id in ipairs({'market','ships','undock','hold'}) do local b=button(id);assert(b and b.y>WM.rect('market').y+WM.rect('market').h,'the bar is under the market') end
+  assert(WM.isOpen('market') and WM.isOpen('hold') and Cargo.market,'the market does not open with your inventory')
   assert(button('market').x==was.x and button('market').y==was.y,'the bar moves when the market opens')
-  tap(button('storage'));assert(Cargo.marketLeft=='storage' and not WM.isOpen('storage'),'Storage on the bar does not show it in the market')
-  tap(button('hold'));assert(Cargo.marketLeft=='hold' and Desk.isFull(g),'Hold on the bar does not show it in the market')
-  tap(button('news'));assert(Desk.isFull(g) and WM.front()=='news','News does not open over the market')
-  -- (a press on it isn't a press on the market under it)
-  local nr=WM.rect('news');to(nr.x+nr.w/2,nr.y+nr.h/2);assert(WM.at(mx,my)=='news')
-  tap(button('news'));assert(not WM.isOpen('news') and Desk.isFull(g),'closing News closes the market')
-  tap(button('ships'));assert(Desk.full=='ships' and not WM.isOpen('market') and not Cargo.market,'Ships does not take the market\'s place')
-  tap(button('ships'));assert(not Desk.isFull(g) and WM.isOpen('hold') and WM.isOpen('storage'),'closing Ships does not bring your windows back')
-  assert(Desk.setTab(g,'market','shops') and Desk.isFull(g) and Cargo.market,'the market does not open')
-  local grid,s
-  for _,q in ipairs(Cargo.layout(g).grids) do if q.side.ship then for _,k in ipairs(q.g.stacks) do if k.id=='steel_plate' then grid,s=q,k end end end end
-  local cs=Cargo.layout(g).cs;to(grid.x+s.x*cs+10,grid.y+s.y*cs+10);down[1]=true;Desk.mousepressed(g,mx,my,1,{ctrl=true});release()
+  local a,b=WM.rect('hold'),WM.rect('market')
+  assert(a.x+a.w<=b.x and not WM.covered('hold'),'the market opens over your inventory')
+  -- Any window can be in front of any other; its button brings it out, then closes it
+  tap(button('news'));assert(WM.front()=='news' and WM.isOpen('market'),'News does not open in front of the market')
+  WM.setRect('news',b.x,b.y,b.w,b.h)
+  tap(button('market'));assert(WM.front()=='market' and WM.isOpen('news'),'the market button does not bring it to the front')
+  tap(button('news'));assert(WM.front()=='news','the News button does not bring it to the front')
+  tap(button('news'));assert(not WM.isOpen('news') and WM.isOpen('market') and WM.isOpen('hold'),'closing News takes other windows with it')
   local function offered() local k=0;for _,q in ipairs(Cargo.trade.grids) do for _,z in ipairs(q.stacks) do if z.owner=='player' then k=k+z.n end end end return k end
-  assert(offered()==3 and count('steel_plate')==0,'Ctrl-click does not offer the goods')
-  assert(Desk.keypressed(g,'escape') and not Desk.isFull(g) and #WM.open==2,'leaving the market does not go back to the windows')
-  Desk.update(g,0);assert(offered()==3,'the offer goes home when you leave the market tab')
+  -- Goods go on the counter from your hold and from storage, and back where they came from
+  x,y=cellOf('hold','steel_plate');tx,ty=cellOf('offer');drag(x,y,tx,ty)
+  assert(offered()==3 and count('steel_plate')==0,'goods do not drag onto the trade grid')
+  Cargo.clearTrade(g);assert(count('steel_plate')==3,'Clear does not give your goods back')
+  x,y=cellOf('hold','steel_plate');for _,s in ipairs(Cargo.layout(g).sides) do if s.storage then tab=s.tab end end;drag(x,y,tab.x+5,tab.y+5)
+  x,y=cellOf('half','steel_plate');tx,ty=cellOf('offer');drag(x,y,tx,ty);assert(offered()==3,'storage goods do not go on the trade grid')
+  Cargo.clearTrade(g);assert(count('steel_plate')==0,'goods out of storage come back to the hold instead')
+  x,y=cellOf('half','steel_plate');tx,ty=cellOf('hold');drag(x,y,tx,ty)
+  -- The station's goods can't be fitted or taken without paying
+  local shelf;for _,q in ipairs(Cargo.layout(g).grids) do if q.side.market then shelf=q end end
+  local s=shelf.g.stacks[1];tx,ty=cellOf('hold');local full=#p.hold.grids[1].stacks
+  drag(shelf.x+s.x*50+25,shelf.vy+25,tx+100,ty+100);assert(#p.hold.grids[1].stacks==full and not Cargo.hand,'goods walk off the shelf unpaid')
+  x,y=cellOf('hold','steel_plate');to(x,y);down[1]=true;Desk.mousepressed(g,mx,my,1,{ctrl=true});release()
+  assert(offered()==3,'Ctrl-click does not offer the goods')
+  WM.raise('market');assert(Desk.keypressed(g,'escape') and not WM.isOpen('market') and WM.isOpen('hold'),'Esc does not close just the market')
+  Desk.update(g,0);assert(offered()==3,'the offer goes home when you close the market')
+  Desk.setTab(g,'ships');WM.pinned.ships=nil
+  size(w0,h0)
 
   -- Undocking: the offer comes home, station windows go, yours stay
   g:undock();if g.state=='docked' then g.state='playing';p.dockState=nil end
   Desk.update(g,0)
   assert(offered()==0,'the offer stays on the counter after undocking')
-  assert(WM.isOpen('hold') and not WM.isOpen('storage') and not g.freeCam,'undocking leaves the station windows open, or takes yours')
+  assert(WM.isOpen('hold') and not WM.isOpen('ships') and not g.freeCam,'undocking leaves the station windows open, or takes yours')
   g:dockInstantly(p,st,{berth=1});g.state='docked';Desk.update(g,0)
-  assert(WM.isOpen('storage'),'the station windows do not come back at the next dock')
+  assert(WM.isOpen('ships'),'the station windows do not come back at the next dock')
 
   -- Places and pins outlive a restart, and a smaller screen gets them back in view
   local kept
@@ -146,7 +176,7 @@ return function(g)
   Settings.loaded,Settings.store=loaded,store
   local got=WM.rect('hold')
   assert(got.x==want.x and got.y==want.y and got.w==want.w and WM.pinned.hold and WM.isOpen('hold'),'a window is not where it was after a restart')
-  assert(not WM.isOpen('storage'),'an unpinned window came back after a restart')
+  assert(not WM.isOpen('ships'),'an unpinned window came back after a restart')
   size(960,540);got=WM.rect('hold')
   assert(got.x>=0 and got.y>=0 and got.x+got.w<=960 and got.y+got.h<=540,'a window is out of view on a smaller screen')
   size(w0,h0);got=WM.rect('hold')
@@ -178,7 +208,7 @@ return function(g)
  Settings.loaded,Settings.store=loaded,store
  if love.graphics.getWidth()~=w0 or love.graphics.getHeight()~=h0 then size(w0,h0) end
  WM.reset();WM.open,WM.focus={},nil;Contact.entity=nil
- Cargo.clearTrade(g);Cargo.close(g);Desk.full,Cargo.market=nil,false
+ Cargo.clearTrade(g);Cargo.close(g);Cargo.market=false
  assert(ok,err)
  print('ok  windows: drag, snap, resize, pins; guns only beside a window; goods between windows and out into space; the offer stays; undock and dock; kept over a restart')
 end

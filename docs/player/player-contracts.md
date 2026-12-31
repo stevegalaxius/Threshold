@@ -20,7 +20,7 @@ Only one player contract (freight, passengers or a ship delivery) may be active 
 2. Fly to the destination with the goods aboard the current ship, then use **Deliver & collect**. This transfers actual cargo into station stock and pays the existing freight quote into the player’s credits. The shared settlement records the delivery in simulation history and freight statistics.
 3. Before pickup, **Cancel contract** releases the reservation. After pickup, return the required cargo to the source and use **Return & cancel**. Missing cargo must be replaced before delivery or return. Goods in station storage or a different ship must first be moved into the current ship.
 
-In flight, open your hold with Tab and pick **Jobs** on the bar to read the active assignment. Acceptance and cargo handling require completed station docking. Jobs are rechecked on acceptance, so a stale screen cannot steal an offer already reserved by an NPC.
+In flight, open your inventory with Tab and pick **Jobs** on the bar to read the active assignment. Acceptance and cargo handling require completed station docking. Jobs are rechecked on acceptance, so a stale screen cannot steal an offer already reserved by an NPC.
 
 The owner/task lives in `universe.tasks.player`, alongside the normal offers. Cargo remains in the actual player ship rather than a second saved inventory. Existing task saving includes the contract; cleanup recognizes player ownership, and the normal economy preserves accepted orders. Completion uses the same transport loading, stock and payment code as NPC freight.
 

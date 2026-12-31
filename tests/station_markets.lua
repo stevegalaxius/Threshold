@@ -112,7 +112,7 @@ return function()
    Desk.draw(game)
   end
   assert(love.window.setMode(width,height,flags))
-  Desk.leaveFull(game)
+  require('src.ui.windows').closeAll(game)
   Stall.pane='stall'
  end
  print('ok  station markets: local Venus dealer, residential shops, Heaven-Ladder commute')
