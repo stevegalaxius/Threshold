@@ -39,7 +39,11 @@ function A.police(r,area) return A.policeGrant(r,area)~=nil end
 -- Every port takes every ship: a hostile owner overcharges instead
 -- (A.serviceMarkup), and the real risk is its patrols on the way in
 -- (src/security.lua). Kept as the one place a docking rule would go.
-function A.canDock(r,id,u,purpose) return true end
+-- (a station barred to the ship after a shakedown: src/shakedown.lua)
+function A.canDock(r,id,u,purpose)
+ u=u or require('src.supplies').universe
+ return not (u and r and id and require('src.shakedown').barred(u,id,r))
+end
 -- What a station charges r for its services (fuel, ammo, rest), as a
 -- factor: T.hostileServiceMarkup where the owner or the territory is
 -- hostile to r's faction, 1 elsewhere. (The player's is its standing:

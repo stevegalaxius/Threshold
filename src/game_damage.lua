@@ -164,6 +164,10 @@ function Game:damage(e, amount, source, cause, hx, hy)
 		local id=e.locationId
 		Aggression.record(self.universe,History.entityId(source),id,self:areaAt(e.body:getPosition()),self.universe.clock,cause or "hit",id)
 	end
+	-- fire on a station in a shakedown presses it (src/shakedown.lua)
+	if e and e.kind == "station" and e.locationId and source and amount > 0 then
+		require("src.shakedown").hit(self, e.locationId, Combat.controller(source), amount)
+	end
 	-- the player's aggression is remembered: heat at a station it shoots,
 	-- goodwill with the ship it shoots, standing with their faction
 	if e and source and source.isPlayer and amount > 0 and cause ~= "ram" and e ~= source then

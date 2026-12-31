@@ -42,8 +42,11 @@ Shake.firepower=firepower
 -- demander's: armed to the teeth it refuses, weakly armed it pays, the
 -- less the better armed it is. A military post never pays. The same
 -- answer whoever asks.
+-- The first look, before any demand: would it pay at all ('pay' or
+-- 'refuse'), and about what share. For picking a target and for the
+-- player's view; the standoff itself (Shake.weigh) is what decides.
 -- seen: a demander's guess at the station's guns instead of the true
--- figure (Shake.guess), for picking targets.
+-- figure (Shake.guess).
 function Shake.answer(u,station,who,seen)
  local p=L.byId[L.canonical(station)]
  if not p or p.kind~='station' then return 'refuse',0 end
@@ -169,50 +172,254 @@ local function hand(game,station,who,share)
  return taken,total,e~=nil
 end
 
--- Call the station's faction police to it. Returns squads sent.
+-- Call the station's faction police to it. Returns squads sent and when
+-- the first of them should get there (clock), or nil.
 local function callPolice(game,station,clock)
- local Sq=require('src.squads')
- local st=game.universe.squads
+ local Sq=require('src.squads');local G=require('src.travelgraph')
+ local u=game.universe
+ local st=u.squads
  local g=st and st.groups and st.groups['bg/police/'..Sq.system(area(station))]
  if not g then return 0 end
- return Sq.call(game,g,L.canonical(station),clock,'station threatened',1)
-end
-
--- Make the demand. Returns outcome ('paid' or 'refused'), {item=n},
--- total, and loose (true: pushed out as cargo to collect, not stowed).
-function Shake.demand(game,station,who)
- local u=game.universe;local clock=u.clock or 0
- station=L.canonical(station)
- local answer,share=Shake.answer(u,station,who)
- local taken,total,loose={},0,false
- if answer=='pay' then taken,total,loose=hand(game,station,who,share) end
- local outcome=answer=='pay' and 'paid' or 'refused'
- u.shakedowns=u.shakedowns or {};u.shakedowns[station]=clock+T.shakedownCooldown
- local Rep=require('src.reputation')
- local owner=Rep.ofNode(station)
- local id
- if who.entity then
-  id='player'
-  Rep.addHeat(u,station,T.shakedownHeat)
-  Rep.addStanding(u,owner,-T.shakedownStanding)
- else
-  id=who.record.id
-  if who.record.wildcat then require('src.wildcats').harm(u,who.record) end
- end
- local sent=callPolice(game,station,clock)
- require('src.simulation_history').note(u,'shakedown',clock,area(station),{id},{outcome=outcome,taken=taken,units=total,police=sent},station)
- local name=L.get(station).name
- local N,Outlets=require('src.news'),require('data.outlets')
- for _,o in ipairs(Outlets.order) do
-  if N.covers(u,o,area(station)) then
-   N.publish(u,{outlet=o,kind='site',area=area(station),station=station,
-    headline=outcome=='paid' and ('%s pays off armed raiders'):format(name) or ('%s holds off armed raiders'):format(name),
-    fact='shakedown:'..station..':'..math.floor(clock)})
+ local sent=Sq.call(game,g,L.canonical(station),clock,'station threatened',1)
+ local eta
+ for _,id in ipairs(g.squads or {}) do
+  local q=Sq.get(u,id);local r=q and u.npcs[q.leader]
+  if r and q.respond and L.canonical(q.respond.node)==L.canonical(station) then
+   local at=r.node or r.route and r.route[r.index]
+   local t=at and (L.canonical(at)==L.canonical(station) and 0 or G.meshTime(at,station,clock,r.speed or 600))
+   if not t and at then local path=G.itinerary(at,station,clock);t=path and #path*120 end
+   if t and (not eta or clock+t<eta) then eta=clock+t end
   end
  end
- require('src.alife_trace').note(who.record or {id='player'},clock,'shakedown',('%s at %s: %d units, %d squads called'):format(outcome,station,total,sent))
+ return sent,eta
+end
+
+-- Police of the station's owner at the station now (records on it, or
+-- flying the last leg to it).
+local function policeAt(u,station)
+ local Access=require('src.npc_access')
+ local a=area(station);local owner=require('src.reputation').ofNode(station)
+ for _,r in pairs(u.npcs or {}) do
+  if r.state~='dead' and r.state~='escaped' and r.populationGroup=='patrol' and r.area==a
+   and (not owner or r.affiliation==owner) and Access.defending(r,a) then
+   local at=r.node or r.route and r.route[r.index]
+   if at and L.canonical(at)==station and (r.state~='travel' or (r.arrive or 0)-(u.clock or 0)<T.shakedownPoliceClose) then return true end
+  end
+ end
+ return false
+end
+
+Shake.policeAt=policeAt
+
+-- Standoffs ------------------------------------------------------------------
+-- A demand is a standoff (u.standoffs[station], saved), not a single
+-- answer: the station has until the deadline (T.shakedownWindow) to give
+-- in, and weighs it again as things change (Shake.weigh):
+--   guns   its own (with rounds in them) against the demander's
+--   police how soon its called police get there, and whether they're here
+--   pressure  what the demander's fire on it has done (Shake.hit), the
+--          only thing the demander can do to make it give in faster
+-- Its stance: 'pay' (gives in: the whole share), 'counter' (offers a
+-- smaller cut now), 'stall' (help will come before the deadline: it
+-- talks), 'refuse'. At the deadline a stall or a refusal is a refusal, a
+-- counter the cut it offered, a pay the share. The demander can take a
+-- counter, back off, or press it with fire. Online the player does this
+-- through the comms (src/dialogs/shakedown.lua) and a live NPC by flying
+-- at the station and shooting (src/security.lua S.target); offline
+-- Shake.settle plays the same steps out at once.
+
+local function demanderId(who) return who.entity and 'player' or who.record.id end
+local function whoOf(game,so)
+ if so.demander=='player' then return game.player and {entity=game.player} end
+ local r=game.universe.npcs[so.demander]
+ return r and r.state~='dead' and r.state~='escaped' and {record=r} or nil
+end
+Shake.whoOf=whoOf
+function Shake.standoff(u,station) local s=u.standoffs and u.standoffs[L.canonical(station)];return s and not s.closed and s or nil end
+
+-- The station's stance now, and the share it would hand over.
+function Shake.weigh(game,so,who)
+ local u=game.universe;local clock=u.clock or 0
+ local station=so.station
+ local p=L.byId[station]
+ if (p.uses or {}).military then return 'refuse',0 end
+ if Shake.policeAt(u,station) then return 'refuse',0 end
+ local guns=require('src.encounters').stationDps(station,u)
+ local ratio=guns/math.max(1,firepower(who))
+ local firm=ratio/T.shakedownStandFirm          -- 0: no guns, 1: outguns the demander
+ if firm>=1 then return 'refuse',0 end
+ -- nerve: its guns, and help on the way before the deadline
+ local help=so.policeAt and so.policeAt<=so.deadline
+ local nerve=firm+(help and T.shakedownHelpNerve or 0)
+ if so.pressure>=nerve then return 'pay',so.share end
+ if help then return 'stall',0 end
+ -- a cut, bigger the harder it's pressed
+ local cut=so.share*(1-firm)*math.min(1,T.shakedownCounter+so.pressure)
+ return 'counter',cut
+end
+
+-- Open a standoff: the demand is made, the police are called.
+function Shake.open(game,station,who)
+ local u=game.universe;local clock=u.clock or 0
+ station=L.canonical(station)
+ local ok,why=Shake.can(u,station,who)
+ if not ok then return nil,why end
+ local sent,eta=callPolice(game,station,clock)
+ local so={station=station,demander=demanderId(who),share=T.shakedownShare,opened=clock,
+  deadline=clock+T.shakedownWindow,pressure=0,police=sent,policeAt=eta}
+ u.standoffs=u.standoffs or {};u.standoffs[station]=so
+ u.shakedowns=u.shakedowns or {};u.shakedowns[station]=clock+T.shakedownCooldown
+ if who.record then who.record.shakedown={station=station} end
+ so.stance,so.offer=Shake.weigh(game,so,who)
+ -- (a refusal is final at once: there's nothing to talk about)
+ if so.stance=='refuse' then Shake.close(game,so,'refused') end
+ require('src.alife_trace').note(who.record or {id='player'},clock,'shakedown',('demand at %s: %s, %d squads called'):format(station,so.stance,sent))
+ return so
+end
+
+-- The demander's fire on the station (Game:damage): pressure on it.
+function Shake.hit(game,station,source,amount)
+ local u=game.universe
+ local so=Shake.standoff(u,station)
+ if not so or amount<=0 then return end
+ local id=source and (source.isPlayer and 'player' or source.alifeId)
+ if id~=so.demander then return end
+ so.pressure=so.pressure+amount/T.shakedownPressure
+ local who=whoOf(game,so)
+ if who then so.stance,so.offer=Shake.weigh(game,so,who) end
+end
+
+-- The demander takes what is on offer now (a counter's cut, or the whole
+-- share once it gives in).
+function Shake.accept(game,so)
+ if not so or so.closed then return end
+ local who=whoOf(game,so)
+ so.stance,so.offer=Shake.weigh(game,so,who)
+ if so.stance=='pay' or so.stance=='counter' and so.offer>0 then return Shake.close(game,so,'paid',so.offer) end
+ return Shake.close(game,so,'refused')
+end
+function Shake.backOff(game,so) if so and not so.closed then return Shake.close(game,so,'backed off') end end
+
+-- At the deadline (or when the demander calls it): its stance decides.
+function Shake.finish(game,so)
+ if not so or so.closed then return end
+ local who=whoOf(game,so)
+ if not who then return Shake.close(game,so,'backed off') end
+ so.stance,so.offer=Shake.weigh(game,so,who)
+ if so.stance=='pay' or so.stance=='counter' and so.offer>0 then return Shake.close(game,so,'paid',so.offer) end
+ return Shake.close(game,so,'refused')
+end
+
+-- Barred: a station won't let a ship that shook it down (or tried) dock
+-- for T.shakedownBar. x: a record, an entity, or 'player'.
+function Shake.barred(u,station,x)
+ if not station or not u.shakeBarred then return false end
+ local id=x=='player' and 'player' or type(x)=='table' and (x.isPlayer and 'player' or x.alifeId or x.id) or x
+ local list=u.shakeBarred[L.canonical(station)]
+ return list and id and (list[id] or 0)>(u.clock or 0) or false
+end
+local function bar(u,station,id)
+ u.shakeBarred=u.shakeBarred or {}
+ local list=u.shakeBarred[station] or {};u.shakeBarred[station]=list
+ list[id]=(u.clock or 0)+T.shakedownBar
+ -- (old bars go)
+ for k,t in pairs(list) do if t<=(u.clock or 0) then list[k]=nil end end
+end
+
+-- The end of it: the tribute out, the consequences, the record.
+function Shake.close(game,so,outcome,share)
+ local u=game.universe;local clock=u.clock or 0
+ local station=so.station
+ so.closed=true;so.outcome=outcome
+ local who=whoOf(game,so)
+ local taken,total,loose={},0,false
+ if outcome=='paid' and who then taken,total,loose=hand(game,station,who,share or so.share) end
+ so.taken,so.total,so.loose=taken,total,loose
+ if u.standoffs then u.standoffs[station]=nil end
+ local r=who and who.record
+ if r then r.shakedown=nil;r.shakedownDone={station=station,outcome=outcome,total=total,loose=loose} end
+ local Rep=require('src.reputation')
+ local owner=Rep.ofNode(station)
+ -- the station remembers: no docking for a while, and (an NPC) a ship it
+ -- counts as having attacked it, which its guns and police answer
+ bar(u,station,so.demander)
+ if r then require('src.aggression').record(u,r.id,station,area(station),clock,'shakedown',station) end
+ if so.demander=='player' then
+  -- (even backing off: the threat was made, and the station remembers)
+  Rep.addHeat(u,station,T.shakedownHeat)
+  Rep.addStanding(u,owner,-T.shakedownStanding)
+ elseif r and r.wildcat and outcome=='paid' then require('src.wildcats').harm(u,r) end
+ require('src.simulation_history').note(u,'shakedown',clock,area(station),{so.demander},
+  {outcome=outcome,taken=taken,units=total,police=so.police,pressure=so.pressure},station)
+ local name=L.get(station).name
+ local N,Outlets=require('src.news'),require('data.outlets')
+ local headline=outcome=='paid' and ('%s pays off armed raiders'):format(name)
+  or outcome=='refused' and ('%s holds off armed raiders'):format(name)
+  or ('Armed raiders threaten %s, then leave'):format(name)
+ for _,o in ipairs(Outlets.order) do
+  if N.covers(u,o,area(station)) then
+   N.publish(u,{outlet=o,kind='site',area=area(station),station=station,headline=headline,
+    fact='shakedown:'..station..':'..math.floor(so.opened)})
+  end
+ end
+ require('src.alife_trace').note(r or {id='player'},clock,'shakedown',('%s at %s: %d units'):format(outcome,station,total))
  return outcome,taken,total,loose
 end
+
+-- Live standoffs each step: deadlines, a demander gone or out of reach.
+function Shake.update(game)
+ local u=game.universe
+ for station,so in pairs(u.standoffs or {}) do
+  if not so.closed then
+   local who=whoOf(game,so)
+   if not who then Shake.close(game,so,'backed off')
+   elseif (u.clock or 0)>=so.deadline then Shake.finish(game,so)
+   else
+    so.stance,so.offer=Shake.weigh(game,so,who)
+    -- (its police got there: that's the end of the talking)
+    if so.stance=='refuse' then Shake.close(game,so,'refused')
+    -- an NPC demander answers as offline (Shake.settle): it takes a pay
+    -- or a good enough cut, backs off from a stall, and presses (its AI
+    -- fires on the station: src/security.lua) for anything less
+    elseif who.record and not who.record.shakedown then Shake.backOff(game,so)
+    elseif who.record then
+     if so.stance=='pay' or so.stance=='counter' and so.offer>=so.share*T.shakedownTakeCut then Shake.accept(game,so)
+     elseif so.stance=='stall' then Shake.backOff(game,so) end
+    end
+   end
+  end
+ end
+end
+
+-- Offline: the same standoff played out at once. The demander (an NPC)
+-- takes a counter worth T.shakedownTakeCut of the share or more; short of
+-- that it presses, firing for the window (its fire, the station's
+-- answering guns, under T.offlineStationAccuracy), unless the police
+-- will be there first, in which case it gives up.
+function Shake.settle(game,station,who)
+ local so,why=Shake.open(game,station,who)
+ if not so then return 'refused',{},0,false,why end
+ if so.closed then return so.outcome,so.taken,so.total,so.loose end
+ local u=game.universe
+ if so.stance=='pay' then return Shake.close(game,so,'paid',so.share) end
+ if so.stance=='counter' and so.offer>=so.share*T.shakedownTakeCut then return Shake.close(game,so,'paid',so.offer) end
+ if so.stance=='stall' then return Shake.close(game,so,'backed off') end
+ -- press: a window of fire both ways
+ local E=require('src.encounters')
+ local r=who.record
+ local mine=firepower(who)*T.shakedownWindow*T.offlineStationAccuracy
+ local theirs=E.stationDps(so.station,u)*T.shakedownWindow*T.offlineStationAccuracy
+ require('src.station_arms').spend(u,so.station,T.shakedownWindow)
+ if r and theirs>0 then
+  r.ship.armor=math.max(1,(r.ship.armor or 1)-theirs*T.offlineCombatHit)
+  require('src.aggression').record(u,r.id,so.station,area(so.station),u.clock or 0,'shakedown',so.station)
+ end
+ so.pressure=so.pressure+mine/T.shakedownPressure
+ return Shake.finish(game,so)
+end
+
+-- Kept for callers that want it settled in one go (offline).
+function Shake.demand(game,station,who) return Shake.settle(game,station,who) end
 
 -- The player's side: the station nearest the ship within hailing range.
 function Shake.stationInReach(game)

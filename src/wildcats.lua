@@ -462,12 +462,21 @@ function W.outpostRaid(game,r,target)
  return require('src.npc').travel(game,r,target,clock)
 end
 
--- At the outpost: the shakedown every demander gets (src/shakedown.lua),
--- paid or refused. Returns units taken.
+-- At the outpost: the shakedown every demander gets (src/shakedown.lua).
+-- Live, a standoff the crew presses by firing on the station; offline,
+-- the same played out at once. Returns true while it is still going.
 function W.robOutpost(game,r,station)
- local _,_,total,loose=require('src.shakedown').demand(game,station,{record=r})
- trace(r,game.universe.clock or 0,('shook down %s for %d units%s'):format(station,total,loose and ', pushed out to collect' or ''))
- return total,loose
+ local Shake=require('src.shakedown')
+ if r.shakedown then return Shake.standoff(game.universe,r.shakedown.station)~=nil end
+ if r.shakedownDone then return false end
+ if Live.awake(game,r.id) then
+  local so=Shake.open(game,station,{record=r})
+  if not so then r.shakedownDone={station=station,outcome='refused',total=0};return false end
+  return not so.closed
+ end
+ Shake.settle(game,station,{record=r})
+ if not r.shakedownDone then r.shakedownDone={station=station,outcome='refused',total=0} end
+ return false
 end
 Tasks.register('outpost_raid',{
  requires={capabilities={'armed'}},
@@ -483,8 +492,11 @@ Tasks.register('outpost_raid',{
   end
   -- (the sortie's time runs from here, not from leaving the site: the
   -- far outposts are most of a sortie away)
-  r.wildcat.out=c.clock
-  local took,loose=W.robOutpost(c.game or {universe=c.u},r,t.target)
+  if not r.shakedown and not r.shakedownDone then r.wildcat.out=c.clock end
+  if W.robOutpost(c.game or {universe=c.u},r,t.target) then return {wait=2} end
+  local done=r.shakedownDone or {};r.shakedownDone=nil
+  local took,loose=done.total or 0,done.loose
+  trace(r,c.clock,('shakedown at %s: %s, %d units%s'):format(t.target,tostring(done.outcome),took,loose and ', pushed out to collect' or ''))
   if loose then
    -- live: the tribute is floating outside the station; it scoops it up
    -- like any loose cargo (src/scavenge.lua) and goes home when the
@@ -533,7 +545,7 @@ function W.goHome(game,r,reason)
  local driver=doorOf(u,r.home,r.wildcat.site)
  if not driver then r.state='escaped';return false end
  Tasks.release(u,r,reason or 'heading home',clock)
- r.piracy=nil;r.service=nil;r.serviced=nil
+ r.piracy=nil;r.service=nil;r.serviced=nil;r.shakedown=nil
  r.wildcat.homing=clock
  local source=r.state=='travel' and r.route[r.index] or r.node or r.route[r.index] or driver
  r.task={id='wildcat_home/'..r.id..'/'..clock,kind='wildcat_home',source=source,target=driver}

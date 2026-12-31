@@ -64,13 +64,40 @@ Tested in `tests/outposts.lua` (`love . --test outposts`). Tested with the shake
 
 ## Station guns and shakedowns
 
-**Guns** (`src/station_arms.lua`): a design's `turrets` are its hardpoints, the places a gun can sit. A design with too few gets more round its edge. How many are armed, and with what, is set per station from its role, size and uses, plus a roll on its id, so two stations of one design differ. Military posts, pirate havens, fences and major stations carry more and heavier guns, and research stations carry few or none. A station entry in `src/world_layout.lua` can set `arms = n` by hand. The online guns (`Game:armStation`), the offline fights (`E.stationDps`) and shakedowns all read these.
+**Guns** (`src/station_arms.lua`):
+- A design's `turrets` are its hardpoints, authored in `data/stations/<layout>.lua` and edited in the station editor. Each hardpoint's module says only what kind of mount it is, a turret or a bay. `tools/stations/hardpoints.py` wrote a first set onto the designs that had none.
+- What each station mounts, and how many, comes from a formula on the station itself: its role, size and uses, plus a roll on its id. It never mounts more guns than its design has hardpoints. A station entry in `src/world_layout.lua` can set `arms = n` by hand.
+- Guns fire real rounds from the station's magazine (`u.stationMagazines`, saved), online and offline (`Arms.spend`). Each economy minute the magazine tops up from the station's own shelves (`Arms.refill`, booked as use through `E.consume`). When the shelves are empty it records demand instead, so the armory orders the ammo and freight brings it. A gun with no rounds counts for nothing (`Arms.dps`).
+- The online guns (`Game:armStation`), offline fights (`E.stationDps`) and shakedowns all read the same guns.
 
-**Shakedowns** (`src/shakedown.lua`): one rule for NPCs and the player. Anyone armed at a station can demand tribute. The station weighs its guns against the demander's (`Shake.answer`):
-- A military post never pays.
-- A station that outguns the demander by `T.shakedownStandFirm` or more refuses.
-- Any other station pays, pushing up to `T.shakedownShare` of each good on its shelves out of its airlock as loose cargo, tagged stolen, no more than the demander's hold could take. The better armed it is, the less it hands over. The demander has to pick it up, as with a robbed ship's jettison, and anyone else can take it first. Offline, the goods go straight into the record's hold, the same instant handover an offline robbery makes.
+**Shakedowns** (`src/shakedown.lua`) follow one rule for NPCs and the player. A demand opens a standoff (`u.standoffs`, saved) at the station:
+1. The station calls its faction's police straight away (`Squads.call`) and works out when the first squad gets there.
+2. Until the deadline (`T.shakedownWindow`), it keeps weighing three things (`Shake.weigh`):
+   - its guns (with rounds) against the demander's
+   - whether its police are already at the station, or will get there before the deadline
+   - pressure: the demander's fire on it (`Shake.hit`, from `Game:damage`), where `T.shakedownPressure` damage matches its full nerve
+3. Its stance follows from those:
+   - `refuse`: a military post, a station that outguns the demander by `T.shakedownStandFirm`, or police at the station. It ends the standoff.
+   - `pay`: pressure has beaten its nerve, so it gives the whole share (`T.shakedownShare` of each shelved good).
+   - `stall`: help will arrive before the deadline, so it plays for time.
+   - `counter`: it offers a cut, which grows the harder it's pressed.
+4. At the deadline a pay is paid, a counter pays its cut, and a stall is a refusal.
+5. The demander can take what's on offer (`Shake.accept`), back off (`Shake.backOff`), or press by firing on the station. Firing makes the station's own guns answer, from the grudge every station already keeps.
 
-Paid or refused, the station calls its faction's police to it (`Squads.call`), and it can't be shaken down again for `T.shakedownCooldown`. The player gets heat at the station (`T.shakedownHeat`) and loses standing with its owner (`T.shakedownStanding`), so the police treat them as hostile there. Every shakedown goes in the history (`shakedown`) and the news.
+Paying pushes the goods out of the airlock as loose cargo tagged stolen, no more than the demander's hold could take. The demander has to pick them up, and anyone else can take them first. Offline, the goods go straight into the record's hold.
 
-The player shakes a station down by pressing C with no ship in hailing range. The station answers with the comms script in `src/dialogs/shakedown.lua`.
+Afterwards, whatever the outcome:
+- The station bars the demander from docking for `T.shakedownBar`, in both `Access.canDock` and the docking tractor.
+- An NPC demander goes in the station's aggression ring.
+- The player gets heat at the station (`T.shakedownHeat`) and loses standing with its owner (`T.shakedownStanding`).
+- The shakedown goes in the history (`shakedown`) and the news.
+- The station can't be shaken down again for `T.shakedownCooldown`.
+
+**The player** presses C with no ship in hailing range. The station answers through `src/dialogs/shakedown.lua`, whose lines follow its stance as it changes.
+
+**NPCs**:
+- A live NPC presses by flying at the station and firing: while its standoff is open, `S.target` and `S.hostile` in `src/security.lua` make the station its target. It takes a pay, or a cut worth `T.shakedownTakeCut` of its demand, and backs off from a stall.
+- Offline, `Shake.settle` plays the same steps out at once: a window of fire both ways, then the deadline.
+- Wildcats pick their outpost from a guess at its guns (`Shake.guess`), so they're sometimes refused.
+
+Tested in `tests/outposts.lua`.

@@ -917,6 +917,13 @@ T.stationMagazineRounds = 120  -- rounds each station gun keeps in its magazine,
 T.shakedownHeat = 80           -- heat at the station for the player who made the demand
 T.shakedownStanding = 10       -- standing lost with the station's owner
 T.shakedownCooldown = 600      -- s before the same station can be shaken down again
+T.shakedownBar = 1800          -- s a station won't let a ship that shook it down dock
+T.shakedownWindow = 60         -- s a station has to give in before its answer stands
+T.shakedownPressure = 3000     -- damage on a station that matches its full nerve
+T.shakedownHelpNerve = 0.6     -- nerve police on their way (before the deadline) add
+T.shakedownCounter = 0.4       -- a counter-offer's cut of the share before any pressure
+T.shakedownTakeCut = 0.5       -- an NPC takes a counter worth this share of its demand, or presses
+T.shakedownPoliceClose = 20    -- s out: police this close count as at the station
 T.shakedownGuess = 0.5         -- how far off (either way) a crew's guess at a station's guns can be
 T.hideoutSpread = 90000
 -- The moons hold still round their planet (0). A period in seconds turns them

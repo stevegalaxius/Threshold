@@ -155,6 +155,7 @@ return function()
  assert(stocked()==before-took,('stock %d -> %d, raider holds %d'):format(before,stocked(),took))
  assert(#require('src.simulation_history').recent(u,{kind='shakedown',node=target},1)==1,'raid not in the history')
  assert(w.wildcat.homing,'raider not heading home')
+ assert(not require('src.npc_access').canDock(w,target,u),'the wildcat can still dock at '..target..' after shaking it down')
  print(('ok  outposts: wildcats of %s robbed %s of %d units'):format(inst.home,target,took))
 
  -- The player's shakedown: the same rule. A station that pays pushes its
@@ -186,6 +187,18 @@ return function()
  local loose0=#g.pickups
  local ch=Comms.open(g,'shakedown',st,p,{station=target,quiet=true})
  Comms.choose(ch,1)
+ -- an unarmed station gives in (or plays for time while its police come)
+ assert(ch.node=='givingIn' or ch.node=='stall' or ch.node=='counter','demand at '..target..' went to '..tostring(ch.node))
+ local so=ch.v.so
+ assert(so and Shake.standoff(u,target)==so,'no standoff at '..target)
+ assert(so.police>0 or not u.squads,'no police called to '..target)
+ if ch.node~='givingIn' then
+  -- fire on it: the pressure makes it give in, unless its police are here
+  Shake.hit(g,target,p,T.shakedownPressure*3)
+  Comms.update(g)
+ end
+ assert(ch.node=='givingIn','pressed station '..target..' still at '..tostring(ch.node)..' ('..tostring(so.stance)..')')
+ Comms.choose(ch,1)
  assert(ch.node=='paid','shakedown of '..target..' went to '..tostring(ch.node))
  local now=0;for _,n in pairs(p.cargo or {}) do now=now+n end
  assert(now==had,('player hold %d -> %d: goods put straight in the hold'):format(had,now))
@@ -200,6 +213,7 @@ return function()
  assert(Rep.heat(u,target)>0,'no heat on the player at '..target)
  assert(not owner or Rep.standing(u,owner)<standing,'no standing lost with '..tostring(owner))
  assert(not Shake.can(u,target,{entity=p}),'shaken down twice in a row')
+ assert(Shake.barred(u,target,p),target..' still lets the player dock after the shakedown')
  local post
  for id,m in pairs(Fields.moons) do
   if m.outpost then for _,x in ipairs(L.stations(id)) do if (L.byId[x].uses or {}).military then post=x end end end
@@ -252,5 +266,78 @@ return function()
  local before=Econ.rate(u,gunned,item)
  Arms.refill(u,gunned)
  assert(Econ.rate(u,gunned,item)>before,'an empty magazine at '..gunned..' asked nobody for '..item)
+ -- the standoff itself: a station armed but weaker than the player
+ -- offers a cut, fire on it grows the cut until it gives in; one whose
+ -- police will get there before the deadline stalls, and at the deadline
+ -- that is a refusal; backing off still leaves heat
+ local mid
+ for _,place in pairs(L.byId) do
+  if place.kind=='station' and not place.accessOf and not (place.uses or {}).military and #S.shops(place.id)>0 then
+   local d=E.stationDps(place.id,u)
+   if d>0 and d<Shake.firepower({entity=p})*T.shakedownStandFirm and (not mid or place.id<mid) then mid=place.id end
+  end
+ end
+ assert(mid,'no station armed but weaker than the player')
+ u.shakedowns[mid]=nil
+ local s1=assert(Shake.open(g,mid,{entity=p}),'no standoff at '..mid)
+ s1.policeAt=nil;s1.stance,s1.offer=Shake.weigh(g,s1,{entity=p})
+ assert(s1.stance=='counter' and s1.offer>0 and s1.offer<s1.share,('%s: %s, offer %.2f of %.2f'):format(mid,s1.stance,s1.offer,s1.share))
+ local first=s1.offer
+ Shake.hit(g,mid,p,T.shakedownPressure*.1)
+ assert(s1.stance=='pay' or s1.offer>first,'fire on '..mid..' didn\'t grow its offer')
+ Shake.hit(g,mid,p,T.shakedownPressure*3)
+ assert(s1.stance=='pay','pressed '..mid..' never gave in ('..s1.stance..')')
+ Shake.backOff(g,s1)
+ assert(s1.closed and s1.outcome=='backed off' and Rep.heat(u,mid)>0,'backing off left no mark at '..mid)
+ u.shakedowns[mid]=nil
+ local s2=assert(Shake.open(g,mid,{entity=p}))
+ s2.policeAt=u.clock+T.shakedownWindow*.5;s2.stance=Shake.weigh(g,s2,{entity=p})
+ assert(s2.stance=='stall','with police coming, '..mid..' is at '..s2.stance)
+ u.clock=s2.deadline+1;Shake.update(g)
+ assert(s2.closed and s2.outcome=='refused','a stall at the deadline ended '..tostring(s2.outcome))
+ -- live: an NPC demander presses a station by flying at it and firing
+ -- (src/security.lua S.target), and the station's own guns answer
+ local Live=require('src.live_ships')
+ local lr=require('src.persistence').copy(w)
+ lr.id='test/live_wildcat';lr.wildcat=nil;lr.garrison=nil;lr.task=nil;lr.piracy=nil;lr.shakedown=nil;lr.shakedownDone=nil
+ -- (an armed station in this map that won't simply give in: it counters,
+ -- and the demander, wanting it all, presses)
+ local place
+ for _,q in pairs(L.byId) do
+  if q.kind=='station' and not q.accessOf and not (q.uses or {}).military and g:locationEntity(q.id) and E.stationDps(q.id,u)>0 and (not place or q.id<place) then place=q.id end
+ end
+ local saved={T.shakedownStandFirm,T.shakedownTakeCut}
+ T.shakedownStandFirm,T.shakedownTakeCut=1e6,2
+ -- (no police in the way: this is about the fire)
+ local savedPolice=Shake.policeAt;Shake.policeAt=function() return false end
+ local lx,ly=L.position(place,u.clock)
+ lr.area=L.get(place).area;lr.node=place;lr.route={place,place};lr.index=1;lr.state='idle';lr.untilTime=u.clock+600
+ lr.ship.armor=1e6
+ u.npcs[lr.id]=lr
+ u.shakedowns[place]=nil
+ -- (the player beside the station, so the ship stays awake there)
+ local pst=place and g:locationEntity(place)
+ if pst then
+  local tx,ty=pst.body:getPosition();local R=(pst.def.radius or 400)
+  p.body:setPosition(tx+R+1500,ty);p.body:setLinearVelocity(0,0)
+ end
+ A.wake(g,lr)
+ local le=place and Live.find(g,lr.id)
+ if le then
+  local s3=assert(Shake.open(g,place,{record=lr}))
+  s3.policeAt=nil
+  local Sec=require('src.security');local calls=0;local orig=Sec.target
+  Sec.target=function(gg,ee) if ee==le then calls=calls+1 end return orig(gg,ee) end
+  local thinks=0;local AIm=require('src.ai');local ot=AIm.think
+  AIm.think=function(gg,ee,dt) if ee==le then thinks=thinks+1 end return ot(gg,ee,dt) end
+  for _=1,60*40 do g:step(1/60);if s3.closed or s3.pressure>0 then break end end
+  Sec.target=orig;AIm.think=ot
+  assert(s3.pressure>0,'live demander never fired on '..place..' ('..tostring(le.combatTarget and le.combatTarget.kind)..')')
+  print(('ok  outposts: a live NPC pressed %s with fire (pressure %.2f, %s)'):format(place,s3.pressure,s3.closed and s3.outcome or s3.stance))
+  if not s3.closed then Shake.backOff(g,s3) end
+ else print('    outposts: live demander not woken at '..place..'; live pressing not checked') end
+ u.npcs[lr.id]=nil
+ T.shakedownStandFirm,T.shakedownTakeCut=saved[1],saved[2]
+ Shake.policeAt=savedPolice
  print(('ok  outposts: the player shook down %s; %s (military) and %s (%.0f dps) refused; %s and %s share a design, not guns'):format(target,post,strong,E.stationDps(strong),differ[1],differ[2]))
 end
