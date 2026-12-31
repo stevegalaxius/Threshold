@@ -98,6 +98,24 @@ return function(game)
  assert(added==0,'a shot-up wreck was refitted')
  local s=u.salvageYards[where]
  assert(s and s.bought==2 and s.refurbished==1 and s.scrapped==1,'yard tallies wrong')
+ -- the parts counter: stripped modules wait in the yard's record, go on its
+ -- shelf as used parts at a cut price, and leave when their time is up
+ local mod;for id in pairs(data.modules) do if data.items[id] then mod=id;break end end
+ WH.addPart(u,where,mod,1,u.clock)
+ assert(#s.parts>=1,'stripped module not kept for the parts counter')
+ local Gm=require('src.game');local shelf=Gm.newShelf()
+ WH.stockCounter(u,where,shelf)
+ local part;for _,g in ipairs(shelf.grids) do for _,st in ipairs(g.stacks) do if st.id==mod then part=st end end end
+ assert(part and part.resale and not s.parts,'parts counter did not stock the shelf')
+ local was=Gm.marketStation;Gm.marketStation=where
+ local cheap=Gm.buyPrice(part)
+ Gm.marketStation=nil
+ local full=Gm.buyPrice(part)
+ Gm.marketStation=was
+ assert(cheap<full or full==0,'used part not sold cheap at the yard')
+ WH.addPart(u,where,mod,1,u.clock-T.partsCounterTime-1)
+ shelf=Gm.newShelf();WH.stockCounter(u,where,shelf)
+ assert(#shelf.grids[1].stacks==0,'an expired part reached the counter')
  -- a live husk in the loaded map is listed too, and clamps off the map
  local Ship=require('src.ship')
  local px,py=game.player.body:getPosition()
@@ -252,5 +270,5 @@ return function(game)
  local ok3,why3=Bm.unload(game,yards[1])
  assert(ok3 and u.credits>credits and not p.carried[slot2],'player wreck not sold at the yard: '..tostring(why3))
  p.hull,p.loadout,p.carried=saved2.hull,saved2.loadout,saved2.carried
- print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; left to carriers; released or stranded hauls let go; crews sell wreck cargo at market; the player hauls and sells their own')
+ print('ok  whole wrecks: listed for salvage, hauled on a berth, sold, refitted or scrapped; stripped modules on the parts counter; left to carriers; released or stranded hauls let go; crews sell wreck cargo at market; the player hauls and sells their own')
 end

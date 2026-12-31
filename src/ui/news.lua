@@ -1,18 +1,17 @@
--- The News tab (docked and in flight): what the outlets you can read are
+-- The News window (docked and in flight): what the outlets you can read are
 -- printing. Docked, that's what the station carries plus your
 -- subscriptions; in flight, only your subscriptions. A station run by a
 -- paper's owner has that paper's press desk, where you subscribe or
 -- cancel. Nothing here is the truth (src/news.lua). Your standing with
--- each outlet is on the Reputation screen. Headlines are what the outlets
+-- each outlet is in the Standing window. Headlines are what the outlets
 -- push; the Ticker is each one's market feed, where the rest is buried.
--- The Messages section is the history of your notifications
--- (src/notify.lua).
+-- What's sent straight to you is in Messages (src/ui/messages.lua).
 local News=require('src.news')
 local L=require('src.locations')
 local HUD,Station=require('src.hud'),require('src.ui.station')
+local Kit = require("src.ui.kit")
 local lg=love.graphics
-local View={scroll=0,hscroll=0,buttons={},section='news'}
-local Notify=require('src.notify')
+local View={scroll=0,hscroll=0,buttons={}}
 
 View.OUTLET_COLOR={gazette={.85,.75,1},signal={1,.45,.4},ledger={.55,.85,1},courier={.95,.85,.45},beltway={1,.6,.25},blacksheet={.7,.7,.7}}
 
@@ -53,12 +52,6 @@ function View.draw(game)
   y=y+dh+8;h=h-dh-8
  end
  Station.panel(x,y,w,h)
- -- News | Messages
- for i,sec in ipairs({{'news','News'},{'messages','Messages'}}) do
-  local b={x=x+w-14-(3-i)*128,y=y+10,w=120,h=28,section=sec[1]}
-  View.buttons[#View.buttons+1]=b;Station.button(b,sec[2],View.section==sec[1],true)
- end
- if View.section=='messages' then return View.drawMessages(game,x,y,w,h) end
  local names={};for _,o in ipairs(News.reading(u,key)) do names[#names+1]=News.outlets[o].short end
  lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
  lg.print('Reading: '..(#names>0 and table.concat(names,', ') or (key and 'nothing' or 'nothing (subscribe at a press desk to read in flight)')),x+16,y+16)
@@ -66,18 +59,9 @@ function View.draw(game)
  local lw=math.floor((w-36)*.44)
  View.drawHeadlines(game,x+12,top,lw,ch,key)
  View.drawTicker(game,x+24+lw,top,w-36-lw,ch,key)
- View.drawTip()
 end
 
--- One line of text cut to fit, with an ellipsis.
-local function fit(font,text,width)
- if font:getWidth(text)<=width then return text end
- local n=#text
- while n>0 and font:getWidth(text:sub(1,n)..'...')>width do n=n-1 end
- -- don't cut a UTF-8 character in half
- while n>0 and text:byte(n+1) and text:byte(n+1)>=128 and text:byte(n+1)<192 do n=n-1 end
- return text:sub(1,n)..'...'
-end
+local fit=Kit.fit
 local function hit(r,mx,my) return mx>=r.x and mx<r.x+r.w and my>=r.y and my<r.y+r.h end
 
 -- Headlines: what the outlets push, one line each, newest first.
@@ -87,8 +71,8 @@ function View.drawHeadlines(game,x,y,w,h,key)
  local rowH=40;local top,bottom=y+26,y+h
  View.hscroll=math.max(0,math.min(View.hscroll or 0,math.max(0,#feed*rowH-(bottom-top))))
  View.headArea={x=x,y=top,w=w,h=bottom-top}
- local mx,my=love.mouse.getPosition()
- lg.setScissor(x,top,w,bottom-top)
+ local mx,my=Kit.mouse()
+ Kit.clip(x,top,w,bottom-top)
  local ry=top-View.hscroll
  for _,st in ipairs(feed) do
   if ry+rowH>=top and ry<=bottom then
@@ -113,7 +97,7 @@ function View.drawHeadlines(game,x,y,w,h,key)
   end
   ry=ry+rowH
  end
- lg.setScissor()
+ Kit.unclip()
  if #feed==0 then
   lg.setFont(HUD.font(13));lg.setColor(HUD.DIM)
   lg.printf(#News.reading(u,key)==0 and 'No news without a paper.' or 'Nothing in the papers right now.',x+4,top+8,w-8,'left')
@@ -157,8 +141,8 @@ function View.drawTicker(game,x,y,w,h,key)
  local rowH=24;local top,bottom=y+26,y+h
  View.scroll=math.max(0,math.min(View.scroll,math.max(0,#rows*rowH-(bottom-top))))
  View.tickArea={x=x,y=top,w=w,h=bottom-top}
- local mx,my=love.mouse.getPosition()
- lg.setScissor(x,top,w,bottom-top)
+ local mx,my=Kit.mouse()
+ Kit.clip(x,top,w,bottom-top)
  local ry=top-View.scroll
  local f=HUD.font(13);local fs=HUD.font(11)
  local goodW=math.floor(w*.24);local placeW=math.floor(w*.26)
@@ -209,18 +193,19 @@ function View.drawTicker(game,x,y,w,h,key)
   end
   ry=ry+rowH
  end
- lg.setScissor()
+ Kit.unclip()
  if #rows==0 then lg.setFont(HUD.font(13));lg.setColor(HUD.DIM);lg.printf('Nothing on the ticker.',x+4,top+8,w-8,'left') end
 end
 
 -- The hover tooltip, drawn last, beside the mouse.
+-- (over every window: src/ui/desk.lua)
 function View.drawTip()
  local t=View.tip;View.tip=nil
  if not t or #t==0 then return end
  local f=HUD.font(12);local w=0
  for _,line in ipairs(t) do w=math.max(w,f:getWidth(line)) end
  w=math.min(w+16,520);local h=#t*16+10
- local mx,my=love.mouse.getPosition()
+ local mx,my=Kit.mouse()
  local sw,sh=lg.getDimensions()
  local x=math.min(mx+16,sw-w-8);local y=math.min(my+12,sh-h-8)
  lg.setColor(0,0,0,.88);lg.rectangle('fill',x,y,w,h,4,4)
@@ -229,36 +214,10 @@ function View.drawTip()
  for i,line in ipairs(t) do lg.setColor(i==1 and HUD.INK or HUD.DIM);lg.print(fit(f,line,w-16),x+8,y+5+(i-1)*16) end
 end
 
--- Your notifications, newest first.
-function View.drawMessages(game,x,y,w,h)
- local u=game.universe;local list=Notify.history(u)
- lg.setFont(HUD.font(16));lg.setColor(HUD.INK);lg.print('Messages',x+16,y+12)
- lg.setFont(HUD.font(12));lg.setColor(HUD.DIM);lg.print('Everything sent straight to you: demands, notices, stories that name you.',x+16,y+36)
- local rowH=62;local top,bottom=y+64,y+h-8
- View.scroll=math.max(0,math.min(View.scroll,math.max(0,#list*rowH-(bottom-top))))
- lg.setScissor(x,top,w,bottom-top)
- local ry=top-View.scroll
- for _,n in ipairs(list) do
-  if ry+rowH>=top and ry<=bottom then
-   lg.setColor(1,1,1,.04);lg.rectangle('fill',x+10,ry,w-20,rowH-6,4,4)
-   Notify.drawIcon(n,x+16,ry+5,rowH-16,1)
-   local tx=x+16+rowH-6
-   lg.setFont(HUD.font(13));local stamp=Notify.stamp(n.clock)
-   lg.setColor(HUD.INK);lg.print(stamp,tx,ry+7)
-   lg.setColor(HUD.DIM);lg.print((n.title or '')..'   '..ago(u,n.clock),tx+HUD.font(13):getWidth(stamp)+8,ry+7)
-   lg.setFont(HUD.font(15));lg.setColor(HUD.INK);lg.printf(n.text or '',tx,ry+27,w-(tx-x)-20,'left')
-  end
-  ry=ry+rowH
- end
- lg.setScissor()
- if #list==0 then lg.setFont(HUD.font(13));lg.setColor(HUD.DIM);lg.print('No messages yet.',x+16,top+8) end
-end
-
 function View.mousepressed(game,mx,my,button)
  if button~=1 then return true end
  for _,b in ipairs(View.buttons) do
   if mx>=b.x and mx<b.x+b.w and my>=b.y and my<b.y+b.h then
-   if b.section then View.section=b.section;View.scroll=0;View.hscroll=0;return true end
    local u=game.universe;local name=News.outlets[b.outlet].name
    if b.cancel then News.cancel(u,b.outlet);game:toast('CANCELLED '..name:upper(),1.6)
    else
@@ -271,10 +230,10 @@ function View.mousepressed(game,mx,my,button)
  return true
 end
 function View.wheelmoved(game,y)
- local mx,my=love.mouse.getPosition()
+ local mx,my=Kit.mouse()
  local a=View.headArea
- if View.section=='news' and a and mx>=a.x and mx<a.x+a.w and my>=a.y and my<a.y+a.h then View.hscroll=(View.hscroll or 0)-y*40
- else View.scroll=View.scroll-y*(View.section=='news' and 24 or 62) end
+ if a and mx>=a.x and mx<a.x+a.w and my>=a.y and my<a.y+a.h then View.hscroll=(View.hscroll or 0)-y*40
+ else View.scroll=View.scroll-y*24 end
 end
 
 return View

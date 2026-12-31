@@ -18,6 +18,7 @@ return function(game)
 
  -- 1. Content: every map loads and runs a second without crashing.
  -- This is the check for station, layout and data edits.
+ require("tests.windows")((function() local g=require("src.game").new();g.autosaveOff=true;return g end)())
  require("tests.icon_model")(game)
  -- A standoff can fit the ship and still leave a station wall in the way.
  do
@@ -2545,6 +2546,9 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; %s woke too; the broke one stayed dead'):format(name,c.bay,table.concat(woke,', ')))
  end
  require('tests.lost_base')(fresh())
+ require('tests.crash_net')(fresh())
+ require('tests.content_refs')()
+ require('tests.container_life')(fresh())
  require('tests.hail')()
  -- last: it loads the data again, as a restart does
  require('tests.editor_content')(fresh())

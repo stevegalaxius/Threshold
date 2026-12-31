@@ -1,5 +1,5 @@
 --[[
-	The Moorings tab, docked at one of your forward bases (src/satellites.lua,
+	The Moorings pane of the ships screen, docked at one of your forward bases (src/satellites.lua,
 	kind "fob"). One row per mooring (Sat.moorings), then one per ship on
 	your own berths (src/berths.lua):
 
@@ -8,10 +8,9 @@
 	  an empty mooring   shown as free
 	  a carried ship     Moor here, while a mooring is free
 
-	Ordering a hull out to the base is on its Manage tab (src/ui/stall.lua,
-	Ship deliveries), the same screen as at a station.
+	Ordering a hull out to the base is on the Order a ship pane (src/ui/stall.lua), the same screen as at a station.
 
-	This only draws and reports clicks; src/ui/cargo.lua owns the tabs.
+	This only draws and reports clicks; src/ui/ships_desk.lua acts on them.
 ]]
 local data = require("src.data")
 local HUD = require("src.hud")

@@ -1,5 +1,4 @@
--- The Reputation tab of the in-flight inventory (Tab): your standing with
--- each faction, as a bar from -100 to 100 with its tier, and with each
+-- The Standing window: your standing with each faction, as a bar from -100 to 100 with its tier, and with each
 -- news outlet (src/news.lua).
 local HUD=require('src.hud')
 local Rep=require('src.reputation')
@@ -18,15 +17,17 @@ local function bar(bx,y,bw,value,c)
  lg.setColor(1,1,1,.4);lg.rectangle('fill',mid-1,y+3,2,18)
 end
 
+-- f: the rect to draw in. Returns the height it took.
 function R.draw(game,f)
+ local barX,tail=math.min(230,f.w*.3),math.min(200,f.w*.27)
  local u=game.universe
  local rows=Rep.summary(u)
- local h=70+#rows*44+40
+ local h=76+#rows*44+40
  HUD.panel(f.x,f.y,f.w,h)
- lg.setFont(HUD.font(16));lg.setColor(HUD.INK);lg.print('Reputation',f.x+16,f.y+12)
+ lg.setFont(HUD.font(16));lg.setColor(HUD.INK);lg.print('Factions',f.x+16,f.y+12)
  lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
- lg.print('What each faction thinks of you: what their people saw, plus what their papers told them. Both fade with time.',f.x+16,f.y+36)
- local y=f.y+66;local bx=f.x+230;local bw=f.w-230-200
+ lg.printf('What each faction thinks of you: what their people saw, plus what their papers told them. Both fade with time.',f.x+16,f.y+34,f.w-32)
+ local y=f.y+72;local bx=f.x+barX;local bw=f.w-barX-tail
  local minor=false
  for _,r in ipairs(rows) do
   if not r.major and not minor then
@@ -44,24 +45,23 @@ function R.draw(game,f)
  end
  -- the outlets
  local oy=f.y+h+12
- local oh=70+#News.order*44
+ local oh=76+#News.order*44
  HUD.panel(f.x,oy,f.w,oh)
  lg.setFont(HUD.font(16));lg.setColor(HUD.INK);lg.print('News outlets',f.x+16,oy+12)
  lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
- lg.print('How useful each paper finds you. Friends flatter you and pass you tips; enemies name you and smear you.',f.x+16,oy+36)
- y=oy+66
+ lg.printf('How useful each paper finds you. Friends flatter you and pass you tips; enemies name you and smear you.',f.x+16,oy+34,f.w-32)
+ y=oy+72
  local OC=require('src.ui.news').OUTLET_COLOR
  for _,o in ipairs(News.order) do
   local d=News.outlets[o];local v=News.standing(u,o);local mood=News.mood(u,o)
   lg.setFont(HUD.font(14));lg.setColor(OC[o] or HUD.INK);lg.print(d.name,f.x+16,y+4)
   local c=MOOD_COLOR[mood]
   bar(bx,y,bw,v,c)
-  lg.setColor(c);lg.printf(('%s  %+d'):format(mood:sub(1,1):upper()..mood:sub(2),math.floor(v+.5)),bx+bw+10,y+4,80,'left')
-  if News.subscribed(u,o) then lg.setFont(HUD.font(12));lg.setColor(HUD.DIM);lg.printf('subscribed',f.x+f.w-110,y+6,96,'right') end
+  lg.setColor(c);lg.printf(('%s  %+d'):format(mood:sub(1,1):upper()..mood:sub(2),math.floor(v+.5)),bx+bw+10,y+4,tail,'left')
+  if News.subscribed(u,o) then lg.setFont(HUD.font(12));lg.setColor(HUD.DIM);lg.print('subscribed',bx+bw+10,y+22) end
   y=y+44
  end
+ return h+12+oh
 end
-
-function R.mousepressed(game,mx,my,button) return true end
 
 return R

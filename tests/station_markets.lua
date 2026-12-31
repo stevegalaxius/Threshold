@@ -33,14 +33,14 @@ return function()
   assert(station,'missing manufacturing station')
   game:dockInstantly(game.player,station)
   game.state='docked'
-  local Cargo=require('src.ui.cargo')
+  local Desk=require('src.ui.desk')
   local Hangar=require('src.ui.hangar')
   local Yard=require('src.ui.shipyard')
   local Stall=require('src.ui.stall')
-  local function click(r) assert(r);Cargo.mousepressed(game,r.x+r.w/2,r.y+r.h/2,1,{}) end
+  local function click(r) assert(r);Desk.mousepressed(game,r.x+r.w/2,r.y+r.h/2,1,{});Desk.mousereleased(game,r.x+r.w/2,r.y+r.h/2,1) end
   game.universe.credits=1000000
-  assert(Cargo.setTab(game,'shipyard'))
-  Cargo.draw(game)
+  assert(Desk.setTab(game,'ships','shipyard'))
+  Desk.draw(game)
   local Paint=require('src.paint')
   local view=assert(Yard.layout(game))
   for _,row in ipairs(view.rows) do
@@ -51,7 +51,7 @@ return function()
   local chosen=view.paints[2].name
   click(view.paints[2])
   assert(Yard.layout(game).lot.paint==chosen,'paint click did not update preview')
-  Cargo.draw(game)
+  Desk.draw(game)
   click(view.buy)
   local order=assert(Yard.layout(game).order)
   assert(order.paint==chosen,'ship order lost selected paint')
@@ -65,40 +65,38 @@ return function()
   local completed=assert(Dealers.find(game.universe,station,order.lot))
   assert(completed.paint==chosen,'manufactured lot lost ordered paint')
   click(view.buy)
-  assert(Hangar.sel==completed and Cargo.tab=='hangar')
-  Cargo.draw(game)
+  assert(Hangar.sel==completed and Desk.pane.ships=='hangar')
+  Desk.draw(game)
   click(Hangar.layout(game).sell)
   assert(Hangar.sel~=completed and Hangar.sel.color.name==chosen,'collected ship lost ordered paint')
-  assert(Cargo.setTab(game,'hangar'))
-  Cargo.draw(game)
+  assert(Desk.setTab(game,'ships','hangar'))
+  Desk.draw(game)
   local hangar=Hangar.layout(game)
   local lot
   for _,entry in ipairs(hangar.ships) do if entry.dealer then lot=entry;break end end
   assert(lot,'no parked dealer ship')
   click(lot)
-  assert(Hangar.sel==lot.owner and Cargo.tab=='hangar')
-  Cargo.draw(game)
+  assert(Hangar.sel==lot.owner and Desk.pane.ships=='hangar')
+  Desk.draw(game)
   click(Hangar.layout(game).sell)
-  assert(Hangar.sel~=lot.owner and Cargo.tab=='hangar')
-  assert(Cargo.setTab(game,'stall'))
-  local function openPane(id)
-   for _,r in ipairs(Stall.layout(game).panes) do
-    if r.id==id then click(r);return Stall.layout(game) end
-   end
-   error('missing Manage pane '..id)
+  assert(Hangar.sel~=lot.owner and Desk.pane.ships=='hangar')
+  local function openPane(tab,id)
+   assert(Desk.setTab(game,tab,id),'missing pane '..id)
+   Stall.pane=id
+   return Stall.layout(game)
   end
   local width,height,flags=love.window.getMode()
   for _,size in ipairs({{960,540},{1280,720}}) do
    assert(love.window.setMode(size[1],size[2],flags))
-   local goods=openPane('orders')
+   local goods=openPane('market','orders')
    assert(goods.orders and not goods.deliveries and goods.picks[1])
    click(goods.picks[1])
    goods=Stall.layout(game)
-   Cargo.draw(game)
+   Desk.draw(game)
    local bottom=goods.main.y+goods.main.h
    assert(goods.post.y+goods.post.h<=bottom)
    for _,rect in ipairs(goods.picks) do assert(rect.y+rect.h<=goods.formY-24,'goods tiles overlap order form') end
-   local delivery=openPane('deliveries')
+   local delivery=openPane('ships','deliveries')
    assert(delivery.deliveries and not delivery.orders)
    assert(delivery.shipAction.y+delivery.shipAction.h<=bottom)
    for _,row in ipairs(delivery.shipRows) do
@@ -111,10 +109,10 @@ return function()
     click(delivery.shipRows[2])
     assert(Stall.layout(game).shipQuote==chosen and game.universe.credits==cash,'ship selection should only open its quote')
    end
-   Cargo.draw(game)
+   Desk.draw(game)
   end
   assert(love.window.setMode(width,height,flags))
-  Cargo.setTab(game,'cargo')
+  require('src.ui.windows').closeAll(game)
   Stall.pane='stall'
  end
  print('ok  station markets: local Venus dealer, residential shops, Heaven-Ladder commute')

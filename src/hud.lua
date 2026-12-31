@@ -399,20 +399,30 @@ local HELP = {
 	"E tractor: tap open, hold tow",
 	"Q patch hull   1-0 hotbar",
 	"G drone   C hail   V squad",
-	"Tab hold   M map   T/Shift+T nav",
+	"Tab inventory   M map",
+	"Shift+M small map   T/Shift+T nav",
 	"travel: fly out to a cycler or gate",
 	"F5 save   F9 load   R relaunch",
 	"H hide help   Esc pause",
 }
+local DOCK_HELP = {
+	"drag look around   wheel zoom",
+	"W A S D look   Home back to your ship",
+	"click a ship or station: who they are",
+	"Tab inventory   V squad   M map",
+	"E or Enter launch",
+	"Esc close a window, then pause",
+	"F5 save   F9 load   H hide help",
+}
 local DEV_HELP = "F1 debug  F2 editor  F4 traffic  F6 A-Life"
 
-local function drawHelp()
+local function drawHelp(docked)
 	if not HUD.showHelp then return end
 	local w, h = lg.getDimensions()
 	local f = font(12)
 	lg.setFont(f)
 	local lines = {}
-	for _, l in ipairs(HELP) do lines[#lines + 1] = l end
+	for _, l in ipairs(docked and DOCK_HELP or HELP) do lines[#lines + 1] = l end
 	if require("src.tuning").devTools then lines[#lines + 1] = DEV_HELP end
 	-- sized to its text so it stays inside a small (1280x720) window
 	local tw = 0
@@ -768,7 +778,10 @@ HUD.panel, HUD.font, HUD.itemColor = panel, font, itemColor
 HUD.KIND_COLOR, HUD.SLOT_COLOR = KIND_COLOR, SLOT_COLOR
 HUD.AQUA, HUD.INK, HUD.DIM, HUD.WARN = AQUA, INK, DIM, WARN
 
--- uiOpen: the cargo screen is up, so no aim reticle.
+-- ui: { over = the pointer is on a window, so no aim reticle or tips;
+-- hideStatus = the service bar needs the status panel's corner (a small
+-- screen, docked) }. Toasts are left to main.lua, which puts them over the
+-- windows.
 -- In a transit lane: where you're headed and how far is left.
 local function drawTrip(game)
 	local trip, lane, p = game.trip, game.lane, game.player
@@ -870,7 +883,9 @@ local function drawPickupTip(game)
 	lg.print(text, x + 8, y + 3)
 end
 
-function HUD.draw(game, aimX, aimY, uiOpen)
+function HUD.draw(game, aimX, aimY, ui)
+	ui = type(ui) == "table" and ui or {}
+	local docked = game.state == "docked"
 	-- a level swap hidden in the lane's glow: washing over (game.cover),
 	-- then clearing once the new level is in (game.flash)
 	local wash = 0
@@ -889,18 +904,17 @@ function HUD.draw(game, aimX, aimY, uiOpen)
 	drawStrip(game)
 	drawOffscreen(game)
 	drawTrip(game)
-	if not uiOpen then drawHoldGrid(game) end
+	drawHoldGrid(game)
 	drawTopBar(game)
 	drawDeath(game)
-	if uiOpen then return end            -- the cargo screen covers the rest; main draws toasts on top of it
 	HUD.statusTop = nil
-	drawStatus(game)
-	require("src.notify").draw(game, (HUD.statusTop or lg.getHeight() - 16) - 10)
+	if not ui.hideStatus then drawStatus(game) end
+	require("src.notify").draw(game, (ui.notifyBottom or HUD.statusTop or lg.getHeight() - 16) - 10)
 	drawCast(game)
 	require("src.hotbar").draw(game)
-	drawHelp()
+	drawHelp(docked)
 	drawPlaceTitle(game)
-	drawToasts(game)
+	if ui.over or docked then return end
 	drawReticle(game, aimX, aimY)
 	drawPickupTip(game)
 end
