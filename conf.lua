@@ -14,7 +14,7 @@ function love.conf(t)
 
 	-- Sound (src/sound.lua) is for playing: tests, probes and tools run
 	-- without it. --nosound turns it off for a session.
-	local plays = { ["--nodev"] = true, ["--plainsave"] = true, ["--bridge"] = true, ["--port"] = true, ["--seed"] = true, ["--soundtest"] = true }
+	local plays = { ["--nodev"] = true, ["--plainsave"] = true, ["--bridge"] = true, ["--port"] = true, ["--seed"] = true }
 	for _, a in ipairs(arg or {}) do
 		if type(a) == "string" and a:match("^%-%-") and not plays[a] then
 			t.modules.audio, t.modules.sound = false, false
