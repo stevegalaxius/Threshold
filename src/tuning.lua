@@ -1051,6 +1051,7 @@ T.reactorFuelItem,T.reactorFuelEnergy='deuterium_canister',1750
 T.idleDrain=0.5  -- share of modules' standing powerDraw a ship actually pulls
 T.turnDrain=0.25 -- share of the main-drive load that turning alone costs
 T.orderMinLoad=10   -- the smallest part of a goods order a hauler will take
+T.targetFallHalfLife=3600 -- seconds for a station's stock target to fall halfway after its use drops (src/economy.lua)
 T.orderLotHours=4   -- a buyer orders at least this many hours of its own use at once
 T.orderMinFreight=HOUR*2/3 -- and an order pays a hauler at least this over an AU (E.minOrder)
 T.orderMaxVolume=200 -- cubic metres in one ordinary (not hub-to-hub) order: a median hauler's hold

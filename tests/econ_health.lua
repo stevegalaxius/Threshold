@@ -23,6 +23,9 @@ return function(game)
  local Accounts=require('src.accounts');local T=require('src.tuning')
  local u=game.universe;game.autosaveOff=true;game:captureALife(true);require('src.supplies').universe=u
 
+ -- no background thread: its route answers land whenever the thread gets
+ -- to them, so the same seed gave a different world each run
+ require('src.worker').stop('econhealth runs on one thread')
  local H=tonumber(os.getenv('ECON_HOURS') or '') or 4
  local SHOCK_AT,SHOCK_FOR,SHOCKS=3600,3600,3   -- seconds in, seconds long, goods shut
  local SAMPLE=600
@@ -138,7 +141,10 @@ return function(game)
   if clock==start+SHOCK_AT then pickShocks() end
   if clock==start+SHOCK_AT+SHOCK_FOR then for _,s in ipairs(shocked) do reopen(s.maker) end end
   u.clock=clock
-  for id,r in pairs(u.npcs) do game:alifeVisit(id,r,clock,nil,nil,true,true) end
+  -- (in id order: pairs order over string keys changes from run to run in
+  -- this LuaJIT, and who is visited first gets first pick of the board)
+  local ids={};for id in pairs(u.npcs) do ids[#ids+1]=id end;table.sort(ids)
+  for _,id in ipairs(ids) do local r=u.npcs[id];if r then game:alifeVisit(id,r,clock,nil,nil,true,true) end end
   Encounters.update(game,clock);Squads.update(game,clock);require('src.wildcats').tick(game,clock)
   if clock%60==0 then
    game.alifeStage=1
