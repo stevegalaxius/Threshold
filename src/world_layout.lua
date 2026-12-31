@@ -599,7 +599,8 @@ W.navigation={
 -- approach: a station's boards stand in one line beside each dock's runway
 --  (each end of a tunnel), `side` px out from its edge, the first `first`
 --  px past the door and each next `step` further, turning with the station.
---  A quiet station (traffic under quiet.under) gets one per line; a busier
+--  A quiet station (traffic under quiet.under) gets just one, at its first
+--  dock; a busier
 --  one gets one more per `per` of its traffic (times plaster), up to max.
 --  In a line of more than one, every `doubleEvery`th is a double.
 -- long: a station with traffic of at least `at` gets one long turning board

@@ -622,7 +622,9 @@ function Game:billboards()
 						local x, y = st.body:getWorldPoint(rx * c - ry * sn, rx * sn + ry * c)
 						return x, y, st.body:getAngle() + (d.a or 0) + (side < 0 and pi or 0)
 					end
-					for _, en in ipairs(ends) do
+					-- (a quiet station's one board stands at its first dock only)
+					for ei, en in ipairs(ends) do
+						if n < cfg.quiet.under and ei > 1 then break end
 						local d, side = en.d, en.side
 						local across = (d.hw + A.side) * (jitter(id .. en.k, 1) < 0.5 and 1 or -1)
 						for k = 1, per do
