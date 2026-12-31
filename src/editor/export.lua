@@ -470,11 +470,11 @@ function Export.remove(rel)
 end
 
 -- Writes into design.folder (default: wherever this id was exported
--- before, else the top). Exporting into a different folder moves it, so
+-- before, else its namesake folder, so a new design lands in the game). Exporting into a different folder moves it, so
 -- there's never two files with the same id.
 function Export.write(design)
 	local old = Export.folderOf(design.id)
-	local folder = Export.cleanFolder(design.folder or old or (design.kind == "icon" and "icons" or ""))
+	local folder = Export.cleanFolder(design.folder or old or Export.namesake(design))
 	love.filesystem.createDirectory(full(folder))
 	local path = full(folder) .. "/" .. design.id .. ".lua"
 	local ok, err = love.filesystem.write(path, Export.source(design))
