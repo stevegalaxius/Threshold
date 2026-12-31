@@ -9,6 +9,12 @@
 	  Kit.text(x, y, w, s, size, color, align)   wrapped text in HUD's font
 	  Kit.button(r, label, selected, enabled)    the flat aqua button
 	  Kit.scroll(value, dy, step, maxValue)      a wheel step, clamped
+	  Kit.fit(font, s, w)                 one line cut to fit, with an ellipsis
+	  Kit.mouse()                         the pointer, or far off the screen
+	                                      while drawing something it's not over
+	                                      (a window behind another)
+	  Kit.clip(x, y, w, h), Kit.unclip()  a scissor inside the one already set
+	                                      (a list in a window stays in it)
 ]]
 local HUD = require("src.hud")
 local Kit = {}
@@ -33,6 +39,39 @@ end
 
 function Kit.scroll(value, dy, step, maxValue)
 	return math.max(0, math.min(maxValue or math.huge, (value or 0) - dy * (step or 40)))
+end
+
+-- One line of text cut to fit, with an ellipsis.
+function Kit.fit(font, s, w)
+	if font:getWidth(s) <= w then return s end
+	local n = #s
+	repeat
+		n = n - 1
+		-- (never half a UTF-8 character: LÖVE can't measure or print one)
+		while n > 0 and s:byte(n + 1) >= 128 and s:byte(n + 1) < 192 do n = n - 1 end
+	until n <= 0 or font:getWidth(s:sub(1, n) .. "...") <= w
+	n = math.max(0, n)
+	return s:sub(1, n) .. "..."
+end
+
+local away = false
+function Kit.pointer(here) away = not here end
+function Kit.mouse()
+	if away then return -1e5, -1e5 end
+	return love.mouse.getPosition()
+end
+
+local clips = {}
+function Kit.clip(x, y, w, h)
+	local lg = love.graphics
+	local a, b, c, d = lg.getScissor()
+	clips[#clips + 1] = a and { a, b, c, d } or false
+	w, h = math.max(0, w), math.max(0, h)
+	if a then lg.intersectScissor(x, y, w, h) else lg.setScissor(x, y, w, h) end
+end
+function Kit.unclip()
+	local s = table.remove(clips)
+	if s then love.graphics.setScissor(s[1], s[2], s[3], s[4]) else love.graphics.setScissor() end
 end
 
 return Kit

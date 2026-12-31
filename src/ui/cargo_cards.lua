@@ -2,13 +2,14 @@
 	The cargo screen's item art and cards: stacks drawn in a grid, market
 	tags, the hover card describing an item or module, and the tooltips over
 	pickups, satellites and ships in space. Part of src/ui/cargo.lua, which
-	calls require("src.ui.cargo_cards")(Cargo, layout, trading).
+	calls require("src.ui.cargo_cards")(Cargo, trading).
 ]]
 local data = require("src.data")
 local ShipEntry = require("src.inventory.ship_entry")
 local Ship = require("src.ship")
 local Hold = require("src.inventory.hold")
 local HUD = require("src.hud")
+local Kit = require("src.ui.kit")
 local Game = require("src.game")
 local Hangar = require("src.ui.hangar")
 local stats = require("src.stats")
@@ -16,13 +17,13 @@ local Icons = require("src.icons")
 local lg = love.graphics
 local floor, max, min = math.floor, math.max, math.min
 
-return function(Cargo, layout, trading)
+return function(Cargo, trading)
 -- Drawing ------------------------------------------------------------------
 
 -- tag (at the market): { color, frame = draw a frame in that color (whose
 -- it is, on the trade grid) }. Prices are in the tooltip.
 local function drawStack(item, n, x, y, w, h, cs, alpha, tag, entry)
- local mx,my=love.mouse.getPosition()
+ local mx,my=Kit.mouse()
  local hover=alpha>.5 and mx>=x and my>=y and mx<x+w and my<y+h
  -- No frame: a plain cell background, with an outline only on hover.
  lg.setColor(.065,.075,.083,.98*alpha);lg.rectangle('fill',x+1,y+1,w-2,h-2)
@@ -349,7 +350,7 @@ end
 function Cargo.drawPickupTooltip(game)
 	local k = game.hoverPickup
 	local item = k and data.items[k.item]
-	if not item or Cargo.isOpen(game) then return end
+	if not item or Cargo.covered(game) then return end
 	local sx, sy = game.camera:toScreen(k.x, k.y)
 	local sw, sh = lg.getDimensions()
 	local w, h, draw = card(item, k.count or 1, nil, nil, nil)
@@ -370,7 +371,7 @@ end
 -- The entity under the cursor that pick(e) accepts, out in space and
 -- within the player's tractor range (like loose cargo), or nil.
 local function hoveredInRange(game, pick)
-	if Cargo.isOpen(game) or game.hoverPickup or not game.camera then return nil end
+	if Cargo.covered(game) or game.hoverPickup or not game.camera then return nil end
 	local p = game.player
 	if not (p and not p.dead and p.body) then return nil end
 	local Ship = require("src.ship")
@@ -399,6 +400,22 @@ local function hoverCard(lines)
 	HUD.panel(x, y, w, h)
 	lg.setFont(f)
 	for i, l in ipairs(lines) do lg.setColor(l[2]); lg.print(l[1], x + 10, y + 6 + (i - 1) * 17) end
+end
+
+-- A billboard under the cursor (drawn by src/render.lua, which notes where
+-- each one is this frame): its ad copy.
+function Cargo.drawAdTooltip(game)
+	if Cargo.covered(game) or game.hoverPickup or not game.camera then return end
+	local mx, my = love.mouse.getPosition()
+	for _, a in ipairs(game.adsShown or {}) do
+		-- (the ad's screen as drawn: a corner and its two edges, turned to its lane)
+		local px, py = mx - a[1], my - a[2]
+		local u = (px * a[3] + py * a[4]) / (a[3] ^ 2 + a[4] ^ 2)
+		local v = (px * a[5] + py * a[6]) / (a[5] ^ 2 + a[6] ^ 2)
+		if a.text and u > 0 and u < 1 and v > 0 and v < 1 then
+			return hoverCard({ { a.text, HUD.INK or { 1, 1, 1 } } })
+		end
+	end
 end
 
 -- A satellite under the cursor: its name, kind, owner and whether it's

@@ -6,7 +6,8 @@
 	  2  Save game      (pick a slot: the quick save or slots 1-3)
 	  3  Load game      (any save, the autosave too)
 	  4  Settings       (the same page as the main menu's)
-	  5  Quit           (saves on the way out, like closing the window)
+	  5  Reset window layout (src/ui/windows.lua)
+	  6  Quit           (saves on the way out, like closing the window)
 ]]
 
 local HUD = require("src.hud")
@@ -34,11 +35,16 @@ local function root(game)
 			{ label = "Load game", run = function()
 				Pause.note = nil
 				return List.slots("LOAD GAME", false, function(slot)
+					Cargo.clearTrade(game)      -- (or your offer turns up in the loaded world too)
 					Cargo.close(game)
 					if game:loadFrom(slot) then Pause.open = false else Pause.note = "Couldn't load that save" end
 				end, note)
 			end },
 			{ label = "Settings", run = function() return List.settings end },
+			{ label = "Reset window layout", run = function()
+				require("src.ui.windows").reset()
+				Pause.note = "Windows are back where they started"
+			end },
 			{ label = "Quit to desktop", run = function() love.event.quit() end },
 		} }
 	end

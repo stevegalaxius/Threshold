@@ -98,7 +98,8 @@ T.wreckShotRecovery = 0.5 -- each cargo unit survives shooting a wreck; drilling
 
 -- Station storage grid, in 1 m3 cells (every station has its own).
 -- default station storage; a station sets its own with storage = { w, h }
-T.storageW, T.storageH = 16, 18
+-- (narrow and tall, so it stands under your hold and beside the market)
+T.storageW, T.storageH = 9, 32
 
 -- Looting and towing. A tap of the tractor key (shorter than tapTime
 -- seconds) on a wreck or container opens it; holding it tows a container
@@ -463,6 +464,12 @@ T.alifeSweepBudget = 0.00075 -- wall seconds before deferring the rest of an off
 -- on how fast the machine is: map staging and the A-Life sweep then finish
 -- their work instead of stopping at a wall-clock budget.
 T.wallClockBudgets = true
+-- In play, an error in one ship's update or in a world update is logged and
+-- that ship dropped instead of ending the session (src/crash_net.lua, B-132).
+-- Test, soak and probe runs turn it off so errors still fail them.
+T.crashNet = true
+-- seconds an unclaimed cargo container drifts before it is cleared (B-133)
+T.containerLife = 30 * 60
 T.alifeSweepStep = 1 / 120 -- offline record visits are spread over the tick in steps this long (see Game:updateALife)
 T.securityThink, T.securityRange = 0.5, 6000
 T.aggressionWindow = 90 -- game seconds to retain recent attacks for local response
@@ -766,13 +773,17 @@ T.repairRate = 6          -- credits per armor point at a station repair bay (st
 -- stays for sale before it's sold on; and how long one more stack takes to
 -- come in, by kind (seconds of game time).
 T.startCredits = 5000
+T.startCargo = { rounds_s = 200 }   -- a new game's hold: rounds for the starting Gun S
 
 -- How far the camera zooms out (mouse wheel), as a scale.
 T.minZoom = 0.17 / 1.5   -- pulled out with T.mapScale
+T.dockPan = 9000         -- how far you can look from your parked ship (src/ui/desk.lua)
+T.dockPanSpeed = 900     -- W A S D while docked: screen pixels a second
+T.smallMapAcross = 24000 -- the small map's width in world units, before zooming
 
-T.tradeW, T.tradeH = 12, 10
--- original widths, taller for bigger modules: tall grids scroll
-T.marketW, T.marketH = 14, 24
+T.tradeW, T.tradeH = 7, 17
+-- (your inventory and the market fit side by side on a 1920 px screen)
+T.marketW, T.marketH = 12, 28
 T.resaleTime = 600
 T.restockAmmo, T.restockS, T.restockM, T.restockL = 180, 300, 600, 1200
 
@@ -956,6 +967,9 @@ T.spaceDebris, T.spaceBuoySpacing = 0.35, 15000
 -- seconds of detour a ship would trade for one fewer boulder in its way.
 T.navCells, T.navSpacingMin, T.navSpacingMax, T.navLinkReach = 22, 6000, 24000, 1.05
 T.navEdgeSample, T.navBubblePad, T.navCaution = 1500, 2000, 20
+-- A cycler plan's mesh searches are kept by their ends rounded to this
+-- (wheel-frame units), at most this many before the store is cleared (B-095)
+T.cyclerWayCacheStep, T.cyclerWayCacheSize = 400, 2000
 -- Over an open planet's map the mesh keeps navPullClear px past the body's
 -- pull band; belt rock is never laid within navBodyRockClear px of a body
 -- (src/space_nav.lua).
@@ -1174,6 +1188,9 @@ T.npcSpread=220
 -- chokepoint along the way in (px), each after it this much further.
 T.queueService={driver=10,dock=14}
 T.queueStart,T.queueGap=2200,600
+-- An offline ship moves to its place in line (and up it) at least this fast
+-- (px/s), or its own speed times queueGlidePace if that's more (B-077)
+T.queueGlideSpeed,T.queueGlidePace=300,1.25
 -- How far a ship holds to the side of its line, as a share of queueGap
 -- either way, and how far waiting points by a runway spread out (px).
 T.queueSpread,T.dockWaitSpread=.45,700
@@ -1204,6 +1221,10 @@ T.wreckClampTime=4           -- seconds alongside to clamp a wreck on
 T.wreckHaulGiveUp=3600       -- seconds a hauler waits for a way on to the yard before the wreck is written off
 T.wreckHaulIntactRate=.12    -- share of the hull's stock price a yard pays for an intact wreck
 T.wreckHaulScrapRate=.05     -- and for one missing pieces (times the share left)
+T.wreckScrap={electronics=.02,heavy_metals=.03,industrial_plastics=.02} -- goods a yard gets per tonne of hull it scraps, beside steel plate
+T.partsCounterRate=.6        -- a salvage yard's parts counter sells stripped modules at this share of list (above T.sellRate, so no flipping)
+T.partsCounterTime=4*3600    -- seconds a stripped module waits on the counter, pawn-shop style (the cap below keeps it from piling up)
+T.partsCounterMax=24         -- stripped modules a yard keeps waiting at once (oldest go first)
 T.wreckCargoRate=.2          -- share of list price a yard pays for cargo left in a wreck
 T.refurbishChance=.4         -- an intact wreck a yard refits and puts on its lot
 T.refurbishCondition=.6      -- armour a refurbished ship leaves the yard with
@@ -1372,5 +1393,10 @@ T.crisisQuestHours=1          -- the delivery covers this many hours of its cris
 T.crisisQuestMinAmount=6
 T.crisisQuestPremium=1.3      -- unit pay as a share of local price, at the crisis floor
 T.crisisQuestUrgency=.7       -- added to the premium at full intensity
+
+-- Developer tools: F1 debug panel, F2 editor, F4 traffic, F6 A-Life inspector,
+-- teleports from the local map (right-click and the destination list).
+-- On while the game is being built; `love . --nodev` plays without them.
+T.devTools=true
 
 return T

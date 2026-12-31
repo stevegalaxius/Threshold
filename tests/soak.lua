@@ -485,6 +485,15 @@ return function(game)
  say(('soak: %d h at dt=%.4f on %s, %d trade stations, news %s%s'):format(hours,dt,game.fieldId,#stations,newsOn and (scripted and 'on, scripted player' or 'on') or 'off',fast and (', FAST (no physics, records every %gs)'):format(fstep) or ''))
  sample(0,0)
  local stepCarry=0
+ local crashed
+ -- what's in the map each hour, so a count that only grows shows up
+ -- (B-133: containers used to)
+ local function worldLine()
+  local n={}
+  for _,e in ipairs(game.entities) do n[e.kind or '?']=(n[e.kind or '?'] or 0)+1 end
+  local o={} for k,v in pairs(n) do o[#o+1]=k..'='..v end table.sort(o)
+  say('    world: '..#game.entities..' entities ['..table.concat(o,' ')..']')
+ end
  for h=1,hours do
   -- Step whole minutes of game time: floor(60/dt) steps fell ~0.9 s short
   -- each hour at dt=1/60, so the hour index read from u.clock lagged and a
@@ -492,8 +501,9 @@ return function(game)
   local ok,err=xpcall(function() for m=1,60 do if fast then fastMinute() else
    stepCarry=stepCarry+60/dt;local n=math.floor(stepCarry+1e-6);stepCarry=stepCarry-n
    for _=1,n do game:step(dt) end end newsMinute(h,m) SoakLog.minute() end end,debug.traceback)
-  if not ok then say('CRASH in hour '..h..': '..tostring(err));break end
+  if not ok then say('CRASH in hour '..h..': '..tostring(err));crashed=err;break end
   sample(h,os.clock()-t0)
+  worldLine()
   newsSample(h)
   lossLine('    losses:',lossLog);lossLog={}
   freightLine()
@@ -544,4 +554,7 @@ return function(game)
  end
  if os.getenv('SOAK_SAVE') then require('src.save').write(os.getenv('SOAK_SAVE'),game:saveState());say('saved '..os.getenv('SOAK_SAVE')) end
  if fh then fh:close() end
+ -- a crash fails the run (exit 1) once the summary is out, so the soak can
+ -- gate a merge (tools/soak_gate.sh)
+ if crashed then error('soak crashed: '..tostring(crashed),0) end
 end

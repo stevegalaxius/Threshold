@@ -13,10 +13,11 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 
 | What | Command |
 |---|---|
-| Play | `love .` |
+| Play | `love .` (`--nodev` hides the developer keys and map teleports) |
 | Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
-| Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler and deadspace runs, each in a launch of its own; once before a merge) | `love . --test slow` |
-| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, ui; defined in `tests/areas.lua`) | `love . --test <area>` |
+| Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler, deadspace and station-screen runs, each in a launch of its own; once before a merge) | `love . --test slow` |
+| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, screens, ui, editor; defined in `tests/areas.lua`) | `love . --test <area>` |
+| Every station screen (each tab and pane, and your own windows, drawn at every station as the world runs 2 game hours; about 2 min; one quick look: `love . --test screens`) | `love . --screenstest` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
@@ -31,6 +32,8 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | The whale beside Joint Research Station (Pluto): solid, and three hulls flown round it to the station and back (about 30 s) | `love . --whaletest` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Gates and deadspace (out and back, a complex cleared with a hire, hunters racing offline and live; about 30 s) | `love . --deadspacetest` |
+| New content through the Shipyard (F2): a hull, weapon and icon made with the editor's functions, exported, loaded again and flown (seconds; also in the fast suite and `--test editor`) | `love . --editortest` |
+| Same seed, same world: the game launched twice with one seed and compared part by part, flown then offline (about 30 s; `--seed N`; `REPEAT_DUMP=<folder>` to diff the states; also in the slow suite) | `love . --repeattest` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
@@ -38,6 +41,14 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Live game for Claude (MCP bridge) | `love . --bridge` (see `docs/tools/mcp-bridge.md`) |
 
 The sim steps at a fixed 120 Hz (`Game:step` in `src/game.lua`); drawing is per frame.
+**A seeded run repeats exactly** (the tests, `--soak`, `--econhealth`, or a probe given `--seed N`; not live `--bridge` play, where the route thread answers when it can):
+LuaJIT orders string keys differently on every launch, so those runs swap in a `pairs` that goes in
+key order (`src/ordered.lua`). It can't order tables keyed by objects (ships, records, bodies): where
+such a loop's order can reach the world, keep a list instead. Play uses plain `pairs`.
+**New code can break this**: a `pairs` loop over a table keyed by objects, the wall clock, or a sort by
+`tostring(table)` in the simulation. After adding any of these run `love . --repeattest`; it only flies
+20 s and runs 5 min offline, so for rarer code (fights, sites) also give it `REPEAT_LIVE` (seconds) and
+`REPEAT_MINUTES`, and don't take a pass as proof.
 **The game clock runs in real time**: `u.clock` is seconds, and a game hour is a real hour of
 play. There is no calendar or day cycle to speak of. Size anything the player waits on
 (build times, downtime, timers) in minutes, not hours or days.
@@ -91,7 +102,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 |---|---|---|
 | Core loop, collisions, explosions | `main.lua`, `src/game.lua` (the map: new, load, step, camera), `src/tuning.lua`; Game's other methods by subject in `src/game_rocks.lua`, `game_planets.lua`, `game_scenery.lua` (stations, buoys), `game_cargo.lua` (pickups, containers, tow), `game_damage.lua` (contacts, raycasts, explosions), `game_wrecks.lua` (reaping, husks, wrecks), `game_giants.lua` (gas giants, cloud cities, the Heaven-Ladder) | |
 | Maps beside you (side scenes) | `src/side_maps.lua`: `Sides.of`/`around`/`owns`/`any`. Lanes (`transit.lua`) and system space (`system_space.lua`) register providers; nobody else reads trip/trail/space side fields | |
-| Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`, `Live.each` (every entity in every live map, for targets, scans, map dots; physics stays on `game.entities`), `Live.pose`. Never read `game.alifeOnline` outside the owners; a ship can be awake in the map beside you (a side scene) | test in `tests/fast.lua` |
+| Live ships across maps | `src/live_ships.lua`: `Live.find`/`awake`/`here`/`release`, `Live.each` (every entity in every live map, for targets, scans, map dots; physics stays on `game.entities`), `Live.pose`. Never look a ship up by id in `game.alifeOnline` outside the owners (`game.lua`, `world.lua`, `transit.lua`, `side_maps.lua`, `live_ships.lua`, the `alife*` files): a ship can be awake in the map beside you (a side scene), so use `Live.find`/`awake`. Looping over it for the ships in this map's own physics (fights, queues, scans, inspections) is fine | test in `tests/fast.lua` |
 | Flight, ships, fitting | `src/ship.lua`, `ship_fit.lua`, `hullshape.lua`, `data/ships/`, `data/modules.lua` | `tools/shipgen/README.md` |
 | Ship and module makers (who builds which hull or module, where) | `data/manufacturers.lua` (the only place to edit; recipes, yards, dealers and fleets are derived from it) | `docs/manufacturers.md` (generated: `luajit tools/manufacturers_doc.lua`); module lines too |
 | Weapons, combat, loot | `src/weapons.lua`, `combat.lua`, `ammunition.lua`, `loot.lua`, `data/items.lua` | `docs/industry/ammunition-economy.md` |
@@ -114,7 +125,7 @@ fails while `docs/stations.md` is stale. Its Notes column is hand-written and ke
 | Station services, hangars, dealers | `src/station_services.lua`, `berths.lua`, `dealers.lua`, `stalls.lua` | `docs/npc/used-ships.md` |
 | Comms, news | `src/comms.lua`, `news.lua`, `src/ui/comms.lua` | |
 | Captains: hailing, history, origins, hires | `src/npc_chat.lua`, `src/dialogs/chat.lua`, `npc_history.lua`, `origins.lua`, `hires.lua` (the player's wingmen: targets, formation, orders, losses; pay and plan in `squads.lua`), `src/ui/captains.lua`, `src/ui/squad.lua` (V), `data/chat.lua`, `data/origins.lua` | `docs/npc/captains.md`; tests in `tests/hail.lua`, `tests/hires.lua` |
-| UI screens | `src/ui/` (the cargo screen's item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | |
+| UI screens and windows | `src/ui/desk.lua` (every window, the station's tabs, who gets each click and key), `ui/windows.lua` (the frames), `src/ui/` (goods and the market in `ui/cargo.lua`, item cards and tooltips in `ui/cargo_cards.lua`), `src/dialogs/`, `src/inventory/`, `src/hud.lua`; world drawing in `src/render.lua` with `render_planets.lua`, `render_effects.lua` and the shared `render_common.lua` | `docs/player/windows.md`; test in `tests/windows.lua` |
 | The look: planets, lit hulls, rocks, glow | `src/planet_look.lua` (each planet's look), `src/render_light.lua`, `src/rock_look.lua` (loose rock, ice, scrap, giant asteroids) | `docs/look.md` |
 | The whale at Pluto | `Fields.outposts.joint`, `Game:spawnWhale` (`src/game_scenery.lua`), `src/whale_look.lua`, `data/whale/` (baked by `tools/whale/bake.py`) | `docs/world/whale/README.md`; test in `tests/whale.lua` |
 | In-game editor | `src/editor/` | `docs/tools/icon-builder.md`, `docs/tools/station-editor.md` |
@@ -138,6 +149,8 @@ When a backlog item ships, delete it from `docs/backlog.md` and add it under Bui
 ## Debug keys
 
 F1 debug panel, F2 editor, F4 NPC traffic, F6 A-Life inspector, F7 frame profiler, F8 performance snapshot.
+F1, F2, F4, F6 and the local map's teleports (right-click, destination list) are developer
+tools behind `T.devTools` in `src/tuning.lua` (on by default); `love . --nodev` plays without them.
 
 ## Code conventions
 

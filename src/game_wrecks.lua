@@ -36,6 +36,11 @@ function Game:reap()
 			table.remove(self.entities, i)
 			e.body:destroy()
 			e.removed = true
+		elseif e.kind == "container" and not e.dead and self:containerExpired(e) then
+			-- left adrift too long: cleared quietly, with what it held
+			table.remove(self.entities, i)
+			e.body:destroy()
+			e.removed = true
 		elseif e.dead and e.kind == "asteroid" then
 			table.remove(self.entities, i)
 			self:breakAsteroid(e)          -- reads the body, so before destroying it

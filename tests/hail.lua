@@ -71,7 +71,8 @@ return function()
   -- a captain on a call holds still for it; a busy one answers and goes on
   do
    local e2
-   for _,o in ipairs(g.entities) do local r2=Chat.record(g,o);if o.kind=='ship' and r2 and o~=e and not o.dockState and not Chat.busy(g,o) then e2=o;break end end
+   for _,o in ipairs(g.entities) do local r2=Chat.record(g,o);if o.kind=='ship' and r2 and o~=e and not o.dockState and not Chat.busy(g,o)
+     and not Chat.ignores(g,o,r2) and Chat.mood(g,r2)~='hostile' then e2=o;break end end
    if e2 then
     local c2=assert(Chat.hail(g,e2))
     assert(Chat.holding(g,e2),'captain on a call is not holding')

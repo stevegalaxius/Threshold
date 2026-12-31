@@ -93,6 +93,14 @@ function Notify.drawIcon(n,x,y,size,alpha)
  end
 end
 
+-- The one showing under a point, as last drawn (a click opens Messages:
+-- src/ui/desk.lua).
+function Notify.at(mx,my)
+ for _,l in ipairs(Notify.live) do
+  if l.x and mx>=l.x and my>=l.y and mx<l.x+l.w and my<l.y+l.h then return l.n end
+ end
+end
+
 -- The live stack, on the left of the screen above the status panel,
 -- newest at the bottom.
 function Notify.draw(game,bottom)
@@ -102,6 +110,7 @@ function Notify.draw(game,bottom)
  local y=bottom-#Notify.live*(rowH+6)
  for _,l in ipairs(Notify.live) do
   local n=l.n
+  l.x,l.y,l.w,l.h=x,y,w,rowH
   local a=math.min(1,l.t/.15,(l.life-l.t)/Notify.T.fade)
   lg.setColor(0,0,0,.45*a);lg.rectangle('fill',x,y,w,rowH,6,6)
   Notify.drawIcon(n,x+6,y+6,rowH-12,a)

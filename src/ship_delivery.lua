@@ -163,6 +163,13 @@ function SD.fobOrders(u,fobId)
  return list
 end
 
+-- Every ship you've ordered, wherever it's going.
+function SD.allPlayerOrders(u)
+ local list={}
+ for _,order in pairs(playerOrders(u)) do list[#list+1]=order end
+ table.sort(list,function(a,b) return tonumber(a.id:match('%d+$'))>tonumber(b.id:match('%d+$')) end)
+ return list
+end
 function SD.playerOrders(u,target)
  local list={}
  for _,order in pairs(playerOrders(u)) do

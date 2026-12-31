@@ -12,7 +12,7 @@ local function call(name,key,arg) return function(game)
 end end
 local A={
  docking={call('tests.docking'),call('tests.dock_routes','lanes'),call('tests.dock_traffic'),call('tests.delivery_parking'),call('tests.station_slots')},
- nav={call('tests.space_nav'),call('tests.nav_local'),call('tests.local_map'),call('tests.float_origin'),call('tests.open_edge')},
+ nav={call('tests.space_nav'),call('tests.nav_local'),call('tests.local_map'),call('tests.float_origin'),call('tests.open_edge'),call('tests.lost_base',nil,'fresh')},
  maps={call('tests.merged_space'),call('tests.moon_frames',nil,'fresh'),call('tests.float_origin')},
  traffic={call('tests.space_traffic'),call('tests.trip_twin'),call('tests.encounter_handoff')},
  cyclers={call('tests.cyclers'),call('tests.space_traffic')},
@@ -23,6 +23,9 @@ local A={
  economy={call('tests.station_markets'),call('tests.pricing'),call('tests.retool'),call('tests.facility_prune'),call('tests.npc_base_orders')},
  salvage={call('tests.wreck_haul',nil,'game')},
  captains={call('tests.comms',nil,'fresh'),call('tests.hail'),call('tests.hires')},
- ui={call('tests.icon_model',nil,'game'),call('tests.hotbar')},
+ screens={call('tests.screens','quick','fresh')},
+ ui={call('tests.windows',nil,'fresh'),call('tests.icon_model',nil,'game'),call('tests.hotbar')},
+ editor={call('tests.editor_content',nil,'fresh'),call('tests.content_refs')},
+ crashnet={call('tests.crash_net',nil,'fresh'),call('tests.container_life',nil,'fresh')},
 }
 return A

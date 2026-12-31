@@ -204,6 +204,24 @@ function A.pastEdge(r,clock,margin)
  local R=F.radius-(margin or 0)
  if x and x*x+y*y>R*R then return x,y end
 end
+-- A ship waiting its turn flies to its place in line, and up the line as
+-- the ships ahead go in, at its own pace: the place it should be jumped
+-- (a leg that ended short of the line snapped it to its hold point, and a
+-- place that moved up snapped it forward a whole gap, B-077). Kept on the
+-- line's own record, so it starts where the ship was when it joined.
+local function glide(q,r,tx,ty,clock)
+ local g=q.glide
+ if not g or clock<g.t then
+  q.glide={x=tx,y=ty,t=clock}
+  return tx,ty
+ end
+ local dx,dy=tx-g.x,ty-g.y
+ local d=math.sqrt(dx*dx+dy*dy)
+ local step=math.max(T.queueGlideSpeed,(r.speed or 0)*T.queueGlidePace)*(clock-g.t)
+ if d<=step then g.x,g.y=tx,ty else g.x,g.y=g.x+dx/d*step,g.y+dy/d*step end
+ g.t=clock
+ return g.x,g.y
+end
 function A.trackPoint(r,clock)
  if r.garrison or r.assault then return require('src.wildcats').point(r) end
  local ax,ay=require('src.npc_actions').position(r,clock)
@@ -240,9 +258,10 @@ function A.trackPoint(r,clock)
   -- a ship that turned round already inside the line (just out of the
   -- station) waits where it turned, instead of jumping out to the line
   local q=r.queue
-  if q.turnX and (q.turnX-nx)^2+(q.turnY-ny)^2<=hold then return q.turnX,q.turnY end
-  if clock>=r.arrive or (x-nx)^2+(y-ny)^2<=hold then return hx,hy end
-  return x,y
+  local tx,ty=x,y
+  if q.turnX and (q.turnX-nx)^2+(q.turnY-ny)^2<=hold then tx,ty=q.turnX,q.turnY
+  elseif clock>=r.arrive or (x-nx)^2+(y-ny)^2<=hold then tx,ty=hx,hy end
+  return glide(q,r,tx,ty,clock)
  end
  local x,y=journeyPoint(r,p,clock)
  if r.offset then

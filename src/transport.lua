@@ -384,7 +384,9 @@ function Transport.reserved(u,source,item,except,includeOpen)
   end
   return n
  end
- for _,o in pairs(Tasks.state(u).offers) do
+ -- (raw pairs: asked for every good on every shelf, and a sum of whole
+ -- units comes out the same in any order)
+ for _,o in require('src.ordered').raw(Tasks.state(u).offers) do
   if o.order and o.source==source and o.item==item and not o.relay and not o.loaded and (not except or o.id~=except and o.manifestRoot~=except)
    and (includeOpen or o.state~='available') then n=n+(o.amount or 0) end
  end

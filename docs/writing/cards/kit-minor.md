@@ -11,7 +11,7 @@ are where the player goes when no power will have them.
 
 - **Idea:** war is a market, and reconstruction is the second half of the same contract.
 - **The player is:** a hire. The easiest employer to find, always hiring, most work after something goes wrong. Pays well, pays slowly.
-- **Ordinary business:** reconstruction freight after a fight (freight, shortages); explosives to all four powers (freight); ice and ore (ore delivery); salvage after raids (salvage, wreck haul); quarry patrol (combat, B-010).
+- **Ordinary business:** reconstruction freight after a fight (freight, shortages); explosives to all four powers (freight); ice and ore (ore delivery); salvage after raids (salvage, wreck haul); quarry patrol (bounties).
 - **Ask, pay, punish:** a clear contract with vague settlement dates; pays in full, eventually; punishes by not calling again.
 - **Rule of its own (idea, not agreed):** **delayed settlement**: Concern pay lands after a delay, and can be sold early at a discount (to Black Hexagon).
 - **Who:** Valentina Roux, Chief Executive, at Horizon Campus (Ceres); Desmond Achebe, editor of the Beltway, at Broken Ridge Logistics Complex (Ceres).

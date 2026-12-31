@@ -103,6 +103,9 @@ function Game:spawnContainer(x, y, id, loaded, inner)
 		Hold.fill(hold, require("src.loot_tables").fill(item, { area = self.fieldId }, nil, nil) , { random = random })
 	end
 	e.loot = Hold.totals(hold)
+	-- (when it was set adrift: an unclaimed one is cleared after
+	-- T.containerLife, see Game:containerExpired)
+	e.born = self.universe and self.universe.clock
 	local f = love.physics.newFixture(body, love.physics.newRectangleShape(w, h), 1)
 	f:setRestitution(0.2)
 	f:setFriction(0.5)
@@ -115,6 +118,16 @@ function Game:spawnContainer(x, y, id, loaded, inner)
 	self:containerMass(e)
 	table.insert(self.entities, e)
 	return e
+end
+
+-- Containers nobody collects would otherwise pile up for good (23 more
+-- after six fight waves in love . --probe leak, B-133). One left adrift
+-- longer than T.containerLife is cleared, unless the player is towing it.
+function Game:containerExpired(e)
+	local clock = self.universe and self.universe.clock
+	if not (clock and e.born) or clock - e.born < T.containerLife then return false end
+	local p = self.player
+	return not (p and p.towTarget == e)
 end
 
 -- A container weighs its own mass plus what's in it.
@@ -395,10 +408,20 @@ function Game:updatePickups(dt)
 		end
 	end
 	-- Bodies whose pickups left the list (collected, despawned, reloaded).
+	-- (destroyed in order of place, not of address: Box2D hands their slots
+	-- to the next bodies made, and that order carries into contacts)
+	local gone
 	for body, k in pairs(bodies) do
-		if not seen[k] then
-			if not body:isDestroyed() then body:destroy() end
-			bodies[body], k.body = nil, nil
+		if not seen[k] then gone = gone or {}; gone[#gone + 1] = { body = body, k = k } end
+	end
+	if gone then
+		table.sort(gone, function(a, b)
+			if a.k.x ~= b.k.x then return a.k.x < b.k.x end
+			return a.k.y < b.k.y
+		end)
+		for _, g in ipairs(gone) do
+			if not g.body:isDestroyed() then g.body:destroy() end
+			bodies[g.body], g.k.body = nil, nil
 		end
 	end
 end

@@ -1,15 +1,15 @@
 --[[
-	The comms window: the player's open conversation (src/comms.lua), in a
-	wide panel docked above the hotbar (src/hotbar.lua) at the bottom of the
-	screen, so long lines, rumors and quest text have room.
+	The call window: the player's open conversation (src/comms.lua), in a
+	window of its own (src/ui/windows.lua, registered in src/ui/desk.lua),
+	in flight and docked alike.
 
-	  header    who you're talking to, their faction and what they think of
-	            you, and the countdown when the other side is waiting
+	  header    what they think of you, and the countdown when the other
+	            side is waiting (who it is, is the window's title)
 	  log       the whole exchange, newest at the bottom; the wheel scrolls
 	            it back while the cursor is over the window
-	  options   numbered answers. While the window is open, keys 1 to 9 pick
-	            them (the hotbar gets its keys back when it closes); a click
-	            works too
+	  options   numbered answers. While it's the front window, keys 1 to 9
+	            pick them (the hotbar gets its keys back when it closes); a
+	            click works too
 
 	An NPC never opens it on you. A hail shows as a notice and a chip at the
 	top of the screen with its countdown; C (or a click on the chip) opens
@@ -25,13 +25,11 @@ local Kit=require('src.ui.kit')
 local inside=Kit.inside
 local UI={openId=nil,scroll=0}
 
-UI.W,UI.MIN_W,UI.PAD,UI.LINE,UI.HEAD=760,460,16,18,54
-UI.SIDE=360         -- room kept for the status panel at the bottom left
+UI.PAD,UI.LINE,UI.HEAD=6,18,34
 
 local function current() return Comms.playerChannel() end
--- A call made from the station's Captains tab (ch.v.docked) shows only
--- while docked, inside that tab (UI.dockRect, set as the tab draws);
--- every other call only in flight.
+-- A call made while docked (ch.v.docked) shows only while docked; every
+-- other call only in flight.
 local function visible(game,ch)
  if ch.v.docked then return game.state=='docked' end
  return game.state~='docked'
@@ -43,14 +41,15 @@ end
 -- Close the window. A call you made yourself (src/npc_chat.lua) hangs up
 -- there; one someone else opened (a patrol, a pirate) stays waiting on
 -- its chip until its timer runs out.
-local function hide(game,ch)
+function UI.hide(game,ch)
+ ch=ch or current()
  if ch and ch.scriptId=='chat' then require('src.npc_chat').hangUp(game,ch) end
  UI.openId=nil
 end
 function UI.toggle(game)
  local ch=current()
  if not ch then return false end
- if UI.openId==ch.id then hide(game,ch) else UI.openId=ch.id end
+ if UI.openId==ch.id then UI.hide(game,ch) else UI.openId=ch.id end
  UI.scroll=0
  return true
 end
@@ -68,15 +67,10 @@ local function wrap(font,text,w)
  return lines
 end
 
--- The window's layout: frame, close box, log lines (all of them; draw
--- shows the window onto them), option rows.
-local function layout(game,ch)
- local lg=love.graphics
- local W,H=lg.getWidth(),lg.getHeight()
- local dock=ch.v.docked and UI.dockRect
- local w=dock and dock.w or math.max(math.min(UI.MIN_W,W-32),math.min(UI.W,W-UI.SIDE*2))
- local x=dock and dock.x or math.floor((W-w)/2)
- local inner=w-UI.PAD*2
+-- What goes where in the window's inside r: log lines (all of them; draw
+-- shows its part of them) and option rows, the answers along the bottom.
+local function layout(ch,r)
+ local inner=r.w-UI.PAD*2
  local body=HUD.font(14)
  local lines={}
  for i,entry in ipairs(ch.log) do
@@ -94,27 +88,24 @@ local function layout(game,ch)
   rows[i]={label=o.label,lines=wrapped,enabled=o.enabled,index=i,h=h}
   optH=optH+h+4
  end
- local bottom=dock and dock.y+dock.h or require('src.hotbar').top()-10
- local maxH=dock and dock.h or math.min(math.floor(H*.62),bottom-100)
- local logRoom=math.max(3*UI.LINE,maxH-UI.HEAD-optH-UI.PAD*2-8)
- local logH=math.min(#lines*UI.LINE,logRoom)
- local h=UI.HEAD+logH+8+optH+UI.PAD
- local y=bottom-h
- -- (in the Captains tab the log fills the pane, answers at the bottom)
- if dock then logH=logH+(dock.h-h);h=dock.h;y=dock.y end
- local L={x=x,y=y,w=w,h=h,lines=lines,inner=inner,options={},
-  log={x=x+UI.PAD,y=y+UI.HEAD,w=inner,h=logH},
-  close={x=x+w-32,y=y+10,w=22,h=22}}
- local maxScroll=math.max(0,#lines-math.floor(logH/UI.LINE))
- UI.scroll=math.max(0,math.min(UI.scroll,maxScroll))
- L.maxScroll=maxScroll
- local by=y+UI.HEAD+logH+8
- for i,r in ipairs(rows) do
-  r.x,r.y,r.w=x+UI.PAD,by,inner
-  L.options[i]=r
-  by=by+r.h+4
+ -- (at least three lines of the log: past that the window itself scrolls)
+ local logH=math.max(3*UI.LINE,r.h-UI.HEAD-optH-8)
+ local L={x=r.x,y=r.y,w=r.w,h=UI.HEAD+logH+8+optH,lines=lines,inner=inner,options={},
+  log={x=r.x+UI.PAD,y=r.y+UI.HEAD,w=inner,h=logH}}
+ L.maxScroll=math.max(0,#lines-math.floor(logH/UI.LINE))
+ UI.scroll=math.max(0,math.min(UI.scroll,L.maxScroll))
+ local by=r.y+UI.HEAD+logH+8
+ for i,row in ipairs(rows) do
+  row.x,row.y,row.w=r.x+UI.PAD,by,inner
+  L.options[i]=row
+  by=by+row.h+4
  end
  return L
+end
+-- The window's inside just now (src/ui/windows.lua).
+local function frame()
+ local x,y,w,h=Station.body()
+ return {x=x,y=y,w=w,h=h}
 end
 
 -- The chip shown while a hail waits and the window is closed.
@@ -124,15 +115,11 @@ local function chipRect(game)
  return {x=math.floor((W-w)/2),y=110,w=w,h=34}
 end
 
-function UI.blocksMouse(game)
+-- The chip's rect while a hail waits with the window closed, else nil.
+function UI.chip(game)
  local ch=current()
- if not ch or not visible(game,ch) then return false end
- local mx,my=love.mouse.getPosition()
- if UI.isOpen(game) then return inside(layout(game,ch),mx,my) end
- return inside(chipRect(game),mx,my)
+ if ch and visible(game,ch) and not UI.isOpen(game) then return chipRect(game) end
 end
--- The cursor shows while the window is up, so the answers can be clicked.
-function UI.wantsCursor(game) return UI.isOpen(game) end
 
 local function pick(ch,i)
  Comms.choose(ch,i)
@@ -142,51 +129,44 @@ end
 local NUMBER={}
 for i=1,9 do NUMBER[tostring(i)]=i;NUMBER['kp'..i]=i end
 
+-- C, anywhere in flight: answer, close, or call someone yourself.
 function UI.keypressed(game,key)
- local open=current()
- if game.state=='docked' and not (open and open.v.docked) then return false end
- if key=='c' and game.state~='docked' then
-  if current() then return UI.toggle(game) end
-  return UI.hail(game)
- end
- if not UI.isOpen(game) then return false end
- if key=='escape' then hide(game,open);return true end
+ if key~='c' or game.state=='docked' then return false end
+ if current() then return UI.toggle(game) end
+ return UI.hail(game)
+end
+-- Keys while it's the front window.
+function UI.key(game,key)
+ local ch=current()
+ if key=='escape' then UI.hide(game,ch);return true end
  local i=NUMBER[key]
  if i then
-  local ch=current()
-  local o=Comms.options(ch)[i]
+  local o=ch and Comms.options(ch)[i]
   if o and o.enabled then pick(ch,i) end
-  return true             -- the number is the window's while it's open
+  return true             -- the number is the window's while it's in front
  end
  return false
 end
 
-function UI.wheelmoved(game,dy)
+function UI.wheel(game,dy)
  local ch=current()
- if not ch or not UI.isOpen(game) then return false end
- local L=layout(game,ch)
- local mx,my=love.mouse.getPosition()
- if not inside(L,mx,my) then return false end
+ if not ch then return false end
+ local L=layout(ch,frame())
+ if L.maxScroll<=0 then return false end
  UI.scroll=math.max(0,math.min(L.maxScroll,UI.scroll+(dy>0 and 2 or -2)))
  return true
 end
 
-function UI.mousepressed(game,mx,my,button)
+function UI.press(game,mx,my,button)
  local ch=current()
- if not ch or not visible(game,ch) or button~=1 then return false end
- if not UI.isOpen(game) then
-  if inside(chipRect(game),mx,my) then UI.openId=ch.id;return true end
-  return false
+ if not ch or button~=1 then return end
+ for _,r in ipairs(layout(ch,frame()).options) do
+  if inside(r,mx,my) and r.enabled then pick(ch,r.index);return end
  end
- local L=layout(game,ch)
- if inside(L.close,mx,my) then hide(game,ch);return true end
- for _,r in ipairs(L.options) do
-  if inside(r,mx,my) then
-   if r.enabled then pick(ch,r.index) end
-   return true
-  end
- end
- return inside(L,mx,my)
+end
+function UI.pressChip(game)
+ local ch=current()
+ if ch then UI.openId,UI.scroll=ch.id,0 end
 end
 
 local function timer(ch)
@@ -221,24 +201,36 @@ local function moodLine(game,other)
  return role..' \194\183 '..tier
 end
 
-function UI.draw(game)
+-- Who you're talking to: the window's title.
+function UI.title(game)
  local ch=current()
- if not ch then return end
- -- a station call ends when you leave the station
- if ch.v.docked and game.state~='docked' then Comms.close(ch,'ended');return end
- if not visible(game,ch) then return end
- if not UI.isOpen(game) then return drawChip(game,ch) end
- local lg=love.graphics
- local L=layout(game,ch)
- Station.panel(L.x,L.y,L.w,L.h)
+ if not ch then return 'Comms' end
  local other=ch.speaker.isPlayer and ch.listener or ch.speaker
  local rec=ch.v.record
  local name=rec and (require('src.origins').display(rec) or require('src.npc_chat').shipName(rec)) or Comms.nameOf(other,game)
- Station.ledgerText(L.x+2,L.y,Comms.factionName(game,other)..' \194\183 '..name,moodLine(game,other))
- lg.setFont(HUD.font(12));lg.setColor(HUD.DIM)
- lg.printf(ch.v.docked and '1-9 answer   Esc leave' or '1-9 answer   C close',L.x,L.y+32,L.w-UI.PAD,'right')
+ return name..' \194\183 '..Comms.factionName(game,other)
+end
+
+function UI.drawChip(game)
+ local ch=current()
+ if ch and UI.chip(game) then drawChip(game,ch) end
+end
+-- A station call ends when you leave the station.
+function UI.update(game)
+ local ch=current()
+ if ch and ch.v.docked and game.state~='docked' then Comms.close(ch,'ended') end
+end
+
+function UI.draw(game)
+ local ch=current()
+ if not ch then return end
+ local lg=love.graphics
+ local L=layout(ch,frame())
+ local other=ch.speaker.isPlayer and ch.listener or ch.speaker
+ lg.setFont(HUD.font(13));lg.setColor(HUD.DIM)
+ lg.print(moodLine(game,other),L.x+UI.PAD,L.y+4)
  lg.setFont(HUD.font(16));lg.setColor(HUD.WARN)
- lg.printf(timer(ch),L.x,L.y+10,L.w-44,'right')
+ lg.printf(timer(ch),L.x,L.y+2,L.w-UI.PAD,'right')
  -- a countdown bar under the header
  local left=Comms.remaining(ch)
  if left and ch.enteredAt and ch.deadline then
@@ -246,13 +238,12 @@ function UI.draw(game)
   lg.setColor(HUD.AQUA[1],HUD.AQUA[2],HUD.AQUA[3],.5)
   lg.rectangle('fill',L.x+UI.PAD,L.y+UI.HEAD-6,(L.w-UI.PAD*2)*left/span,2)
  end
- Station.button(L.close,'x')
  -- the log, scrolled from the bottom
  lg.setFont(HUD.font(14))
  local fit=math.floor(L.log.h/UI.LINE)
  local last=#L.lines-UI.scroll
  local first=math.max(1,last-fit+1)
- lg.setScissor(L.log.x,L.log.y,L.log.w,L.log.h)
+ Kit.clip(L.log.x,L.log.y,L.log.w,L.log.h)
  local y=L.log.y
  for i=first,last do
   local line=L.lines[i]
@@ -263,7 +254,7 @@ function UI.draw(game)
   end
   y=y+UI.LINE
  end
- lg.setScissor()
+ Kit.unclip()
  if UI.scroll>0 then
   lg.setFont(HUD.font(11));lg.setColor(HUD.DIM)
   lg.printf('more below',L.log.x,L.log.y+L.log.h-12,L.log.w,'right')
@@ -271,7 +262,7 @@ function UI.draw(game)
  -- a rule, then the numbered answers
  lg.setColor(HUD.AQUA[1],HUD.AQUA[2],HUD.AQUA[3],.25)
  lg.rectangle('fill',L.x+UI.PAD,L.log.y+L.log.h+3,L.inner,1)
- local mx,my=love.mouse.getPosition()
+ local mx,my=Kit.mouse()
  lg.setFont(HUD.font(14))
  for _,r in ipairs(L.options) do
   local hot=r.enabled and inside(r,mx,my)
@@ -282,6 +273,7 @@ function UI.draw(game)
   lg.setColor(r.enabled and HUD.INK or HUD.DIM)
   for j,t in ipairs(r.lines) do lg.print(t,r.x+36,r.y+5+(j-1)*UI.LINE) end
  end
+ return L.h
 end
 
 return UI

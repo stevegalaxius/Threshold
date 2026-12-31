@@ -1,19 +1,18 @@
--- The Manage tab: your business at this station on one screen.
---   panes   Market stall, Buy orders, Industry (production lines, where
---           the station has any: src/ui/industry.lua) and Services (food,
---           water and shore leave: src/ui/services.lua) and Ownership
---           (your stake in the station and any stake it's selling:
---           src/stakes.lua)
---   left    This station (its standing toward you, what that unlocks,
---           whether it's home), your ships and storage here, and your
---           satellites wherever they are
---   right   your market stall (src/stalls.lua): rent it, pick a price
---           tag, click goods on and off it, and read what sold. NPCs shop
---           it on their visits (src/npc_shopping.lua).
+-- Your business at the station you're docked at, one pane at a time
+-- (View.pane). The market, ships and station windows show them
+-- (src/ui/desk.lua); what you own everywhere is in src/ui/business.lua.
+--   stall       your market stall (src/stalls.lua): rent it, pick a price
+--               tag, click goods on and off it, and read what sold. NPCs
+--               shop it on their visits (src/npc_shopping.lua).
+--   orders      goods NPC haulers bring here (src/buy_orders.lua)
+--   deliveries  ships brought here (src/ship_delivery.lua)
+--   stake       your stake in the station and any it's selling
+--               (src/stakes.lua)
 -- Drawn as tiles and cards in the property gold, not the Jobs board's rows.
 local data = require("src.data")
 local L = require("src.locations")
 local HUD, Station = require("src.hud"), require("src.ui.station")
+local Kit = require("src.ui.kit")
 local Stall = require("src.stalls")
 local Hold = require("src.inventory.hold")
 local Icons = require("src.icons")
@@ -28,6 +27,7 @@ local GOOD = { 0.5, 0.95, 0.6 }
 local TILE, GAP = 74, 8
 
 local text = require("src.ui.kit").text
+View.GOLD, View.GOOD = GOLD, GOOD
 local inside = require("src.ui.kit").inside
 local function itemName(id) return data.items[id] and data.items[id].name or id end
 -- The docked station and its node. At one of your forward bases (kind
@@ -56,7 +56,8 @@ local function card(x, y, w, h, title)
 	lg.setColor(GOLD[1], GOLD[2], GOLD[3], 0.6); lg.rectangle("fill", x + 1, y + 1, 4, 28)
 	text(x + 14, y + 6, w - 28, title, 13, GOLD)
 end
-local function bar(x, y, w, h, frac, col)
+View.card = card
+function View.bar(x, y, w, h, frac, col)
 	lg.setColor(1, 1, 1, 0.08); lg.rectangle("fill", x, y, w, h, 3, 3)
 	lg.setColor(col[1], col[2], col[3], 0.85); lg.rectangle("fill", x, y, math.max(0, math.min(1, frac)) * w, h, 3, 3)
 end
@@ -66,41 +67,20 @@ function View.layout(game)
 	local u = game.universe
 	local st, k = here(game)
 	local f = { x = x, y = y, w = w, h = h, st = st, k = k, tiles = {}, tags = {} }
-	f.side = { x = x, y = y, w = 340 }
-	-- each satellite's refuel order button (drawSide's rows)
-	f.sats = {}
-	local Sat = require("src.satellites")
-	local satTop = y + 144 + 104 + 36
-	for i, r in ipairs(Sat.mine(u)) do
-		f.sats[i] = { r = r, x = x + 340 - 14 - 112, y = satTop + (i - 1) * 46 - 3, w = 112, h = 22 }
-	end
-	-- the main column's panes: the stall, buy orders, the station's
-	-- industry (where it has any) and its services
-	local ids = { { "stall", "Market stall" }, { "orders", "Buy orders" }, { "deliveries", "Ship deliveries" } }
-	if require("src.ui.industry").has(st) then ids[#ids + 1] = { "industry", "Industry" } end
-	if require("src.ui.services").has(st) then ids[#ids + 1] = { "services", "Services" } end
-	ids[#ids + 1] = { "stake", "Ownership" }
 	-- (a forward base of yours: only what can be sent out to it)
-	if st and st.fob then ids = { { "orders", "Buy orders" }, { "deliveries", "Ship deliveries" } }; f.fob = st.sat end
-	f.panes = {}
-	local step=math.min(140,math.floor((w-352)/#ids))
- for i,p in ipairs(ids) do
-  f.panes[i]={id=p[1],label=p[2],x=x+352+(i-1)*step,y=y,w=step-6,h=32}
- end
-	local offered = false
-	for _, p in ipairs(f.panes) do if p.id == View.pane then offered = true end end
-	if not offered then View.pane = f.panes[1].id end
-	f.main = { x = x + 352, y = y + 40, w = w - 352, h = h - 40 }
-	if View.pane == "industry" or View.pane == "services" then f.view = View.pane; return f end
+	if st and st.fob then f.fob = st.sat; if View.pane ~= "deliveries" then View.pane = "orders" end end
+	f.main = { x = x, y = y, w = w, h = h }
 	if View.pane == "stake" then
 		f.stake = true
-		f.buyStake = { x = f.main.x + 24, y = f.main.y + 284, w = 220, h = 40 }
+		-- (in a narrow window its figures take a second or third row)
+		f.per = math.max(1, math.min(5, math.floor((w - 16) / 172)))
+		f.extra = (math.ceil(5 / f.per) - 1) * 48
+		f.buyStake = { x = f.main.x + 24, y = f.main.y + 284 + f.extra, w = 220, h = 40 }
 		return f
 	end
 	f.stall = k and Stall.get(u, k)
 	local m = f.main
 	if View.pane=='orders' or View.pane=='deliveries' then
-  f.main.x,f.main.w=x,w
   if View.pane=='deliveries' then return View.deliveryLayout(game,f) end
   return View.ordersLayout(game,f)
  end
@@ -131,56 +111,6 @@ function View.layout(game)
 	grid(sorted(hold), hold, f.holdTop + 24, "hold", rows)
 	f.ledgerTop = f.holdTop + 24 + rows * (TILE + GAP) + 14
 	return f
-end
-
-local function drawSide(game, f)
-	local u, s = game.universe, f.side
-	local Rep = require("src.reputation")
-	local cy = s.y
-	-- this station
-	local att = f.k and Rep.stationAttitude(u, f.k) or 0
-	card(s.x, cy, s.w, 132, "THIS STATION")
-	local home = u.home and L.canonical(u.home.key or "") == f.k
-	text(s.x + 14, cy + 36, s.w - 28, (f.st and f.st.name or "?") .. (home and "  ·  home" or ""), 15)
-	text(s.x + 14, cy + 58, s.w - 28, ("Standing: %s (%d)"):format(Rep.tierName(att), math.floor(att)), 13, HUD.DIM)
-	-- standing bar, -100..100, with the stall's line marked
-	local bx, by, bw = s.x + 14, cy + 82, s.w - 28
-	bar(bx, by, bw, 10, (att + 100) / 200, att >= Stall.minRep and GOOD or HUD.WARN)
-	local mx = bx + (Stall.minRep + 100) / 200 * bw
-	lg.setColor(GOLD); lg.rectangle("fill", mx - 1, by - 3, 2, 16)
-	text(s.x + 14, cy + 100, s.w - 28, att >= Stall.minRep and "Friendly enough to rent here" or "Stalls open at Friendly", 12, att >= Stall.minRep and GOOD or HUD.DIM)
-	cy = cy + 144
-	-- your ships and storage here
-	local ships = f.st and game:hangar(f.st) or {}
-	local storage = f.st and game:stationStorage(f.st)
-	local held, kinds = 0, 0
-	for _, n in pairs(storage and Hold.totals(storage) or {}) do held = held + n; kinds = kinds + 1 end
-	card(s.x, cy, s.w, 92, "YOURS HERE")
-	text(s.x + 14, cy + 36, s.w - 28, ("%d ship%s in the hangar"):format(#ships, #ships == 1 and "" or "s"), 13)
-	text(s.x + 14, cy + 58, s.w - 28, ("%d item%s in storage (%d kinds)"):format(held, held == 1 and "" or "s", kinds), 13)
-	cy = cy + 104
-	-- your satellites
-	local Sat = require("src.satellites")
-	local mine = Sat.mine(u)
-	local hh = 40 + math.max(1, #mine) * 46
-	card(s.x, cy, s.w, hh, ("YOUR SATELLITES · %d of %d"):format(#mine, Sat.playerCap))
-	if #mine == 0 then text(s.x + 14, cy + 38, s.w - 28, "None up. Buy a satellite package at a logistics station and use it in orbit.", 12, HUD.DIM) end
-	local J = require("src.sat_jobs")
-	for i, r in ipairs(mine) do
-		local ry = cy + 36 + (i - 1) * 46
-		local fuel = Sat.fuel(u, r)
-		local F = require("src.fields")[r.field]
-		text(s.x + 14, ry, s.w - 140, (F and F.name or r.field) .. " · " .. HUD.credits(r.earned or 0), 13)
-		bar(s.x + 14, ry + 22, s.w - 28, 8, fuel, fuel <= 0 and HUD.WARN or fuel < Sat.refuelAt and GOLD or HUD.AQUA)
-		-- refuel: send a hauler (a board job), or how that's going
-		local b = f.sats[i]
-		local o = J.offer(u, "satrefuel", r.id)
-		if o and o.owner then text(b.x - 20, b.y + 3, b.w + 20, "Hauler on the way", 11, GOOD, "right")
-		elseif o and (o.npcClaimAt or 0) <= (u.clock or 0) then text(b.x - 20, b.y + 3, b.w + 20, "Job posted", 11, GOLD, "right")
-		elseif fuel < 0.95 then
-			Station.button(b, "Send hauler", false, (u.credits or 0) >= J.pay)
-		else text(b.x - 20, b.y + 3, b.w + 20, "Full", 11, HUD.DIM, "right") end
-	end
 end
 
 local function drawTile(t, s, mx, my)
@@ -486,17 +416,11 @@ end
 function View.draw(game)
 	local f = View.layout(game)
 	local u = game.universe
-	local mx, my = love.mouse.getPosition()
- if not f.orders and not f.deliveries then drawSide(game,f) end
-	for _, p in ipairs(f.panes) do Station.button(p, p.label, View.pane == p.id, true) end
+	local mx, my = Kit.mouse()
  if f.deliveries then drawShipOrders(game,f,mx,my);return end
  if f.orders then drawOrders(game,f,mx,my);return end
 	local m = f.main
 	if f.stake then View.drawStake(game, f, mx, my); return end
-	if f.view then
-		require(f.view == "industry" and "src.ui.industry" or "src.ui.services").draw(game, mx, my, m.x, m.y, m.w, m.h)
-		return
-	end
 	if not f.stall then
 		card(m.x, m.y, m.w, 270, "MARKET STALL")
 		text(m.x + 24, m.y + 44, m.w - 48, "Rent a stall in this market", 20, HUD.INK)
@@ -554,7 +478,8 @@ function View.drawStake(game, f, mx, my)
 	local Stakes, Rent, T, Rep = require("src.stakes"), require("src.berth_rent"), require("src.tuning"), require("src.reputation")
 	local u, m, k = game.universe, f.main, f.k
 	local pct = function(x) return ("%d%%"):format(math.floor(x * 100 + 0.5)) end
-	card(m.x, m.y, m.w, 230, "YOUR STAKE IN " .. ((f.st and f.st.name or "THIS STATION"):upper()))
+	local ex = f.extra
+	card(m.x, m.y, m.w, 230 + ex, "YOUR STAKE IN " .. ((f.st and f.st.name or "THIS STATION"):upper()))
 	if not k or not Stakes.forSale(k) then
 		text(m.x + 24, m.y + 44, m.w - 48, "This station is run straight off its faction's books. It doesn't sell stakes.", 14, HUD.DIM)
 		return
@@ -571,45 +496,32 @@ function View.drawStake(game, f, mx, my)
 		{ ("%d/%d"):format(math.min(usedBerths, berths), berths), ("free outside berths (of %d)"):format(allBerths) },
 		{ HUD.credits(h and h.paid or 0), "dividends paid" } }
 	for i, v in ipairs(stats) do
-		local sx = m.x + 16 + (i - 1) * 172
-		text(sx, m.y + 40, 166, v[1], 18, i == 1 and GOLD or HUD.INK)
-		text(sx, m.y + 66, 166, v[2], 11, HUD.DIM)
+		local sx = m.x + 16 + (i - 1) % f.per * 172
+		local sy = m.y + math.floor((i - 1) / f.per) * 48
+		text(sx, sy + 40, 166, v[1], 18, i == 1 and GOLD or HUD.INK)
+		text(sx, sy + 64, 166, v[2], 11, HUD.DIM)
 	end
-	text(m.x + 16, m.y + 100, m.w - 32, ("Your share of the station's hangar and outside berths is yours rent-free, and your share comes off your market stall's rent. Once a game day the station pays out %s of what its account gained, split by share; a station losing money pays nothing.")
-		:format(pct(T.stakePayout)), 13, HUD.DIM)
-	text(m.x + 16, m.y + 160, m.w - 32, Stakes.ownsAll(u, k)
+	text(m.x + 16, m.y + 98 + ex, m.w - 32, ("Your share of the station's hangar and outside berths is yours rent-free, and your share comes off your market stall's rent. Once a game day the station pays out %s of what its account gained, split by share; a station losing money pays nothing.")
+		:format(pct(T.stakePayout)), 12, HUD.DIM)
+	text(m.x + 16, m.y + 188 + ex, m.w - 32, Stakes.ownsAll(u, k)
 		and ("You own the whole station. It still flies the %s flag."):format(Rep.FACTIONS[Rep.ofNode(k, u)] and Rep.FACTIONS[Rep.ofNode(k, u)].name or "independent")
 		or Stakes.strategic(k)
 		and "Its industry or homes make it strategic: its faction never sells a controlling share."
 		or "No industry and no homes: it can be bought outright.", 12, HUD.DIM)
 	local o = Stakes.offerAt(u, k)
-	card(m.x, m.y + 244, m.w, 120, "FOR SALE")
+	card(m.x, m.y + 244 + ex, m.w, 120, "FOR SALE")
 	if not o then
-		text(m.x + 24, m.y + 284, m.w - 48, "Nothing for sale right now. A station sells a stake when its account runs low, or as part of an event.", 13, HUD.DIM)
+		text(m.x + 24, m.y + 284 + ex, m.w - 48, "Nothing for sale right now. A station sells a stake when its account runs low, or as part of an event.", 13, HUD.DIM)
 		return
 	end
 	local hours = math.max(0, math.floor((o.expires - (u.clock or 0)) / 3600))
-	text(m.x + 260, m.y + 290, m.w - 280, ("%s of the station for %s (%s). Offer ends in %d h."):format(pct(o.share), HUD.credits(o.price), o.reason, hours), 14, HUD.INK)
+	text(m.x + 260, m.y + 280 + ex, m.w - 280, ("%s of the station for %s (%s). Offer ends in %d h."):format(pct(o.share), HUD.credits(o.price), o.reason, hours), 14, HUD.INK)
 	Station.button(f.buyStake, "Buy " .. pct(o.share), inside(f.buyStake, mx, my), Stakes.canBuy(u, k))
 end
 
 function View.mousepressed(game, mx, my, button)
 	local f = View.layout(game)
 	local u = game.universe
-	-- satellites: send a hauler to refuel one
-	if button == 1 then
-		for _, b in ipairs((f.orders or f.deliveries) and {} or f.sats) do
-			if inside(b, mx, my) then
-				local J = require("src.sat_jobs")
-				if not J.offer(u, "satrefuel", b.r.id) or (J.offer(u, "satrefuel", b.r.id).npcClaimAt or 0) > (u.clock or 0) then
-					local ok, why = require("src.satellites").orderRefuel(u, b.r.id)
-					game:toast(ok and ("REFUEL JOB POSTED: " .. HUD.credits(J.pay) .. " WHEN IT'S DONE") or (why or ""):upper(), 2.5)
-				end
-				return true
-			end
-		end
-		for _, p in ipairs(f.panes) do if inside(p, mx, my) then View.pane = p.id; return true end end
-	end
 	if f.deliveries then return button~=1 or deliveryClick(game,f,mx,my) end
  if f.orders then return View.ordersClick(game, f, mx, my, button) end
 	if f.stake then
@@ -617,10 +529,6 @@ function View.mousepressed(game, mx, my, button)
 			local ok, o = require("src.stakes").buy(u, f.k)
 			game:toast(ok and ("BOUGHT %d%% OF THIS STATION"):format(math.floor(o.share * 100 + 0.5)) or (o or ""):upper(), 2.5)
 		end
-		return true
-	end
-	if f.view then
-		if f.view == "industry" and button == 1 then require("src.ui.industry").mousepressed(game, mx, my) end
 		return true
 	end
 	if not f.stall then
@@ -652,10 +560,9 @@ function View.wheelmoved(game, y)
  if View.pane=='orders' then View.catScroll=View.catScroll-y end
  if View.pane=='deliveries' then
   local f=View.layout(game)
-  local mx,my=love.mouse.getPosition()
+  local mx,my=Kit.mouse()
   if inside(f.shipOrders,mx,my) then View.deliveryScroll=(View.deliveryScroll or 0)-y
   else View.shipScroll=(View.shipScroll or 0)-y end
  end
-	if View.pane == "industry" then require("src.ui.industry").wheelmoved(game, y) end
 end
 return View

@@ -3,17 +3,23 @@ local Live=require('src.live_ships')
 local Fields = require('src.fields')
 local Locations = require('src.locations')
 local HUD = require('src.hud')
+local Kit = require('src.ui.kit')
 local Graph = require('src.travelgraph')
 local Map = {}
 local lg = love.graphics
 local colors = {
  station={.55,.92,1}, buoy={.5,.65,.75}, driver={1,.75,.3},
- moon_gate={.7,.65,1}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
+ moon_gate={.7,.65,1}, billboard={.95,.8,.45}, ship={.65,.75,.8}, husk={.65,.65,.65}, satellite={.6,.75,.6}, container={.7,.85,.45}
 }
 
 function Map.isOpen(game) return game.localMap ~= nil end
+-- The small map in a window (Map.drawSmall) puts its own rect and view here
+-- while it draws, and everything below works in those.
+local small
+local function state(game) return small and small.state or game.localMap end
 local function viewport()
  local w,h=lg.getDimensions()
+ if small then return small.view,w,h end
  return {x=24,y=88,w=w-328,h=h-154},w,h
 end
 local function playerPos(game)
@@ -123,13 +129,14 @@ function Map.update(game)
  end
 end
 function Map.toScreen(game,x,y)
- local v=viewport(); local m=game.localMap; local s=m.base*m.zoom
+ local v=viewport(); local m=state(game); local s=m.base*m.zoom
  return v.x+v.w/2+(x-m.x)*s,v.y+v.h/2+(y-m.y)*s
 end
 function Map.toWorld(game,x,y)
- local v=viewport(); local m=game.localMap; local s=m.base*m.zoom
+ local v=viewport(); local m=state(game); local s=m.base*m.zoom
  return m.x+(x-v.x-v.w/2)/s,m.y+(y-v.y-v.h/2)/s
 end
+local function dev() return require('src.tuning').devTools end
 local function destinations() return require('src.debugtravel').areas() end
 local function destinationRows()
  return math.max(1,math.min(10,math.floor((lg.getHeight()-100)/24)))
@@ -194,7 +201,7 @@ end
 function Map.mousepressed(game,x,y,button)
  if not Map.isOpen(game) then return false end
  local v,w=viewport(); local m=game.localMap
- if button==1 and x>=24 and x<=304 and y>=52 and y<=78 then
+ if dev() and button==1 and x>=24 and x<=304 and y>=52 and y<=78 then
   m.destinationOpen=not m.destinationOpen;m.drag=nil;return true
  end
  if m.destinationOpen then
@@ -208,7 +215,7 @@ function Map.mousepressed(game,x,y,button)
  end
  if button==1 then
   if x>w-100 and y<65 then game.localMap=nil; return true end
-  if inside(v,x,y) then
+  if dev() and inside(v,x,y) then
    local id=require('src.ui.alife_overlay').pick(game,Map.toScreen,x,y)
    if id then
     require('src.ui.alife_overlay').select(id,game)
@@ -230,7 +237,7 @@ function Map.mousepressed(game,x,y,button)
   if inside(v,x,y) then for _,p in ipairs(Map.farStations(game)) do try(p) end end
   if hit then m.selected=hit.id;require('src.ui.alife_overlay').select(nil); return true end
  end
- if button==2 and inside(v,x,y) then
+ if dev() and button==2 and inside(v,x,y) then
   require('src.debugtravel').point(game,Map.toWorld(game,x,y))
   m.drag=nil
   return true
@@ -243,30 +250,14 @@ function Map.mousereleased(game)
  game.localMap.drag=nil; return true
 end
 
-function Map.draw(game)
- if not Map.isOpen(game) then return end
- local v,w,h=viewport(); local m=game.localMap
+-- The chart itself, clipped to the view v.
+local function drawChart(game,v)
+ local m=state(game)
  local f=Fields[game.fieldId]; local clock=game.universe.clock
  local area=areaOf(game)
  local scale=m.base*m.zoom
- lg.push('all'); lg.origin()
- lg.setColor(.015,.035,.055,.98); lg.rectangle('fill',0,0,w,h)
- lg.setFont(HUD.font(20)); lg.setColor(HUD.AQUA)
- local name=game.lane and (Fields[game.trip.from].name..' / '..Fields[game.trip.to].name) or f.name
  local planet,sx,sy=systemFrame(game)
- if planet then
-  local here=game.space and not game.space.core and 'open space' or Fields[area].name
-  lg.print('SYSTEM MAP  /  '..Fields[planet].name..' system  /  '..here,24,22)
- else
- lg.print('LOCAL MAP  /  '..name,24,22)
- end
- lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
- lg.print('M / Esc  close',w-110,30)
- lg.print('Drag to pan   /   Wheel to zoom   /   Home fit region   /   P center on ship',24,h-33)
- lg.print('Live map',w-90,h-33)
- lg.print('Debug: right-click map to teleport   /   click an NPC to inspect (F6)   /   N connections   L labels',320,60)
- lg.setColor(.3,.55,.65,.3); lg.rectangle('line',v.x,v.y,v.w,v.h)
- lg.setScissor(v.x,v.y,v.w,v.h)
+ Kit.clip(v.x,v.y,v.w,v.h)
  local cx,cy=Map.toScreen(game,0,0)
  if planet then
   local T=require('src.tuning')
@@ -437,6 +428,20 @@ function Map.draw(game)
    end
   end
  end)
+ -- the billboards (Game:billboards): a small bar, one tick per panel; the
+ -- ad names beside it when zoomed in close enough to read them
+ if game.billboards then
+  lg.setColor(colors.billboard)
+  for _,b in ipairs(game:billboards()) do
+   if b.x and b.a then
+    local x,y=Map.toScreen(game,b.x,b.y)
+    local half=b.kind=='long' and 6 or 3
+    local c,s=math.cos(b.a),math.sin(b.a)
+    lg.line(x-c*half,y-s*half,x+c*half,y+s*half)
+    if scale>0.02 then lg.print(table.concat(b.ads,' / ')..(b.animated and ' (cycles)' or ''),x+6,y+2) end
+   end
+  end
+ end
  require('src.ui.alife_overlay').draw(game,Map.toScreen,HUD.font(12))
  local places,far=Map.places(game),Map.farStations(game)
  local function name(p,x,y)
@@ -472,7 +477,56 @@ function Map.draw(game)
  if units*scale<45 then units=units*5 end
  lg.setColor(HUD.DIM); lg.line(v.x+16,v.y+v.h-22,v.x+16+units*scale,v.y+v.h-22)
  lg.print(('%g world units'):format(units),v.x+16,v.y+v.h-42)
- lg.setScissor()
+ Kit.unclip()
+end
+
+-- The small map (a window, src/ui/desk.lua): the same chart round your ship,
+-- usable while you fly. Wheel zooms.
+Map.small={zoom=1}
+function Map.drawSmall(game,r)
+ local sm=Map.small
+ local px,py=playerPos(game)
+ -- (zoom 1 shows this much of the world across the window)
+ local across=require('src.tuning').smallMapAcross
+ small={view=r,state={x=px,y=py,base=math.min(r.w,r.h)/across,zoom=sm.zoom}}
+ lg.push('all')
+ lg.setColor(.015,.035,.055,.9);lg.rectangle('fill',r.x,r.y,r.w,r.h)
+ lg.setFont(HUD.font(11))
+ local ok,err=pcall(drawChart,game,r)
+ small=nil
+ lg.pop()
+ if not ok then error(err,0) end
+end
+function Map.wheelSmall(dy)
+ Map.small.zoom=math.max(.05,math.min(8,Map.small.zoom*1.2^dy))
+ return true
+end
+
+function Map.draw(game)
+ if not Map.isOpen(game) then return end
+ local v,w,h=viewport(); local m=game.localMap
+ local f,area=Fields[game.fieldId],areaOf(game)
+ lg.push('all'); lg.origin()
+ lg.setColor(.015,.035,.055,.98); lg.rectangle('fill',0,0,w,h)
+ lg.setFont(HUD.font(20)); lg.setColor(HUD.AQUA)
+ local name=game.lane and (Fields[game.trip.from].name..' / '..Fields[game.trip.to].name) or f.name
+ local planet=systemFrame(game)
+ if planet then
+  local here=game.space and not game.space.core and 'open space' or Fields[area].name
+  lg.print('SYSTEM MAP  /  '..Fields[planet].name..' system  /  '..here,24,22)
+ else
+ lg.print('LOCAL MAP  /  '..name,24,22)
+ end
+ lg.setFont(HUD.font(12)); lg.setColor(HUD.DIM)
+ lg.print('M / Esc  close',w-110,30)
+ lg.print('Drag to pan   /   Wheel to zoom   /   Home fit region   /   P center on ship',24,h-33)
+ lg.print('Live map',w-90,h-33)
+ if dev() then lg.print('Debug: right-click map to teleport   /   click an NPC to inspect (F6)   /   N connections   L labels',320,60) end
+ lg.setColor(.3,.55,.65,.3); lg.rectangle('line',v.x,v.y,v.w,v.h)
+ drawChart(game,v)
+ lg.setFont(HUD.font(12))
+ local places,far=Map.places(game),Map.farStations(game)
+ local px,py=playerPos(game)
  lg.setColor(HUD.AQUA); lg.print('LOCATIONS',w-280,74)
  local function detail(p)
   if m.selected~=p.id then return end
@@ -489,7 +543,7 @@ function Map.draw(game)
  end
  for _,p in ipairs(far) do detail(p) end
  lg.setColor(HUD.DIM); lg.print('Nearby: ships / wrecks / cargo',w-280,h-65)
- drawDestinationDropdown(game)
+ if dev() then drawDestinationDropdown(game) end
  lg.pop()
 end
 return Map
