@@ -2545,6 +2545,8 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
  end
  require('tests.lost_base')(fresh())
  require('tests.crash_net')(fresh())
+ require('tests.content_refs')()
+ require('tests.container_life')(fresh())
  require('tests.hail')()
  -- last: it loads the data again, as a restart does
  require('tests.editor_content')(fresh())
