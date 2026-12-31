@@ -738,10 +738,11 @@ function W.crewOf(u,inst,id)
  if not r then return end
  if S.hiredBy(u,r) then return inst.playerSigned and 'player' or nil end
  local function onIt(h) return h and h.task and h.task.kind=='site_bounty' and h.task.site==inst.id end
- if onIt(r) then return r.id end
+ -- (a crewmate on a slot of its own is still its boss's crew)
  local q=S.of(u,r)
  local boss=q and q.leader~=r.id and u.npcs[q.leader or '']
  if boss and onIt(boss) then return boss.id end
+ if onIt(r) then return r.id end
 end
 -- A wildcat robbed or killed someone round its planet.
 function W.harm(u,r)
@@ -760,9 +761,11 @@ function W.death(u,r,killer)
  local inst=r.wildcat and sites(u)[r.wildcat.site]
  -- (a bounty job held on it ends either way: src/bounty_quests.lua)
  if inst and inst.bounty then local Q=package.loaded['src.quests'];if Q and Q.warrantDeath then Q.warrantDeath(u,r,killer) end end
+ -- (whoever's death it was, even nobody's, is the hideout's last kill
+ -- for now: a crew is paid its prize only if the last one was its own)
+ if inst and inst.bounty and not inst.deep then inst.lastKill=W.crewOf(u,inst,killer) end
  if not inst or not inst.bounty or not (k or killer=='player') then return end
- if inst.deep then require('src.deadspace').killed(u,inst,r,killer)
- else inst.lastKill=W.crewOf(u,inst,killer) end
+ if inst.deep then require('src.deadspace').killed(u,inst,r,killer) end
  local station=inst.bounty.station
  local pay=W.perHead(r)
  inst.bounty.paid=(inst.bounty.paid or 0)+1
