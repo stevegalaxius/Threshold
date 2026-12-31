@@ -651,13 +651,20 @@ function Game:billboards()
 							end, packed = true }, spool, kk, "single", quiet or nil, area)
 						end
 					end
-					if W.longBoards[id] and ends[1] then
-						local d, side = ends[1].d, ends[1].side
-						add({ place = function()
-							if not st.body or st.body:isDestroyed() then return end
-							local x, y, a = at(d, side, d.x2 + d.runway + cfg.long.out, 0)
-							return x, y, a + pi / 2
-						end, packed = true }, spool, id .. ":long", "long", nil, area)
+					-- a long board off to the side, `ahead` px along the station's
+					-- orbit: it keeps its place by the station but not its spin, and
+					-- turns to face ships on its own (updateBillboards)
+					if W.longBoards[id] then
+						local ahead = cfg.long.ahead
+						add({ place = function(_, clock)
+							if m.type == "orbit" and m.radius and m.radius > 0 then
+								local m2 = setmetatable({ phase = m.phase + ahead / m.radius }, { __index = m })
+								local x, y, a = Locations.motionPosition(m2, clock)
+								return x + cx, y + cy, a + pi / 2
+							end
+							local x, y = Locations.position(id, clock)
+							return x + ahead, y, pi / 2
+						end }, spool, id .. ":long", "long", nil, area)
 					end
 				end
 			end

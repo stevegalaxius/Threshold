@@ -600,8 +600,8 @@ W.navigation={
 --  beside each dock's runway (each end of a tunnel), `side` px out from its
 --  edge, the first `first` px past the door and the next `step` further,
 --  turning with the station.
--- long: a station in W.longBoards gets one long turning board `out` px past
---  the end of its first runway.
+-- long: a station in W.longBoards gets one long board off to its side,
+--  `ahead` px along its orbit, that turns to face the nearest ship.
 -- quiet: a station not in W.stationAds has one board, at its first dock,
 --  that cycles through `cycle` ads, `every` seconds apiece.
 -- circle: a station's ring (W.stationRings, below) stands `radius` px round
@@ -631,7 +631,7 @@ W.navigation={
 --  station-keeping puffs (a range).
 W.billboards={
  approach={first=300,step=600,side=420},
- long={out=900},
+ long={ahead=5000},
  quiet={cycle=3,every=18},
  circle={radius=3400},
  orbitRing={earth=5,luna=1,jupiter=4,mars=2,venus=1,saturn=2,ring=1},
@@ -687,7 +687,7 @@ W.stationRings={
  ['station:saturn_3']=6,['station:saturn_2']=3,['station:uranus_3']=6,
  ['station:triton_3']=6,['station:pluto_1']=6,
 }
--- Stations with a long turning board past the end of their first runway.
+-- Stations with a long turning board off to one side.
 W.longBoards={
  ['station:earth_1']=true,['station:earth_2']=true,['station:venus_4']=true,
  ['station:mercury_2']=true,['station:mars_3']=true,['station:mars_5']=true,
