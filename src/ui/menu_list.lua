@@ -136,20 +136,21 @@ end
 
 function List.settings()
 	local items = {}
+	local silent = require("src.sound").problem
 	for _, s in ipairs(Settings.LIST) do
 		local on = Settings.get(s.key)
 		if s.steps then
 			-- a level: each press goes to the next one round
 			local at = 1
 			for i, v in ipairs(s.steps) do if v == on then at = i end end
-			items[#items + 1] = { label = s.label, detail = on == 0 and "Off" or on .. "%",
+			items[#items + 1] = { label = s.label, detail = on == 0 and "Off" or on .. "%" .. (silent and s.key == "sound" and ", not working" or ""),
 				run = function() Settings.set(s.key, s.steps[at % #s.steps + 1]) end }
 		else
 			items[#items + 1] = { label = s.label, detail = on and "On" or "Off",
 				run = function() Settings.set(s.key, not Settings.get(s.key)) end }
 		end
 	end
-	return { title = "SETTINGS", items = items, note = "Esc to go back" }
+	return { title = "SETTINGS", items = items, note = silent and "No sound: " .. silent:match("[^\n]*"):sub(1, 90) or "Esc to go back" }
 end
 
 return List

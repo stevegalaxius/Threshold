@@ -368,8 +368,7 @@ function Sound.update(current, quiet)
 	if not Sound.on then return end
 	local err = thread:getError()
 	if err or not thread:isRunning() then
-		print("sound stopped: " .. tostring(err or "the audio thread ended"))
-		Sound.on = false
+		Sound.failed(tostring(err or "the audio thread ended"))
 		return
 	end
 	Sound.report = outbox:pop() or Sound.report
@@ -440,7 +439,11 @@ end
 -- Content must be loaded. Safe to call again. link stands in for the audio
 -- thread in the tests: { inbox, outbox, thread }.
 function Sound.start(link)
-	if Sound.on or not link and not (love.audio and love.sound and love.thread) then return end
+	if Sound.on then return end
+	if not link and not (love.audio and love.sound and love.thread) then
+		Sound.problem = rawget(_G, "NO_SOUND") and "started with " .. NO_SOUND or "LÖVE has no audio here"
+		return
+	end
 	if link then inbox, outbox, thread = link.inbox, link.outbox, link.thread
 	else
 		inbox, outbox = love.thread.newChannel(), love.thread.newChannel()
@@ -449,7 +452,20 @@ function Sound.start(link)
 	end
 	inbox:push({ want = wanted() })
 	for name, f in pairs(listeners) do events.on(name, f) end
-	Sound.on = true
+	Sound.on, Sound.problem = true, nil
+end
+
+-- The audio thread died. Windows shows nobody what's printed, so the
+-- reason also goes in sound.log in the save folder and in the settings
+-- menu. It gets two more tries: a device can come and go.
+local tries = 0
+function Sound.failed(why)
+	print("sound stopped: " .. why)
+	Sound.on, Sound.problem = false, why
+	for name, f in pairs(listeners) do events.off(name, f) end
+	love.filesystem.append("sound.log", os.date("%Y-%m-%d %H:%M:%S ") .. why .. "\n")
+	tries = tries + 1
+	if tries < 3 then Sound.start() end
 end
 
 function Sound.stop()

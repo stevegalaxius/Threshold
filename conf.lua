@@ -13,11 +13,16 @@ function love.conf(t)
 	t.window.vsync = 1
 
 	-- Sound (src/sound.lua) is for playing: tests, probes and tools run
-	-- without it. --nosound turns it off for a session.
-	local plays = { ["--nodev"] = true, ["--plainsave"] = true, ["--bridge"] = true, ["--port"] = true, ["--seed"] = true }
+	-- without it. Anything else plays with it, a flag we don't know
+	-- included (--console is LÖVE's own), so a shortcut can't silence the
+	-- game by accident. --nosound turns it off for a session.
+	local quiet = { ["--nosound"] = true, ["--soak"] = true, ["--probe"] = true, ["--prices"] = true, ["--industrycatalogue"] = true,
+		["--econhealth"] = true, ["--econmodel"] = true, ["--econcapture"] = true, ["--commsshot"] = true, ["--dockprobe"] = true,
+		["--playerdock"] = true, ["--dockroutes"] = true, ["--cyclercrowd"] = true, ["--hirecycler"] = true, ["--wreckhaul"] = true }
 	for _, a in ipairs(arg or {}) do
-		if type(a) == "string" and a:match("^%-%-") and not plays[a] then
+		if type(a) == "string" and (quiet[a] or a:match("^%-%-%a*test$")) then
 			t.modules.audio, t.modules.sound = false, false
+			NO_SOUND = a
 		end
 	end
 end

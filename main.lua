@@ -85,7 +85,7 @@ function love.load(args)
 	-- save) happens behind it; test runs load straight away.
 	local plain = true
 	for _, a in ipairs(args or {}) do
-		if a:match("^%-%-") then plain = false end
+		if a:match("^%-%-") and a ~= "--console" and a ~= "--nosound" then plain = false end
 	end
 	if plain then
 		require("src.settings").load()
