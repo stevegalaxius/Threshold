@@ -181,7 +181,8 @@ function Mixer:play(id, scale, gain, pan, cutoff, echo, rate, far)
 	if not take then return end
 	local l, r, dl, dr, kl, kr = ears(pan)
 	self.seed = Synth.nextRandom(self.seed)
-	self.shots[#self.shots + 1] = { take = take, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
+	local big = self.recipes[id].big
+	self.shots[#self.shots + 1] = { take = take, big = big, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
 		far = far, echo = echo, keepL = keep(cutoff * kl), keepR = keep(cutoff * kr), z = 0, y = 0, rate = rate * bend * (1 + 0.025 * self.seed / 2147483648) }
 end
 
@@ -419,7 +420,9 @@ function Mixer:block(out, at)
 	i = 1
 	while i <= #self.shots do
 		local s, done = self.shots[i], nil
-		local near = s.far < 0.12
+		-- (big: a blast on the screen is up front with your own guns, keeps
+		-- its weight and pushes the rest down, however many hits are nearer)
+		local near = s.far < (s.big and 0.5 or 0.12)
 		s.pos, s.z, s.y, done = addShot(s.take.buf, s.take.right, s.take.n, near and self.shotL or self.farL, near and self.shotR or self.farR, self.fieldL, self.fieldR,
 			n, s.pos, s.rate, s.z, s.y, s.keepL, s.keepR, s.lateL, s.lateR, s.l, s.r, 1 - 0.5 * s.far, s.echo)
 		if done then self.shots[i] = self.shots[#self.shots]; self.shots[#self.shots] = nil else i = i + 1 end

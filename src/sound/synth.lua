@@ -23,7 +23,7 @@ local bit = require("bit")
 local bxor, lshift, rshift, tobit = bit.bxor, bit.lshift, bit.rshift, bit.tobit
 local sqrt, sin, exp, tan, abs, max, min, floor, pi = math.sqrt, math.sin, math.exp, math.tan, math.abs, math.max, math.min, math.floor, math.pi
 
-local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7 } }
+local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7 } }
 local RATE = Synth.RATE
 local TAU = 2 * pi
 
@@ -258,15 +258,15 @@ end
 -- wave = "fire": noise in third-octave bands, each living its own life.
 -- shape = { { Hz, dB, fade in, hold, fade out }, ... } low to high, and the
 -- bands between two points are in between. gusts = { dB, shared }: how hard
--- the level tears about, at every speed from 3 to 200 times a second at
--- once, and how much of that all the bands do together. One filter and one
+-- the level tears about, at every speed from 12 to 200 times a second at
+-- once (slower, and one bang is heard to pump up and down), and how much of that all the bands do together. One filter and one
 -- fade over static is an old console's explosion.
 local function fire(src, count, l, long, cutoff, s, pause)
 	local shape, gusts, shared = l.shape, l.gusts and l.gusts[1] or 6, l.gusts and l.gusts[2] or 0.6
 	local SLOT = 64
 	local slots = floor(count / SLOT) + 2
 	local function weather(to, depth)
-		local speed, share = 3, 1
+		local speed, share = 12, 1
 		while speed < 220 do
 			local a, b, at, step = 0, 0, 1, speed * SLOT / RATE
 			for i = 0, slots - 1 do
@@ -316,6 +316,40 @@ local function fire(src, count, l, long, cutoff, s, pause)
 			y1, y2 = 2 * v1 - y1, 2 * v2 - y2
 			src[i] = src[i] + kq * v1 * level
 		end
+	end
+	return s
+end
+
+-- wave = "tear": metal giving way. It sticks, strains and slips, f times a
+-- second, never evenly (strain: how unevenly), each slip a tick. On its own
+-- it's a rattle; through something solid, it groans.
+local function tear(src, count, l, f0, f1, ft, s)
+	local at, lean = 0, 0
+	while at < count do
+		s = nextRandom(s); lean = lean * 0.93 + s * NOISE * 0.37 * (l.strain or 0.5)
+		s = nextRandom(s); local amp = (0.35 + 0.65 * abs(s * NOISE)) * (s < 0 and -1 or 1)
+		local first = floor(at)
+		for i = first, min(count - 1, first + 90) do src[i] = src[i] + amp; amp = amp * 0.93 end
+		s = nextRandom(s)
+		at = at + max(20, RATE / (f1 + (f0 - f1) * exp(-at / RATE / ft)) * 2 ^ (lean * 1.6) * (1 + 0.35 * (l.strain or 0.5) * s * NOISE))
+	end
+	return s
+end
+
+-- gate = { times a second, how open at first, how open at the end, seconds }:
+-- the layer cut dead and let back at random, hard edges and all, less and
+-- less of it getting through. An engine choking on what's left.
+local function gate(buf, n, first, g, long, s)
+	local level, to, wait = 1, 1, 0.5 / g[1] * RATE
+	for i = first, n - 1 do
+		wait = wait - 1
+		if wait <= 0 then
+			local t = min(1, (i - first) / RATE / (g[4] * long))
+			s = nextRandom(s); to = abs(s * NOISE) < g[2] + (g[3] - g[2]) * t and 1 or 0
+			s = nextRandom(s); wait = RATE / g[1] * (0.35 + 1.5 * (s * NOISE) ^ 2)
+		end
+		level = level + (to - level) * 0.035
+		buf[i] = buf[i] * level
 	end
 	return s
 end
@@ -403,6 +437,8 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
 		elseif wave == "shock" then
 			s = shock(src, count, l, long, s, pause); hold = l.d and hold or count
+		elseif wave == "tear" then
+			s = tear(src, count, l, f0, f1, ft, s)
 		elseif wave == "fire" then
 			s = fire(src, count, l, long, scale ^ CUTOFF, s, pause); hold = count
 		else
@@ -603,12 +639,13 @@ function Synth.render(recipe, scale, seed, pause)
 	local out, right = ffi.new("float[?]", n), Synth.stereo(recipe) and ffi.new("float[?]", n)
 	local s, vary, pitch = Synth.seedState(seed or 1), recipe.vary or 0.06, scale ^ PITCH
 	for _, l in ipairs(recipe.layers) do
-		if l.comb or l.pan or l.wide or l.through then
+		if l.comb or l.pan or l.wide or l.through or l.gate then
 			-- (wide: each ear hears its own noise)
 			for side = 1, l.wide and right and 2 or 1 do
 				local part = ffi.new("float[?]", n)
 				s = addLayer(part, n, l, scale, s, vary, pause)
 				if l.comb then comb(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.comb[1] * pitch, l.comb[2], l.comb[3]) end
+				if l.gate then s = gate(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.gate, scale ^ LENGTH, s) end
 				if l.through then s = through(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.through, pitch, scale ^ LENGTH, s, pause) end
 				local pan = l.wide and side * 2 - 3 or l.pan or 0
 				local a, b = l.wide and (side == 1 and 1 or 0.15) or min(1, 1 - pan), l.wide and (side == 2 and 1 or 0.15) or min(1, 1 + pan)

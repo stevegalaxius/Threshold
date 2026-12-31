@@ -12,6 +12,9 @@
 	  max = 6 (never longer than this many seconds)
 	  layers = { ... } }
 
+	  big = true: heard up front, over nearer small things, anywhere on
+	       the screen. For blasts
+
 	  lp = a low-pass on the whole thing, after drive. It takes the fizz off
 	       a hard-driven sound, and the life too: use it sparingly
 	  room = { seconds, how much, lp }   the space it goes off in, in stereo
@@ -36,6 +39,8 @@
 	         shock  a blast as pressure: n jumps of it, len seconds each, over
 	                spread seconds. roll = how much longer the late ones are,
 	                soft = how fast they lose their edge. The base of any bang
+	         tear   metal sticking and slipping, f times a second, strain =
+	                how unevenly. Put it through something and it groans
 	         fire   noise in some 25 bands, each with its own rise and fall:
 	                shape = { { Hz, dB, a, h, d }, ... }, gusts = { dB, shared }
 	  f      pitch in Hz. { from, to, seconds } slides, as do the filters
@@ -47,6 +52,8 @@
 	  comb = { f, back, lp }   heard down a pipe f Hz long: noise comes out
 	         with a note and its harmonics. back = how much rings on (0..0.95,
 	         below 0 for a pipe shut at one end), lp = what the walls soak up
+	  gate = { times a second, open at first, open at the end, seconds }
+	         cut dead and let back at random, less and less of it
 	  through = { f, n, d, damp, mix }   heard through something solid that it
 	         shakes: n resonances up from f, dead in d seconds. 0.01 is a
 	         latch, 0.035 a hull, 0.2 a gong
@@ -206,15 +213,17 @@ sound { id = "rock_break", gain = 0.6, drive = 1.5, takes = 4, vary = 0.14, laye
 
 -- Explosions ------------------------------------------------------------------
 
--- An explosion: pressure (shock), the hull it goes off against (through), torn
--- gas (fire), and bits of plate coming down. Nothing in it slides in pitch:
--- a falling sine under a blast is the oldest arcade sound there is.
-sound { id = "explosion", gain = 0.97, drive = 1.2, takes = 4, vary = 0.1, layers = {
-	{ wave = "shock", len = 0.006, n = 260, spread = 0.05, roll = 0.6, soft = 0.001, gain = 0.9 },
-	{ wave = "shock", len = 0.0035, n = 90, spread = 0.08, roll = 0.8, soft = 0.001, at = 0.01, through = { 70, 56, 0.035, 0.4, 0.85 }, gain = 0.5, wide = true },
-	{ wave = "fire", shape = { { 40, -2, 0.006, 0.12, 0.17 }, { 90, 0, 0.004, 0.12, 0.15 }, { 250, -7, 0.003, 0.06, 0.13 }, { 1000, -15, 0.002, 0.05, 0.13 }, { 4000, -15, 0.002, 0.03, 0.12 }, { 11000, -21, 0.002, 0.02, 0.08 } }, gusts = { 8, 0.85 }, gain = 0.7, wide = true },
-	{ wave = "shock", len = 0.0006, n = 14, spread = 0.18, at = 0.14, roll = 0.2, soft = 0, through = { 340, 22, 0.012, 0.3, 0.7 }, gain = 0.13, wide = true },
-} }
+-- Blasts are nearly always somebody else's, a long way off across empty space.
+-- So that's what these are: an edge that gets through, and then the space
+-- shuts on it (lp, closing fast) and only the weight arrives, rolling on. The
+-- _near ones are the same blast with nothing in the way, for one on top of
+-- you or your own ship going (src/sound.lua picks by distance).
+local BLAST = {
+	{ wave = "shock", len = 0.0075, n = 340, spread = 0.075, roll = 0.7, soft = 0.0012, gain = 1 },
+	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.85, wide = true },
+}
+sound { id = "explosion", gain = 0.97, big = true, drive = 1.2, takes = 4, vary = 0.1, lp = { 9000, 230, 0.045 }, room = { 0.45, 0.4, 260 }, layers = BLAST }
+sound { id = "explosion_near", gain = 0.97, big = true, drive = 1.2, takes = 3, vary = 0.1, layers = BLAST }
 
 -- Flak bursting: a small one of those, and splinters.
 sound { id = "airburst", gain = 0.68, drive = 0.8, takes = 4, vary = 0.13, layers = {
@@ -223,15 +232,14 @@ sound { id = "airburst", gain = 0.68, drive = 0.8, takes = 4, vary = 0.13, layer
 	{ wave = "shock", len = 0.0004, n = 14, spread = 0.09, at = 0.05, roll = 0.2, soft = 0, through = { 700, 18, 0.006, 0.3, 0.6 }, gain = 0.2, wide = true },
 } }
 
--- A ship coming apart: two charges inside it, left and right, then all of it,
--- and its plates tumbling away.
-sound { id = "ship_death", gain = 1, drive = 1.2, takes = 2, vary = 0.1, max = 6, layers = {
-	{ wave = "shock", len = 0.003, n = 60, spread = 0.03, roll = 0.6, soft = 0.001, through = { 80, 40, 0.03, 0.4, 0.6 }, gain = 0.55, pan = -0.6 },
-	{ wave = "shock", len = 0.0035, n = 60, spread = 0.03, roll = 0.6, soft = 0.001, at = 0.17, through = { 70, 40, 0.03, 0.4, 0.6 }, gain = 0.65, pan = 0.6 },
-	{ wave = "shock", len = 0.008, n = 420, spread = 0.09, roll = 0.7, soft = 0.0012, at = 0.36, gain = 1 },
-	{ wave = "fire", shape = { { 40, -1, 0.006, 0.3, 0.3 }, { 90, 0, 0.004, 0.28, 0.26 }, { 250, -7, 0.003, 0.14, 0.24 }, { 1000, -15, 0.002, 0.1, 0.22 }, { 4000, -15, 0.002, 0.08, 0.2 }, { 11000, -21, 0.002, 0.05, 0.14 } }, gusts = { 10, 0.85 }, at = 0.36, gain = 0.85, wide = true },
-	{ wave = "shock", len = 0.0012, n = 40, spread = 0.35, at = 0.5, roll = 0.4, soft = 0.0002, through = { 170, 34, 0.025, 0.35, 0.8 }, gain = 0.3, wide = true },
-} }
+-- A ship coming apart, the same way: longer, and its plates tumble away.
+local WRECK = {
+	{ wave = "shock", len = 0.009, n = 460, spread = 0.11, roll = 0.7, soft = 0.0012, gain = 1 },
+	{ wave = "fire", shape = { { 40, -1, 0.006, 0.6, 0.5 }, { 90, 0, 0.004, 0.55, 0.45 }, { 250, -7, 0.003, 0.3, 0.3 }, { 1000, -14, 0.002, 0.2, 0.26 }, { 4000, -14, 0.002, 0.16, 0.24 }, { 11000, -20, 0.002, 0.1, 0.16 } }, gusts = { 7, 0.85 }, gain = 0.9, wide = true },
+	{ wave = "shock", len = 0.0012, n = 40, spread = 0.35, at = 0.14, roll = 0.4, soft = 0.0002, through = { 170, 34, 0.025, 0.35, 0.8 }, gain = 0.3, wide = true },
+}
+sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 0.1, max = 6, lp = { 10000, 270, 0.09 }, room = { 0.7, 0.45, 280 }, layers = WRECK }
+sound { id = "ship_death_near", gain = 1, big = true, drive = 1.2, takes = 2, vary = 0.1, max = 6, layers = WRECK }
 
 -- Ship and station ------------------------------------------------------------
 

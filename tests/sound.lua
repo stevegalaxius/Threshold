@@ -111,7 +111,7 @@ return function()
  Sound.start(link)
  local ok,err=xpcall(function()
   for id,r in pairs(Sound.recipes()) do
-   for _,k in ipairs({'layers','gain','drive','vary','takes','max','room','shell','lp'}) do assert(r[k]==data.sounds[id][k],id..' lost its '..k..' on the way to the audio thread') end
+   for _,k in ipairs({'layers','gain','drive','vary','takes','max','room','shell','lp','big'}) do assert(r[k]==data.sounds[id][k],id..' lost its '..k..' on the way to the audio thread') end
   end
   assert(sent.want and #sent.want>40,'nothing was asked for ahead of time')
   local p=g.player
@@ -133,9 +133,15 @@ return function()
   Sound.update(g)
   assert(has(sent.shots,'fire_gun',Mixer.SHOT,0),'your gun is silent')
   local blasts=0
-  for i=1,#sent.shots,Mixer.SHOT do if sent.shots[i]=='explosion' then blasts=blasts+1 end end
-  assert(blasts==1 and has(sent.shots,'ship_death',Mixer.SHOT,0),'a dying ship should be heard once, and a blast far away not at all')
+  for i=1,#sent.shots,Mixer.SHOT do if tostring(sent.shots[i]):find('^explosion') then blasts=blasts+1 end end
+  assert(blasts==1 and (has(sent.shots,'ship_death',Mixer.SHOT,0) or has(sent.shots,'ship_death_near',Mixer.SHOT,0)),'a dying ship should be heard once, and a blast far away not at all')
   assert(love.math.getRandomState()==before,'sound drew on the world\'s random numbers')
+  -- a blast is open on top of you and muted by the space between further off
+  events.emit('explosion',g,x+10,y,90,50,'missile');Sound.update(g)
+  assert(has(sent.shots,'explosion_near',Mixer.SHOT,0),'a blast on top of you should be the open one')
+  events.emit('explosion',g,x+1200,y,90,50,'missile');Sound.update(g)
+  local away=has(sent.shots,'explosion',Mixer.SHOT,0)
+  assert(away and sent.shots[away+4]<=2500,'a blast across the screen should be muted')
   -- a round on you is crisp, the same round on someone else is dull
   events.emit('hit',p,20,foe,'shot');events.emit('hit',foe,20,p,'shot')
   Sound.update(g)
