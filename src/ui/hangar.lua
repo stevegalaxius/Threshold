@@ -431,6 +431,37 @@ local function drawDelivery(game, L, mx, my, owner, busy)
 	return true
 end
 
+-- Bringing one of your ships parked elsewhere to this station:
+-- Hangar.summon holds the choice (the active ship's card, same buttons).
+local function summonQuote(game, L)
+	local s = Hangar.summon
+	local e = s and s.list[s.i]
+	if not e then return nil end
+	if not (s.quote and s.quote.entry == e) then
+		s.quote = SD().ownedQuote(game.universe, e.source, e.rec, stationKey(L), game.universe.clock)
+		s.quote.entry = e
+	end
+	return s.quote, e
+end
+local function drawSummon(game, L, mx, my, busy)
+	local q, e = summonQuote(game, L)
+	if not q then
+		Sheet.button(L.deliver, "Bring a ship here\226\128\166", not busy and inRect(L.deliver, mx, my), nil, stationKey(L) ~= nil)
+		return false
+	end
+	local u, Loc, s = game.universe, require("src.locations"), Hangar.summon
+	lg.setFont(HUD.font(13))
+	lg.setColor(HUD.DIM)
+	lg.printf(("Ship %d of %d \194\183 at %s \194\183 %s"):format(s.i, #s.list, Loc.byId[e.source].name or e.source,
+		require("src.transport").etaText(q.eta)), L.deliver.x, L.deliver.y - 18, L.deliver.w)
+	Sheet.button(L.deliver, ("Bring %s here \194\183 %s"):format(data.hulls[e.rec.hull].name, HUD.credits(q.fee)),
+		inRect(L.deliver, mx, my), Sheet.GREEN, u.credits >= q.fee)
+	Sheet.button(L.fly, "Back", inRect(L.fly, mx, my))
+	Sheet.button(L.cargo, "Previous ship", inRect(L.cargo, mx, my))
+	Sheet.button(L.move, "Next ship", inRect(L.move, mx, my))
+	return true
+end
+
 local function drawCard(game, L, mx, my, sel)
 	local p, h = game.player, Hangar.hand
 	local I = L.info
@@ -517,6 +548,7 @@ local function drawCard(game, L, mx, my, sel)
 
 	local busy = h ~= nil
 	if not flying and drawDelivery(game, L, mx, my, owner, busy) then return end
+	if flying and drawSummon(game, L, mx, my, busy) then return end
 	local canMove = owner.bay and game:mooringFit(L.station, hull.id, owner)
 		or not owner.bay and game:hangarFit(L.station, hull.id, owner)
 	Sheet.button(L.fly, flying and "Flying this ship" or "Fly this ship", not busy and inRect(L.fly, mx, my),
@@ -594,6 +626,23 @@ function Hangar.mousepressed(game, mx, my, button)
   elseif inRect(L.move, mx, my) then d.i = d.i % #d.targets + 1; return
   elseif inRect(L.fly, mx, my) then Hangar.deliver = nil; return end
   Hangar.deliver = nil
+ elseif not parked and Hangar.summon then
+  -- picking one of your ships elsewhere to bring here
+  local s = Hangar.summon
+  if inRect(L.deliver, mx, my) then
+   local q, e = summonQuote(game, L)
+   Hangar.summon = nil
+   if q then return { deliver = e.rec, source = e.source, target = stationKey(L) } end
+   return
+  elseif inRect(L.cargo, mx, my) then s.i = (s.i - 2) % #s.list + 1; return
+  elseif inRect(L.move, mx, my) then s.i = s.i % #s.list + 1; return
+  elseif inRect(L.fly, mx, my) then Hangar.summon = nil; return end
+  Hangar.summon = nil
+ elseif not parked and owner == game.player and inRect(L.deliver, mx, my) and stationKey(L) then
+  local list = SD().ownedElsewhere(game.universe, stationKey(L), game.universe.clock)
+  if #list == 0 then return { toast = "None of your ships elsewhere can be brought here" } end
+  Hangar.summon = { list = list, i = 1 }
+  return
  elseif parked and inRect(L.deliver, mx, my) and stationKey(L) then
   local targets = SD().ownedTargets(game.universe, stationKey(L), game.universe.clock)
   if #targets == 0 then return { toast = "No station has a route from here" } end
@@ -694,7 +743,7 @@ end
 function Hangar.cancel()
 	Hangar.hand = nil
  Hangar.tradeIn,Hangar.confirmBuy=nil,nil
-	Hangar.confirmSell, Hangar.deliver = nil, nil
+	Hangar.confirmSell, Hangar.deliver, Hangar.summon = nil, nil, nil
 end
 
 Hangar.layout = layout

@@ -1554,6 +1554,39 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   r.credits,r.node,r.state,r.area,r.assets=saved.credits,saved.node,saved.state,saved.area,saved.assets
  end
  print('ok  npc errands: base errand job (kit, deploy), spare flown out to the base')
+ -- The player carries an NPC's own spare to its new home for the fee
+ -- (src/ship_delivery.lua owned ships), and can hand it back at the pickup.
+ do
+  local u=game.universe
+  local SD,Assets,Board,data=require('src.ship_delivery'),require('src.npc_assets'),require('src.player_contracts'),require('src.data')
+  local copy=require('src.persistence').copy
+  local source,target='station:belt_2','station:ring_1'
+  local npc={id='npc/test-spare-owner',name='Owner',state='idle',credits=1e6,ship={hull='mack_mustang'}}
+  u.npcs[npc.id]=npc
+  local tenant=assert(Assets.park(u,npc,source,{hull='mack_mustang',loadout={},cargo={}}))
+  local o=assert(SD.orderNpcSpare(u,npc,source,tenant,target),'spare order not posted')
+  o.readyAt=0
+  local p=game.player;local saved={hull=p.hull,loadout=p.loadout,carried=p.carried}
+  p.hull=data.hulls.mack_longhorn_carrier;p.loadout=copy(p.hull.loadout or {});p.carried={}
+  local station=Board.station;Board.station=function() return source end
+  local ok,msg=Board.accept(game,o.id);assert(ok,msg)
+  if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+  assert(next(p.carried) and #Assets.shipsAt(u,npc,source)==0,'player did not collect the spare')
+  -- handed back at the pickup: parked again, the job back on the board
+  ok,msg=Board.cancel(game);assert(ok,msg)
+  assert(not next(p.carried) and #Assets.shipsAt(u,npc,source)==1 and SD.ownedRec(u,o),'cancelled spare not parked back')
+  local o2=require('src.tasks').state(u).offers[o.id];o2.readyAt=0
+  ok,msg=Board.accept(game,o.id);assert(ok,msg)
+  if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+  local credits=u.credits
+  Board.station=function() return target end
+  ok,msg=Board.advance(game);assert(ok,msg)
+  assert(u.credits==credits+o.npcFee and #Assets.shipsAt(u,npc,target)==1,'player spare delivery not paid or not parked')
+  Board.station=station;p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
+  for _,s in ipairs(Assets.ships(u,npc)) do Assets.unpark(u,npc,s.key,s.rec) end
+  u.npcs[npc.id]=nil
+ end
+ print('ok  owned ship delivery: the player carries an NPC spare for the fee')
 
  -- Passengers: residential demand stays capped and expires; a fast,
  -- comfortable ship earns more than a pod hauler, within the bounds; a

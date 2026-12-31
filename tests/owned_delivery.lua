@@ -48,6 +48,15 @@ return function()
  assert(there and there[1] and there[1].hull=='mack_mustang' and not there[1].ownedDelivery and not there[1].delivery,'owned ship not parked at the far end')
  assert(order.status=='delivered' and there[1].lease and there[1].lease.landlord==target,'delivered owned ship kept its old lease')
 
+ -- ordered from somewhere else: the ship is called to where you are
+ local far=stored()
+ local list=SD.ownedElsewhere(u,target,u.clock)
+ assert(#list==1 and list[1].rec==far and list[1].source==source,'stored ship elsewhere not offered to bring here')
+ local called=assert(SD.orderOwned(u,source,far,target))
+ assert(far.deliveryOrder==called.id and #SD.ownedElsewhere(u,target,u.clock)==0,'called ship still offered')
+ assert(SD.cancelPlayer(u,called.id))
+ table.remove(Stock.record(u,source).hangar)
+
  -- lost with the hauler: resale value and the fee back, no more
  local rec2=stored()
  local before=u.credits

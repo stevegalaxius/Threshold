@@ -56,9 +56,9 @@ local function supported(o)
  -- forward base (you may dock at that base while you carry it, Sat.permits).
  -- Not a ship you ordered yourself: that's paid for already.
  if o.kind=='ship_delivery' then
-  -- (nor an NPC moving a spare it already owns: that's loaded from its
-  -- parking, not a lot, and only NPC haulers take it for now)
-  return not o.playerDelivery and not o.owned and L.byId[o.source] and L.byId[o.target] and true or false
+  -- (an NPC moving a spare it already owns is fine: it's loaded from
+  -- the owner's parking, src/ship_delivery.lua owned ships)
+  return not o.playerDelivery and L.byId[o.source] and L.byId[o.target] and true or false
  end
  return o.kind=='transport' and o.order and (o.stocked or o.mine) and not o.playerOrder and not o.trade and L.byId[o.source] and L.byId[o.target]
 end
@@ -92,7 +92,9 @@ function C.quote(game,o)
  if o.kind=='ship_delivery' then
   local Berths=require('src.berths');local p=game.player
   if not Berths.free({hull=p.hull,carried=p.carried or {}},o.hull) then return nil,'No free berth on your ship fits this hull' end
-  if not require('src.dealers').find(u,o.source,o.lot) then return nil,'That ship is no longer on the lot' end
+  if o.owned then
+   if not require('src.ship_delivery').ownedRec(u,o) then return nil,'That ship is no longer parked there' end
+  elseif not require('src.dealers').find(u,o.source,o.lot) then return nil,'That ship is no longer on the lot' end
   return {amount=1,payment=o.npcFee or require('src.ship_delivery').payment(o,u.clock),routeAU=o.routeAU,ship=true}
  end
  if o.kind=='passenger' then
@@ -434,6 +436,27 @@ function C.cancel(game)
    return true,('Contract cancelled: %s got off here'):format(t.vipName or 'the VIP')
   end
   return true,t.phase=='delivery' and 'Contract cancelled: the party got off here' or 'Contract cancelled'
+ end
+ if t.kind=='ship_delivery' and t.owned and t.phase=='delivery' then
+  -- an NPC's own ship: back on its parking at the station it came from,
+  -- and the job back on the board for someone else
+  local rec,slot=C.contractShip(game,t)
+  if here~=t.source then return nil,'Bring the ship back to where you collected it to cancel' end
+  local u=game.universe
+  local npc=u.npcs and u.npcs[t.npcOwner]
+  if rec then
+   local ship={}
+   for k,v in pairs(rec) do if k~='delivery' and k~='ownedDelivery' and k~='bay' and k~='mooring' then ship[k]=v end end
+   local parked=npc and npc.state~='dead' and npc.state~='escaped' and require('src.npc_assets').park(u,npc,here,ship)
+   if not parked then return nil,'No parking free here for the ship yet' end
+   parked.deliveryOrder=t.id
+   game.player.carried[slot]=nil;Ship.updateMass(game.player)
+  end
+  local o=Tasks.state(u).offers[t.id]
+  if o then o.loaded=nil end
+  t.phase='pickup'
+  Tasks.release(u,owner(u),'cancelled',u.clock)
+  return true,'Contract cancelled: the ship is parked back where it was'
  end
  if t.kind=='ship_delivery' then
   if t.phase=='delivery' then

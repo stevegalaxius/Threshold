@@ -372,6 +372,26 @@ function SD.ownedTargets(u,source,clock)
  return list
 end
 
+-- Your stored ships parked at other stations that could be brought to
+-- station here: a list of { source, rec }, by station name then hull.
+function SD.ownedElsewhere(u,here,clock)
+ local list={}
+ for key,record in pairs(u.stations or {}) do
+  if key~=here and L.byId[key] and L.byId[key].kind=='station' then
+   local route
+   for _,rec in ipairs(record.hangar or {}) do
+    if not SD.orderOf(u,rec) and canCarry(rec.hull) then
+     if route==nil then route=G.itinerary(key,here,clock,true) and true or false end
+     if route then list[#list+1]={source=key,rec=rec} end
+    end
+   end
+  end
+ end
+ local function name(e) return (L.byId[e.source].name or e.source)..'/'..((data.hulls[e.rec.hull] or {}).name or e.rec.hull) end
+ table.sort(list,function(a,b) return name(a)<name(b) end)
+ return list
+end
+
 -- What sending rec from source to target costs: the offer, with its fee.
 function SD.ownedQuote(u,source,rec,target,clock)
  local offer={kind='ship_delivery',source=source,target=target,hull=rec.hull,owned=true,
