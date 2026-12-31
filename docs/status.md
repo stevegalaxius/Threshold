@@ -9,7 +9,7 @@ Last checked against `main`: 2026-12-31.
 
 ## Built
 
-- **Outpost traffic (B-085)**: settlers homed at every outpost's station (population `settler`, `T.outpostSettlers`); ships short of fuel take an outpost of their planet when it is nearer than the planet's stations (`Upkeep.outpostStop`); wildcat sorties sometimes rob a non-military outpost of their planet (`W.outpostRaid`, `T.wildcatOutpostRaidChance`). Test: `love . --test outposts`; counts per outpost: `love . --probe outposts`.
+- **Outpost traffic (B-085)**: any NPC of a planet can make its home at the planet's outposts, `T.outpostHomes` to each station (`src/npc_home.lua`); ships short of fuel take an outpost of their planet when it is nearer than the planet's stations (`Upkeep.outpostStop`); wildcat sorties sometimes rob a non-military outpost of their planet (`W.outpostRaid`, `T.wildcatOutpostRaidChance`). Test: `love . --test outposts`; counts per outpost: `love . --probe outposts`.
 
 ### Flight, combat and ships
 - Box2D flight with drag, side thrusters and turn response (`src/ship.lua`).

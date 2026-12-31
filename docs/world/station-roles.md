@@ -56,7 +56,7 @@ that break wrecks into materials (they buy and sell like any market).
 
 ## Traffic at outposts
 
-- **Settlers** (`settler` population, `src/alife.lua`): `T.outpostSettlers` haulers homed at each outpost's station. They work the shared board and come home there between jobs.
+- **Homes** (`src/npc_home.lua`): the home picker counts an outpost's station among its planet's own, with `T.outpostHomes` homes each, whatever the station's `uses`. A free one is taken first, as a residential home is, so NPCs of the planet (not its police) settle there, work the shared board and come home between jobs.
 - **Refuel stops** (`Upkeep.outpostStop`, `src/upkeep.lua`): a ship that needs fuel takes an outpost of its planet when the outpost is nearer over the nav mesh than any station in its region. The fuel range check counts outposts too.
 - **Raids** (`W.outpostRaid`, `src/wildcats.lua`): a wildcat crew going out on a sortie robs an outpost of its planet `T.wildcatOutpostRaidChance` of the time, but not a military post, a pirate haven or a cartel station. It carries off `T.outpostRaidShare` of each good on the shelves, as much as its hold takes, and brings it home to the hoard. The raid goes in the history (`outpost_raid`) and the news. It runs on the record, so it works the same online and offline.
 

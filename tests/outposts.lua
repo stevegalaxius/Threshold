@@ -1,5 +1,5 @@
--- Outpost traffic (Fields.outposts, docs/world/station-roles.md): settlers
--- homed at every outpost's station, a ship short of fuel out near an
+-- Outpost traffic (Fields.outposts, docs/world/station-roles.md): NPCs of
+-- every planet living at its outposts, a ship short of fuel out near an
 -- outpost refuelling there rather than flying back to its planet, and a
 -- wildcat robbing an outpost of its planet and taking the goods home.
 -- love . --test outposts; part of love . --test.
@@ -23,22 +23,55 @@ return function()
  end
  local away=function(area) return Fields.systemOf(area)~='mercury' end
 
- -- Settlers: one population target per outpost with a station, and a
- -- new one is homed there.
+ -- Homes: any NPC of a planet can live at its outposts, a few to each
+ -- (T.outpostHomes), and the world seeds them there on its own.
  local outposts={}
  for id in pairs(Fields.outposts) do if #L.stations(id)>0 then outposts[#outposts+1]=id end end
  table.sort(outposts)
  assert(#outposts>=20,'outposts with stations: '..#outposts)
- for _,id in ipairs(outposts) do assert(P.target(id,'settler')==T.outpostSettlers,'no settlers wanted at '..id) end
+ local lived,over=0,{}
+ for _,id in ipairs(outposts) do
+  local n=0
+  for _,st in ipairs(L.stations(id)) do
+   local list=H.residents(u,st);n=n+#list
+   local uses=L.byId[st].uses or {}
+   -- (a station of the kind a crew homes at anyway is no outpost home: no cap)
+   if not (uses.trade or uses.mining or uses.pirateBase) and #list>math.max(T.outpostHomes,require('src.passengers').homes(st)) then
+    local g={};for _,x in ipairs(list) do g[#g+1]=tostring(x.populationGroup)..'/'..tostring(x.home) end
+    over[#over+1]=st..' ('..table.concat(g,' ')..')'
+   end
+   for _,x in ipairs(list) do assert(x.populationGroup~='patrol','police homed at outpost '..st) end
+  end
+  if n>0 then lived=lived+1 end
+ end
+ assert(#over==0,'outposts over their homes: '..table.concat(over,', '))
+ assert(lived>=#outposts/2,('NPCs live at only %d of %d outposts'):format(lived,#outposts))
+ -- a new hauler of a planet with a free outpost home takes it
  local area
- for _,id in ipairs(outposts) do if away(id) and not Fields.outposts[id].cartel then area=id;break end end
- local r=assert(P.spawn(g,area,'settler'),'no settler spawned at '..area)
- local home=L.stations(area)[1]
- assert(r.populationGroup=='settler' and r.homeStation==home,'settler not homed at '..home..' ('..tostring(r.homeStation)..')')
- local found=false
- for _,x in ipairs(H.residents(u,home)) do if x==r then found=true end end
- assert(found,'settler not among '..home..'\'s residents')
- print(('ok  outposts: settlers wanted at %d outposts; one homed at %s'):format(#outposts,home))
+ for _,id in ipairs(outposts) do
+  local st=L.stations(id)[1]
+  if away(id) and not Fields.outposts[id].cartel and #H.residents(u,st)<T.outpostHomes then area=id;break end
+ end
+ local home=area and L.stations(area)[1]
+ if home then
+  -- (the planet's other free outpost homes filled first, so this is the one)
+  local planet=Fields.moons[area].parent
+  local def=require('src.data').npcProfiles.hauler
+  local r={id='test/outpost_home',home=planet,area=planet,populationGroup='hauler',homePurpose='trade',state='idle',
+   node=Fields[planet].locations[1].id,ship={hull=def.hull,loadout={}}}
+  local blocked={}
+  for _,m in ipairs(Fields.moonsOf(planet)) do
+   if Fields.moons[m].outpost and m~=area then for _,st in ipairs(L.stations(m)) do
+    for k=#H.residents(u,st)+1,T.outpostHomes do
+     local f={id='test/filler/'..st..k,state='idle',ship=r.ship,homeStation=st,homeDistributed=true};u.npcs[f.id]=f;blocked[#blocked+1]=f.id
+    end
+   end end
+  end
+  H.choose(u,r)
+  for _,id in ipairs(blocked) do u.npcs[id]=nil end
+  assert(r.homeStation==home,'new hauler of '..planet..' homed at '..tostring(r.homeStation)..', not the free outpost home at '..home)
+ end
+ print(('ok  outposts: NPCs live at %d of %d outposts%s'):format(lived,#outposts,home and ('; a new hauler took a home at '..home) or ''))
 
  -- Refuel: a node of a planet nearer one of its outposts than any of
  -- the planet's stations; a ship there low on fuel books the outpost.

@@ -43,10 +43,6 @@ Templates.courier={job='hauler',network='white',purchase={role='hauler',budget=3
 -- while (src/sat_jobs.lua, T.satTechWindow) before anyone else may take them.
 Templates.technician={job='hauler',network='white',purchase={role='hauler',budget=200000,minCargo=2,requires={cargo=true},faction='$owner',
  fleets=Templates.patrol.purchase.fleets},label='Faction Technician',profile='sat_tender',homePurpose='trade',affiliation='$owner'}
--- Settlers: haulers who live at an outpost (Fields.outposts). They work
--- the same board as any hauler, and come home to the outpost between jobs.
-Templates.settler={job='hauler',network='white',purchase={role='hauler',budget=60000,minCargo=2,requires={cargo=true}},label='Settler',
- profile='freight_regular',homePurpose='outpost'}
 -- A hauler bought for ship delivery: any hull with berths (src/berths.lua),
 -- and a temperament for moving ships. Same population, same label.
 Templates.berthPurchase={role='hauler',budget=400000,requires={berths=true}}
