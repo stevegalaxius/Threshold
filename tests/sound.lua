@@ -119,7 +119,7 @@ return function()
  Sound.start(link)
  local ok,err=xpcall(function()
   for id,r in pairs(Sound.recipes()) do
-   for _,k in ipairs({'layers','gain','drive','vary','takes','max','room','shell','lp','big'}) do assert(r[k]==data.sounds[id][k],id..' lost its '..k..' on the way to the audio thread') end
+   for _,k in ipairs({'layers','gain','drive','vary','takes','max','room','shell','lp','big','muted'}) do assert(r[k]==data.sounds[id][k],id..' lost its '..k..' on the way to the audio thread') end
   end
   assert(sent.want and #sent.want>40,'nothing was asked for ahead of time')
   local p=g.player

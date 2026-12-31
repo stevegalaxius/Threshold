@@ -186,9 +186,9 @@ function Mixer:play(id, scale, gain, pan, cutoff, echo, rate, far)
 	if not take then return end
 	local l, r, dl, dr, kl, kr = ears(pan)
 	self.seed = Synth.nextRandom(self.seed)
-	local big = self.recipes[id].big
-	if big then gain = gain * (1 + 2 * far) end      -- (muting takes loudness too: give some back)
-	self.shots[#self.shots + 1] = { take = take, big = big, mute = big and keep(muting(far)) or 0, muted = { 0, 0, 0, 0 }, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
+	local big, mutes = self.recipes[id].big, self.recipes[id].big or self.recipes[id].muted
+	if mutes then gain = gain * (1 + 2 * far) end      -- (muting takes loudness too: give some back)
+	self.shots[#self.shots + 1] = { take = take, big = big, mute = mutes and keep(muting(far)) or 0, muted = { 0, 0, 0, 0 }, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
 		far = far, echo = echo, keepL = keep(cutoff * kl), keepR = keep(cutoff * kr), z = 0, y = 0, rate = rate * bend * (1 + 0.025 * self.seed / 2147483648) }
 end
 

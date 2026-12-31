@@ -109,7 +109,7 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   ear hardly counts its lows. Blasts are played louder and marked `big`, so they stay
   in front of small sounds nearer by. Check a fight, not only one sound at a time.
 - **Lasers.** A low-pass closing fast on a blast is a laser gun, whatever is under it. A
-  recipe is the blast up close; one marked `big` is muted by a filter the mixer sets from
+  recipe is the blast up close; one marked `big` (blasts) or `muted` (guns) is muted by a filter the mixer sets from
   its distance and then leaves alone.
 - **Taps.** A recorded blast swells and holds for half a second or more. One that
   is loudest at once and dies is something being hit.

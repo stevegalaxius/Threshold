@@ -14,6 +14,7 @@
 
 	  big = true: a blast. Heard up front, over nearer small things,
 	       anywhere on the screen, and muted hard by distance
+	  muted = true: only the muting, for guns
 
 	  lp = a low-pass on the whole thing, after drive. It takes the fizz off
 	       a hard-driven sound, and the life too: use it sparingly
@@ -83,35 +84,29 @@
 
 -- Weapons ---------------------------------------------------------------------
 
--- Autocannon: a thud in the chest. Nearly all of it sits between 80 and
--- 400 Hz; the crack only says when it starts.
-sound { id = "fire_gun", gain = 0.68, drive = 3, takes = 4, vary = 0.08, lp = { 3000, 460, 0.035 }, layers = {
-	{ wave = "noise", lp = 1500, d = 0.008, drive = 4, gain = 0.5 },
-	{ wave = "noise", bp = 165, q = 0.7, h = 0.055, d = 0.05, tail = { 0.11, 0.15 }, drive = 5, gain = 1 },
-	{ wave = "noise", lp = 420, h = 0.035, d = 0.04, drive = 5, gain = 0.6, wide = true },
-	{ wave = "stack", f = { 104, 62, 0.07 }, n = 5, slope = 0.8, voices = 1, h = 0.045, d = 0.055, drive = 3, gain = 0.8 },
-	{ wave = "noise", bp = 520, q = 1, at = 0.11, d = 0.01, drive = 3, gain = 0.3, pan = 0.25 },
+-- Autocannon: a small sharp blast, a puff of gas, and the bolt going home.
+sound { id = "fire_gun", gain = 0.72, muted = true, drive = 1.6, takes = 5, vary = 0.08, layers = {
+	{ wave = "shock", len = 0.0024, n = 80, spread = 0.015, roll = 0.5, soft = 0.0008, gain = 1 },
+	{ wave = "fire", shape = { { 60, -3, 0.001, 0.025, 0.05 }, { 140, 0, 0.001, 0.025, 0.045 }, { 500, -7, 0.001, 0.012, 0.03 }, { 2000, -9, 0.0005, 0.006, 0.03 }, { 9000, -14, 0.0005, 0.004, 0.022 } }, gusts = { 5, 0.8 }, gain = 0.7, wide = true },
+	{ wave = "shock", len = 0.0005, n = 5, spread = 0.004, at = 0.055, through = { 520, 18, 0.008, 0.3, 0.8 }, gain = 0.6, pan = 0.25 },
 } }
 
--- Explosive shells: a door the size of a house. It holds for half a second,
--- rolls away like thunder, and the breech drops shut.
-sound { id = "fire_artillery", gain = 0.92, drive = 3, vary = 0.08, lp = { 2600, 420, 0.12 }, room = { 0.6, 0.45, 380 }, layers = {
-	{ wave = "noise", lp = 1300, d = 0.02, drive = 4, gain = 0.5 },
-	{ wave = "noise", bp = 105, q = 0.7, a = 0.008, h = 0.36, d = 0.22, rough = { 9, 0.5 }, drive = 5, gain = 1 },
-	{ wave = "noise", lp = 260, h = 0.26, d = 0.2, rough = { 14, 0.65 }, drive = 5, gain = 0.8, wide = true },
-	{ wave = "stack", f = { 82, 41, 0.18 }, n = 6, slope = 0.7, voices = 1, h = 0.16, d = 0.2, drive = 3, gain = 0.8 },
-	{ wave = "noise", lp = 300, at = 0.68, d = 0.03, drive = 5, gain = 0.6, pan = -0.25 },
-	{ wave = "noise", lp = 210, at = 0.8, d = 0.04, drive = 5, gain = 0.7, pan = 0.2 },
+-- Explosive shells: a big one, and the breech opening and shutting after it.
+sound { id = "fire_artillery", gain = 0.92, muted = true, drive = 1.6, takes = 3, vary = 0.08, layers = {
+	{ wave = "shock", len = 0.0055, n = 200, spread = 0.035, roll = 0.6, soft = 0.0009, gain = 1 },
+	{ wave = "fire", shape = { { 40, -2, 0.002, 0.08, 0.14 }, { 90, 0, 0.002, 0.08, 0.12 }, { 300, -7, 0.001, 0.04, 0.1 }, { 1500, -12, 0.001, 0.02, 0.09 }, { 9000, -17, 0.001, 0.01, 0.06 } }, gusts = { 6, 0.85 }, gain = 0.75, wide = true },
+	{ wave = "shock", len = 0.0011, n = 8, spread = 0.008, at = 0.42, through = { 210, 24, 0.018, 0.35, 0.85 }, gain = 0.75, pan = -0.25 },
+	{ wave = "shock", len = 0.0016, n = 8, spread = 0.008, at = 0.55, through = { 150, 26, 0.02, 0.35, 0.85 }, gain = 1.0, pan = 0.2 },
 } }
 
--- Scatter shells: wider and dirtier than the gun, a wall instead of a
--- punch, then the pump: back, and home.
-sound { id = "fire_scatter", gain = 0.8, drive = 3, vary = 0.1, lp = { 3400, 620, 0.05 }, layers = {
-	{ wave = "noise", lp = 750, h = 0.07, d = 0.06, rough = { 75, 0.7 }, drive = 6, gain = 0.8, wide = true },
-	{ wave = "noise", bp = 190, q = 0.6, h = 0.09, d = 0.085, drive = 5, gain = 1, wide = true },
-	{ wave = "stack", f = { 88, 47, 0.1 }, n = 5, slope = 0.8, voices = 1, h = 0.06, d = 0.08, drive = 3, gain = 0.6 },
-	{ wave = "noise", bp = 430, q = 0.8, at = 0.36, d = 0.02, drive = 4, gain = 0.4, pan = 0.25 },
-	{ wave = "noise", bp = 290, q = 0.8, at = 0.5, d = 0.03, drive = 4, gain = 0.6, pan = 0.1 },
+-- Scatter shells: one blast with a hundred ragged little ones round it, then
+-- the pump: back, and home.
+sound { id = "fire_scatter", gain = 0.8, muted = true, drive = 1.8, takes = 4, vary = 0.1, layers = {
+	{ wave = "shock", len = 0.0032, n = 60, spread = 0.02, roll = 0.5, soft = 0.0008, gain = 1 },
+	{ wave = "shock", len = 0.0011, n = 110, spread = 0.028, roll = 0.6, soft = 0.0006, rest = 1.4, gain = 0.6, wide = true },
+	{ wave = "fire", shape = { { 70, -2, 0.001, 0.03, 0.06 }, { 200, 0, 0.001, 0.03, 0.06 }, { 800, -6, 0.001, 0.025, 0.055 }, { 3000, -8, 0.0005, 0.02, 0.05 }, { 10000, -14, 0.0005, 0.01, 0.04 } }, gusts = { 8, 0.8 }, gain = 0.6, wide = true },
+	{ wave = "shock", len = 0.0006, n = 9, spread = 0.012, at = 0.34, through = { 430, 20, 0.009, 0.3, 0.85 }, gain = 1.0, pan = 0.25 },
+	{ wave = "shock", len = 0.0009, n = 7, spread = 0.007, at = 0.47, through = { 290, 22, 0.012, 0.3, 0.85 }, gain = 1.2, pan = 0.1 },
 } }
 
 -- Pulse laser: a monitor degaussing, cut short. A relay thumps, the coil
