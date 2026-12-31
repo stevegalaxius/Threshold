@@ -9,7 +9,7 @@
 	  Sound.update(game, quiet)   once a frame; game is nil in the main menu,
 	                           quiet while the world is paused
 	  Sound.ui(id, gain)       a screen sound
-	  Sound.at(id, scale, gain, x, y, reach)   one in the world
+	  Sound.at(id, scale, gain, x, y, reach, murky)   one in the world
 	  Sound.fireSound(slot)    a weapon's sound and scale
 
 	It only reads the game: nothing here may change the simulation or draw on
@@ -99,9 +99,12 @@ function Sound.ui(id, gain)
 	if Sound.on then shot(id, 1, gain or 1, 0, 20000, 0) end
 end
 
-function Sound.at(id, scale, gain, x, y, reach)
+-- murky: something that happens to someone else's hull, heard through space
+-- and not through your own. However close, it's dull and mostly echo.
+function Sound.at(id, scale, gain, x, y, reach, murky)
 	if not Sound.on then return end
 	local g, pan, cutoff, echo, far = heard(x, y, reach)
+	if g and murky then cutoff, echo, far = min(cutoff * 0.5, 2500), 0.35 + 0.55 * far, max(far, 0.3) end
 	if g then shot(id, scale, g * gain, pan, cutoff, echo, far) end
 end
 
@@ -162,16 +165,16 @@ local function onHit(e, amount, source, cause)
 	local x, y = place(e)
 	if not x then return end
 	local burn = cause == "laser" or cause == "heat" or cause == "crushed"
-	local id, scale = burn and "hit_burn" or "hit_metal", max(0.6, min(2, (amount / 20) ^ 0.35))
+	local scale = max(0.6, min(2, (amount / 20) ^ 0.35))
 	if e.isPlayer then
 		-- on the side of whoever did it
 		local sx, sy
 		if type(source) == "table" and source ~= e then sx, sy = place(source) end
 		local dx, dy = (sx or x) - x, (sy or y) - y
-		shot(id, scale, 0.9, dx / sqrt(dx * dx + dy * dy + 1) * 0.55, 20000, 0.12)
+		shot(burn and "burn_own" or "hit_own", scale, 0.9, dx / sqrt(dx * dx + dy * dy + 1) * 0.55, 20000, 0.12)
 		return
 	end
-	Sound.at(id, scale, 0.45, x, y)
+	Sound.at(burn and "hit_burn" or "hit_other", scale, 0.6, x, y, 1, true)
 end
 
 local lastBlast, lastBlastX, lastBlastY
@@ -202,7 +205,7 @@ local listeners = {
 	impact = function(scene, x, y, target, damage)
 		if target.kind == "ship" then return end          -- (reported as a hit)
 		local ox, oy = origin(scene)
-		if ox then Sound.at(target.kind == "asteroid" and "hit_rock" or "hit_metal", max(0.6, min(2, (damage / 20) ^ 0.35)), 0.35, x + ox, y + oy) end
+		if ox then Sound.at(target.kind == "asteroid" and "hit_rock" or "hit_metal", max(0.6, min(2, (damage / 20) ^ 0.35)), 0.35, x + ox, y + oy, 1, target.kind ~= "asteroid") end
 	end,
 	rock_broken = function(scene, x, y, radius)
 		local ox, oy = origin(scene)

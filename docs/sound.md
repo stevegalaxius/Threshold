@@ -69,6 +69,8 @@ mixer makes them audible:
 - **Distance:** the sound itself sinks and loses treble while its reflections
   come up: one off to each side, then the open dark behind them. Inside a station
   they are shorter and brighter.
+- **Whose hull:** a hit on you is crisp and thin (`hit_own`, `burn_own`). The same hit
+  on anyone else is dull and mostly echo, however close (`murky` in `Sound.at`).
 - **Giving way:** near sounds push far ones down for a moment, engines duck under
   blasts, and far things leave the lowest notes to near ones.
 - **Screens** have no place: no echo, no direction. That keeps them apart from the
@@ -76,7 +78,7 @@ mixer makes them audible:
 
 ## What makes one sound real
 
-Two sets of these were thrown out. What was wrong with them is worth not
+Three sets of these were thrown out. What was wrong with them is worth not
 repeating; `tools/sound/measure.py` puts numbers on it:
 
 - **Beeps.** One sine, square or triangle above a few hundred Hz is a console
@@ -86,7 +88,15 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   same metal tail. The echoes are now plain copies at random moments
   (`Synth.taps`), which can't ring. Only a round on armour still does.
 - **Tinny.** Weight is 80 to 400 Hz, and treble is heard far louder than it
-  measures. Heavy things have a lid (`lp`) after the drive.
+  measures. A heavy sound needs some of both.
+- **Underwater.** The cure for tinny was a low-pass (`lp`) over whole recipes, and
+  that was worse: it takes the front off a sound. The missile, which was liked from the
+  start, has half of what you hear above 1.5 kHz; the lidded torpedo had 1%. Leave
+  the recipe crisp and let distance dull it.
+- **Mud.** A blast with most of its sound between 250 and 1000 Hz has neither weight
+  nor crack. Recorded ones peak at 60 to 120 Hz, with a second, smaller hump at 2 to
+  8 kHz. Make those as separate layers and leave the recipe's `drive` low: driving them
+  together fills the middle.
 - **Taps.** A recorded blast swells and holds for half a second or more. One that
   is loudest at once and dies is something being hit.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun

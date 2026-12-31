@@ -136,6 +136,11 @@ return function()
   for i=1,#sent.shots,Mixer.SHOT do if sent.shots[i]=='explosion' then blasts=blasts+1 end end
   assert(blasts==1 and has(sent.shots,'ship_death',Mixer.SHOT,0),'a dying ship should be heard once, and a blast far away not at all')
   assert(love.math.getRandomState()==before,'sound drew on the world\'s random numbers')
+  -- a round on you is crisp, the same round on someone else is dull
+  events.emit('hit',p,20,foe,'shot');events.emit('hit',foe,20,p,'shot')
+  Sound.update(g)
+  local own,other=has(sent.shots,'hit_own',Mixer.SHOT,0),has(sent.shots,'hit_other',Mixer.SHOT,0)
+  assert(own and other and sent.shots[own+4]>10000 and sent.shots[other+4]<=2500,'a hit on you should be crisp and one on another ship dull')
   Sound.update(g,true)
   assert(sent.quiet==1 and #sent.shots==0,'a sound played twice')
  end,debug.traceback)
