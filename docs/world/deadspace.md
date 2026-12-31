@@ -27,7 +27,7 @@ Pick a destination and the gate swings round to it, the way a mass driver does (
 - Cleared, it is gone for everyone once the last ship leaves.
 
 ## Contracts
-- An **open contract**: `Tasks.post` with `open = true, cap, holders`. Up to `T.deepCrews` (3) crews hold it at once. You and your hires are one crew. B-121 can use the same offer for hideouts.
+- An **open contract**: `Tasks.post` with `open = true, cap, holders`. Up to `T.deepCrews` (3) crews hold it at once. You and your hires are one crew. A wildcat hideout's clearing prize is a separate, simpler contract that sends nobody ([wildcats.md](wildcats.md), step 9).
 - On the board it is "Clear the complex" (`src/complex_quests.lua`). Taking it puts the complex on that gate's list. Dropping it takes it off.
 - The crew that kills the last ship is paid `T.deepPay`. Everyone else's contract ends. Each ship also has a bounty that pays whoever kills it.
 - The world keeps up to `T.deepMax` complexes, one a gate. An untaken one closes after `T.deepSiteLife` (1 h). A taken one closes an hour after the last crew still on it signed, and never while somebody is inside.
@@ -58,4 +58,3 @@ Good history softens the loss and bad history deepens it. One race never makes a
 ## Later
 - Who posts these and why, better crews and more templates.
 - Goods delivered to a complex, by NPCs and the player.
-- Hideout bounties on open contracts (B-121).

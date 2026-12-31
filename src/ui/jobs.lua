@@ -9,7 +9,9 @@
 --                  wherever it goes (src/player_contracts.lua)
 --   Bounties       every bounty this system's authorities have posted,
 --                  one job each (src/bounty_quests.lua): wanted pirates and
---                  wildcats, and wrecks they want cleared
+--                  wildcats, and wrecks they want cleared; above them the
+--                  open contracts to clear a wildcat hideout
+--                  (src/complex_quests.lua)
 -- Rows are drawn and clicked by src/ui/job_rows.lua. A row half off the
 -- bottom is drawn clipped rather than dropped.
 local Board=require('src.player_contracts')
@@ -34,9 +36,9 @@ local function entries(game,f)
  local function add(pane,entry) local e=out[pane];e[#e+1]=entry;count[pane]=count[pane]+1 end
  local active,all=Q.active(u),here and Q.offersInSystem(u,here) or {}
  local offers,warrants={},{}
- local wrecks={}
+ local wrecks,hideouts={},{}
  for _,q in ipairs(all) do
-  if q.kind=='bounty' then warrants[#warrants+1]=q elseif q.kind=='wreck_bounty' then wrecks[#wrecks+1]=q else offers[#offers+1]=q end
+  if q.kind=='bounty' then warrants[#warrants+1]=q elseif q.kind=='hideout' then hideouts[#hideouts+1]=q elseif q.kind=='wreck_bounty' then wrecks[#wrecks+1]=q else offers[#offers+1]=q end
  end
  local sysName=here and areaName(Q.system(here))
  f.quests,f.questOffers=#active,#all
@@ -84,6 +86,10 @@ local function entries(game,f)
  for _,o in ipairs(freight) do add('freight',{offer=o,h=104}) end
  if #freight==0 then note('freight','No unclaimed freight picks up in this system right now. NPCs use this same board.') end
  -- Bounties
+ if #hideouts>0 then
+  head('bounties',('HIDEOUTS · %d under bounty · the crew on it that lands the last kill takes the prize, on top of the heads'):format(#hideouts))
+  for _,q in ipairs(hideouts) do add('bounties',{quest=q,h=100}) end
+ end
  if #warrants>0 then
   head('bounties',('WANTED · %d in the %s system · take the job to mark where each was last seen · paid to whoever lands the last hit'):format(#warrants,sysName))
   for _,q in ipairs(warrants) do add('bounties',{quest=q,h=100}) end

@@ -726,6 +726,12 @@ T.headBountyStanding = 2   -- standing with the paying faction for each wanted s
 T.wreckBountyStanding = 0.5 -- and for each posted wreck you clear
 T.wreckBountyMarkRange = 600 -- the ring round a held wreck bounty's wreck, px
 T.bountySlots = 3             -- hunters the board sends at one site at once
+-- On top of the heads, clearing a hideout under bounty pays the crew that
+-- lands the last kill, if it's on the hideout's contract (src/wildcats.lua
+-- W.contract): hideoutClearBase plus hideoutClearPerHead per wildcat the
+-- site had when the bounty went up. Hunters on a slot are on it; the player
+-- signs it on the Bounties pane.
+T.hideoutClearBase, T.hideoutClearPerHead = 4 * HOUR, 2 * HOUR
 T.huntersPerSystem = 3        -- bounty hunters per owned system with a trade station
 T.hunterReadyHealth = 0.8     -- share of armour a hunter wants before it takes a bounty
 T.hunterRangeAU = 12          -- AU a hunter travels for a site bounty (its own system's first)
