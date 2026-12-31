@@ -99,7 +99,8 @@ return function(game)
  require("tests.player_contract_loss")()
  require("tests.dock_traffic")()
  require("tests.wreck_haul")(game)
- require("tests.deadspace")()
+ -- (gates and deadspace, tests/deadspace.lua: about a minute, so they run in
+ -- love . --test slow, as love . --deadspacetest, and in love . --test deadspace)
  if slow then require("tests.trip_twin")() end
  -- A ship riding a cycler is berthed aboard it: offline, as online and for
  -- the player, its reactor burns nothing for the ride.

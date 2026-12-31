@@ -15,8 +15,8 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 |---|---|
 | Play | `love .` |
 | Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
-| Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route and cycler runs; once before a merge) | `love . --test slow` |
-| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, freight, factions, economy, salvage, captains, ui; defined in `tests/areas.lua`) | `love . --test <area>` |
+| Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler and deadspace runs, each in a launch of its own; once before a merge) | `love . --test slow` |
+| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, ui; defined in `tests/areas.lua`) | `love . --test <area>` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |

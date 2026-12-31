@@ -17,6 +17,7 @@ local A={
  traffic={call('tests.space_traffic'),call('tests.trip_twin'),call('tests.encounter_handoff')},
  cyclers={call('tests.cyclers'),call('tests.space_traffic')},
  whale={call('tests.whale','quick')},
+ deadspace={call('tests.deadspace')},
  freight={call('tests.freight_recovery'),call('tests.loaded_freight'),call('tests.cargo_tags'),call('tests.player_contract_loss'),call('tests.tractor_flow')},
  factions={call('tests.faction_travel'),call('tests.faction_combat'),call('tests.aggression'),call('tests.notables')},
  economy={call('tests.station_markets'),call('tests.pricing'),call('tests.retool'),call('tests.facility_prune'),call('tests.npc_base_orders')},

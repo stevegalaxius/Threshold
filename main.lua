@@ -153,9 +153,21 @@ function love.load(args)
 				if area == "slow" then
 					_G.TEST_SLOW = true
 					require("tests.fast")(game)
-					for _, name in ipairs({ "tests.whale", "tests.space_rock", "tests.dock_routes", "tests.cycler_crowd", "tests.hire_cycler" }) do
-						require(name)(game)
+					-- Each long run gets a launch of its own, as from its own flag: run
+					-- after the suite in the same game they inherited its leftovers, and
+					-- LuaJIT orders tables differently on every launch, so they failed
+					-- now and then for reasons that weren't theirs (B-127).
+					local exe, source = arg[-2], love.filesystem.getSource()
+					local failed = {}
+					for _, flag in ipairs({ "--whaletest", "--spacerocktest", "--dockroutes", "--cyclercrowd", "--hirecycler", "--deadspacetest" }) do
+						print("== love . " .. flag)
+						local command = ('"%s" "%s" %s'):format(exe, source, flag)
+						-- (cmd.exe drops the outer quotes of a line that starts with one)
+						if love.system.getOS() == "Windows" then command = '"' .. command .. '"' end
+						local r = os.execute(command)
+						if not (r == 0 or r == true) then failed[#failed + 1] = flag end
 					end
+					assert(#failed == 0, "slow runs failed: " .. table.concat(failed, ", "))
 					print("SLOW TESTS PASSED")
 					return
 				end
