@@ -125,7 +125,7 @@ local function record(game, e)
 		hold = Hold.serialize(e.hold), historyWreckId=e.historyWreckId, origin = P.copy(e.origin),
 		steel = e.steel, drilled = e.drilled,shotSalvage=e.shotSalvage, sat = e.sat }
 	if e.kind == "container" then
-		r.item = e.item
+		r.item, r.born = e.item, e.born
 	else
 		r.hull, r.source = e.hull.id, data.wrecks[e.hull.id] == e.hull and "wreck" or "hull"
 		r.color, r.spine = P.copy(e.color), P.copy(e.spine)
@@ -273,6 +273,7 @@ function P.install(Game)
 			end
 		elseif r.kind == "container" and known(r.item) then
 			e = self:spawnContainer(r.x, r.y, r.item, false, hold)
+			if e and r.born then e.born = r.born end
 		-- (a satellite is built like a wreck: saves from before it had its own
 		-- kind say "husk" and carry sat)
 		elseif r.kind == "husk" or r.kind == "satellite" then

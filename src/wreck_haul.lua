@@ -238,6 +238,38 @@ function WH.tick(game)
  WH.scene.game=game
 end
 -- The yard ------------------------------------------------------------------
+-- The parts counter: modules stripped off scrapped hulls wait in the yard's
+-- record (u.salvageYards[node].parts, saved, so it fills whether or not
+-- anyone is docked) and go on the yard's shelf as used parts when the
+-- market is opened (WH.stockCounter). They sell at T.partsCounterRate of
+-- list (Game.buyPrice) and leave after T.partsCounterTime.
+function WH.yardRecord(u,node)
+ u.salvageYards=u.salvageYards or {}
+ local s=u.salvageYards[node] or {bought=0,scrapped=0,refurbished=0}
+ u.salvageYards[node]=s
+ return s
+end
+function WH.addPart(u,node,id,n,clock)
+ local s=WH.yardRecord(u,node)
+ s.parts=s.parts or {}
+ s.parts[#s.parts+1]={id=id,n=n,till=(clock or u.clock or 0)+T.partsCounterTime}
+ while #s.parts>T.partsCounterMax do table.remove(s.parts,1) end
+end
+-- Is this stack on a yard's shelf priced as a used part?
+function WH.usedPart(key,s)
+ return s.resale and data.modules[s.id] and key and WH.isYard(key) or false
+end
+-- Move the yard's waiting parts onto its shelf (hold), dropping any whose
+-- time ran out. A part that doesn't fit stays in the record for next time.
+function WH.stockCounter(u,node,hold)
+ local s=u.salvageYards and u.salvageYards[node]
+ if not (s and s.parts) then return end
+ local keep={}
+ for _,p in ipairs(s.parts) do
+  if p.till>(u.clock or 0) and not Hold.placeStack(hold,{id=p.id,n=p.n,resale=p.till}) then keep[#keep+1]=p end
+ end
+ s.parts=#keep>0 and keep or nil
+end
 -- A wreck rec (a ship record marked rec.wreck) sold to yard station `node`.
 -- Returns what became of it: 'refurbished' (on the lot) or 'scrapped'.
 function WH.process(u,node,rec,clock,game)
@@ -247,6 +279,7 @@ function WH.process(u,node,rec,clock,game)
  local function stock(id,n)
   if n<=0 or not data.items[id] then return end
   if id=='steel_plate' or markets[id] then Stock.add(u,node,id,n)
+  elseif data.modules[id] then WH.addPart(u,node,id,n,clock)
   elseif game and game.stationMarket then
    shelf=shelf or game:stationMarket({key=node,locationId=node},1).hold
    Hold.placeStack(shelf,{id=id,n=n,resale=clock+T.resaleTime})
@@ -272,11 +305,13 @@ function WH.process(u,node,rec,clock,game)
  end
  if outcome=='scrapped' then
   stock('steel_plate',require('src.game').wreckSteel(hull))
+  -- the rest of the hull broken down: goods per tonne from T.wreckScrap
+  -- (rough numbers; the economy can tune them)
+  for id,per in pairs(T.wreckScrap) do stock(id,math.floor((hull and hull.mass or 80)*per)) end
   -- modules still fitted when it died: each has the usual chance to survive
   for _,id in pairs(rec.loadout or {}) do if id and rand()<T.moduleSalvage then stock(id,1) end end
  end
- local s=u.salvageYards and u.salvageYards[node] or {bought=0,scrapped=0,refurbished=0}
- u.salvageYards=u.salvageYards or {};u.salvageYards[node]=s
+ local s=WH.yardRecord(u,node)
  s.bought=s.bought+1;s[outcome]=s[outcome]+1
  require('src.events').emit('wreck_sold',node,rec.hull,outcome)
  return outcome,cargoPay

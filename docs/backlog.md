@@ -16,11 +16,8 @@ checked against `main` just before merging.
 
 ## Now: pre-alpha
 
-- **B-132** A crash net in the sim step: a Lua error in one entity's update is logged with the entity, its map and the stack (to the F8 dump and the soak log), and that entity is skipped or reaped, so one bad hull, module or quest can't end a session. Tests and `--soak` keep failing hard on it.
-- **B-133** A short clean soak before merges: seeds 1 to 3 for an hour each with no errors and no runaway counts (entities, containers, records). Cargo containers never despawn (23 more after six fight waves in `love . --probe leak`); give them a lifetime as part of this.
-- **B-134** Audit the reads of `game.alifeOnline` outside its owners (CLAUDE.md, Live ships across maps): about 15 files read it directly. Keep the ones that own it, move the rest to `Live.*` and `Sides.*`, so online and offline can't drift apart there.
-- **B-135** Widen the content check in `love . --test`: every hull, module, item and quest card loads, and every reference resolves (slots, icons, recipes, makers in `data/manufacturers.lua`, items a quest gives or asks for), so a content mistake fails a test instead of showing in play.
-- **B-136** A how-to for quests in [content.md](content.md), as it has for ships and modules: the files a quest touches, the levers it can use ([levers.md](writing/levers.md)) and the test to run.
+All five first items are done (see status). Add new pre-alpha blockers here.
+
 
 ## Next, after pre-alpha
 
@@ -30,7 +27,6 @@ Picked up once pre-alpha holds; the ownership climb follows its build order unde
 - **B-099** Industrial tools in the economy: today they are made at the actuator works only for retooling (`src/retool.lua`). Give some production chains a use for them alongside their other inputs, and run the `threshold-economy-check` skill before and after. Do it in the same pass as luxury goods (B-090).
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only. Joint Research Station (Milliways, Pluto) is the one with the most to say: what each power's team studies about the whale and what they argue over is in [inbox.md](writing/inbox.md), and those arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
-- **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
 
 ## Bugs
 
@@ -110,7 +106,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** More from clone bays (`src/clones.lua`): fee tiers, faction-run clinics, insurance.
 - **B-129** Captains talk about having been cloned. Since B-118, a captain killed with money comes back (`r.cloned` counts the times), so lines about dying can come back into the conversation work ([captain-conversations-build.md](npc/captain-conversations-build.md), Dying as a nuisance). Waits on the dialogue rework (B-068).
-- **B-126** Redo the medical supply chain. Cell stock for clone bays is a placeholder made from food at The Apollo Heritage Foundation (Luna, Earth) (`make_cell_stock`, `data/industry.lua`); give it real inputs alongside medical supplies, with the Estates as the main supplier ([inbox.md](writing/inbox.md), The Estates' beauty house).
+- **B-126** Redo the medical supply chain. Cell stock for clone bays is now grown from medical supplies, water and food at The Apollo Heritage Foundation (Luna, Earth) (`make_cell_stock`, `data/industry.lua`), with rough amounts; left: tune it and make the Estates the main supplier ([inbox.md](writing/inbox.md), The Estates' beauty house).
 - **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`). The fee is fronted against the ships you own, up to a point ([inbox.md](writing/inbox.md), Who gets cloned), so it needs a credit limit, and past it a plain game over that isn't made into a hard barrier; today credits can go negative without end.
 
 ### Quests and dialogue (comes last)

@@ -25,6 +25,7 @@ local A={
  captains={call('tests.comms',nil,'fresh'),call('tests.hail'),call('tests.hires')},
  screens={call('tests.screens','quick','fresh')},
  ui={call('tests.icon_model',nil,'game'),call('tests.hotbar')},
- editor={call('tests.editor_content',nil,'fresh')},
+ editor={call('tests.editor_content',nil,'fresh'),call('tests.content_refs')},
+ crashnet={call('tests.crash_net',nil,'fresh'),call('tests.container_life',nil,'fresh')},
 }
 return A

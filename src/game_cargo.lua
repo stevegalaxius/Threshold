@@ -103,6 +103,9 @@ function Game:spawnContainer(x, y, id, loaded, inner)
 		Hold.fill(hold, require("src.loot_tables").fill(item, { area = self.fieldId }, nil, nil) , { random = random })
 	end
 	e.loot = Hold.totals(hold)
+	-- (when it was set adrift: an unclaimed one is cleared after
+	-- T.containerLife, see Game:containerExpired)
+	e.born = self.universe and self.universe.clock
 	local f = love.physics.newFixture(body, love.physics.newRectangleShape(w, h), 1)
 	f:setRestitution(0.2)
 	f:setFriction(0.5)
@@ -115,6 +118,16 @@ function Game:spawnContainer(x, y, id, loaded, inner)
 	self:containerMass(e)
 	table.insert(self.entities, e)
 	return e
+end
+
+-- Containers nobody collects would otherwise pile up for good (23 more
+-- after six fight waves in love . --probe leak, B-133). One left adrift
+-- longer than T.containerLife is cleared, unless the player is towing it.
+function Game:containerExpired(e)
+	local clock = self.universe and self.universe.clock
+	if not (clock and e.born) or clock - e.born < T.containerLife then return false end
+	local p = self.player
+	return not (p and p.towTarget == e)
 end
 
 -- A container weighs its own mass plus what's in it.

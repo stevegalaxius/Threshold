@@ -91,6 +91,56 @@ shapes (generated with `love . --probe` over `data.list.items`, December 2026):
 | People | `passengers`, `vip`, `vip_remains` |
 | Other | `exotic_plants`, `satellite_package`, `fob_kit`, `vault_key` |
 
+## A quest
+
+Quests are code, not data: each kind is a generator in a `src/*_quests.lua`
+file. The smallest to copy is `src/ore_quests.lua` (about 60 lines). Before
+writing one, check that every step it needs is a built lever in
+[writing/levers.md](writing/levers.md); the story and voice go on a card in
+[writing/cards/](writing/cards/README.md).
+
+1. **The generator.** Add `Q.generators.<kind>` and append the kind to
+   `Q.order`. It needs:
+   - `label`: the name on the Jobs board.
+   - `propose(u, station, clock, ctx)`: candidate quests for one station, each
+     in the shared shape `{ kind, giver, item, amount, unit }` (or `subject` for
+     one about a ship or place). Skip a candidate already taken:
+     `ctx.taken[station .. '|' .. item]`. The arbiter in `src/quests.lua` picks
+     which get posted (`T.questSlots`, `T.questKindMax`, `T.questWeights`).
+   - `keep(u, q, clock)`: whether an offer nobody has taken still stands.
+   - For a job done out in the world, `watch(game, q, clock)` (looks at the
+     live map each step) and `resolve(game, q, clock)` (returns `'done'` or
+     `'failed'` and a line of text). For a hand-in, add the kind to
+     `Q.deliveries` instead and `Q.deliver` settles it at the giver.
+   - Optional: `abandoned(u, q, clock)` to undo what accepting did.
+2. **Load it.** `require` the file at the bottom of `src/quests.lua`, next to
+   the others.
+3. **Pay.** Deliveries pay per unit as they are handed in. A world job pays in
+   `settle` in `src/quests.lua`, which today lists the kinds it pays by name
+   (rescue, sites, complex, hideout): add yours there.
+4. **Effects.** Put news and world changes on the record, not in code paths:
+   `q.news` (the offer is withdrawn when it goes false), `q.onDone`,
+   `q.onFailed` (applied by `src/news.lua`); standing moves by
+   `T.questStanding` unless `q.quiet`.
+5. **Rules.** Read and change the world only through levers the simulation
+   already uses (stock, credits, records). Never reserve a freight-board
+   offer. A quest about an NPC must work whether that ship is awake or not:
+   find it with `Live.find`, and settle from its record.
+6. **Test.** `love . --test editor` checks that every kind in `Q.order` has
+   a generator (`tests/content_refs.lua`). Add a short check to
+   `tests/fast.lua` that posts the quest at a station and settles it, as
+   the ore-contract check there does, and run `love . --probe quests` to
+   see how often it posts.
+
+## Checking references
+
+`love . --test editor` also runs `tests/content_refs.lua`. It checks that
+stock loadouts name modules that exist and fit their slots, that icons,
+recipes and markets name items that exist, that makers list hulls and modules
+that exist, and that every quest kind on the board has a generator. A
+loadout with a missing module would otherwise be quietly dropped
+(`data.fitLoadout`).
+
 ## Mods
 
 Mods work the same way, from `mods/<modname>/data/`, and only files under a
