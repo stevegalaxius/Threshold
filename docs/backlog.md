@@ -121,6 +121,13 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 
 - **B-117** Rename Estates captains. `data/origins.lua` still gives Earth-born and Venus-born captains English names, but the Estates are French and German in manner ([lore.md](world/lore.md#the-estates-earth-venus-mercury-luna)). Not urgent: do it when captains' names matter in play. Captains already in a save keep the name they have.
 - **B-068** Hail and talk to NPCs one to one. The first pass is built (see status); a prototype of a fuller conversation system is in [captain-conversations.md](npc/captain-conversations.md), set aside until it's settled what a call is for in play. It would take in quest givers through `Comms.extend` and lines that read NPC memory (B-074).
+- **B-130** Rough-up quests: the side quests that use `N.roughUp` ([notables.md](world/notables.md#endings), the "Rough up a VIP" inbox idea). The hooks are built; the quests aren't. Settle these when writing them:
+  - An order never expires: a dropped or failed quest must call `N.cancelRoughUp`, or orders get a timeout.
+  - One job costs -15 with the notable's faction, which is exactly their staff's booking floor (`standingMin`), so a player at neutral may not be able to book the next run. Let a rough-up job book below the floor, or make the cost smaller.
+  - Name the hand-over station; with none, anywhere but where they boarded counts.
+  - Shooting down an NPC carrying a VIP costs only what any kill costs. Decide whether it should cost more.
+  - A cloned notable is away about 32 minutes (clone growth plus a stay); a leader on the way to a summit misses it.
+  - A spaced VIP still leaves "Remains in a pressure suit" floating; check it reads right and isn't worth selling.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
   Three quest templates for it, each started by something the simulation already does:
   - **B-108** Flight recorder. A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.
