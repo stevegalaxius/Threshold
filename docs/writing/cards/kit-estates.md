@@ -20,7 +20,7 @@ Proposals. Each names the lever that carries it ([levers.md](../levers.md)).
 |---|---|---|
 | Garden upkeep | Venus needs a steady feed of parts, water and fertilizer to stay habitable; the Chancery posts it as a civic honour and pays late | freight board, shortages |
 | Discreet couriering | Carry a House's documents, gifts or a junior relative; arriving on time matters less than nobody seeing you | VIP / passenger runs |
-| Medical supply security | Keep medicine from leaking to Brand labs: escort runs, find the leak | freight, contraband scanning; combat contracts need B-010 |
+| Medical supply security | Keep medicine from leaking to Brand labs: escort runs, find the leak | freight, contraband scanning; bounties; escort runs are not built |
 | Recover an embarrassment | A House's ship, cargo or heir is somewhere it shouldn't be; bring it back before the Gazette hears | rescue, wreck haul |
 | Mercury's dirty work | Keep Terminator Station (Mercury) running with a skeleton crew: the job nobody from a House will do | freight, ore delivery |
 | Society reporting | Feed the Inner Worlds Gazette who was seen where | outlet standing (news) |

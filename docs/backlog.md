@@ -141,7 +141,6 @@ Content and flavour, after ownership.
 
 - **B-121** Wildcat hideout bounties on open contracts (one contract per hideout, up to 3 crews, winner takes all; per-head pay stays), using the open contract the complexes have ([deadspace.md](world/deadspace.md), [wildcats.md](world/wildcats.md)).
 - **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the tug crew was on in the opening cutscene ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
-- **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
 - **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code (`src/transit_lane.lua`, `src/transit_drivers.lua`) is live: the deadspace gates fire ships into a lane, but nothing launches onto a planet lane now.
 - **B-122** Cycler hangar sizes: the guideline is about 6 ships in each. They hold 6 to 9 of a normal mix, but big ships take the berths first, so 11 to 16 small ones fit. Decide whether to cap them ([cyclers.md](world/cyclers.md)).
