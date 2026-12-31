@@ -618,8 +618,8 @@ W.navigation={
 --  each loop's boarding window (where ships gather to meet the hull), spread
 --  `spread` px along the pass and `side` px off it. They move to the next
 --  pass's window once you're well away from them.
--- plaster: old, crowded space (Earth and Jove) by area: clutter, the boards
---  between stations and the highway boards there multiplied by this, and
+-- plaster: old, crowded space (Earth and Jove) by area: its station clutter
+--  multiplied by this, a board in every highway gap, and
 --  fadedShare of all its boards long forgotten (screens dim, lights dead).
 -- turn: how a long board swings to face the nearest ship within `watch` px:
 --  at most `rate` rad/s, `accel` rad/s/s; `keep` is the seconds between its
@@ -628,7 +628,7 @@ W.billboards={
  clutter={per=1.5,max=8,near=3000,step=500,doubleEvery=3},
  long={at=5,ahead=4200},
  quiet={under=2,off=2600,cycle=3,every=18},
- paths={between=2,toBuoy=1,side=700,tilt=0.35},
+ paths={between=1,toBuoy=1,side=700,tilt=0.35},
  highways={nearEnds=2,every=3,busyBody=10,side=500,tilt=0.25},
  turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
  cyclers={per=3,spread=1800,side=900},

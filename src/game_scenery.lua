@@ -654,7 +654,7 @@ function Game:billboards()
 				if s2 then
 					local gap = (s2.m.phase - s1.m.phase) % (pi * 2)
 					local p = cfg.paths
-					local nb = floor(p.between * more + 0.5)
+					local nb = p.between
 					for k = 1, nb do
 						local kk = s1.id .. "~" .. s2.id .. ":" .. k
 						local sd, tilt = off(kk, p.side, p.tilt)

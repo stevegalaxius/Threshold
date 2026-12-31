@@ -770,7 +770,7 @@ local function drawBoard(game, b)
 		Light.drawHull(def, def.color or { 0.55, 0.63, 0.74 }, 0.37, outline(2), px)
 		local name, img, wipe, nextImg = b.ads[p], nil, 0, nil
 		if b.animated then
-			local every = Wl.billboards.deep.every
+			local every = Wl.billboards.quiet.every
 			local t = (game.time + #b.key) / every
 			local i = floor(t) % #b.ads
 			name = b.ads[i + 1]
