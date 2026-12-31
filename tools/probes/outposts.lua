@@ -7,6 +7,11 @@ return function(game)
  game.autosaveOff=true;game:captureALife(true)
  require('src.supplies').universe=u
  local hours=require('tools.probes.hours')(1)
+ -- (shakedowns: each demand and how it ended)
+ local Shake=require('src.shakedown')
+ local demands,ends,open0,close0={},{},Shake.open,Shake.close
+ Shake.open=function(g,st,who,...) local k=(who and who.record and who.record.wildcat) and 'wildcat' or 'other';demands[k]=(demands[k] or 0)+1;return open0(g,st,who,...) end
+ Shake.close=function(g,st,outcome,...) ends[outcome or '?']=(ends[outcome or '?'] or 0)+1;return close0(g,st,outcome,...) end
  local outpost={}
  for id in pairs(Fields.outposts) do for _,s in ipairs(L.stations(id)) do outpost[L.canonical(s)]=id end end
  local visits,fuel,seen={},{},{}
@@ -30,5 +35,8 @@ return function(game)
  for _,r in pairs(u.npcs) do if r.state~='dead' and r.homeStation and outpost[L.canonical(r.homeStation)] then homes[L.canonical(r.homeStation)]=(homes[L.canonical(r.homeStation)] or 0)+1 end end
  local ids={};for s in pairs(outpost) do ids[#ids+1]=s end;table.sort(ids)
  print(('[outposts] %.1f h'):format(hours))
+ local wild=0;for _,r in pairs(u.npcs) do if r.wildcat and r.state~='dead' then wild=wild+1 end end
+ local function list(t) local o={};for k,n in pairs(t) do o[#o+1]=k..' '..n end;table.sort(o);return table.concat(o,', ') end
+ print(('  shakedowns: %s; ended: %s; %d wildcats alive'):format(list(demands),list(ends),wild))
  for _,s in ipairs(ids) do print(('  %-24s homes %3d visits %4d fuel %3d'):format(s,homes[s] or 0,visits[s] or 0,fuel[s] or 0)) end
 end
