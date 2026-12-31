@@ -52,7 +52,8 @@ function Info.placed(id)
 	if not place then return tostring(id) end
 	local area, sys = Info.where(id)
 	if area and sys and area ~= sys then return ("%s (%s, %s)"):format(place.name, area, sys) end
-	return area and ("%s (%s)"):format(place.name, area) or place.name
+	-- (a cycler is its own place)
+	return area and area ~= place.name and ("%s (%s)"):format(place.name, area) or place.name
 end
 
 -- Under the station's name: who runs it, what kind of place it is, the

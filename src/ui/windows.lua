@@ -18,7 +18,6 @@
 	                         call, a wreck in reach): open while this is
 	                         true. Its onClose must end that something.
 	    onClose(game)        the player closed it
-	    low                  true: may open over the service bar
 	    station              true: closes on undocking, back on the next dock
 	    keepFocus            keeps its keys when you click out in the world
 	  }
@@ -154,7 +153,7 @@ function WM.rect(id)
 		if def.half then w = min(w, max(lw, floor(sw / 2) - 20)) end
 		local x, y
 		if def.place then x, y = def.place(sw, sh, w, h) else x, y = (sw - w) / 2, (sh - h) / 2 end
-		if not def.low then y = min(y, sh - WM.CLEAR - h) end
+		y = min(y, sh - WM.CLEAR - h)
 		-- (not remembered until you move it: a new screen size starts fresh)
 		return clamp({ x = floor(x), y = floor(y), w = w, h = h })
 	end

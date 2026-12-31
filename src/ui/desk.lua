@@ -110,8 +110,8 @@ view("map", "Local map", LocalMap, { w = 360, h = 360, minW = 200, minH = 200, p
 	draw = function(game, c) LocalMap.drawSmall(game, c) end, press = function() end, wheel = function(_, dy) return LocalMap.wheelSmall(dy) end })
 view("contact", Contact.title, Contact, { w = 480, h = 420, minW = 320, minH = 180, place = right(1), station = true,
 	shown = function(game) if not docked(game) then Contact.entity = nil end return Contact.shown() end, onClose = function() Contact.entity = nil end })
-view("call", CommsUI.title, CommsUI, { w = 760, h = 340, minW = 420, minH = 200, low = true, keepFocus = true, key = CommsUI.key,
-	place = function(sw, sh, w, h) return max(354, (sw - w) / 2), sh - h - 78 end,
+view("call", CommsUI.title, CommsUI, { w = 760, h = 340, minW = 420, minH = 200, keepFocus = true, key = CommsUI.key,
+	place = function(sw, sh, w, h) return max(354, (sw - w) / 2), sh - h - WM.CLEAR end,
 	shown = CommsUI.isOpen, onClose = function(game) CommsUI.hide(game) end })
 local function leaveGate(game) game:closeDriverMenu() end
 view("gates", GateList.title, GateList, { w = 540, h = 340, minW = 360, minH = 160, place = middle, keepFocus = true, key = GateList.keypressed,

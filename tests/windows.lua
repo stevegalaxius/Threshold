@@ -145,7 +145,7 @@ return function(g)
    for _,id in ipairs(WM.ids) do
     local q=WM.rect(id)
     assert(q.x>=0 and q.y>=0 and q.x+q.w<=wh[1] and q.y+q.h<=wh[2],id..' opens off the screen at '..wh[1]..'x'..wh[2])
-    if id~='call' then assert(q.y+q.h<=Desk.bar(g).y+1,id..' opens over the service bar at '..wh[1]..'x'..wh[2]) end
+    assert(q.y+q.h<=Desk.bar(g).y+1,id..' opens over the service bar at '..wh[1]..'x'..wh[2])
    end
    for _,b in ipairs(Desk.bar(g).items) do assert(b.x>=0 and b.x+b.w<=wh[1],'the bar runs off the screen: '..b.id) end
   end
