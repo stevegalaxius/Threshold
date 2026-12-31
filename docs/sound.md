@@ -108,8 +108,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Flat.** A blast rendered as loud as a bullet hit is heard 13 dB quieter, because the
   ear hardly counts its lows. Blasts are played louder and marked `big`, so they stay
   in front of small sounds nearer by. Check a fight, not only one sound at a time.
-- **Lasers** are a degauss coil (`Synth.coil`): its note is fixed and its rattle stops by
-  itself as the current dies.
+- **Lasers** are a monitor degaussing. The pulse (`coil`) stops dead, because ringing down made
+  it a note. A laser landing only sizzles: light doesn't strike anything.
 - **Ray guns.** A low-pass closing fast on a blast is a laser gun, whatever is under it. A
   recipe is the blast up close; one marked `big` (blasts) or `muted` (guns) is muted by a filter the mixer sets from
   its distance and then leaves alone.

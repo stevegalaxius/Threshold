@@ -220,12 +220,11 @@ end
 -- time, and buzzes while it's held there: loud at first, and as the current
 -- dies the slamming stops by itself and leaves the hum. The note never moves
 -- and no filter closes, which is what tells it from a synthesizer.
--- v keeps it going between calls; e0 to e1 is the current, arc 0..1 is it
--- burning something. Used by the pulse laser (wave = "coil") and live by the
--- beam (src/sound/voices.lua). Adds into out.
+-- v keeps it going between calls; e0 to e1 is the current, dirt how unevenly
+-- the mains comes, which is what keeps it a buzz and not a note.
 local GAP = 0.2
 local BOX = { 143, 187, 251, 322, 397, 521, 634, 811, 1043, 1310, 1721, 2239, 3010, 3980 }
-function Synth.coil(v, out, at, n, f, size, e0, e1, arc)
+local function coil(v, out, at, n, f, size, e0, e1, dirt)
 	local modes = v.modes
 	if not modes or v.size ~= size then
 		modes = modes or ffi.new("double[?]", #BOX * 5)
@@ -236,39 +235,38 @@ function Synth.coil(v, out, at, n, f, size, e0, e1, arc)
 		v.modes, v.size = modes, size
 	end
 	local p, was, s, step, count = v.phase or 0, v.was or 0, v.rng, f / RATE, #BOX
-	local spark, open, last = v.spark or 0, v.open or 0, v.last or 0
+	local uneven, hard = v.uneven or 1, v.hard or 1
 	local e, de = e0, (e1 - e0) / n
 	for i = 0, n - 1 do
 		e = e + de
-		p = p + step; if p >= 1 then p = p - 1 end
+		p = p + step * uneven
+		if p >= 0.5 then
+			p = p - 0.5
+			s = nextRandom(s); uneven = 1 + dirt * s * NOISE
+			s = nextRandom(s); hard = 1 + 1.5 * dirt * s * NOISE
+		end
 		local current = sin(p * TAU) * e
 		local pull = current * current
 		local over = pull - GAP
 		s = nextRandom(s)
 		local noise, knock = s * NOISE, 0
 		if over > 0 then
-			if was <= 0 then knock = min(1.5, e * e - GAP) * 5 * (0.8 + 0.4 * abs(noise)) end
-			knock = knock + noise * min(1, over) * 0.55
+			if was <= 0 then knock = min(1.5, e * e - GAP) * 5 * hard end
+			knock = knock + noise * min(1, over) * (0.55 + 1.2 * dirt)
 			pull = GAP + over / (1 + 1.2 * over)
 		end
 		was = over
-		-- what it's burning spits, cut in and out like a bad contact
-		if arc > 0 then
-			if i % 32 == 0 then s = nextRandom(s); if abs(s * NOISE) < 0.09 then open = open > 0 and 0 or 1 end end
-			spark = noise * open * arc * (0.35 + pull)
-		else spark = 0 end
 		local x = (pull - e * e * 0.3) * 1.1
-		local box, push = 0, knock + x * 0.25 + spark * 0.5
+		local box, push = 0, knock + x * 0.25
 		for k = 0, count - 1 do
 			local j = k * 5
 			local y = push * modes[j + 2] + modes[j] * modes[j + 3] + modes[j + 1] * modes[j + 4]
 			modes[j + 4] = modes[j + 3]; modes[j + 3] = y
 			box = box + y
 		end
-		out[at + i] = out[at + i] + x * 0.8 + box * 0.42 + (spark - last) * 0.3
-		last = spark
+		out[at + i] = out[at + i] + x * 0.8 + box * 0.42
 	end
-	v.phase, v.was, v.rng, v.spark, v.open, v.last = p, was, s, spark, open, last
+	v.phase, v.was, v.rng, v.uneven, v.hard = p, was, s, uneven, hard
 end
 
 -- wave = "shock": pressure, not a note. A blast is one jump in pressure that
@@ -499,7 +497,7 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 			local v, tau, power, size = { rng = s }, (l.d or 0.2) * long, l.power or 1.5, scale ^ -0.3
 			for i = 0, count - 1, 64 do
 				local m = min(64, count - i)
-				Synth.coil(v, src, i, m, f0, size, power * exp(-max(0, i / RATE - hold) / tau), power * exp(-max(0, (i + m) / RATE - hold) / tau), 0)
+				coil(v, src, i, m, f0, size, power * exp(-max(0, i / RATE - hold) / tau), power * exp(-max(0, (i + m) / RATE - hold) / tau), l.dirt or 0.1)
 				if pause and i % 4096 == 0 then pause() end
 			end
 			s = v.rng; hold = count

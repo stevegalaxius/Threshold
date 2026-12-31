@@ -89,18 +89,52 @@ function Voices.engine(v, out, n)
 	v.x1, v.x2, v.y1, v.y2, v.z1, v.z2, v.j1, v.j2 = x1, x2, y1, y2, z1, z2, j1, j2
 end
 
--- p1 on, p2 touching something. A beam laser: a monitor degaussing, held
--- (Synth.coil). It slams on with far more current than it can carry, settles
--- to a hum just strong enough to rattle the box, and touching something
--- loads it up again and spits.
+-- p1 on, p2 touching something. A beam laser: a monitor degaussing, held.
+-- A relay thumps and the coil slams on at far more than it can carry: mains
+-- hum pushed flat, shuddering like the picture did, sagging to a heavy
+-- drone for as long as it's on. Touching something loads it down again and
+-- the core buzzes. Every harmonic comes from the one note being pushed: a
+-- second voice or a resonant filter turns it into a synthesizer.
 function Voices.beam(v, out, n)
-	local function current(age) return 0.62 + 1.1 * exp(-age / 0.3) + 0.3 * v.p2 end
-	local age, before = v.age or 0, v.now or 0
-	v.age = age + n / RATE
-	v.now = current(v.age) * v.p1
-	for i = 0, n - 1 do out[i] = 0 end
-	Synth.coil(v, out, 0, n, 60 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend, v.scale ^ -0.3, before, v.now, v.p2)
-	for i = 0, n - 1 do local x = out[i]; out[i] = 0.5 * x / (1 + abs(x) * 0.5) end
+	v.age = (v.age or 0) + n / RATE
+	local on, hit = v.p1, v.p2
+	local slam, sag, relay = exp(-v.age / 0.42), exp(-v.age / 0.16), exp(-v.age / 0.013)
+	local f = 61 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend * (1 + 0.06 * sag - 0.03 * hit)
+	local step, shake = f / RATE, (7 + 7 * slam) / RATE
+	local a1, a2, a3 = filter((760 + 900 * slam + 330 * hit) * v.scale ^ -0.3, 0.6)
+	local b1, b2, b3 = filter((640 + 500 * hit) * v.scale ^ -0.3, 0.6)
+	local push, depth = 1.3 + 7 * slam + 2.2 * hit, 0.08 + 0.42 * slam + 0.1 * hit
+	local level, buzz, thump = 0.5 + 1.0 * slam + 0.12 * hit, 0.1 + 0.35 * slam + 0.75 * hit, relay * 1.6
+	local p, m = v.a or 0, v.b or 0.75
+	local x1, x2, z1, z2, r = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng
+	local spit, was = v.c or 0, v.d or 0
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		p = p + step; if p >= 1 then p = p - 1 end
+		m = m + shake; if m >= 1 then m = m - 1 end
+		local coil = (sin(p * TAU) + 0.35 * sin(2 * p * TAU + 0.6)) * push
+		coil = coil / (1 + abs(coil))
+		-- the core is pulled twice a cycle, whichever way the current runs
+		local core = coil * coil
+		local x = coil * 0.4 + (core - 0.4) * 1.5
+		local t3 = x - x2
+		local t1 = a1 * x1 + a2 * t3
+		local hum = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * hum - x2
+		t3 = r * NOISE * (core * buzz + thump) - z2
+		t1 = b1 * z1 + b2 * t3
+		local rattle = z2 + b2 * z1 + b3 * t3
+		z1, z2 = 2 * t1 - z1, 2 * rattle - z2
+		x = (hum * level + rattle * 1.7) * (1 - depth * (0.5 + 0.5 * sin(m * TAU)))
+		-- touching something: it fries
+		if hit > 0.01 and r * NOISE > 0.994 then spit = 1 end
+		spit = spit * 0.992
+		local hiss = r * NOISE * (0.05 + 0.3 * spit) * hit
+		x = x + (hiss - was) * 0.6
+		was = hiss
+		out[i] = x / (1 + abs(x) * 0.3) * on
+	end
+	v.a, v.b, v.x1, v.x2, v.z1, v.z2, v.rng, v.c, v.d = p, m, x1, x2, z1, z2, r, spit, was
 end
 
 -- p1 how far the drill is out and turning, p2 biting. The motor bogs down

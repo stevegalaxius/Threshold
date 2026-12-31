@@ -40,8 +40,8 @@
 	         shock  a blast as pressure: n jumps of it, len seconds each, over
 	                spread seconds. roll = how much longer the late ones are,
 	                soft = how fast they lose their edge. The base of any bang
-	         coil   a monitor degaussing: power = how hard it slams on, h and
-	                d how long it takes to die
+	         coil   a monitor degaussing: power = how hard it slams on, dirt =
+	                how unevenly, h how long, d how fast it stops
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
 	         fire   noise in some 25 bands, each with its own rise and fall:
@@ -105,11 +105,11 @@ sound { id = "fire_scatter", gain = 0.8, muted = true, drive = 1.8, takes = 4, v
 	{ wave = "fire", shape = { { 70, -2, 0.001, 0.03, 0.06 }, { 200, 0, 0.001, 0.03, 0.06 }, { 800, -6, 0.001, 0.025, 0.055 }, { 3000, -8, 0.0005, 0.02, 0.05 }, { 10000, -14, 0.0005, 0.01, 0.04 } }, gusts = { 8, 0.8 }, gain = 0.6, wide = true },
 } }
 
--- Pulse laser: a monitor degaussing (coil). The relay thunks, the tin slams,
--- and it dies to a hum. No sweep: one of those and it's a ray gun.
-sound { id = "fire_pulse", gain = 0.66, muted = true, drive = 0.8, takes = 4, vary = 0.03, layers = {
-	{ wave = "shock", len = 0.0022, n = 8, spread = 0.005, through = { 130, 30, 0.018, 0.35, 0.7 }, gain = 0.7 },
-	{ wave = "coil", f = 60, power = 1.7, h = 0.03, d = 0.16, at = 0.006, gain = 0.8 },
+-- Pulse laser: a monitor degaussing, switched off. The relay thunks, the tin
+-- slams, and it stops dead: left to ring down, it was a note.
+sound { id = "fire_pulse", gain = 0.66, muted = true, drive = 1, takes = 5, vary = 0.05, layers = {
+	{ wave = "shock", len = 0.0022, n = 8, spread = 0.005, through = { 130, 30, 0.012, 0.35, 0.6 }, gain = 0.7 },
+	{ wave = "coil", f = 60, power = 1.7, dirt = 0.35, h = 0.12, d = 0.0015, at = 0.006, hp = 40, gain = 0.8 },
 } }
 
 -- Missile: kicked out of the tube, then the motor lights.
@@ -155,11 +155,11 @@ sound { id = "hit_rock", gain = 0.55, drive = 2, takes = 4, vary = 0.16, lp = { 
 	{ wave = "grains", lo = 180, hi = 900, rate = 90, len = 0.006, at = 0.018, a = 0.012, h = 0.06, d = 0.11, gain = 0.6, wide = true },
 } }
 
--- A laser on someone else's plate: the metal cooks, spitting and popping. The
--- mixer does the dulling.
-sound { id = "hit_burn", gain = 0.46, takes = 4, vary = 0.15, drive = 1, layers = {
-	{ wave = "fire", shape = { { 120, -4, 0.004, 0.07, 0.05 }, { 500, 0, 0.004, 0.08, 0.05 }, { 2500, -5, 0.003, 0.09, 0.04 }, { 9000, -10, 0.002, 0.09, 0.03 } }, gusts = { 9, 0.7 }, gate = { 70, 0.85, 0.3, 0.2 }, gain = 0.8, wide = true },
-	{ wave = "shock", len = 0.0009, n = 12, spread = 0.07, soft = 0, roll = 0.2, rest = 1.3, through = { 260, 24, 0.012, 0.35, 0.6 }, gain = 0.6 },
+-- A laser cooking someone else's plate: only a sizzle. Light doesn't hit
+-- anything, so there's no strike to it, and it fades in.
+sound { id = "hit_burn", gain = 0.46, takes = 4, vary = 0.12, layers = {
+	{ wave = "grains", lo = 500, hi = 3000, rate = 420, len = 0.003, a = 0.03, h = 0.16, d = 0.06, gain = 0.9, wide = true },
+	{ wave = "fire", shape = { { 300, -8, 0.03, 0.15, 0.06 }, { 1200, 0, 0.03, 0.15, 0.06 }, { 5000, -6, 0.03, 0.15, 0.05 } }, gusts = { 9, 0.35 }, gain = 0.4, wide = true },
 } }
 
 -- A round on someone else's ship: a soft double thud, no metal in it.
@@ -177,9 +177,9 @@ sound { id = "hit_own", gain = 0.6, drive = 1.8, takes = 5, vary = 0.16, layers 
 	{ wave = "noise", lp = 260, d = 0.02, drive = 3, gain = 0.35 },
 } }
 
-sound { id = "burn_own", gain = 0.5, takes = 4, vary = 0.15, drive = 1, layers = {
-	{ wave = "fire", shape = { { 200, -10, 0.002, 0.07, 0.04 }, { 1200, -4, 0.002, 0.08, 0.04 }, { 4000, 0, 0.001, 0.09, 0.035 }, { 12000, -5, 0.001, 0.08, 0.03 } }, gusts = { 9, 0.7 }, gate = { 90, 0.85, 0.3, 0.2 }, gain = 0.8, wide = true },
-	{ wave = "shock", len = 0.0004, n = 14, spread = 0.06, soft = 0, roll = 0.2, rest = 1.3, through = { 700, 22, 0.007, 0.3, 0.5 }, gain = 0.55, wide = true },
+sound { id = "burn_own", gain = 0.42, takes = 4, vary = 0.12, layers = {
+	{ wave = "grains", lo = 1800, hi = 9000, rate = 520, len = 0.0014, a = 0.03, h = 0.16, d = 0.06, gain = 0.9, wide = true },
+	{ wave = "fire", shape = { { 900, -12, 0.03, 0.15, 0.05 }, { 3500, 0, 0.03, 0.15, 0.05 }, { 12000, -4, 0.03, 0.15, 0.04 } }, gusts = { 9, 0.35 }, gain = 0.4, wide = true },
 } }
 
 -- Two hulls meeting.
