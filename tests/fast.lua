@@ -2408,7 +2408,49 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   require('src.tasks').definitions.ship_errand.continue({u=u,r=fr,clock=u.clock,node=elsewhere})
   assert(fr.ship.hull==farSpare.hull and not fr.task and not fr.ship.issuedBy,'the clone did not swap into its spare')
   assert(#require('src.npc_assets').ships(u,fr)==0,'the shuttle was kept as a spare')
-  print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; the broke one stayed dead'):format(name,c.bay))
+  -- every line of work wakes: one pilot of each, in its own spare at its bay
+  local woke={}
+  for _,role in ipairs(require('src.population').order) do
+   local pick
+   for _,o in pairs(u.npcs) do
+    if o.populationGroup==role and o.state~='dead' and o.state~='escaped' and o.ship and not Squads.hiredBy(u,o) and not o.flagship
+     and C.bayFor(o,o.homeStation) and (not pick or o.id<pick.id) then pick=o end
+   end
+   -- (couriers, technicians and hunters only arrive later: send one)
+   if not pick then
+    for _,area in ipairs(require('src.fields').list) do
+     local made=require('src.population').spawn(g,area,role,false)
+     if made and made.ship and C.bayFor(made,made.homeStation) then pick=made;break end
+    end
+   end
+   if pick then
+    local ship=require('src.persistence').copy(pick.ship);ship.carried=nil
+    pick.credits=T.cloneFee+10;pick.state='dead';pick.ship.armor=0
+    -- (straight into the bay: the prune waits on anyone still pointing at it)
+    u.npcs[pick.id]=nil
+    assert(C.admit(u,pick,u.clock),'a '..role..' did not go into a bay')
+    local pc=u.cloneBay[pick.id]
+    if pc and not require('src.npc_assets').park(u,pc.record,pc.bay,ship) then print('    clones: no room for a '..role..' spare at '..pc.bay) end
+    if pc and require('src.npc_assets').shipsAt(u,pc.record,pc.bay)[1] then
+     -- (stock first after the clock moves: the bay's residents use some)
+     u.clock=u.clock+T.alifeGoneLinger+T.cloneGrowTime+2
+     Stock.available(u,pc.bay,'cell_stock');Stock.add(u,pc.bay,'cell_stock',1)
+     u.cloneBayNext=0;C.update(g,u.clock)
+     local back=u.npcs[pick.id]
+     assert(back and back.ship and back.ship.hull==ship.hull and back.populationGroup==role,'a '..role..' clone did not wake in its spare: '..tostring(back and back.ship and back.ship.hull)..' vs '..ship.hull..', in bay '..tostring(u.cloneBay[pick.id]~=nil)..', spares '..#require('src.npc_assets').ships(u,pc.record))
+     woke[#woke+1]=role
+    end
+   end
+  end
+  print('    clones woke: '..table.concat(woke,', '))
+  assert(#woke>=5,'too few lines of work woke: '..table.concat(woke,', '))
+  -- with no ship to fetch, the shuttle is refitted for the work: a miner
+  -- gets a drill
+  local minerArea
+  for _,o in pairs(u.npcs) do if o.populationGroup=='miner' and o.home and (not minerArea or o.home<minerArea) then minerArea=o.home end end
+  assert(C.worksInShuttle(g,'miner',minerArea),'the shuttle cannot be fitted for mining at '..tostring(minerArea))
+  assert(C.worksInShuttle(g,'hauler','earth'),'the shuttle cannot be fitted for hauling')
+  print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; %s woke too; the broke one stayed dead'):format(name,c.bay,table.concat(woke,', ')))
  end
  require('tests.hail')()
  require('tests.hires')()

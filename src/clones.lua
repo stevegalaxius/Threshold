@@ -36,7 +36,7 @@ C.keep={'captain','origin','ambition','aggression','independence','history',
  'rank','rankXp','workProfile','goodwill','assets','home','homeStation'}
 
 local function stock() return require('src.stockpile') end
-local errandStatus
+local errandStatus,stranded
 
 function C.hasBay(id)
  local p=id and L.byId[id]
@@ -151,7 +151,12 @@ local function wake(game,c,ship,acquisition,clock)
  local u,old,bay=game.universe,c.record,c.bay
  local P=require('src.population');local def=P.templates[c.role]
  game.arrivalShip=ship;game.arrivalClone={record=old}
- local ok,r=pcall(def.create,game,L.get(bay).area,bay,clock)
+ -- made in its own population's area (a miner needs that area's drill
+ -- sites), then docked at the bay
+ local area=c.area
+ local nodes=def.nodes and def.nodes(game,area) or {}
+ local node=L.get(bay).area==area and bay or nodes[1] or bay
+ local ok,r=pcall(def.create,game,area,node,clock)
  local used=game.arrivalClone.used
  game.arrivalShip=nil;game.arrivalClone=nil
  if not ok then error(r) end
@@ -196,9 +201,10 @@ end
 -- rest, and wake those whose bay has cell stock and who have a ship.
 function C.update(game,clock)
  local u=game.universe
- if not u.cloneBay or clock<(u.cloneBayNext or 0) then return end
+ if not (u.cloneBay or u.cloneShuttles) or clock<(u.cloneBayNext or 0) then return end
  u.cloneBayNext=clock+T.cloneBayTick
- local ids={};for id in pairs(u.cloneBay) do ids[#ids+1]=id end;table.sort(ids)
+ if u.cloneShuttles then stranded(game,clock) end
+ local ids={};for id in pairs(u.cloneBay or {}) do ids[#ids+1]=id end;table.sort(ids)
  for _,id in ipairs(ids) do
   local c=u.cloneBay[id]
   if clock-c.at>T.cloneBayHold then u.cloneBay[id]=nil
@@ -260,9 +266,68 @@ local function errandFor(game,c)
  end
  return best
 end
+-- The shuttle fitted for its line of work: as issued if that can do it (a
+-- hauler's hold), else refitted with what the work needs (a miner's drill
+-- in place of the gun), the modules at list price out of the pilot's own
+-- money. Returns ship, cost, or nil when even refitted it can't.
+local function fitShuttle(game,role,area,bay,credits)
+ -- (the job's own needs, not its buying rules: a hauler's purchase may
+ -- name the hulls it buys, and the shuttle is none of them)
+ local ok,policy=pcall(require('src.npc_templates').purchase,role)
+ if not ok or not policy then return end
+ local ship=shuttleShip(bay)
+ local p={};for k,v in pairs(policy) do p[k]=v end
+ p.budget=math.max(0,credits or math.huge)
+ local loadout,price=require('src.npc_ship_supply').refit(game.universe,area,{hull=ship.hull,loadout=ship.loadout,price=0},p)
+ if not loadout then return end
+ ship.loadout=loadout
+ ship.armor=require('src.stats').compute(require('src.data').hulls[ship.hull],loadout).armor
+ return ship,price
+end
+local function worksInShuttle(game,role,area) return fitShuttle(game,role,area,nil)~=nil end
+C.worksInShuttle=worksInShuttle
+-- The shuttle for a clone with no ship at its bay: given when there's a
+-- ship to fetch, or the shuttle can do its work. Otherwise it keeps
+-- waiting in the bay (a lot may restock) until T.cloneBayHold.
 function C.shuttle(game,c)
  if not require('src.data').hulls[T.starterHull] then return end
- return shuttleShip(c.bay),{source='shuttle',hull=T.starterHull,errand=errandFor(game,c)}
+ game.universe.cloneShuttles=true
+ local errand=errandFor(game,c)
+ if errand then return shuttleShip(c.bay),{source='shuttle',hull=T.starterHull,errand=errand} end
+ local ship,cost=fitShuttle(game,c.role,L.get(c.bay).area,c.bay,(c.record.credits or 0)-T.cloneFee)
+ if not ship then return end
+ -- the refit's modules are the pilot's to keep (the hull goes back)
+ if cost>0 then
+  c.record.credits=c.record.credits-cost
+  require('src.accounts').receive(game.universe,c.bay,cost,'sold','refit:'..T.starterHull)
+ end
+ return ship,{source='shuttle',hull=T.starterHull,refit=cost>0 and cost or nil}
+end
+-- Pilots flying a shuttle with no errand (it failed: the spare was sold,
+-- the lot bought by someone else, no route): look again for a ship from
+-- where they are. One whose work the shuttle can't do and that finds none
+-- within T.cloneBayHold of waking is gone for good, as if it had lapsed in
+-- the bay.
+stranded=function(game,clock)
+ local u=game.universe
+ for _,r in pairs(u.npcs) do
+  if r.ship and r.ship.issuedBy and r.state~='dead' and r.state~='escaped' and not (r.task and r.task.kind=='ship_errand') then
+   local at=r.node and L.byId[L.canonical(r.node)]
+   if at and at.kind=='station' and (r.state=='docked' or r.state=='idle') then
+    local errand=errandFor(game,{record=r,bay=at.id,role=r.populationGroup})
+    if errand then
+     if r.task then require('src.tasks').release(u,r,'off to fetch a ship',clock) end
+     r.task={id='ship_errand/'..r.id..'/'..clock,kind='ship_errand',target=errand.station,lot=errand.lot,made=clock}
+     r.taskWorker=true;errandStatus(r)
+    elseif not worksInShuttle(game,r.populationGroup,at.area) and clock-(r.spawnedAt or clock)>T.cloneBayHold
+     and not require('src.live_ships').awake(game,r.id) then
+     -- (gone: the shuttle back to its bay, the record pruned like any loss)
+     r.cloneLapsed=true;r.state='escaped'
+     require('src.simulation_history').note(u,'npc_clone_lapsed',clock,r.area,{r.id},{},at.id)
+    end
+   end
+  end
+ end
 end
 errandStatus=function(r)
  local t=r.task;local p=L.byId[t.target]
