@@ -608,6 +608,8 @@ W.navigation={
 --  it, evenly spaced, facing it.
 -- orbitRing: this many boards, by planet or moon, on the orbit its stations
 --  share, spread through the gaps between them (more in a wider gap).
+-- outerRing: a second ring, `out` px beyond that orbit, of this many boards
+--  evenly spaced (where most ships pass), turning with the orbit.
 -- highways: in system space, a board in the gaps between highway buoys.
 --  Every gap within nearEnds of either end (where the lane meets a planet
 --  or moon), then one gap in every `every` further out; a cycler corridor
@@ -635,6 +637,7 @@ W.billboards={
  quiet={cycle=3,every=18},
  circle={radius=3400},
  orbitRing={earth=5,luna=1,jupiter=4,mars=2,venus=1,saturn=2,ring=1},
+ outerRing={out=15000,earth=8,luna=4,jupiter=8,mars=6,venus=6,saturn=6,ring=6},
  highways={nearEnds=2,every=3,side=500,tilt=0.25},
  turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
  cyclers={per=0,spread=1800,side=900},

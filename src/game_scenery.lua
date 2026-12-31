@@ -691,6 +691,19 @@ function Game:billboards()
 					end
 				end
 			end
+			-- a second ring, evenly spaced, `out` px beyond that orbit
+			local OR = cfg.outerRing
+			local n2 = OR[area] or 0
+			if track and n2 > 0 then
+				local m1 = track[1]
+				for k = 1, n2 do
+					local mk = setmetatable({ radius = m1.radius + OR.out, phase = m1.phase + (k - 0.5) / n2 * pi * 2 }, { __index = m1 })
+					add({ place = function(_, clock)
+						local x, y, a = Locations.motionPosition(mk, clock)
+						return x + cx, y + cy, a + pi / 2
+					end }, pool, area .. ":outer:" .. k, k % 2 == 0 and "double" or "single", nil, area)
+				end
+			end
 		end
 	end
 	-- in the gaps of the system-space highways
