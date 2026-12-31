@@ -574,7 +574,7 @@ function Game:billboards()
 		if x then
 			local r = b.panels == 3 and 590 or b.panels == 2 and 290 or 220
 			for _, o in ipairs(list) do
-				if o.x0 and (o.x0 - x) ^ 2 + (o.y0 - y) ^ 2 < (r + o.r + cfg.gap) ^ 2 then return end
+				if o.x0 and not (b.packed and o.packed) and (o.x0 - x) ^ 2 + (o.y0 - y) ^ 2 < (r + o.r + cfg.gap) ^ 2 then return end
 			end
 			b.x0, b.y0, b.r = x, y, r
 		end
@@ -593,109 +593,70 @@ function Game:billboards()
 		if type(F) == "table" and F.stationIds and (area == self.fieldId or Fields.mapOf(area) == self.fieldId) then
 			local cx, cy = Fields.center(area)
 			local pool = adPool(powerOf(area))
-			local orbiting = {}
-			local more = plaster[area] or 1
+			local outer = 0
 			for _, id in ipairs(F.stationIds) do
 				local place = Locations.byId[id]
 				if place then
 					local n = (traffic[area] or {})[id] or 0
 					local spool = adPool(powerOf(area, id))
 					local m = place.motion
-					local orbit = m.type == "orbit" and m.radius and m.radius > 0
-					if orbit then orbiting[#orbiting + 1] = { id = id, m = m } end
-					-- a spot round the station, at angle a and distance d (turning with
-					-- its orbit, so the scatter keeps its shape round it), its face
-					-- toward the station, give or take turn
-					local function round(a, d, turn)
-						return function(_, clock)
-							local x, y, oa = Locations.position(id, clock)
-							oa = orbit and oa or 0
-							return x + cos(a + oa) * d, y + sin(a + oa) * d, a + oa + pi / 2 + turn
+					if m.type == "orbit" and m.radius then outer = max(outer, m.radius) end
+					-- a line beside each dock's runway, turning with the station: a
+					-- quiet station's one board cycles its ads; a busy one fills its
+					-- lines further out and gets a long turning board past the first
+					local A = cfg.approach
+					local st
+					for _, e in ipairs(self.entities) do
+						if e.kind == "station" and e.locationId == id then st = e break end
+					end
+					local per = n < cfg.quiet.under and 1 or min(A.max, 1 + floor((n - cfg.quiet.under) / A.per * (plaster[area] or 1)))
+					local ends = {}
+					for di, d in ipairs(st and st.docks or {}) do
+						for _, side in ipairs(d.both and { 1, -1 } or { 1 }) do ends[#ends + 1] = { d = d, side = side, k = di .. (side < 0 and "b" or "") } end
+					end
+					-- (a dock frame's point x along, y across, to the world; see
+					-- dockWorld in src/docking.lua)
+					local function at(d, side, lx, ly)
+						local c, sn = cos(d.a or 0), sin(d.a or 0)
+						local rx, ry = lx * side + (d.xc or 0), ly * side + (d.yc or 0)
+						local x, y = st.body:getWorldPoint(rx * c - ry * sn, rx * sn + ry * c)
+						return x, y, st.body:getAngle() + (d.a or 0) + (side < 0 and pi or 0)
+					end
+					for _, en in ipairs(ends) do
+						local d, side = en.d, en.side
+						local across = (d.hw + A.side) * (jitter(id .. en.k, 1) < 0.5 and 1 or -1)
+						for k = 1, per do
+							local kk = id .. ":dock" .. en.k .. ":" .. k
+							local along = d.x2 + A.first + (k - 1) * A.step
+							add({ place = function()
+								if not st.body or st.body:isDestroyed() then return end
+								local x, y, a = at(d, side, along, across)
+								return x, y, a + pi / 2
+							end, packed = true }, spool, kk, per == 1 and "single" or k % A.doubleEvery == 0 and "double" or "single", n < cfg.quiet.under or nil, area)
 						end
 					end
-					if n < cfg.quiet.under then
-						local k = id .. ":quiet"
-						add({ place = round(jitter(k, 3) * pi * 2, cfg.quiet.off, (jitter(k, 4) - 0.5) * 0.2) }, spool, k, "single", true, area)
-					else
-						local c = cfg.clutter
-						for k = 1, floor(min(c.max, n / c.per) * more) do
-							local kk = id .. ":" .. k
-							-- (golden-angle turns, each a little further out: a loose cloud)
-							add({ place = round(jitter(id, 5) * pi * 2 + k * 2.39996, c.near + (k - 1) * c.step + jitter(kk, 6) * 400, (jitter(kk, 7) - 0.5) * 0.3) },
-								spool, kk, k % c.doubleEvery == 0 and "double" or "single", nil, area)
-						end
-						if n >= cfg.long.at and orbit then
-							local d = cfg.long.ahead
-							add({ place = function(_, clock)
-								local m2 = setmetatable({ phase = m.phase + d / m.radius }, { __index = m })
-								local x, y, a = Locations.motionPosition(m2, clock)
-								return x + cx, y + cy, a + pi / 2
-							end }, spool, id .. ":long", "long", nil, area)
-						end
-					end
-					-- beyond it, out past the orbit
-					local o = cfg.outbound
-					if orbit then
-						for k = 1, floor((o.base + n / o.per) * more) do
-							local kk = id .. ":out:" .. k
-							local dist = o.from + jitter(kk, 10) * (o.to - o.from)
-							local swing = (jitter(kk, 11) * 2 - 1) * o.spread
-							add({ place = function(_, clock)
-								local x, y, oa = Locations.position(id, clock)
-								local a = oa + swing * min(1, 6000 / dist)
-								local bx, by = x + cos(a) * dist, y + sin(a) * dist
-								local back = math.atan2(y - by, x - bx)
-								return bx, by, back - pi / 2 + (jitter(kk, 12) - 0.5) * 0.3
-							end }, spool, kk, k % 4 == 0 and "double" or "single", nil, area)
-						end
-					end
-					-- on the line out to its nearest trade buoy
-					local bestId, best
-					for _, bid in ipairs(F.buoyIds or {}) do
-						local bx, by = Locations.position(bid, 0)
-						local sx, sy = Locations.position(id, 0)
-						local d2 = (bx - sx) ^ 2 + (by - sy) ^ 2
-						if not best or d2 < best then bestId, best = bid, d2 end
-					end
-					if bestId then
-						local p = cfg.paths
-						for k = 1, p.toBuoy do
-							local kk = id .. ">buoy:" .. k
-							local sd, tilt = off(kk, p.side, p.tilt)
-							local t = k / (p.toBuoy + 1)
-							add({ place = function(_, clock)
-								local sx, sy = Locations.position(id, clock)
-								local bx, by = Locations.position(bestId, clock)
-								local a = math.atan2(by - sy, bx - sx)
-								return sx + (bx - sx) * t - sin(a) * sd, sy + (by - sy) * t + cos(a) * sd, a + tilt
-							end }, pool, kk, "single", nil, area)
-						end
+					if n >= cfg.long.at and ends[1] then
+						local d, side = ends[1].d, ends[1].side
+						add({ place = function()
+							if not st.body or st.body:isDestroyed() then return end
+							local x, y, a = at(d, side, d.x2 + d.runway + cfg.long.longOut, 0)
+							return x, y, a + pi / 2
+						end }, spool, id .. ":long", "long", nil, area)
 					end
 				end
 			end
-			-- along the orbit between neighbouring stations (same track)
-			table.sort(orbiting, function(a, b) return a.m.radius < b.m.radius or a.m.radius == b.m.radius and a.m.phase < b.m.phase end)
-			for i, s1 in ipairs(orbiting) do
-				local s2 = orbiting[i + 1]
-				if not s2 or s2.m.radius ~= s1.m.radius then
-					-- (the last on its track wraps round to the first)
-					s2 = nil
-					for j = i - 1, 1, -1 do if orbiting[j].m.radius == s1.m.radius then s2 = orbiting[j] else break end end
-					if s2 == s1 then s2 = nil end
-				end
-				if s2 then
-					local gap = (s2.m.phase - s1.m.phase) % (pi * 2)
-					local p = cfg.paths
-					local nb = p.between
-					for k = 1, nb do
-						local kk = s1.id .. "~" .. s2.id .. ":" .. k
-						local sd, tilt = off(kk, p.side, p.tilt)
-						local m2 = setmetatable({ phase = s1.m.phase + gap * k / (nb + 1), radius = s1.m.radius + sd }, { __index = s1.m })
-						add({ place = function(_, clock)
-							local x, y, a = Locations.motionPosition(m2, clock)
-							return x + cx, y + cy, a + pi / 2 + tilt
-						end }, pool, kk, "single", nil, area)
-					end
+			-- a ring in orbit round the body, out past its stations, evenly spaced
+			local R = cfg.orbitRing
+			local count = min(R.max, floor((bodyTraffic[area] or 0) / R.per * (plaster[area] or 1)))
+			if outer > 0 and count > 0 then
+				local radius = outer + R.out
+				local phase0 = jitter(area .. ":orbit", 1) * pi * 2
+				for k = 1, count do
+					local a = phase0 + (k - 1) / count * pi * 2
+					add({ place = function(_, clock)
+						local aa = a + clock * R.spin
+						return cx + cos(aa) * radius, cy + sin(aa) * radius, aa + pi / 2
+					end }, pool, area .. ":orbit:" .. k, k % 2 == 0 and "double" or "single", nil, area)
 				end
 			end
 		end

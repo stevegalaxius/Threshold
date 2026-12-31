@@ -596,23 +596,19 @@ W.navigation={
 -- by Game:billboards / Game:updateBillboards (src/game_scenery.lua); the
 -- local map shows them. W.billboards holds every number:
 --
--- clutter: a loose scatter round each station, one board per `per` of its
---  traffic (below), up to max, from `near` px out, each next `step` further.
---  One in `doubleEvery` is a double.
--- long: a station with traffic of at least `at` gets one long turning board,
---  `ahead` px along its orbit.
--- quiet: a station with traffic under `under` gets just one single board
---  instead, `off` px out, that cycles through `cycle` ads, `every` seconds
---  apiece: a company making the most of the one spot it has.
--- paths: on the ways ships fly: `between` boards spread along the orbit
---  between each pair of neighbouring stations, and `toBuoy` on the line from
---  each station to its nearest trade buoy. `side` px off the path, either
---  way, and turned up to `tilt` rad off it, so they don't sit on a ruler.
--- outbound: past the orbit, out where ships head for the highways and the
---  cyclers: base boards beyond each station, plus one per `per` traffic
---  (times plaster), each from `from` to `to` px further out than the
---  station and up to `spread` rad round from straight out, facing back
---  toward the station.
+-- approach: a station's boards stand in one line beside each dock's runway
+--  (each end of a tunnel), `side` px out from its edge, the first `first`
+--  px past the door and each next `step` further, turning with the station.
+--  A quiet station (traffic under quiet.under) gets one per line; a busier
+--  one gets one more per `per` of its traffic (times plaster), up to max.
+--  In a line of more than one, every `doubleEvery`th is a double.
+-- long: a station with traffic of at least `at` gets one long turning board
+--  out past the end of its first runway, `longOut` px further.
+-- quiet: a quiet station's one board cycles through `cycle` ads, `every`
+--  seconds apiece.
+-- orbitRing: a few boards evenly round each planet or moon, `out` px past
+--  its outermost station's orbit, going round at `spin` rad/s: one per `per`
+--  of its stations' traffic summed (times plaster), up to max.
 -- highways: in system space, a board in the gaps between highway buoys.
 --  Every gap within nearEnds of either end (where the lane meets a planet
 --  or moon), then one gap in every `every` further out; a cycler corridor
@@ -623,8 +619,8 @@ W.navigation={
 --  each loop's boarding window (where ships gather to meet the hull), spread
 --  `spread` px along the pass and `side` px off it. They move to the next
 --  pass's window once you're well away from them.
--- plaster: old, crowded space (Earth and Jove) by area: its station clutter
---  multiplied by this, and a board in every highway gap.
+-- plaster: old, crowded space (Earth and Jove) by area: its station boards
+--  and orbit ring multiplied by this, and a board in every highway gap.
 -- derelicts: long-forgotten boards (screens dark, lights dead) adrift in a
 --  planet's deep space, out where the cyclers pass: this many in that
 --  planet's system, from `from` to `to` of the way out to the system's edge,
@@ -636,11 +632,10 @@ W.navigation={
 --  at most `rate` rad/s, `accel` rad/s/s; `keep` is the seconds between its
 --  station-keeping puffs (a range).
 W.billboards={
- clutter={per=1.5,max=8,near=3000,step=500,doubleEvery=3},
- long={at=5,ahead=4200},
- quiet={under=2,off=2600,cycle=3,every=18},
- paths={between=0,toBuoy=0,side=700,tilt=0.35},
- outbound={base=1,per=3,from=2500,to=14000,spread=0.7},
+ approach={per=2,max=5,first=300,step=600,side=420,doubleEvery=2},
+ long={at=5,longOut=900},
+ quiet={under=2,cycle=3,every=18},
+ orbitRing={per=6,max=6,out=9000,spin=0.0005},
  highways={nearEnds=2,every=3,busyBody=10,side=500,tilt=0.25},
  turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
  cyclers={per=0,spread=1800,side=900},
