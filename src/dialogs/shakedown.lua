@@ -16,7 +16,7 @@ return {
     {'Nothing. Out.',pick=function() return 'bye' end},
    }},
   cannot={text='"Is that so." The line goes dead. ({why})'},
-  paid={text='"All right, all right. {total} units are in your hold. The police are on their way, and they know your face."'},
+  paid={text='"All right, all right. {total} units are coming out of the airlock. Take them and go. The police are on their way, and they know your face."'},
   empty={text='"Take what you like, there\'s nothing here." The police are on their way.'},
   refused={text='"Try it. Our police are already on their way."'},
   bye={text='"Traffic control out."'},

@@ -58,7 +58,7 @@ that break wrecks into materials (they buy and sell like any market).
 
 - **Homes** (`src/npc_home.lua`): the home picker counts an outpost's station among its planet's own, with `T.outpostHomes` homes each, whatever the station's `uses`. A free one is taken first, as a residential home is, so NPCs of the planet (not its police) settle there, work the shared board and come home between jobs.
 - **Refuel stops** (`Upkeep.outpostStop`, `src/upkeep.lua`): a ship that needs fuel takes an outpost of its planet when the outpost is nearer over the nav mesh than any station in its region. The fuel range check counts outposts too.
-- **Raids** (`W.outpostRaid`, `src/wildcats.lua`): on `T.wildcatOutpostRaidChance` of sorties, a wildcat crew flies to an outpost of its planet that would pay it, skipping military posts, pirate havens and cartel stations, and shakes it down (below). The sortie's time starts when the crew gets there. Paid, it takes the goods home to the hoard. Refused, it stays out raiding until the sortie is up.
+- **Raids** (`W.outpostRaid`, `src/wildcats.lua`): on `T.wildcatOutpostRaidChance` of sorties, a wildcat crew flies to an outpost of its planet that it guesses would pay (`Shake.guess`: its read of the guns, off by up to `T.shakedownGuess`, so it is sometimes refused), skipping military posts, pirate havens and cartel stations, and shakes it down (below). The sortie's time starts when the crew gets there. Paid offline, it takes the goods home to the hoard. Paid live, it stays to scoop up the loose cargo before heading home. Refused, it stays out raiding until the sortie is up.
 
 Tested in `tests/outposts.lua` (`love . --test outposts`). Tested with the shakedowns in the same file. `love . --probe outposts` counts homes, visits and fuel stops per outpost.
 
@@ -69,8 +69,8 @@ Tested in `tests/outposts.lua` (`love . --test outposts`). Tested with the shake
 **Shakedowns** (`src/shakedown.lua`): one rule for NPCs and the player. Anyone armed at a station can demand tribute. The station weighs its guns against the demander's (`Shake.answer`):
 - A military post never pays.
 - A station that outguns the demander by `T.shakedownStandFirm` or more refuses.
-- Any other station pays, handing over up to `T.shakedownShare` of each good on its shelves. The better armed it is, the less it hands over.
+- Any other station pays, pushing up to `T.shakedownShare` of each good on its shelves out of its airlock as loose cargo, tagged stolen, no more than the demander's hold could take. The better armed it is, the less it hands over. The demander has to pick it up, as with a robbed ship's jettison, and anyone else can take it first. Offline, the goods go straight into the record's hold, the same instant handover an offline robbery makes.
 
-Paid or refused, the station calls its faction's police to it (`Squads.call`), and it can't be shaken down again for `T.shakedownCooldown`. The player gets heat at the station (`T.shakedownHeat`) and loses standing with its owner (`T.shakedownStanding`), so the police treat them as hostile there. The goods are tagged stolen. Every shakedown goes in the history (`shakedown`) and the news.
+Paid or refused, the station calls its faction's police to it (`Squads.call`), and it can't be shaken down again for `T.shakedownCooldown`. The player gets heat at the station (`T.shakedownHeat`) and loses standing with its owner (`T.shakedownStanding`), so the police treat them as hostile there. Every shakedown goes in the history (`shakedown`) and the news.
 
 The player shakes a station down by pressing C with no ship in hailing range. The station answers with the comms script in `src/dialogs/shakedown.lua`.

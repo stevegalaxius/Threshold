@@ -916,6 +916,7 @@ T.stationArmsMax = 12          -- most guns any station carries (src/station_arm
 T.shakedownHeat = 80           -- heat at the station for the player who made the demand
 T.shakedownStanding = 10       -- standing lost with the station's owner
 T.shakedownCooldown = 600      -- s before the same station can be shaken down again
+T.shakedownGuess = 0.5         -- how far off (either way) a crew's guess at a station's guns can be
 T.hideoutSpread = 90000
 -- The moons hold still round their planet (0). A period in seconds turns them
 -- as one rigid wheel; that put every moon's stations in a moving frame for

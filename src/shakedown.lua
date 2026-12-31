@@ -42,14 +42,27 @@ Shake.firepower=firepower
 -- demander's: armed to the teeth it refuses, weakly armed it pays, the
 -- less the better armed it is. A military post never pays. The same
 -- answer whoever asks.
-function Shake.answer(u,station,who)
+-- seen: a demander's guess at the station's guns instead of the true
+-- figure (Shake.guess), for picking targets.
+function Shake.answer(u,station,who,seen)
  local p=L.byId[L.canonical(station)]
  if not p or p.kind~='station' then return 'refuse',0 end
  if (p.uses or {}).military then return 'refuse',0 end
- local guns=require('src.encounters').stationDps(station)
+ local guns=seen or require('src.encounters').stationDps(station)
  local ratio=guns/math.max(1,who and firepower(who) or 1)
  if ratio>=T.shakedownStandFirm then return 'refuse',0 end
  return 'pay',T.shakedownShare*(1-ratio/T.shakedownStandFirm)
+end
+
+-- What a crew thinks a station's guns are worth: a turret count read off
+-- the hull from a distance, so off by up to T.shakedownGuess either way,
+-- the same mistake each time for one crew and station. It can pick a
+-- station that then refuses.
+function Shake.guess(station,r)
+ local h=5381;local key=tostring(r and r.id)..'|'..L.canonical(station)
+ for i=1,#key do h=(h*33+key:byte(i))%2147483647 end
+ local off=((h%2001)/1000-1)*T.shakedownGuess
+ return require('src.encounters').stationDps(station)*math.max(0,1+off)
 end
 
 -- Can `who` make a demand of station? who = {record=r} or {entity=e} (the
@@ -86,11 +99,35 @@ local function room(who)
  return math.max(0,(Stats.compute(data.hulls[r.ship.hull],r.ship.loadout).hold or 0)-used)
 end
 
--- Into the demander's hold, tagged stolen from the station's owner.
--- Returns how many fitted.
-local function give(game,who,id,n,tag)
- if who.entity then return require('src.ship').addCargo(who.entity,id,n,tag) end
- local r=who.record
+-- Where the demander is, live: its entity (the player's, or a woken NPC's)
+-- and the station's own, when both are in the map. Then the tribute is
+-- real cargo pushed out of the station for the demander to pick up, as a
+-- robbed ship jettisons (src/robbery.lua); otherwise (offline) it is the
+-- instant handover the offline robbery makes (src/encounters.lua).
+local function live(game,station,who)
+ local e=who.entity or who.record and require('src.live_ships').find(game,who.record.id)
+ if not e or e.dead or e.removed or not e.body or e.body:isDestroyed() then return end
+ local st=game.locationEntity and game:locationEntity(station)
+ if not st or not st.body or st.body:isDestroyed() then return end
+ return e,st
+end
+
+-- Out of the station's airlock on the demander's side: loose cargo,
+-- tagged stolen, anyone's to pick up.
+local function eject(game,st,e,id,n,tag)
+ local sx,sy=st.body:getPosition();local ex,ey=e.body:getPosition()
+ local a=math.atan2(ey-sy,ex-sx)
+ local R=(st.def and st.def.radius or 400)+150
+ local x,y=sx+math.cos(a)*R,sy+math.sin(a)*R
+ local spread=(love.math.random()-.5)*.6
+ local pickup=game:pickupView(x,y,id,n,math.cos(a+spread)*40,math.sin(a+spread)*40)
+ pickup.tag=tag
+ require('src.loose').adopt(game,pickup)
+ return n
+end
+
+-- Offline: straight into the record's hold, tagged stolen.
+local function stow(r,id,n,tag)
  if r.ship.hold then
   local h=Hold.deserialize(r.ship.hold,function(x) return data.items[x]~=nil end)
   n=Hold.add(h,id,n,tag and {tag=tag} or nil)
@@ -102,13 +139,17 @@ local function give(game,who,id,n,tag)
  return n
 end
 
--- Off the shelves: T.shakedownShare of each good (no ammunition), hold
--- allowing. Returns {item=n}, total.
+-- Off the shelves: up to `share` of each good (no ammunition), no more
+-- than the demander's hold could take. Returns {item=n}, total, and
+-- whether it went out as loose cargo (live) or into the hold (offline).
 local function hand(game,station,who,share)
  local u=game.universe
  local S=require('src.stockpile')
  local owner=require('src.reputation').ofNode(station)
  local tag=owner and {kind='stolen',faction=owner} or nil
+ local e,st=live(game,station,who)
+ -- (the player is always live: no hold of theirs is filled from afar)
+ if who.entity and not e then return {},0,false end
  local space=room(who)
  local taken,total={},0
  for i in ipairs(S.shops(station)) do
@@ -119,13 +160,13 @@ local function hand(game,station,who,share)
    local v=math.max(.001,data.items[id].volume or 1)
    local k=math.min(math.floor(S.available(u,station,id,i)*share),math.floor(space/v))
    if k>0 and S.take(u,station,id,k,i) then
-    local got=give(game,who,id,k,tag)
+    local got=e and eject(game,st,e,id,k,tag) or stow(who.record,id,k,tag)
     if got<k then S.add(u,station,id,k-got,i) end
     if got>0 then taken[id]=(taken[id] or 0)+got;total=total+got;space=space-got*v end
    end
   end
  end
- return taken,total
+ return taken,total,e~=nil
 end
 
 -- Call the station's faction police to it. Returns squads sent.
@@ -137,13 +178,14 @@ local function callPolice(game,station,clock)
  return Sq.call(game,g,L.canonical(station),clock,'station threatened',1)
 end
 
--- Make the demand. Returns outcome ('paid' or 'refused'), {item=n}, total.
+-- Make the demand. Returns outcome ('paid' or 'refused'), {item=n},
+-- total, and loose (true: pushed out as cargo to collect, not stowed).
 function Shake.demand(game,station,who)
  local u=game.universe;local clock=u.clock or 0
  station=L.canonical(station)
  local answer,share=Shake.answer(u,station,who)
- local taken,total={},0
- if answer=='pay' then taken,total=hand(game,station,who,share) end
+ local taken,total,loose={},0,false
+ if answer=='pay' then taken,total,loose=hand(game,station,who,share) end
  local outcome=answer=='pay' and 'paid' or 'refused'
  u.shakedowns=u.shakedowns or {};u.shakedowns[station]=clock+T.shakedownCooldown
  local Rep=require('src.reputation')
@@ -169,7 +211,7 @@ function Shake.demand(game,station,who)
   end
  end
  require('src.alife_trace').note(who.record or {id='player'},clock,'shakedown',('%s at %s: %d units, %d squads called'):format(outcome,station,total,sent))
- return outcome,taken,total
+ return outcome,taken,total,loose
 end
 
 -- The player's side: the station nearest the ship within hailing range.

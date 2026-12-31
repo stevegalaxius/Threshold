@@ -445,9 +445,11 @@ function W.outpostRaid(game,r,target)
  local u=game.universe;local clock=u.clock or 0
  local list=W.raidTargets(r.home)
  if not target then
-  -- (only a station that would pay: the crew knows which are soft)
+  -- (only a station the crew thinks would pay, going by its guess at
+  -- the guns: sometimes wrong, and refused when it gets there)
+  local Shake=require('src.shakedown')
   local soft={}
-  for _,id in ipairs(list) do if require('src.shakedown').answer(u,id,{record=r})=='pay' then soft[#soft+1]=id end end
+  for _,id in ipairs(list) do if Shake.answer(u,id,{record=r},Shake.guess(id,r))=='pay' then soft[#soft+1]=id end end
   if #soft==0 then return false end
   target=soft[math.floor(random()*#soft)+1]
  end
@@ -463,9 +465,9 @@ end
 -- At the outpost: the shakedown every demander gets (src/shakedown.lua),
 -- paid or refused. Returns units taken.
 function W.robOutpost(game,r,station)
- local _,_,total=require('src.shakedown').demand(game,station,{record=r})
- trace(r,game.universe.clock or 0,('shook down %s for %d units'):format(station,total))
- return total
+ local _,_,total,loose=require('src.shakedown').demand(game,station,{record=r})
+ trace(r,game.universe.clock or 0,('shook down %s for %d units%s'):format(station,total,loose and ', pushed out to collect' or ''))
+ return total,loose
 end
 Tasks.register('outpost_raid',{
  requires={capabilities={'armed'}},
@@ -482,7 +484,14 @@ Tasks.register('outpost_raid',{
   -- (the sortie's time runs from here, not from leaving the site: the
   -- far outposts are most of a sortie away)
   r.wildcat.out=c.clock
-  local took=W.robOutpost(c.game or {universe=c.u},r,t.target)
+  local took,loose=W.robOutpost(c.game or {universe=c.u},r,t.target)
+  if loose then
+   -- live: the tribute is floating outside the station; it scoops it up
+   -- like any loose cargo (src/scavenge.lua) and goes home when the
+   -- sortie is up
+   Tasks.release(c.u,r,'collecting',c.clock);r.taskStatus='collecting tribute'
+   return {wait=2}
+  end
   if took<=0 then
    -- refused, or nothing to take: it stays out raiding round here
    -- until the sortie is up (outAdvance), the police on their way

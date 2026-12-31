@@ -157,9 +157,10 @@ return function()
  assert(w.wildcat.homing,'raider not heading home')
  print(('ok  outposts: wildcats of %s robbed %s of %d units'):format(inst.home,target,took))
 
- -- The player's shakedown: the same rule. A station that pays fills the
- -- player's hold, the player gets heat there and loses standing, and the
- -- police are called; a military post refuses. Both through the comms
+ -- The player's shakedown: the same rule. A station that pays pushes its
+ -- tribute out as loose cargo for the player to pick up (nothing lands in
+ -- the hold by itself), the player gets heat there and loses standing,
+ -- and the police are called; a military post refuses. Both through the comms
  -- script the player gets by hailing a station.
  local Comms,Rep=require('src.comms'),require('src.reputation')
  local p=g.player
@@ -167,12 +168,12 @@ return function()
  -- (the softest station for the player's guns: it may not be the wildcats')
  local best
  for _,place in pairs(L.byId) do
-  if place.kind=='station' and not place.accessOf and #S.shops(place.id)>0 then
+  if place.kind=='station' and not place.accessOf and #S.shops(place.id)>0 and g:locationEntity(place.id) then
    local a,sh=Shake.answer(u,place.id,{entity=p})
    if a=='pay' and (not best or sh>best or sh==best and place.id<target) then target,best=place.id,sh end
   end
  end
- assert(best,'no station would pay the player')
+ assert(best,'no station in the '..g.fieldId..' map would pay the player')
  u.shakedowns[target]=nil
  assert(Shake.can(u,target,{entity=p}),'player can\'t shake down '..target)
  for i,shop in ipairs(S.shops(target)) do
@@ -181,12 +182,21 @@ return function()
  end
  local owner=Rep.ofNode(target);local standing=Rep.standing(u,owner)
  local had=0;for _,n in pairs(p.cargo or {}) do had=had+n end
- local st={kind='station',locationId=target,name=L.get(target).name}
+ local st=g:locationEntity(target)
+ local loose0=#g.pickups
  local ch=Comms.open(g,'shakedown',st,p,{station=target,quiet=true})
  Comms.choose(ch,1)
  assert(ch.node=='paid','shakedown of '..target..' went to '..tostring(ch.node))
  local now=0;for _,n in pairs(p.cargo or {}) do now=now+n end
- assert(now>had and now-had==ch.v.total,('player hold %d -> %d, station said %s'):format(had,now,tostring(ch.v.total)))
+ assert(now==had,('player hold %d -> %d: goods put straight in the hold'):format(had,now))
+ local out,sx,sy=0,st.body:getPosition()
+ for k=loose0+1,#g.pickups do
+  local q=g.pickups[k]
+  assert(q.tag and q.tag.kind=='stolen','tribute not tagged stolen')
+  assert((q.x-sx)^2+(q.y-sy)^2<((st.def.radius or 400)+400)^2,'tribute not outside the station')
+  out=out+q.count
+ end
+ assert(out>0 and out==ch.v.total,('%d units out as loose cargo, station said %s'):format(out,tostring(ch.v.total)))
  assert(Rep.heat(u,target)>0,'no heat on the player at '..target)
  assert(not owner or Rep.standing(u,owner)<standing,'no standing lost with '..tostring(owner))
  assert(not Shake.can(u,target,{entity=p}),'shaken down twice in a row')
