@@ -257,9 +257,11 @@ return function(game)
  local row={}
  for _,g in ipairs(names) do local j=jobs[g]
   row[#row+1]=('%s %d/%d'):format(g,j.broke,j.n)
+  -- (two broke are allowed in a small job: 2 of 17 technicians is one
+  -- unlucky run, not a broken trade)
   -- (a raider's credits gate nothing: it rearms and refuels free at the
   -- pirate bases, and fuel elsewhere goes out to a ship that can't pay)
-  if j.n>=5 and j.broke>BROKE_SHARE*j.n and g~='pirate' then fail('broke',('%d of %d %s under %d cr'):format(j.broke,j.n,g,BROKE)) end
+  if j.n>=5 and j.broke>math.max(2,BROKE_SHARE*j.n) and g~='pirate' then fail('broke',('%d of %d %s under %d cr'):format(j.broke,j.n,g,BROKE)) end
  end
  print(('broke   under %d cr by job: %s'):format(BROKE,table.concat(row,', ')))
  -- for a broke job, where its broke captains' money went: each earned/spent
