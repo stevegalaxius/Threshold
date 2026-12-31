@@ -333,7 +333,9 @@ function B.release(game, e)
 	for i, rec in pairs(e.carried or {}) do
 		local b = B.list(e.hull)[i]
 		-- (a wreck on its way to the breakers stays a wreck: src/wreck_haul.lua)
-		if b then B.throwOff(game, e, rec, b, rec.wreck ~= nil) end
+		-- (an owned ship on its way to a new station is paid for instead,
+		-- src/ship_delivery.lua: thrown off too, it could be had twice)
+		if b and not rec.ownedDelivery then B.throwOff(game, e, rec, b, rec.wreck ~= nil) end
 	end
 	e.carried = nil
 end

@@ -45,6 +45,7 @@ Last checked against `main`: 2026-12-17.
 - Hangars, berths and ship hauling (`src/berths.lua`).
 - Dealers, used lots and new-ship deliveries ([used-ships.md](npc/used-ships.md)).
 - Freight, passenger and ship delivery contracts on the shared board ([player-contracts.md](player/player-contracts.md)); mining, salvage and patrol stay NPC duties by design.
+- Owned ships delivered between stations: **Deliver to…** (or **Bring a ship here…** from any station) in the Hangar tab posts a hauler job for a stored ship (fee only; resale value paid if the hauler is lost with it), and NPCs moving home send their spares the same way ([player-contracts.md](player/player-contracts.md), `tests/owned_delivery.lua`).
 - Station jobs: rescues, satellite and site jobs, ore contracts (`src/quests.lua`).
 - Reputation: standing per faction, heat per node and goodwill per NPC (`src/reputation.lua`).
 - Station stakes (B-065; the Ownership pane in a station's Manage tab): a station whose account runs low offers a stake (10% by default) for a large sum that pays into its account; quests can put up their own offers (`Stakes.offer`). Strategic stations (any industry, or homes: `Stakes.strategic`) sell at most 49% and cost more; a station with neither, like a freeport, can be bought outright (`Stakes.ownsAll`). Cyclers and faction-run depots never sell. Perks scale with the stake: your stall rent there drops by your share, your share of the station's interior hangar cells and of its outside berths is rent-free, and a daily dividend of your share from the station's real gains (`src/stakes.lua`).
@@ -96,7 +97,7 @@ Last checked against `main`: 2026-12-17.
 ### Tools
 - Debug panel (F1), A-Life inspector, item spawner, F8 performance dump.
 - In-game editor, including the ship builder and icon editor (`src/editor/`).
-- Fast test suite (`tests/fast.lua`), tuning probes (`tools/probes/`), and a live smoke test over the bridge (`tools/smoke/live_smoke.py`).
+- Three test levels: `love . --test <area>` (one area's files, seconds; `tests/areas.lua`), the fast suite `love . --test` (`tests/fast.lua`), and `love . --test slow` before a merge (the fast suite with its live flights and long sims, then each long run in a launch of its own). A fixed seed doesn't make runs repeat: LuaJIT orders tables differently on every launch. Also tuning probes (`tools/probes/`), and a live smoke test over the bridge (`tools/smoke/live_smoke.py`).
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game ([tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
 ### Other built pieces

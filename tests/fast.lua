@@ -1,5 +1,6 @@
 -- The whole test suite: love . --test
--- Quick checks of every major system, about half a minute in total. Add a
+-- Quick checks of every major system. love . --test slow adds the live
+-- flights and long sims, and runs once before a merge. Add a
 -- check here only if it is fast; longer runs get their own tests/*.lua and
 -- love . --<flag>, and measurements for tuning belong in tools/probes/.
 return function(game)
@@ -8,6 +9,9 @@ return function(game)
  local Save=require('src.save')
  local Stock=require('src.stockpile')
  local L=require('src.locations')
+ -- love . --test slow sets this: the live flights and long sims below run
+ -- only then, once before a merge, so the everyday run stays quick.
+ local slow=_G.TEST_SLOW
  local function fresh() local g=Game.new();g.autosaveOff=true;return g end
  local function run(g,seconds) for _=1,math.floor(seconds*60) do g:step(1/60) end end
  local function finite(n) return type(n)=='number' and n==n and n~=math.huge and n~=-math.huge end
@@ -82,21 +86,23 @@ return function(game)
  require("tests.aggression")()
  require("tests.encounter_handoff")()
  require("tests.open_edge")()
- require("tests.merged_space")()
- require("tests.nav_local")()
+ if slow then require("tests.merged_space")() end
+ if slow then require("tests.nav_local")() end
  require("tests.whale").quick()
  require("tests.space_nav")()
  require("tests.local_map")()
  require("tests.float_origin")()
- require("tests.space_traffic")()
+ if slow then require("tests.space_traffic")() end
  require("tests.loaded_freight")()
  require("tests.cargo_tags")()
  require("tests.delivery_parking")()
+ require("tests.owned_delivery")()
  require("tests.player_contract_loss")()
  require("tests.dock_traffic")()
  require("tests.wreck_haul")(game)
- require("tests.deadspace")()
- require("tests.trip_twin")()
+ -- (gates and deadspace, tests/deadspace.lua: about a minute, so they run in
+ -- love . --test slow, as love . --deadspacetest, and in love . --test deadspace)
+ if slow then require("tests.trip_twin")() end
  -- A ship riding a cycler is berthed aboard it: offline, as online and for
  -- the player, its reactor burns nothing for the ride.
  do
@@ -112,7 +118,7 @@ return function(game)
  end
  require("tests.tractor_flow")()
  require("tests.docking")()
- require("tests.dock_routes").lanes()
+ if slow then require("tests.dock_routes").lanes() end
  require("tests.notables")()
  require("tests.station_slots")()
  require("tests.retool")()
@@ -122,7 +128,15 @@ return function(game)
  require("tests.hotbar")()
  require("tests.comms")(fresh())
  local g=fresh()
+ -- (moons and outposts are regions of their planet's map, so loading one
+ -- loads the planet again: each real map is loaded once, and the outposts
+ -- as regions are checked by tests/merged_space.lua)
+ local maps,seenMap={},{}
  for _,id in ipairs(Fields.list) do
+  local key=Fields.mergedMoon(id) or id
+  if not seenMap[key] then seenMap[key]=true;maps[#maps+1]=id end
+ end
+ for _,id in ipairs(maps) do
   local ok,err=xpcall(function() g:loadField(id);run(g,1) end,debug.traceback)
   assert(ok,('map %s: %s'):format(id,tostring(err)))
   if id=='jupiter' then
@@ -141,7 +155,7 @@ return function(game)
   end
   assert(#g.entities>0,'map '..id..' has no entities')
  end
- print('ok  content: '..#Fields.list..' maps load')
+ print('ok  content: '..#maps..' maps load ('..#Fields.list..' areas)')
  -- The station registry (docs/stations.md) matches src/world_layout.lua.
  do
   local f=io.open('src/world_layout.lua','r')
@@ -211,7 +225,9 @@ return function(game)
  local Econ=require('src.economy')
  require('src.supplies').universe=u
  local start=u.clock
- for clock=start,start+3600,60 do u.clock=clock;Econ.update(u,clock) end
+ for clock=start,start+(slow and 3600 or 900),60 do u.clock=clock;Econ.update(u,clock) end
+ -- (the checks after this one count on an hour having passed)
+ u.clock=start+3600
  local stations=0
  for _,area in ipairs(Fields.list) do
   for _,id in ipairs(L.stations(area,'trade')) do
@@ -223,7 +239,7 @@ return function(game)
   end
  end
  assert(stations>0,'no trade stations')
- print('ok  economy: 1h across '..stations..' stations')
+ print('ok  economy: '..(slow and '1h' or '15 min')..' across '..stations..' stations')
 
  -- News: an hour of outlets prints stories, their price nudges stay inside
  -- the cap, and reports alone can't make a faction hostile.
@@ -1553,6 +1569,39 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   r.credits,r.node,r.state,r.area,r.assets=saved.credits,saved.node,saved.state,saved.area,saved.assets
  end
  print('ok  npc errands: base errand job (kit, deploy), spare flown out to the base')
+ -- The player carries an NPC's own spare to its new home for the fee
+ -- (src/ship_delivery.lua owned ships), and can hand it back at the pickup.
+ do
+  local u=game.universe
+  local SD,Assets,Board,data=require('src.ship_delivery'),require('src.npc_assets'),require('src.player_contracts'),require('src.data')
+  local copy=require('src.persistence').copy
+  local source,target='station:belt_2','station:ring_1'
+  local npc={id='npc/test-spare-owner',name='Owner',state='idle',credits=1e6,ship={hull='mack_mustang'}}
+  u.npcs[npc.id]=npc
+  local tenant=assert(Assets.park(u,npc,source,{hull='mack_mustang',loadout={},cargo={}}))
+  local o=assert(SD.orderNpcSpare(u,npc,source,tenant,target),'spare order not posted')
+  o.readyAt=0
+  local p=game.player;local saved={hull=p.hull,loadout=p.loadout,carried=p.carried}
+  p.hull=data.hulls.mack_longhorn_carrier;p.loadout=copy(p.hull.loadout or {});p.carried={}
+  local station=Board.station;Board.station=function() return source end
+  local ok,msg=Board.accept(game,o.id);assert(ok,msg)
+  if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+  assert(next(p.carried) and #Assets.shipsAt(u,npc,source)==0,'player did not collect the spare')
+  -- handed back at the pickup: parked again, the job back on the board
+  ok,msg=Board.cancel(game);assert(ok,msg)
+  assert(not next(p.carried) and #Assets.shipsAt(u,npc,source)==1 and SD.ownedRec(u,o),'cancelled spare not parked back')
+  local o2=require('src.tasks').state(u).offers[o.id];o2.readyAt=0
+  ok,msg=Board.accept(game,o.id);assert(ok,msg)
+  if Board.active(game).phase=='pickup' then ok,msg=Board.advance(game);assert(ok,msg) end
+  local credits=u.credits
+  Board.station=function() return target end
+  ok,msg=Board.advance(game);assert(ok,msg)
+  assert(u.credits==credits+o.npcFee and #Assets.shipsAt(u,npc,target)==1,'player spare delivery not paid or not parked')
+  Board.station=station;p.hull,p.loadout,p.carried=saved.hull,saved.loadout,saved.carried
+  for _,s in ipairs(Assets.ships(u,npc)) do Assets.unpark(u,npc,s.key,s.rec) end
+  u.npcs[npc.id]=nil
+ end
+ print('ok  owned ship delivery: the player carries an NPC spare for the fee')
 
  -- Passengers: residential demand stays capped and expires; a fast,
  -- comfortable ship earns more than a pod hauler, within the bounds; a
@@ -2453,6 +2502,6 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; %s woke too; the broke one stayed dead'):format(name,c.bay,table.concat(woke,', ')))
  end
  require('tests.hail')()
- require('tests.hires')()
+ if slow then require('tests.hires')() end
  print('ALL TESTS PASSED')
 end

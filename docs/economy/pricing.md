@@ -125,3 +125,9 @@ The fast suite (`tests/pricing.lua`) checks that the settings name real
 goods and tiers, every made good is priced from a recipe within its markup,
 a base cost carries through to what's made from it, and the viewer's data
 is complete.
+
+## What isn't counted in crew-hours yet
+
+Every amount in `src/tuning.lua` written as a multiple of `HOUR` follows the
+root. What doesn't yet, and what each waits on, is tracked as B-108 in
+`docs/backlog.md`.
