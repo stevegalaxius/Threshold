@@ -94,7 +94,7 @@ Last checked against `main`: 2026-12-17.
 ### Tools
 - Debug panel (F1), A-Life inspector, item spawner, F8 performance dump.
 - In-game editor, including the ship builder and icon editor (`src/editor/`).
-- Fast test suite (`tests/fast.lua`), tuning probes (`tools/probes/`), and a live smoke test over the bridge (`tools/smoke/live_smoke.py`).
+- Three test levels: `love . --test <area>` (one area's files, seconds; `tests/areas.lua`), the fast suite `love . --test` (`tests/fast.lua`), and `love . --test slow` before a merge (the fast suite with its live flights and long sims, then each long run in a launch of its own). A fixed seed doesn't make runs repeat: LuaJIT orders tables differently on every launch. Also tuning probes (`tools/probes/`), and a live smoke test over the bridge (`tools/smoke/live_smoke.py`).
 - MCP debug bridge (`--bridge`): Claude can query, step, screenshot and run Lua in the live game ([tools/mcp-bridge.md](tools/mcp-bridge.md)).
 
 ### Other built pieces
