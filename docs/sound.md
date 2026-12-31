@@ -97,6 +97,12 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   nor crack. Recorded ones peak at 60 to 120 Hz, with a second, smaller hump at 2 to
   8 kHz. Make those as separate layers and leave the recipe's `drive` low: driving them
   together fills the middle.
+- **One filter, one fade.** Static through a sliding filter with a fade on it is how an
+  Atari did it, however many layers there are. In a recording every band moves by
+  itself, the turbulence has every speed in it at once, and each scrap is its own
+  impact. That's what `shock`, `fire` and `through` are for.
+- **The opening note.** A sine dropping from 120 to 55 Hz under a blast is heard as a note.
+  Use `shock` for weight.
 - **Taps.** A recorded blast swells and holds for half a second or more. One that
   is loudest at once and dies is something being hit.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun

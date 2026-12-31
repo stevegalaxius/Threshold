@@ -23,7 +23,7 @@ local bit = require("bit")
 local bxor, lshift, rshift, tobit = bit.bxor, bit.lshift, bit.rshift, bit.tobit
 local sqrt, sin, exp, tan, abs, max, min, floor, pi = math.sqrt, math.sin, math.exp, math.tan, math.abs, math.max, math.min, math.floor, math.pi
 
-local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7 } }
+local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7 } }
 local RATE = Synth.RATE
 local TAU = 2 * pi
 
@@ -66,6 +66,11 @@ end
 local function combTail(l, pitch) return l.comb and 6.9 / (l.comb[1] * pitch) / -math.log(abs(l.comb[2])) or 0 end
 
 local function layerLength(l, long, pitch)
+	if l.wave == "fire" then
+		local t = 0
+		for _, p in ipairs(l.shape) do t = max(t, p[3] + p[4] + p[5] * 6.9) end
+		return ((l.at or 0) + t) * long
+	elseif l.wave == "shock" and not l.d then return ((l.at or 0) + (l.spread or 0.08) * 6 + (l.len or 0.006) * 40) * long end
 	return (l.at or 0) * long + ((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long + combTail(l, pitch)
 end
 
@@ -209,6 +214,147 @@ local function grains(src, count, l, long, cutoff, s, pause)
 	return s
 end
 
+-- wave = "shock": pressure, not a note. A blast is one jump in pressure that
+-- falls away and undershoots (Friedlander's curve), len seconds long. What
+-- you hear is n of them: the first, then its echoes off everything around
+-- and the smaller blasts inside it, spread over `spread` seconds. Later ones
+-- are longer (roll) and have lost their edge (soft), which is all thunder is.
+-- There's no noise in it and no oscillator.
+local function shock(src, count, l, long, s, pause)
+	local len, spread, sum = (l.len or 0.006) * long, (l.spread or 0.08) * long, 0
+	for k = 1, l.n or 100 do
+		if pause and k % 16 == 0 then pause() end
+		local t, amp, T = 0, 1, len
+		if k > 1 then
+			s = nextRandom(s); t = -math.log(max(1e-5, abs(s * NOISE))) * spread
+			s = nextRandom(s); amp = (0.15 + 0.6 * (s * NOISE) ^ 2) * (l.rest or 1)
+			s = nextRandom(s); if s * NOISE < -0.4 then amp = -amp end
+			s = nextRandom(s); T = len * 2 ^ (s * NOISE * 1.6) * (1 + (l.roll or 1) * t / spread)
+		end
+		local first, rise = floor(t * RATE), max(1, (0.00004 + (l.soft or 0.004) * t) * RATE)
+		sum = sum + amp * amp * T
+		local top = first + floor(rise)
+		for i = first, min(count - 1, top - 1) do src[i] = src[i] + (0.5 - 0.5 * math.cos(pi * (i - first) / rise)) * amp end
+		local q, step, e, fall = 0, 1 / (T * RATE), amp, exp(-1 / (T * RATE))
+		for i = top, min(count - 1, top + floor(T * 8 * RATE)) do
+			src[i] = src[i] + (1 - q) * e
+			q, e = q + step, e * fall
+		end
+	end
+	-- (what's under 35 Hz can't be heard, and would take the room of what can)
+	local g, w = 0.8 * (len / max(1e-9, sum)) ^ 0.5, tan(pi * 35 / RATE)
+	local a1 = 1 / (1 + w * (w + 1.41)); local a2 = w * a1; local a3 = w * a2
+	local x1, x2 = 0, 0
+	for i = 0, count - 1 do
+		local v3 = src[i] - x2
+		local v1 = a1 * x1 + a2 * v3
+		local v2 = x2 + a2 * x1 + a3 * v3
+		x1, x2 = 2 * v1 - x1, 2 * v2 - x2
+		src[i] = (src[i] - 1.41 * v1 - v2) * g
+	end
+	return s
+end
+
+-- wave = "fire": noise in third-octave bands, each living its own life.
+-- shape = { { Hz, dB, fade in, hold, fade out }, ... } low to high, and the
+-- bands between two points are in between. gusts = { dB, shared }: how hard
+-- the level tears about, at every speed from 3 to 200 times a second at
+-- once, and how much of that all the bands do together. One filter and one
+-- fade over static is an old console's explosion.
+local function fire(src, count, l, long, cutoff, s, pause)
+	local shape, gusts, shared = l.shape, l.gusts and l.gusts[1] or 6, l.gusts and l.gusts[2] or 0.6
+	local SLOT = 64
+	local slots = floor(count / SLOT) + 2
+	local function weather(to, depth)
+		local speed, share = 3, 1
+		while speed < 220 do
+			local a, b, at, step = 0, 0, 1, speed * SLOT / RATE
+			for i = 0, slots - 1 do
+				if at >= 1 then at = at - 1; a = b; s = nextRandom(s); b = s * NOISE end
+				to[i] = to[i] + (a + (b - a) * at) * share * depth
+				at = at + step
+			end
+			speed, share = speed * 2.1, share * 0.88
+		end
+	end
+	local all = ffi.new("float[?]", slots)
+	weather(all, gusts * shared)
+	local low, high = shape[1][1], shape[#shape][1]
+	local bands = floor(math.log(high / low) / math.log(2) * 3 + 0.5)
+	for b = 0, bands do
+		if pause then pause() end
+		local hz, k = low * 2 ^ (b / 3), 1
+		while k < #shape - 1 and hz > shape[k + 1][1] do k = k + 1 end
+		local p, q = shape[k], shape[k + 1]
+		local m = max(0, min(1, math.log(hz / p[1]) / math.log(q[1] / p[1])))
+		local function mix(i) return p[i] + (q[i] - p[i]) * m end
+		local db, attack, hold, decay = mix(2), max(0.0005, mix(3) * long), mix(4) * long, mix(5) * long
+		local own = ffi.new("float[?]", slots)
+		weather(own, gusts * (1 - shared))
+		local g = tan(pi * min(0.45, hz * cutoff / RATE))
+		local kq = 1 / 3
+		local a1 = 1 / (1 + g * (g + kq)); local a2 = g * a1; local a3 = g * a2
+		local x1, x2, y1, y2 = 0, 0, 0, 0
+		local up = 10 ^ (db / 20) * (RATE / 2 / hz) ^ 0.5 * 0.5
+		local level, step = 0, 0
+		for i = 0, min(count, floor((attack + hold + decay * 7) * RATE)) - 1 do
+			if i % SLOT == 0 then
+				local t, j = i / RATE, i / SLOT
+				local e = t < attack and t / attack or t < attack + hold and 1 or exp(-(t - attack - hold) / decay)
+				local to = up * e * 10 ^ ((all[j] + own[j]) / 20)
+				step = (to - level) / SLOT
+			end
+			level = level + step
+			s = nextRandom(s)
+			local v3 = s * NOISE - x2
+			local v1 = a1 * x1 + a2 * v3
+			local v2 = x2 + a2 * x1 + a3 * v3
+			x1, x2 = 2 * v1 - x1, 2 * v2 - x2
+			v3 = kq * v1 - y2
+			v1 = a1 * y1 + a2 * v3
+			v2 = y2 + a2 * y1 + a3 * v3
+			y1, y2 = 2 * v1 - y1, 2 * v2 - y2
+			src[i] = src[i] + kq * v1 * level
+		end
+	end
+	return s
+end
+
+-- through = { f, n, d, damp, mix }: the layer heard through a structure it
+-- shakes: n resonances up from f, spaced the way a plate's are, each dead in
+-- d seconds or less. Keep d short (0.01 to 0.06) and it's a hull; long, and
+-- it's a gong.
+local function through(buf, n, first, t, pitch, long, s, pause)
+	-- (from where it starts to where it has died away)
+	local quiet = 0
+	for i = first, n - 1 do quiet = max(quiet, abs(buf[i])) end
+	quiet = quiet * 0.001
+	while n > first + 64 and abs(buf[n - 1]) < quiet do n = n - 1 end
+	local wet, before = ffi.new("float[?]", n), 1e-9
+	for i = first, n - 1 do before = before + buf[i] * buf[i] end
+	local hz = t[1] * pitch
+	for k = 1, t[2] do
+		if pause then pause() end
+		s = nextRandom(s); local f = hz * (1 + 0.45 * s * NOISE * min(1, (k - 1) / 3))
+		s = nextRandom(s); local amp = (0.5 + 0.5 * abs(s * NOISE)) * (s < 0 and -1 or 1)
+		hz = hz + t[1] * pitch * 0.8
+		if f < RATE * 0.42 then
+			local w, r = TAU * f / RATE, exp(-1 / (t[3] * long * (t[1] * pitch / f) ^ (t[4] or 0.5) * RATE))
+			local b1, b2, g, y1, y2 = 2 * r * math.cos(w), -r * r, (1 - r) * amp, 0, 0
+			for i = first, n - 1 do
+				local y = buf[i] * g + b1 * y1 + b2 * y2
+				y2, y1 = y1, y
+				wet[i] = wet[i] + y
+			end
+		end
+	end
+	local after = 1e-9
+	for i = first, n - 1 do after = after + wet[i] * wet[i] end
+	local mix, g = t[5] or 0.8, (before / after) ^ 0.5
+	for i = first, n - 1 do buf[i] = buf[i] * (1 - mix) + wet[i] * g * mix end
+	return s
+end
+
 -- comb = { f, back, lp }: the layer heard down a pipe f Hz long. Noise comes
 -- out with a note and all its harmonics, the way a barrel or a tank gives one
 -- to a blast. back: how much comes round again, below 0 for a pipe with one
@@ -245,7 +391,7 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 	local first = floor((l.at or 0) * long * RATE)
 	local attack, hold = max(0.0004, (l.a or 0) * long), (l.h or 0) * long
 	local decay = (l.d or 0.1) * long
-	local count = min(n - first, floor(((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long * RATE))
+	local count = (wave == "fire" or wave == "shock" and not l.d) and n - first or min(n - first, floor(((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long * RATE))
 	-- Struck things and stacks are worked out first, then shaped like the
 	-- rest; a struck one fades by itself.
 	local src
@@ -255,6 +401,10 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 			s = ring(src, count, l, f0, long, scale ^ CUTOFF, s, pause); hold = count
 		elseif wave == "grains" then
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
+		elseif wave == "shock" then
+			s = shock(src, count, l, long, s, pause); hold = l.d and hold or count
+		elseif wave == "fire" then
+			s = fire(src, count, l, long, scale ^ CUTOFF, s, pause); hold = count
 		else
 			s = stack(src, count, l, f0, f1, ft, long, s, pause)
 		end
@@ -453,12 +603,13 @@ function Synth.render(recipe, scale, seed, pause)
 	local out, right = ffi.new("float[?]", n), Synth.stereo(recipe) and ffi.new("float[?]", n)
 	local s, vary, pitch = Synth.seedState(seed or 1), recipe.vary or 0.06, scale ^ PITCH
 	for _, l in ipairs(recipe.layers) do
-		if l.comb or l.pan or l.wide then
+		if l.comb or l.pan or l.wide or l.through then
 			-- (wide: each ear hears its own noise)
 			for side = 1, l.wide and right and 2 or 1 do
 				local part = ffi.new("float[?]", n)
 				s = addLayer(part, n, l, scale, s, vary, pause)
 				if l.comb then comb(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.comb[1] * pitch, l.comb[2], l.comb[3]) end
+				if l.through then s = through(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.through, pitch, scale ^ LENGTH, s, pause) end
 				local pan = l.wide and side * 2 - 3 or l.pan or 0
 				local a, b = l.wide and (side == 1 and 1 or 0.15) or min(1, 1 - pan), l.wide and (side == 2 and 1 or 0.15) or min(1, 1 + pan)
 				for i = 0, n - 1 do

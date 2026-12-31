@@ -33,6 +33,11 @@
 	                away, voices and detune thicken it, fan lets them slide
 	                apart, damp kills the high ones first, odd, stretch.
 	                wobble = { times a second, depth }: the pitch strays
+	         shock  a blast as pressure: n jumps of it, len seconds each, over
+	                spread seconds. roll = how much longer the late ones are,
+	                soft = how fast they lose their edge. The base of any bang
+	         fire   noise in some 25 bands, each with its own rise and fall:
+	                shape = { { Hz, dB, a, h, d }, ... }, gusts = { dB, shared }
 	  f      pitch in Hz. { from, to, seconds } slides, as do the filters
 	  lp, bp, hp   low-pass, band-pass or high-pass filter in Hz, q = how sharp
 	  at     when it starts      a  fade in      h  hold      d  fade out
@@ -42,6 +47,9 @@
 	  comb = { f, back, lp }   heard down a pipe f Hz long: noise comes out
 	         with a note and its harmonics. back = how much rings on (0..0.95,
 	         below 0 for a pipe shut at one end), lp = what the walls soak up
+	  through = { f, n, d, damp, mix }   heard through something solid that it
+	         shakes: n resonances up from f, dead in d seconds. 0.01 is a
+	         latch, 0.035 a hull, 0.2 a gong
 	  pan = -1..1, wide = true (each ear gets its own version)
 
 	What went wrong before, so it needn't again (docs/sound.md has more):
@@ -116,24 +124,21 @@ sound { id = "fire_missile", gain = 0.6, drive = 1.2, layers = {
 	{ wave = "noise", lp = { 200, 900, 0.1 }, at = 0.05, a = 0.03, d = 0.22, drive = 2, gain = 0.5 },
 } }
 
--- Torpedo: the missile, three sizes up. The same kick, snap, motor and body,
--- each deeper and longer, with a little hiss where the motor lights.
+-- Torpedo: a blast of air throws it out, there's a gap, and the motor lights
+-- (the missile's motor, bigger).
 sound { id = "fire_torpedo", gain = 0.78, drive = 1.2, layers = {
-	{ wave = "sine", f = { 135, 40, 0.05 }, d = 0.075, gain = 0.85 },
-	{ wave = "noise", bp = 900, d = 0.016, gain = 0.65 },
-	{ wave = "noise", bp = { 260, 1900, 0.28 }, q = 1.4, at = 0.09, a = 0.08, d = 0.36, gain = 0.9 },
-	{ wave = "noise", lp = { 150, 700, 0.18 }, at = 0.09, a = 0.05, d = 0.4, drive = 2, gain = 0.65 },
-	{ wave = "noise", hp = 2600, at = 0.1, a = 0.1, d = 0.22, gain = 0.1, wide = true },
+	{ wave = "noise", bp = { 3200, 1100, 0.09 }, q = 0.8, a = 0.002, d = 0.075, gain = 0.6, wide = true },
+	{ wave = "sine", f = { 120, 42, 0.05 }, d = 0.07, gain = 0.85 },
+	{ wave = "noise", bp = 700, d = 0.014, gain = 0.6 },
+	{ wave = "noise", bp = 1300, at = 0.34, d = 0.009, gain = 0.5 },
+	{ wave = "noise", bp = { 340, 2300, 0.2 }, q = 1.4, at = 0.36, a = 0.05, d = 0.3, gain = 0.95 },
+	{ wave = "noise", lp = { 170, 850, 0.13 }, at = 0.36, a = 0.03, d = 0.34, drive = 2, gain = 0.65 },
 } }
 
--- Drone: two latches let go, one each side, and a small motor carries it off.
-sound { id = "fire_drone", gain = 0.55, drive = 1.1, layers = {
-	{ wave = "noise", bp = 1500, d = 0.007, gain = 0.7, pan = -0.4 },
-	{ wave = "sine", f = { 260, 110, 0.015 }, d = 0.018, gain = 0.4 },
-	{ wave = "noise", bp = 1050, at = 0.085, d = 0.01, gain = 0.75, pan = 0.4 },
-	{ wave = "sine", f = { 190, 70, 0.025 }, at = 0.085, d = 0.03, gain = 0.6 },
-	{ wave = "noise", bp = { 600, 3000, 0.1 }, q = 1.4, at = 0.12, a = 0.03, d = 0.13, gain = 0.85 },
-	{ wave = "noise", lp = { 300, 1100, 0.07 }, at = 0.12, a = 0.02, d = 0.13, drive = 2, gain = 0.4 },
+-- Drone: nothing is fired. Two latches let it go and it drifts out of its bay.
+sound { id = "fire_drone", gain = 0.2, drive = 0.2, layers = {
+	{ wave = "shock", len = 0.0005, n = 5, spread = 0.004, through = { 620, 14, 0.010, 0.4, 0.85 }, pan = -0.3, gain = 0.8 },
+	{ wave = "shock", len = 0.0009, n = 6, spread = 0.006, at = 0.07, through = { 390, 16, 0.013, 0.4, 0.85 }, pan = 0.25, gain = 1 },
 } }
 
 -- Hits ------------------------------------------------------------------------
@@ -201,38 +206,31 @@ sound { id = "rock_break", gain = 0.6, drive = 1.5, takes = 4, vary = 0.14, laye
 
 -- Explosions ------------------------------------------------------------------
 
--- An explosion is a boom you feel and a crack over it, with a gap between:
--- lows at 60 to 120 Hz, highs above 2 kHz, little in the muddy middle. They're
--- separate layers with hardly any drive on the mix, because driving them
--- together makes everything in between.
-sound { id = "explosion", gain = 0.97, drive = 0.4, takes = 4, vary = 0.1, layers = {
-	{ wave = "noise", hp = 1800, d = 0.012, drive = 4, gain = 0.75 },
-	{ wave = "noise", bp = { 5200, 2400, 0.1 }, q = 0.6, d = 0.09, tail = { 0.3, 0.2 }, rough = { 40, 0.8 }, gain = 0.42, wide = true },
-	{ wave = "sine", f = { 125, 56, 0.09 }, a = 0.003, h = 0.1, d = 0.26, drive = 1, gain = 1 },
-	{ wave = "noise", lp = 125, a = 0.01, h = 0.35, d = 0.3, rough = { 8, 0.7 }, drive = 1, gain = 1 },
-	{ wave = "grains", lo = 2200, hi = 7000, rate = 45, len = 0.004, at = 0.12, a = 0.05, h = 0.2, d = 0.3, gain = 0.3, wide = true },
+-- An explosion: pressure (shock), the hull it goes off against (through), torn
+-- gas (fire), and bits of plate coming down. Nothing in it slides in pitch:
+-- a falling sine under a blast is the oldest arcade sound there is.
+sound { id = "explosion", gain = 0.97, drive = 1.2, takes = 4, vary = 0.1, layers = {
+	{ wave = "shock", len = 0.006, n = 260, spread = 0.05, roll = 0.6, soft = 0.001, gain = 0.9 },
+	{ wave = "shock", len = 0.0035, n = 90, spread = 0.08, roll = 0.8, soft = 0.001, at = 0.01, through = { 70, 56, 0.035, 0.4, 0.85 }, gain = 0.5, wide = true },
+	{ wave = "fire", shape = { { 40, -2, 0.006, 0.12, 0.17 }, { 90, 0, 0.004, 0.12, 0.15 }, { 250, -7, 0.003, 0.06, 0.13 }, { 1000, -15, 0.002, 0.05, 0.13 }, { 4000, -15, 0.002, 0.03, 0.12 }, { 11000, -21, 0.002, 0.02, 0.08 } }, gusts = { 8, 0.85 }, gain = 0.7, wide = true },
+	{ wave = "shock", len = 0.0006, n = 14, spread = 0.18, at = 0.14, roll = 0.2, soft = 0, through = { 340, 22, 0.012, 0.3, 0.7 }, gain = 0.13, wide = true },
 } }
 
--- Flak bursting: a small crack and thump, and the bits patter past.
-sound { id = "airburst", gain = 0.68, drive = 0.5, takes = 4, vary = 0.13, layers = {
-	{ wave = "noise", hp = 1700, d = 0.012, drive = 4, gain = 0.8 },
-	{ wave = "sine", f = { 170, 70, 0.04 }, h = 0.01, d = 0.07, drive = 1, gain = 0.9 },
-	{ wave = "noise", lp = 170, h = 0.02, d = 0.09, drive = 1.5, gain = 0.8 },
-	{ wave = "grains", lo = 2000, hi = 7500, rate = 75, len = 0.0025, at = 0.05, a = 0.02, h = 0.1, d = 0.12, gain = 0.5, wide = true },
+-- Flak bursting: a small one of those, and splinters.
+sound { id = "airburst", gain = 0.68, drive = 0.8, takes = 4, vary = 0.13, layers = {
+	{ wave = "shock", len = 0.0028, n = 70, spread = 0.018, roll = 0.5, soft = 0.001, gain = 1 },
+	{ wave = "fire", shape = { { 80, -4, 0.002, 0.03, 0.05 }, { 200, 0, 0.002, 0.03, 0.06 }, { 1000, -9, 0.001, 0.02, 0.06 }, { 4000, -11, 0.001, 0.015, 0.07 }, { 11000, -18, 0.001, 0.01, 0.05 } }, gusts = { 7, 0.85 }, gain = 0.6, wide = true },
+	{ wave = "shock", len = 0.0004, n = 14, spread = 0.09, at = 0.05, roll = 0.2, soft = 0, through = { 700, 18, 0.006, 0.3, 0.6 }, gain = 0.2, wide = true },
 } }
 
--- A ship coming apart: two charges inside it, left and right, then all of it at
--- once, burning for a second and more while scraps rain off.
-sound { id = "ship_death", gain = 1, drive = 0.4, takes = 3, vary = 0.1, max = 6, layers = {
-	{ wave = "noise", hp = 1800, d = 0.014, drive = 4, gain = 0.5, pan = -0.7 },
-	{ wave = "sine", f = { 130, 50, 0.04 }, h = 0.02, d = 0.07, gain = 0.7, pan = -0.3 },
-	{ wave = "noise", hp = 1800, at = 0.27, d = 0.014, drive = 4, gain = 0.55, pan = 0.7 },
-	{ wave = "sine", f = { 120, 48, 0.04 }, at = 0.27, h = 0.02, d = 0.07, gain = 0.7, pan = 0.3 },
-	{ wave = "noise", hp = 1500, at = 0.56, h = 0.01, d = 0.025, drive = 5, gain = 0.8, wide = true },
-	{ wave = "sine", f = { 120, 46, 0.2 }, at = 0.56, h = 0.35, d = 0.45, drive = 1.2, gain = 1 },
-	{ wave = "noise", lp = 120, at = 0.56, a = 0.01, h = 1, d = 0.5, rough = { 6, 0.75 }, drive = 1.2, gain = 1 },
-	{ wave = "noise", bp = { 5200, 2600, 0.4 }, q = 0.6, at = 0.57, h = 0.1, d = 0.35, rough = { 22, 0.9 }, gain = 0.38, wide = true },
-	{ wave = "grains", lo = 2000, hi = 7500, rate = 38, len = 0.006, at = 0.8, a = 0.1, h = 0.7, d = 0.4, gain = 0.3, wide = true },
+-- A ship coming apart: two charges inside it, left and right, then all of it,
+-- and its plates tumbling away.
+sound { id = "ship_death", gain = 1, drive = 1.2, takes = 2, vary = 0.1, max = 6, layers = {
+	{ wave = "shock", len = 0.003, n = 60, spread = 0.03, roll = 0.6, soft = 0.001, through = { 80, 40, 0.03, 0.4, 0.6 }, gain = 0.55, pan = -0.6 },
+	{ wave = "shock", len = 0.0035, n = 60, spread = 0.03, roll = 0.6, soft = 0.001, at = 0.17, through = { 70, 40, 0.03, 0.4, 0.6 }, gain = 0.65, pan = 0.6 },
+	{ wave = "shock", len = 0.008, n = 420, spread = 0.09, roll = 0.7, soft = 0.0012, at = 0.36, gain = 1 },
+	{ wave = "fire", shape = { { 40, -1, 0.006, 0.3, 0.3 }, { 90, 0, 0.004, 0.28, 0.26 }, { 250, -7, 0.003, 0.14, 0.24 }, { 1000, -15, 0.002, 0.1, 0.22 }, { 4000, -15, 0.002, 0.08, 0.2 }, { 11000, -21, 0.002, 0.05, 0.14 } }, gusts = { 10, 0.85 }, at = 0.36, gain = 0.85, wide = true },
+	{ wave = "shock", len = 0.0012, n = 40, spread = 0.35, at = 0.5, roll = 0.4, soft = 0.0002, through = { 170, 34, 0.025, 0.35, 0.8 }, gain = 0.3, wide = true },
 } }
 
 -- Ship and station ------------------------------------------------------------
