@@ -1054,6 +1054,22 @@ function Sat.syncNodes(universe)
 			if home then
 				r.node, r.route, r.index, r.action, r.state = home, { home }, 1, nil, "idle"
 			end
+		elseif stale and r.state == "transit" and r.transit then
+			-- riding between planets: it can't turn round, so it goes on to
+			-- the trade station of the planet its base was at
+			if r.task then require("src.tasks").release(universe, r, "forward base gone", universe.clock or 0) end
+			local function instead(id)
+				local area = id:match("^(.-)/base/")
+				return L.station(area, "trade") or (L.stations(area) or {})[1] or L.station(r.home, "trade")
+			end
+			local bound = r.route[r.index % #r.route + 1]
+			local route = {}
+			for i, id in ipairs(r.route) do route[i] = gone(id) and instead(id) or id end
+			r.route = route
+			if gone(r.node) then r.node = instead(r.node) end
+			if gone(bound) and r.transit.kind == "cycler" then
+				require("src.npc_cycler").redirect(r, universe.clock or 0, instead(bound))
+			end
 		end
 	end
 end

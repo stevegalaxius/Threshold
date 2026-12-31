@@ -2543,6 +2543,7 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   assert(C.worksInShuttle(g,'hauler','earth'),'the shuttle cannot be fitted for hauling')
   print(('ok  clones: %s woke at %s in its spare and rejoined your squad; another flew the shuttle to its spare; %s woke too; the broke one stayed dead'):format(name,c.bay,table.concat(woke,', ')))
  end
+ require('tests.lost_base')(fresh())
  require('tests.hail')()
  if slow then require('tests.hires')() end
  print('ALL TESTS PASSED')
