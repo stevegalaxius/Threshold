@@ -591,6 +591,120 @@ W.navigation={
  }, population={patrol=1}},
 }
 
+-- Billboards: where they stand. The ads themselves (picture, hover text, whose
+-- space runs each) are in data/billboards.lua. A board is a single panel, a
+-- double (two panels stacked, one above the other) or, rarely, a long one
+-- (three side by side); each panel is an ordinary F2 prop
+-- (data/wrecks/billboard.lua) showing an ad. Nearly all of them hold still;
+-- only a long one turns, on thrusters, to face the nearest ship. They're
+-- scenery: nothing hits them and nothing saves. A spot shows the same ads
+-- each time, picked from the ads that run in that space. Placed and turned
+-- by Game:billboards / Game:updateBillboards (src/game_scenery.lua); the
+-- local map shows them. W.billboards holds every number:
+--
+-- approach: a station's boards (W.stationAds, below) stand in one line
+--  beside each dock's runway (each end of a tunnel), `side` px out from its
+--  edge, the first `first` px past the door and the next `step` further,
+--  turning with the station.
+-- long: a station in W.longBoards gets one long board off to its side,
+--  `ahead` px along its orbit, that turns to face the nearest ship.
+-- quiet: a station not in W.stationAds has one board, at its first dock,
+--  that cycles through `cycle` ads, `every` seconds apiece.
+-- circle: a station's ring (W.stationRings, below) stands `radius` px round
+--  it, evenly spaced, facing it.
+-- orbitRing: this many boards, by planet or moon, on the orbit its stations
+--  share, spread through the gaps between them (more in a wider gap).
+-- outerRing: a second ring, `out` px beyond that orbit, of this many boards
+--  evenly spaced (where most ships pass), turning with the orbit.
+-- highways: in system space, a board in the gaps between highway buoys.
+--  Every gap within nearEnds of either end (where the lane meets a planet
+--  or moon), then one gap in every `every` further out; a cycler corridor
+--  (a belt's way out to the cyclers' arcs) gets one in every gap. A lane out
+--  of a plastered body (below) gets doubles on its near-end boards.
+-- cyclers: out in the deep space where the cyclers pass, `per` boards round
+--  each loop's boarding window (where ships gather to meet the hull), spread
+--  `spread` px along the pass and `side` px off it. They move to the next
+--  pass's window once you're well away from them.
+-- plaster: old, crowded space (Earth and Jove), by area: a board in every
+--  highway gap.
+-- derelicts: long-forgotten boards (screens dark, lights dead) adrift in a
+--  planet's deep space, out where the cyclers pass: this many in that
+--  planet's system, from `from` to `to` of the way out to the system's edge,
+--  within `near` rad round of a cycler loop's boarding window, tumbling at
+--  up to `spin` rad/s and drifting up to `drift` px/s.
+-- gap: the least px between two boards' edges; a spot closer than that to
+--  one already placed is left empty.
+-- turn: how a long board swings to face the nearest ship within `watch` px:
+--  at most `rate` rad/s, `accel` rad/s/s; `keep` is the seconds between its
+--  station-keeping puffs (a range).
+W.billboards={
+ approach={first=300,step=600,side=420},
+ long={ahead=5000},
+ quiet={cycle=3,every=18},
+ circle={radius=3400},
+ orbitRing={earth=5,luna=1,jupiter=4,mars=2,venus=1,saturn=2,ring=1},
+ outerRing={out=15000,earth=8,luna=4,jupiter=8,mars=6,venus=6,saturn=6,ring=6},
+ highways={nearEnds=2,every=3,side=500,tilt=0.25},
+ turn={watch=6000,rate=0.2,accel=0.1,keep={6,14}},
+ cyclers={per=0,spread=1800,side=900},
+ gap=250,
+ plaster={earth=2.5,luna=1.5,jupiter=2.5,io=1.5,europa=1.5,ganymede=1.5,callisto=1.5},
+ derelicts={earth=0,jupiter=0,from=0.6,to=0.95,near=0.5,spin=0.03,drift=8},
+}
+W.ads=require('data.billboards')
+-- Billboards per dock at each station, by hand. A station not listed has
+-- just one board, at one dock, that cycles its ads; 0 for none at all.
+W.stationAds={
+ ['station:earth_1']=2,     -- Jita Orbital Logistics (Earth)
+ ['station:earth_2']=2,     -- Elysium (Earth)
+ ['station:luna_3']=1,      -- Tranquility Commons (Luna, Earth)
+ ['station:venus_1']=2,     -- Cytheria (Venus)
+ ['station:venus_4']=2,     -- Venus Logistics (Venus)
+ ['station:mercury_2']=2,   -- Haephestus Logistics (Mercury)
+ ['station:mercury_5']=1,   -- Daybreak Commons (Mercury)
+ ['station:mars_3']=2,      -- Heaven-Ladder (Mars)
+ ['station:mars_5']=2,      -- Ziwei Huan (Mars)
+ ['station:antichthon_2']=1,-- Gor (Antichthon)
+ ['station:antichthon_4']=1,-- Scalehouse (Antichthon)
+ ['station:ring_1']=2,      -- Providence (the Ring)
+ ['station:belt_3']=2,      -- Broken Ridge Logistics Complex (the Belt)
+ ['station:belt_5']=1,      -- Ceres Commons (Ceres, the Belt)
+ ['station:shoals_3']=1,    -- Charterhouse (the Shoals)
+ ['station:jupiter_1']=1,   -- Olympus (Jupiter)
+ ['station:jupiter_3']=2,   -- Caudecus Prime (Jupiter)
+ ['station:europa_4']=1,    -- Bowman's Folly (Europa, Jupiter)
+ ['station:ganymede_1']=1,  -- Galileo Regio (Ganymede, Jupiter)
+ ['station:callisto_1']=1,  -- Valhalla Port (Callisto, Jupiter)
+ ['station:callisto_2']=1,  -- Asgard Station (Callisto, Jupiter)
+ ['station:saturn_2']=1,    -- Shiloh (Saturn)
+ ['station:saturn_3']=2,    -- Mitan Hyrum-Cohen (Saturn)
+ ['station:enceladus_3']=1, -- Jotbathah (Enceladus, Saturn)
+ ['station:titan_4']=1,     -- Hazeroth (Titan, Saturn)
+ ['station:uranus_3']=2,    -- UAE-L (Uranus)
+ ['station:cordelia_1']=1,  -- Cordelia Freeport (Cordelia, Uranus)
+ ['station:triton_3']=2,    -- Triton Logistics (Triton, Neptune)
+ ['station:triton_4']=1,    -- Harland House (Triton, Neptune)
+ ['station:pluto_1']=2,     -- Milliways Freeport (Pluto)
+}
+-- How many boards stand in a ring round each station, by hand (not listed:
+-- none).
+W.stationRings={
+ ['station:earth_1']=6,['station:earth_2']=6,['station:luna_3']=3,
+ ['station:venus_1']=4,['station:venus_4']=6,['station:mercury_2']=6,
+ ['station:mars_3']=6,['station:mars_5']=6,['station:ring_1']=6,
+ ['station:belt_3']=6,['station:jupiter_3']=6,['station:jupiter_1']=3,
+ ['station:saturn_3']=6,['station:saturn_2']=3,['station:uranus_3']=6,
+ ['station:triton_3']=6,['station:pluto_1']=6,
+}
+-- Stations with a long turning board off to one side.
+W.longBoards={
+ ['station:earth_1']=true,['station:earth_2']=true,['station:venus_4']=true,
+ ['station:mercury_2']=true,['station:mars_3']=true,['station:mars_5']=true,
+ ['station:ring_1']=true,['station:belt_3']=true,['station:jupiter_3']=true,
+ ['station:saturn_3']=true,['station:uranus_3']=true,['station:triton_3']=true,
+ ['station:pluto_1']=true,
+}
+
 -- Placement operations change this definition; WorldAuthoring applies/reloads it.
 function W.find(id)
  for area,entries in pairs(W.stations) do

@@ -16,7 +16,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Play | `love .` |
 | Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
 | Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler, deadspace and station-screen runs, each in a launch of its own; once before a merge) | `love . --test slow` |
-| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, screens, ui; defined in `tests/areas.lua`) | `love . --test <area>` |
+| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, screens, ui, editor; defined in `tests/areas.lua`) | `love . --test <area>` |
 | Every station screen (each tab, and each pane of Jobs and Manage, drawn at every station as the world runs 2 game hours; about 2 min; one quick look: `love . --test screens`) | `love . --screenstest` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
@@ -32,6 +32,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | The whale beside Joint Research Station (Pluto): solid, and three hulls flown round it to the station and back (about 30 s) | `love . --whaletest` |
 | Docking routes (six ships into Providence and a cycler from all round; about 1 min) | `love . --dockroutes` |
 | Gates and deadspace (out and back, a complex cleared with a hire, hunters racing offline and live; about 30 s) | `love . --deadspacetest` |
+| New content through the Shipyard (F2): a hull, weapon and icon made with the editor's functions, exported, loaded again and flown (seconds; also in the fast suite and `--test editor`) | `love . --editortest` |
 | Station registry | `luajit tools/station_doc.lua` (rewrite) / `--check` |
 | Manufacturer overview | `luajit tools/manufacturers_doc.lua` (rewrite) / `--check` |
 | World-state doc | `luajit tools/worldstate_doc.lua` |
