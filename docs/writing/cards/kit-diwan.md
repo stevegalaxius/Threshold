@@ -17,7 +17,7 @@
 | Job | What it is | Lever |
 |---|---|---|
 | Trust shipments | Carry nitrates and hydrocarbons on the Trust's schedule, to whom the Trust says, at its price | freight, cyclers (Garden run, Trust run) |
-| Smuggling interdiction | Stop brine and chemistry leaving the moons for Brand labs | contraband, combat (B-010) |
+| Smuggling interdiction | Stop brine and chemistry leaving the moons for Brand labs | contraband, bounties |
 | Foreign labour | Ferry the workers who officially aren't there, and don't log them | passengers |
 | Arsenal deliveries | Missiles from Gilgal Arsenal (Enceladus) to a customer that must not be named | freight, ship-scale contracts |
 | Courier to the Courier | Carry stories to the Diwan Courier for its foreign edition | outlet standing (news) |
