@@ -408,10 +408,20 @@ function Game:updatePickups(dt)
 		end
 	end
 	-- Bodies whose pickups left the list (collected, despawned, reloaded).
+	-- (destroyed in order of place, not of address: Box2D hands their slots
+	-- to the next bodies made, and that order carries into contacts)
+	local gone
 	for body, k in pairs(bodies) do
-		if not seen[k] then
-			if not body:isDestroyed() then body:destroy() end
-			bodies[body], k.body = nil, nil
+		if not seen[k] then gone = gone or {}; gone[#gone + 1] = { body = body, k = k } end
+	end
+	if gone then
+		table.sort(gone, function(a, b)
+			if a.k.x ~= b.k.x then return a.k.x < b.k.x end
+			return a.k.y < b.k.y
+		end)
+		for _, g in ipairs(gone) do
+			if not g.body:isDestroyed() then g.body:destroy() end
+			bodies[g.body], g.k.body = nil, nil
 		end
 	end
 end

@@ -217,7 +217,7 @@ function B.placeNpc(u, r, item, n, fobId, clock)
 	local unit = B.quote(u, item, n, src.id, target, clock)
 	n = math.min(n, math.floor(math.max(0, (r.credits or 0) - require("src.tuning").npcBaseOrderReserve) / unit))
 	if n <= 0 then return nil, "can't pay" end
-	r.credits = r.credits - unit * n
+	r.credits = r.credits - unit * n; r.ordersSpent = (r.ordersSpent or 0) + unit * n
 	return post(u, { buyer = r.id, item = item, amount = n, target = target, deliver = "storage", fob = fobId }, src.id, unit, clock)
 end
 

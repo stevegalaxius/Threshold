@@ -161,10 +161,11 @@ function U.plan(r,clock,e,u)
  if (r.nextServiceAt or 0)>clock then return false end
  local idle=r.state=='idle'
  local at=idle and r.node or r.route[r.index]
- if L.get(at).area~=r.area then return false end
+ -- (a forward base's node can be gone: src/alife.lua goneBase sends it home)
+ if not L.byId[at] or L.byId[at].area~=r.area then return false end
  -- the leg under way must be a plain in-region one
  local prev=not idle and r.route[r.index-1]
- if not idle and (not prev or L.get(prev).area~=r.area) then return false end
+ if not idle and (not prev or not L.byId[prev] or L.byId[prev].area~=r.area) then return false end
  local g=deps.graph(r.area)
  require('src.crew_fatigue').settle(r,clock)
  local need=U.need(r,e)

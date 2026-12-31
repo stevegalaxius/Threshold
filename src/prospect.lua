@@ -14,8 +14,9 @@
 	arriving somewhere after a leg through a belt sometimes brings in a unit
 	of that belt's rare ore, at the same keenness.
 
-	Whatever rare ore it carries it sells wherever it next docks, onto the
-	station's shelf, for its own credits. It never feeds an industry chain.
+	Whatever rare ore it carries it sells where it next docks at a station
+	that buys it (as the player could), for its own credits; with no buyer it
+	keeps it aboard, and stops picking more up past T.prospectCarry.
 ]]
 local T = require('src.tuning')
 local Ore = require('src.ore')
@@ -75,10 +76,19 @@ function P.givenUp(ctx, key)
 	return true
 end
 
+-- Carrying all the rare ore it bothers with? Nothing may want it (P.sell
+-- sells only what a station would buy), so a ship stops picking it up rather
+-- than fill its hold with ore it can't sell.
+function P.full(r, item)
+	local cargo = r.ship and r.ship.cargo or {}
+	return (cargo[item] or 0) >= T.prospectCarry
+end
+
 function P.nextAction(ctx)
 	local e, game = ctx.e, ctx.game
 	if not e or not game or busy(ctx) then return end
 	if P.eagerness(ctx.r) <= 0 then return end
+	if P.full(ctx.r, Ore.rare.rock) and P.full(ctx.r, Ore.rare.ice) then return end
 	if ctx.clock < (e.prospectAt or 0) then return end
 	e.prospectAt = ctx.clock + T.prospectThink
 	local x, y = e.body:getPosition()
@@ -166,15 +176,23 @@ Actions.registerOperation('prospect', {
 })
 
 -- Sell any rare ore aboard onto this station's shelf, for the NPC's own money.
+-- Only what the station would buy off the player (Markets.sellQuote): one with
+-- no use for a rare ore takes none, and the rest stays aboard for a station
+-- that does. Selling everything at list anywhere piled gold ore up for good.
 function P.sell(u, r, node)
 	local cargo = r.ship and r.ship.cargo
 	if not cargo then return 0 end
+	local Markets = require('src.markets')
 	local total, sold = 0, {}
 	for _, item in pairs(Ore.rare) do
 		local n = cargo[item] or 0
 		if n > 0 then
-			require('src.jobs').deliver(u, node, item, n); cargo[item] = nil; sold[item] = n
-			total = total + n * (data.items[item].price or 0)
+			local pay, full = Markets.sellQuote(u, node, item, n)
+			if full > 0 then
+				require('src.jobs').deliver(u, node, item, full)
+				cargo[item] = n > full and n - full or nil; sold[item] = full
+				total = total + pay
+			end
 		end
 	end
 	if total <= 0 then return 0 end
@@ -200,7 +218,7 @@ function P.offlineFind(u, r, area, roll)
 	-- the more of the field is rock and ice (not junk), the better the odds
 	if roll() >= T.prospectOffline * P.eagerness(r) * (rock + ice) / all then return end
 	local item = Ore.rare[roll() * (rock + ice) < ice and 'ice' or 'rock']
-	if require('src.npc_operations').room(r, item) <= 0 then return end
+	if require('src.npc_operations').room(r, item) <= 0 or P.full(r, item) then return end
 	r.ship.cargo = r.ship.cargo or {}
 	if r.ship.hold then
 		local h = Hold.deserialize(r.ship.hold, function(id) return data.items[id] ~= nil end)

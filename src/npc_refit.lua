@@ -107,7 +107,9 @@ function M.dock(r,node,u,clock,roll)
     local house=shelfHas(u,node,id)
     if offers and offers[id] and (not house or offers[id]<price) then price,fromStall=offers[id],true end
     local cost=price-(cur and (cur.price or 0)*M.resale or 0)
-    if cost<=(r.credits or 0) and keeps(r,hull,lo) then
+    -- (keeping M.minCredits back, as a trade-up does: a refit that spent to
+    -- the last credit left the captain broke for the next fuel stop)
+    if cost<=(r.credits or 0)-M.minCredits and keeps(r,hull,lo) then
      trials[#trials+1]={loadout=lo,slot=i,to=id,from=base[i],cost=math.max(0,cost),stall=fromStall}
     end
    end
@@ -141,7 +143,7 @@ function M.dock(r,node,u,clock,roll)
   local cur=best.from and data.modules[best.from]
   best.cost=math.max(0,paid-(cur and (cur.price or 0)*M.resale or 0))
  end
- r.ship.loadout=best.loadout;r.credits=r.credits-best.cost
+ r.ship.loadout=best.loadout;r.credits=r.credits-best.cost;r.refitSpent=(r.refitSpent or 0)+best.cost
  -- the house's module: the station banks what the pilot paid (a stall's
  -- takings went to the player above)
  if not best.stall and best.cost>0 then require('src.accounts').receive(u,node,best.cost,'sold','module:'..best.to) end

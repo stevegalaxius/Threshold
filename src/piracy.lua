@@ -94,7 +94,7 @@ function P.unload(u,r)
  paid=math.floor(paid+.5)
  if next(sold) then
   paid=require('src.accounts').pay(u,base,paid,'fenced')
-  r.credits=(r.credits or 0)+paid
+  r.credits=(r.credits or 0)+paid;r.piracyEarnings=(r.piracyEarnings or 0)+paid
   require('src.simulation_history').note(u,'pirate_fenced',u.clock or 0,L.byId[base] and L.byId[base].area,{r.id},{station=base,goods=sold,paid=paid},base)
  end
  return sold,paid

@@ -1287,7 +1287,14 @@ print('ok  runtime station owners; stakes by strategic value; quartermasters')
   for _,site in pairs(Mining.state(u).sites) do if site.home and site.item then home,item=L.canonical(site.home),site.item;break end end
   assert(home,'no drill sites')
   Stock.take(u,home,item,Stock.count(u,home,item))
-  Q.state(u).next=0;Q.state(u).offers={};Q.state(u).cooldown={};Q.state(u).active={};Q.update(u,u.clock,game)
+  -- (only ore contracts may post here: a stranded NPC near the home or a
+  -- satellite job outranks them and could fill the station's slots, which
+  -- made this check fail now and then)
+  local order=Q.order;Q.order={'ore_delivery'}
+  Q.state(u).next=0;Q.state(u).offers={};Q.state(u).cooldown={};Q.state(u).active={}
+  local ok,err=pcall(Q.update,u,u.clock,game)
+  Q.order=order
+  assert(ok,err)
   local ore
   for _,q in pairs(Q.state(u).offers) do if q.kind=='ore_delivery' and q.giver==home then ore=q end end
   assert(ore,'no ore contract at '..home)

@@ -20,7 +20,7 @@
 | Precursor runs | Bring medicine, brine and nitrates out of Estates and Diwan space | contraband, freight |
 | Fencing | Sell pirate loot through Brand fences | fences (`Dark.isHaven`) |
 | Collection | Recover what a debtor owes: cargo, a ship, a stake | wreck haul; debt bondage (B-049) |
-| Protection | Escort a protected convoy, or remind an unprotected one | combat (B-010) |
+| Protection | Escort a protected convoy, or remind an unprotected one | escort, not built; bounties for the reminding |
 | Hand-overs | Deliver a notable from another faction | VIP hand-over (built) |
 
 ## How they ask, pay and punish

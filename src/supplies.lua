@@ -111,12 +111,37 @@ end
 -- NPCs pay for what they take, like the player, down to a small reserve.
 -- Fuel is the one exception: a ship that can't pay still gets enough to
 -- leave (its credits stop at 0), so nobody is stranded at a dock.
+-- A raider rearms and refuels at any pirate base out of the bases' stores:
+-- it fences its take there, and a base launched it (src/security.lua
+-- S.launchPirate). Buying its supplies back left most raiders broke.
+local function pirateStores(r,key)
+ if r.populationGroup~='pirate' or type(key)~='string' then return false end
+ local place=L.byId[L.canonical(key)]
+ return place and place.uses and place.uses.pirateBase and true or false
+end
 local function charge(r,u,key,id,n)
  local p=unitPrice(u,key,id)
  if type(key)~='table' and u then p=p*require('src.npc_access').serviceMarkup(u,r,key) end
  -- (fuel goes out even to a ship that can't pay; the station banks only
  -- what it was actually paid, or it was minting the rest)
  local cost=math.min(n*p,math.max(0,r.credits or 0))
+ -- police fuel and ammo are the navy's: the faction that pays the patrol's
+ -- wage pays for its supplies too (a patrol's big hull burned more fuel
+ -- than the wage, and nearly every patrol was broke within hours)
+ if r.populationGroup=='patrol' and type(key)~='table' and u then
+  local g=require('src.squads').group(u,r.battlegroup)
+  local paid=g and g.faction and require('src.accounts').factionPay(u,g.faction,n*p) or 0
+  if paid>0 then
+   require('src.accounts').receive(u,key,paid,'sold',id)
+   r.navySupplied=(r.navySupplied or 0)+paid
+   if paid>=n*p then return 0 end
+   cost=math.min(n*p-paid,math.max(0,r.credits or 0))
+  end
+ end
+ if pirateStores(r,key) then
+  r.baseSupplied=(r.baseSupplied or 0)+n*p
+  return 0
+ end
  r.credits=(r.credits or 0)-cost;r.suppliesSpent=(r.suppliesSpent or 0)+cost
  -- by the job it was bought on, for the soak's per-job net (tests/soak.lua)
  do local k=r.task and r.task.kind or 'idle';local by=r.suppliesByJob or {};r.suppliesByJob=by;by[k]=(by[k] or 0)+cost end
@@ -142,6 +167,10 @@ local function affordable(r,u,key,id,missing)
  -- with empty guns could never earn its way back (charge banks only
  -- what it actually paid)
  if r.populationGroup=='hunter' and require('src.ammunition').byItem[id] then return missing end
+ -- (and a patrol's ammo is on its faction's tab, charge)
+ if r.populationGroup=='patrol' and r.battlegroup then return missing end
+ -- (and a raider's at a pirate base)
+ if pirateStores(r,key) then return missing end
  local p=unitPrice(u,key,id)
  if p<=0 then return missing end
  return math.min(missing,math.floor(math.max(0,(r.credits or 0)-T.npcSupplyReserve)/p))

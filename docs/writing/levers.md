@@ -38,7 +38,7 @@ the system docs hold the detail.
 | Mine, prospect, deliver ore | built | `src/mining.lua`, `src/ore_quests.lua` |
 | Salvage, clamp and haul a whole wreck | built | `src/salvager.lua`, `src/wreck_haul.lua` |
 | Smuggle contraband past scanners | built | `src/contraband.lua` |
-| Fight: kill a ship, raid | built as play; combat contracts on the board are missing: B-010 | `src/combat.lua` |
+| Fight: kill a ship, raid | built as play; the Jobs tab's Bounties pane posts pirate, wildcat and wreck bounties (`src/bounty_quests.lua`); escort and patrol contracts are not built | `src/combat.lua` |
 | Hail a captain, recruit a hire | built | `src/npc_chat.lua`, `src/hires.lua`, [captains.md](../npc/captains.md) |
 | Talk to a quest giver (a dialogue node that offers or advances a quest) | missing: B-068 (`Comms.extend` exists as the hook) | `src/comms.lua` |
 | Buy a share of a station | built (stakes, 49% cap) | `src/stakes.lua` |
