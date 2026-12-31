@@ -586,9 +586,6 @@ function Game:billboards()
 	local function off(keyName, side, tilt)
 		return (jitter(keyName, 1) * 2 - 1) * side, (jitter(keyName, 2) * 2 - 1) * tilt
 	end
-	local traffic = W.stationAdCounts()
-	local bodyTraffic = {}
-	for area, ids in pairs(traffic) do for _, n in pairs(ids) do bodyTraffic[area] = (bodyTraffic[area] or 0) + n end end
 	for area, F in pairs(Fields) do
 		if type(F) == "table" and F.stationIds and (area == self.fieldId or Fields.mapOf(area) == self.fieldId) then
 			local cx, cy = Fields.center(area)
@@ -597,7 +594,8 @@ function Game:billboards()
 			for _, id in ipairs(F.stationIds) do
 				local place = Locations.byId[id]
 				if place then
-					local n = (traffic[area] or {})[id] or 0
+					local per = W.stationAds[id]
+					local quiet = per == nil
 					local spool = adPool(powerOf(area, id))
 					local m = place.motion
 					if m.type == "orbit" and m.radius then outer = max(outer, m.radius) end
@@ -609,7 +607,7 @@ function Game:billboards()
 					for _, e in ipairs(self.entities) do
 						if e.kind == "station" and e.locationId == id then st = e break end
 					end
-					local per = n < cfg.quiet.under and 1 or min(A.max, 1 + floor((n - cfg.quiet.under) / A.per * (plaster[area] or 1)))
+					per = per or 1
 					local ends = {}
 					for di, d in ipairs(st and st.docks or {}) do
 						for _, side in ipairs(d.both and { 1, -1 } or { 1 }) do ends[#ends + 1] = { d = d, side = side, k = di .. (side < 0 and "b" or "") } end
@@ -624,7 +622,7 @@ function Game:billboards()
 					end
 					-- (a quiet station's one board stands at its first dock only)
 					for ei, en in ipairs(ends) do
-						if n < cfg.quiet.under and ei > 1 then break end
+						if quiet and ei > 1 then break end
 						local d, side = en.d, en.side
 						local across = (d.hw + A.side) * (jitter(id .. en.k, 1) < 0.5 and 1 or -1)
 						for k = 1, per do
@@ -634,22 +632,22 @@ function Game:billboards()
 								if not st.body or st.body:isDestroyed() then return end
 								local x, y, a = at(d, side, along, across)
 								return x, y, a + pi / 2
-							end, packed = true }, spool, kk, per == 1 and "single" or k % A.doubleEvery == 0 and "double" or "single", n < cfg.quiet.under or nil, area)
+							end, packed = true }, spool, kk, "single", quiet or nil, area)
 						end
 					end
-					if n >= cfg.long.at and ends[1] then
+					if W.longBoards[id] and ends[1] then
 						local d, side = ends[1].d, ends[1].side
 						add({ place = function()
 							if not st.body or st.body:isDestroyed() then return end
-							local x, y, a = at(d, side, d.x2 + d.runway + cfg.long.longOut, 0)
+							local x, y, a = at(d, side, d.x2 + d.runway + cfg.long.out, 0)
 							return x, y, a + pi / 2
-						end }, spool, id .. ":long", "long", nil, area)
+						end, packed = true }, spool, id .. ":long", "long", nil, area)
 					end
 				end
 			end
 			-- a ring in orbit round the body, out past its stations, evenly spaced
 			local R = cfg.orbitRing
-			local count = min(R.max, floor((bodyTraffic[area] or 0) / R.per * (plaster[area] or 1)))
+			local count = R[area] or 0
 			if outer > 0 and count > 0 then
 				local radius = outer + R.out
 				local phase0 = jitter(area .. ":orbit", 1) * pi * 2
@@ -679,7 +677,7 @@ function Game:billboards()
 			if corridor or dense or d < h.nearEnds or b.k % h.every == 1 then
 				local body = b.k <= count - 1 - b.k and b.from or b.to
 				local kk = b.from .. ">" .. b.to .. ":" .. b.k
-				local kind = (d < h.nearEnds and (bodyTraffic[body] or 0) >= h.busyBody) and "double" or "single"
+				local kind = (d < h.nearEnds and plaster[body]) and "double" or "single"
 				local sd, tilt = off(kk, h.side, h.tilt)
 				local t = 0.35 + jitter(kk, 8) * 0.3
 				add({ place = function()
