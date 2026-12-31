@@ -725,7 +725,12 @@ T.bountyJobDeadline = 3600 -- a held bounty job on a wildcat (no warrant clock) 
 T.headBountyStanding = 2   -- standing with the paying faction for each wanted ship you kill, job taken or not
 T.wreckBountyStanding = 0.5 -- and for each posted wreck you clear
 T.wreckBountyMarkRange = 600 -- the ring round a held wreck bounty's wreck, px
-T.bountySlots = 3             -- hunters the board sends at one site at once
+-- A hideout under bounty is one open contract (src/wildcats.lua
+-- W.openContract): up to hideoutCrews crews race for it, and the crew that
+-- clears it is paid hideoutClearBase plus hideoutClearPerHead for each
+-- wildcat it started with, on top of every head.
+T.hideoutCrews = 3
+T.hideoutClearBase, T.hideoutClearPerHead = 4 * HOUR, 2 * HOUR
 T.huntersPerSystem = 3        -- bounty hunters per owned system with a trade station
 T.hunterReadyHealth = 0.8     -- share of armour a hunter wants before it takes a bounty
 T.hunterRangeAU = 12          -- AU a hunter travels for a site bounty (its own system's first)

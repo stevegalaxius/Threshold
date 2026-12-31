@@ -134,15 +134,15 @@ function View.drawQuest(game,f,row)
  text(row.x+14,row.y+10,row.w-230,title,15,row.active and HUD.AQUA or HUD.INK)
  right(row.x+14,row.y+10,row.w-28,reward,16,HUD.AQUA)
  local left=warrant and (row.active and q.deadline or q.expires)-clock
- local time=warrant and (left>1e6 and 'until the site is cleared' or q.kind=='wreck_bounty' and ('wreck there about %s more'):format(minutes(left)) or ('warrant stands %s more'):format(minutes(left))) or row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
+ local time=q.kind=='hideout' and 'until the hideout is cleared' or warrant and (left>1e6 and 'until the site is cleared' or q.kind=='wreck_bounty' and ('wreck there about %s more'):format(minutes(left)) or ('warrant stands %s more'):format(minutes(left))) or row.active and ('due in %s'):format(minutes(q.deadline-clock)) or ('open for %s'):format(minutes(q.expires-clock))
  local who=('posted by %s (%s)'):format(name(q.giver),require('src.reputation').tierName(require('src.quests').attitude(u,q.giver)))
  text(row.x+14,row.y+46,row.w-225,detail~='' and (detail..' · '..time) or time,13)
  text(row.x+14,row.y+64,row.w-225,who,12,HUD.DIM)
  if row.active and warrant then
   Station.button(row.button,q.kind=='wreck_bounty' and 'On your map' or 'Hunting',false,false)
   Station.button(row.abandon,'Abandon',false,true)
- elseif row.active and q.kind=='complex' then
-  Station.button(row.button,'Fly to the gate',false,false)
+ elseif row.active and (q.kind=='complex' or q.kind=='hideout') then
+  Station.button(row.button,q.kind=='hideout' and 'On your map' or 'Fly to the gate',false,false)
   Station.button(row.abandon,'Abandon',false,true)
  elseif row.active and site then
   Station.button(row.button,'Use '..item(q.item)..' on site',false,false)
