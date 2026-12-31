@@ -1,10 +1,10 @@
 --[[
-	The Clone bay tab of the station screen, at stations with a clone bay
+	The Clone bay pane of the Station window, at stations with a clone bay
 	(src/clones.lua). Shows whether you are registered here, the fee, the
 	bay's cell stock and the pilots waiting in it, with a button to
 	register: you then wake here when you die, wherever you last docked.
 
-	This only draws and reports clicks; src/ui/cargo.lua owns the tabs.
+	This only draws and reports clicks; src/ui/station_info.lua owns the pane.
 ]]
 local HUD = require("src.hud")
 local Station = require("src.ui.station")

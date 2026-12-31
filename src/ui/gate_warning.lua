@@ -1,5 +1,5 @@
 --[[
-	The popup at a wildcat site's gate in (src/sites.lua, a gate piece with
+	The window at a wildcat site's gate in (src/sites.lua, a gate piece with
 	warning = true): the site's flavour text, and that there's no way back
 	until the whole crew is beaten. Held at the breech while it's up, like
 	the driver's targeting window (game.driverMenu = { driver, warning }).
@@ -7,18 +7,20 @@
 	drifts you free (Game:closeDriverMenu).
 ]]
 local HUD = require("src.hud")
+local Kit = require("src.ui.kit")
+local Station = require("src.ui.station")
 local lg = love.graphics
 local W = {}
 
 function W.isOpen(game) return game.driverMenu ~= nil and game.driverMenu.warning == true end
 
 local function layout()
-	local w, h = lg.getDimensions()
-	local pw, ph = 560, 300
-	local x, y = (w - pw) / 2, (h - ph) / 2
-	return { x = x, y = y, w = pw, h = ph,
-		engage = { x = x + 24, y = y + ph - 64, w = 240, h = 40 },
-		back = { x = x + pw - 264, y = y + ph - 64, w = 240, h = 40 } }
+	local x, y, w, h = Station.body()
+	h = math.max(h, 210)
+	local bw = math.floor((w - 24) / 2)
+	return { x = x, y = y, w = w, h = h,
+		engage = { x = x, y = y + h - 44, w = bw, h = 40 },
+		back = { x = x + w - bw, y = y + h - 44, w = bw, h = 40 } }
 end
 local inside = require("src.ui.kit").inside
 
@@ -30,30 +32,29 @@ local function button(r, label, hot, color)
 	lg.printf(label, r.x, r.y + 12, r.w, "center")
 end
 
+function W.title(game) return "Acceleration gate: " .. (game.driverMenu and game.driverMenu.driver.name or "gate") end
 function W.draw(game)
 	if not W.isOpen(game) then return end
 	local g = game.driverMenu.driver
 	local L = layout()
-	local mx, my = love.mouse.getPosition()
-	HUD.panel(L.x, L.y, L.w, L.h)
-	lg.setFont(HUD.font(16))
-	lg.setColor(HUD.WARN)
-	lg.print("ACCELERATION GATE  -  " .. (g.name or "GATE"):upper(), L.x + 24, L.y + 18)
+	local mx, my = Kit.mouse()
 	lg.setFont(HUD.font(13))
 	lg.setColor(HUD.INK)
-	lg.printf(g.warning or "", L.x + 24, L.y + 56, L.w - 48)
+	lg.printf(g.warning or "", L.x, L.y + 4, L.w)
 	lg.setColor(HUD.WARN)
 	lg.printf("There is no way back through this gate. The only way out is past every hostile inside.",
-		L.x + 24, L.y + L.h - 124, L.w - 48)
+		L.x, L.y + L.h - 92, L.w)
 	lg.setFont(HUD.font(13))
 	button(L.engage, "ENGAGE  [Enter]", inside(L.engage, mx, my), HUD.WARN)
 	button(L.back, "TURN BACK  [Esc]", inside(L.back, mx, my), HUD.AQUA)
+	return L.h
 end
 
 function W.keypressed(game, key)
 	if not W.isOpen(game) then return false end
 	if key == "escape" then game:closeDriverMenu()
-	elseif key == "return" or key == "kpenter" then game:engageGate() end
+	elseif key == "return" or key == "kpenter" then game:engageGate()
+	else return false end
 	return true
 end
 

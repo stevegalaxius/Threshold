@@ -5,12 +5,15 @@
 
 	  Settings.load()        read the file and apply it (at start-up)
 	  Settings.set(key, v)   change one, apply it and write the file
+	  Settings.store(key, v) just write it (the windows' places)
+	  Settings.loaded        a plain launch: the file is in use
 	  Settings.LIST          what the settings menu shows, in order
 ]]
 local Save = require("src.save")
 
 local Settings = { values = { fullscreen = false, vsync = true, showHelp = true,
-	richPlanets = true, litHulls = true, glow = true } }
+	richPlanets = true, litHulls = true, glow = true,
+	windows = {} } }      -- where the UI's windows were left (src/ui/windows.lua)
 local FILE = "settings.lua"
 
 Settings.LIST = {
@@ -39,6 +42,7 @@ function Settings.load()
 			if type(t[k]) == type(d) then Settings.values[k] = t[k] end
 		end
 	end
+	Settings.loaded = true
 	apply(Settings.values)
 end
 
@@ -49,9 +53,16 @@ function Settings.get(key)
 end
 
 function Settings.set(key, value)
+	Settings.values[key] = value
+	if key ~= "showHelp" then Settings.values.showHelp = require("src.hud").showHelp end
+	apply(Settings.values)
+	Settings.store(key, value)
+end
+
+-- Keep a value without applying anything.
+function Settings.store(key, value)
 	Settings.values.showHelp = require("src.hud").showHelp
 	Settings.values[key] = value
-	apply(Settings.values)
 	love.filesystem.write(FILE, "return " .. Save.encode(Settings.values) .. "\n")
 end
 

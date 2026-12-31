@@ -1,5 +1,5 @@
 --[[
-	The Captains tab (docked): who else is docked here, and a call with
+	The Captains window (docked): who else is docked here, and a call with
 	any of them. The first step toward a station bar (B-027).
 
 	  left    a card for each captain docked at this station
@@ -8,16 +8,18 @@
 	          your own hires. Your hires first, then the friendliest.
 	  right   the captain you picked: who it is, what it flies and
 	          carries, what it's doing and what it thinks of you, what
-	          passed between you (src/npc_history.lua), and a Talk button. Talking opens the conversation in the same comms
-	          window as in flight (src/ui/comms.lua, drawn into this pane).
+	          passed between you (src/npc_history.lua), and a Talk button.
+	          The conversation is the same call window as in flight
+	          (src/ui/comms.lua).
 
-	With no one picked, the right pane is your squad's roster: every hire,
-	wherever it is, and the ones you've lost.
+	With no one picked, the right pane has the notables staying here and
+	your squad's roster: every hire, wherever it is, and the ones you've
+	lost.
 
 	Picking a captain only looks at it: a conversation starts when you
 	press Talk, so flicking through the list doesn't start (and restart)
 	calls. Docked captains always have time to talk. The call ends when
-	you pick someone else, leave the tab or undock.
+	you close its window or undock.
 ]]
 local HUD,Station=require('src.hud'),require('src.ui.station')
 local Kit=require('src.ui.kit')
@@ -64,11 +66,6 @@ local function cards(game)
  return out,list
 end
 
-local function activeCall(game)
- local ch=Comms.playerChannel()
- return ch and ch.v.docked and not ch.closed and ch or nil
-end
-
 local Origins=require('src.origins')
 local function shipName(r) return Chat.shipName(r) or 'Ship' end
 local function captainName(r) return Origins.display(r) or shipName(r) end
@@ -79,9 +76,8 @@ function View.draw(game)
  local cs,_=cards(game)
  lg.setFont(HUD.font(14));lg.setColor(HUD.AQUA)
  lg.print(('Captains docked here  (%d)'):format(#cs),list.x+14,list.y+12)
- local call=activeCall(game)
- local mx,my=love.mouse.getPosition()
- lg.setScissor(list.x,list.y+40,list.w,list.h-44)
+ local mx,my=Kit.mouse()
+ Kit.clip(list.x,list.y+40,list.w,list.h-44)
  for _,card in ipairs(cs) do
   local c=card.c;local r=c.record
   local on=View.selected==r.id
@@ -102,33 +98,50 @@ function View.draw(game)
   lg.setFont(HUD.font(12));lg.setColor(TIER_COLOR[tier.id] or HUD.INK)
   lg.printf(c.hired and 'In your squad' or tier.name,card.x,card.y+10,card.w-12,'right')
  end
- lg.setScissor()
+ Kit.unclip()
  if #cs==0 then
   lg.setFont(HUD.font(13));lg.setColor(HUD.DIM)
   lg.printf('Nobody else is docked here right now.',list.x+14,list.y+48,list.w-28,'left')
  end
- -- the conversation with the picked captain, else its profile
+ -- the picked captain, else who's staying here and your squad
  local picked
  for _,card in ipairs(cs) do if card.c.record.id==View.selected then picked=card.c end end
  View.talkRect=nil
- if call and CommsUI.openId==call.id and picked and call.v.record==picked.record then
-  CommsUI.dockRect=right
-  CommsUI.draw(game)
- elseif picked then
-  View.profile(game,picked,right)
+ if picked then
+  View.profile(game,picked,right,true)
  else
   Station.panel(right.x,right.y,right.w,right.h)
-  lg.setFont(HUD.font(16));lg.setColor(HUD.INK)
-  lg.print('Captains',right.x+16,right.y+14)
+  local x,y,w=right.x+16,right.y+14,right.w-32
+  local intro='Pick a captain to see who they are. Press Talk to open a channel: ask what they have seen out there, or what it would take for them to fly with you.'
   lg.setFont(HUD.font(13));lg.setColor(HUD.DIM)
-  lg.printf('Pick a captain on the left to see who they are. Press Talk to open a channel: ask what they have seen out there, or what it would take for them to fly with you.\n\nYour own hires are listed first.',
-   right.x+16,right.y+44,math.min(right.w-32,560),'left')
-  View.squad(game,right.x+16,right.y+150,right.w-32,right.y+right.h-16)
+  lg.printf(intro,x,y,w,'left')
+  local _,wrapped=HUD.font(13):getWrap(intro,w)
+  y=y+#wrapped*17+14
+  local here=View.notables(game)
+  if #here>0 then
+   lg.setFont(HUD.font(14));lg.setColor(HUD.AQUA);lg.print('Notables staying here',x,y);y=y+24
+   lg.setFont(HUD.font(13));lg.setColor(HUD.INK)
+   for _,line in ipairs(here) do lg.print(Kit.fit(HUD.font(13),line,w),x,y);y=y+20 end
+   y=y+10
+  end
+  View.squad(game,x,y,w,right.y+right.h-16)
  end
 end
 
--- Your squad, wherever they are (src/hires.lua): the roster when docked.
--- In flight the same list is in the squad orders panel (V).
+-- The notables at this station (src/notables.lua), as "name, office".
+function View.notables(game)
+ local st=game.player.dockState and game.player.dockState.station
+ local here=st and require('src.locations').canonical(st.key or st.locationId)
+ local NB=require('src.notables');local out={}
+ for _,n in ipairs(require('data.notables').cast) do
+  local p=NB.person(game.universe,n.id)
+  if p and p.status=='alive' and not p.trip and p.at==here then out[#out+1]=('%s, %s'):format(n.name,n.office) end
+ end
+ return out
+end
+
+-- Your squad, wherever they are (src/hires.lua). Also the Squad window's
+-- list (V, src/ui/squad.lua). Returns where it ended.
 function View.squad(game,x,y,w,bottom)
  local Hires=require('src.hires')
  local hires=require('src.squads').hires(game.universe)
@@ -164,6 +177,7 @@ function View.squad(game,x,y,w,bottom)
    y=y+22
   end
  end
+ return y
 end
 
 -- What you can tell about a captain before you talk to it.
@@ -178,7 +192,8 @@ local function cargoLine(r)
  for i=1,math.min(3,#items) do out[i]=items[i].n..' '..items[i].name end
  return #out>0 and table.concat(out,', ') or 'Empty hold'
 end
-function View.profile(game,c,right)
+-- talk: they are docked here too, so you can.
+function View.profile(game,c,right,talk)
  local r=c.record
  local e=Chat.entityFor(game,c)
  Station.panel(right.x,right.y,right.w,right.h)
@@ -208,10 +223,12 @@ function View.profile(game,c,right)
   lg.setColor(HUD.INK);lg.printf(row[2]:sub(1,1):upper()..row[2]:sub(2),x+80,ry,w-80,'left')
   ry=ry+24
  end
- View.talkRect={x=x,y=ry+16,w=160,h=34}
- Station.button(View.talkRect,'Talk',Kit.inside(View.talkRect,love.mouse.getPosition()))
+ if talk then
+  View.talkRect={x=x,y=ry+8,w=160,h=32}
+  Station.button(View.talkRect,'Talk',Kit.inside(View.talkRect,Kit.mouse()))
+ end
  -- what passed between you (src/npc_history.lua), newest first
- local hy=ry+74
+ local hy=ry+(talk and 58 or 14)
  lg.setFont(HUD.font(14));lg.setColor(HUD.AQUA)
  lg.print('Between you',x,hy)
  lg.setFont(HUD.font(13))
@@ -235,25 +252,29 @@ function View.ago(dt)
  return math.floor(dt/86400)..' days ago'
 end
 
+-- Open a channel to a captain docked here (the call window: src/ui/comms.lua).
+function View.talk(game,c)
+ local call=Comms.playerChannel()
+ if call and call.v.docked and not call.closed then
+  if call.v.record==c.record then CommsUI.openId=call.id;return end
+  Comms.close(call,'ended')
+ end
+ local ch=Chat.hail(game,Chat.entityFor(game,c),true)
+ if ch then CommsUI.openId,CommsUI.scroll=ch.id,0 end
+end
+
 function View.mousepressed(game,mx,my,button)
  if button~=1 then return false end
  if View.talkRect and Kit.inside(View.talkRect,mx,my) then
   for _,card in ipairs((cards(game))) do
-   if card.c.record.id==View.selected then
-    local ch=Chat.hail(game,Chat.entityFor(game,card.c),true)
-    if ch then CommsUI.openId,CommsUI.scroll=ch.id,0 end
-   end
+   if card.c.record.id==View.selected then View.talk(game,card.c) end
   end
   return true
  end
  for _,card in ipairs((cards(game))) do
   if Kit.inside(card,mx,my) then
-   if View.selected~=card.c.record.id then
-    -- picking someone else hangs up on whoever you were talking to
-    local call=activeCall(game)
-    if call then Comms.close(call,'ended') end
-    View.selected=card.c.record.id
-   end
+   -- (again: back to the notables and your squad)
+   View.selected=View.selected~=card.c.record.id and card.c.record.id or nil
    return true
   end
  end
@@ -262,7 +283,7 @@ end
 
 function View.wheelmoved(game,dy)
  local cs,list=cards(game)
- local mx,my=love.mouse.getPosition()
+ local mx,my=Kit.mouse()
  if not Kit.inside(list,mx,my) then return false end
  local total=#cs*(View.CARD_H+View.GAP)
  View.scroll=Kit.scroll(View.scroll,dy,View.CARD_H,math.max(0,total-(list.h-50)))

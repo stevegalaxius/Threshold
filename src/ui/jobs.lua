@@ -1,10 +1,9 @@
--- The Jobs tab: every piece of work the player can take, in four panes
+-- The Jobs window: every piece of work the player can take, in four panes
 -- picked with the buttons along the top (each shows how many it holds):
 --   Your jobs      the freight or passenger contract and requests you
 --                  hold
 --   Requests       work the stations of this system post for you alone
---                  (src/quests.lua: rescues, satellite and site work, ore), and a
---                  residential station's passenger demand
+--                  (src/quests.lua: rescues, satellite and site work, ore)
 --   Freight        freight shared with NPCs that picks up in this system,
 --                  wherever it goes (src/player_contracts.lua)
 --   Bounties       every bounty this system's authorities have posted,
@@ -18,6 +17,7 @@ local Board=require('src.player_contracts')
 local Rows=require('src.ui.job_rows')
 local L=require('src.locations')
 local HUD,Station=require('src.hud'),require('src.ui.station')
+local Kit = require("src.ui.kit")
 local T=require('src.tuning')
 local View={scroll=0,pane=nil}
 local text,inside=Rows.text,Rows.inside
@@ -57,26 +57,6 @@ local function entries(game,f)
  head('station',('%d posted across the %s system'):format(#offers,sysName))
  for _,q in ipairs(offers) do add('station',{quest=q,h=100}) end
  if #offers==0 then note('station','No station in this system has a request posted right now.') end
- local P=require('src.passengers');local c=P.config(here)
- if c then
-  head('station',('RESIDENTIAL · %s · population about %d · home to %d of %d ships'):format(name(here),c.population or 0,#P.residents(u,here),c.homes or 0))
-  local dest={}
-  for _,route in ipairs(c.routes or {}) do dest[#dest+1]=name(route.to)..(route.kind=='work' and ' (work)' or ' (visit)') end
-  note('station','Passengers travel to '..table.concat(dest,', '))
-  local open=P.offers(u,function(o)return o.home==here end)
-  local avail=0;for _,o in ipairs(open) do if o.state=='available' then avail=avail+1 end end
-  note('station',('%d passenger contracts out (at most %d) · %d open: find them under Freight'):format(#open,P.cap(here),avail))
- end
- -- Notables staying here (src/notables.lua)
- do
-  local NB=require('src.notables');local here_=require('src.locations').canonical(here)
-  local present={}
-  for _,n in ipairs(require('data.notables').cast) do
-   local p=NB.person(u,n.id)
-   if p.status=='alive' and not p.trip and p.at==here_ then present[#present+1]=('%s, %s'):format(n.name,n.office) end
-  end
-  if #present>0 then head('station','NOTABLES HERE');for _,line in ipairs(present) do note('station',line) end end
- end
  -- Freight
  local sys=Q.system(here)
  local freight={}
@@ -113,8 +93,9 @@ function View.layout(game)
   for _,p in ipairs(PANES) do if count[p.id]>0 then View.pane=p.id;break end end
  end
  f.panes={}
+ local step=math.min(178,math.floor(w/#PANES))
  for i,p in ipairs(PANES) do
-  f.panes[i]={id=p.id,label=('%s (%d)'):format(p.label,count[p.id]),x=x+(i-1)*178,y=y,w=170,h=32}
+  f.panes[i]={id=p.id,label=('%s (%d)'):format(p.label,count[p.id]),x=x+(i-1)*step,y=y,w=step-8,h=30}
  end
  local list=lists[View.pane]
  local total=0;for _,e in ipairs(list) do total=total+e.h end
@@ -151,8 +132,9 @@ end
 
 function View.draw(game)
  local f=View.layout(game)
+ love.graphics.setFont(HUD.font(13))
  for _,p in ipairs(f.panes) do Station.button(p,p.label,View.pane==p.id,true) end
- love.graphics.setScissor(f.x,f.top,f.w+2,f.bottom-f.top)
+ Kit.clip(f.x,f.top,f.w+2,f.bottom-f.top)
  for _,row in ipairs(f.rows) do
   if row.activeFreight then Rows.drawActive(game,f,f.active)
   elseif row.quest then Rows.drawQuest(game,f,row)
@@ -160,7 +142,7 @@ function View.draw(game)
   elseif row.header then text(f.x+14,row.y+10,f.w-28,row.header,14,HUD.DIM)
   elseif row.note then text(f.x+14,row.y+6,f.w-28,row.note,13,HUD.DIM) end
  end
- love.graphics.setScissor()
+ Kit.unclip()
 end
 function View.mousepressed(game,x,y,button)
  if button~=1 then return true end

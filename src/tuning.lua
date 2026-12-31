@@ -769,6 +769,9 @@ T.startCargo = { rounds_s = 200 }   -- a new game's hold: rounds for the startin
 
 -- How far the camera zooms out (mouse wheel), as a scale.
 T.minZoom = 0.17 / 1.5   -- pulled out with T.mapScale
+T.dockPan = 9000         -- how far you can look from your parked ship (src/ui/desk.lua)
+T.dockPanSpeed = 900     -- W A S D while docked: screen pixels a second
+T.smallMapAcross = 24000 -- the small map's width in world units, before zooming
 
 T.tradeW, T.tradeH = 12, 10
 -- original widths, taller for bigger modules: tall grids scroll

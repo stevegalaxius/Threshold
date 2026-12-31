@@ -18,6 +18,7 @@
 
 local data = require("src.data")
 local HUD = require("src.hud")
+local Kit = require("src.ui.kit")
 local Station = require("src.ui.station")
 
 local View = { scroll = 0 }
@@ -222,17 +223,17 @@ local function cardHeight(card)
 	return h
 end
 
--- Drawn into the rectangle given (the Manage tab's pane), or the station
--- screen's whole body.
+-- Drawn into the rectangle given (a pane of the Station window), or the
+-- whole body.
 function View.draw(game, mx, my, x, y, w, h)
 	local st = station(game)
 	if not st then return end
 	if not x then x, y, w, h = Station.body() end
 	local list = cards(game, st)
 	View.area = { x = x, y = y, w = w, h = h }
-	lg.setScissor(x, y, w, h)
+	Kit.clip(x, y, w, h)
 	local top = drawSlots(game, st, mx, my, x, y - View.scroll, w)
-	lg.setScissor()
+	Kit.unclip()
 	if top > 0 then top = top + GAP end
 	if #list == 0 then
 		Station.panel(x, y + top - View.scroll, w, 60)
@@ -247,7 +248,7 @@ function View.draw(game, mx, my, x, y, w, h)
 	local colY = {}
 	for i = 1, cols do colY[i] = y + top - View.scroll end
 	local bottom = y + top
-	lg.setScissor(x, y, w, h)
+	Kit.clip(x, y, w, h)
 	for _, card in ipairs(list) do
 		local k = 1
 		for i = 2, cols do if colY[i] < colY[k] then k = i end end
@@ -286,7 +287,7 @@ function View.draw(game, mx, my, x, y, w, h)
 		colY[k] = cy + ch + GAP
 		bottom = max(bottom, colY[k] + View.scroll)
 	end
-	lg.setScissor()
+	Kit.unclip()
 	View.maxScroll = max(0, bottom - y - h)
 	View.scroll = min(View.scroll, View.maxScroll)
 end

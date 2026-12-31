@@ -15,13 +15,15 @@ return function(game)
  local boxes={{name='rear',primitive='box',material='painted',color={.8,.2,.1},w=1,d=1,h=1},
   {name='front',primitive='cylinder',material='metal',x=.3,y=-.2,z=.1,w=.7,d=.7,h=.7}}
  if game then
-  local Cargo,Hold=require('src.ui.cargo'),require('src.inventory.hold')
-  local oldHold,oldState,oldOpen,oldTab=game.player.hold,game.state,Cargo.open,Cargo.tab
-  game.player.hold=Hold.new({{key='wide-test',w=30,h=20}});game.state='playing';Cargo.open=true;Cargo.tab='cargo';Cargo.panX=0
-  local first=Cargo.layout(game);assert(first.cs==require('src.ui.station').CELL and first.overflowX>0,'wide inventory shrinks instead of panning')
-  Cargo.wheelmoved(game,0,-3);local second=Cargo.layout(game)
-  assert(second.cs==require('src.ui.station').CELL and second.grids[1].x<first.grids[1].x,'horizontal inventory pan does not move hit targets')
-  game.player.hold=oldHold;game.state=oldState;Cargo.open=oldOpen;Cargo.tab=oldTab;Cargo.panX=0;Cargo.panY=0
+  local Cargo,Hold,WM=require('src.ui.cargo'),require('src.inventory.hold'),require('src.ui.windows')
+  local oldHold,oldState=game.player.hold,game.state
+  require('src.ui.desk')
+  game.player.hold=Hold.new({{key='wide-test',w=30,h=20}});game.state='playing';assert(WM.show(game,'hold'))
+  local cell=require('src.ui.station').CELL
+  local first=Cargo.layout(game);assert(first.cs==cell and first.sides[1].overX>0,'wide inventory shrinks instead of scrolling')
+  Cargo.windowWheel(game,'hold',0,-3);local second=Cargo.layout(game)
+  assert(second.cs==cell and second.grids[1].x<first.grids[1].x,'scrolling the hold sideways does not move its hit targets')
+  WM.close(game,'hold');Cargo.pan={};game.player.hold=oldHold;game.state=oldState
  end
  local lg=love.graphics
  local function render(list)
