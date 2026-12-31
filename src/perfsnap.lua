@@ -25,6 +25,30 @@ local function sceneSummary(game)
 	line = line .. ("  field=%s sleepers=%d entities=%d canvases=%d images=%d texMB=%.1f f7=%s\n"):format(
 		game.fieldId or "?", #(game.sleepers or {}), #game.entities, st.canvases, st.images,
 		st.texturememory / 2 ^ 20, tostring(require("src.profiler").on))
+	-- which pairs of things the world is holding contacts for, so a pile-up
+	-- (474 contacts in an old save) names its culprit; touching ones counted apart
+	local pairsSeen, touching = {}, {}
+	local function label(f)
+		local e = f:getUserData()
+		local k = type(e) == "table" and (e.kind or e.id or "table") or tostring(e)
+		return tostring(k) .. (f:isSensor() and "(sensor)" or "")
+	end
+	for _, c in ipairs(w:getContacts()) do
+		local fa, fb = c:getFixtures()
+		local a, b = label(fa), label(fb)
+		if a > b then a, b = b, a end
+		local key = a .. "+" .. b
+		pairsSeen[key] = (pairsSeen[key] or 0) + 1
+		if c:isTouching() then touching[key] = (touching[key] or 0) + 1 end
+	end
+	local list = {}
+	for k, n in pairs(pairsSeen) do list[#list + 1] = { k, n } end
+	table.sort(list, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end return x[1] < y[1] end)
+	local parts = {}
+	for i = 1, math.min(12, #list) do
+		parts[#parts + 1] = ("%s=%d/%d"):format(list[i][1], list[i][2], touching[list[i][1]] or 0)
+	end
+	line = line .. "  contact pairs (all/touching): " .. table.concat(parts, " ") .. "\n"
 	return line
 end
 
