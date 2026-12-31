@@ -4,9 +4,10 @@
 -- 2. Each role's death changes the world through the ledger: output,
 --    prices, passenger demand, outlet reach and beats, stances.
 -- 3. The ledger survives a save.
--- 4. VIP runs: posted on circuits, the player can book one, space them
---    (airlock), hand one over (capture); a carrier lost to someone else
---    lets them get away.
+-- 4. VIP runs (B-115): posted on circuits, the player can book one. A
+--    carrier lost to anyone sends them to a clone bay. No airlock and no
+--    hand-over on an ordinary run; a rough-up job allows either, and they
+--    come back with nothing in the world changed.
 -- 5. Summits: a few leaders, or all of them at a grand one.
 return function()
  local Game=require('src.game')
@@ -106,12 +107,18 @@ return function()
  local vip=Tasks.state(u).offers[jp.trip.offer]
  assert(vip and vip.kind=='passenger' and vip.item=='vip' and vip.notable==jn.id and vip.party==1)
  assert(P.maxFare(vip)>P.maxFare({party=1,routeAU=vip.routeAU}),'VIP fare no better than a commuter\'s')
- -- an NPC carrier lost to someone else: they get away, back where they boarded
- NB.carrierDied(u,{id='npc/x'},{notable=jn.id,phase='delivery',source=vip.source},'npc/pirate','callisto')
- assert(NB.alive(u,jn.id) and not jp.trip and jp.at==vip.source,'a pirate kill ended a notable')
+ -- an NPC carrier lost, to anyone: they die and wake at a clone bay
+ local Clones=require('src.clones')
+ for _,killer in ipairs({'npc/pirate','player'}) do
+  jp.trip={offer=vip.id,to=vip.target}
+  NB.carrierDied(u,{id='npc/x'},{notable=jn.id,phase='delivery',source=vip.source},killer,'callisto')
+  assert(NB.alive(u,jn.id) and not jp.trip and Clones.hasBay(jp.at),killer..' kill did not send the notable to a clone bay')
+  assert(WS.flag(u,NB.flag(jn.id))==nil,'a carrier kill reached the ledger')
+ end
  Tasks.state(u).offers[vip.id]=nil
 
- -- the player books one and spaces them
+ -- the player books one: no airlock on an ordinary run; on a rough-up
+ -- job they go out, come back, and only standing changes
  local Board=require('src.player_contracts')
  local pg=Game.new({preview=true});pg.autosaveOff=true
  local pu=pg.universe
@@ -129,20 +136,32 @@ return function()
   assert(Board.accept(pg,o.id))
   assert((pg.player.cargo.vip or 0)==1,'VIP not aboard')
   local f=here.faction;local s0=Rep.standing(pu,f)
-  -- (as the hold screen does: out of the hold, then out of the ship)
   local Hold=require('src.inventory.hold')
-  if pg.player.hold then Hold.take(pg.player.hold,'vip',1);pg.player.cargo=Hold.totals(pg.player.hold) else pg.player.cargo.vip=0 end
-  pg:eject(pg.player,'vip',1)
-  assert(NB.person(pu,here.id).status=='dead','airlock did not kill the VIP')
+  local function push()
+   -- (as the hold screen does: out of the hold, then out of the ship)
+   if pg.player.hold then Hold.take(pg.player.hold,'vip',1);pg.player.cargo=Hold.totals(pg.player.hold) else pg.player.cargo.vip=0 end
+   pg:eject(pg.player,'vip',1)
+  end
+  push()
+  assert((pg.player.cargo.vip or 0)==1 and Board.active(pg),'an ordinary VIP went out the airlock')
+  assert(NB.alive(pu,here.id) and Rep.standing(pu,f)==s0)
+  local done=0
+  local off=require('src.events').on('notable_roughed_up',function(id,order) if id==here.id and order.quest=='test' then done=done+1 end end)
+  assert(NB.roughUp(pu,here.id,{mode='airlock',client='milliways',quest='test'}))
+  local c0=Rep.standing(pu,'milliways')
+  push()
+  require('src.events').off('notable_roughed_up',off)
+  assert(done==1,'no rough-up event for the quest')
+  assert(NB.alive(pu,here.id) and require('src.clones').hasBay(NB.person(pu,here.id).at),'spaced VIP did not wake at a clone bay')
   assert(not Board.active(pg),'contract survived the airlock')
   assert((pg.player.cargo.vip or 0)==0)
-  assert(Rep.standing(pu,f)<s0,'spacing them in their own space cost nothing')
-  assert(WS.flag(pu,NB.flag(here.id))=='dead')
+  assert(Rep.standing(pu,f)<s0 and Rep.standing(pu,'milliways')>c0,('rough-up standing %s<%s, cartel %s>%s'):format(Rep.standing(pu,f),s0,Rep.standing(pu,'milliways'),c0))
+  assert(WS.flag(pu,NB.flag(here.id))==nil and not NB.order(pu,here.id),'rough-up reached the ledger or kept its order')
  end
 
- -- handing over: the powers won't hold each other's people, the cartel
- -- holds anyone's; and a run that goes overdue costs standing and ends at
- -- the next dock
+ -- putting one down: the cartel no longer takes anyone's people; a
+ -- rough-up job's hand-over does. A run that goes overdue costs standing
+ -- and ends at the next dock.
  do
   local en=NB.defs.estates_journalist
   local cg=Game.new({preview=true});cg.autosaveOff=true
@@ -159,10 +178,10 @@ return function()
    return o
   end
   book()
-  Board.station=function() return 'station:mars_5' end
+  Board.station=function() return 'station:pluto_1' end
   local done,msg=Board.cancel(cg)
   assert(done,msg)
-  assert(NB.alive(cu,en.id) and NB.person(cu,en.id).at=='station:mars_5','Zhuhai took an Estates editor hostage: '..tostring(msg))
+  assert(NB.alive(cu,en.id) and NB.person(cu,en.id).at=='station:pluto_1','the cartel took a VIP off an ordinary run: '..tostring(msg))
   -- overdue: standing lost, held aboard, taken off at the next dock
   book()
   local s0=Rep.standing(cu,'estates')
@@ -174,15 +193,21 @@ return function()
   local taken=Board.collectLapsed(cg)
   assert(taken and not Board.active(cg) and (cg.player.cargo.vip or 0)==0,'lapsed VIP not taken off at the dock')
   assert(NB.person(cu,en.id).at=='station:mars_2' and not NB.person(cu,en.id).trip)
-  -- the cartel takes them (once the Estates will book you again)
+  -- a rough-up hand-over: put down where asked, they go on from there
   Rep.addStanding(cu,'estates',40)
+  NB.roughUp(cu,en.id,{mode='handover',station='station:pluto_1',client='milliways',quest='test'})
   book()
+  Board.station=function() return 'station:mars_5' end
+  done,msg=Board.cancel(cg)
+  assert(done and NB.order(cu,en.id),'a hand-over somewhere else used up the order')
+  book()
+  s0=Rep.standing(cu,'estates')
   Board.station=function() return 'station:pluto_1' end
   done,msg=Board.cancel(cg)
   Board.station=station
   assert(done,msg)
-  assert(NB.person(cu,en.id).status=='captured','the cartel did not take them: '..tostring(msg))
-  assert(WS.flag(cu,NB.flag(en.id))=='captured')
+  assert(NB.alive(cu,en.id) and NB.person(cu,en.id).at=='station:pluto_1' and not NB.order(cu,en.id),'hand-over: '..tostring(msg))
+  assert(Rep.standing(cu,'estates')<s0 and WS.flag(cu,NB.flag(en.id))==nil,'hand-over cost or ledger')
  end
 
  -- 5. summits
@@ -226,5 +251,5 @@ return function()
  assert(#WS.state(u).log==WS.T.logMax and WS.state(u).log[#WS.state(u).log].text=='line '..(WS.T.logMax+50),'log not capped')
  -- faction-wide effects are spread onto each station at index time
  assert(WS.mul(u,'price','station:venus_1','food_crate')==WS.mul(u,'price','faction:estates','food_crate'))
- print(('ok  notables: %d cast valid, role consequences, save, VIP airlock and capture, summits'):format(#D.cast))
+ print(('ok  notables: %d cast valid, role consequences, save, VIP clone bays and rough-ups, summits'):format(#D.cast))
 end

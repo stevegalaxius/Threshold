@@ -18,7 +18,7 @@ the system docs hold the detail.
 | A satellite or site needing work; ore contracts | built | `src/sat_quests.lua`, `src/quest_sites.lua`, `src/ore_quests.lua` |
 | A wreck to salvage or haul | built | `src/salvager.lua`, `src/wreck_haul.lua` |
 | A notable travelling (VIP run), a summit at Providence, a missed summit (`notable_missed_summit`) | built | `src/notables.lua`, [notables.md](../world/notables.md) |
-| A notable dead or captured | built | `src/worldstate.lua` |
+| A notable dead or captured (faction lines and the ending only: `N.kill`, `N.capture`) | built | `src/worldstate.lua` |
 | A world-state flag set by an earlier quest (`WS.set`, `WS.flag`) | built | `src/worldstate.lua` |
 | Standing with a faction or outlet passing a threshold | built (reading it); no quest uses it as a gate yet | `src/reputation.lua`, `src/news.lua` |
 | A news story being live (`q.news`: the offer is withdrawn when the condition goes false) | built | `src/quests.lua`, `src/news.lua` |
@@ -33,7 +33,7 @@ the system docs hold the detail.
 | Haul goods (freight board, contracts) | built | `src/transport.lua`, [player-contracts.md](../player/player-contracts.md) |
 | Deliver to a quest (credit and stock levers) | built | `src/quests.lua` |
 | Carry passengers, including a VIP | built | `src/passengers.lua`, notables |
-| Airlock a VIP, or hand one over to a captor faction | built | [notables.md](../world/notables.md) |
+| Rough up a VIP: switch on the airlock or a hand-over for one notable (`N.roughUp`); they come back at a cost in standing | built | [notables.md](../world/notables.md#endings) |
 | Rescue a crew | built | `src/quests.lua` |
 | Mine, prospect, deliver ore | built | `src/mining.lua`, `src/ore_quests.lua` |
 | Salvage, clamp and haul a whole wreck | built | `src/salvager.lua`, `src/wreck_haul.lua` |
