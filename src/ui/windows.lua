@@ -6,6 +6,8 @@
 	  WM.define(id, def)     def = {
 	    title                string, or function(game)
 	    w, h, minW, minH     the size it opens at, and the least it takes
+	    half                 true: opens no wider than half the screen, so two
+	                         fit side by side for dragging goods across
 	    place(sw, sh, w, h)  where it opens the first time (x, y)
 	    draw(game, r)        draws into the rect r. May return the height it
 	                         needed: more than r.h and the window scrolls.
@@ -16,6 +18,7 @@
 	                         call, a wreck in reach): open while this is
 	                         true. Its onClose must end that something.
 	    onClose(game)        the player closed it
+	    low                  true: may open over the service bar
 	    station              true: closes on undocking, back on the next dock
 	    keepFocus            keeps its keys when you click out in the world
 	  }
@@ -38,6 +41,9 @@ local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 
 local WM = { defs = {}, ids = {}, open = {}, rects = {}, pinned = {}, scroll = {}, focus = nil }
 WM.TITLE, WM.PAD, WM.SNAP, WM.GRIP = 28, 10, 10, 16
+-- Kept clear at the bottom of a small screen by windows you haven't placed
+-- yourself: the hotbar and the service bar.
+WM.CLEAR = 190
 
 local need = {}        -- id -> height its draw asked for
 local held = {}        -- mouse buttons whose press the UI took
@@ -143,9 +149,12 @@ function WM.rect(id)
 	local sw, sh = lg.getDimensions()
 	local r = WM.rects[id]
 	if not r then
-		local w, h = min(def.w or 480, sw - 16), min(def.h or 360, sh - 16)
+		local lw, lh = least(def)
+		local w, h = min(def.w or 480, sw - 16), min(def.h or 360, max(lh, sh - WM.CLEAR))
+		if def.half then w = min(w, max(lw, floor(sw / 2) - 20)) end
 		local x, y
 		if def.place then x, y = def.place(sw, sh, w, h) else x, y = (sw - w) / 2, (sh - h) / 2 end
+		if not def.low then y = min(y, sh - WM.CLEAR - h) end
 		-- (not remembered until you move it: a new screen size starts fresh)
 		return clamp({ x = floor(x), y = floor(y), w = w, h = h })
 	end

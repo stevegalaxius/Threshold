@@ -1107,7 +1107,6 @@ function Cargo.press(game, mx, my, button, mods)
 	local r, cx, cy = cellAt(L, mx, my)
 	local s = r and Grid.at(r.g, cx, cy)
 	if not s or r.side.market and not stockMatch(s) then return true end
- Cargo.searchFocus=false
 	-- double-click a module to fit it
 	local now = love.timer.getTime()
 	-- (the first click picks the stack up and puts it back as a new one,

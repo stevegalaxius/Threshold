@@ -365,7 +365,7 @@ function love.keypressed(key)
 		if not ok and why then game:toast(why, 1.5) end
 	elseif key == "f2" and dev then Editor.toggle(game)
 	elseif key == "f5" then Cargo.clearTrade(game); game:saveTo("quick")
-	elseif key == "f9" then Cargo.close(game); game:loadFrom()
+	elseif key == "f9" then Cargo.clearTrade(game); Cargo.close(game); game:loadFrom()
 	end
 end
 

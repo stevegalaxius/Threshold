@@ -67,7 +67,7 @@ local function goods(id, title, def)
 	def.press = function(game, mx, my, button) Cargo.press(game, mx, my, button) end
 	def.wheel = function(game, dy, dx) return Cargo.windowWheel(game, id, dy, dx) end
 	def.onClose = function(game) Cargo.windowClosed(game, id) end
-	def.minW, def.minH = def.minW or 260, 180
+	def.minW, def.minH, def.half = def.minW or 260, 180, true
 	WM.define(id, def)
 end
 local function alive(game) return game.player ~= nil and not game.player.dead end
@@ -96,10 +96,10 @@ view("jobs", "Jobs", Jobs, { w = 780, h = 520, minW = 560, minH = 260, place = l
 view("captains", "Captains", Captains, { w = 960, h = 540, minW = 640, minH = 300, place = middle, station = true,
 	offered = function(game) return docked(game) and Captains.offered(game) end, wheel = function(game, dy) return Captains.wheelmoved(game, dy) end })
 view("station", function(game) local st = station(game); return st and st.name or "Station" end, Info,
-	{ w = 640, h = 520, minW = 480, minH = 260, place = right(), station = true, offered = Info.offered })
+	{ w = 640, h = 520, minW = 480, minH = 260, place = middle, station = true, offered = Info.offered })
 view("departures", function(game) local _, hull = Cyclers.where(game); return hull and "Stops ahead" or "Cycler departures" end, Cyclers,
 	{ w = 840, h = 360, minW = 560, minH = 180, place = middle, station = true, offered = function(game) return docked(game) and Cyclers.offered(game) end })
-view("news", "News", News, { w = 980, h = 500, minW = 620, minH = 260, place = middle, wheel = wheel(News) })
+view("news", "News", News, { w = 980, h = 500, minW = 620, minH = 260, place = left(3), wheel = wheel(News) })
 view("business", "Business", Business, { w = 620, h = 560, minW = 440, minH = 240, place = right(1) })
 view("squad", function(game) return ("Squad  (%d of %d)"):format(#require("src.squads").hires(game.universe), T.hireMax) end, Squad,
 	{ w = 520, h = 330, minW = 420, minH = 180, place = right(), key = Squad.key })
@@ -110,7 +110,7 @@ view("map", "Local map", LocalMap, { w = 360, h = 360, minW = 200, minH = 200, p
 	draw = function(game, c) LocalMap.drawSmall(game, c) end, press = function() end, wheel = function(_, dy) return LocalMap.wheelSmall(dy) end })
 view("contact", Contact.title, Contact, { w = 480, h = 420, minW = 320, minH = 180, place = right(1), station = true,
 	shown = function(game) if not docked(game) then Contact.entity = nil end return Contact.shown() end, onClose = function() Contact.entity = nil end })
-view("call", CommsUI.title, CommsUI, { w = 760, h = 340, minW = 420, minH = 200, keepFocus = true, key = CommsUI.key,
+view("call", CommsUI.title, CommsUI, { w = 760, h = 340, minW = 420, minH = 200, low = true, keepFocus = true, key = CommsUI.key,
 	place = function(sw, sh, w, h) return max(354, (sw - w) / 2), sh - h - 78 end,
 	shown = CommsUI.isOpen, onClose = function(game) CommsUI.hide(game) end })
 local function leaveGate(game) game:closeDriverMenu() end

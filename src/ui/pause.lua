@@ -35,6 +35,7 @@ local function root(game)
 			{ label = "Load game", run = function()
 				Pause.note = nil
 				return List.slots("LOAD GAME", false, function(slot)
+					Cargo.clearTrade(game)      -- (or your offer turns up in the loaded world too)
 					Cargo.close(game)
 					if game:loadFrom(slot) then Pause.open = false else Pause.note = "Couldn't load that save" end
 				end, note)
