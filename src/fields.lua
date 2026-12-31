@@ -1149,10 +1149,11 @@ function Fields.setHideouts(list)
 			Fields[id].navigationVersion = ("hideout@%.6f@%.1f"):format(a, d)
 		end
 	end
-	for planet in pairs(touched) do rebuildNav(planet) end
 	-- (a planet's map that's loaded builds or drops their regions:
-	-- Game:syncRegions)
+	-- Game:syncRegions; and the nav mesh's version, src/space_nav.lua, is
+	-- kept by it, so it's counted before anything rebuilds)
 	if next(touched) then Fields.hideoutsVersion = (Fields.hideoutsVersion or 0) + 1 end
+	for planet in pairs(touched) do rebuildNav(planet) end
 end
 
 for _,area in ipairs(Fields.list) do Fields.configureLocations(area) end

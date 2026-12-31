@@ -145,6 +145,22 @@ function CT.flySpeed(r) return max(T.cyclerFlySpeed,r and r.speed or 0) end
 -- on a map's edge (a cycler stop) step out past the edge first, so the
 -- mesh can join them. Carries .time, the mesh's time for it (rock slows
 -- it); nil when the mesh has no way, and the caller falls back.
+-- Searches kept by their ends in the wheel frame (to the nearest
+-- T.cyclerWayCacheStep) and the ship's profile, for the mesh's current
+-- version: ships setting off from one stop for one hull ask for nearly the
+-- same way, and a plan can ask the same pair more than once (B-095).
+local wayCache,wayCacheN={},0
+local function cachedPath(SN,planet,m,wsx,wsy,wex,wey,p)
+ local q=T.cyclerWayCacheStep
+ local key=planet..':'..tostring(SN.versionOf(planet))..':'..p.key..':'..floor(wsx/q+.5)..':'..floor(wsy/q+.5)..':'..floor(wex/q+.5)..':'..floor(wey/q+.5)
+ local c=wayCache[key]
+ if c then return c.path,c.time end
+ local path,time=SN.path(m,wsx,wsy,wex,wey,p)
+ if wayCacheN>=T.cyclerWayCacheSize then wayCache,wayCacheN={},0 end
+ wayCache[key]={path=path or false,time=time}
+ wayCacheN=wayCacheN+1
+ return path,time
+end
 local function navWay(planet,ax,ay,bx,by,t0,speed,r)
  local SN=require('src.space_nav')
  local m=SN.mesh(planet)
@@ -161,7 +177,7 @@ local function navWay(planet,ax,ay,bx,by,t0,speed,r)
  local wsx,wsy=SN.toWheel(planet,sx,sy,t0)
  local wex,wey=SN.toWheel(planet,ex,ey,t0)
  local p=SN.profile(r and r.ship,speed,r and r.navCaution)
- local path,time=SN.path(m,wsx,wsy,wex,wey,p)
+ local path,time=cachedPath(SN,planet,m,wsx,wsy,wex,wey,p)
  if not path or time==math.huge then return end
  local pts={ax,ay}
  local function add(x,y)
