@@ -135,7 +135,9 @@ local function quick()
    -- (once it's hit, held gently against it, so it's measured at rest and
    -- not partway into the bounce)
    if since then since=since+1;b:setLinearVelocity(-nx*40,-ny*40);b:setAngularVelocity(0) end
-   g:step(1/120)
+   -- (only the physics: the hit is all Box2D, and stepping the whole
+   -- Pluto map for each of the fifty runs was most of this check's time)
+   g.world:update(1/120)
    local x,y=b:getPosition()
    assert(not inside(x,y),'a ship flew into the whale')
    for _,c in ipairs(b:getContacts()) do
@@ -150,6 +152,9 @@ local function quick()
   if touched then runs=runs+1 end
   end
  end
+ -- (one whole step after the runs: the beyond-the-whale place below
+ -- needs the map stepped once to be known)
+ g:step(1/120)
  assert(runs>0,'no ship ever touched the whale')
  assert(worst<1.5,('a ship stopped %.1f px off the whale\'s drawn edge'):format(worst))
  -- round it with no map: every point of the way

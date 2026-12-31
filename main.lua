@@ -141,10 +141,48 @@ function love.load(args)
 		love.event.quit(ok and 0 or 1)
 		return
 	end
-	for _, a in ipairs(args or {}) do
+	for i, a in ipairs(args or {}) do
 		if suites[a] then
 			game.autosaveOff = true
-			local ok, err = xpcall(function() require(suites[a])(game) end, debug.traceback)
+			-- love . --test <area>: only that area's test files (tests/areas.lua).
+			local area = a == "--test" and args[i + 1] and not args[i + 1]:match("^%-%-") and args[i + 1]
+			local ok, err = xpcall(function()
+				if not area then return require(suites[a])(game) end
+				-- love . --test slow: the whole suite with its slow checks, then the
+				-- long live runs (whale, belt, docking routes, cyclers). Before a merge.
+				if area == "slow" then
+					_G.TEST_SLOW = true
+					require("tests.fast")(game)
+					-- Each long run gets a launch of its own, as from its own flag: run
+					-- after the suite in the same game they inherited its leftovers, and
+					-- LuaJIT orders tables differently on every launch, so they failed
+					-- now and then for reasons that weren't theirs (B-127).
+					local exe, source = arg[-2], love.filesystem.getSource()
+					local failed = {}
+					for _, flag in ipairs({ "--whaletest", "--spacerocktest", "--dockroutes", "--cyclercrowd", "--hirecycler", "--deadspacetest" }) do
+						print("== love . " .. flag)
+						local command = ('"%s" "%s" %s'):format(exe, source, flag)
+						-- (cmd.exe drops the outer quotes of a line that starts with one)
+						if love.system.getOS() == "Windows" then command = '"' .. command .. '"' end
+						local r = os.execute(command)
+						if not (r == 0 or r == true) then failed[#failed + 1] = flag end
+					end
+					assert(#failed == 0, "slow runs failed: " .. table.concat(failed, ", "))
+					print("SLOW TESTS PASSED")
+					return
+				end
+				local areas = require("tests.areas")
+				if not areas[area] then
+					local names = {}
+					for k in pairs(areas) do names[#names + 1] = k end
+					table.sort(names)
+					print("areas: " .. table.concat(names, ", "))
+					assert(area == "list", "no test area " .. area)
+					return
+				end
+				for _, t in ipairs(areas[area]) do t(game) end
+				print("AREA " .. area .. " PASSED")
+			end, debug.traceback)
 			if not ok then print(err) end
 			love.event.quit(ok and 0 or 1)
 			return
