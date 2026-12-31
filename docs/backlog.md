@@ -6,30 +6,31 @@ Missing art, names and mission content are expected and not tracked. Quest and l
 
 ## Goal
 
-The core loop (the player and the NPCs doing the same work on one board, in a
-simulation that holds together over a long session) is in place. Now follow
-**Direction** below: ownership first, quests and dialogue last. Work on one
-**Now** item at a time; bugs and balance items are picked up when they show in
-play, not as the plan. New ids take the next free number after the highest one
-used anywhere in this file (B-121 now), checked against `main` just before merging.
+Get to a workable pre-alpha: a build stable enough that time goes into ships,
+modules, icons and quests instead of chasing bugs. Work the **Now: pre-alpha**
+items first; until they are done, add content, not new systems. Bugs that crash
+or make tests flaky are fixed when found, not when they next show in play;
+balance items wait unless content work runs into them. New ids take the next
+free number after the highest one used anywhere in this file (B-137 now),
+checked against `main` just before merging.
 
-## Now: ownership
+## Now: pre-alpha
 
-One direction at a time. The core loop holds well enough to build on, so the
-focus is the ownership climb (build order under **Direction**). Much of the
-backend exists; what's missing is what owning lets you do, and a way to hire.
+All five first items are done (see status). Add new pre-alpha blockers here.
+
+
+## Next, after pre-alpha
+
+Picked up once pre-alpha holds; the ownership climb follows its build order under **Direction**.
 
 - **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`), as regions of their planet's one map flown to over the nav mesh. Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
 - **B-099** Industrial tools in the economy: today they are made at the actuator works only for retooling (`src/retool.lua`). Give some production chains a use for them alongside their other inputs, and run the `threshold-economy-check` skill before and after. Do it in the same pass as luxury goods (B-090).
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only. Joint Research Station (Milliways, Pluto) is the one with the most to say: what each power's team studies about the whale and what they argue over is in [inbox.md](writing/inbox.md), and those arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
-- **B-092** Salvage yards, the rest: the breakers (Hollows Breakers (The Hollows, Mercury space), Graveyard Breakers (The Graveyard, Earth space), Rag and Bone (Uranus space), Spur Salvage (The Spur, Tombstone space)) now buy whole wrecks off berth haulers and scrap or refit them ([wreck-hauling.md](npc/wreck-hauling.md)). Left: a parts counter selling the modules they strip cheap; yard stock of scrap that feeds industry beyond steel plate.
 
 ## Bugs
 
-Fix when they show in play; they don't set the direction.
-
-- **B-015** Slowdown that persists after fights. No leak found yet; F8 dumps data for it. `love . --probe leak` (six waves of gunners near the player, December 2026): step time rises during the fights and is back to where it started about 80 s after the last one, as the husks are reaped; nothing grows without bound but cargo containers, which never despawn (23 more after six waves). Needs a save from a session where it happened.
+Crashes and flaky tests are fixed when found.
 
 ## Economy balance
 
@@ -61,8 +62,6 @@ Mining and production:
 Passengers and population:
 - **B-082** Climate holds on more ships: only about 17 of some 380 NPCs have climate seats, so passenger contracts between planets often expire unclaimed. Retune once more hulls or fits carry climate space; re-run `love . --probe passengers` after.
 - **B-081** Station population as a wider input: a residential station's `population` (today only its passenger demand) could also drive industrial production, food and drug consumption, and other mechanics ([passengers.md](npc/passengers.md)).
-
-Contraband:
 
 ## Direction
 
@@ -107,7 +106,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
 - **B-072** Money sinks to offset dividends and other passive income. The player's running costs (storage, fuel, berth rent) should be large enough that steady income is a necessity, not a bonus.
 - **B-075** More from clone bays (`src/clones.lua`): fee tiers, faction-run clinics, insurance.
 - **B-129** Captains talk about having been cloned. Since B-118, a captain killed with money comes back (`r.cloned` counts the times), so lines about dying can come back into the conversation work ([captain-conversations-build.md](npc/captain-conversations-build.md), Dying as a nuisance). Waits on the dialogue rework (B-068).
-- **B-126** Redo the medical supply chain. Cell stock for clone bays is a placeholder made from food at The Apollo Heritage Foundation (Luna, Earth) (`make_cell_stock`, `data/industry.lua`); give it real inputs alongside medical supplies, with the Estates as the main supplier ([inbox.md](writing/inbox.md), The Estates' beauty house).
+- **B-126** Redo the medical supply chain. Cell stock for clone bays is now grown from medical supplies, water and food at The Apollo Heritage Foundation (Luna, Earth) (`make_cell_stock`, `data/industry.lua`), with rough amounts; left: tune it and make the Estates the main supplier ([inbox.md](writing/inbox.md), The Estates' beauty house).
 - **B-076** Revisit the clone fee. It's a flat `T.cloneFee` for now; consider scaling it with net worth once the economy is balanced, alongside what hires lose when you die (`T.hireDeathLoyalty`). The fee is fronted against the ships you own, up to a point ([inbox.md](writing/inbox.md), Who gets cloned), so it needs a credit limit, and past it a plain game over that isn't made into a hard barrier; today credits can go negative without end.
 
 ### Quests and dialogue (comes last)
@@ -131,7 +130,7 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
   - A spaced VIP still leaves "Remains in a pressure suit" floating; check it reads right and isn't worth selling.
 - **B-069** Templated, procedurally generated minor quests, drawing on the job board, news and world state.
   Three quest templates for it, each started by something the simulation already does:
-  - **B-108** Flight recorder. A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.
+  - **B-131** Flight recorder (was a second B-108). A wreck from a fight (offline fights keep a `fight_log`, `src/simulation_history.lua`) carries a recorder you can cut out. Who you bring it to decides the outcome: the system's police (the killer gets a warrant, posted as a bounty job with a fresh sighting), the victim's faction or crew (pay and goodwill), or a fence (pays most, buries the story, and the killer's crew remembers you kindly). It goes stale after a couple of hours.
   - **B-109** Field survey. An assay office at a belt station (Ceres, Providence, Saturn's rings) posts a survey of a stretch of belt it hasn't charted: fly the cell slowly with a Deep Scanner for about a minute and bring back the chart. A good find can turn into a follow-up (a crew boss buys the chart, or the station posts ore contracts there) and draws prospectors to the cell.
   - **B-110** Satellite tap. The cartel taps a faction relay and sells what it sees to raiders, so a planet's ships get robbed more often near it. A technician job (or a captain's tip when hailed) points at the relay: lock on, find the tap and pull it, then choose to hand it to police (standing) or sell it back to a fence. Leaving it lets the robberies go on.
 - **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. The theme, the five stages and each faction's line are in [questlines.md](world/questlines.md).
@@ -144,7 +143,7 @@ Content and flavour, after ownership.
 - **B-112** Kuiper belt capture: a job round Pluto and Neptune. Reach a drifting rock, match its speed and push or tow it into orbit, by thrust and mass, so big powerful tugs are worth owning. It is the job the tug crew was on in the opening cutscene ([lore.md](world/lore.md#the-opening-and-the-player)). A new mechanic and not a small one: planning only, with more design passes before any code. NPCs do it too.
 - **B-010** Combat contracts on the board for the player.
 - **B-063** Cycler polish pass: how riding a cycler feels and reads in play (boarding, the ride, the departures board). Separate from life aboard (B-032).
-- **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code is kept for it, unused (`src/transit_lane.lua`, `src/transit_drivers.lua`); nothing launches onto a planet lane now.
+- **B-033** Travel between planets without cyclers (boosters on the old planet lanes). The lane code (`src/transit_lane.lua`, `src/transit_drivers.lua`) is live: the deadspace gates fire ships into a lane, but nothing launches onto a planet lane now.
 - **B-122** Cycler hangar sizes: the guideline is about 6 ships in each. They hold 6 to 9 of a normal mix, but big ships take the berths first, so 11 to 16 small ones fit. Decide whether to cap them ([cyclers.md](world/cyclers.md)).
 - **B-123** The Brand's own cycler: the Pluto run flies the plain cross until it has a design.
 - **B-032** Cyclers: life aboard (markets, bars, jobs) and speed tuning (the hull is no longer solid, so collisions are settled) ([cyclers.md](world/cyclers.md)).
