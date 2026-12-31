@@ -6,10 +6,11 @@
 
 	Docked, you're a parked ship with a free camera: drag to look around,
 	wheel to zoom, click a ship or station to see who it is. The service bar
-	above the hotbar opens the station's tabs. Most are windows, several at a
-	time. The market and the ships screen are full screens under the
-	station's header, and leaving one puts you back in the free view with
-	your windows as they were.
+	above the hotbar opens the station's tabs, and it never moves or changes
+	with what's open. Most tabs are windows, several at a time. The market and
+	the ships screen are big windows that fill the view above the bar, one at
+	a time: opening one puts your other windows away (not pinned ones) and
+	closing it brings them back. Anything else you open meanwhile goes on top.
 
 	Your own windows (hold, jobs, business, squad, standing, news, messages,
 	map) open anywhere, docked or flying. The ship follows the mouse and the
@@ -44,9 +45,10 @@ local inside = Kit.inside
 local lg = love.graphics
 local floor, max, min = math.floor, math.max, math.min
 
--- full: the full screen that's up ("market", "ships") or nil.
+-- full: the big window that's up ("market", "ships") or nil.
 local Desk = { full = nil, pane = { market = "shops", ships = "hangar" } }
 local look            -- the free camera's drag: { mx, my, x, y, moved }
+local aside           -- what the big window put away: { open = ids, other, inner }
 local suspended = {}  -- station windows open at the last undock
 local wasDocked = false
 
@@ -78,10 +80,10 @@ goods("hold", function(game) return "Your hold \194\183 " .. game.player.hull.na
 goods("storage", function(game) return Cargo.storageName(station(game)) end,
 	{ w = 580, h = 470, place = right(), station = true, offered = function(game) local st = station(game); return st ~= nil and (not st.sat or st.fob) end })
 goods("parked", function() return Cargo.other and "Parked " .. require("src.data").hulls[Cargo.other.hull].name or "Parked ship" end,
-	{ w = 480, h = 400, place = right(1), shown = function() return Cargo.other ~= nil end })
+	{ w = 480, h = 400, place = right(1), shown = function() return Cargo.other ~= nil and not Cargo.market end })
 goods("loot", function(game) for _, s in ipairs(Cargo.sides(game)) do if s.entity then return s.title end end return "Wreck" end,
 	{ w = 480, h = 420, place = right(1), shown = function() return Cargo.loot ~= nil end })
-goods("inner", "Cargo container", { w = 420, h = 360, place = middle, shown = function() return Cargo.inner ~= nil end })
+goods("inner", "Cargo container", { w = 420, h = 360, place = middle, shown = function() return Cargo.inner ~= nil and not Cargo.market end })
 
 local function view(id, title, V, def)
 	def.title = title
@@ -125,7 +127,7 @@ view("warning", GateWarning.title, GateWarning, { w = 580, h = 330, minW = 420, 
 -- The station's tabs -------------------------------------------------------------
 
 -- In order: trade and work first, then your ships and goods, then the
--- people and the place. full: a full screen; the rest are windows.
+-- people and the place. full: a big window.
 Desk.TABS = { { id = "market", label = "Market", full = true }, { id = "jobs", label = "Jobs" }, { id = "storage", label = "Storage" },
 	{ id = "ships", label = "Ships", full = true }, { id = "captains", label = "Captains" }, { id = "station", label = "Station" },
 	{ id = "departures", label = "Departures" }, { id = "news", label = "News" } }
@@ -135,7 +137,7 @@ local OWN = { { id = "hold", label = "Hold" }, { id = "jobs", label = "Jobs", fl
 	{ id = "squad", label = "Squad" }, { id = "standing", label = "Standing" }, { id = "news", label = "News", flight = true },
 	{ id = "messages", label = "Messages" }, { id = "map", label = "Map" } }
 
--- The panes of a full screen at this station.
+-- The panes of a big window at this station.
 function Desk.panes(game, id)
 	local st = station(game)
 	if not st then return {} end
@@ -153,7 +155,7 @@ function Desk.tabs(game)
 	if not docked(game) then return out end
 	for _, t in ipairs(Desk.TABS) do
 		local ok
-		if t.full then ok = #Desk.panes(game, t.id) > 0 else ok = WM.offered(game, t.id) end
+		ok = WM.offered(game, t.id)
 		-- (a satellite posts no work of its own, but one of your guests' bases does)
 		if t.id == "jobs" then local st = station(game); ok = not st.sat or st.fobGuest end
 		if ok then out[#out + 1] = t end
@@ -171,25 +173,37 @@ end
 
 function Desk.isFull(game) return Desk.full ~= nil and docked(game) end
 
--- Back to the free view.
-function Desk.leaveFull(game)
-	if not Desk.full then return end
+-- Close the big window, if one is up.
+function Desk.leaveFull(game) if Desk.full then WM.close(game, Desk.full) end end
+
+local GOODS = { hold = true, storage = true }
+local function stowed(id, def) return not def.full and not def.shown and not WM.pinned[id] end
+
+-- A big window is coming up: what's open goes away until it closes.
+local function putAway(game)
+	aside = { open = WM.stow(stowed), other = Cargo.other, inner = Cargo.inner }
+	Cargo.other, Cargo.inner, Contact.entity = nil, nil, nil
+end
+
+-- ...and it has closed.
+local function bringBack(game)
 	Cargo.close(game, true)
 	Hangar.cancel()
 	Desk.full, Cargo.market = nil, false
+	if not aside then return end
+	WM.unstow(aside.open)
+	Cargo.other, Cargo.inner = Cargo.other or aside.other, Cargo.inner or aside.inner
+	aside = nil
 end
 
--- Open one of the station's tabs, a full screen on a certain pane if given.
+-- Open one of the station's tabs, a big window on a certain pane if given.
 -- False if this station doesn't have it (or something is in hand).
 function Desk.setTab(game, id, pane)
 	if Cargo.hand then return false end
 	local tab
 	for _, t in ipairs(Desk.tabs(game)) do if t.id == id then tab = t end end
 	if not tab then return false end
-	if not tab.full then
-		Desk.leaveFull(game)
-		return WM.show(game, id)
-	end
+	if not tab.full then return WM.show(game, id) end
 	if pane then
 		local has = false
 		for _, p in ipairs(Desk.panes(game, id)) do if p.id == pane then has = true end end
@@ -198,10 +212,17 @@ function Desk.setTab(game, id, pane)
 	end
 	Hangar.cancel()
 	Cargo.menu, Cargo.shopOpen = nil, false
+	if not Desk.full then putAway(game)
+	elseif Desk.full ~= id then WM.stow(function(o) return o == Desk.full end) end
 	Desk.full = id
+	WM.show(game, id)
 	local now = paneOf(game, id)
 	Cargo.market = id == "market" and now == "shops"
-	if Cargo.market then Cargo.openMarket(game) end
+	if Cargo.market then
+		-- your hold and storage are in the market itself, on its left
+		for _, o in ipairs(WM.stow(function(o) return GOODS[o] end)) do aside.open[#aside.open + 1] = o end
+		Cargo.openMarket(game)
+	end
 	if now == "hangar" then Hangar.focus(game) end
 	return true
 end
@@ -218,7 +239,7 @@ end
 -- What's on the bar and where, or nil while it's away: docked it's always
 -- there, in flight only while a window is open.
 function Desk.bar(game)
-	if Desk.isFull(game) or not game.player or game.player.dead then return nil end
+	if not game.player or game.player.dead then return nil end
 	local at = docked(game)
 	if not at and #WM.open == 0 then return nil end
 	local font = HUD.font(13)
@@ -257,6 +278,13 @@ function Desk.bar(game)
 	return B
 end
 
+-- Is this button's window up? (At the shops your hold and storage are the
+-- market's own left panel.)
+local function lit(id)
+	if Cargo.market and GOODS[id] then return (Cargo.marketLeft or "hold") == id end
+	return WM.isOpen(id)
+end
+
 local function drawBar(game)
 	local B = Desk.bar(game)
 	if not B then return end
@@ -275,7 +303,7 @@ local function drawBar(game)
 	end
 	lg.setFont(HUD.font(13))
 	for _, t in ipairs(B.items) do
-		Station.button(t, t.label, WM.isOpen(t.id) or inside(t, mx, my))
+		Station.button(t, t.label, lit(t.id) or inside(t, mx, my))
 	end
 end
 
@@ -283,6 +311,7 @@ local function pressBar(game, B, mx, my)
 	for _, t in ipairs(B.items) do
 		if inside(t, mx, my) then
 			if t.undock then Desk.undock(game)
+			elseif Cargo.market and GOODS[t.id] then Cargo.marketLeft = t.id
 			elseif t.tab and not WM.isOpen(t.id) then Desk.setTab(game, t.id)
 			else WM.toggle(game, t.id) end
 			return
@@ -296,80 +325,103 @@ function Desk.undock(game)
 	game:undock()
 end
 
--- The full screens -----------------------------------------------------------------
+-- The big windows -----------------------------------------------------------------
 
-local function headerRects(game)
-	local fx, fw = Station.frame()
-	local out = { undock = { x = fx + fw - 130, y = 24, w = 116, h = 30 }, back = { x = fx + fw - 256, y = 24, w = 116, h = 30 }, tabs = {}, panes = {} }
-	local tabs = Desk.tabs(game)
-	local step = min(120, (fw - 28) / #tabs)
-	for i, t in ipairs(tabs) do out.tabs[i] = { id = t.id, label = t.label, x = fx + 14 + (i - 1) * step, y = 66, w = step - 8, h = 28 } end
-	for i, p in ipairs(Desk.panes(game, Desk.full)) do
-		out.panes[i] = { id = p.id, label = p.label, x = fx + (i - 1) * 148, y = Station.PANES_Y, w = 140, h = Station.PANES_H }
-	end
-	return out
+-- They fill the view above the bar (and above the ship's status panel, where
+-- that shows beside it), so everything along the bottom stays where it is.
+local BAR_H = 26 + 2 * (ROW + GAP) + 10
+local function area()
+	local sw, sh = lg.getDimensions()
+	local w = min(sw - 16, 1760)
+	local bottom = Hotbar.top() - 8 - BAR_H - 6
+	if sw >= 1100 then bottom = min(bottom, (HUD.statusTop or sh - 184) - 6) end
+	return { x = floor((sw - w) / 2), y = 8, w = w, h = bottom - 8 }
 end
 
 local MARKET_HINT = {
-	stall = { "Your market stall", "NPCs who dock here shop it alongside the house shelves. Sales, wherever they are, show in your Business window." },
+	stall = { "Your market stall", "NPCs who dock here shop it alongside the house shelves. Your Business window has the sales from all of them." },
 	orders = { "Buy orders", "NPC haulers bring goods to your storage or market stall." },
 }
 
-local function drawFull(game)
-	local sw, sh = lg.getDimensions()
-	local mx, my = love.mouse.getPosition()
-	local pane = paneOf(game, Desk.full)
-	-- (light enough to see the traffic behind)
-	lg.setColor(0, 0, 0, 0.32); lg.rectangle("fill", 0, 0, sw, sh)
-	local st, fx, fw = station(game), Station.frame()
-	local R = headerRects(game)
-	Station.panel(fx, Station.HEADER_Y, fw, Station.HEADER_H)
-	Station.ledgerText(fx, Station.HEADER_Y, st.name, Info.line(game, st))
-	lg.setFont(HUD.font(16)); lg.setColor(HUD.INK)
-	lg.printf(HUD.credits(game:credits()), fx + fw - 480, 29, 210, "right")
-	lg.setFont(HUD.font(14))
-	Station.button(R.back, "Back [Esc]", inside(R.back, mx, my))
-	Station.button(R.undock, "Undock", inside(R.undock, mx, my))
-	for _, t in ipairs(R.tabs) do Station.button(t, t.label, t.id == Desk.full or inside(t, mx, my)) end
-	for _, p in ipairs(R.panes) do Station.button(p, p.label, p.id == pane or inside(p, mx, my)) end
-	if Desk.full == "market" then
-		if pane == "shops" then Cargo.drawMarket(game)
-		else
-			StallView.pane = pane
-			StallView.draw(game)
-			Station.footer(MARKET_HINT[pane][1], MARKET_HINT[pane][2])
-		end
-	else
-		Ships.draw(game, pane, mx, my)
-		lg.setFont(HUD.font(14))
-		Station.footer(Ships.HINT[pane][1], Ships.HINT[pane][2])
+-- The panes as buttons in the title bar.
+local function paneRects(game, id)
+	local r = WM.headerRect(game, id)
+	local out, x = {}, r.x
+	for i, p in ipairs(Desk.panes(game, id)) do
+		local w = HUD.font(13):getWidth(p.label) + 24
+		out[i] = { id = p.id, label = p.label, x = x, y = r.y, w = w, h = r.h }
+		x = x + w + 6
 	end
-	if pane == "shops" then Hotbar.draw(game) end
+	return out, { x = x + 10, y = r.y, w = r.x + r.w - x - 10, h = r.h }
 end
 
-local function pressFull(game, mx, my, button, mods)
-	if button == 1 and not Cargo.hand then
-		local R = headerRects(game)
-		if inside(R.back, mx, my) then Desk.leaveFull(game) return end
-		if inside(R.undock, mx, my) then Desk.undock(game) return end
-		for _, t in ipairs(R.tabs) do if inside(t, mx, my) then Desk.setTab(game, t.id) return end end
-		for _, p in ipairs(R.panes) do if inside(p, mx, my) then Desk.setTab(game, Desk.full, p.id) return end end
+local function big(id, title, def)
+	def.full, def.station = area, true
+	def.title = title
+	def.offered = function(game) return docked(game) and #Desk.panes(game, id) > 0 end
+	def.onClose = bringBack
+	def.header = function(game, _, on)
+		local mx, my = love.mouse.getPosition()
+		local now = paneOf(game, id)
+		local rects, rest = paneRects(game, id)
+		lg.setFont(HUD.font(13))
+		for _, p in ipairs(rects) do Station.button(p, p.label, p.id == now or on and inside(p, mx, my)) end
+		local s = Station.status
+		if not s or rest.w < 60 then return end
+		local font, small = HUD.font(13), HUD.font(12)
+		local what = Kit.fit(font, s.title or "", rest.w)
+		lg.setFont(font); lg.setColor(s.warn and HUD.WARN or HUD.INK); lg.print(what, rest.x, rest.y + 5)
+		local dx = font:getWidth(what) + 16
+		if rest.w - dx > 60 then
+			lg.setFont(small); lg.setColor(HUD.DIM); lg.print(Kit.fit(small, s.details or "", rest.w - dx), rest.x + dx, rest.y + 6)
+		end
 	end
-	local pane = paneOf(game, Desk.full)
-	if Desk.full == "ships" then Ships.press(game, pane, mx, my, button)
-	elseif pane == "shops" then Cargo.press(game, mx, my, button, mods)
-	else StallView.pane = pane; StallView.mousepressed(game, mx, my, button) end
+	def.headerPress = function(game, mx, my)
+		for _, p in ipairs(paneRects(game, id)) do if inside(p, mx, my) then Desk.setTab(game, id, p.id) return end end
+	end
+	WM.define(id, def)
 end
+
+big("market", "Market", {
+	draw = function(game)
+		local pane = paneOf(game, "market")
+		if pane == "shops" then Cargo.drawMarket(game) return end
+		StallView.pane = pane
+		StallView.draw(game)
+		Station.footer(MARKET_HINT[pane][1], MARKET_HINT[pane][2])
+	end,
+	press = function(game, mx, my, button, mods)
+		local pane = paneOf(game, "market")
+		if pane == "shops" then Cargo.press(game, mx, my, button, mods) return end
+		StallView.pane = pane
+		StallView.mousepressed(game, mx, my, button)
+	end,
+	wheel = function(game, dy, dx)
+		local pane = paneOf(game, "market")
+		if pane == "shops" then Cargo.marketWheel(game, dy, dx) else StallView.pane = pane; StallView.wheelmoved(game, dy) end
+		return true
+	end,
+})
+big("ships", "Ships", {
+	draw = function(game)
+		local pane = paneOf(game, "ships")
+		Ships.draw(game, pane, Kit.mouse())
+		Station.footer(Ships.HINT[pane][1], Ships.HINT[pane][2])
+	end,
+	press = function(game, mx, my, button) Ships.press(game, paneOf(game, "ships"), mx, my, button) end,
+	wheel = function(game, dy) Ships.wheel(game, paneOf(game, "ships"), dy) return true end,
+	key = function(game, key) return paneOf(game, "ships") == "hangar" and Hangar.keypressed(game, key) end,
+})
+Station.area = function() return WM.content("market") end
 
 -- Who has the pointer ----------------------------------------------------------------
 
 -- Is (mx, my) on any of this, rather than the world?
 function Desk.over(game, mx, my)
-	if Desk.isFull(game) then return true end
 	if WM.at(mx, my) then return true end
 	local B = Desk.bar(game)
 	if B and inside(B, mx, my) then return true end
-	if WM.isOpen("hold") and Hotbar.slotAt(mx, my) then return true end
+	if (WM.isOpen("hold") or Cargo.market) and Hotbar.slotAt(mx, my) then return true end
 	local chip = CommsUI.chip(game)
 	return chip ~= nil and inside(chip, mx, my)
 end
@@ -388,11 +440,13 @@ function Desk.update(game, dt)
 	local now = docked(game)
 	if wasDocked and not now then
 		-- undocked: the station's windows go, and come back at the next dock
+		if Desk.full then
+			WM.stow(function(id) return id == Desk.full end)
+			bringBack(game)
+		end
 		suspended = {}
 		for _, id in ipairs(WM.open) do if WM.defs[id].station and not WM.defs[id].shown then suspended[#suspended + 1] = id end end
-		Desk.full, Cargo.market = nil, false
 		game.freeCam, look = nil, nil
-		Hangar.cancel()
 	elseif now and not wasDocked then
 		for _, id in ipairs(suspended) do WM.show(game, id) end
 		suspended = {}
@@ -403,7 +457,7 @@ function Desk.update(game, dt)
 	CommsUI.update(game)
 	Cargo.update(game)
 	WM.update(game)
-	if now and not Desk.full then
+	if now then
 		if look and not (love.mouse.isDown(1) or love.mouse.isDown(3)) then look = nil end
 		if look then Desk.mousemoved(game, love.mouse.getPosition()) end
 		-- W A S D: nothing else for them to do while you're parked
@@ -432,11 +486,6 @@ function Desk.lookBy(game, dx, dy)
 end
 
 function Desk.draw(game)
-	if Desk.isFull(game) then
-		drawFull(game)
-		if Cargo.market then Cargo.drawTop(game) end
-		return
-	end
 	drawBar(game)
 	CommsUI.drawChip(game)
 	WM.draw(game)
@@ -448,11 +497,15 @@ end
 function Desk.hud(game)
 	local B = Desk.bar(game)
 	local hide = B ~= nil and not B.clear
-	return { over = Desk.blocksMouse(game), hideStatus = hide, notifyBottom = hide and B.y or nil }
+	return { over = Desk.blocksMouse(game), full = Desk.isFull(game), hideStatus = hide, notifyBottom = hide and B.y or nil }
 end
 
--- Where toasts go: over a full screen, low, out of the way of its panels.
-function Desk.toastY(game) return Desk.isFull(game) and lg.getHeight() - 110 or nil end
+-- Where toasts go: low in a big window, clear of its title bar.
+function Desk.toastY(game)
+	if not Desk.isFull(game) then return nil end
+	local r = area()
+	return r.y + r.h - 70
+end
 
 -- Input --------------------------------------------------------------------------------
 
@@ -463,12 +516,7 @@ function Desk.mousepressed(game, mx, my, button, mods)
 	if Cargo.hand then WM.take(button) return true end
 	WM.sync(game)
 	if Cargo.menuPressed(game, mx, my, button) then WM.take(button) return true end
-	if Desk.isFull(game) then
-		WM.take(button)
-		pressFull(game, mx, my, button, mods)
-		return true
-	end
-	if WM.mousepressed(game, mx, my, button) then return true end
+	if WM.mousepressed(game, mx, my, button, mods) then return true end
 	local B = Desk.bar(game)
 	if B and inside(B, mx, my) then
 		WM.take(button)
@@ -482,7 +530,7 @@ function Desk.mousepressed(game, mx, my, button, mods)
 		return true
 	end
 	-- right-click a hotbar slot to clear it, while your hold is open
-	local slot = WM.isOpen("hold") and Hotbar.slotAt(mx, my)
+	local slot = (WM.isOpen("hold") or Cargo.market) and Hotbar.slotAt(mx, my)
 	if slot then
 		WM.take(button)
 		if button == 2 then Hotbar.clear(game.player, slot) end
@@ -521,22 +569,12 @@ function Desk.mousereleased(game, mx, my, button)
 		end
 	end
 	WM.mousereleased(mx, my, button)
-	if Desk.isFull(game) and Desk.full == "ships" then
-		if button == 1 and Desk.pane.ships == "hangar" then Hangar.mousereleased(game, mx, my) end
-		return true
-	end
+	if button == 1 and Desk.full == "ships" and Desk.pane.ships == "hangar" and docked(game) then Hangar.mousereleased(game, mx, my) end
 	return Cargo.mousereleased(game, mx, my, button)
 end
 
 function Desk.wheelmoved(game, dy, dx)
 	local mx, my = love.mouse.getPosition()
-	if Desk.isFull(game) then
-		local pane = paneOf(game, Desk.full)
-		if Desk.full == "ships" then Ships.wheel(game, pane, dy)
-		elseif pane == "shops" then Cargo.marketWheel(game, dy, dx)
-		else StallView.pane = pane; StallView.wheelmoved(game, dy) end
-		return true
-	end
 	return WM.wheelmoved(game, mx, my, dy, dx)
 end
 
@@ -544,18 +582,10 @@ function Desk.keypressed(game, key)
 	if not game.player or game.player.dead then return false end
 	WM.sync(game)
 	if Cargo.keypressed(game, key) then return true end
-	if Desk.isFull(game) then
-		if key == "escape" or key == "tab" then
-			Desk.leaveFull(game)
-			if key == "tab" then WM.show(game, "hold") end
-			return true
-		end
-		if Desk.full == "ships" and Hangar.keypressed(game, key) then return true end
-		if key == "v" then return true end
-		return false
-	end
 	if key == "tab" then
-		if not Cargo.hand then WM.toggle(game, "hold") end
+		if Cargo.hand then return true end
+		-- (the market has your hold in it: out to the free view, with its window)
+		if Cargo.market then Desk.leaveFull(game); WM.show(game, "hold") else WM.toggle(game, "hold") end
 		return true
 	end
 	if WM.keypressed(game, key) then return true end

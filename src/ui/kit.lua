@@ -45,9 +45,12 @@ end
 function Kit.fit(font, s, w)
 	if font:getWidth(s) <= w then return s end
 	local n = #s
-	while n > 0 and font:getWidth(s:sub(1, n) .. "...") > w do n = n - 1 end
-	-- don't cut a UTF-8 character in half
-	while n > 0 and s:byte(n + 1) and s:byte(n + 1) >= 128 and s:byte(n + 1) < 192 do n = n - 1 end
+	repeat
+		n = n - 1
+		-- (never half a UTF-8 character: LÖVE can't measure or print one)
+		while n > 0 and s:byte(n + 1) >= 128 and s:byte(n + 1) < 192 do n = n - 1 end
+	until n <= 0 or font:getWidth(s:sub(1, n) .. "...") <= w
+	n = math.max(0, n)
 	return s:sub(1, n) .. "..."
 end
 

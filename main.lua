@@ -310,11 +310,8 @@ function love.draw()
 		return
 	end
 	Render.world(game)
-	-- (a full screen has its own header and hotbar)
-	if not Desk.isFull(game) then
-		HUD.draw(game, lastIntent.aimX, lastIntent.aimY, Desk.hud(game))
-		Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game); Cargo.drawAdTooltip(game)
-	end
+	HUD.draw(game, lastIntent.aimX, lastIntent.aimY, Desk.hud(game))
+	Cargo.drawPickupTooltip(game); Cargo.drawSatTooltip(game); Cargo.drawShipTooltip(game); Cargo.drawAdTooltip(game)
 	Desk.draw(game)
 	HUD.drawToasts(game, Desk.toastY(game))
 	HUD.drawWake(game)

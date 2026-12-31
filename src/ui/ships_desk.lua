@@ -1,5 +1,5 @@
 --[[
-	The ships screen (docked, full screen: src/ui/desk.lua), one pane at a
+	The ships screen (docked, a big window: src/ui/desk.lua), one pane at a
 	time: the hangar, repairs, the shipyard, ordering a ship delivered here,
 	and the moorings at one of your forward bases. The panes only draw and
 	report what a click asked for; this does it.
@@ -29,7 +29,7 @@ function Ships.panes(game, st)
 	return out
 end
 
--- The status ledger's two lines, by pane.
+-- The line beside the panes, by pane: a title, and a dimmer half after it.
 Ships.HINT = {
 	hangar = { "Drag a ship to another spot in the bay or onto a free berth outside.", "Click selects  \194\183  R rotates while dragging  \194\183  Double-click flies  \194\183  Mouse wheel scrolls berths" },
 	repair = { "Repairs restore armor at this station's rate per point.", "Short on credits? Repair fixes as much as you can pay for." },

@@ -1,5 +1,5 @@
 -- Your business at the station you're docked at, one pane at a time
--- (View.pane). The full screens and the station window show them
+-- (View.pane). The big windows and the station window show them
 -- (src/ui/desk.lua); what you own everywhere is in src/ui/business.lua.
 --   stall       your market stall (src/stalls.lua): rent it, pick a price
 --               tag, click goods on and off it, and read what sold. NPCs

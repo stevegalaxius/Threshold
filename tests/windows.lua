@@ -103,8 +103,22 @@ return function(g)
   drag(x,y,tx,ty)
   assert(count('steel_plate')==3,'goods do not drag back from storage')
 
-  -- The market: full screen, and the offer stays when you leave it
-  assert(Desk.setTab(g,'market','shops') and Desk.isFull(g) and Cargo.market,'the market does not open full screen')
+  -- The market: a big window opened from the bar, which stays where it is
+  local function button(id) for _,b in ipairs(Desk.bar(g).items) do if b.id==id then return b end end end
+  local function tap(q) to(q.x+q.w/2,q.y+q.h/2);press();release() end
+  local was=button('market');tap(was)
+  assert(Desk.isFull(g) and Cargo.market and #WM.open==1,'the market does not open from the bar, or leaves the other windows in its way')
+  for _,id in ipairs({'market','ships','undock','hold'}) do local b=button(id);assert(b and b.y>WM.rect('market').y+WM.rect('market').h,'the bar is under the market') end
+  assert(button('market').x==was.x and button('market').y==was.y,'the bar moves when the market opens')
+  tap(button('storage'));assert(Cargo.marketLeft=='storage' and not WM.isOpen('storage'),'Storage on the bar does not show it in the market')
+  tap(button('hold'));assert(Cargo.marketLeft=='hold' and Desk.isFull(g),'Hold on the bar does not show it in the market')
+  tap(button('news'));assert(Desk.isFull(g) and WM.front()=='news','News does not open over the market')
+  -- (a press on it isn't a press on the market under it)
+  local nr=WM.rect('news');to(nr.x+nr.w/2,nr.y+nr.h/2);assert(WM.at(mx,my)=='news')
+  tap(button('news'));assert(not WM.isOpen('news') and Desk.isFull(g),'closing News closes the market')
+  tap(button('ships'));assert(Desk.full=='ships' and not WM.isOpen('market') and not Cargo.market,'Ships does not take the market\'s place')
+  tap(button('ships'));assert(not Desk.isFull(g) and WM.isOpen('hold') and WM.isOpen('storage'),'closing Ships does not bring your windows back')
+  assert(Desk.setTab(g,'market','shops') and Desk.isFull(g) and Cargo.market,'the market does not open')
   local grid,s
   for _,q in ipairs(Cargo.layout(g).grids) do if q.side.ship then for _,k in ipairs(q.g.stacks) do if k.id=='steel_plate' then grid,s=q,k end end end end
   local cs=Cargo.layout(g).cs;to(grid.x+s.x*cs+10,grid.y+s.y*cs+10);down[1]=true;Desk.mousepressed(g,mx,my,1,{ctrl=true});release()

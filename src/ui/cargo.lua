@@ -14,7 +14,7 @@
 	            Hauler's wreck packs its cargo in them). A ship with room can
 	            move the whole container across instead.
 
-	The market is the exception: a full screen (src/ui/desk.lua), your hold
+	The market is the exception: a big window (src/ui/desk.lua), your hold
 	or storage, one shared trade grid and the station's shelf side by side.
 	Both sides put goods on the trade grid (each stack keeps owner =
 	"player" or "station"), and Complete trade settles it (src/market.lua).
@@ -219,10 +219,9 @@ end
 -- The market: each side a panel, next to each other. A side's main grid is on
 -- top, any further grids (Cargo Pods) in a row underneath.
 local function marketLayout(game)
-	local sw, sh = lg.getDimensions()
 	local list = sides(game)
 	if #list == 0 then return nil end
-	local _, bodyY, _, bodyRoom = Station.body()
+	local bodyX, bodyY, bodyW, bodyRoom = Station.body()
 	local function size(side, cs)
 		local g1 = side.hold.grids[1]
 		local g1h = shown(side, 1)      -- rows shown; the rest scroll
@@ -260,8 +259,7 @@ local function marketLayout(game)
 	end
 	-- Cells stay full size where they can: a grid too tall for the screen
 	-- shows fewer rows and scrolls. Wide layouts pan at the same fixed size.
-	-- (the hotbar keeps the bottom of the screen: src/hotbar.lua)
-	local bodyH = max(200, bodyRoom - require("src.hotbar").RESERVE)
+	local bodyH = max(200, bodyRoom)
 	local function fitRows(cs)
 		for _, col in ipairs(cols) do
 			for _, side in ipairs(col) do side.rows = nil end
@@ -288,11 +286,11 @@ local function marketLayout(game)
 
 	local L = { cs = cs, sides = list, grids = {} }
 	local tw, ph = measure(cs)
-	ph = max(ph, bodyH)   -- panels reach the footer, like every tab
+	ph = max(ph, bodyH)   -- panels reach the bottom of the window
 	for _, side in ipairs(list) do side.w, side.h = size(side, cs) end
- L.overflowX=max(0,tw-sw+32);L.overflowY=max(0,ph-bodyH)
+ L.overflowX=max(0,tw-bodyW);L.overflowY=max(0,ph-bodyH)
  Cargo.panX=max(0,min(Cargo.panX or 0,L.overflowX));Cargo.panY=max(0,min(Cargo.panY or 0,L.overflowY))
- local x=L.overflowX>0 and 16-Cargo.panX or floor((sw-tw)/2)
+ local x=bodyX+(L.overflowX>0 and -Cargo.panX or floor((bodyW-tw)/2))
  local y=bodyY-Cargo.panY
 
 	L.equip = { slots = {}, hidden = true }
@@ -456,8 +454,12 @@ end
 
 -- Which grid cell is under a screen point.
 local function cellAt(L, mx, my)
-	local top = L.windowed and WM.at(mx, my)
-	if not L.windowed and (my < select(2, Station.body()) or my >= lg.getHeight() - 28) then return end
+	local top = WM.at(mx, my)
+	if not L.windowed then
+		-- (not under a window that's over the market, nor its title bar)
+		if top ~= "market" or my < WM.content(top).y then return end
+		top = nil
+	end
 	for _, r in ipairs(L.grids) do
 		local cx, cy = floor((mx - r.x) / L.cs), floor((my - r.y) / L.cs)
 		if r.win == (top or nil) and cx >= 0 and cy >= 0 and cx < r.g.w and cy < r.g.h
@@ -1475,7 +1477,7 @@ end
 
 -- Draw a grid and what's in it.
 local function drawGrid(game, L, r, market)
-	local cs, sh = L.cs, lg.getHeight()
+	local cs = L.cs
 	if r.win and (r.x > r.vx + r.vw or r.y > r.vy + r.vh + 17 or r.y + r.g.h * cs < r.vy) then return end
 	local docked = game.state == "docked"
 	lg.setFont(HUD.font(12))
@@ -1496,11 +1498,7 @@ local function drawGrid(game, L, r, market)
    lg.print(label,r.x,(r.win and r.y or r.vy)-17)
    if r.win then Kit.unclip() end
   end
-  local clipTop=max(select(2,Station.body()),r.vy)
-  if r.win then clipTop=r.vy end
-  local clipBottom=min(sh-28,r.vy+r.vh)
-  if r.win then clipBottom=r.vy+r.vh end
-  Kit.clip(r.vx,clipTop,r.vw,max(0,clipBottom-clipTop))
+  Kit.clip(r.vx,r.vy,r.vw,r.vh)
 	lg.setColor(0, 0, 0, 0.35)
 	lg.rectangle("fill", r.x, r.y, r.g.w * cs, r.g.h * cs)
 	if r.g.climate then   -- climate-controlled: a cool blue wash
@@ -1585,7 +1583,7 @@ function Cargo.drawWindow(game, id)
 	end
 end
 
--- The market screen, under the station's header (src/ui/desk.lua).
+-- The market, in its big window (src/ui/desk.lua).
 function Cargo.drawMarket(game)
 	local L = layout(game)
 	if not L then return end
@@ -1635,13 +1633,14 @@ function Cargo.drawMarket(game)
 	for _, r in ipairs(L.grids) do drawGrid(game, L, r, true) end
 	-- what's under the pointer, or what you can do here, along the top
 	local p, market, docked = game.player, true, true
-	local hint = "Drag goods onto the trade grid   Ctrl-click or double-click move across   Right-click actions   Shift-drag split   Complete trade to settle   Tab or Esc leaves"
+	local hint = "Drag goods onto the trade grid   Ctrl-click or double-click moves them across   Right-click actions   Shift-drag splits"
+	if L.overflowX > 0 or L.overflowY > 0 then hint = "Shift-wheel pans sideways   Alt-wheel up and down" end
 	do
   local r,cx,cy=cellAt(L,mx,my);local selected=Cargo.hand or r and Grid.at(r.g,cx,cy)
   if selected and not Cargo.hand and r.side.market and not stockMatch(selected) then selected=nil end
   local problem=docked and Ship.launchProblem(p)
   local title=problem and ("Can't launch: "..problem) or ('Mass %.0f t'):format(p.body:getMass())
-  local details=market and ((hint and hint~='' and hint..'  \194\183  ' or '')..Station.funds(game)) or hint
+  local details=Station.funds(game)..'  \194\183  '..hint
   if selected then
    local item=itemFor(selected.id);title=item.name
    details=('%d units • %d × %d cells'):format(selected.n,selected.w,selected.h)
@@ -1649,12 +1648,6 @@ function Cargo.drawMarket(game)
   end
   Station.footer(title,details,problem and not selected)
 
- end
- if L.overflowX>0 or L.overflowY>0 then
-  local sw,sh=lg.getDimensions()
-  lg.setColor(.02,.03,.04,.96);lg.rectangle('fill',16,sh-28,sw-32,24)
-  lg.setFont(HUD.font(12));lg.setColor(HUD.INK)
-  lg.print(('Shift-wheel: pan sideways   /   Alt-wheel: pan vertically   /   Wheel over grid: scroll rows'),24,sh-24)
  end
 end
 

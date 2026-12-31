@@ -901,19 +901,22 @@ function HUD.draw(game, aimX, aimY, ui)
 		lg.setColor(0.85, 0.95, 1, wash)
 		lg.rectangle("fill", 0, 0, lg.getDimensions())
 	end
-	drawStrip(game)
-	drawOffscreen(game)
-	drawTrip(game)
-	drawHoldGrid(game)
-	drawTopBar(game)
+	-- (the market or the ships screen fills the view above the bar: only the
+	-- ship's status and the hotbar still show)
+	if not ui.full then
+		drawStrip(game)
+		drawOffscreen(game)
+		drawTrip(game)
+		drawHoldGrid(game)
+		drawTopBar(game)
+	end
 	drawDeath(game)
 	HUD.statusTop = nil
 	if not ui.hideStatus then drawStatus(game) end
-	require("src.notify").draw(game, (ui.notifyBottom or HUD.statusTop or lg.getHeight() - 16) - 10)
+	if not ui.full then require("src.notify").draw(game, (ui.notifyBottom or HUD.statusTop or lg.getHeight() - 16) - 10) end
 	drawCast(game)
 	require("src.hotbar").draw(game)
-	drawHelp(docked)
-	drawPlaceTitle(game)
+	if not ui.full then drawHelp(docked); drawPlaceTitle(game) end
 	if ui.over or docked then return end
 	drawReticle(game, aimX, aimY)
 	drawPickupTip(game)
