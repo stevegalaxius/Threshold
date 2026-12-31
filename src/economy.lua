@@ -337,7 +337,7 @@ target=function(u,key,item,supplier)
  -- T.targetFallHalfLife). The input part follows this minute's production
  -- plan, which flips as inputs come and go, and a target jumping 24, 4, 14,
  -- 6 from one tick to the next swung the price with it.
- if u and u.clock and not supplier then
+ if u and u.clock and not supplier and ((plan.buffers[item] or 0)>0 or (plan.rates[item] or 0)>0) then
   local peaks=u.targetPeaks or {};u.targetPeaks=peaks
   local k=key..'|'..item;local p=peaks[k]
   local held=p and p[1]*2^(-math.max(0,u.clock-p[2])/T.targetFallHalfLife) or 0

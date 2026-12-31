@@ -11,7 +11,7 @@ modules, icons and quests instead of chasing bugs. Work the **Now: pre-alpha**
 items first; until they are done, add content, not new systems. Bugs that crash
 or make tests flaky are fixed when found, not when they next show in play;
 balance items wait unless content work runs into them. New ids take the next
-free number after the highest one used anywhere in this file (B-137 now),
+free number after the highest one used anywhere in this file (B-138 now),
 checked against `main` just before merging.
 
 ## Now: pre-alpha
@@ -49,6 +49,7 @@ Symptoms from soaks. Pick one up only with a specific proposed change, or when i
 - **B-101** Drones have one maker, Ashgrove Drone Foundry (Mercury). It splits its time between three drone sizes, and in a fresh world only 1 to 5 small drones exist at any time, at about 6,000 to 7,000 credits each. A second foundry, or a faction retooling a slot toward drones (station-industry plan step 4), would let supply follow demand.
 
 Trade and freight:
+- **B-138** Giveaways to watch in testing (PR 306), each a stopgap that keeps captains working: (1) police fuel and ammo are billed to their faction (`src/supplies.lua` charge), and a faction account that's run dry still pays, out of `u.accountSubsidy`, so a broke faction's police mint money; (2) raiders rearm and refuel free off any pirate base's shelves (`pirateStores`), so those shelves drain with nothing paid; (3) fuel still goes out to any ship that can't pay (its credits stop at 0, as before). If money climbs, pirate bases run bare, or a faction's subsidy grows in a soak, look here first. A real fix pays police supplies out of a faction budget that can say no, and has raiders buy back from the base out of their fencing take.
 - **B-021** NPC trade runs get rejected: most aged runs are dropped because the target is already stocked (519 per board refresh on a 12-hour seed 1 soak). Start there.
 - **B-022** NPC haulers go broke: most runs carry about 6 m3 (4% of the bay), so fuel costs more than freight pays. Bigger loads or multi-stop runs are the next lever. Miners also go broke late in long runs.
 - **B-024** Missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
