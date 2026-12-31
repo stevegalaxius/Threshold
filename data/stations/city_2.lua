@@ -10,6 +10,18 @@ station {
 		{ heading = 270, size = 200, x = 2016, y = 96 },
 	},
 	color = { 0.55, 0.63, 0.74 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -479, y = 9240 },
+		{ module = "gun_m_base", turn = 120, x = 643, y = -1099 },
+		{ module = "gun_m_base", turn = 120, x = -3337, y = 715 },
+		{ module = "gun_m_base", turn = 120, x = 3337, y = 715 },
+		{ module = "gun_m_base", turn = 120, x = -475, y = 2041 },
+		{ module = "gun_m_base", turn = 120, x = -1433, y = -346 },
+		{ module = "gun_m_base", turn = 120, x = 1264, y = 1358 },
+		{ module = "gun_m_base", turn = 120, x = -2220, y = 1379 },
+		{ module = "gun_m_base", turn = 120, x = 1432, y = -189 },
+		{ module = "gun_m_base", turn = 120, x = -643, y = -1099 },
+	},
 	haze = -252,
 	parts = {
 		{ name = "tunnel", shape = { -1456, -192, 1456, -192, 1456, 336, -1456, 336 }, shade = 0.87, collide = false },

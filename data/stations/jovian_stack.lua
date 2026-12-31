@@ -12,6 +12,12 @@ station {
 		{ heading = 0, size = 200, x = 1077, y = 396 },
 	},
 	color = { 0.62, 0.6, 0.56 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -797, y = 1218 },
+		{ module = "gun_m_base", turn = 120, x = 935, y = -919 },
+		{ module = "gun_m_base", turn = 120, x = -990, y = -880 },
+		{ module = "gun_m_base", turn = 120, x = 745, y = 793 },
+	},
 	role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	parts = {

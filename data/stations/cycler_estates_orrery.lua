@@ -6,6 +6,14 @@ station {
 	id = "cycler_estates_orrery", name = "Estates orrery",
 	role = "shipyard",
 	color = { 0.74, 0.73, 0.7 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2356, y = -158 },
+		{ module = "gun_m_base", turn = 120, x = 2006, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = -128, y = 1762 },
+		{ module = "gun_m_base", turn = 120, x = -89, y = -1736 },
+		{ module = "gun_m_base", turn = 120, x = 142, y = 66 },
+		{ module = "gun_m_base", turn = 120, x = -1218, y = 722 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		wheel = { over = true, spin = 0.05, x = 0, y = 0 },

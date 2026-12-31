@@ -341,23 +341,12 @@ E.surrender=surrender
 -- Stations defend the space around them (as online, they only answer
 -- aggression, so only fights already under way). Damage per second of a
 -- station's turrets, endless ammo; 0 for none.
-local stationDps={}
-function E.stationDps(node)
+function E.stationDps(node,u)
  local id=node and L.canonical(node)
  if not id or not L.byId[id] or L.get(id).kind~='station' then return 0 end
- if stationDps[id] then return stationDps[id] end
- local dps=0
- -- (the station's own guns: src/station_arms.lua)
- for _,t in ipairs(require('src.station_arms').of(id)) do
-  local m=data.modules[t.module];local w=m and m.weapon
-  if w and w.kind~='drone' then
-   local hit=w.damage or 0
-   if w.kind~='laser' then local ammo=data.ammoFor(m);hit=ammo and data.items[ammo] and data.items[ammo].shot.damage or hit end
-   dps=dps+(w.fireRate or 1)*hit
-  end
- end
- stationDps[id]=dps
- return dps
+ -- (the station's own guns, those with rounds in its magazine:
+ -- src/station_arms.lua)
+ return require('src.station_arms').dps(id,u or require('src.supplies').universe)
 end
 -- The guns covering a fight: the station at the node either side is near.
 local function coveringStation(a,b,clock)
@@ -423,6 +412,7 @@ local function exchange(game,a,b,fight,clock,support)
  end
  local station,guns=coveringStation(a,b,clock)
  if guns>0 then
+  require('src.station_arms').spend(u,station,T.offlineCombatTick)
   local shot=guns*T.offlineCombatTick*T.offlineStationAccuracy*(.75+.5*random(fight))*T.offlineCombatHit
   if Access.raiding(a) and not Access.raiding(b) then hit(station,a,shot)
   elseif Access.raiding(b) and not Access.raiding(a) then hit(station,b,shot) end

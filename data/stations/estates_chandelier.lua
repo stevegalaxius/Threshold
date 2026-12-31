@@ -5,6 +5,14 @@ station {
 	role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.74, 0.73, 0.7 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 2476, y = -297 },
+		{ module = "gun_m_base", turn = 120, x = -1264, y = 1136 },
+		{ module = "gun_m_base", turn = 120, x = 0, y = -1076 },
+		{ module = "gun_m_base", turn = 120, x = 927, y = 1249 },
+		{ module = "gun_m_base", turn = 120, x = 1061, y = -175 },
+		{ module = "gun_m_base", turn = 120, x = -1055, y = -210 },
+	},
 	rotors = { wheel = { spin = 0.03, x = 0, y = 0 }, inner = { spin = -0.07, x = 0, y = 0 } },
 	berths = {
 		{ heading = 270, size = 200, x = 1950, y = -620 },

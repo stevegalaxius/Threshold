@@ -911,8 +911,9 @@ T.outpostHomes = 2             -- NPC homes per outpost station
 T.wildcatOutpostRaidChance = 0.25
 -- Shakedowns (src/shakedown.lua): anyone armed threatening a station.
 T.shakedownShare = 0.3         -- share of each shelved good an unarmed station hands over, hold allowing
-T.shakedownStandFirm = 1       -- a station whose guns' dps is this many times the demander's refuses; less armed, it pays less
+T.shakedownStandFirm = 2       -- a station whose guns' dps is this many times the demander's refuses; less armed, it pays less
 T.stationArmsMax = 12          -- most guns any station carries (src/station_arms.lua)
+T.stationMagazineRounds = 120  -- rounds each station gun keeps in its magazine, topped up off the station's shelves
 T.shakedownHeat = 80           -- heat at the station for the player who made the demand
 T.shakedownStanding = 10       -- standing lost with the station's owner
 T.shakedownCooldown = 600      -- s before the same station can be shaken down again

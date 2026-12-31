@@ -8,6 +8,13 @@ station {
 		{ heading = 0, size = 200, x = 224, y = -800 },
 	},
 	color = { 0.9, 0.89, 0.86 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1946, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = 1158, y = -1450 },
+		{ module = "gun_m_base", turn = 120, x = 810, y = 1703 },
+		{ module = "gun_m_base", turn = 120, x = -810, y = -1703 },
+		{ module = "gun_m_base", turn = 120, x = -1007, y = 1595 },
+	},
 	hangar = { h = 40, w = 24 },
 	role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },

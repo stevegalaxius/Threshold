@@ -789,6 +789,7 @@ function E.update(u,clock)
  u.economyNext=clock+E.tick
  require('src.retool').update(u,clock)
  Stock.refreshArmories(u)
+ require('src.station_arms').refillAll(u)
  require('src.npc_assets').stockBases(u)
  run(u,clock)
 end
@@ -815,6 +816,7 @@ function E.spread(u,clock)
  u.economyNext=clock+E.tick
  require('src.retool').update(u,clock)
  Stock.refreshArmories(u)
+ require('src.station_arms').refillAll(u)
  require('src.npc_assets').stockBases(u)
  -- A piece ends at each station or good, and sooner (pause(true), asked
  -- inside the long loops) once it has done real work: planned a route or

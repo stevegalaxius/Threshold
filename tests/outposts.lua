@@ -233,5 +233,24 @@ return function()
   end
  end
  assert(differ,'every station of a design is armed the same')
+ -- the guns fire real rounds: offline fire empties the magazine, an
+ -- empty gun counts for nothing, and the refill takes rounds off the
+ -- station's own shelves (or asks for them when there are none)
+ local gunned
+ for _,place in pairs(L.byId) do
+  if place.kind=='station' and not place.accessOf and next(Arms.wants(place.id)) and (not gunned or place.id<gunned) then gunned=place.id end
+ end
+ assert(gunned,'no station has a gun that fires rounds')
+ local mag=Arms.magazine(u,gunned)
+ local full=E.stationDps(gunned,u)
+ assert(full>0,'armed station '..gunned..' has no dps')
+ for _=1,1000 do Arms.spend(u,gunned,10) end
+ for a,n in pairs(mag) do assert(n==0,'magazine of '..gunned..' still holds '..n..' '..a) end
+ assert(E.stationDps(gunned,u)<full,'empty guns still count at '..gunned)
+ local Econ=require('src.economy')
+ local item=next(Arms.wants(gunned))
+ local before=Econ.rate(u,gunned,item)
+ Arms.refill(u,gunned)
+ assert(Econ.rate(u,gunned,item)>before,'an empty magazine at '..gunned..' asked nobody for '..item)
  print(('ok  outposts: the player shook down %s; %s (military) and %s (%.0f dps) refused; %s and %s share a design, not guns'):format(target,post,strong,E.stationDps(strong),differ[1],differ[2]))
 end

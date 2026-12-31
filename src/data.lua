@@ -418,9 +418,10 @@ function api.station(def)
 			end
 		end
 	end
-	-- turrets: { x, y, module (a weapon module id), turn
-	-- (degrees a second, default 90) }. They fire the module's weapon with
-	-- endless ammo at whatever Game:stationHostile picks.
+	-- turrets: the design's hardpoints { x, y, module, turn (degrees a
+	-- second, default 90) }. The module says what kind of mount it is (a
+	-- turret gun or a bay); what each station mounts there, and its rounds,
+	-- are its own (src/station_arms.lua).
 	if def.turrets ~= nil and type(def.turrets) ~= "table" then fail(("station '%s': turrets should be a list"):format(def.id)) end
 	for j, t in ipairs(def.turrets or {}) do
 		if type(t.x) ~= "number" or type(t.y) ~= "number" then fail(("station '%s': turret %d needs x and y"):format(def.id, j)) end

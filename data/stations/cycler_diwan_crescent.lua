@@ -6,6 +6,13 @@ station {
 	id = "cycler_diwan_crescent", name = "Diwan crescent",
 	role = "shipyard",
 	color = { 0.9, 0.89, 0.86 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1756, y = -1084 },
+		{ module = "gun_m_base", turn = 120, x = 1836, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = -514, y = 1759 },
+		{ module = "gun_m_base", turn = 120, x = 259, y = -1232 },
+		{ module = "gun_m_base", turn = 120, x = -322, y = 209 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		court = { over = true, spin = 0.06, x = -250, y = 0 },

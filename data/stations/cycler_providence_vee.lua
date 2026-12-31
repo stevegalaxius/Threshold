@@ -6,6 +6,14 @@ station {
 	id = "cycler_providence_vee", name = "Providence armoured V",
 	role = "shipyard",
 	color = { 0.56, 0.62, 0.72 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1786, y = -1400 },
+		{ module = "gun_m_base", turn = 120, x = 2040, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = 188, y = -748 },
+		{ module = "gun_m_base", turn = 120, x = 551, y = 555 },
+		{ module = "gun_m_base", turn = 120, x = 1089, y = -341 },
+		{ module = "gun_m_base", turn = 120, x = -576, y = -1049 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 	},

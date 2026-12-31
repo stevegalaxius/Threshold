@@ -5,6 +5,13 @@ station {
 	id = "cycler_cruciform", name = "Cruciform Cycler",
 	role = "shipyard",
 	color = { 0.72, 0.70, 0.66 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2006, y = -158 },
+		{ module = "gun_m_base", turn = 120, x = 2006, y = 158 },
+		{ module = "gun_m_base", turn = 120, x = -158, y = 2006 },
+		{ module = "gun_m_base", turn = 120, x = 158, y = -2006 },
+		{ module = "gun_m_base", turn = 120, x = 116, y = 273 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		center_beacon = { over = true, spin = 0.8, x = 0, y = 0 },

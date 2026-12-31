@@ -203,7 +203,11 @@ function Game:armStation(e, locationId)
 	if #list == 0 then return end
 	e.weapons = list
 	e.stats = { mult = STATION_MULT }
-	e.cargo = setmetatable({}, ENDLESS)
+	-- real rounds, out of the station's magazine (src/station_arms.lua):
+	-- the same table offline fire and the refill use, so a long fight
+	-- empties it; one with no place (an editor preview) has endless
+	if locationId then e.cargo = require("src.station_arms").magazine(self.universe, locationId)
+	else e.cargo = setmetatable({}, ENDLESS) end
 	e.power = math.huge
 	e.intent = Ship.emptyIntent()
 	e.color = e.color or e.def.color        -- its drones' paint

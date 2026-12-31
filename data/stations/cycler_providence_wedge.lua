@@ -6,6 +6,15 @@ station {
 	id = "cycler_providence_wedge", name = "Providence wedge",
 	role = "shipyard",
 	color = { 0.55, 0.63, 0.74 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2309, y = -1239 },
+		{ module = "gun_m_base", turn = 120, x = 2506, y = 40 },
+		{ module = "gun_m_base", turn = 120, x = -231, y = 566 },
+		{ module = "gun_m_base", turn = 120, x = -1810, y = 1276 },
+		{ module = "gun_m_base", turn = 120, x = 1026, y = -98 },
+		{ module = "gun_m_base", turn = 120, x = -940, y = -575 },
+		{ module = "gun_m_base", turn = 120, x = -2206, y = -10 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		ring = { over = true, spin = 0.07, x = -600, y = 0 },
