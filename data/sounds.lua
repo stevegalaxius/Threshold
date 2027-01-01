@@ -356,13 +356,13 @@ sound { id = "mend_off", gain = 0.24, vary = 0.03, layers = {
 -- steady beam hums (164 Hz). Losing it: slower, and sinking.
 sound { id = "tow_on", gain = 0.3, drive = 0.6, vary = 0, takes = 1, layers = {
 	{ wave = "stack", f = { 110, 164, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.5 },
-	{ wave = "stack", f = { 164.8, 245.7, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.275 },
+	{ wave = "stack", f = { 164.813, 245.7212, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.275 },
 	{ wave = "stack", f = { 55, 82, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.3 },
 } }
 
 sound { id = "tow_off", gain = 0.3, drive = 0.6, vary = 0, takes = 1, layers = {
 	{ wave = "stack", f = { 164, 82, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.5 },
-	{ wave = "stack", f = { 245.7, 122.9, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.275 },
+	{ wave = "stack", f = { 245.7212, 122.8606, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.275 },
 	{ wave = "stack", f = { 82, 41, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.3 },
 } }
 
@@ -379,7 +379,7 @@ sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 sound { id = "scan", gain = 0.24, vary = 0, takes = 2, layers = {
 	{ wave = "stack", f = 92, n = 10, slope = 0.8, voices = 2, detune = 0.004, lp = 420, a = 0.4, h = 0.2, d = 0.16, gain = 0.35 },
 	{ wave = "stack", f = 138, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.4 },
-	{ wave = "stack", f = 206.8, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.22 },
+	{ wave = "stack", f = 206.7654, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.22 },
 	{ wave = "stack", f = 69, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.24 },
 } }
 
