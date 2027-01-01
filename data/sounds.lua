@@ -232,56 +232,42 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- Into the hold, by how big it is (Sound.cargo): one real object each, and
--- nothing laid over it. Quiet: you hear these a lot.
-sound { id = "pickup_tiny", gain = 0.2, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "latch", gain = 1 },
+-- Into the hold, by how big it is (Sound.cargo): one latch, lower, longer and
+-- louder the bigger it is, and nothing laid over it: a shared knock on top was
+-- all you heard. Quiet: you hear these a lot.
+sound { id = "pickup_tiny", gain = 0.19, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "latch", from = 27, pitch = 1, long = 1, gain = 1 },
 } }
-sound { id = "pickup_small", gain = 0.24, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "strap", gain = 1 },
+sound { id = "pickup_small", gain = 0.22, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "latch", from = 27, pitch = 0.74, long = 1.25, gain = 1 },
 } }
 sound { id = "pickup_medium", gain = 0.26, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "tray", gain = 1 },
+	{ wave = "struck", object = "latch", from = 27, pitch = 0.55, long = 1.6, gain = 1 },
 } }
 sound { id = "pickup_large", gain = 0.3, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "crate", gain = 1 },
+	{ wave = "struck", object = "latch", from = 27, pitch = 0.4, long = 2.1, gain = 1 },
 } }
 
--- Out of the hold: the same four things let go of, and then, every time, the
--- steel hatch falling shut behind them, heavier the bigger it was.
-sound { id = "eject_tiny", gain = 0.26, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "latch", from = 15, gain = 0.5 },
-	{ wave = "struck", object = "plate", at = 0.08, pitch = 1.7, gain = 0.7 },
+-- Out of the hold: a strap let go, in the same four sizes.
+sound { id = "eject_tiny", gain = 0.21, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "strap", pitch = 1.3, hp = 1000, long = 0.8, gain = 1 },
 } }
-sound { id = "eject_small", gain = 0.3, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "strap", from = 65, gain = 0.5 },
-	{ wave = "struck", object = "plate", at = 0.1, pitch = 1.5, gain = 0.85 },
+sound { id = "eject_small", gain = 0.25, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "strap", pitch = 1, long = 1, gain = 1 },
 } }
-sound { id = "eject_medium", gain = 0.34, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "tray", gain = 0.5 },
-	{ wave = "struck", object = "plate", at = 0.11, pitch = 1.3, gain = 1 },
+sound { id = "eject_medium", gain = 0.29, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "strap", pitch = 0.76, long = 1.25, gain = 1 },
 } }
-sound { id = "eject_large", gain = 0.38, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "crate", from = 30, gain = 0.6 },
-	{ wave = "struck", object = "plate", at = 0.14, pitch = 1.05, gain = 1 },
+sound { id = "eject_large", gain = 0.34, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "strap", pitch = 0.57, long = 1.6, gain = 1 },
 } }
 
--- Docking is the airlock: the air goes across, two bolts draw, left and
--- right, and the door runs back against its stop with a groan. seed holds it
--- to the one take that was picked by ear; the others don't space out as well.
+-- Docking is the airlock: the air goes across, two bolts draw, left and right,
+-- and a motor runs the door back against its stop. A motor is a pitched thing,
+-- harmonics of one shaft with the gear teeth eleven to a turn on top; filtered
+-- noise in its place was only wind. seed holds it to the one take that was
+-- picked by ear; in others the bolts come out weak.
 sound { id = "dock", gain = 0.66, drive = 0.4, takes = 1, seed = 9064, vary = 0.05, max = 5, layers = {
-	{ wave = "fire", shape = { { 200, -12, 0.004, 0.1, 0.12 }, { 1000, 0, 0.003, 0.16, 0.12 }, { 4000, -4, 0.002, 0.2, 0.1 }, { 11000, -10, 0.002, 0.16, 0.08 } }, gusts = { 5, 0.5 }, gain = 0.03, wide = true },
-	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.36, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.6, pan = -0.5 },
-	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.47, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0.65, pan = 0.5 },
-	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, at = 0.62, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
-	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
-} }
-
--- Undocking is the same airlock with the door driven: a motor spins up after
--- the bolts and holds until the door meets its stop. A motor is a pitched
--- thing, harmonics of one shaft with the gear teeth eleven to a turn on top;
--- filtered noise in its place was only wind.
-sound { id = "undock", gain = 0.66, drive = 0.4, takes = 1, seed = 9064, vary = 0.05, max = 5, layers = {
 	{ wave = "fire", shape = { { 200, -12, 0.004, 0.1, 0.12 }, { 1000, 0, 0.003, 0.16, 0.12 }, { 4000, -4, 0.002, 0.2, 0.1 }, { 11000, -10, 0.002, 0.16, 0.08 } }, gusts = { 5, 0.5 }, gain = 0.03, wide = true },
 	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.36, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.6, pan = -0.5 },
 	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.47, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0.65, pan = 0.5 },
@@ -289,6 +275,17 @@ sound { id = "undock", gain = 0.66, drive = 0.4, takes = 1, seed = 9064, vary = 
 	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 1.14, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 	{ wave = "stack", f = { 38, 96, 0.1 }, n = 28, slope = 0.9, voices = 1, detune = 0, wobble = { 14, 0.012 }, trem = { 24, 0.25 }, lp = 1900, at = 0.56, a = 0.03, h = 0.53, d = 0.012, gain = 0.02 },
 	{ wave = "stack", f = { 418, 1056, 0.1 }, n = 5, slope = 1.2, voices = 1, detune = 0, wobble = { 14, 0.012 }, trem = { 24, 0.35 }, lp = 3200, at = 0.56, a = 0.05, h = 0.51, d = 0.012, gain = 0.0044 },
+} }
+
+-- Undocking is only the air and the door. The two bolts are silent (they were
+-- cut by ear) but stay in the recipe: without their rolls of the dice the door
+-- would be another door.
+sound { id = "undock", gain = 0.46, drive = 0.4, takes = 1, seed = 9064, vary = 0.05, max = 5, layers = {
+	{ wave = "fire", shape = { { 200, -12, 0.004, 0.1, 0.12 }, { 1000, 0, 0.003, 0.16, 0.12 }, { 4000, -4, 0.002, 0.2, 0.1 }, { 11000, -10, 0.002, 0.16, 0.08 } }, gusts = { 5, 0.5 }, gain = 0.03, wide = true },
+	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.36, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0 },
+	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.47, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0 },
+	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, at = 0.62, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
+	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 } }
 
 -- The player's own hull is nearly gone: a buzzer with a torn cone.

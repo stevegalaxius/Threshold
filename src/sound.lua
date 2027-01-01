@@ -227,8 +227,9 @@ local listeners = {
 	end,
 	pickup = function(e, item, count) if mine(e) then Sound.ui(Sound.cargo("pickup", item, count)) end end,
 	eject = function(e, item, count) if mine(e) then Sound.ui(Sound.cargo("eject", item, count)) end end,
-	dock = function(e) if mine(e) then shot("dock", hullScale(e) ^ 0.6, 0.8, 0, 20000, 0.5) end end,
-	undock = function(e) if mine(e) then shot("undock", hullScale(e) ^ 0.6, 0.8, 0, 20000, 0.4) end end,
+	-- (the same for every hull: made deeper for a big one, the airlock sounded wrong)
+	dock = function(e) if mine(e) then shot("dock", 1, 0.8, 0, 20000, 0.4) end end,
+	undock = function(e) if mine(e) then shot("undock", 1, 0.8, 0, 20000, 0.4) end end,
 	trade = function() Sound.ui("cash") end,
 	sellship = function() Sound.ui("cash") end,
 	buyship = function() Sound.ui("cash") end,
