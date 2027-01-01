@@ -81,7 +81,7 @@ end
 
 local function renderTake(self, e, pause)
 	local i = #e.takes + 1
-	local buf, n, right = Synth.render(self.recipes[e.id], 2 ^ (e.step / 3), i * 7919 + #e.id * 131 + e.id:byte(-1), pause)
+	local buf, n, right = Synth.render(self.recipes[e.id], 2 ^ (e.step / 3), self.recipes[e.id].seed or i * 7919 + #e.id * 131 + e.id:byte(-1), pause)
 	-- (kept in 16 bits: half the memory)
 	local function keep(b)
 		local kept = ffi.new("int16_t[?]", n)

@@ -9,6 +9,7 @@
 	  drive = 0 or more (pushes the layers together: louder, rougher)
 	  vary = 0.06 (how far each take strays in pitch, length and level)
 	  takes = 3 (how many takes are made; one is picked at random each time)
+	  seed = holds the takes to one rendering, for a sound picked by ear (with takes = 1)
 	  max = 6 (never longer than this many seconds)
 	  layers = { ... } }
 
@@ -277,19 +278,15 @@ sound { id = "eject_large", gain = 0.38, takes = 4, vary = 0.04, layers = {
 	{ wave = "struck", object = "plate", at = 0.14, pitch = 1.05, gain = 1 },
 } }
 
--- Docking, in the order it happens: the ship comes down, thump-thump, the
--- clamp locks, and the air comes through.
-sound { id = "dock", gain = 0.8, drive = 0.4, takes = 1, vary = 0.05, max = 5, layers = {
-	{ wave = "shock", n = 26, len = 0.013, spread = 0.045, soft = 0.03, through = { 46, 24, 0.05, 0.5, 0.45 }, gain = 1 },
-	{ wave = "shock", n = 16, len = 0.0022, spread = 0.03, through = { 140, 26, 0.03, 0.45, 0.8 }, gain = 0.3, wide = true },
-	{ wave = "shock", n = 14, len = 0.009, spread = 0.03, soft = 0.03, at = 0.19, through = { 54, 24, 0.04, 0.5, 0.5 }, gain = 0.38 },
-	-- the lock: the clamp hits its stop, and a pin drops in behind it
-	{ wave = "noise", lp = { 1500, 170, 0.045 }, at = 0.6, a = 0.0015, d = 0.085, drive = 1, gain = 0.24 },
-	{ wave = "sine", f = { 88, 40, 0.05 }, at = 0.6, a = 0.002, d = 0.13, gain = 0.15 },
-	{ wave = "fm", f = 118, ratio = 1.57, index = 3, indexDecay = 0.05, at = 0.602, d = 0.085, gain = 0.075 },
-	{ wave = "fm", f = 291, ratio = 1.41, index = 2, indexDecay = 0.04, at = 0.605, d = 0.045, gain = 0.03 },
-	{ wave = "noise", lp = { 900, 150, 0.03 }, at = 0.695, a = 0.0015, d = 0.05, drive = 1, gain = 0.06 },
-	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 0.76, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
+-- Docking is the airlock: the air goes across, two bolts draw, left and
+-- right, and the door runs back against its stop with a groan. seed holds it
+-- to the one take that was picked by ear; the others don't space out as well.
+sound { id = "dock", gain = 0.66, drive = 0.4, takes = 1, seed = 9064, vary = 0.05, max = 5, layers = {
+	{ wave = "fire", shape = { { 200, -12, 0.004, 0.1, 0.12 }, { 1000, 0, 0.003, 0.16, 0.12 }, { 4000, -4, 0.002, 0.2, 0.1 }, { 11000, -10, 0.002, 0.16, 0.08 } }, gusts = { 5, 0.5 }, gain = 0.03, wide = true },
+	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.36, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.6, pan = -0.5 },
+	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.47, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0.65, pan = 0.5 },
+	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, at = 0.62, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
+	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 } }
 
 -- The cradle lets go of the whole ship at once, and the air comes after. The
