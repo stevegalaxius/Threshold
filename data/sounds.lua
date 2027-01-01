@@ -40,10 +40,11 @@
 	                away, voices and detune thicken it, fan lets them slide
 	                apart, damp kills the high ones first, odd, stretch.
 	                wobble = { times a second, depth }: the pitch strays
-	         shimmer   n pure tones on the octaves and fifths over f, each a
-	                little off (spread) and swelling and sinking by itself,
-	                alive = { from, to } times a second. top = how many of the
-	                8 notes, slope = how much weaker the high ones are
+	         shimmer   n pure tones on a cluster of whole tones round f and a
+	                root and fifth under it (from f / 4), each a little off
+	                (spread) and swelling and sinking by itself, alive =
+	                { from, to } times a second. slope = how much weaker the
+	                high ones are
 	         shock  a blast as pressure: n jumps of it, len seconds each, over
 	                spread seconds. roll = how much longer the late ones are,
 	                soft = how fast they lose their edge. The base of any bang
@@ -355,14 +356,20 @@ sound { id = "mend_off", gain = 0.24, vary = 0.03, layers = {
 
 -- Out in space --------------------------------------------------------------
 
--- A tractor beam taking hold: a transporter's shimmer swells in, up to the note
--- the steady beam hums while it's holding something. Losing it: it dissolves.
-sound { id = "tow_on", gain = 0.2, vary = 0, takes = 2, layers = {
-	{ wave = "shimmer", f = { 164, 184, 0.4 }, n = 48, alive = { 1.5, 6 }, slope = 0.42, spread = 0.012, a = 0.4, h = 0.35, d = 0.16, gain = 0.5, wide = true },
+-- A tractor beam taking hold: a transporter's air swells in, its root an octave
+-- under the note the steady beam hums while it holds something (184 Hz). Losing
+-- it: it sinks and dissolves. Most of it is between 120 and 1000 Hz: higher, and
+-- it was only glassy.
+sound { id = "tow_on", gain = 0.24, vary = 0, takes = 2, room = { 0.9, 0.35, 1600 }, layers = {
+	{ wave = "shimmer", f = { 328, 368, 0.45 }, n = 48, alive = { 0.8, 3.5 }, slope = 0.25, spread = 0.008, a = 0.45, h = 0.4, d = 0.2, gain = 0.6, wide = true },
+	{ wave = "stack", f = { 82, 92, 0.45 }, n = 14, slope = 0.55, voices = 4, detune = 0.007, lp = 620, a = 0.45, h = 0.4, d = 0.2, gain = 0.18 },
+	{ wave = "stack", f = { 164, 184, 0.45 }, n = 10, slope = 0.6, voices = 4, detune = 0.008, lp = 950, a = 0.45, h = 0.4, d = 0.2, gain = 0.27 },
 } }
 
-sound { id = "tow_off", gain = 0.2, vary = 0, takes = 2, layers = {
-	{ wave = "shimmer", f = { 184, 155, 0.35 }, n = 48, alive = { 1.5, 6 }, slope = 0.42, spread = 0.012, a = 0.12, h = 0.12, d = 0.26, gain = 0.5, wide = true },
+sound { id = "tow_off", gain = 0.24, vary = 0, takes = 2, room = { 0.9, 0.35, 1600 }, layers = {
+	{ wave = "shimmer", f = { 368, 292, 0.5 }, n = 48, alive = { 0.8, 3.5 }, slope = 0.25, spread = 0.008, a = 0.1, h = 0.2, d = 0.3, gain = 0.6, wide = true },
+	{ wave = "stack", f = { 92, 73, 0.5 }, n = 14, slope = 0.55, voices = 4, detune = 0.007, lp = 620, a = 0.1, h = 0.2, d = 0.3, gain = 0.18 },
+	{ wave = "stack", f = { 184, 146, 0.5 }, n = 10, slope = 0.6, voices = 4, detune = 0.008, lp = 950, a = 0.1, h = 0.2, d = 0.3, gain = 0.27 },
 } }
 
 -- A drone back in its bay: it drops in its cradle and the door shuts.
@@ -373,10 +380,12 @@ sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 	{ wave = "struck", object = "latch", at = 0.21, pitch = 0.65, from = 27, gain = 0.6 },
 } }
 
--- The police scanning you: the same shimmer, higher. Each pass fades into the
--- next (src/sound.lua sends one every 1.3 s), so it's one long sound.
-sound { id = "scan", gain = 0.17, vary = 0, takes = 2, even = true, layers = {
-	{ wave = "shimmer", f = 277, n = 48, alive = { 1.5, 6 }, slope = 0.42, spread = 0.012, a = 0.5, h = 0.85, d = 0.2, gain = 0.5, wide = true },
+-- The police scanning you: the same air, a little higher. Each pass fades into
+-- the next (src/sound.lua sends one every 1.3 s), so it's one long sound.
+sound { id = "scan", gain = 0.22, vary = 0, takes = 2, even = true, layers = {
+	{ wave = "shimmer", f = 464, n = 48, alive = { 0.8, 3.5 }, slope = 0.25, spread = 0.008, a = 0.5, h = 0.85, d = 0.2, gain = 0.6, wide = true },
+	{ wave = "stack", f = 116, n = 14, slope = 0.55, voices = 4, detune = 0.007, lp = 620, a = 0.5, h = 0.85, d = 0.2, gain = 0.15 },
+	{ wave = "stack", f = 232, n = 10, slope = 0.6, voices = 4, detune = 0.008, lp = 950, a = 0.5, h = 0.85, d = 0.2, gain = 0.225 },
 } }
 
 -- Shot at while flying: a gate or mass driver letting go.

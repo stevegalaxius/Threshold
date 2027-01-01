@@ -238,16 +238,17 @@ local function stack(src, count, l, f0, f1, ft, long, s, pause)
 	return s
 end
 
--- wave = "shimmer": a transporter's air. n pure tones on the octaves and
--- fifths over f, each a little off (spread), and each swelling and sinking at
--- its own slow speed (alive = { from, to } times a second). None of them starts
--- or stops, so nothing is struck and nothing beats in step.
-local OPEN = { 1, 1.5, 2, 3, 4, 6, 8, 12 }
+-- wave = "shimmer": a transporter's air. n pure tones on a cluster of whole
+-- tones round f (the original's: every note of it a whole tone from the next),
+-- with a root and fifth under it. Each is a little off (spread), and swells and
+-- sinks at its own slow speed (alive = { from, to } times a second). None of
+-- them starts or stops, so nothing is struck and nothing beats in step.
+local TONES = { 0.25, 0.5, 0.375, 0.5612, 0.63, 0.25, 0.7071, 0.7937, 0.5, 0.8909, 1, 0.375, 1.1225, 1.2599, 1.4142, 1.5874 }
 local function shimmer(src, count, l, f0, f1, ft, s, pause)
 	local n, spread, slope, total = l.n or 48, l.spread or 0.012, l.slope or 0.6, 0
 	local slow, quick = l.alive and l.alive[1] or 1.5, l.alive and l.alive[2] or 6
 	for k = 1, n do
-		local ratio = OPEN[(k - 1) % (l.top or #OPEN) + 1]
+		local ratio = TONES[(k - 1) % #TONES + 1]
 		s = nextRandom(s); ratio = ratio * (1 + s * NOISE * spread)
 		s = nextRandom(s); local phase = abs(s * NOISE)
 		s = nextRandom(s); local life, rate = abs(s * NOISE), nil

@@ -154,7 +154,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Out in space:** `beams` in `src/sound.lua` plays `tow_on` and `tow_off` when a tractor takes hold or loses
   hold (yours, or a station's or gate's on you; something brought aboard isn't lost). `scanned` plays `scan`
   for as long as the police do. Both are a transporter's air (`shimmer`): many pure tones, each swelling and
-  sinking by itself. A filter opening and shutting over them (womwomwom) was far too much.
+  sinking by itself, on the whole-tone cluster Farnell's *Designing Sound* uses for the original, over low
+  harmonics. On octaves and fifths above 700 Hz it was too high and only glassy. A filter opening and shutting over them (womwomwom) was far too much.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered
