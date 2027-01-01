@@ -136,8 +136,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   the top of it), then play it: `Sound.ui(id)` for a screen, `Sound.at(id,
   scale, gain, x, y)` in the world, or a new line in `listeners` in
   `src/sound.lua` for an event.
-- **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. Pickups share a soft
-  shelf under them, jettisons end in the steel hatch.
+- **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A pickup is the
+  object, then the wooden knock of it being set down; a jettison is the object, then the steel hatch.
+  The shared part leads and the object is at half its level: the other way round they had nothing in common.
 - **A weapon:** nothing to do. To give one its own sound, set `weapon.sound = id`
   on its module.
 - **A mod:** a `sound { }` with an existing id replaces it. Put it in the mod's

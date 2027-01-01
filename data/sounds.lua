@@ -231,24 +231,25 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- Into the hold, by how big it is (Sound.cargo). One hand, one shelf: the
--- same crate-board answers softly under every one of them, and what's set
--- down on it grows from a latch to the crate itself. Quiet: you hear these a
--- lot, and they should be felt more than heard.
+-- Into the hold, by how big it is (Sound.cargo): what it is, softly, and then
+-- every time the same wooden knock of it being set down, deeper the bigger it
+-- is. The knock has to lead: under the rest, the four had nothing in common.
+-- Quiet: you hear these a lot, and they should be felt more than heard.
 sound { id = "pickup_tiny", gain = 0.2, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "latch", from = 15, gain = 1 },
-	{ wave = "struck", object = "crate", from = 30, pitch = 1.5, gain = 0.12 },
+	{ wave = "struck", object = "latch", from = 15, gain = 0.4 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.07, pitch = 1.7, gain = 1 },
 } }
-sound { id = "pickup_small", gain = 0.24, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "strap", from = 65, gain = 1 },
-	{ wave = "struck", object = "crate", from = 30, pitch = 1.3, gain = 0.18 },
+sound { id = "pickup_small", gain = 0.23, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "strap", from = 65, gain = 0.45 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.08, pitch = 1.4, gain = 1 },
 } }
 sound { id = "pickup_medium", gain = 0.26, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "tray", gain = 1 },
-	{ wave = "struck", object = "crate", from = 30, pitch = 1.15, gain = 0.25 },
+	{ wave = "struck", object = "tray", gain = 0.4 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.09, pitch = 1.1, gain = 1 },
 } }
 sound { id = "pickup_large", gain = 0.3, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "crate", from = 30, gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, pitch = 1.1, gain = 0.45 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.12, pitch = 0.78, gain = 1 },
 } }
 
 -- Out of the hold: the same four things let go of, and then, every time, the
