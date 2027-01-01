@@ -24,7 +24,7 @@ local T = require("src.tuning")
 local Babble = require("src.sound.babble")
 local sqrt, min, max, abs, exp, floor = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor
 
-local Sound = { on = false, volume = 0.7 }
+local Sound = { on = false, volume = 0.7, music = 0.5 }
 local thread, inbox, outbox
 local game                       -- the map you're in, from the last update
 local voices, shots = {}, {}     -- this frame's message, flat lists (src/sound/mixer.lua)
@@ -88,6 +88,7 @@ local function shot(id, scale, gain, pan, cutoff, echo, far, rate)
 	local now, r = love.timer.getTime(), recent[id]
 	if not r then r = { 0, 0, 0 }; recent[id] = r end
 	if now - r[1] < 0.045 or gain < 0.01 then return end
+	if (far or 0) < 0.6 and (id:match("^fire_") or id:match("^hit")) then Sound.fightAt = now end
 	-- the same thing again and again, off somewhere, sinks into the background
 	if far and far > 0.12 and now - r[1] < 0.35 then gain = gain * 0.75 end
 	r[1], r[2], r[3] = r[2], r[3], now
@@ -393,6 +394,20 @@ local function surroundings(p)
 	return room
 end
 
+-- Which mood of the music (data/music.lua) fits where you are: a fight
+-- near you in the last several seconds, a deadspace complex, docked, or
+-- open space. In the main menu, the open space one.
+function Sound.mood(g)
+	if not g then return "space" end
+	local p = g.player
+	if Sound.fightAt and love.timer.getTime() - Sound.fightAt < 9 then return "combat" end
+	local site = require("src.sites").of(g.fieldId)
+	local inst = site and g.universe and require("src.sites").list(g.universe)[site]
+	if inst and inst.deep then return "deadspace" end
+	if p and p.dockState and p.dockState.done then return "station" end
+	return "space"
+end
+
 -- Once a frame -------------------------------------------------------------------
 
 local message = {}
@@ -429,6 +444,8 @@ function Sound.update(current, quiet)
 		for i = #shots, nShot + 1, -1 do shots[i] = nil end
 		message.voices, message.shots = voices, shots
 		message.volume, message.room, message.quiet = Sound.volume, room, quiet and 1 or 0
+		message.music, message.key = Sound.mood(game), charOf(game and game.fieldId or "menu")
+		message.musicVolume = Sound.music
 		inbox:push(message)
 	end
 	nVoice, nShot, lastBlast = 0, 0, nil

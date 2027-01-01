@@ -178,3 +178,17 @@ how hard the thread is working and how many times it ran dry (`gaps`).
 
 `love . --test sound` checks the recipes, the mixer and that every weapon has a
 sound. `love . --nosound` plays without any.
+
+## Music
+
+There is no score either. `src/sound/music.lua` works the music out as it plays from a few numbers per mood in
+[`data/music.lua`](../data/music.lua), so it never loops: resonant pads of saw pairs (one per ear) whose voices each
+slide to their nearest note in the next chord one after another, so the chords bleed into each other; the chord's root
+an octave down; now and then a slow bowed lead note; a low gated pulse for fights; and breath of noise. The lead, the
+pulse and some of the pad cross from ear to ear through an echo. The style it aims at is the EYE Divine Cybermancy
+soundtrack: dramatic pads melting into each other.
+
+`Sound.mood(game)` picks the mood: `combat` for several seconds after shots or hits near you, `deadspace` in a
+complex, `station` when docked, otherwise `space` (the main menu too). Moods cross over in about five seconds. The key
+comes from the map's id, so each place has its own. Music has no place in the world and keeps playing under the pause
+menu. Its volume is its own setting (Music, in the settings menu). It costs about half a percent of one core.

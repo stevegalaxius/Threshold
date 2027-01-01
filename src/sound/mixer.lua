@@ -25,6 +25,7 @@
 local ffi = require("ffi")
 local Synth = require("src.sound.synth")
 local Voices = require("src.sound.voices")
+local Music = require("src.sound.music")
 local RATE = Synth.RATE
 local abs, min, max, exp, floor, cos, sin, pi = math.abs, math.min, math.max, math.exp, math.floor, math.cos, math.sin, math.pi
 
@@ -62,6 +63,7 @@ function Mixer.new(recipes)
 	for i, n in ipairs(DELAYS) do self.lines[i] = ffi.new("float[?]", n) end
 	self.heard, self.heardAt, self.fieldDamp, self.low = {}, 0, ffi.new("double[4]"), ffi.new("double[2]")
 	for i = 1, 4 do self.heard[i] = ffi.new("float[?]", MEMORY) end
+	self.music, self.musicVolume = Music.new(), 0
 	return self
 end
 
@@ -194,6 +196,9 @@ end
 
 function Mixer:receive(m)
 	self.volume, self.room, self.quiet = m.volume or self.volume, m.room or self.room, m.quiet or self.quiet
+	-- the music: a mood and a key for where you are (src/sound/music.lua)
+	if m.music ~= nil then Music.set(self.music, m.music or nil, m.key) end
+	self.musicVolume = m.musicVolume or self.musicVolume
 	local list = m.voices
 	if list then
 		for _, v in ipairs(self.order) do v.goal = 0 end
@@ -427,6 +432,8 @@ function Mixer:block(out, at)
 			i = i + 1
 		end
 	end
+	-- (the music has no place: it goes straight in, and keeps on under the pause menu)
+	if self.musicVolume > 0.001 then Music.fill(self.music, self.voiceL, self.voiceR, n, self.musicVolume) end
 	i = 1
 	while i <= #self.shots do
 		local s, done = self.shots[i], nil
