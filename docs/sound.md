@@ -123,6 +123,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   Few knocks, each heavy (`through` from 45 to 80 Hz, with a quieter bright one on its front), and
   air for the movement. Taking the loudest layer out of a recipe turns up all the others:
   compare the levels before and after.
+- **Peaking.** A `shock` starts in a single sample. Loud and low, that's heard as clipping, and as
+  cut off if it's gone at once. Give it an `a` of a few ms, `soft`, and a longer `through`, and
+  check several takes: they differ.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
   has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
   a monitor degaussing.
