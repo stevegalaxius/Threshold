@@ -3,6 +3,13 @@ station {
 	id = "diwan_quarter", name = "Diwan quarter", role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.9, 0.89, 0.86 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -621, y = -1685 },
+		{ module = "gun_m_base", turn = 120, x = -621, y = 1685 },
+		{ module = "gun_m_base", turn = 120, x = -1796, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = 0, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = -994, y = -699 },
+	},
 	berths = {
 		{ heading = 330, size = 200, x = 200, y = -1100 },
 		{ heading = 330, size = 200, x = 200, y = -700 },

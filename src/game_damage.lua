@@ -163,6 +163,8 @@ function Game:damage(e, amount, source, cause, hx, hy)
 		e.grudge[source] = self.time
 		local id=e.locationId
 		Aggression.record(self.universe,History.entityId(source),id,self:areaAt(e.body:getPosition()),self.universe.clock,cause or "hit",id)
+		-- and won't let it dock for a while (src/npc_access.lua)
+		if id then require("src.npc_access").ban(self.universe, id, Combat.controller(source)) end
 	end
 	-- the player's aggression is remembered: heat at a station it shoots,
 	-- goodwill with the ship it shoots, standing with their faction

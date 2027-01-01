@@ -1,6 +1,7 @@
 -- The saved homeStation belongs to the NPC, independently of its current area,
 -- job or destination. Rosters derive from those records rather than a second list.
 local L=require('src.locations')
+local T=require('src.tuning')
 local H={}
 function H.assign(r,id)
  local place=L.get(id)
@@ -30,16 +31,31 @@ function H.choose(u,r)
  -- a residential station with a home to spare comes first; ordinary
  -- trade stations are the fallback (src/passengers.lua)
  local Passengers=require('src.passengers')
+ -- Outposts (Fields.outposts) have a few homes each for anyone who works
+ -- out of their planet (T.outpostHomes), whatever the station's uses:
+ -- they count as the planet's own, and a free one is taken like a
+ -- residential station's. Police serve from their planet's stations.
+ local Fields=require('src.fields')
+ local function outpost(place)
+  local m=Fields.moons[place.area]
+  return m and m.outpost and r.populationGroup~='patrol' and m or nil
+ end
+ local function homes(id)
+  local place=L.byId[id]
+  if place and outpost(place) then return math.max(T.outpostHomes,Passengers.homes(id)) end
+  return Passengers.homes(id)
+ end
  local function vacant(id)
-  local homes=Passengers.homes(id)
-  return homes>0 and (counts[id] or 0)<homes
+  local n=homes(id)
+  return n>0 and (counts[id] or 0)<n
  end
  local function select(localOnly)
   local best,count,full,res,risk
   for _,place in pairs(L.byId) do
    local parent=L.byId[L.canonical(place.id)]
-   if place.kind=='station' and (not localOnly or place.area==region)
-    and parent.uses and parent.uses[purpose] and Access.canDock(r,place.id,u) then
+   local out=place.kind=='station' and outpost(place)
+   if place.kind=='station' and (not localOnly or place.area==region or out and out.parent==region)
+    and (parent.uses and parent.uses[purpose] or out and vacant(place.id)) and Access.canDock(r,place.id,u) then
     local capacity=Room.capacity(place.id,r.ship.hull)
     local n=counts[place.id] or 0;local crowded=n>=capacity
     local v=vacant(place.id)

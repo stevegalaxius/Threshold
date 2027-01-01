@@ -3,6 +3,12 @@ station {
 	id = "shipyard_cruciform", name = "Cruciform Fleet Pavilion",
 	role = "shipyard",
 	color = { 0.72, 0.70, 0.66 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1556, y = -158 },
+		{ module = "gun_m_base", turn = 120, x = 1556, y = 158 },
+		{ module = "gun_m_base", turn = 120, x = -158, y = 1556 },
+		{ module = "gun_m_base", turn = 120, x = 158, y = -1556 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		center_beacon = { over = true, spin = 0.8, x = 0, y = 0 },

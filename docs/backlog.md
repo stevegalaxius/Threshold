@@ -11,7 +11,7 @@ modules, icons and quests instead of chasing bugs. Work the **Now: pre-alpha**
 items first; until they are done, add content, not new systems. Bugs that crash
 or make tests flaky are fixed when found, not when they next show in play;
 balance items wait unless content work runs into them. New ids take the next
-free number after the highest one used anywhere in this file (B-139 now),
+free number after the highest one used anywhere in this file (B-140 now),
 checked against `main` just before merging.
 
 ## Now: pre-alpha
@@ -23,7 +23,6 @@ All five first items are done (see status). Add new pre-alpha blockers here.
 
 Picked up once pre-alpha holds; the ownership climb follows its build order under **Direction**.
 
-- **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`), as regions of their planet's one map flown to over the nav mesh. Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
 - **B-099** Industrial tools in the economy: today they are made at the actuator works only for retooling (`src/retool.lua`). Give some production chains a use for them alongside their other inputs, and run the `threshold-economy-check` skill before and after. Do it in the same pass as luxury goods (B-090).
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only. Joint Research Station (Milliways, Pluto) is the one with the most to say: what each power's team studies about the whale and what they argue over is in [inbox.md](writing/inbox.md), and those arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
@@ -135,6 +134,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
   - **B-109** Field survey. An assay office at a belt station (Ceres, Providence, Saturn's rings) posts a survey of a stretch of belt it hasn't charted: fly the cell slowly with a Deep Scanner for about a minute and bring back the chart. A good find can turn into a follow-up (a crew boss buys the chart, or the station posts ore contracts there) and draws prospectors to the cell.
   - **B-110** Satellite tap. The cartel taps a faction relay and sells what it sees to raiders, so a planet's ships get robbed more often near it. A technician job (or a captain's tip when hailed) points at the relay: lock on, find the tap and pull it, then choose to hand it to police (standing) or sell it back to a fence. Leaving it lets the robberies go on.
 - **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. The theme, the five stages and each faction's line are in [questlines.md](world/questlines.md).
+
+- **B-140 Shaking down stations.** Threatening a station for tribute, for the player and NPCs alike: the station pays or refuses depending on its guns, and calls its police either way. A first build (a standoff with counter-offers, stalling, pressure from fire and a docking ban) was taken out of PR 310. It was more machinery than the game could support, and whether shaking down a station is worth doing next to trading or hauling was never settled. Wildcats shouldn't do it: a station is riskier than the traffic they already raid. Revisit once there's a lighter design and a reason to do it.
 
 ## Later
 

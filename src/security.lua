@@ -307,6 +307,11 @@ function S.reportRaid(game,attacker,victim,entry)
 end
 
 function S.hostile(game,e,o)
+ -- a station the ship has been set on (src/station_acts.lua Acts.attack)
+ if o and o.kind=='station' and o.locationId then
+  local r=e.alifeRecord or e.alifeId and game.universe.npcs[e.alifeId]
+  return r~=nil and r.attackStation==require('src.locations').canonical(o.locationId)
+ end
  if not o or o==e or o.kind~='ship' or o.dead or o.removed or o.dockState or o.driverProtected or o.unpiloted or o.podHidden
   or Combat.allied(game.universe,e,o) then return false end
  if o==e.aggressor then return true end
@@ -345,6 +350,14 @@ function S.hostile(game,e,o)
 end
 function S.target(game,e)
  local record=game.universe.npcs[e.alifeId]
+ -- set on a station (src/station_acts.lua): its guns are the target
+ if record and record.attackStation then
+  local st=game:locationEntity(record.attackStation)
+  if st and st.body and not st.body:isDestroyed() then
+   e.combatTarget,e.lock=st,st;record.targetId=nil
+   return st
+  end
+ end
  if game.time<(e.securityThink or 0) then return S.hostile(game,e,e.combatTarget) and e.combatTarget or nil end
  e.securityThink=game.time+T.securityThink
  -- a squad ship shoots at what its leader shoots at

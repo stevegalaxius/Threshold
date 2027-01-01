@@ -20,6 +20,13 @@ station {
 		{ heading = 90, size = 200, x = 1700, y = 390 },
 	},
 	color = { 0.66, 0.6, 0.5 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1976, y = -44 },
+		{ module = "gun_m_base", turn = 120, x = 1976, y = 44 },
+		{ module = "gun_m_base", turn = 120, x = 19, y = -736 },
+		{ module = "gun_m_base", turn = 120, x = -176, y = 30 },
+		{ module = "gun_m_base", turn = 120, x = 210, y = 0 },
+	},
 	role = "shipyard",
 	rotors = {
 		beacon = { over = true, spin = 1.4, x = 0, y = -905 },

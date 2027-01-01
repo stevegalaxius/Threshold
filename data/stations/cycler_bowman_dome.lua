@@ -6,6 +6,13 @@ station {
 	id = "cycler_bowman_dome", name = "Bowman dome",
 	role = "shipyard",
 	color = { 0.55, 0.63, 0.74 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2160, y = -118 },
+		{ module = "gun_m_base", turn = 120, x = 2104, y = 418 },
+		{ module = "gun_m_base", turn = 120, x = 798, y = -1061 },
+		{ module = "gun_m_base", turn = 120, x = 853, y = 1104 },
+		{ module = "gun_m_base", turn = 120, x = 481, y = 131 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 	},

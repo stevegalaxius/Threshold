@@ -6,6 +6,13 @@ station {
 	id = "cycler_estates_stick", name = "Estates long hauler",
 	role = "shipyard",
 	color = { 0.84, 0.82, 0.75 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 1977, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = -1901, y = -103 },
+		{ module = "gun_m_base", turn = 120, x = -1052, y = 15 },
+		{ module = "gun_m_base", turn = 120, x = -1396, y = -455 },
+		{ module = "gun_m_base", turn = 120, x = -1396, y = 455 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		hab = { over = true, spin = 0.05, x = 1173, y = 0 },

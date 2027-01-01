@@ -5,6 +5,12 @@
 station {
 	id = "ring_horseshoe", name = "Ring horseshoe",
 	color = { 0.6, 0.64, 0.7 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 1282, y = -1094 },
+		{ module = "gun_m_base", turn = 120, x = -1269, y = 1065 },
+		{ module = "gun_m_base", turn = 120, x = -1065, y = -1269 },
+		{ module = "gun_m_base", turn = 120, x = 1065, y = 1269 },
+	},
 	role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	berths = {

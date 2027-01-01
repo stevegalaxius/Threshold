@@ -12,6 +12,13 @@ station {
 		{ heading = 75, size = 200, x = 1050, y = 280 },
 	},
 	color = { 0.9, 0.89, 0.86 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2096, y = -49 },
+		{ module = "gun_m_base", turn = 120, x = 2096, y = 49 },
+		{ module = "gun_m_base", turn = 120, x = -92, y = 676 },
+		{ module = "gun_m_base", turn = 120, x = 589, y = -682 },
+		{ module = "gun_m_base", turn = 120, x = -827, y = -685 },
+	},
 	role = "mine",
 	parts = {
 		{ name = "spine 4", shape = { 1250, -90, 1700, -90, 1700, 90, 1250, 90 }, tint = { 0.02, 0.01, 0 }, lights = {

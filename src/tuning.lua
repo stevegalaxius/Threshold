@@ -905,6 +905,14 @@ T.quarryDrillRoom = 2500
 T.hideoutGap = 30000
 -- An outpost's bubble (Fields.outposts): one minor station and a little rock.
 T.outpostRadius = 18000
+-- Outpost traffic (docs/world/station-roles.md): homes at each outpost's
+-- station open to NPCs of its planet (src/npc_home.lua).
+T.outpostHomes = 2             -- NPC homes per outpost station
+T.stationArmsMax = 4            -- most guns a station mans (src/station_arms.lua)
+T.stationDpsMax = 300           -- most damage per second a station's guns do together
+T.stationTurretTurn = 30        -- degrees a second a station turret turns at most: fast ships can outrun it
+T.dockBanTime = 1800           -- s a station won't let a ship that shot it dock (src/npc_access.lua)
+T.stationMagazineRounds = 120  -- rounds each station gun keeps in its magazine, topped up off the station's shelves
 T.hideoutSpread = 90000
 -- The moons hold still round their planet (0). A period in seconds turns them
 -- as one rigid wheel; that put every moon's stations in a moving frame for

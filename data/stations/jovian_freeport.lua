@@ -3,6 +3,12 @@ station {
 	id = "jovian_freeport", name = "Accord freeport", role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.62, 0.62, 0.58 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1646, y = -242 },
+		{ module = "gun_m_base", turn = 120, x = 1481, y = 98 },
+		{ module = "gun_m_base", turn = 120, x = -69, y = -18 },
+		{ module = "gun_m_base", turn = 120, x = -826, y = -308 },
+	},
 	rotors = {
 		radar = { over = true, spin = 0.7, x = 0, y = 0 },
 	},

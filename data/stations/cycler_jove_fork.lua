@@ -6,6 +6,16 @@ station {
 	id = "cycler_jove_fork", name = "Accord fork",
 	role = "shipyard",
 	color = { 0.62, 0.62, 0.58 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 2895, y = 1158 },
+		{ module = "gun_m_base", turn = 120, x = -2336, y = -346 },
+		{ module = "gun_m_base", turn = 120, x = 673, y = -780 },
+		{ module = "gun_m_base", turn = 120, x = -561, y = 893 },
+		{ module = "gun_m_base", turn = 120, x = 1141, y = 882 },
+		{ module = "gun_m_base", turn = 120, x = 2288, y = -923 },
+		{ module = "gun_m_base", turn = 120, x = -900, y = -806 },
+		{ module = "gun_m_base", turn = 120, x = 2106, y = 225 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		frame = { over = true, spin = 0.07, x = 1500, y = 20 },

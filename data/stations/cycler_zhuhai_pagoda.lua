@@ -6,6 +6,13 @@ station {
 	id = "cycler_zhuhai_pagoda", name = "Zhuhai pagoda",
 	role = "shipyard",
 	color = { 0.72, 0.52, 0.3 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 1748, y = 1210 },
+		{ module = "gun_m_base", turn = 120, x = -1793, y = -299 },
+		{ module = "gun_m_base", turn = 120, x = -122, y = 825 },
+		{ module = "gun_m_base", turn = 120, x = 1570, y = -298 },
+		{ module = "gun_m_base", turn = 120, x = 482, y = 0 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 	},

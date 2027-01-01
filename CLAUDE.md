@@ -16,7 +16,7 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Play | `love .` (`--nodev` hides the developer keys and map teleports) |
 | Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
 | Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler, deadspace and station-screen runs, each in a launch of its own; once before a merge) | `love . --test slow` |
-| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, screens, ui, editor; defined in `tests/areas.lua`) | `love . --test <area>` |
+| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, outposts, captains, screens, ui, editor; defined in `tests/areas.lua`) | `love . --test <area>` |
 | Every station screen (each tab and pane, and your own windows, drawn at every station as the world runs 2 game hours; about 2 min; one quick look: `love . --test screens`) | `love . --screenstest` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |

@@ -9,6 +9,10 @@ station {
 		{ heading = 0, size = 200, x = 420, y = 620 },
 	},
 	color = { 0.66, 0.56, 0.48 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -320, y = -698 },
+		{ module = "gun_m_base", turn = 120, x = -262, y = 698 },
+	},
 	role = "customs",
 	rotors = { scan = { over = true, spin = 0.8, x = 230, y = 0 } },
 	parts = {

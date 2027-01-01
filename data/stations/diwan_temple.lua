@@ -3,6 +3,13 @@ station {
 	id = "diwan_temple", name = "Diwan temple courts", role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.9, 0.89, 0.86 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1680, y = -1087 },
+		{ module = "gun_m_base", turn = 120, x = 1481, y = 1086 },
+		{ module = "gun_m_base", turn = 120, x = -1600, y = 1087 },
+		{ module = "gun_m_base", turn = 120, x = 1401, y = -1085 },
+		{ module = "gun_m_base", turn = 120, x = -627, y = -135 },
+	},
 	-- (the berths in the cells nearest the sanctum are too tight for a long
 	-- hull to turn in: maxLength keeps those off)
 	berths = {

@@ -6,6 +6,15 @@ station {
 	id = "cycler_providence", name = "Providence cycler",
 	role = "shipyard",
 	color = { 0.55, 0.63, 0.74 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2876, y = 268 },
+		{ module = "gun_m_base", turn = 120, x = 2876, y = -34 },
+		{ module = "gun_m_base", turn = 120, x = -2277, y = -594 },
+		{ module = "gun_m_base", turn = 120, x = 2446, y = -291 },
+		{ module = "gun_m_base", turn = 120, x = 2446, y = 208 },
+		{ module = "gun_m_base", turn = 120, x = -2525, y = 516 },
+		{ module = "gun_m_base", turn = 120, x = -2576, y = -297 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		ring = { over = true, spin = 0.07, x = 1870, y = 0 },

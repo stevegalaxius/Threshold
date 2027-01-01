@@ -9,6 +9,8 @@ Last checked against `main`: 2026-12-31.
 
 ## Built
 
+- **Outpost traffic (B-085)**: any NPC of a planet can make its home at the planet's outposts, `T.outpostHomes` to each station (`src/npc_home.lua`); ships short of fuel take an outpost of their planet when it is nearer than the planet's stations (`Upkeep.outpostStop`). Stations man some of the guns on their designs' authored hardpoints, by a per-station formula, under 300 dps with slow turrets, and fire real rounds from a magazine fed off the station's shelves (`src/station_arms.lua`). A station bans a ship that shoots it from docking for half an hour, and refuses the player where its standing is hostile (`Access.ban`, `src/npc_access.lua`). Police calls with an arrival time, goods out of the airlock, hailing a station and setting an NPC on one are kept as parts for quests (`src/station_acts.lua`). Test: `love . --test outposts`; counts per outpost: `love . --probe outposts`.
+
 ### Flight, combat and ships
 - Box2D flight with drag, side thrusters and turn response (`src/ship.lua`).
 - Guns, artillery, lasers, missiles, torpedoes and drone launchers (`data/items.lua`, `src/weapons.lua`).
