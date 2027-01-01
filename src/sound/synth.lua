@@ -520,6 +520,9 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 	local ratio, index, indexTau = l.ratio or 1.5, l.index or 2, (l.indexDecay or l.d or 0.1) * long
 	local trem, tremDepth = (l.trem and l.trem[1] or 0) / RATE, l.trem and l.trem[2] or 0
 	local phase, mod, tphase, ic1, ic2 = 0, 0, 0, 0, 0
+	-- wom = { from, to, settling, octaves }: the filter opens and shuts that
+	-- many octaves, from Hz times a second and then to Hz, and the level with it
+	local wom, turn, open = l.wom, 0, 1
 	local a1, a2, a3, f, step, idx = 0, 0, 0, f0, 0, index
 	local spark = 0
 	-- Filtering noise takes most of its energy away, more the lower it's
@@ -548,12 +551,21 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 			idx = index * exp(-t / indexTau)
 			if mode > 0 then
 				local c = c1 + (c0 - c1) * exp(-t / ct)
+				if wom then
+					open = 0.5 - 0.5 * math.cos(turn * TAU)
+					c = c * 2 ^ (wom[4] * open)
+					turn = turn + (wom[2] + (wom[1] - wom[2]) * exp(-t / (wom[3] * long))) / long * 16 / RATE
+				end
 				local g = tan(pi * min(0.45, max(10, c) / RATE))
 				a1 = 1 / (1 + g * (g + kq)); a2 = g * a1; a3 = g * a2
 				if thin then makeup = max(1, 7000 / max(40, c)) ^ 0.38 end
 			end
-			level = envelope(t)
-			levelStep = (envelope(t + 16 / RATE) - level) / 16
+			if wom then
+				levelStep = (envelope(t) * (0.25 + 0.75 * open) - level) / 16
+			else
+				level = envelope(t)
+				levelStep = (envelope(t + 16 / RATE) - level) / 16
+			end
 		end
 		local x
 		if kind == 0 then

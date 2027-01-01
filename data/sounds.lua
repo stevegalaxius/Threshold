@@ -58,6 +58,9 @@
 	  tail = { seconds, share }   part of the fade that hangs on for longer
 	  gain, drive, trem = { times a second, depth 0..1 }
 	  rough = { times a second, depth 0..1 }   the level tears about at random
+	  wom = { from, to, settling, octaves }   its filter opens and shuts that
+	         many octaves, from Hz times a second and then to Hz: womwomwom.
+	         The filter's own Hz is where it's shut. Wants harmonics (stack)
 	  comb = { f, back, lp }   heard down a pipe f Hz long: noise comes out
 	         with a note and its harmonics. back = how much rings on (0..0.95,
 	         below 0 for a pipe shut at one end), lp = what the walls soak up
@@ -349,34 +352,35 @@ sound { id = "mend_off", gain = 0.24, vary = 0.03, layers = {
 
 -- Out in space --------------------------------------------------------------
 
--- A tractor beam taking hold: a magnet winds up and bites, and the slack comes
--- out of the straps. Losing it: the magnet lets go and runs down.
-sound { id = "tow_on", gain = 0.3, drive = 0.6, vary = 0.03, layers = {
-	{ wave = "stack", f = { 38, 74, 0.09 }, n = 22, slope = 0.5, voices = 2, detune = 0.004, wobble = { 30, 0.015 }, bp = 500, q = 0.5, a = 0.05, h = 0.2, d = 0.08, gain = 0.6 },
-	{ wave = "struck", object = "crate", at = 0.16, pitch = 0.55, from = 30, gain = 1 },
-	{ wave = "struck", object = "strap", at = 0.13, pitch = 0.6, gain = 0.8 },
-	{ wave = "struck", object = "latch", at = 0.2, pitch = 0.6, from = 27, gain = 0.4 },
+-- A tractor beam taking hold: womwomwom, faster as it grips, up to the note the
+-- steady beam hums (164 Hz). Losing it: slower, and sinking.
+sound { id = "tow_on", gain = 0.3, drive = 0.6, vary = 0, takes = 1, layers = {
+	{ wave = "stack", f = { 110, 164, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.5 },
+	{ wave = "stack", f = { 164.8, 245.7, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.275 },
+	{ wave = "stack", f = { 55, 82, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.3 },
 } }
 
-sound { id = "tow_off", gain = 0.3, drive = 0.6, vary = 0.03, layers = {
-	{ wave = "struck", object = "latch", pitch = 0.7, from = 27, gain = 0.6 },
-	{ wave = "stack", f = { 74, 30, 0.1 }, n = 22, slope = 0.5, voices = 2, detune = 0.004, wobble = { 30, 0.015 }, at = 0.01, bp = 500, q = 0.5, a = 0.005, h = 0.05, d = 0.14, gain = 0.7 },
-	{ wave = "struck", object = "strap", at = 0.03, pitch = 0.8, gain = 0.7 },
-	{ wave = "noise", at = 0.01, bp = { 700, 250, 0.1 }, q = 0.6, a = 0.005, h = 0.02, d = 0.09, gate = { 60, 0.9, 0.2, 0.2 }, gain = 0.25 },
+sound { id = "tow_off", gain = 0.3, drive = 0.6, vary = 0, takes = 1, layers = {
+	{ wave = "stack", f = { 164, 82, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.5 },
+	{ wave = "stack", f = { 245.7, 122.9, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.275 },
+	{ wave = "stack", f = { 82, 41, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.3 },
 } }
 
--- A drone back in its bay: the two latches it left by (fire_drone), catching it.
-sound { id = "drone_back", gain = 0.3, drive = 0.2, vary = 0.03, layers = {
-	{ wave = "shock", n = 6, len = 0.0009, spread = 0.006, through = { 390, 16, 0.013, 0.4, 0.85 }, gain = 0.8, pan = 0.25 },
-	{ wave = "shock", n = 5, len = 0.0005, spread = 0.004, at = 0.07, through = { 620, 14, 0.01, 0.4, 0.85 }, gain = 1, pan = -0.3 },
-	{ wave = "struck", object = "latch", at = 0.07, pitch = 0.9, from = 27, upto = 60, gain = 0.9 },
-	{ wave = "struck", object = "tray", pitch = 1.1, gain = 0.3 },
+-- A drone back in its bay: it drops in its cradle and the door shuts.
+sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
+	{ wave = "struck", object = "tray", gain = 0.8 },
+	{ wave = "struck", object = "latch", at = 0.07, pitch = 0.9, from = 27, gain = 0.5 },
+	{ wave = "struck", object = "knock", at = 0.2, pitch = 0.9, gain = 0.8 },
+	{ wave = "struck", object = "latch", at = 0.21, pitch = 0.65, from = 27, gain = 0.6 },
 } }
 
--- The police scanning you: one pass of a bar of light dragging over the plating.
-sound { id = "scan", gain = 0.22, drive = 0.6, vary = 0.01, takes = 2, layers = {
-	{ wave = "stack", f = 67, n = 48, slope = 0.15, voices = 2, detune = 0.003, bp = { 300, 3400, 0.42 }, q = 2.6, a = 0.25, h = 0.65, d = 0.12, rough = { 36, 0.5 }, gain = 0.7 },
-	{ wave = "noise", bp = { 400, 3800, 0.42 }, q = 1.6, a = 0.25, h = 0.65, d = 0.12, gate = { 55, 0.75, 0.75, 1 }, gain = 0.25, wide = true },
+-- The police scanning you: one pass of it swelling through the hull. No scraps of
+-- pitched noise (grains) in here: they sounded like pouring water.
+sound { id = "scan", gain = 0.24, vary = 0, takes = 2, layers = {
+	{ wave = "stack", f = 92, n = 10, slope = 0.8, voices = 2, detune = 0.004, lp = 420, a = 0.4, h = 0.2, d = 0.16, gain = 0.35 },
+	{ wave = "stack", f = 138, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.4 },
+	{ wave = "stack", f = 206.8, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.22 },
+	{ wave = "stack", f = 69, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.24 },
 } }
 
 -- Shot at while flying: a gate or mass driver letting go.

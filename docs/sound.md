@@ -153,7 +153,7 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.
 - **Out in space:** `beams` in `src/sound.lua` plays `tow_on` and `tow_off` when a tractor takes hold or loses
   hold (yours, or a station's or gate's on you; something brought aboard isn't lost). `scanned` plays `scan`
-  for as long as the police do.
+  for as long as the police do. Both are a chord whose filter opens and shuts (`wom`): womwomwom.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered
