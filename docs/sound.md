@@ -148,6 +148,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   come from one pocket radio, after the PDA in S.T.A.L.K.E.R., and `comms` is the line opening; a pager's buzz was
   turned down twice. The till (`cash`) needs all of its parts to be heard as one: a ratchet, a bell
   around 2.4 kHz that rings for a second, and a drawer with coins. A short bell alone wasn't a cash register.
+- **Jobs:** `job_done` and `job_failed` come from the same radio as `message`, for quests and for what you carry on
+  contract (`quest_completed`, `contract_done` and their failures). A bounty payout is a notice marked `paid`, and plays
+  `bounty` instead of `notify`.
 - **In a fight:** `missile_warning` is one pulse; `missileWarning` in `src/sound.lua` sends them from the
   missile's side, every 0.5 s far off down to 0.075 s at the end. `dry` and `flare` are events for an empty
   gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.
@@ -159,7 +162,7 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   Neither may have a chord: one machine's note is fine, but two notes in tune are music, and the pads and
   the transporter's shimmer that came before these were turned down for it, however good they sounded.
 - **At the station:** `repairs` in `src/sound.lua` runs an impact wrench (`wrench_1` to `wrench_3`) on a bolt
-  every couple of seconds while your armor goes up, then `mend_done`. It is off around the hull, dull and
+  every couple of seconds while your armor goes up. It is off around the hull, dull and
   quiet, with gaps: you hear it for minutes while you do something else. A wrench is the motor stopped by each
   blow and winding up again, and the puff of air. The blows are noise: with resonances, the same few notes 15
   times a second were a bone xylophone. `handled` is the event for your hands in a hold (`src/ui/cargo.lua`):

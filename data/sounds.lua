@@ -364,7 +364,7 @@ sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 
 -- Your ship being repaired, for as long as it takes: someone with an impact
 -- wrench, a bolt at a time. src/sound.lua keeps it in the background, off around
--- the hull. mend_done says it's finished.
+-- the hull.
 sound { id = "wrench_1", gain = 0.34, drive = 1.4, vary = 0.05, layers = {
 	{ wave = "wrench", f = 520, blows = 15, spin = 0.16, run = 0.85, tone = 0.75, clank = 1, body = 1.5, air = 0.8, a = 0.004, h = 0.91, d = 0.07, gain = 1 },
 } }
@@ -515,6 +515,35 @@ sound { id = "say_t", gain = 0.14, vary = 0.06, lp = 3000, layers = {
 sound { id = "say_end", gain = 0.14, vary = 0.05, takes = 2, lp = 2200, layers = {
 	{ wave = "noise", bp = 1100, q = 0.7, h = 0.05, d = 0.008, rough = { 120, 0.8 }, drive = 2, gain = 1 },
 	{ wave = "struck", object = "click", at = 0.06, pitch = 0.65, from = 80, gain = 0.5 },
+} }
+
+-- A job done, and one that fell through, on the same pocket radio: two quick and
+-- a long one up, or two falling and the channel goes dead.
+sound { id = "job_done", gain = 0.17, vary = 0.02, lp = 4200, layers = {
+	{ wave = "noise", bp = 1900, q = 0.7, a = 0.002, h = 0.04, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.3 },
+	{ wave = "stack", f = 700, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.05, bp = 1650, q = 0.6, a = 0.002, h = 0.04, d = 0.005, rough = { 160, 0.35 }, drive = 2, gain = 0.5 },
+	{ wave = "stack", f = 700, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.125, bp = 1650, q = 0.6, a = 0.002, h = 0.04, d = 0.005, rough = { 160, 0.35 }, drive = 2, gain = 0.5 },
+	{ wave = "stack", f = 1040, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.2, bp = 1650, q = 0.6, a = 0.002, h = 0.13, d = 0.005, rough = { 160, 0.35 }, drive = 2, gain = 0.55 },
+	{ wave = "noise", at = 0.05, bp = 1900, q = 0.7, a = 0.002, h = 0.3, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.07 },
+	{ wave = "noise", at = 0.35, bp = 1300, q = 0.7, a = 0.002, h = 0.05, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.24 },
+} }
+
+sound { id = "job_failed", gain = 0.17, vary = 0.02, lp = 3600, layers = {
+	{ wave = "noise", bp = 1500, q = 0.7, a = 0.002, h = 0.06, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.3 },
+	{ wave = "stack", f = 760, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.07, bp = 1650, q = 0.6, a = 0.002, h = 0.09, d = 0.005, rough = { 160, 0.35 }, drive = 2, gain = 0.5 },
+	{ wave = "stack", f = { 540, 430, 0.09 }, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.2, bp = 1650, q = 0.6, a = 0.002, h = 0.2, d = 0.005, rough = { 160, 0.35 }, drive = 2, gain = 0.55 },
+	{ wave = "noise", at = 0.07, bp = 1900, q = 0.7, a = 0.002, h = 0.34, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.08 },
+	{ wave = "noise", at = 0.42, bp = 1100, q = 0.7, a = 0.002, h = 0.16, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.34 },
+	{ wave = "struck", object = "click", at = 0.6, pitch = 0.9, from = 89, upto = 112, gain = 0.4 },
+} }
+
+-- A bounty paid out: coins counted onto a tray.
+sound { id = "bounty", gain = 0.25, vary = 0.02, layers = {
+	{ wave = "struck", object = "coins", pitch = 1.1, gain = 0.55 },
+	{ wave = "struck", object = "coins", at = 0.16, gain = 0.6 },
+	{ wave = "struck", object = "coins", at = 0.33, pitch = 0.94, gain = 0.75 },
+	{ wave = "struck", object = "knock", at = 0.335, gain = 0.35 },
+	{ wave = "struck", object = "tray", at = 0.5, pitch = 0.75, gain = 0.55 },
 } }
 
 -- Trade done: ka-ching. The lever's ratchet and the works dropping, a desk

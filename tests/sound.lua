@@ -220,15 +220,19 @@ return function()
    assert(not steady('tractor'),'the beam still hums as if it were looking for something')
    p.towTarget=nil;assert(not steady('tow'),'the tow is heard after it was lost')
    events.emit('drone_back',p,'drone_s');assert(heard('drone_back'),'a drone came back silently')
-   -- the repair bay, for as long as the armor goes up, and the last plate
+   -- the repair bay, for as long as the armor goes up, and nothing at the end
    local armor=p.armor
    p.repairOrder={};local bolts=0
    for _=1,40 do now=now+.1;p.armor=p.armor+.1;Sound.update(g);for n=1,3 do if has(sent.shots,'wrench_'..n,Mixer.SHOT,0) then bolts=bolts+1 end end end
    assert(bolts==2,'repairs sound wrong: '..bolts..' bolts in 4 s')
-   p.repairOrder=nil;now=now-.9;assert(heard('mend_done') and not heard('mend_done'),'the end of the repairs should be heard once')
+   p.repairOrder=nil;now=now-.9;assert(not heard('mend_done'),'the repairs end with a noise close up')
    p.repairOrder={};now=now+1;assert(not heard('wrench_1') and not heard('wrench_2') and not heard('wrench_3'),'a bay with no steel is at work')
    p.repairOrder=nil;p.armor=armor
    for what,id in pairs({up='up_tiny',down='down_tiny',fit='fit',unfit='unfit'}) do events.emit('handled',what,'fuel',0.01);assert(heard(id),what..' is silent') end
+   -- jobs and bounties, and a payout is not a notice as well
+   for what,id in pairs({quest_completed='job_done',quest_failed='job_failed',contract_done='job_done',contract_failed='job_failed'}) do events.emit(what,{});assert(heard(id),what..' is silent') end
+   events.emit('notice',{kind='news',paid=true});Sound.update(g)
+   assert(has(sent.shots,'bounty',Mixer.SHOT,0) and not has(sent.shots,'notify',Mixer.SHOT,0),'a bounty paid out sounds like any notice')
    -- the police scan only while they scan, from end to end and back, and not by eye
    local ch={scriptId='inspection',node='scanning',listener=p,v={scanner=true}}
    p.comms=ch;local from=steady('scan');now=now+1.4;local to=steady('scan')

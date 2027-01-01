@@ -25,6 +25,9 @@
 	handled(what, item, count) for you moving something by hand in a hold: what is
 	up, down, fit or unfit (src/ui/cargo.lua);
 	notice(n) for a new notification, window(open) for a screen opening or closing,
+	contract_done(task) and contract_failed(task) for freight, passengers or a ship
+	the player was carrying (src/player_contracts.lua; quests have quest_completed
+	and quest_failed),
 	said(text, who, opening) for a line from the other side showing in the call
 	window (opening: the first of a call; no text: the call is over).
 	Civilian scavenging emits salvage_sale(npcId, stationId, itemCounts, credits).
