@@ -123,8 +123,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   Few knocks, each heavy (`through` from 45 to 80 Hz, with a quieter bright one on its front), and
   air for the movement. Taking the loudest layer out of a recipe turns up all the others:
   compare the levels before and after.
-- **Peaking.** A low `shock` as tall as what came before it is heard as clipping. Turn it down and
-  leave the rest alone: a longer `through` (0.1 s) to soften it made tubular bells of it.
+- **Small real things.** Latches, crates, doors: don't invent them out of `shock` and `tear`.
+  A low `shock` is nearly a square wave, which is heard as clipped, and a longer ring to hide that is
+  tubular bells. Use `wave = "struck"`, whose resonances are measured from real objects.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
   has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
   a monitor degaussing.
@@ -141,6 +142,10 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   `data/sounds/` folder.
 - **A steady sound:** a function in `voices.lua` and a `voice(...)` line in
   `src/sound.lua`.
+
+- **A new real object:** `tools/sound/struck.py` measures a short recording (140 resonances, each
+  with its own start, pitch and decay) and prints `data/struck.lua`. The game has the numbers, not
+  the recording. Only use recordings that are free to use: the ones there now are from Kenney's CC0 packs.
 
 Render to WAV without starting the game (needs `luajit`):
 

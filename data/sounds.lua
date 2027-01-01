@@ -43,6 +43,9 @@
 	         beam   the beam laser (voices.lua) sinking away from the moment
 	                it starts: on for h seconds, then out over d.
 	                hit = 0..1, how much it is burning something
+	         struck a real thing struck or set down: object = one of data/struck.lua
+	                (latch, click, strap, crate, tray, knock, drop, door, sack,
+	                plate, hull), pitch = 1 as measured, stray = how far takes differ
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
 	         fire   noise in some 25 bands, each with its own rise and fall:
@@ -227,32 +230,28 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- A crate lands in the hold, thump-thump, and two latches catch it.
-sound { id = "pickup", gain = 0.44, drive = 0.3, takes = 4, vary = 0.08, layers = {
-	{ wave = "shock", n = 14, len = 0.006, spread = 0.02, soft = 0.02, at = 0, a = 0.002, through = { 82, 28, 0.045, 0.45, 0.6 }, gain = 1 },
-	{ wave = "shock", n = 8, len = 0.0009, spread = 0.012, at = 0, through = { 350, 20, 0.014, 0.4, 0.8 }, gain = 0.2 },
-	{ wave = "shock", n = 10, len = 0.005, spread = 0.018, soft = 0.02, at = 0.12, a = 0.002, through = { 92, 26, 0.035, 0.45, 0.6 }, gain = 0.4 },
-	{ wave = "shock", n = 5, len = 0.0006, spread = 0.004, at = 0.24, through = { 480, 16, 0.012, 0.4, 0.85 }, gain = 0.26, pan = -0.12 },
-	{ wave = "shock", n = 6, len = 0.001, spread = 0.006, at = 0.3, through = { 300, 18, 0.016, 0.4, 0.85 }, gain = 0.34, pan = 0.12 },
+-- A crate set down and a latch over it, both measured from real ones. Quiet:
+-- you hear it a lot, and it should be felt more than heard.
+sound { id = "pickup", gain = 0.3, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "crate", gain = 1 },
+	{ wave = "struck", object = "latch", at = 0.15, gain = 0.3, pan = 0.1 },
 } }
 
--- Blown out: the torpedo's launch, without its motor.
-sound { id = "eject", gain = 0.5, drive = 1.2, takes = 3, vary = 0.08, layers = {
-	{ wave = "noise", bp = { 3200, 1100, 0.09 }, q = 0.8, a = 0.002, d = 0.075, gain = 0.4, wide = true },
-	{ wave = "sine", f = { 120, 42, 0.05 }, d = 0.07, gain = 0.85 },
-	{ wave = "noise", bp = 700, d = 0.014, gain = 0.6 },
+-- A catch undone, and the load drops away.
+sound { id = "eject", gain = 0.34, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "click", gain = 0.45 },
+	{ wave = "struck", object = "drop", at = 0.16, gain = 1 },
 } }
 
--- The ship comes down, thump-thump, and the cradle takes hold of it: the same
--- clunk and air it lets go with (undock), so the two belong together. It
--- stays under the landing (level with it, it clipped), and there is one take:
--- now and then another came out with a spike.
+-- The ship comes down, thump-thump, and the cradle closes on it: a real steel
+-- plate and a real door (data/struck.lua), slowed down. Every made-up clunk
+-- here sounded clipped or like bells. Then the air.
 sound { id = "dock", gain = 0.8, drive = 0.4, takes = 1, vary = 0.05, max = 5, layers = {
 	{ wave = "shock", n = 26, len = 0.013, spread = 0.045, soft = 0.03, through = { 46, 24, 0.05, 0.5, 0.45 }, gain = 1 },
 	{ wave = "shock", n = 16, len = 0.0022, spread = 0.03, through = { 140, 26, 0.03, 0.45, 0.8 }, gain = 0.3, wide = true },
 	{ wave = "shock", n = 14, len = 0.009, spread = 0.03, soft = 0.03, at = 0.19, through = { 54, 24, 0.04, 0.5, 0.5 }, gain = 0.38 },
-	{ wave = "shock", n = 14, len = 0.008, spread = 0.02, at = 0.6, a = 0.002, through = { 62, 30, 0.045, 0.45, 0.6 }, gain = 0.55 },
-	{ wave = "shock", n = 9, len = 0.0009, spread = 0.012, at = 0.605, through = { 330, 20, 0.018, 0.4, 0.8 }, gain = 0.25 },
+	{ wave = "struck", object = "plate", pitch = 0.7, at = 0.6, gain = 0.16 },
+	{ wave = "struck", object = "door", pitch = 0.8, at = 0.61, gain = 0.07 },
 	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 0.82, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
 } }
 

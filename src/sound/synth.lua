@@ -23,7 +23,7 @@ local bit = require("bit")
 local bxor, lshift, rshift, tobit = bit.bxor, bit.lshift, bit.rshift, bit.tobit
 local sqrt, sin, exp, tan, abs, max, min, floor, pi = math.sqrt, math.sin, math.exp, math.tan, math.abs, math.max, math.min, math.floor, math.pi
 
-local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7 } }
+local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7, struck = 7 } }
 local RATE = Synth.RATE
 local TAU = 2 * pi
 
@@ -65,11 +65,16 @@ end
 -- (a resonance rings on after what set it off has died)
 local function combTail(l, pitch) return l.comb and 6.9 / (l.comb[1] * pitch) / -math.log(abs(l.comb[2])) or 0 end
 
+local STRUCK = require("data.struck")
 local function layerLength(l, long, pitch)
 	if l.wave == "fire" then
 		local t = 0
 		for _, p in ipairs(l.shape) do t = max(t, p[3] + p[4] + p[5] * 6.9) end
 		return ((l.at or 0) + t) * long
+	elseif l.wave == "struck" then
+		local t, o = 0, STRUCK[l.object] or error("nothing struck called " .. tostring(l.object))
+		for i = 1, #o, 5 do t = max(t, o[i] + o[i + 2] * 6.9) end
+		return ((l.at or 0) + t / 1000) * long
 	elseif l.wave == "shock" and not l.d then return ((l.at or 0) + (l.spread or 0.08) * 6 + (l.len or 0.006) * 40) * long end
 	return (l.at or 0) * long + ((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long + combTail(l, pitch)
 end
@@ -129,6 +134,32 @@ local function ring(src, count, l, f0, long, cutoff, s, pause)
 	end
 	local g = 1 / max(1e-6, total) ^ 0.5
 	for i = 0, count - 1 do src[i] = src[i] * g end
+	return s
+end
+
+-- wave = "struck": a real thing being struck, slid or set down (object, one of
+-- data/struck.lua): every resonance measured from it, each starting at its own
+-- moment. No two takes are quite the same: each strays in pitch, length and
+-- level, as it would struck in another spot.
+local function struck(src, count, l, long, pitch, s, pause)
+	local o, stray = STRUCK[l.object], l.stray or 0.03
+	for k = 1, #o, 5 do
+		if pause and k % 40 == 1 then pause() end
+		s = nextRandom(s); local f = o[k + 1] * pitch * (1 + s * NOISE * stray)
+		s = nextRandom(s); local tau = o[k + 2] / 1000 * long * (1 + s * NOISE * stray * 3)
+		s = nextRandom(s); local amp = o[k + 3] / 1000 * (1 + s * NOISE * min(0.5, stray * 6))
+		if f < RATE * 0.42 then
+			local first, w, d = floor(o[k] / 1000 * long * RATE), TAU * f / RATE, exp(-1 / (tau * RATE))
+			local b1, b2, p = 2 * d * math.cos(w), -d * d, o[k + 4] / 100
+			-- (the two samples before the first, so it starts on its own phase)
+			local y1, y2 = amp * sin(p - w) / d, amp * sin(p - 2 * w) / (d * d)
+			for i = first, min(count - 1, first + floor(tau * 6.9 * RATE)) do
+				local y = b1 * y1 + b2 * y2
+				y2, y1 = y1, y
+				src[i] = src[i] + y
+			end
+		end
+	end
 	return s
 end
 
@@ -425,7 +456,7 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 	local first = floor((l.at or 0) * long * RATE)
 	local attack, hold = max(0.0004, (l.a or 0) * long), (l.h or 0) * long
 	local decay = (l.d or 0.1) * long
-	local count = (wave == "fire" or wave == "shock" and not l.d) and n - first or min(n - first, floor(((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long * RATE))
+	local count = (wave == "fire" or wave == "struck" or wave == "shock" and not l.d) and n - first or min(n - first, floor(((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long * RATE))
 	-- Struck things and stacks are worked out first, then shaped like the
 	-- rest; a struck one fades by itself.
 	local src
@@ -435,6 +466,8 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 			s = ring(src, count, l, f0, long, scale ^ CUTOFF, s, pause); hold = count
 		elseif wave == "grains" then
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
+		elseif wave == "struck" then
+			s = struck(src, count, l, long, scale ^ PITCH * (l.pitch or 1), s, pause); hold = count
 		elseif wave == "shock" then
 			s = shock(src, count, l, long, s, pause); hold = l.d and hold or count
 		elseif wave == "beam" then
