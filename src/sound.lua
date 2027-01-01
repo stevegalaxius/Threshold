@@ -281,7 +281,6 @@ end
 -- for who is near; where they are is read every frame.
 local function lookAround()
 	local ships, station, stationD = {}, nil, math.huge
-	local whale, whaleX, whaleY
 	local reach = camera.half * 4
 	Live.each(game, function(e, x, y, scene)
 		if e.kind == "ship" then
@@ -290,11 +289,10 @@ local function lookAround()
 		elseif e.kind == "station" then
 			local d = sqrt((x - camera.x) ^ 2 + (y - camera.y) ^ 2) - (e.radius or 300)
 			if d < stationD then station, stationD = e, d end
-		elseif e.role == "whale" then whale, whaleX, whaleY = e, x, y
 		end
 	end)
 	local placeId, close, home = Sound.closest()
-	near = { place = placeId, close = close, home = home, ships = closest(ships, 9), station = station, stationD = stationD, whale = whale, whaleX = whaleX, whaleY = whaleY }
+	near = { place = placeId, close = close, home = home, ships = closest(ships, 9), station = station, stationD = stationD }
 end
 
 -- How much something coming at you or going away is shifted. Sound here
@@ -392,17 +390,31 @@ local function playerSounds(p, now)
 end
 
 -- What's around you (data/ambience.lua): the nearest station's hum, or your
--- own ship's, with the layers and the odd noises of wherever that is, and the
--- whale.
-local PANS = { hall = 0, rubble = 0, roar = 0, hollow = 0, strain = 0.45, motor = -0.4, vents = 0.5, crowd = -0.25, racks = 0.3, ice = 0 }
+-- own ship's, with the layers and the odd noises of wherever that is.
+-- (The whale at Pluto is silent. It's dead, and both sounds it had were wrong.)
+local PANS = { strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
+local WIDE = { hall = true, rush = true, grit = true, ice = true }      -- all round you: two of it, one to either side
+local MOVING = { rush = true, grit = true, ice = true }      -- only as you go
+local going, movedAt = 0, nil
+local function layer(id, key, level, cutoff, echo, c)
+	local p1 = MOVING[id] and going or 1
+	if WIDE[id] then
+		voice(key .. id .. 1, id, 1, c, level * 0.75, -0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
+		voice(key .. id .. 2, id, 1, (c + 0.37) % 1, level * 0.75, 0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
+	else voice(key .. id, id, 1, c, level, PANS[id] or 0, cutoff, echo, 1, p1, 0, 0, 0) end
+end
 local function layers(where, gain, cutoff, echo, c)
-	for id, level in pairs(Around.layers(where)) do
-		-- (what's all round you is two of it, one to either side)
-		if PANS[id] == 0 then
-			voice(where.key .. id .. 1, id, 1, c, level * gain * 0.75, -0.6, cutoff, echo, 1, 1, 0.5, 0, 0)
-			voice(where.key .. id .. 2, id, 1, (c + 0.37) % 1, level * gain * 0.75, 0.6, cutoff, echo, 1, 1, 0.5, 0, 0)
-		else voice(where.key .. id, id, 1, c, level * gain, PANS[id] or 0, cutoff, echo, 1, 1, 0, 0, 0) end
-	end
+	for id, level in pairs(Around.layers(where)) do layer(id, where.key, level * gain, cutoff, echo, c) end
+end
+-- How fast you're going, 0..1: nothing below a crawl, most of it by an
+-- ordinary cruise (about 650 px/s), all of it on the boost. It takes a moment
+-- to catch up, so a tap on the brakes isn't a gasp.
+local function howFast(p, dt)
+	local speed = 0
+	if p then speed = sqrt(camera.vx ^ 2 + camera.vy ^ 2) end
+	local goal = max(0, min(1, (speed - 40) / 1800)) ^ 0.6
+	going = going + (goal - going) * (1 - exp(-dt / 0.35))
+	if goal == 0 and going < 0.01 then going = 0 end
 end
 local function oddNoises(where, now, gain, cutoff)
 	Around.events(where, now, function(id, scale, g, pan, far, rate) shot(id, scale, g * gain, pan, cutoff, 0.5 + 0.4 * far, far, rate) end)
@@ -421,6 +433,7 @@ local function surroundings(p, now)
 			layers(where, (docked and 1 or 0.5) * close, docked and 9000 or 1400, 0.45, c)
 			if close > 0.4 then oddNoises(where, now, docked and 1 or 0.45, docked and 7000 or 1200) end
 		end
+		near.hum = close
 		room = docked and 1 or close * 0.4
 	end
 	-- (docked, the station's hum is the ship's too)
@@ -430,20 +443,10 @@ local function surroundings(p, now)
 		-- what's outside steps back for a place's music, and for a station's noise
 		local out = (1 - 0.4 * (near.close or 0)) * (1 - 0.6 * room)
 		voice("deep", "deep", 1, c, 0.5 - 0.15 * (near.close or 0), 0, 20000, 0.3, 1, 1, 0, 0)
+		-- (a lane and a planet's air have winds of their own)
+		if p and not flying and not p.reentry then layer("rush", "", 0.6, 12000, 0.2, 0.5) end
 		layers(where, out, 9000, 0.4, c)
 		oddNoises(where, now, out, 6000)
-	end
-	-- The whale: heard from its hide, not its middle, which is 2,000 px in.
-	if near.whale and not docked then
-		local dx, dy = near.whaleX - camera.x, near.whaleY - camera.y
-		local d = sqrt(dx * dx + dy * dy)
-		local k = d > 0 and max(0, d - 1500) / d or 0
-		local g, _, cutoff = heard(camera.x + dx * k, camera.y + dy * k, 2.5)
-		if g then
-			local where = { key = "whale", whale = true }
-			layers(where, g, cutoff, 0.6, 0.5)
-			oddNoises(where, now, g, cutoff)
-		end
 	end
 	return room
 end
@@ -478,8 +481,9 @@ function Sound.music(now)
 	heat = max(0, heat - 0.12 * max(0, min(1, now - heatAt))); heatAt = now
 	local p = game and game.player
 	local docked = p and p.dockState and p.dockState.done
-	-- (docked, the station comes first: only a trace of the planet under it)
-	return near.place or "menu", docked and 0.35 * (near.close or 0) or near.close or 0, docked and 0 or max(0, min(1, (heat - 0.3) / 0.7))
+	-- (none docked, not even quietly: chords under a station's hum fight it. And
+	-- it steps back as you come up to one)
+	return near.place or "menu", docked and 0 or (near.close or 0) * (1 - 0.7 * (near.hum or 0)), docked and 0 or max(0, min(1, (heat - 0.3) / 0.7))
 end
 
 -- Once a frame -------------------------------------------------------------------
@@ -510,6 +514,7 @@ function Sound.update(current, quiet)
 		if alive then shipSounds(p, game, true); playerSounds(p, now) end
 		for _, s in ipairs(near.ships) do shipSounds(s.e, s.scene, false) end
 		missileSounds()
+		howFast(alive and p, min(0.1, now - (movedAt or now))); movedAt = now
 		room = surroundings(alive and p, now)
 	end
 	-- a thread that has fallen behind gets no more to do

@@ -8,6 +8,9 @@
 	           id is a recipe (data/sounds.lua), or "talk": someone on the
 	           station's speakers, too far down the corridor to follow
 
+	Out in space `rush` is added everywhere, and it, grit and ice follow how fast
+	you're going (src/sound.lua).
+
 	stations[role] is by what a station is for (its role in
 	src/world_layout.lua); people[place] is added to it, by whose sound the
 	place has (data/music.lua), at any of theirs. space[planet] is by system;
@@ -15,18 +18,21 @@
 ]]
 return {
 stations = {
-	-- where people live: a crowd through the walls, fans, doors
-	residential = { layers = { crowd = 0.5, hall = 0.3, racks = 0.14 }, events = {
-		{ "amb_door", every = { 14, 34 }, scale = { 0.8, 1.2 }, gain = 0.3, far = 0.5 },
-		{ "talk", every = { 24, 60 }, gain = 0.34, far = 0.6 } } },
-	-- a port: loads set down, hoists, the speakers always on
-	trade = { layers = { crowd = 0.26, motor = 0.34, hall = 0.34 }, events = {
+	-- where people live: fans, pipes, a lift, doors. (There was a crowd here and
+	-- in the ports. Talk with the words taken out is heard as random beeps.)
+	residential = { layers = { hall = 0.34, racks = 0.16, vents = 0.14, motor = 0.16 }, events = {
+		{ "amb_door", every = { 12, 32 }, scale = { 0.8, 1.2 }, gain = 0.3, far = 0.5 },
+		{ "amb_air", every = { 30, 70 }, scale = { 0.7, 1 }, gain = 0.18, far = 0.55 },
+		{ "talk", every = { 120, 260 }, gain = 0.13, far = 0.65 } } },
+	-- a port: loads set down, hoists, now and then the speakers
+	trade = { layers = { motor = 0.34, hall = 0.38, racks = 0.08 }, events = {
 		{ "amb_load", every = { 7, 20 }, scale = { 0.8, 2 }, gain = 0.4, far = 0.5 },
 		{ "amb_hoist", every = { 16, 38 }, scale = { 0.9, 1.5 }, gain = 0.3, far = 0.45 },
-		{ "talk", every = { 18, 44 }, gain = 0.38, far = 0.55 } } },
-	customs = { layers = { crowd = 0.16, motor = 0.24, racks = 0.2, hall = 0.3 }, events = {
+		{ "talk", every = { 80, 180 }, gain = 0.15, far = 0.6 } } },
+	customs = { layers = { motor = 0.24, racks = 0.2, hall = 0.34 }, events = {
 		{ "amb_door", every = { 10, 26 }, scale = { 0.8, 1.3 }, gain = 0.34, far = 0.45 },
-		{ "talk", every = { 14, 36 }, gain = 0.38, far = 0.5 } } },
+		{ "amb_bolts", every = { 24, 60 }, scale = { 1, 1.4 }, gain = 0.26, far = 0.5 },
+		{ "talk", every = { 80, 180 }, gain = 0.15, far = 0.6 } } },
 	-- a factory floor below you
 	industrial = { layers = { motor = 0.45, vents = 0.26, hall = 0.2 }, events = {
 		{ "amb_press", every = { 5, 9 }, scale = { 1, 1.5 }, gain = 0.5, far = 0.5 },
@@ -55,7 +61,6 @@ people = {
 	mars = { motor = 0.14 },      -- Zhuhai: there is always a shift on
 	uranus = { racks = 0.1, vents = 0.1 },
 	brand = { strain = 0.2 },     -- bought second hand
-	jupiter = { crowd = 0.08 },
 	pluto = { strain = 0.16 },
 },
 space = {
@@ -63,23 +68,20 @@ space = {
 	-- close to the Sun the hull is always swelling or shrinking
 	mercury = { layers = { hall = 0.28 }, events = { { "amb_tick", every = { 4, 13 }, scale = { 0.6, 1.4 }, gain = 0.26, far = 0.25 } } },
 	venus = { layers = { hall = 0.32 }, events = { { "amb_tick", every = { 9, 26 }, scale = { 0.7, 1.3 }, gain = 0.22, far = 0.28 } } },
-	-- the belts: grit on the hull, and the big ones finding each other
-	belt = { layers = { rubble = 0.62, hall = 0.06 }, events = {
+	-- the belts: grit on the hull as you go, and the big ones finding each other
+	belt = { layers = { grit = 0.5, hall = 0.3 }, events = {
 		{ "hit_rock", every = { 3, 11 }, scale = { 1, 3 }, gain = 0.42, far = 0.5 },
 		{ "rock_break", every = { 26, 70 }, scale = { 1.4, 2.6 }, gain = 0.4, far = 0.7 } } },
-	-- the giants: a roar under everything
-	jupiter = { layers = { roar = 0.6, hall = 0.12 } },
-	saturn = { layers = { roar = 0.34, ice = 0.34, hall = 0.14 } },
-	uranus = { layers = { roar = 0.22, hall = 0.34 } },
-	neptune = { layers = { roar = 0.42, strain = 0.14, hall = 0.18 } },
-	-- nothing out here, and it's cold
-	pluto = { layers = { hall = 0.44, strain = 0.22 }, events = { { "amb_tick", every = { 14, 40 }, scale = { 1, 1.8 }, gain = 0.22, far = 0.35 } } },
+	-- the giants: the ship hums with their field
+	jupiter = { layers = { field = 0.38, hall = 0.2 } },
+	saturn = { layers = { field = 0.2, ice = 0.34, hall = 0.24 } },
+	uranus = { layers = { field = 0.14, hall = 0.34 } },
+	neptune = { layers = { field = 0.27, hall = 0.28 } },
 },
 -- systems that sound like another
-like = { ring = "belt", shoals = "belt", earth = "open", mars = "open", antichthon = "open" },
--- The whale is dead: cold, hollow, and now and then a rib settles.
-whale = { layers = { hollow = 0.55 }, events = { { "amb_rib", every = { 9, 30 }, scale = { 0.9, 1.7 }, gain = 0.5, far = 0.3 } } },
--- What the speakers say. Nobody can make it out.
+like = { ring = "belt", shoals = "belt", earth = "open", mars = "open", antichthon = "open", pluto = "open" },
+-- What the speakers say. Nobody can make it out, and it
+-- is rare: often or loud, it is the only thing you hear.
 talk = {
 	'"Bay four, clear the floor. Bay four."', '"Would the captain at berth nineteen report to the harbour office."',
 	'"Second shift, second shift."', '"Passengers for the outbound cycler, please have your papers ready."',

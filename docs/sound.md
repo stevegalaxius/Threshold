@@ -186,19 +186,22 @@ rumble through the hull) and what is outside it. A station is its hum (`Voices.s
 alone) with more laid over it. Both are put together in [`data/ambience.lua`](../data/ambience.lua) by
 `src/sound/around.lua`:
 
-- **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes, a
-  crowd through a wall, metal under strain, a belt's grit and grinding, ring ice, a giant's roar.
+- **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes,
+  metal under strain, a belt's grit, ring ice, a giant's field.
+- **Motion** is the rush past the hull (`Voices.rush`), added everywhere out in space. It, grit and ice take `p1` from
+  how fast you're going (`howFast` in `src/sound.lua`) and are silent at rest.
 - **Events** are one-offs heard now and then from far off: doors, hoists, presses, a wrench, loads set down, the
   station's speakers (`amb_*` in `data/sounds.lua`, made of the parts of the airlock and the cargo sounds, which were
   liked).
 
 A station gets its mix from its `role` in `src/world_layout.lua`, and a little more from whose it is. Space gets it from
-the system. To add a texture, write the function and give it a place in `data/ambience.lua` and in `PANS` in
-`src/sound.lua`.
+the system. To add a texture, write the function and give it a place in `data/ambience.lua` and in `PANS` (to
+one side) or `WIDE` (all round you) in `src/sound.lua`.
 
 Music belongs to places. `Sound.closest` finds the nearest planet, moon or port and how near it is: full from well inside
 its map, gone 35,000 px past the edge. As you come up on it only the tops of its swells show through at first, so its
-tones bleed into the sound of the ship. Docked, the planet is a trace under the station.
+tones bleed into the sound of the ship. Docked, there is none: even faint chords fight the
+station's hum, so it steps back as you come up to a station.
 
 `data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
 their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
@@ -216,6 +219,8 @@ with the first set:
   what moves is small, quick, or a machine being switched on and off (`tests/sound.lua` checks open space).
 - **A dozen pads that blur together.** Keys, chords and filter settings don't tell places apart by ear. A different way of
   making the sound does.
+- **Air buffeting.** What moves 3 to 25 times a second. Two low notes a few Hz apart do it, and so does low noise, so a
+  giant hums on the ship's own note (`tests/sound.lua` measures it).
+- **Random beeps.** Talk with its words taken out, as a crowd. One far, quiet, rare announcement is fine.
 
-The whale at Pluto is dead. It groaned at first, which was wrong: now it is cold hollow air (`Voices.hollow`) and a rib
-settling now and then.
+The whale at Pluto is silent, and Pluto's space is open space. A groan, then cold hollow air, were both wrong for it.

@@ -339,12 +339,6 @@ sound { id = "amb_tick", gain = 0.3, takes = 5, vary = 0.2, layers = {
 	{ wave = "struck", object = "knock", pitch = 1.5, long = 0.7, gain = 1 },
 	{ wave = "shock", len = 0.001, n = 3, spread = 0.004, through = { 240, 20, 0.03, 0.5, 0.8 }, gain = 0.5 },
 } }
--- A rib of the whale settling: one heavy knock, and dust.
-sound { id = "amb_rib", gain = 0.5, drive = 0.3, takes = 4, vary = 0.12, layers = {
-	{ wave = "shock", len = 0.006, n = 8, spread = 0.05, soft = 0.03, through = { 62, 24, 0.09, 0.5, 0.7 }, gain = 1 },
-	{ wave = "struck", object = "knock", at = 0.02, pitch = 0.4, long = 1.6, gain = 0.5 },
-} }
-
 -- The player's own hull is nearly gone: a klaxon, its motor winding up and
 -- running down behind a horn (the three bands are the horn's own notes).
 sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 2600, layers = {

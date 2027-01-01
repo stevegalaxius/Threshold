@@ -58,30 +58,31 @@ function Voices.hall(v, out, n)
 	for i, h in ipairs(HALL) do band(v, s[i], out, n, f * h[1], h[3], h[2] * (0.5 + 0.5 * v.p2 * i / 3) * 0.13 * v.p1) end
 end
 
--- A dead thing with the cold in it: a few wide hollows, and nothing moves.
-function Voices.hollow(v, out, n)
+-- The field of a giant planet, which the whole frame hums with: the ship's own
+-- note (Voices.deep: same pitch for the same char) with far more in it, and a
+-- thin steady hiss. Two low notes a few Hz apart beat, and low noise can't hold
+-- still, and both are heard as buffeting air; so it is neither, and one of it.
+function Voices.field(v, out, n)
 	clear(out, n)
-	local s = states(v, 4)
-	band(v, s[1], out, n, 61, 9, 0.16 * v.p1)
-	band(v, s[2], out, n, 94, 12, 0.12 * v.p1)
-	band(v, s[3], out, n, 173, 16, 0.08 * v.p1)
-	band(v, s[4], out, n, 412, 7, 0.02 * v.p1)
-end
-
--- The roar of a giant's weather and field, felt more than heard: broad and
--- low, with a rasp on it too quick to be a wave.
-function Voices.roar(v, out, n)
-	clear(out, n)
-	local s = states(v, 4)
-	band(v, s[1], out, n, 48, 1.2, 0.2 * v.p1)
-	band(v, s[2], out, n, 105, 1.4, 0.16 * v.p1)
-	band(v, s[3], out, n, 236, 2, 0.06 * v.p1)
-	local p, step = v.a or 0, 31 * (0.9 + 0.2 * v.char) / RATE
+	local s = states(v, 1)
+	band(v, s[1], out, n, 950, 0.5, 0.03 * v.p1)
+	local p, step, g = v.a or 0, 46 * (0.9 + 0.2 * v.char) / RATE, 0.16 * v.p1
 	for i = 0, n - 1 do
 		p = p + step; if p >= 1 then p = p - 1 end
-		out[i] = out[i] * (1 + 0.5 * (1 - 2 * p))
+		local w = p * TAU
+		out[i] = out[i] + (sin(w) * 0.5 + sin(2 * w + 0.7) * 0.6 + sin(3 * w + 2.1) * 0.34 + sin(4 * w + 4) * 0.2 + sin(5 * w + 1.2) * 0.13 + sin(7 * w + 3.3) * 0.07) * g
 	end
 	v.a = p
+end
+
+-- Going somewhere: a soft rush past the hull. p1 how fast, 0..1: louder and
+-- brighter with it, silent at rest. Two broad bands, kept above 300 Hz, so it
+-- is a whoosh and never a flutter.
+function Voices.rush(v, out, n)
+	clear(out, n)
+	local s, go = states(v, 2), v.p1
+	band(v, s[1], out, n, 420 + 380 * go, 0.55, 0.075 * go)
+	band(v, s[2], out, n, 1300 + 1500 * go, 0.6, 0.036 * go * go)
 end
 
 -- A big electric motor some decks away: one shaft and its gear teeth. It runs
@@ -158,55 +159,6 @@ function Voices.vents(v, out, n)
 	band(v, s[3], out, n, 2600, 0.8, (0.012 + 0.1 * v.valve * v.valve) * v.p1)
 end
 
--- A crowd through a wall: half a dozen people talking at once, each with a
--- pitch, a pace and a mouth of their own, and the words gone.
-local TALKERS = 6
-function Voices.crowd(v, out, n)
-	clear(out, n)
-	local dt = n / RATE
-	v.who = v.who or {}
-	for k = 1, TALKERS do
-		local t = v.who[k]
-		if not t then t = { f = 88 + 120 * roll(v), p = roll(v), left = 3 * roll(v), g = 0, goal = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0, m1 = 450, m2 = 1100 }; v.who[k] = t end
-		t.left = t.left - dt
-		if t.left <= 0 then
-			-- a syllable, the gap after it, or a turn to listen
-			if t.goal > 0 then t.goal = 0; t.left = roll(v) < 0.1 and 1 + 4 * roll(v) or 0.03 + 0.07 * roll(v)
-			else
-				t.goal = 0.5 + 0.5 * roll(v); t.left = 0.09 + 0.17 * roll(v)
-				t.m1, t.m2, t.lilt = 320 + 420 * roll(v), 850 + 900 * roll(v), 0.92 + 0.2 * roll(v)
-			end
-		end
-		local was = t.g
-		t.g = toward(was, t.goal, dt / 0.05)
-		if was + t.g > 0 then
-			local s = t.f * (t.lilt or 1) / RATE
-			local a1, a2, a3, ak = filter(t.m1, 5)
-			local b1, b2, b3, bk = filter(t.m2, 7)
-			local p, x1, x2, y1, y2 = t.p, t.x1, t.x2, t.y1, t.y2
-			local g, step = was * v.p1 * 0.5, (t.g - was) * v.p1 * 0.5 / n
-			for i = 0, n - 1 do
-				g = g + step
-				p = p + s; if p >= 1 then p = p - 1 end
-				local saw = (2 * p - 1 - blep(p, s)) * g
-				local t3 = saw - x2
-				local t1 = a1 * x1 + a2 * t3
-				x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
-				local o = ak * t1
-				t3 = saw - y2
-				t1 = b1 * y1 + b2 * t3
-				y1, y2 = 2 * t1 - y1, 2 * (y2 + b2 * y1 + b3 * t3) - y2
-				out[i] = out[i] + o + bk * t1 * 0.3
-			end
-			t.p, t.x1, t.x2, t.y1, t.y2 = p, x1, x2, y1, y2
-		end
-	end
-	-- the wall
-	local a, b, k = v.a or 0, v.b or 0, 1 - exp(-TAU * 800 / RATE)
-	for i = 0, n - 1 do a = a + (out[i] - a) * k; b = b + (a - b) * k; out[i] = b end
-	v.a, v.b = a, b
-end
-
 -- Something big under load, giving a little: metal sticking and slipping,
 -- many small slips a second, heard through the structure. Short, far apart.
 function Voices.strain(v, out, n)
@@ -247,16 +199,20 @@ function Voices.strain(v, out, n)
 	if t >= 1 then v.age, v.rest = nil, 8 + 18 * roll(v) end
 end
 
--- Grit on the hull, each speck its own small knock, and under it stones
--- grinding along. low, high: how deep the specks sound; rate: a second.
+-- Specks on the hull, each its own small knock. low, high: how deep they
+-- sound; rate: a second, flat out. They are there because you run into them:
+-- p1 is how fast you're going, and at rest there are none.
 local GRAINS = 9
 local function patter(v, out, n, rate, low, high, long)
 	clear(out, n)
+	local go = v.p1
+	rate = rate * (0.25 + 0.75 * go)
+	local loud = go ^ 0.5
 	v.grains = v.grains or {}
 	for k = 1, GRAINS do
 		local g = v.grains[k]
 		if not g then g = { level = 0, x1 = 0, x2 = 0 }; v.grains[k] = g end
-		if g.level < 0.0005 and roll(v) < rate / GRAINS * n / RATE then
+		if g.level < 0.0005 and go > 0.02 and roll(v) < rate / GRAINS * n / RATE then
 			-- most are dust, a few are not
 			local size = roll(v) ^ 5
 			g.level, g.f = 0.07 + 0.5 * size, low * (high / low) ^ (roll(v) * (1 - 0.6 * size))
@@ -272,28 +228,15 @@ local function patter(v, out, n, rate, low, high, long)
 				local t3 = r * NOISE - x2
 				local t1 = a1 * x1 + a2 * t3
 				x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
-				out[i] = out[i] + ak * t1 * e * v.p1
+				out[i] = out[i] + ak * t1 * e * loud
 			end
 			g.x1, g.x2, g.level, v.rng = x1, x2, e, r
 		end
 	end
 end
-function Voices.rubble(v, out, n)
-	patter(v, out, n, 26, 260, 2400, 0.012)
-	-- the grinding: its roughness is its own, many times a second
-	local a, b, c, r = v.a or 0, v.b or 0, v.c or 0, v.rng
-	local k1, k2, k3 = TAU * 170 / RATE, TAU * 60 / RATE, TAU * 14 / RATE
-	for i = 0, n - 1 do
-		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		local noise = r * NOISE
-		a = a + (noise - a) * k1
-		b = b + (a - b) * k2
-		c = c + (abs(noise) * (noise > 0 and 2 or 0) - c) * k3 * 0.5
-		out[i] = out[i] + (a - b) * max(0, c - 0.44) * 11 * v.p1
-	end
-	v.a, v.b, v.c, v.rng = a, b, c, r
-end
--- The same off Saturn's rings: ice, finer and brighter, and nothing grinding.
+-- A belt's: stone, coarser and duller than ice.
+function Voices.grit(v, out, n) patter(v, out, n, 15, 600, 3000, 0.01) end
+-- Saturn's rings: ice, fine and bright.
 function Voices.ice(v, out, n) patter(v, out, n, 17, 1100, 5200, 0.007) end
 
 end

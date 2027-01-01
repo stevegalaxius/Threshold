@@ -67,6 +67,32 @@ return function()
   end
  end
 
+ -- What you hear only because you're moving: silent at rest, more the faster.
+ for _,kind in ipairs({'rush','grit','ice'}) do
+  local out,was=ffi.new('double[?]',BLOCK),0
+  for _,going in ipairs({0,0.3,1}) do
+   local v,sum={p1=going,p2=1,bend=1,scale=1,char=0.6,rng=77},0
+   for _=1,400 do Voices[kind](v,out,BLOCK);for k=0,BLOCK-1 do sum=sum+out[k]^2 end end
+   if going==0 then assert(sum==0,kind..' goes on with the ship stopped') else assert(sum>was*2,kind..' does not follow the speed') end
+   was=sum
+  end
+ end
+ -- A giant's field hums on the ship's own note: two a few Hz apart beat, which
+ -- is heard as buffeting air. How much the loudness moves 3 to 24 times a second:
+ do
+  local a,b,env=ffi.new('double[?]',441),ffi.new('double[?]',441),{}
+  local function voice() return {p1=1,p2=1,bend=1,scale=1,char=0.6,rng=77} end
+  local field,ship=voice(),voice()
+  for i=1,800 do
+   Voices.field(field,a,441);Voices.deep(ship,b,441)
+   local e=0;for k=0,440 do e=e+(a[k]*0.38+b[k]*0.5)^2 end;env[i]=e
+  end
+  local mean,moving=0,0
+  for _,e in ipairs(env) do mean=mean+e/#env end
+  for f=3,24,0.25 do local c,s=0,0;for i,e in ipairs(env) do local w=2*math.pi*f*i/100;c,s=c+e*math.cos(w),s+e*math.sin(w) end;moving=math.max(moving,2*(c*c+s*s)^0.5/#env/mean) end
+  assert(moving<0.15,('the giants buffet: %.2f'):format(moving))
+ end
+
  -- The mixer.
  local mixer=Mixer.new(data.sounds)
  local pcm=ffi.new('int16_t[?]',BLOCK*2)
@@ -131,7 +157,6 @@ return function()
  local wheres,seen={},{}
  for role in pairs(Ambience.stations) do wheres[#wheres+1]={key=role,role=role,people='mars'} end
  for home in pairs(Ambience.space) do wheres[#wheres+1]={key='out'..home,home=home} end
- wheres[#wheres+1]={key='whale',whale=true}
  for _,l in pairs(require('src.locations').byId) do assert(l.kind~='station' or not l.role or Ambience.stations[l.role],tostring(l.role)..' stations have no sound') end
  for _,where in ipairs(wheres) do
   local is={}
