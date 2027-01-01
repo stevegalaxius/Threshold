@@ -179,16 +179,26 @@ how hard the thread is working and how many times it ran dry (`gaps`).
 `love . --test sound` checks the recipes, the mixer and that every weapon has a
 sound. `love . --nosound` plays without any.
 
-## Music
+## Ambiance and music
 
-There is no score either. `src/sound/music.lua` works the music out as it plays from a few numbers per mood in
-[`data/music.lua`](../data/music.lua), so it never loops: resonant pads of saw pairs (one per ear) whose voices each
-slide to their nearest note in the next chord one after another, so the chords bleed into each other; the chord's root
-an octave down; now and then a slow bowed lead note; a low gated pulse for fights; and breath of noise. The lead, the
-pulse and some of the pad cross from ear to ear through an echo. The style it aims at is the EYE Divine Cybermancy
-soundtrack: dramatic pads melting into each other.
+Most of a system's space has no music. What you hear there is your own ship (`Voices.deep`): the power bus, cabin air,
+a recycler turning over, and a rumble through the hull that is heavier in the belts and round the giants. It's kin to
+the station's hum (`Voices.station`), which was approved by ear and is left alone.
 
-`Sound.mood(game)` picks the mood: `combat` for several seconds after shots or hits near you, `deadspace` in a
-complex, `station` when docked, otherwise `space` (the main menu too). Moods cross over in about five seconds. The key
-comes from the map's id, so each place has its own. Music has no place in the world and keeps playing under the pause
-menu. Its volume is its own setting (Music, in the settings menu). It costs about half a percent of one core.
+Music belongs to places. `Sound.closest` finds the nearest planet, moon or port and how near it is: full from well inside
+its map, gone 35,000 px past the edge. As you come up on it only the tops of its swells show through at first, so its
+tones bleed into the sound of the ship. Docked, the planet is a trace under the station.
+
+`data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
+their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
+never loops. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
+
+The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong
+with the first set:
+
+- **Tornado siren.** Each voice slid to its next note, through a resonant filter that swept by itself. Nothing may slide
+  now: a new note fades in while the old one is still fading out (`tests/sound.lua` checks), and filters barely move.
+- **Too loud and too pushy.** It drowned the station. Compare levels with the hum, not with silence.
+
+The whale at Pluto (`Voices.whale`) groans as it turns: friction, sticking and slipping, heard through a hollow body.

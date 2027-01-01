@@ -87,10 +87,10 @@ local function bench()
 		return v
 	end
 	run("silence (the echo and limiter alone)", {})
-	for _, kind in ipairs({ "engine", "beam", "drill", "tractor", "missile", "wind", "station", "space" }) do run("8 x " .. kind, many(kind, 8)) end
+	for _, kind in ipairs({ "engine", "beam", "drill", "tractor", "missile", "wind", "station", "deep", "whale" }) do run("8 x " .. kind, many(kind, 8)) end
 	run("40 one-off sounds at once", {}, true)
 	local busy = many("engine", 12)
-	for _, k in ipairs({ { "beam", 4 }, { "drill", 2 }, { "missile", 6 }, { "station", 1 }, { "space", 1 }, { "wind", 1 }, { "tractor", 1 } }) do
+	for _, k in ipairs({ { "beam", 4 }, { "drill", 2 }, { "missile", 6 }, { "station", 1 }, { "deep", 1 }, { "wind", 1 }, { "tractor", 1 } }) do
 		for _, x in ipairs(many(k[1], k[2])) do busy[#busy + 1] = x end
 	end
 	run("a full fight: 28 steady + 40 one-off sounds", busy, true)

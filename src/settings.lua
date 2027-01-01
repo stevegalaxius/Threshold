@@ -35,7 +35,7 @@ local function apply(v)
 	local Light = require("src.render_light")
 	Light.hulls, Light.glow = v.litHulls, v.glow
 	require("src.sound").volume = (v.sound / 100) ^ 1.5   -- (even steps to the ear)
-	require("src.sound").music = (v.music / 100) ^ 1.5
+	require("src.sound").musicVolume = (v.music / 100) ^ 1.5
 end
 
 function Settings.load()

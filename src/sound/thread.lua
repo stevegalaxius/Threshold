@@ -11,6 +11,7 @@ local Mixer = require("src.sound.mixer")
 
 local CHUNK, QUEUED = Mixer.BLOCK * 4, 5   -- 5 x 11.6 ms
 local mixer = Mixer.new(recipes)
+mixer.music = require("src.sound.music").new(os.time())     -- (so no two sessions play the same)
 local source = love.audio.newQueueableSource(Synth.RATE, 16, 2, QUEUED)
 local data = love.sound.newSoundData(CHUNK, Synth.RATE, 16, 2)
 local samples = ffi.cast("int16_t*", data:getFFIPointer())
