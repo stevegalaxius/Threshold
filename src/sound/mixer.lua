@@ -197,7 +197,7 @@ end
 function Mixer:receive(m)
 	self.volume, self.room, self.quiet = m.volume or self.volume, m.room or self.room, m.quiet or self.quiet
 	-- the music: a place, how near it you are, and a fight (src/sound/music.lua)
-	if m.music then Music.set(self.music, m.music, m.near, m.fight, m.open) end
+	if m.music then Music.set(self.music, m.music, m.near, m.fight) end
 	self.musicVolume = m.musicVolume or self.musicVolume
 	local list = m.voices
 	if list then
@@ -231,7 +231,7 @@ end
 local SMOOTH = 1 - exp(-BLOCK / RATE / 0.022)
 -- What's around you comes and goes over a second or two instead.
 Mixer.SLOW = { deep = 0.02, station = 0.03, wind = 0.12 }
-for _, id in ipairs({ "hall", "motor", "racks", "vents", "strain" }) do Mixer.SLOW[id] = 0.025 end      -- (what follows your speed is quicker)
+for _, id in ipairs({ "hall", "air", "crowd", "muzak", "rollers", "motor", "racks", "vents", "strain" }) do Mixer.SLOW[id] = 0.025 end      -- (what follows your speed is quicker)
 
 local function addVoice(mono, L, R, EL, ER, n, z, k, l0, r0, l1, r1, echo)
 	local dl, dr = (l1 - l0) / n, (r1 - r0) / n

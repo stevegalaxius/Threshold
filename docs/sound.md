@@ -181,13 +181,14 @@ sound. `love . --nosound` plays without any.
 
 ## Ambiance and music
 
-Out in open space there is one quiet, slow piece of music (`space` in `data/music.lua`), in the key of the nearest
-planet, over your own ship (`Voices.deep`: the power bus, and its creaks and clicks) and what is outside it. A station is its hum (`Voices.station`, approved by ear and left
+Out in open space there is no music, so that a planet's carries weight when it comes up. What there is instead (`ship` in
+`data/ambience.lua`) is quiet and has no chords, held tones or wind in it: the power bus (`Voices.deep`), a pump that
+comes and goes, relays, the frame creaking, something very big very far off, and scraps of other ships' radio. A station is its hum (`Voices.station`, approved by ear and left
 alone) with more laid over it. Both are put together in [`data/ambience.lua`](../data/ambience.lua) by
 `src/sound/around.lua`:
 
 - **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes,
-  metal under strain, ring ice.
+  metal under strain, duct air, rollers, a distant crowd, the music from a lift, ring ice.
 - **Motion**: ring ice is there only while you move, and your own ship's creaks and clicks (`ship` in
   `data/ambience.lua`, heard everywhere in space) come up to four times as often at speed.
 - **Events** are one-offs heard now and then from far off: doors, hoists, presses, a wrench, loads set down, the
@@ -199,8 +200,8 @@ the system. To add a texture, write the function and give it a place in `data/am
 one side) or `WIDE` (all round you) in `src/sound.lua`.
 
 Places have their own music. `Sound.closest` finds the nearest planet, moon or port and how near it is: full from well
-inside its map, gone 35,000 px past the edge, where `space` takes over (`open` in `Music.set`). Docked, there is none: even faint chords fight the
-station's hum, so it steps back as you come up to a station.
+inside its map, gone 35,000 px past the edge. Docked, there is none: even faint chords fight the station's hum,
+so it steps back as you come up to a station.
 
 `data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
 their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
@@ -219,13 +220,16 @@ with the first set:
 - **A dozen pads that blur together.** Keys, chords and filter settings don't tell places apart by ear. A different way of
   making the sound does.
 - **Wind in space.** Air, a roar, a rush that follows your speed: any steady noise out there is wind, and covers
-  everything else. Low noise also flutters, which is air buffeting. Space has music and single knocks.
-- **A bare hum in space.** Quiet is not enough. It is meant to be a pleasant soundtrack.
-- **Musical stations.** A station is machinery and people. A scanner that hummed, pipes left to ring, and footsteps
-  made of struck things (seven knocks at seven pitches are a tune) were all music.
-- **Stations with nobody in them.** The speakers and somebody talking round the corner (`talk` and `chat`) are what
-  says people live there. Too loud and often they take over; nearly gone, the place is empty. A whole crowd at once is
-  random beeps.
-- **Three stations that are one station.** Give each its own lean, size of hum (`hum`) and things happening.
+  everything else. Low noise also flutters, which is air buffeting, and so do strokes several times a second.
+- **Music in space, or only a hum.** Pads out there, however quiet, take the weight from a planet's music. A bare hum is
+  not enough either. Small separate things happening, far apart, are.
+- **An organ in the station.** The hum is three pure tones and `hall` is a chord. Loud and steady together they are an
+  organ with a key held down. Where people pass through, the hum is turned well down (`hum`) and there is no `hall`.
+- **Tunes.** Footsteps made of struck things (seven knocks at seven pitches) were a tune.
+- **Stations with nobody in them.** A crowd in the distance, somebody talking nearer by and the speakers say people live
+  there. The first crowd was six voices of one vowel each: random beeps. This one is 52 people who each talk in phrases,
+  too many and too far off to follow (`Voices.crowd`).
+- **Three stations that are one station.** Give each its own things. Where people live it is soft: lifts, carts on soft
+  wheels, the lifts' music. Nothing clangs.
 
 The whale at Pluto is silent, and Pluto's space is open space. A groan, then cold hollow air, were both wrong for it.

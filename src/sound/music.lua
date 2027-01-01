@@ -5,13 +5,9 @@
 	line tool can render it too.
 
 	  Music.new()                      a player, silent until told where it is
-	  Music.set(m, id, near, fight, open)
-	                                   the place you're at (a planet or moon's id, or
+	  Music.set(m, id, near, fight)    the place you're at (a planet or moon's id, or
 	                                   menu or deadspace), how near it you are, 0..1,
-	                                   how much of a fight is on, 0..1, and open = 1 out
-	                                   in space, where there is music far from anywhere
-	                                   too: `space`, quietly, in the nearest place's key,
-	                                   which that place's own takes over from as you near
+	                                   and how much of a fight is on, 0..1
 	  Music.fill(m, L, R, n, gain)     add n stereo samples to L and R
 
 	What it's made of, all from one chord at a time:
@@ -53,8 +49,6 @@ local NUMBERS = { "pad", "hollow", "bright", "ring", "beat", "shimmer", "low", "
 local USUAL = { gate = 0.5, tempo = 60, gap = 20, sway = 1 }      -- (for a place that leaves it out)
 -- Shares a second: one place giving way to another, and a fight coming and going.
 local FADE, FIGHT_IN, FIGHT_OUT = 0.15, 0.25, 0.08
--- How much of itself open space shows.
-local OPEN = 0.7
 local ECHO_L, ECHO_R = floor(RATE * 0.47), floor(RATE * 0.62)
 
 local function filter(c, q)
@@ -77,7 +71,7 @@ function Music.place(id)
 end
 
 function Music.new(seed)
-	local m = { rng = Synth.seedState(seed or 11), weight = {}, near = 0, nearNow = 0, open = 0, openNow = 0, fight = 0, fightNow = 0, key = 0, t = 0,
+	local m = { rng = Synth.seedState(seed or 11), weight = {}, near = 0, nearNow = 0, fight = 0, fightNow = 0, key = 0, t = 0,
 		chord = 0, nextChord = 0, pads = {}, low = { p = 0, f = 55, g = 0 },
 		lead = { f = 440, env = 0, goal = 0, p = 0, q = 0.3, x1 = 0, x2 = 0, rest = 9 },
 		pulse = { p = 0, q = 0.5, f = 55, step = 0, at = 0, env = 0, x1 = 0, x2 = 0 },
@@ -92,14 +86,14 @@ function Music.new(seed)
 	return m
 end
 
-function Music.set(m, id, near, fight, open)
-	m.near, m.fight, m.open = near or m.near, fight or 0, open or 0
+function Music.set(m, id, near, fight)
+	m.near, m.fight = near or m.near, fight or 0
 	if id ~= m.id then
 		local name, key, turn = Music.place(id)
 		if name then
 			-- (somewhere else: don't sit out the old chord)
 			m.id, m.name, m.key, m.chord, m.nextChord = id, name, key, turn, min(m.nextChord, m.t + 4)
-		else m.near, m.open = 0, 0 end
+		else m.near = 0 end
 	end
 end
 
@@ -169,15 +163,12 @@ function Music.fill(m, L, R, n, gain)
 	m.t = m.t + dt
 	m.fightNow = toward(m.fightNow, m.fight, (m.fight > m.fightNow and FIGHT_IN or FIGHT_OUT) * dt)
 	m.nearNow = toward(m.nearNow, m.near, 0.12 * dt)
-	m.openNow = toward(m.openNow, m.open, 0.12 * dt)
-	local own = m.name == "space" and 1 or 1 - m.openNow * (1 - m.nearNow)
 	for _, name in ipairs(NAMES) do
-		m.weight[name] = toward(m.weight[name], name == m.name and own or name == "space" and 1 - own or 0, FADE * dt)
+		m.weight[name] = toward(m.weight[name], name == m.name and 1 or 0, FADE * dt)
 	end
 	local lead = leading(m)
 	-- how much of it shows: all of a fight, and as much of a place as you're near
-	local near = max(m.nearNow, OPEN * m.openNow)
-	near = near + (1 - near) * m.fightNow
+	local near = m.nearNow + (1 - m.nearNow) * m.fightNow
 	local goal = lead and near > 0.001 and (gain or 1) or 0
 	m.level = m.level + (goal - m.level) * min(1, dt * 2)
 	if not lead or m.level < 0.0005 then m.level = goal > 0 and m.level or 0 return end

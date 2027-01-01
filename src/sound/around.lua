@@ -68,7 +68,7 @@ function Around.events(where, now, play)
 		elseif now >= c[i] then
 			c[i] = now + wait
 			local pan = random() * 1.4 - 0.7
-			if e[1] == "talk" or e[1] == "chat" then
+			if Data[e[1]] then
 				if not line then
 					local lines = Data[e[1]]
 					lines = lines[1 + math.floor(random() * #lines)]

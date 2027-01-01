@@ -77,6 +77,12 @@ return function()
    was=sum
   end
  end
+ -- A distant crowd is a murmur: always somebody talking, and nobody standing out.
+ do
+  local out,v,least,most=ffi.new('double[?]',BLOCK),{p1=1,p2=1,bend=1,scale=1,char=0.6,rng=77},1e9,0
+  for i=1,40 do local sum=0;for _=1,math.floor(0.5*Synth.RATE/BLOCK) do Voices.crowd(v,out,BLOCK);for k=0,BLOCK-1 do sum=sum+out[k]^2 end end;if i>2 then least,most=math.min(least,sum),math.max(most,sum) end end
+  assert(least>0 and most<least*12,'the crowd is a few people: '..most/least)
+ end
  -- The mixer.
  local mixer=Mixer.new(data.sounds)
  local pcm=ffi.new('int16_t[?]',BLOCK*2)
@@ -123,16 +129,6 @@ return function()
    Music.set(m,name,0,0);play(m,18);assert(play(m,3)<level*0.05,'the fight over '..name..' never ended')
   end
  end
- -- out in open space there is music far from anywhere, quieter than a place's
- -- own, which takes over as you near; none docked
- do
-  local m=Music.new()
-  Music.set(m,'jupiter',0,0,1);play(m,20);local far=play(m,40)
-  assert(far>0.004 and m.weight.space>0.99,'open space is silent: '..far)
-  Music.set(m,'jupiter',1,0,1);play(m,20);local close=play(m,40)
-  assert(close>far*1.3 and m.weight.jupiter>0.99,('open space is as loud as a planet: %.3f, %.3f'):format(far,close))
-  Music.set(m,'jupiter',0,0,0);play(m,14);assert(play(m,3)<far*0.05,'there is music docked')
- end
  -- flying about: any place after any other, at any moment
  do
   local m,ids=Music.new(),{}
@@ -156,14 +152,14 @@ return function()
   local is={}
   for id,level in pairs(Around.layers(where)) do assert(Voices[id] and level>0 and level<=1,where.key..' has no layer '..id);is[#is+1]=id..level end
   for _,e in ipairs(where.home and Ambience.space[where.home].events or {}) do is[#is+1]=e[1]..e.every[1] end
-  table.sort(is);is=table.concat(is,' ');assert((is~='' or where.home=='open') and not seen[is],where.key..' sounds like '..tostring(seen[is]));seen[is]=where.key
+  table.sort(is);is=table.concat(is,' ');assert(is~='' and not seen[is],where.key..' sounds like '..tostring(seen[is]));seen[is]=where.key
   local heard=0
   for t=0,600,0.1 do Around.events(where,t,function(id,scale,gain,pan,far) heard=heard+1;assert(data.sounds[id],'no sound '..id);assert(scale>0 and gain>0 and gain<=1 and math.abs(pan)<=1 and far>0 and far<1) end) end
   if where.role then assert(heard>20 and heard<1500,where.key..' made '..heard..' noises in ten minutes') end
  end
  -- the ship creaks and clicks more the faster it goes
  do
-  local function count(going) local n=0;for t=0,1200,0.1 do Around.events({key='ship'..going,home='open',going=going},t,function() n=n+1 end) end;return n end
+  local function count(going) local n=0;for t=0,1200,0.1 do Around.events({key='ship'..going,home='open',going=going},t,function(id) if id:find('^amb_') and id~='amb_far' then n=n+1 end end) end;return n end
   local rest,fast=count(0),count(1)
   assert(rest>40 and fast>rest*2.5,'the hull does not work harder at speed: '..rest..' and '..fast)
  end
@@ -239,7 +235,7 @@ return function()
   Sound.update(g)
   local function has(list,what,step,at) for i=1,#list,step do if list[i+at]==what then return i end end end
   assert(has(sent.voices,'deep',Mixer.VOICE,1) and sent.music=='earth' and sent.near>0 and sent.near<=1 and sent.fight==0 and sent.musicVolume,'open space is silent')
-  g.camera.x,g.camera.y=1e5,0;love.timer.sleep(0.3);Sound.update(g);local away=sent.near;assert(away==0 and sent.open==1,'halfway to Luna there should only be open space')
+  g.camera.x,g.camera.y=1e5,0;love.timer.sleep(0.3);Sound.update(g);local away=sent.near;assert(away==0,'halfway to Luna there should be no music')
   local lx,ly=Fields.center('luna');g.camera.x,g.camera.y=lx,ly;Sound.update(g,true)
   love.timer.sleep(0.3);Sound.update(g);assert(sent.music=='luna' and sent.near==1,'Luna should have its own sound')
   g.camera.x,g.camera.y=p.body:getPosition();love.timer.sleep(0.3);Sound.update(g)

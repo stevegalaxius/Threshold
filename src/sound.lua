@@ -10,8 +10,7 @@
 	                           quiet while the world is paused
 	  Sound.ui(id, gain)       a screen sound
 	  Sound.at(id, scale, gain, x, y, reach, murky)   one in the world
-	  Sound.music(now)         the place, how near, how much of a fight, and how far out in
-	                           open space (0 docked or on a lane), for the music
+	  Sound.music(now)         the place, how near, and how much of a fight, for the music
 	  Sound.fireSound(slot)    a weapon's sound and scale
 
 	It only reads the game: nothing here may change the simulation or draw on
@@ -393,8 +392,8 @@ end
 -- What's around you (data/ambience.lua): the nearest station's hum, or your
 -- own ship's, with the layers and the odd noises of wherever that is.
 -- (The whale at Pluto is silent. It's dead, and both sounds it had were wrong.)
-local PANS = { strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
-local WIDE = { hall = true, ice = true }      -- all round you: two of it, one to either side
+local PANS = { pump = -0.25, muzak = 0.35, rollers = -0.3, strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
+local WIDE = { hall = true, ice = true, air = true, crowd = true }      -- all round you: two of it, one to either side
 local going, movedAt = 0, nil
 local function layer(id, key, level, cutoff, echo, c)
 	local p1 = id == "ice" and going or 1      -- (you have to run into it)
@@ -441,7 +440,7 @@ local function surroundings(p, now)
 		local where = { key = "out" .. (near.home or ""), home = near.home, going = going }
 		-- what's outside steps back for a place's music, and for a station's noise
 		local out = (1 - 0.4 * (near.close or 0)) * (1 - 0.6 * room)
-		voice("deep", "deep", 1, c, 0.5 - 0.15 * (near.close or 0), 0, 20000, 0.3, 1, 1, 0, 0)
+		voice("deep", "deep", 1, c, 0.3, 0, 20000, 0.3, 1, 1, 0, 0)
 		layers(where, out, 9000, 0.4, c)
 		oddNoises(where, now, out, 6000)
 	end
@@ -480,8 +479,7 @@ function Sound.music(now)
 	local docked = p and p.dockState and p.dockState.done
 	-- (none docked, not even quietly: chords under a station's hum fight it. And
 	-- it steps back as you come up to one)
-	local fly = docked and 0 or 1 - 0.7 * (near.hum or 0)
-	return near.place or "menu", (near.close or 0) * fly, docked and 0 or max(0, min(1, (heat - 0.3) / 0.7)), p and near.place and near.home and fly or 0
+	return near.place or "menu", docked and 0 or (near.close or 0) * (1 - 0.7 * (near.hum or 0)), docked and 0 or max(0, min(1, (heat - 0.3) / 0.7))
 end
 
 -- Once a frame -------------------------------------------------------------------
@@ -522,7 +520,7 @@ function Sound.update(current, quiet)
 		message.voices, message.shots = voices, shots
 		message.volume, message.room, message.quiet = Sound.volume, room, quiet and 1 or 0
 		if not game then near = { ships = {}, stationD = math.huge, place = "menu", close = 1 } end
-		message.music, message.near, message.fight, message.open = Sound.music(love.timer.getTime())
+		message.music, message.near, message.fight = Sound.music(love.timer.getTime())
 		message.musicVolume = Sound.musicVolume
 		inbox:push(message)
 	end
