@@ -279,8 +279,12 @@ end
 
 -- The ships and the station worth hearing. Four times a second is plenty
 -- for who is near; where they are is read every frame.
+-- A belt or a ring is where there's a lot of it within FIELD px: a few stray
+-- rocks aren't one, a dozen is the thick of it. It's a belt or a ring, whichever
+-- there is more of, never both: the two drown each other.
+local FIELD = 4000
 local function lookAround()
-	local ships, station, stationD = {}, nil, math.huge
+	local ships, station, stationD, rock, ice = {}, nil, math.huge, 0, 0
 	local reach = camera.half * 4
 	Live.each(game, function(e, x, y, scene)
 		if e.kind == "ship" then
@@ -289,10 +293,13 @@ local function lookAround()
 		elseif e.kind == "station" then
 			local d = sqrt((x - camera.x) ^ 2 + (y - camera.y) ^ 2) - (e.radius or 300)
 			if d < stationD then station, stationD = e, d end
+		elseif e.kind == "asteroid" and (x - camera.x) ^ 2 + (y - camera.y) ^ 2 < FIELD * FIELD then
+			if e.debris == "ice" then ice = ice + 1 elseif e.debris == "rock" then rock = rock + 1 end
 		end
 	end)
-	local placeId, close, home = Sound.closest()
-	near = { place = placeId, close = close, home = home, ships = closest(ships, 9), station = station, stationD = stationD }
+	local placeId, close = Sound.closest()
+	near = { place = placeId, close = close, ships = closest(ships, 9), station = station, stationD = stationD,
+		rock = rock >= ice and max(0, min(1, (rock - 2) / 10)) or 0, ice = ice > rock and max(0, min(1, (ice - 2) / 10)) or 0 }
 end
 
 -- How much something coming at you or going away is shifted. Sound here
@@ -392,8 +399,8 @@ end
 -- What's around you (data/ambience.lua): the nearest station's hum, or your
 -- own ship's, with the layers and the odd noises of wherever that is.
 -- (The whale at Pluto is silent. It's dead, and both sounds it had were wrong.)
-local PANS = { pump = -0.25, muzak = 0.35, rollers = -0.3, strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
-local WIDE = { hall = true, ice = true, air = true, crowd = true }      -- all round you: two of it, one to either side
+local PANS = { muzak = 0.35, strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
+local WIDE = { hall = true, ice = true, crowd = true }      -- all round you: two of it, one to either side
 local going, movedAt = 0, nil
 local function layer(id, key, level, cutoff, echo, c)
 	local p1 = id == "ice" and going or 1      -- (you have to run into it)
@@ -437,12 +444,18 @@ local function surroundings(p, now)
 	-- (docked, the station's hum is the ship's too)
 	if not docked then
 		local c = charOf(near.place or "?")
-		local where = { key = "out" .. (near.home or ""), home = near.home, going = going }
 		-- what's outside steps back for a place's music, and for a station's noise
 		local out = (1 - 0.4 * (near.close or 0)) * (1 - 0.6 * room)
 		voice("deep", "deep", 1, c, 0.3, 0, 20000, 0.3, 1, 1, 0, 0)
-		layers(where, out, 9000, 0.4, c)
-		oddNoises(where, now, out, 6000)
+		oddNoises({ key = "out", going = going }, now, out, 6000)
+		for _, field in ipairs({ "rock", "ice" }) do
+			local thick = near[field] or 0
+			if thick > 0 then
+				local where = { key = field, field = field, going = going }
+				layers(where, out * thick, 9000, 0.4, c)
+				oddNoises(where, now, out * thick ^ 0.5, 6000)
+			end
+		end
 	end
 	return room
 end
@@ -452,15 +465,15 @@ end
 -- well inside its map, and none this far past the edge of it.
 local PAST = 35000
 function Sound.closest()
-	if not game then return "menu", 1, nil end
+	if not game then return "menu", 1 end
 	local id = game.fieldId
 	local Sites = require("src.sites")
 	local site = Sites.of(id)
 	local inst = site and game.universe and Sites.list(game.universe)[site]
-	if inst and inst.deep then return "deadspace", 1, nil end
+	if inst and inst.deep then return "deadspace", 1 end
 	-- (on a lane or aboard a cycler between planets there's only the ride)
-	local F, home = Fields[id], Fields.systemOf(id)
-	if not F or game.trip and game.lane or F.cycler then return nil, 0, home end
+	local F = Fields[id]
+	if not F or game.trip and game.lane or F.cycler then return nil, 0 end
 	local best, most
 	for _, body in ipairs(Fields.merged(id) and Fields.systemBodies(id) or { id }) do
 		local x, y = Fields.center(body)
@@ -471,7 +484,7 @@ function Sound.closest()
 		if not most or n > most then best, most = body, n end
 	end
 	local m = Fields.moons[best]
-	return Music.place(best) and best or m and m.parent or nil, most * most * (3 - 2 * most), home or m and m.parent or best
+	return Music.place(best) and best or m and m.parent or nil, most * most * (3 - 2 * most)
 end
 function Sound.music(now)
 	heat = max(0, heat - 0.12 * max(0, min(1, now - heatAt))); heatAt = now

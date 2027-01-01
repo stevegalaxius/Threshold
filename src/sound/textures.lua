@@ -58,22 +58,6 @@ function Voices.hall(v, out, n)
 	for i, h in ipairs(HALL) do band(v, s[i], out, n, f * h[1], h[3], h[2] * (0.5 + 0.5 * v.p2 * i / 3) * 0.13 * v.p1) end
 end
 
--- Air from a duct in the ceiling: faint, soft, steady. Only inside a station;
--- out in space it was wind.
-function Voices.air(v, out, n)
-	local a1, a2, a3 = filter(380 * (0.9 + 0.2 * v.char), 0.7)
-	local x1, x2, r, g = v.x1 or 0, v.x2 or 0, v.rng, 0.31 * v.p1
-	for i = 0, n - 1 do
-		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		local t3 = r * NOISE - x2
-		local t1 = a1 * x1 + a2 * t3
-		local t2 = x2 + a2 * x1 + a3 * t3
-		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
-		out[i] = t2 * g
-	end
-	v.x1, v.x2, v.rng = x1, x2, r
-end
-
 -- A crowd a long way off: a concourse at the end of a corridor. Enough people
 -- that no one of them stands out: six voices with a vowel each were random
 -- beeps. Each of these talks in phrases and stops for breath; the pitch is
@@ -98,7 +82,7 @@ local function nextSyllable(v, t)
 	t.lift = t.lift * 0.985
 	t.toF = t.pitch * t.lift * (0.9 + 0.2 * roll(v))
 	t.goal = t.loud * (roll(v) < 0.3 and 1 or 0.35 + 0.4 * roll(v))
-	t.hiss = roll(v) < 0.35 and t.loud * 0.5 or 0
+	t.hiss = roll(v) < 0.25 and t.loud * 0.12 or 0
 end
 function Voices.crowd(v, out, n)
 	if not v.people then
@@ -133,11 +117,11 @@ function Voices.crowd(v, out, n)
 				r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
 				local noise = r * NOISE
 				e = e + step
-				p = p + s * (1 + 0.05 * noise); if p >= 1 then p = p - 1 end
-				-- the throat: a soft pulse, and the breath in it
-				-- (only its edge: the bottom of a voice doesn't carry)
-				local b = (p < 0.6 and sin(p * 5.236) ^ 2 or 0) + 0.12 * noise
-				local x = (b - c) * 2.2 * e
+				p = p + s * (1 + 0.02 * noise); if p >= 1 then p = p - 1 end
+				-- the throat: a soft pulse, and only its edge, because the bottom of a
+				-- voice doesn't carry. (No breath in it: that many people breathing is wind)
+				local b = p < 0.6 and sin(p * 5.236) ^ 2 or 0
+				local x = (b - c) * 3 * e
 				c = b
 				local t3 = x - x2; local t1 = a1 * x1 + a2 * t3
 				x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
@@ -166,43 +150,6 @@ function Voices.crowd(v, out, n)
 		was = to
 	end
 	v.x1, v.x2, v.was = x1, x2, was
-end
-
--- A pump on your own ship: it runs for a while, a dull stroke and its return,
--- never quite even, and stops. Strokes, not a hum: nothing in it is a note.
--- Slow ones: several a second are buffeting air.
-function Voices.pump(v, out, n)
-	clear(out, n)
-	local dt = n / RATE
-	v.left = (v.left or 2 + 8 * roll(v)) - dt
-	if v.left <= 0 then
-		v.on = not v.on
-		v.left = v.on and 9 + 15 * roll(v) or 10 + 22 * roll(v)
-		if v.on then v.every, v.deep = 1 + 0.7 * roll(v), 95 + 60 * roll(v); v.next, v.back = 0, false end
-	end
-	v.run = toward(v.run or 0, v.on and 1 or 0, dt / 2.5)
-	if v.run > 0 then
-		v.next = (v.next or 0) - dt
-		if v.next <= 0 then
-			v.back = not v.back
-			v.next = v.next + v.every * (v.back and 0.42 or 0.58) * (0.95 + 0.1 * roll(v))
-			v.hit = (v.back and 0.55 or 1) * (0.8 + 0.2 * roll(v))
-		end
-	end
-	local e, hit = v.e or 0, v.hit or 0
-	if e < 0.0001 and hit == 0 then return end
-	local a1, a2, a3 = filter((v.deep or 110) * (v.back and 1.5 or 1), 0.9)
-	local x1, x2, r, g, fall = v.x1 or 0, v.x2 or 0, v.rng, v.run * v.p1 * 1.5, exp(-1 / (RATE * 0.045))
-	for i = 0, n - 1 do
-		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		if hit > 0 then e = e + 0.006; if e >= hit then hit = 0 end else e = e * fall end
-		local t3 = r * NOISE * e - x2
-		local t1 = a1 * x1 + a2 * t3
-		local t2 = x2 + a2 * x1 + a3 * t3
-		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
-		out[i] = t2 * g
-	end
-	v.e, v.hit, v.x1, v.x2, v.rng = e, hit, x1, x2, r
 end
 
 -- A big electric motor some decks away: one shaft and its gear teeth. It runs
@@ -356,20 +303,6 @@ local function patter(v, out, n, rate, low, high, long)
 end
 -- Saturn's rings: ice, fine and bright.
 function Voices.ice(v, out, n) patter(v, out, n, 17, 1100, 5200, 0.007) end
-
--- Loads going by on rollers, somewhere across the floor: a run of dull small
--- knocks, and a while of nothing.
-function Voices.rollers(v, out, n)
-	local dt = n / RATE
-	v.left = (v.left or 1 + 5 * roll(v)) - dt
-	if v.left <= 0 then v.on = not v.on; v.left = v.on and 5 + 9 * roll(v) or 4 + 10 * roll(v) end
-	v.run = toward(v.run or 0, v.on and 1 or 0, dt / 1.8)
-	local level = v.p1
-	v.p1 = v.run
-	patter(v, out, n, 26, 130, 620, 0.02)
-	v.p1 = level
-	for i = 0, n - 1 do out[i] = out[i] * level * 3 end
-end
 
 -- The music in the lift, out of a small speaker at the far end of somewhere:
 -- an easy tune on soft bars over slow chords, made up as it goes, in the key

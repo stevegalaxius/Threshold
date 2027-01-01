@@ -7,8 +7,8 @@
 	  Around.events(where, now, play) calls play(id, scale, gain, pan, far, rate)
 	                                  for whatever goes off now
 
-	where: { role, people } at a station, or { home } out in a system's space.
-	key: a name for it, so each has its own clock.
+	where: { role, people } at a station, { field = rock or ice } going through
+	one, or neither for open space. going is how fast your ship is, 0..1. key: a name for it, so each has its own clock.
 ]]
 local Synth = require("src.sound.synth")
 local Babble = require("src.sound.babble")
@@ -27,7 +27,7 @@ function Around.seed(s) seed = Synth.seedState(s) end
 
 local function place(where)
 	if where.role then return Data.stations[where.role] or Data.stations.trade end
-	return Data.space[Data.like[where.home] or where.home] or Data.space.open
+	return Data.fields[where.field] or { layers = {}, events = Data.ship }
 end
 
 function Around.layers(where)
@@ -45,23 +45,14 @@ end
 
 -- When each thing next happens, by place, forgotten once you've been gone a
 -- while; and the line being read out, if one is.
--- where.going: how fast your ship is, 0..1.
 local clocks, line = {}, nil
-local function events(where)
-	local own = place(where).events or {}
-	if where.role then return own end
-	local all = {}
-	for _, e in ipairs(own) do all[#all + 1] = e end
-	for _, e in ipairs(Data.ship) do all[#all + 1] = e end
-	return all
-end
 function Around.events(where, now, play)
 	local c = clocks[where.key]
 	if not c or now - c.at > 20 then c = {}; clocks[where.key] = c end
-	local hurry = (now - (c.at or now)) * 3 * (where.going or 0)
+	local hurry = (now - (c.at or now)) * (where.going or 0)
 	c.at = now
-	for i, e in ipairs(events(where)) do
-		if e.move and c[i] then c[i] = c[i] - hurry end
+	for i, e in ipairs(place(where).events or {}) do
+		if e.move and c[i] then c[i] = c[i] - hurry * e.move end
 		local wait = e.every[1] + (e.every[2] - e.every[1]) * random()
 		-- (the first comes a little sooner)
 		if not c[i] then c[i] = now + wait * (0.3 + 0.7 * random())

@@ -355,27 +355,20 @@ sound { id = "amb_creak", gain = 0.36, takes = 6, vary = 0.2, max = 3, layers = 
 	{ wave = "tear", f = { 34, 21, 0.2 }, strain = 1, a = 0.09, h = 0.16, d = 0.16, through = { 170, 22, 0.05, 0.5, 0.9 }, gain = 0.8 },
 	{ wave = "shock", len = 0.0016, n = 4, spread = 0.006, at = 0.4, through = { 210, 20, 0.04, 0.5, 0.8 }, gain = 0.35 },
 } }
--- Something enormous, so far off there's nothing left of it but the weight: a
--- slow blow with no edge, and what it loosened settling after it.
-sound { id = "amb_far", gain = 0.6, takes = 5, vary = 0.2, max = 5, layers = {
-	{ wave = "noise", lp = { 190, 52, 0.25 }, a = 0.03, h = 0.05, d = 0.45, drive = 2, gain = 1, wide = true },
-	{ wave = "noise", lp = { 120, 60, 0.3 }, at = 0.42, a = 0.05, h = 0.03, d = 0.4, drive = 2, gain = 0.5, wide = true },
-	{ wave = "grains", lo = 70, hi = 360, rate = 20, len = 0.03, at = 0.3, a = 0.2, h = 0.4, d = 0.6, gain = 0.3, wide = true },
-} }
 -- A lift, quiet and well kept: it arrives with one soft note, the doors slide,
 -- and it goes off again on a low purr.
 sound { id = "amb_lift", gain = 0.36, takes = 3, vary = 0.05, max = 6, layers = {
 	{ wave = "sine", f = 587, a = 0.012, h = 0.02, d = 0.34, gain = 0.3 },
 	{ wave = "sine", f = 1174, a = 0.012, d = 0.12, gain = 0.05 },
-	{ wave = "noise", bp = 620, q = 0.8, at = 0.75, a = 0.25, h = 0.45, d = 0.16, gain = 0.2, wide = true },
+	{ wave = "noise", bp = 620, q = 0.8, at = 0.75, a = 0.25, h = 0.45, d = 0.16, gain = 0.05, wide = true },
 	{ wave = "noise", lp = 160, at = 1.62, a = 0.006, d = 0.05, drive = 2, gain = 0.5 },
-	{ wave = "noise", bp = 560, q = 0.8, at = 2.5, a = 0.2, h = 0.45, d = 0.14, gain = 0.18, wide = true },
+	{ wave = "noise", bp = 560, q = 0.8, at = 2.5, a = 0.2, h = 0.45, d = 0.14, gain = 0.045, wide = true },
 	{ wave = "noise", lp = 170, at = 3.28, a = 0.006, d = 0.05, drive = 2, gain = 0.5 },
 	{ wave = "stack", f = 88, n = 6, slope = 1.8, voices = 2, detune = 0.002, lp = 380, at = 3.4, a = 0.6, h = 0.8, d = 0.25, gain = 0.3 },
 } }
 -- A cart on soft wheels: a low roll, and both axles over each joint in the floor.
 sound { id = "amb_cart", gain = 0.4, takes = 4, vary = 0.1, max = 5, layers = {
-	{ wave = "grains", lo = 90, hi = 480, rate = 90, len = 0.016, a = 0.7, h = 1.8, d = 0.8, gain = 0.5 },
+	{ wave = "grains", lo = 90, hi = 480, rate = 40, len = 0.016, a = 0.7, h = 1.8, d = 0.8, gain = 0.22 },
 	{ wave = "noise", lp = 240, at = 0.55, a = 0.004, d = 0.035, drive = 2, gain = 0.5, pan = -0.4 },
 	{ wave = "noise", lp = 210, at = 0.78, a = 0.004, d = 0.035, drive = 2, gain = 0.45, pan = -0.3 },
 	{ wave = "noise", lp = 250, at = 1.5, a = 0.004, d = 0.035, drive = 2, gain = 0.75, pan = 0 },

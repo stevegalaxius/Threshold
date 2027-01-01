@@ -181,22 +181,22 @@ sound. `love . --nosound` plays without any.
 
 ## Ambiance and music
 
-Out in open space there is no music, so that a planet's carries weight when it comes up. What there is instead (`ship` in
-`data/ambience.lua`) is quiet and has no chords, held tones or wind in it: the power bus (`Voices.deep`), a pump that
-comes and goes, relays, the frame creaking, something very big very far off, and scraps of other ships' radio. A station is its hum (`Voices.station`, approved by ear and left
+Out in open space there is no music, so that a planet's carries weight when it comes up. There is the ship's power bus
+(`Voices.deep`) and a soft click or clack now and then (`ship` in `data/ambience.lua`), and that is all: no wind, no
+voices, nothing loud. Going through a belt adds rocks knocking together, and through a ring, ice ticking off the hull
+(`fields`), by how much of it is within 4,000 px. A station is its hum (`Voices.station`, approved by ear and left
 alone) with more laid over it. Both are put together in [`data/ambience.lua`](../data/ambience.lua) by
 `src/sound/around.lua`:
 
 - **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes,
-  metal under strain, duct air, rollers, a distant crowd, the music from a lift, ring ice.
-- **Motion**: ring ice is there only while you move, and your own ship's creaks and clicks (`ship` in
-  `data/ambience.lua`, heard everywhere in space) come up to four times as often at speed.
+  metal under strain, a distant crowd, the music from a lift, ring ice.
+- **Motion**: ring ice is there only while you move, and the ship's clicks and a belt's rocks come more often the faster
+  you go (`move`).
 - **Events** are one-offs heard now and then from far off: doors, hoists, presses, a wrench, loads set down, the
   station's speakers (`amb_*` in `data/sounds.lua`, made of the parts of the airlock and the cargo sounds, which were
   liked).
 
-A station gets its mix from its `role` in `src/world_layout.lua`, and a little more from whose it is. Space gets it from
-the system. To add a texture, write the function and give it a place in `data/ambience.lua` and in `PANS` (to
+A station gets its mix from its `role` in `src/world_layout.lua`, and a little more from whose it is. To add a texture, write the function and give it a place in `data/ambience.lua` and in `PANS` (to
 one side) or `WIDE` (all round you) in `src/sound.lua`.
 
 Places have their own music. `Sound.closest` finds the nearest planet, moon or port and how near it is: full from well
@@ -219,10 +219,12 @@ with the first set:
   what moves is small, quick, or a machine being switched on and off (`tests/sound.lua` checks open space).
 - **A dozen pads that blur together.** Keys, chords and filter settings don't tell places apart by ear. A different way of
   making the sound does.
-- **Wind in space.** Air, a roar, a rush that follows your speed: any steady noise out there is wind, and covers
-  everything else. Low noise also flutters, which is air buffeting, and so do strokes several times a second.
-- **Music in space, or only a hum.** Pads out there, however quiet, take the weight from a planet's music. A bare hum is
-  not enough either. Small separate things happening, far apart, are.
+- **Wind.** Any steady noise, in space or in a station: air, a roar, a rush that follows your speed, a duct, breath in
+  a crowd's voices. It covers everything else. Low noise also flutters, which is air buffeting. A run of small knocks is
+  ring ice, so only ring ice may be one.
+- **Music in space.** Pads out there, however quiet, take the weight from a planet's music.
+- **Too much in space.** Booms, radio, a pump: the hum and an occasional click were right, and everything added was too
+  much.
 - **An organ in the station.** The hum is three pure tones and `hall` is a chord. Loud and steady together they are an
   organ with a key held down. Where people pass through, the hum is turned well down (`hum`) and there is no `hall`.
 - **Tunes.** Footsteps made of struck things (seven knocks at seven pitches) were a tune.
@@ -232,4 +234,4 @@ with the first set:
 - **Three stations that are one station.** Give each its own things. Where people live it is soft: lifts, carts on soft
   wheels, the lifts' music. Nothing clangs.
 
-The whale at Pluto is silent, and Pluto's space is open space. A groan, then cold hollow air, were both wrong for it.
+The whale at Pluto is silent. A groan, then cold hollow air, were both wrong for it.

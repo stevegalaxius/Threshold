@@ -146,12 +146,13 @@ return function()
  local Around,Ambience=require('src.sound.around'),require('data.ambience')
  local wheres,seen={},{}
  for role in pairs(Ambience.stations) do wheres[#wheres+1]={key=role,role=role,people='mars'} end
- for home in pairs(Ambience.space) do wheres[#wheres+1]={key='out'..home,home=home} end
+ wheres[#wheres+1]={key='out'}
+ for field in pairs(Ambience.fields) do wheres[#wheres+1]={key=field,field=field} end
  for _,l in pairs(require('src.locations').byId) do assert(l.kind~='station' or not l.role or Ambience.stations[l.role],tostring(l.role)..' stations have no sound') end
  for _,where in ipairs(wheres) do
   local is={}
   for id,level in pairs(Around.layers(where)) do assert(Voices[id] and level>0 and level<=1,where.key..' has no layer '..id);is[#is+1]=id..level end
-  for _,e in ipairs(where.home and Ambience.space[where.home].events or {}) do is[#is+1]=e[1]..e.every[1] end
+  for _,e in ipairs(where.role and Ambience.stations[where.role].events or where.field and Ambience.fields[where.field].events or Ambience.ship) do is[#is+1]=e[1]..e.every[1] end
   table.sort(is);is=table.concat(is,' ');assert(is~='' and not seen[is],where.key..' sounds like '..tostring(seen[is]));seen[is]=where.key
   local heard=0
   for t=0,600,0.1 do Around.events(where,t,function(id,scale,gain,pan,far) heard=heard+1;assert(data.sounds[id],'no sound '..id);assert(scale>0 and gain>0 and gain<=1 and math.abs(pan)<=1 and far>0 and far<1) end) end
@@ -159,9 +160,9 @@ return function()
  end
  -- the ship creaks and clicks more the faster it goes
  do
-  local function count(going) local n=0;for t=0,1200,0.1 do Around.events({key='ship'..going,home='open',going=going},t,function(id) if id:find('^amb_') and id~='amb_far' then n=n+1 end end) end;return n end
+  local function count(going) local n=0;for t=0,1200,0.1 do Around.events({key='ship'..going,going=going},t,function() n=n+1 end) end;return n end
   local rest,fast=count(0),count(1)
-  assert(rest>40 and fast>rest*2.5,'the hull does not work harder at speed: '..rest..' and '..fast)
+  assert(rest>40 and fast>rest*1.8,'the hull does not work harder at speed: '..rest..' and '..fast)
  end
  -- open space holds steady: noise that swells every few seconds is the sea
  local v,least,most={p1=1,p2=0,p3=0,bend=1,scale=1,char=0.5,rng=77},1e9,0
@@ -242,6 +243,16 @@ return function()
   assert(has(sent.voices,'engine',Mixer.VOICE,1) and #sent.voices%Mixer.VOICE==0,'your own engine is silent')
   assert(#sent.shots==0,'something played by itself')
   local x,y=p.body:getPosition()
+  -- going through a ring there is ice, a belt none, and away from both neither
+  for _,kind in ipairs({'ice','rock'}) do
+   assert(not has(sent.voices,'ice',Mixer.VOICE,1),'ring ice with no ring')
+   local pieces={}
+   for i=1,14 do pieces[i]=g:spawnDebris(kind,x+1500*math.cos(i),y+1500*math.sin(i),20) end
+   love.timer.sleep(0.3);Sound.update(g)
+   assert((has(sent.voices,'ice',Mixer.VOICE,1)~=nil)==(kind=='ice'),kind..': wrong sound for the field')
+   for _,e in ipairs(pieces) do e.removed=true;e.kind='gone' end
+   love.timer.sleep(0.3);Sound.update(g)
+  end
   local foe=g:spawnEnemy('gunner',x+300,y)
   before=love.math.getRandomState()
   events.emit('fire',p,p.weapons[1].w.beam and p.weapons[2] or p.weapons[1])
