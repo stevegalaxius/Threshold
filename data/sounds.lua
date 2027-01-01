@@ -231,27 +231,31 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- Into the hold, by how big it is (Sound.cargo): the same four things the
--- jettisons let go of, and then the same steel hatch, every time, heavier the
--- bigger it was. That shared hatch is what makes the jettisons one family, so
--- the pickups use it too, with two differences that make them "in": the
--- hatch is heard muffled through the hull (lp), and it comes a little later,
--- after the thing has settled. Quiet: you hear these a lot.
-sound { id = "pickup_tiny", gain = 0.22, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "latch", from = 15, gain = 0.5 },
-	{ wave = "struck", object = "plate", at = 0.11, pitch = 1.7, lp = 1400, gain = 0.8 },
+-- Into the hold, by how big it is (Sound.cargo). Each size is its own object
+-- and nothing else is heard: no knock or hatch laid over it, because whatever
+-- all four share at full level is all you hear, four times over. What makes
+-- them a set is how they move: touch, then seat, the second lower and firmer,
+-- the gap longer the bigger it is (a strap pulls tight by itself), with a soft
+-- low push under the seat and the same small hold round them. Quiet: you hear
+-- these a lot.
+sound { id = "pickup_tiny", gain = 0.17, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
+	{ wave = "struck", object = "latch", from = 27, lp = 9000, gain = 0.4 },
+	{ wave = "struck", object = "latch", from = 27, at = 0.06, pitch = 0.72, lp = 6500, gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.06, pitch = 1.5, lp = 420, gain = 0.25 },
 } }
-sound { id = "pickup_small", gain = 0.26, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "strap", from = 65, gain = 0.5 },
-	{ wave = "struck", object = "plate", at = 0.13, pitch = 1.5, lp = 1300, gain = 0.9 },
+sound { id = "pickup_small", gain = 0.21, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
+	{ wave = "struck", object = "strap", gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.085, pitch = 1.25, lp = 360, gain = 0.2 },
 } }
-sound { id = "pickup_medium", gain = 0.3, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "tray", gain = 0.5 },
-	{ wave = "struck", object = "plate", at = 0.14, pitch = 1.3, lp = 1200, gain = 1 },
+sound { id = "pickup_medium", gain = 0.25, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
+	{ wave = "struck", object = "tray", pitch = 1.3, gain = 0.4 },
+	{ wave = "struck", object = "tray", at = 0.105, pitch = 0.82, gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.105, lp = 300, gain = 0.4 },
 } }
-sound { id = "pickup_large", gain = 0.34, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "crate", from = 30, gain = 0.6 },
-	{ wave = "struck", object = "plate", at = 0.17, pitch = 1.05, lp = 1100, gain = 1 },
+sound { id = "pickup_large", gain = 0.31, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
+	{ wave = "struck", object = "crate", from = 30, pitch = 1.1, gain = 0.45 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.15, pitch = 0.78, gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, at = 0.15, pitch = 0.6, lp = 260, gain = 0.7 },
 } }
 
 -- Out of the hold: the same four things let go of, and then, every time, the
