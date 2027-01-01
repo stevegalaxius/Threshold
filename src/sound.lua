@@ -393,26 +393,26 @@ end
 -- own ship's, with the layers and the odd noises of wherever that is.
 -- (The whale at Pluto is silent. It's dead, and both sounds it had were wrong.)
 local PANS = { strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
-local WIDE = { hall = true, rush = true, grit = true, ice = true }      -- all round you: two of it, one to either side
-local MOVING = { rush = true, grit = true, ice = true }      -- only as you go
+-- All round you: two of it, one to either side. The tones of open space are
+-- kept to one pitch, or the two would beat; the rest differ.
+local WIDE = { hall = true, ice = true, air = true }
+local TONES = { open = true, jovian = true, ringed = true, pale = true, cold = true }
 local going, movedAt = 0, nil
 local function layer(id, key, level, cutoff, echo, c)
-	local p1 = MOVING[id] and going or 1
-	if WIDE[id] then
-		voice(key .. id .. 1, id, 1, c, level * 0.75, -0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
-		voice(key .. id .. 2, id, 1, (c + 0.37) % 1, level * 0.75, 0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
+	local p1 = id == "ice" and going or 1      -- (you have to run into it)
+	if WIDE[id] or TONES[id] then
+		voice(key .. id .. 1, id, 1, c, level * 0.75, -0.6, cutoff, echo, 1, p1, TONES[id] and going or 0.5, 0, 0)
+		voice(key .. id .. 2, id, 1, TONES[id] and c or (c + 0.37) % 1, level * 0.75, 0.6, cutoff, echo, 1, p1, TONES[id] and going or 0.5, 0, 0)
 	else voice(key .. id, id, 1, c, level, PANS[id] or 0, cutoff, echo, 1, p1, 0, 0, 0) end
 end
 local function layers(where, gain, cutoff, echo, c)
 	for id, level in pairs(Around.layers(where)) do layer(id, where.key, level * gain, cutoff, echo, c) end
 end
 -- How fast you're going, 0..1: nothing below a crawl, most of it by an
--- ordinary cruise (about 650 px/s), all of it on the boost. It takes a moment
--- to catch up, so a tap on the brakes isn't a gasp.
+-- ordinary cruise (about 650 px/s). It takes a moment to catch up.
 local function howFast(p, dt)
-	local speed = 0
-	if p then speed = sqrt(camera.vx ^ 2 + camera.vy ^ 2) end
-	local goal = max(0, min(1, (speed - 40) / 1800)) ^ 0.6
+	local speed = p and sqrt(camera.vx ^ 2 + camera.vy ^ 2) or 0
+	local goal = max(0, min(1, (speed - 40) / 900)) ^ 0.6
 	going = going + (goal - going) * (1 - exp(-dt / 0.35))
 	if goal == 0 and going < 0.01 then going = 0 end
 end
@@ -427,9 +427,10 @@ local function surroundings(p, now)
 		local close = docked and 1 or max(0, 1 - max(0, near.stationD) / 1500) ^ 2
 		if close > 0.01 then
 			local c = charOf(st.locationId or st.key or st.id)
-			voice("station" .. idOf(st), "station", 1, c, 0.55 * (docked and 1 or 0.7), 0, docked and 20000 or 2500, 0.3, 1, close, 0, 0)
 			local l = L.byId[st.locationId]
 			local where = { key = "at" .. idOf(st), role = l and l.role or "trade", people = people }
+			local hum, size = Around.hum(where)
+			voice("station" .. idOf(st), "station", size, c, 0.55 * hum * (docked and 1 or 0.7), 0, docked and 20000 or 2500, 0.3, 1, close, 0, 0)
 			layers(where, (docked and 1 or 0.5) * close, docked and 9000 or 1400, 0.45, c)
 			if close > 0.4 then oddNoises(where, now, docked and 1 or 0.45, docked and 7000 or 1200) end
 		end
@@ -441,11 +442,9 @@ local function surroundings(p, now)
 		local c = charOf(near.place or "?")
 		local where = { key = "out" .. (near.home or ""), home = near.home }
 		-- what's outside steps back for a place's music, and for a station's noise
-		local out = (1 - 0.4 * (near.close or 0)) * (1 - 0.6 * room)
+		local out = (1 - 0.8 * (near.close or 0)) * (1 - 0.6 * room)
 		voice("deep", "deep", 1, c, 0.5 - 0.15 * (near.close or 0), 0, 20000, 0.3, 1, 1, 0, 0)
-		-- (a lane and a planet's air have winds of their own)
-		if p and not flying and not p.reentry then layer("rush", "", 0.6, 12000, 0.2, 0.5) end
-		layers(where, out, 9000, 0.4, c)
+		layers(where, out, 9000, 0.6, c)
 		oddNoises(where, now, out, 6000)
 	end
 	return room

@@ -10,7 +10,7 @@
 local bit = require("bit")
 local Synth = require("src.sound.synth")
 local bxor, lshift, rshift = bit.bxor, bit.lshift, bit.rshift
-local sin, tan, abs, min, max, pi, exp = math.sin, math.tan, math.abs, math.min, math.max, math.pi, math.exp
+local sin, cos, tan, abs, min, max, pi, exp = math.sin, math.cos, math.tan, math.abs, math.min, math.max, math.pi, math.exp
 local RATE, TAU, NOISE = Synth.RATE, 2 * math.pi, 1 / 2147483648
 local blep = Synth.blep
 
@@ -58,31 +58,64 @@ function Voices.hall(v, out, n)
 	for i, h in ipairs(HALL) do band(v, s[i], out, n, f * h[1], h[3], h[2] * (0.5 + 0.5 * v.p2 * i / 3) * 0.13 * v.p1) end
 end
 
--- The field of a giant planet, which the whole frame hums with: the ship's own
--- note (Voices.deep: same pitch for the same char) with far more in it, and a
--- thin steady hiss. Two low notes a few Hz apart beat, and low noise can't hold
--- still, and both are heard as buffeting air; so it is neither, and one of it.
-function Voices.field(v, out, n)
-	clear(out, n)
-	local s = states(v, 1)
-	band(v, s[1], out, n, 950, 0.5, 0.03 * v.p1)
-	local p, step, g = v.a or 0, 46 * (0.9 + 0.2 * v.char) / RATE, 0.16 * v.p1
-	for i = 0, n - 1 do
-		p = p + step; if p >= 1 then p = p - 1 end
-		local w = p * TAU
-		out[i] = out[i] + (sin(w) * 0.5 + sin(2 * w + 0.7) * 0.6 + sin(3 * w + 2.1) * 0.34 + sin(4 * w + 4) * 0.2 + sin(5 * w + 1.2) * 0.13 + sin(7 * w + 3.3) * 0.07) * g
+-- What open space is made of: overtones of the ship's own note (Voices.deep:
+-- the same pitch for the same char), each coming up and sinking away on its
+-- own over half a minute or so, so the chord is never quite the one it was.
+-- There is no noise in it. Air in space, however faint, was static over
+-- everything else. The louder a tone gets the more edge it has, as with
+-- anything bowed. p2 is how fast you're going: the high ones open up with it.
+-- Ratios under 50 Hz apart beat, so the low ones are whole numbers.
+--   set = { { ratio, level }, ... }   edge: how much bite
+local function overtones(set, edge)
+	return function(v, out, n)
+		clear(out, n)
+		local f, dt = 46 * (0.9 + 0.2 * v.char), n / RATE
+		if not v.tones then
+			v.tones = {}
+			for k = 1, #set do v.tones[k] = { p = roll(v), at = roll(v), rate = 1 / (17 + 24 * roll(v)), g = 0 } end
+		end
+		for k, x in ipairs(set) do
+			local o = v.tones[k]
+			o.at = (o.at + dt * o.rate) % 1
+			local up = 0.5 - 0.5 * cos(o.at * TAU)
+			local high = min(1, (k - 1) / (#set - 1))
+			local goal = x[2] * (0.25 + 0.75 * up * up) * (1 + high * (1.4 * v.p2 - 0.3)) * 0.05 * v.p1
+			local p, g, s, step = o.p, o.g, f * x[1] / RATE, (goal - o.g) / n
+			local bite = edge * (0.3 + 0.7 * up)
+			for i = 0, n - 1 do
+				p = p + s; if p >= 1 then p = p - 1 end
+				g = g + step
+				local w = p * TAU
+				out[i] = out[i] + sin(w + bite * sin(w)) * g
+			end
+			o.p, o.g = p, goal
+		end
 	end
-	v.a = p
 end
+Voices.open = overtones({ { 2, 0.8 }, { 3, 1 }, { 4, 0.8 }, { 6, 0.7 }, { 9, 0.5 }, { 12, 0.28 } }, 0.5)
+-- Jupiter: heavy, and sour at the top, where its field is
+Voices.jovian = overtones({ { 1, 1.5 }, { 2, 1.5 }, { 3, 1.1 }, { 5, 0.7 }, { 7, 0.6 }, { 10, 0.25 } }, 1.5)
+-- Saturn: thin and high, leaving the room under it to the ice
+Voices.ringed = overtones({ { 4, 0.7 }, { 6, 0.7 }, { 9, 0.5 }, { 12, 0.35 }, { 15, 0.25 }, { 18, 0.18 } }, 0.3)
+-- Uranus: plain
+Voices.pale = overtones({ { 3, 1 }, { 4, 0.9 }, { 6, 0.7 }, { 8, 0.5 } }, 0.15)
+-- Neptune: a cold minor chord over a deep floor
+Voices.cold = overtones({ { 1, 1.1 }, { 2, 1.2 }, { 3, 0.9 }, { 4.8, 0.8 }, { 7.2, 0.6 }, { 9.6, 0.35 }, { 14.4, 0.16 } }, 0.7)
 
--- Going somewhere: a soft rush past the hull. p1 how fast, 0..1: louder and
--- brighter with it, silent at rest. Two broad bands, kept above 300 Hz, so it
--- is a whoosh and never a flutter.
-function Voices.rush(v, out, n)
-	clear(out, n)
-	local s, go = states(v, 2), v.p1
-	band(v, s[1], out, n, 420 + 380 * go, 0.55, 0.075 * go)
-	band(v, s[2], out, n, 1300 + 1500 * go, 0.6, 0.036 * go * go)
+-- Air from a duct in the ceiling: faint, soft, and steady. Only where people
+-- live; out in space it was static.
+function Voices.air(v, out, n)
+	local a1, a2, a3 = filter(400 * (0.9 + 0.2 * v.char), 0.7)
+	local x1, x2, r, g = v.x1 or 0, v.x2 or 0, v.rng, 0.31 * v.p1
+	for i = 0, n - 1 do
+		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
+		local t3 = r * NOISE - x2
+		local t1 = a1 * x1 + a2 * t3
+		local t2 = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
+		out[i] = t2 * g
+	end
+	v.x1, v.x2, v.rng = x1, x2, r
 end
 
 -- A big electric motor some decks away: one shaft and its gear teeth. It runs
@@ -234,8 +267,6 @@ local function patter(v, out, n, rate, low, high, long)
 		end
 	end
 end
--- A belt's: stone, coarser and duller than ice.
-function Voices.grit(v, out, n) patter(v, out, n, 15, 600, 3000, 0.01) end
 -- Saturn's rings: ice, fine and bright.
 function Voices.ice(v, out, n) patter(v, out, n, 17, 1100, 5200, 0.007) end
 

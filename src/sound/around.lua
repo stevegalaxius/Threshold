@@ -15,6 +15,7 @@ local Babble = require("src.sound.babble")
 local Data = require("data.ambience")
 
 local Around = {}
+local max, min = math.max, math.min
 local seed = 4711
 
 -- (its own dice: LÖVE's are the simulation's)
@@ -36,6 +37,12 @@ function Around.layers(where)
 	return out
 end
 
+-- How loud and how big a station's hum is.
+function Around.hum(where)
+	local h = place(where).hum
+	return h and h[1] or 1, h and h[2] or 1
+end
+
 -- When each thing next happens, by place, forgotten once you've been gone a
 -- while; and the line being read out, if one is.
 local clocks, line = {}, nil
@@ -52,10 +59,21 @@ function Around.events(where, now, play)
 			local pan = random() * 1.4 - 0.7
 			if e[1] == "talk" then
 				if not line then line = { said = Babble.line(Data.talk[1 + math.floor(random() * #Data.talk)], where.key), i = 1, from = now, pan = pan, gain = e.gain, far = e.far } end
+			elseif e.run then
+				local at = now
+				for _ = 1, e.run[1] + math.floor((e.run[2] - e.run[1] + 1) * random()) do
+					c.due = c.due or {}
+					c.due[#c.due + 1] = { at, e[1], e.scale[1] + (e.scale[2] - e.scale[1]) * random(), e.gain * (0.35 + 0.65 * random()), pan, e.far }
+					at, pan = at + 0.12 + 0.5 * random(), max(-0.9, min(0.9, pan + 0.3 * random() - 0.15))
+				end
 			else
 				play(e[1], e.scale[1] + (e.scale[2] - e.scale[1]) * random(), e.gain * (0.6 + 0.4 * random()), pan, e.far, 1)
 			end
 		end
+	end
+	for i = c.due and #c.due or 0, 1, -1 do
+		local d = c.due[i]
+		if now >= d[1] then table.remove(c.due, i); play(d[2], d[3], d[4], d[5], d[6], 1) end
 	end
 	while line and now >= line.from + line.said[line.i] do
 		local s, i = line.said, line.i

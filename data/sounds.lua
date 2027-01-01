@@ -339,6 +339,75 @@ sound { id = "amb_tick", gain = 0.3, takes = 5, vary = 0.2, layers = {
 	{ wave = "struck", object = "knock", pitch = 1.5, long = 0.7, gain = 1 },
 	{ wave = "shock", len = 0.001, n = 3, spread = 0.004, through = { 240, 20, 0.03, 0.5, 0.8 }, gain = 0.5 },
 } }
+-- The frame settling, a long way aft: a soft blow, and the plates it runs through.
+sound { id = "amb_hull", gain = 0.5, takes = 4, vary = 0.12, max = 5, layers = {
+	{ wave = "shock", len = 0.012, n = 9, spread = 0.03, soft = 0.03, through = { 62, 9, 0.16, 0.6, 0.6 }, gain = 0.9 },
+	{ wave = "struck", object = "hull", pitch = 0.42, long = 2.4, gain = 0.6 },
+} }
+-- A relay somewhere behind the panels: over, and back.
+sound { id = "amb_relay", gain = 0.3, takes = 4, vary = 0.12, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.8, from = 27, upto = 70, gain = 0.8, pan = -0.2 },
+	{ wave = "struck", object = "latch", at = 0.62, pitch = 0.72, from = 27, upto = 70, gain = 0.6, pan = -0.2 },
+} }
+-- Two big rocks meeting: a weight, hardly any edge, and crumbs coming off.
+sound { id = "amb_boulder", gain = 0.6, drive = 1, takes = 4, vary = 0.14, max = 4, layers = {
+	{ wave = "noise", lp = { 420, 95, 0.05 }, h = 0.012, d = 0.11, drive = 3, gain = 1 },
+	{ wave = "shock", len = 0.016, n = 10, spread = 0.05, soft = 0.03, through = { 44, 20, 0.08, 0.5, 0.5 }, gain = 0.9 },
+	{ wave = "grains", lo = 130, hi = 620, rate = 55, len = 0.012, at = 0.05, a = 0.02, h = 0.2, d = 0.4, gain = 0.4, wide = true },
+} }
+-- Somebody walking by on a grating, seven steps and never quite even.
+sound { id = "amb_steps", gain = 0.42, takes = 4, vary = 0.1, max = 6, layers = {
+	{ wave = "struck", object = "knock", pitch = 0.62, gain = 0.5, pan = -0.5 },
+	{ wave = "struck", object = "tray", pitch = 0.5, gain = 0.14, pan = -0.5 },
+	{ wave = "struck", object = "knock", at = 0.56, pitch = 0.57, gain = 0.6, pan = -0.35 },
+	{ wave = "struck", object = "knock", at = 1.10, pitch = 0.63, gain = 0.66, pan = -0.18 },
+	{ wave = "struck", object = "tray", at = 1.10, pitch = 0.47, gain = 0.16, pan = -0.18 },
+	{ wave = "struck", object = "knock", at = 1.67, pitch = 0.58, gain = 0.7, pan = 0 },
+	{ wave = "struck", object = "knock", at = 2.21, pitch = 0.61, gain = 0.62, pan = 0.18 },
+	{ wave = "struck", object = "tray", at = 2.21, pitch = 0.52, gain = 0.14, pan = 0.18 },
+	{ wave = "struck", object = "knock", at = 2.79, pitch = 0.56, gain = 0.5, pan = 0.35 },
+	{ wave = "struck", object = "knock", at = 3.33, pitch = 0.62, gain = 0.36, pan = 0.5 },
+} }
+-- A lift going past: one steady note of its motor and the rails, then it stops.
+sound { id = "amb_lift", gain = 0.42, drive = 0.3, takes = 3, vary = 0.08, max = 6, layers = {
+	{ wave = "stack", f = 73, n = 16, slope = 1.2, voices = 2, detune = 0.003, wobble = { 5, 0.004 }, lp = 620, a = 1.1, h = 1.5, d = 0.35, gain = 0.5 },
+	{ wave = "grains", lo = 160, hi = 700, rate = 26, len = 0.014, a = 1, h = 1.5, d = 0.3, gain = 0.2, wide = true },
+	{ wave = "shock", len = 0.01, n = 9, spread = 0.03, at = 2.95, soft = 0.03, through = { 70, 20, 0.05, 0.5, 0.5 }, gain = 0.8 },
+} }
+-- A galley: a tray down, something off it, a crate pushed along.
+sound { id = "amb_galley", gain = 0.4, takes = 4, vary = 0.14, max = 4, layers = {
+	{ wave = "struck", object = "tray", pitch = 0.9, gain = 0.8, pan = -0.2 },
+	{ wave = "struck", object = "knock", at = 0.31, pitch = 1.1, gain = 0.45, pan = 0.1 },
+	{ wave = "struck", object = "tray", at = 0.92, pitch = 1.15, gain = 0.4, pan = 0.2 },
+	{ wave = "struck", object = "drop", at = 1.5, pitch = 0.9, gain = 0.45, pan = 0 },
+} }
+-- A pipe knocking as the hot water reaches it.
+sound { id = "amb_pipe", gain = 0.42, takes = 4, vary = 0.12, max = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 0.42, long = 1.6, gain = 0.8 },
+	{ wave = "struck", object = "strap", at = 0.34, pitch = 0.42, long = 1.6, gain = 0.55 },
+	{ wave = "struck", object = "strap", at = 0.61, pitch = 0.43, long = 1.6, gain = 0.65 },
+	{ wave = "struck", object = "strap", at = 1.22, pitch = 0.42, long = 1.6, gain = 0.3 },
+} }
+-- A scanner: the arm is thrown over, its magnet hums while something goes
+-- through, and it is let go.
+sound { id = "amb_scan", gain = 0.42, drive = 0.5, takes = 3, vary = 0.06, max = 5, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.5, from = 27, long = 1.4, gain = 0.8 },
+	{ wave = "stack", f = 100, n = 22, slope = 0.7, voices = 1, detune = 0, trem = { 50, 0.35 }, lp = 1300, at = 0.06, a = 0.05, h = 1.5, d = 0.08, gain = 0.5 },
+	{ wave = "stack", f = 200, n = 8, slope = 0.9, voices = 1, detune = 0, lp = 2200, at = 0.35, a = 0.3, h = 0.5, d = 0.35, gain = 0.16 },
+	{ wave = "struck", object = "latch", at = 1.72, pitch = 0.42, from = 27, long = 1.6, gain = 0.7 },
+} }
+-- A barrier: the bolt drawn, a short heavy pull, and it lands in its stop.
+sound { id = "amb_gate", gain = 0.52, drive = 0.5, takes = 3, vary = 0.08, max = 4, layers = {
+	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, through = { 150, 22, 0.03, 0.4, 0.7 }, gain = 0.8 },
+	{ wave = "stack", f = 58, n = 26, slope = 0.8, voices = 1, detune = 0, wobble = { 12, 0.012 }, trem = { 19, 0.35 }, lp = 1400, at = 0.22, a = 0.05, h = 0.62, d = 0.04, gain = 0.36 },
+	{ wave = "struck", object = "door", at = 0.9, pitch = 0.7, long = 1.4, gain = 1 },
+} }
+-- A bag up on the counter, its straps after it.
+sound { id = "amb_bag", gain = 0.5, takes = 4, vary = 0.12, max = 3, layers = {
+	{ wave = "struck", object = "sack", pitch = 0.8, gain = 1 },
+	{ wave = "struck", object = "strap", at = 0.16, pitch = 0.9, gain = 0.3 },
+	{ wave = "struck", object = "latch", at = 0.95, pitch = 0.9, from = 27, upto = 90, gain = 0.25 },
+} }
 -- The player's own hull is nearly gone: a klaxon, its motor winding up and
 -- running down behind a horn (the three bands are the horn's own notes).
 sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 2600, layers = {

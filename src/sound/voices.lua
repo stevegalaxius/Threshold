@@ -272,35 +272,20 @@ function Voices.station(v, out, n)
 	v.a, v.b, v.x1, v.x2, v.rng = p, m, x1, x2, r
 end
 
--- p1 how present. Out in a system's space: what you hear first is the ship
--- you're sitting in, kin to the station's hum but smaller: the power bus, air
--- in the cabin, a rumble through the hull. It holds steady. Noise that swells
--- and sinks every few seconds is the sea, and this was. What is outside is
--- added by src/sound/textures.lua.
+-- p1 how present. Out in a system's space: the power bus of the ship you're
+-- sitting in, kin to the station's hum but smaller, and steady. It had cabin
+-- air in it and a rumble, and both were only static over what is outside,
+-- which src/sound/textures.lua adds.
 function Voices.deep(v, out, n)
 	local s = 46 * (0.9 + 0.2 * v.char) / RATE
-	local a1, a2, a3 = filter(440, 0.7)
-	local b1, b2, b3 = filter(74, 0.8)
-	local p, m, x1, x2, y1, y2, r = v.a or 0, v.b or 0, v.x1 or 0, v.x2 or 0, v.y1 or 0, v.y2 or 0, v.rng
-	local beat = 0.37 / RATE
+	local p, m, beat = v.a or 0, v.b or 0, 0.37 / RATE
 	for i = 0, n - 1 do
-		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		local noise = r * NOISE
 		p = p + s; if p >= 2 then p = p - 2 end
 		m = m + beat; if m >= 1 then m = m - 1 end
-		local t3 = noise - x2
-		local t1 = a1 * x1 + a2 * t3
-		local cabin = x2 + a2 * x1 + a3 * t3
-		x1, x2 = 2 * t1 - x1, 2 * cabin - x2
-		t3 = noise - y2
-		t1 = b1 * y1 + b2 * t3
-		local hull = y2 + b2 * y1 + b3 * t3
-		y1, y2 = 2 * t1 - y1, 2 * hull - y2
-		-- (two parts of the bus drift in and out of step: only the hum moves)
-		local hum = sin(p * TAU) * 0.4 + sin(p * 2 * TAU) * (0.25 + 0.06 * sin(m * TAU)) + sin(p * 3 * TAU) * 0.08 + sin(p * 3.5 * TAU) * 0.03
-		out[i] = (hum * 0.15 + cabin * 0.31 + hull * 0.7) * v.p1
+		-- (two parts of the bus drift in and out of step)
+		out[i] = (sin(p * TAU) * 0.4 + sin(p * 2 * TAU) * (0.25 + 0.06 * sin(m * TAU)) + sin(p * 3 * TAU) * 0.08 + sin(p * 3.5 * TAU) * 0.03) * 0.15 * v.p1
 	end
-	v.a, v.b, v.x1, v.x2, v.y1, v.y2, v.rng = p, m, x1, x2, y1, y2, r
+	v.a, v.b = p, m
 end
 
 require("src.sound.textures")(Voices)

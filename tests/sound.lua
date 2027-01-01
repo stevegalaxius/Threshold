@@ -67,30 +67,34 @@ return function()
   end
  end
 
- -- What you hear only because you're moving: silent at rest, more the faster.
- for _,kind in ipairs({'rush','grit','ice'}) do
+ -- Ring ice is there because you run into it: silent at rest, more the faster.
+ do
   local out,was=ffi.new('double[?]',BLOCK),0
   for _,going in ipairs({0,0.3,1}) do
    local v,sum={p1=going,p2=1,bend=1,scale=1,char=0.6,rng=77},0
-   for _=1,400 do Voices[kind](v,out,BLOCK);for k=0,BLOCK-1 do sum=sum+out[k]^2 end end
-   if going==0 then assert(sum==0,kind..' goes on with the ship stopped') else assert(sum>was*2,kind..' does not follow the speed') end
+   for _=1,400 do Voices.ice(v,out,BLOCK);for k=0,BLOCK-1 do sum=sum+out[k]^2 end end
+   if going==0 then assert(sum==0,'ice goes on with the ship stopped') else assert(sum>was*2,'ice does not follow the speed') end
    was=sum
   end
  end
- -- A giant's field hums on the ship's own note: two a few Hz apart beat, which
- -- is heard as buffeting air. How much the loudness moves 3 to 24 times a second:
- do
+ -- Open space's tones sit on the ship's own note. Two a few Hz apart beat, and
+ -- noise low down can't hold still: both are heard as buffeting air. How much
+ -- the loudness moves 3 to 24 times a second. And none of it is noise, which
+ -- was static over everything else: next to nothing above 2 kHz.
+ for _,kind in ipairs({'open','jovian','ringed','pale','cold'}) do
   local a,b,env=ffi.new('double[?]',441),ffi.new('double[?]',441),{}
   local function voice() return {p1=1,p2=1,bend=1,scale=1,char=0.6,rng=77} end
-  local field,ship=voice(),voice()
+  local tones,ship,all,high,was=voice(),voice(),0,0,0
   for i=1,800 do
-   Voices.field(field,a,441);Voices.deep(ship,b,441)
-   local e=0;for k=0,440 do e=e+(a[k]*0.38+b[k]*0.5)^2 end;env[i]=e
+   Voices[kind](tones,a,441);Voices.deep(ship,b,441)
+   local e=0
+   for k=0,440 do local x=a[k]*0.5+b[k]*0.5;e=e+x^2;local d=x-was;was=x;high=high+d^2 end
+   env[i],all=e,all+e
   end
-  local mean,moving=0,0
-  for _,e in ipairs(env) do mean=mean+e/#env end
+  local mean,moving=all/#env,0
   for f=3,24,0.25 do local c,s=0,0;for i,e in ipairs(env) do local w=2*math.pi*f*i/100;c,s=c+e*math.cos(w),s+e*math.sin(w) end;moving=math.max(moving,2*(c*c+s*s)^0.5/#env/mean) end
-  assert(moving<0.15,('the giants buffet: %.2f'):format(moving))
+  assert(moving<0.15,('%s buffets: %.2f'):format(kind,moving))
+  assert(high/all<0.02,('%s hisses: %.4f'):format(kind,high/all))
  end
 
  -- The mixer.
