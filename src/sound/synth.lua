@@ -76,7 +76,7 @@ local function layerLength(l, long, pitch)
 		for i = 1, #o, 5 do
 			if o[i] < (l.upto or 1e9) then t = max(t, o[i] + o[i + 2] * 6.9) end
 		end
-		return ((l.at or 0) + t / 1000) * long
+		return ((l.at or 0) + t / 1000 * (l.long or 1)) * long
 	elseif l.wave == "shock" and not l.d then return ((l.at or 0) + (l.spread or 0.08) * 6 + (l.len or 0.006) * 40) * long end
 	return (l.at or 0) * long + ((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long + combTail(l, pitch)
 end
@@ -144,6 +144,7 @@ end
 -- moment. No two takes are quite the same: each strays in pitch, length and
 -- level, as it would struck in another spot. from and upto (ms) keep only
 -- what starts between them: one knock out of several, or no wait before it.
+-- long stretches it: a bigger one of the same thing is lower and rings longer.
 local function struck(src, count, l, long, pitch, s, pause)
 	local o, stray, from, upto = STRUCK[l.object], l.stray or 0.03, l.from or 0, l.upto or 1e9
 	for k = 1, #o, 5 do
@@ -470,7 +471,7 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 		elseif wave == "grains" then
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
 		elseif wave == "struck" then
-			s = struck(src, count, l, long, scale ^ PITCH * (l.pitch or 1), s, pause); hold = count
+			s = struck(src, count, l, long * (l.long or 1), scale ^ PITCH * (l.pitch or 1), s, pause); hold = count
 		elseif wave == "shock" then
 			s = shock(src, count, l, long, s, pause); hold = l.d and hold or count
 		elseif wave == "beam" then

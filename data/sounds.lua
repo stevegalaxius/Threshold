@@ -46,7 +46,7 @@
 	                hit = 0..1, how much it is burning something
 	         struck a real thing struck or set down: object = one of data/struck.lua
 	                (latch, click, strap, crate, tray, knock, drop, door, sack,
-	                plate, hull), pitch = 1 as measured, stray = how far takes differ,
+	                plate, hull), pitch = 1 as measured, long = 1 (how long it rings), stray = how far takes differ,
 	                from and upto = only what starts between those ms
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
@@ -232,31 +232,19 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- Into the hold, by how big it is (Sound.cargo). Each size is its own object
--- and nothing else is heard: no knock or hatch laid over it, because whatever
--- all four share at full level is all you hear, four times over. What makes
--- them a set is how they move: touch, then seat, the second lower and firmer,
--- the gap longer the bigger it is (a strap pulls tight by itself), with a soft
--- low push under the seat and the same small hold round them. Quiet: you hear
--- these a lot.
-sound { id = "pickup_tiny", gain = 0.17, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
-	{ wave = "struck", object = "latch", from = 27, lp = 9000, gain = 0.4 },
-	{ wave = "struck", object = "latch", from = 27, at = 0.06, pitch = 0.72, lp = 6500, gain = 1 },
-	{ wave = "struck", object = "crate", from = 30, at = 0.06, pitch = 1.5, lp = 420, gain = 0.25 },
+-- Into the hold, by how big it is (Sound.cargo): one real object each, and
+-- nothing laid over it. Quiet: you hear these a lot.
+sound { id = "pickup_tiny", gain = 0.2, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "latch", gain = 1 },
 } }
-sound { id = "pickup_small", gain = 0.21, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
+sound { id = "pickup_small", gain = 0.24, takes = 4, vary = 0.04, layers = {
 	{ wave = "struck", object = "strap", gain = 1 },
-	{ wave = "struck", object = "crate", from = 30, at = 0.085, pitch = 1.25, lp = 360, gain = 0.2 },
 } }
-sound { id = "pickup_medium", gain = 0.25, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
-	{ wave = "struck", object = "tray", pitch = 1.3, gain = 0.4 },
-	{ wave = "struck", object = "tray", at = 0.105, pitch = 0.82, gain = 1 },
-	{ wave = "struck", object = "crate", from = 30, at = 0.105, lp = 300, gain = 0.4 },
+sound { id = "pickup_medium", gain = 0.26, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "tray", gain = 1 },
 } }
-sound { id = "pickup_large", gain = 0.31, takes = 4, vary = 0.04, room = { 0.04, 0.22, 2600 }, layers = {
-	{ wave = "struck", object = "crate", from = 30, pitch = 1.1, gain = 0.45 },
-	{ wave = "struck", object = "crate", from = 30, at = 0.15, pitch = 0.78, gain = 1 },
-	{ wave = "struck", object = "crate", from = 30, at = 0.15, pitch = 0.6, lp = 260, gain = 0.7 },
+sound { id = "pickup_large", gain = 0.3, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "crate", gain = 1 },
 } }
 
 -- Out of the hold: the same four things let go of, and then, every time, the
@@ -289,12 +277,18 @@ sound { id = "dock", gain = 0.66, drive = 0.4, takes = 1, seed = 9064, vary = 0.
 	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 } }
 
--- The cradle lets go of the whole ship at once, and the air comes after. The
--- air stays far under the metal: level with it, all you hear is hiss.
-sound { id = "undock", gain = 0.72, drive = 0.4, vary = 0.05, max = 5, layers = {
-	{ wave = "shock", n = 14, len = 0.008, spread = 0.02, through = { 62, 30, 0.045, 0.45, 0.6 }, gain = 1 },
-	{ wave = "shock", n = 9, len = 0.0009, spread = 0.012, at = 0.005, through = { 330, 20, 0.018, 0.4, 0.8 }, gain = 0.35 },
-	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 0.22, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
+-- Undocking is the same airlock with the door driven: a motor spins up after
+-- the bolts and holds until the door meets its stop. A motor is a pitched
+-- thing, harmonics of one shaft with the gear teeth eleven to a turn on top;
+-- filtered noise in its place was only wind.
+sound { id = "undock", gain = 0.66, drive = 0.4, takes = 1, seed = 9064, vary = 0.05, max = 5, layers = {
+	{ wave = "fire", shape = { { 200, -12, 0.004, 0.1, 0.12 }, { 1000, 0, 0.003, 0.16, 0.12 }, { 4000, -4, 0.002, 0.2, 0.1 }, { 11000, -10, 0.002, 0.16, 0.08 } }, gusts = { 5, 0.5 }, gain = 0.03, wide = true },
+	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.36, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.6, pan = -0.5 },
+	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.47, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0.65, pan = 0.5 },
+	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, at = 1.12, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
+	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 1.14, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
+	{ wave = "stack", f = { 38, 96, 0.1 }, n = 28, slope = 0.9, voices = 1, detune = 0, wobble = { 14, 0.012 }, trem = { 24, 0.25 }, lp = 1900, at = 0.56, a = 0.03, h = 0.53, d = 0.012, gain = 0.02 },
+	{ wave = "stack", f = { 418, 1056, 0.1 }, n = 5, slope = 1.2, voices = 1, detune = 0, wobble = { 14, 0.012 }, trem = { 24, 0.35 }, lp = 3200, at = 0.56, a = 0.05, h = 0.51, d = 0.012, gain = 0.0044 },
 } }
 
 -- The player's own hull is nearly gone: a buzzer with a torn cone.

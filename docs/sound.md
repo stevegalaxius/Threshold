@@ -137,9 +137,11 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   scale, gain, x, y)` in the world, or a new line in `listeners` in
   `src/sound.lua` for an event.
 - **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A jettison is the object, then
-  the steel hatch. A pickup is only its own object, touching and then seating, lower and firmer. Don't lay one
-  shared hit over the pickups: it was the loudest thing in all four, so they were heard as one sound.
-  They belong together by rhythm and by the small room they share.
+  the steel hatch. A pickup is only its own object. Don't lay one shared hit over the pickups: it was the
+  loudest thing in all four, so they were heard as one sound.
+- **Airlock:** docking is air, two bolts and the door against its stop. Undocking is the same with a motor
+  driving the door. Both hold one rendering (`seed`), because that take was approved by ear. A motor is
+  pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered noise only sounds like wind.
 - **A weapon:** nothing to do. To give one its own sound, set `weapon.sound = id`
   on its module.
 - **A mod:** a `sound { }` with an existing id replaces it. Put it in the mod's
