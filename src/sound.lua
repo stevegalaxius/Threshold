@@ -125,6 +125,13 @@ end
 
 local KIND = { gun = "fire_gun", artillery = "fire_artillery", missile = "fire_missile", torpedo = "fire_torpedo", drone = "fire_drone" }
 
+-- What goes in or out of the hold sounds as big as all of it is together (m3).
+function Sound.cargo(kind, item, count)
+	local def = data.items[item]
+	local size = (def and def.volume or 0.5) * (count or 1)
+	return kind .. (size < 0.3 and "_tiny" or size < 2 and "_small" or size < 10 and "_medium" or "_large")
+end
+
 -- What a weapon sounds like comes from what it fires and how hard it hits,
 -- so every one has a sound without being given one, a mod's included.
 function Sound.fireSound(slot)
@@ -218,8 +225,8 @@ local listeners = {
 		local own = mine(a) or mine(b)
 		if x then Sound.at("ram", max(0.5, min(2.5, (damage / 15) ^ 0.35)), (own and 0.9 or 0.4) * min(1, 0.4 + damage / 20), x, y) end
 	end,
-	pickup = function(e) if mine(e) then Sound.ui("pickup") end end,
-	eject = function(e) if mine(e) then Sound.ui("eject") end end,
+	pickup = function(e, item, count) if mine(e) then Sound.ui(Sound.cargo("pickup", item, count)) end end,
+	eject = function(e, item, count) if mine(e) then Sound.ui(Sound.cargo("eject", item, count)) end end,
 	dock = function(e) if mine(e) then shot("dock", hullScale(e) ^ 0.6, 0.8, 0, 20000, 0.5) end end,
 	undock = function(e) if mine(e) then shot("undock", hullScale(e) ^ 0.6, 0.8, 0, 20000, 0.4) end end,
 	trade = function() Sound.ui("cash") end,

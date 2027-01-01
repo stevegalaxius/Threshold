@@ -118,7 +118,7 @@ return {
 		if between(t, 7, 8.2) and every(fight, "rack", t, 0.4) then shot(s, "fire_missile", 1, 0.7, t % 0.8 < 0.4 and -0.2 or 0.2) end
 		if between(t, 8.3, 9.6) and every(fight, "boom", t, 0.41) then at(s, "explosion", 0.8, 0.75, x, y, 1.6) end
 		if t > 11.2 and every(fight, "death", t, 99) then at(s, "ship_death", 1.2, 0.9, x, y, 2.2) end
-		if t > 16 and every(fight, "loot", t, 0.6) then shot(s, "pickup", 1, 0.9, 0, 20000, 0) end
+		if t > 16 and every(fight, "loot", t, 0.6) then shot(s, "pickup_medium", 1, 0.9, 0, 20000, 0) end
 		return { voices = v, shots = s }
 	end },
 }

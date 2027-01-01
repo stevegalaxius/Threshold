@@ -45,7 +45,8 @@
 	                hit = 0..1, how much it is burning something
 	         struck a real thing struck or set down: object = one of data/struck.lua
 	                (latch, click, strap, crate, tray, knock, drop, door, sack,
-	                plate, hull), pitch = 1 as measured, stray = how far takes differ
+	                plate, hull), pitch = 1 as measured, stray = how far takes differ,
+	                from and upto = only what starts between those ms
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
 	         fire   noise in some 25 bands, each with its own rise and fall:
@@ -230,28 +231,53 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- A crate set down and a latch over it, both measured from real ones. Quiet:
--- you hear it a lot, and it should be felt more than heard.
-sound { id = "pickup", gain = 0.3, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "crate", gain = 1 },
-	{ wave = "struck", object = "latch", at = 0.15, gain = 0.3, pan = 0.1 },
+-- Into the hold, by how big it is (Sound.cargo). One hand, one shelf: the
+-- same crate-board answers softly under every one of them, and what's set
+-- down on it grows from a latch to the crate itself. Quiet: you hear these a
+-- lot, and they should be felt more than heard.
+sound { id = "pickup_tiny", gain = 0.2, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "latch", from = 15, gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, pitch = 1.5, gain = 0.12 },
+} }
+sound { id = "pickup_small", gain = 0.24, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "strap", from = 65, gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, pitch = 1.3, gain = 0.18 },
+} }
+sound { id = "pickup_medium", gain = 0.26, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "tray", gain = 1 },
+	{ wave = "struck", object = "crate", from = 30, pitch = 1.15, gain = 0.25 },
+} }
+sound { id = "pickup_large", gain = 0.3, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "crate", from = 30, gain = 1 },
 } }
 
--- A catch undone, and the load drops away.
-sound { id = "eject", gain = 0.34, takes = 4, vary = 0.04, layers = {
-	{ wave = "struck", object = "click", gain = 0.45 },
-	{ wave = "struck", object = "drop", at = 0.16, gain = 1 },
+-- Out of the hold: the same four things let go of, and then, every time, the
+-- steel hatch falling shut behind them, heavier the bigger it was.
+sound { id = "eject_tiny", gain = 0.26, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "latch", from = 15, gain = 0.5 },
+	{ wave = "struck", object = "plate", at = 0.08, pitch = 1.7, gain = 0.7 },
+} }
+sound { id = "eject_small", gain = 0.3, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "strap", from = 65, gain = 0.5 },
+	{ wave = "struck", object = "plate", at = 0.1, pitch = 1.5, gain = 0.85 },
+} }
+sound { id = "eject_medium", gain = 0.34, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "tray", gain = 0.5 },
+	{ wave = "struck", object = "plate", at = 0.11, pitch = 1.3, gain = 1 },
+} }
+sound { id = "eject_large", gain = 0.38, takes = 4, vary = 0.04, layers = {
+	{ wave = "struck", object = "crate", from = 30, gain = 0.6 },
+	{ wave = "struck", object = "plate", at = 0.14, pitch = 1.05, gain = 1 },
 } }
 
--- The ship comes down, thump-thump, and the cradle closes on it: a real steel
--- plate and a real door (data/struck.lua), slowed down. Every made-up clunk
+-- The ship comes down, thump-thump, and the cradle closes on it: one knock
+-- of a real steel plate (data/struck.lua), slowed down, its bounces left out. Every made-up clunk
 -- here sounded clipped or like bells. Then the air.
 sound { id = "dock", gain = 0.8, drive = 0.4, takes = 1, vary = 0.05, max = 5, layers = {
 	{ wave = "shock", n = 26, len = 0.013, spread = 0.045, soft = 0.03, through = { 46, 24, 0.05, 0.5, 0.45 }, gain = 1 },
 	{ wave = "shock", n = 16, len = 0.0022, spread = 0.03, through = { 140, 26, 0.03, 0.45, 0.8 }, gain = 0.3, wide = true },
 	{ wave = "shock", n = 14, len = 0.009, spread = 0.03, soft = 0.03, at = 0.19, through = { 54, 24, 0.04, 0.5, 0.5 }, gain = 0.38 },
-	{ wave = "struck", object = "plate", pitch = 0.7, at = 0.6, gain = 0.16 },
-	{ wave = "struck", object = "door", pitch = 0.8, at = 0.61, gain = 0.07 },
+	{ wave = "struck", object = "plate", upto = 60, pitch = 0.7, at = 0.6, gain = 0.16 },
 	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 0.82, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
 } }
 

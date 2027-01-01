@@ -10,6 +10,13 @@ return function()
  local BLOCK=Mixer.BLOCK
  local function finite(x) return x==x and x<1e6 and x>-1e6 end
 
+ -- Cargo: something for every item, and a bigger pile never sounds smaller.
+ for _,kind in ipairs({'pickup','eject'}) do
+  for id in pairs(data.items) do assert(data.sounds[Sound.cargo(kind,id,1)],id..' has no '..kind..' sound') end
+  assert(data.sounds[Sound.cargo(kind,'nothing at all')],'an unknown item should still make a sound')
+  assert(Sound.cargo(kind,'rounds_s',1)==kind..'_tiny' and Sound.cargo(kind,'rounds_s',50)==kind..'_small' and Sound.cargo(kind,'cargo_container',1)==kind..'_large',kind..' should go by how much there is')
+ end
+
  -- Recipes: no gaps, no NaN, no click at the end, not far over their level.
  for _,id in ipairs(data.list.sounds) do
   local r=data.sounds[id]
