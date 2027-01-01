@@ -151,6 +151,21 @@ function Voices.crowd(v, out, n)
 	v.x1, v.x2, v.was = x1, x2, was
 end
 
+-- People going by now and then: a crowd that comes up, passes, and is gone.
+function Voices.passing(v, out, n)
+	local dt = n / RATE
+	v.wait = (v.wait or 1 + 14 * roll(v)) - dt
+	if v.wait <= 0 then v.here = not v.here; v.wait = v.here and 7 + 8 * roll(v) or 14 + 18 * roll(v) end
+	local was = v.by or 0
+	v.by = toward(was, v.here and 1 or 0, dt / 4)
+	if was + v.by == 0 then clear(out, n) return end
+	Voices.crowd(v, out, n)
+	for i = 0, n - 1 do
+		local k = was + (v.by - was) * i / n
+		out[i] = out[i] * k * k
+	end
+end
+
 -- A big electric motor some decks away: one shaft and its gear teeth. It runs
 -- for a while, is switched off, and another starts.
 function Voices.motor(v, out, n)

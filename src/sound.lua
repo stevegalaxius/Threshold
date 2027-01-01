@@ -400,7 +400,7 @@ end
 -- own ship's, with the layers and the odd noises of wherever that is.
 -- (The whale at Pluto is silent. It's dead, and both sounds it had were wrong.)
 local PANS = { muzak = 0.35, strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
-local WIDE = { hall = true, ice = true, grit = true, crowd = true }      -- all round you: two of it, one to either side
+local WIDE = { hall = true, ice = true, grit = true, crowd = true, passing = true }      -- all round you: two of it, one to either side
 local going, movedAt = 0, nil
 local function layer(id, key, level, cutoff, echo, c)
 	local p1 = (id == "ice" or id == "grit") and going or 1      -- (you have to run into it)

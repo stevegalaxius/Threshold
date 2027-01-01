@@ -66,7 +66,7 @@ function Around.events(where, now, play)
 					-- (the speakers always have the same voice; people passing have any)
 					local said, t = {}, 0
 					for n, words in ipairs(type(lines) == "table" and lines or { lines }) do
-						local out, took = Babble.line(words, e[1] == "talk" and where.key or where.key .. n % 2 .. math.floor(now))
+						local out, took = Babble.line(words, type(lines) == "string" and where.key or where.key .. n % 2 .. math.floor(now))
 						for k = 1, #out, Babble.STEP do
 							said[#said + 1], said[#said + 2], said[#said + 3], said[#said + 4] = t + out[k], out[k + 1], out[k + 2], out[k + 3]
 						end

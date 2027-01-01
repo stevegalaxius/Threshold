@@ -303,6 +303,29 @@ sound { id = "amb_hatch", gain = 0.5, drive = 0.4, takes = 3, vary = 0.1, layers
 	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.3, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.5, pan = -0.3 },
 	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.43, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0.6, pan = 0.3 },
 } }
+-- A gate that works itself: the catch lets go, it slides, and it meets its stop.
+sound { id = "amb_gate", gain = 0.45, takes = 3, vary = 0.07, max = 5, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.8, from = 27, upto = 70, gain = 0.6 },
+	{ wave = "noise", bp = 520, q = 0.8, at = 0.16, a = 0.12, h = 0.5, d = 0.1, gain = 0.07, wide = true },
+	{ wave = "grains", lo = 110, hi = 620, rate = 34, len = 0.012, at = 0.16, a = 0.1, h = 0.5, d = 0.12, gain = 0.16 },
+	{ wave = "shock", len = 0.004, n = 8, spread = 0.012, at = 0.9, through = { 120, 22, 0.03, 0.5, 0.6 }, gain = 0.8 },
+	{ wave = "struck", object = "latch", at = 1.04, pitch = 0.6, from = 27, upto = 70, gain = 0.5 },
+} }
+-- The machine that takes your papers: it feeds them in, stamps, and hands them back.
+sound { id = "amb_stamp", gain = 0.42, takes = 4, vary = 0.08, layers = {
+	{ wave = "struck", object = "knock", pitch = 1.1, long = 0.6, gain = 0.4 },
+	{ wave = "struck", object = "knock", at = 0.11, pitch = 1.14, long = 0.6, gain = 0.4 },
+	{ wave = "struck", object = "knock", at = 0.22, pitch = 1.1, long = 0.6, gain = 0.45 },
+	{ wave = "shock", len = 0.005, n = 9, spread = 0.014, at = 0.5, soft = 0.01, through = { 95, 24, 0.03, 0.5, 0.6 }, gain = 1 },
+	{ wave = "struck", object = "latch", at = 0.82, pitch = 0.85, from = 27, upto = 70, gain = 0.35 },
+} }
+-- A turnstile letting one through: one soft note, the bar goes round, and it locks.
+sound { id = "amb_turnstile", gain = 0.36, takes = 3, vary = 0.04, max = 5, layers = {
+	{ wave = "sine", f = 440, a = 0.012, h = 0.02, d = 0.26, gain = 0.24 },
+	{ wave = "struck", object = "latch", at = 0.5, pitch = 0.75, from = 27, upto = 70, gain = 0.6 },
+	{ wave = "struck", object = "latch", at = 0.68, pitch = 0.7, from = 27, upto = 70, gain = 0.5 },
+	{ wave = "shock", len = 0.003, n = 7, spread = 0.01, at = 0.9, through = { 150, 22, 0.026, 0.5, 0.7 }, gain = 0.7 },
+} }
 -- Two bolts going home.
 sound { id = "amb_bolts", gain = 0.5, drive = 0.4, takes = 3, vary = 0.08, layers = {
 	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.8, pan = -0.4 },

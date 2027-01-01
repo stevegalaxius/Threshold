@@ -235,7 +235,10 @@ with the first set:
 - **Tunes.** Footsteps made of struck things (seven knocks at seven pitches) were a tune.
 - **Stations with nobody in them.** A crowd in the distance, somebody talking nearer by and the speakers say people live
   there. The first crowd was six voices of one vowel each: random beeps. This one is 32 people who each talk in phrases,
-  too many and too far off to follow (`Voices.crowd`).
+  too many and too far off to follow (`Voices.crowd`). Keep it well behind the speakers and the lifts: up close it is
+  a hive of bees. At a trade hub people only pass by now and then (`Voices.passing`).
+- **Dead air.** With nothing steady running, a place falls silent between its noises. A trade hub has the same work
+  going on further off, often and faintly, under the near ones.
 - **Three stations that are one station.** Give each its own things. Where people live it is soft: lifts, carts on soft
   wheels, the lifts' music. Nothing clangs.
 
