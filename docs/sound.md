@@ -144,7 +144,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   keeps their own. Only what is in quotes is spoken, or a bulletin being read out. The call window says
   when a line shows (`said`); a new line or the end of the call cuts it off.
 - **Alarm, notice, till:** the alarm is a klaxon, a low buzzer that winds up and runs down behind a horn's
-  three bands. `notify` is a message on a pocket radio, after the PDA in S.T.A.L.K.E.R.; a pager's buzz was
+  three bands. `message` (someone calling you) and `notify` (everything else)
+  come from one pocket radio, after the PDA in S.T.A.L.K.E.R., and `comms` is the line opening; a pager's buzz was
   turned down twice. The till (`cash`) needs all of its parts to be heard as one: a ratchet, a bell
   around 2.4 kHz that rings for a second, and a drawer with coins. A short bell alone wasn't a cash register.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air

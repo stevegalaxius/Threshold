@@ -22,7 +22,7 @@
 	rock_broken(game, x, y, radius), with game the map it happened in;
 	notice(n) for a new notification, window(open) for a screen opening or closing,
 	said(text, who, opening) for a line from the other side showing in the call
-	window (opening: the first of a call you made; no text: the call is over).
+	window (opening: the first of a call; no text: the call is over).
 	Civilian scavenging emits salvage_sale(npcId, stationId, itemCounts, credits).
 	The news emits news_published(story), a copy of each story printed
 	(src/news.lua), and the market trade(station, sold) when the player sells.

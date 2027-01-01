@@ -167,17 +167,23 @@ return function()
   Sound.update(g)
   local own,other=has(sent.shots,'hit_own',Mixer.SHOT,0),has(sent.shots,'hit_other',Mixer.SHOT,0)
   assert(own and other and sent.shots[own+4]>10000 and sent.shots[other+4]<=2500,'a hit on you should be crisp and one on another ship dull')
+  -- someone calling you doesn't sound like the news
+  for kind,id in pairs({comms='message',robbery='message',news='notify',ship='notify'}) do
+   events.emit('notice',{kind=kind});Sound.update(g)
+   assert(has(sent.shots,id,Mixer.SHOT,0),'a '..kind..' notice should play '..id)
+  end
   -- a captain's line is spoken, a syllable at a time, until the call ends
   local Comms,CommsUI=require('src.comms'),require('src.ui.comms')
   local clock,now=love.timer.getTime,love.timer.getTime()+10
   love.timer.getTime=function() return now end
   local okay,why=pcall(function()
    local ch=Comms.open(g,'inspection',foe,p,{quiet=true})
+   local opened=0
    local function spoken(seconds)
     local n,ended=0,false
     for _=1,seconds*60 do
      now=now+1/60;CommsUI.update(g);Sound.update(g)
-     for i=1,#sent.shots,Mixer.SHOT do local id=tostring(sent.shots[i]);if id:find('^say_[aeiou]$') then n=n+1 end;ended=ended or id=='say_end' end
+     for i=1,#sent.shots,Mixer.SHOT do local id=tostring(sent.shots[i]);if id:find('^say_[aeiou]$') then n=n+1 end;ended=ended or id=='say_end';if id=='comms' then opened=opened+1 end end
     end
     return n,ended
    end
@@ -190,6 +196,7 @@ return function()
    ch.log[#ch.log+1]={who='speaker',text='"Hold your position, captain, and wait for the scan."'}
    assert(spoken(0.5)>0);Comms.close(ch,'ended')
    n,ended=spoken(1);assert(n==0 and ended,'the voice went on after the call ended')
+   assert(opened==1,'the line should open once a call, not '..opened..' times')
    CommsUI.openId=nil
   end)
   love.timer.getTime=clock;assert(okay,why)

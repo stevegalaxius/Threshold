@@ -252,7 +252,8 @@ local listeners = {
 	trade = function() Sound.ui("cash") end,
 	sellship = function() Sound.ui("cash") end,
 	buyship = function() Sound.ui("cash") end,
-	notice = function(n) Sound.ui(n.kind == "comms" and "comms" or "notify") end,
+	-- someone calling you, or a notice about something
+	notice = function(n) Sound.ui((n.kind == "comms" or n.kind == "robbery") and "message" or "notify") end,
 	window = function(open) Sound.ui(open and "ui_open" or "ui_close") end,
 	said = function(text, who, opening) say(text, who, opening) end,
 }

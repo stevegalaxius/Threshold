@@ -326,13 +326,23 @@ sound { id = "ui_close", gain = 0.17, vary = 0.03, layers = {
 
 -- A message on a pocket radio: squelch, three quick notes from a small hard
 -- speaker, squelch. A nod to the PDA in S.T.A.L.K.E.R.
-sound { id = "notify", gain = 0.17, vary = 0.02, lp = 4200, layers = {
+sound { id = "message", gain = 0.17, vary = 0.02, lp = 4200, layers = {
 	{ wave = "noise", bp = 1900, q = 0.7, at = 0, a = 0.002, h = 0.05, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.35 },
 	{ wave = "stack", f = 820, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.07, a = 0.002, h = 0.035, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.5 },
 	{ wave = "stack", f = 615, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.125, a = 0.002, h = 0.035, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.5 },
 	{ wave = "stack", f = 1030, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.18, a = 0.002, h = 0.06, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.5 },
 	{ wave = "noise", bp = 1900, q = 0.7, at = 0.06, a = 0.002, h = 0.19, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.07 },
 	{ wave = "noise", bp = 1300, q = 0.7, at = 0.25, a = 0.002, h = 0.035, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.22 },
+} }
+
+-- Anything else worth knowing, on the same radio: two dry bips, and the
+-- crackle hangs on.
+sound { id = "notify", gain = 0.17, vary = 0.02, lp = 3800, layers = {
+	{ wave = "struck", object = "click", pitch = 1.2, from = 80, gain = 0.4 },
+	{ wave = "stack", f = 940, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.012, a = 0.002, h = 0.045, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.55 },
+	{ wave = "stack", f = 940, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.11, a = 0.002, h = 0.045, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.55 },
+	{ wave = "noise", bp = 1900, q = 0.7, at = 0.01, a = 0.002, h = 0.15, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.08 },
+	{ wave = "noise", bp = 1500, q = 0.7, at = 0.165, a = 0.002, h = 0.11, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.16 },
 } }
 
 -- A channel opens: the key, the squelch, and it settles to nothing.

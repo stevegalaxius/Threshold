@@ -227,10 +227,10 @@ local function speak(game,ch)
  local line
  for i=#ch.log,1,-1 do if ch.log[i].who=='speaker' then line=ch.log[i];break end end
  if not line or line==UI.heard then return end
- local first=UI.speaking~=ch.id and #ch.log==1 and ch.v.quiet
- UI.heard,UI.speaking=line,ch.id
+ local first=UI.opened~=ch.id
+ UI.heard,UI.speaking,UI.opened=line,ch.id,ch.id
  local other=ch.speaker.isPlayer and ch.listener or ch.speaker
- events.emit('said',line.text,ch.v.record and ch.v.record.id or other.alifeId or Comms.nameOf(other,game),first or false)
+ events.emit('said',line.text,ch.v.record and ch.v.record.id or other.alifeId or Comms.nameOf(other,game),first)
 end
 -- A station call ends when you leave the station.
 function UI.update(game)
