@@ -187,10 +187,9 @@ alone) with more laid over it. Both are put together in [`data/ambience.lua`](..
 `src/sound/around.lua`:
 
 - **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes,
-  air from a duct, metal under strain, ring ice, and the tones of open space (`overtones`): harmonics of the ship's own
-  note, each rising and sinking on its own, one set for each giant and one for everywhere else.
-- **Motion**: ring ice is there only while you move, and the high tones of space open up with speed (`howFast` in
-  `src/sound.lua`).
+  air from a duct, metal under strain, ring ice, a giant's roar.
+- **Motion**: ring ice is there only while you move, and your own ship's creaks and clicks (`ship` in
+  `data/ambience.lua`, heard everywhere in space) come up to four times as often at speed.
 - **Events** are one-offs heard now and then from far off: doors, hoists, presses, a wrench, loads set down, the
   station's speakers (`amb_*` in `data/sounds.lua`, made of the parts of the airlock and the cargo sounds, which were
   liked).
@@ -221,11 +220,14 @@ with the first set:
 - **A dozen pads that blur together.** Keys, chords and filter settings don't tell places apart by ear. A different way of
   making the sound does.
 - **Air buffeting.** What moves 3 to 25 times a second. Two low notes a few Hz apart do it, and so does low noise, so a
-  giant hums on the ship's own note (`tests/sound.lua` measures it).
-- **Static and compressed air.** Any steady noise out in space covers everything else there, and a rush of air that
-  follows your speed covers the most. Space has tones and single knocks, and no noise. Faint air is for stations.
-- **Three stations that are one station.** A hall, a motor and an announcement in all of them, and the doors on top
-  don't tell them apart. Give each its own bed, its own size of hum (`hum`) and its own things happening.
+  giant's roar is wide and has no rasp on it (`tests/sound.lua` measures it).
+- **Static and compressed air.** Hiss out in space covers everything else there, and a rush of air that follows your
+  speed covers the most. Faint air is for stations.
+- **Too musical.** Space made of slow tones, and a station whose noises hum or ring on a note (a scanner's magnet, a
+  struck pipe left to ring). Ambiance is machinery: gears, rollers, latches, weight, with the ring kept short. Even
+  `hall` is a chord, so go easy on it.
+- **Three stations that are one station.** Give each its own things happening and its own lean.
+- **People** are what they do: steps, a chair, a cupboard. Not voices.
 - **Random beeps.** Talk with its words taken out, as a crowd. One far, quiet, rare announcement is fine.
 
 The whale at Pluto is silent, and Pluto's space is open space. A groan, then cold hollow air, were both wrong for it.

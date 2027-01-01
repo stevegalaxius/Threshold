@@ -393,16 +393,13 @@ end
 -- own ship's, with the layers and the odd noises of wherever that is.
 -- (The whale at Pluto is silent. It's dead, and both sounds it had were wrong.)
 local PANS = { strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
--- All round you: two of it, one to either side. The tones of open space are
--- kept to one pitch, or the two would beat; the rest differ.
-local WIDE = { hall = true, ice = true, air = true }
-local TONES = { open = true, jovian = true, ringed = true, pale = true, cold = true }
+local WIDE = { hall = true, roar = true, ice = true, air = true }      -- all round you: two of it, one to either side
 local going, movedAt = 0, nil
 local function layer(id, key, level, cutoff, echo, c)
 	local p1 = id == "ice" and going or 1      -- (you have to run into it)
-	if WIDE[id] or TONES[id] then
-		voice(key .. id .. 1, id, 1, c, level * 0.75, -0.6, cutoff, echo, 1, p1, TONES[id] and going or 0.5, 0, 0)
-		voice(key .. id .. 2, id, 1, TONES[id] and c or (c + 0.37) % 1, level * 0.75, 0.6, cutoff, echo, 1, p1, TONES[id] and going or 0.5, 0, 0)
+	if WIDE[id] then
+		voice(key .. id .. 1, id, 1, c, level * 0.75, -0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
+		voice(key .. id .. 2, id, 1, (c + 0.37) % 1, level * 0.75, 0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
 	else voice(key .. id, id, 1, c, level, PANS[id] or 0, cutoff, echo, 1, p1, 0, 0, 0) end
 end
 local function layers(where, gain, cutoff, echo, c)
@@ -440,11 +437,11 @@ local function surroundings(p, now)
 	-- (docked, the station's hum is the ship's too)
 	if not docked then
 		local c = charOf(near.place or "?")
-		local where = { key = "out" .. (near.home or ""), home = near.home }
+		local where = { key = "out" .. (near.home or ""), home = near.home, going = going }
 		-- what's outside steps back for a place's music, and for a station's noise
-		local out = (1 - 0.8 * (near.close or 0)) * (1 - 0.6 * room)
+		local out = (1 - 0.4 * (near.close or 0)) * (1 - 0.6 * room)
 		voice("deep", "deep", 1, c, 0.5 - 0.15 * (near.close or 0), 0, 20000, 0.3, 1, 1, 0, 0)
-		layers(where, out, 9000, 0.6, c)
+		layers(where, out, 9000, 0.4, c)
 		oddNoises(where, now, out, 6000)
 	end
 	return room

@@ -77,26 +77,16 @@ return function()
    was=sum
   end
  end
- -- Open space's tones sit on the ship's own note. Two a few Hz apart beat, and
- -- noise low down can't hold still: both are heard as buffeting air. How much
- -- the loudness moves 3 to 24 times a second. And none of it is noise, which
- -- was static over everything else: next to nothing above 2 kHz.
- for _,kind in ipairs({'open','jovian','ringed','pale','cold'}) do
-  local a,b,env=ffi.new('double[?]',441),ffi.new('double[?]',441),{}
-  local function voice() return {p1=1,p2=1,bend=1,scale=1,char=0.6,rng=77} end
-  local tones,ship,all,high,was=voice(),voice(),0,0,0
-  for i=1,800 do
-   Voices[kind](tones,a,441);Voices.deep(ship,b,441)
-   local e=0
-   for k=0,440 do local x=a[k]*0.5+b[k]*0.5;e=e+x^2;local d=x-was;was=x;high=high+d^2 end
-   env[i],all=e,all+e
-  end
-  local mean,moving=all/#env,0
-  for f=3,24,0.25 do local c,s=0,0;for i,e in ipairs(env) do local w=2*math.pi*f*i/100;c,s=c+e*math.cos(w),s+e*math.sin(w) end;moving=math.max(moving,2*(c*c+s*s)^0.5/#env/mean) end
-  assert(moving<0.15,('%s buffets: %.2f'):format(kind,moving))
-  assert(high/all<0.02,('%s hisses: %.4f'):format(kind,high/all))
+ -- A giant's roar must not beat, which is heard as buffeting air: how much its
+ -- loudness moves at any one rate from 3 to 40 times a second.
+ do
+  local out,env,all=ffi.new('double[?]',441),{},0
+  local v={p1=1,p2=1,bend=1,scale=1,char=0.6,rng=77}
+  for i=1,1600 do Voices.roar(v,out,441);local e=0;for k=0,440 do e=e+out[k]^2 end;env[i],all=e,all+e end
+  local worst=0
+  for f=3,40,0.1 do local c,s=0,0;for i,e in ipairs(env) do local w=2*math.pi*f*i/100;c,s=c+e*math.cos(w),s+e*math.sin(w) end;worst=math.max(worst,2*(c*c+s*s)^0.5/all) end
+  assert(worst<0.16,('the giants buffet: %.2f'):format(worst))
  end
-
  -- The mixer.
  local mixer=Mixer.new(data.sounds)
  local pcm=ffi.new('int16_t[?]',BLOCK*2)
@@ -165,10 +155,17 @@ return function()
  for _,where in ipairs(wheres) do
   local is={}
   for id,level in pairs(Around.layers(where)) do assert(Voices[id] and level>0 and level<=1,where.key..' has no layer '..id);is[#is+1]=id..level end
-  table.sort(is);is=table.concat(is,' ');assert(is~='' and not seen[is],where.key..' sounds like '..tostring(seen[is]));seen[is]=where.key
+  for _,e in ipairs(where.home and Ambience.space[where.home].events or {}) do is[#is+1]=e[1]..e.every[1] end
+  table.sort(is);is=table.concat(is,' ');assert((is~='' or where.home=='open') and not seen[is],where.key..' sounds like '..tostring(seen[is]));seen[is]=where.key
   local heard=0
   for t=0,600,0.1 do Around.events(where,t,function(id,scale,gain,pan,far) heard=heard+1;assert(data.sounds[id],'no sound '..id);assert(scale>0 and gain>0 and gain<=1 and math.abs(pan)<=1 and far>0 and far<1) end) end
   if where.role then assert(heard>20 and heard<1500,where.key..' made '..heard..' noises in ten minutes') end
+ end
+ -- the ship creaks and clicks more the faster it goes
+ do
+  local function count(going) local n=0;for t=0,1200,0.1 do Around.events({key='ship'..going,home='open',going=going},t,function() n=n+1 end) end;return n end
+  local rest,fast=count(0),count(1)
+  assert(rest>40 and fast>rest*2.5,'the hull does not work harder at speed: '..rest..' and '..fast)
  end
  -- open space holds steady: noise that swells every few seconds is the sea
  local v,least,most={p1=1,p2=0,p3=0,bend=1,scale=1,char=0.5,rng=77},1e9,0

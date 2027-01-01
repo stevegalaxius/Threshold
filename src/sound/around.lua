@@ -45,12 +45,23 @@ end
 
 -- When each thing next happens, by place, forgotten once you've been gone a
 -- while; and the line being read out, if one is.
+-- where.going: how fast your ship is, 0..1.
 local clocks, line = {}, nil
+local function events(where)
+	local own = place(where).events or {}
+	if where.role then return own end
+	local all = {}
+	for _, e in ipairs(own) do all[#all + 1] = e end
+	for _, e in ipairs(Data.ship) do all[#all + 1] = e end
+	return all
+end
 function Around.events(where, now, play)
 	local c = clocks[where.key]
 	if not c or now - c.at > 20 then c = {}; clocks[where.key] = c end
+	local hurry = (now - (c.at or now)) * 3 * (where.going or 0)
 	c.at = now
-	for i, e in ipairs(place(where).events or {}) do
+	for i, e in ipairs(events(where)) do
+		if e.move and c[i] then c[i] = c[i] - hurry end
 		local wait = e.every[1] + (e.every[2] - e.every[1]) * random()
 		-- (the first comes a little sooner)
 		if not c[i] then c[i] = now + wait * (0.3 + 0.7 * random())

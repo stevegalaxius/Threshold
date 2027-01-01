@@ -10,7 +10,7 @@
 local bit = require("bit")
 local Synth = require("src.sound.synth")
 local bxor, lshift, rshift = bit.bxor, bit.lshift, bit.rshift
-local sin, cos, tan, abs, min, max, pi, exp = math.sin, math.cos, math.tan, math.abs, math.min, math.max, math.pi, math.exp
+local sin, tan, abs, min, max, pi, exp = math.sin, math.tan, math.abs, math.min, math.max, math.pi, math.exp
 local RATE, TAU, NOISE = Synth.RATE, 2 * math.pi, 1 / 2147483648
 local blep = Synth.blep
 
@@ -58,49 +58,16 @@ function Voices.hall(v, out, n)
 	for i, h in ipairs(HALL) do band(v, s[i], out, n, f * h[1], h[3], h[2] * (0.5 + 0.5 * v.p2 * i / 3) * 0.13 * v.p1) end
 end
 
--- What open space is made of: overtones of the ship's own note (Voices.deep:
--- the same pitch for the same char), each coming up and sinking away on its
--- own over half a minute or so, so the chord is never quite the one it was.
--- There is no noise in it. Air in space, however faint, was static over
--- everything else. The louder a tone gets the more edge it has, as with
--- anything bowed. p2 is how fast you're going: the high ones open up with it.
--- Ratios under 50 Hz apart beat, so the low ones are whole numbers.
---   set = { { ratio, level }, ... }   edge: how much bite
-local function overtones(set, edge)
-	return function(v, out, n)
-		clear(out, n)
-		local f, dt = 46 * (0.9 + 0.2 * v.char), n / RATE
-		if not v.tones then
-			v.tones = {}
-			for k = 1, #set do v.tones[k] = { p = roll(v), at = roll(v), rate = 1 / (17 + 24 * roll(v)), g = 0 } end
-		end
-		for k, x in ipairs(set) do
-			local o = v.tones[k]
-			o.at = (o.at + dt * o.rate) % 1
-			local up = 0.5 - 0.5 * cos(o.at * TAU)
-			local high = min(1, (k - 1) / (#set - 1))
-			local goal = x[2] * (0.25 + 0.75 * up * up) * (1 + high * (1.4 * v.p2 - 0.3)) * 0.05 * v.p1
-			local p, g, s, step = o.p, o.g, f * x[1] / RATE, (goal - o.g) / n
-			local bite = edge * (0.3 + 0.7 * up)
-			for i = 0, n - 1 do
-				p = p + s; if p >= 1 then p = p - 1 end
-				g = g + step
-				local w = p * TAU
-				out[i] = out[i] + sin(w + bite * sin(w)) * g
-			end
-			o.p, o.g = p, goal
-		end
-	end
+-- The roar of a giant's weather and field, felt more than heard: broad and
+-- low. Nothing may beat on it: with a rasp at 31 Hz it was air buffeting, and a
+-- narrow low band flutters by itself, so the bands are wide.
+function Voices.roar(v, out, n)
+	clear(out, n)
+	local s = states(v, 3)
+	band(v, s[1], out, n, 52, 0.7, 0.2 * v.p1)
+	band(v, s[2], out, n, 110, 0.8, 0.16 * v.p1)
+	band(v, s[3], out, n, 236, 2, 0.06 * v.p1)
 end
-Voices.open = overtones({ { 2, 0.8 }, { 3, 1 }, { 4, 0.8 }, { 6, 0.7 }, { 9, 0.5 }, { 12, 0.28 } }, 0.5)
--- Jupiter: heavy, and sour at the top, where its field is
-Voices.jovian = overtones({ { 1, 1.5 }, { 2, 1.5 }, { 3, 1.1 }, { 5, 0.7 }, { 7, 0.6 }, { 10, 0.25 } }, 1.5)
--- Saturn: thin and high, leaving the room under it to the ice
-Voices.ringed = overtones({ { 4, 0.7 }, { 6, 0.7 }, { 9, 0.5 }, { 12, 0.35 }, { 15, 0.25 }, { 18, 0.18 } }, 0.3)
--- Uranus: plain
-Voices.pale = overtones({ { 3, 1 }, { 4, 0.9 }, { 6, 0.7 }, { 8, 0.5 } }, 0.15)
--- Neptune: a cold minor chord over a deep floor
-Voices.cold = overtones({ { 1, 1.1 }, { 2, 1.2 }, { 3, 0.9 }, { 4.8, 0.8 }, { 7.2, 0.6 }, { 9.6, 0.35 }, { 14.4, 0.16 } }, 0.7)
 
 -- Air from a duct in the ceiling: faint, soft, and steady. Only where people
 -- live; out in space it was static.
