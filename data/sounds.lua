@@ -271,23 +271,19 @@ sound { id = "eject_large", gain = 0.38, takes = 4, vary = 0.04, layers = {
 	{ wave = "struck", object = "plate", at = 0.14, pitch = 1.05, gain = 1 },
 } }
 
--- Docking, in the order it happens: the ship comes down, thump-thump, a
--- motor winds the clamp in, the clamp locks, and the air comes through. The
--- motor stays well under the lock: it's there to say a machine did it.
+-- Docking, in the order it happens: the ship comes down, thump-thump, the
+-- clamp locks, and the air comes through.
 sound { id = "dock", gain = 0.8, drive = 0.4, takes = 1, vary = 0.05, max = 5, layers = {
 	{ wave = "shock", n = 26, len = 0.013, spread = 0.045, soft = 0.03, through = { 46, 24, 0.05, 0.5, 0.45 }, gain = 1 },
 	{ wave = "shock", n = 16, len = 0.0022, spread = 0.03, through = { 140, 26, 0.03, 0.45, 0.8 }, gain = 0.3, wide = true },
 	{ wave = "shock", n = 14, len = 0.009, spread = 0.03, soft = 0.03, at = 0.19, through = { 54, 24, 0.04, 0.5, 0.5 }, gain = 0.38 },
-	-- the drive: a toothed motor winding the clamp in, 38 teeth a second
-	{ wave = "noise", bp = { 260, 420, 0.3 }, q = 0.8, at = 0.5, a = 0.07, h = 0.36, d = 0.012, gate = { 38, 0.62, 0.5, 0.4 }, drive = 2, gain = 0.035, pan = -0.15 },
-	{ wave = "noise", bp = 1500, q = 0.7, at = 0.5, a = 0.1, h = 0.33, d = 0.012, gate = { 38, 0.45, 0.4, 0.4 }, gain = 0.008, pan = 0.15 },
 	-- the lock: the clamp hits its stop, and a pin drops in behind it
-	{ wave = "noise", lp = { 1500, 170, 0.045 }, at = 0.94, a = 0.0015, d = 0.085, drive = 1, gain = 0.24 },
-	{ wave = "sine", f = { 88, 40, 0.05 }, at = 0.94, a = 0.002, d = 0.13, gain = 0.15 },
-	{ wave = "fm", f = 118, ratio = 1.57, index = 3, indexDecay = 0.05, at = 0.942, d = 0.085, gain = 0.075 },
-	{ wave = "fm", f = 291, ratio = 1.41, index = 2, indexDecay = 0.04, at = 0.945, d = 0.045, gain = 0.03 },
-	{ wave = "noise", lp = { 900, 150, 0.03 }, at = 1.035, a = 0.0015, d = 0.05, drive = 1, gain = 0.06 },
-	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 1.1, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
+	{ wave = "noise", lp = { 1500, 170, 0.045 }, at = 0.6, a = 0.0015, d = 0.085, drive = 1, gain = 0.24 },
+	{ wave = "sine", f = { 88, 40, 0.05 }, at = 0.6, a = 0.002, d = 0.13, gain = 0.15 },
+	{ wave = "fm", f = 118, ratio = 1.57, index = 3, indexDecay = 0.05, at = 0.602, d = 0.085, gain = 0.075 },
+	{ wave = "fm", f = 291, ratio = 1.41, index = 2, indexDecay = 0.04, at = 0.605, d = 0.045, gain = 0.03 },
+	{ wave = "noise", lp = { 900, 150, 0.03 }, at = 0.695, a = 0.0015, d = 0.05, drive = 1, gain = 0.06 },
+	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 0.76, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
 } }
 
 -- The cradle lets go of the whole ship at once, and the air comes after. The
