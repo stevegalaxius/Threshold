@@ -23,6 +23,8 @@
 	  shell = the same, but it rings like the inside of a hull. One sound
 	          uses it (a round on armour). Two would be a tune
 
+	  even = true   always at the same pitch, for one that runs into the next
+
 	A layer:
 	  wave   noise, crackle (random clicks, f of them a second), sine, tri,
 	         saw, square, fm (metallic: ratio and index set how clangy,
@@ -38,6 +40,10 @@
 	                away, voices and detune thicken it, fan lets them slide
 	                apart, damp kills the high ones first, odd, stretch.
 	                wobble = { times a second, depth }: the pitch strays
+	         shimmer   n pure tones on the octaves and fifths over f, each a
+	                little off (spread) and swelling and sinking by itself,
+	                alive = { from, to } times a second. top = how many of the
+	                8 notes, slope = how much weaker the high ones are
 	         shock  a blast as pressure: n jumps of it, len seconds each, over
 	                spread seconds. roll = how much longer the late ones are,
 	                soft = how fast they lose their edge. The base of any bang
@@ -58,9 +64,6 @@
 	  tail = { seconds, share }   part of the fade that hangs on for longer
 	  gain, drive, trem = { times a second, depth 0..1 }
 	  rough = { times a second, depth 0..1 }   the level tears about at random
-	  wom = { from, to, settling, octaves }   its filter opens and shuts that
-	         many octaves, from Hz times a second and then to Hz: womwomwom.
-	         The filter's own Hz is where it's shut. Wants harmonics (stack)
 	  comb = { f, back, lp }   heard down a pipe f Hz long: noise comes out
 	         with a note and its harmonics. back = how much rings on (0..0.95,
 	         below 0 for a pipe shut at one end), lp = what the walls soak up
@@ -352,18 +355,14 @@ sound { id = "mend_off", gain = 0.24, vary = 0.03, layers = {
 
 -- Out in space --------------------------------------------------------------
 
--- A tractor beam taking hold: womwomwom, faster as it grips, up to the note the
--- steady beam hums (164 Hz). Losing it: slower, and sinking.
-sound { id = "tow_on", gain = 0.3, drive = 0.6, vary = 0, takes = 1, layers = {
-	{ wave = "stack", f = { 110, 164, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.5 },
-	{ wave = "stack", f = { 164.813, 245.7212, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.275 },
-	{ wave = "stack", f = { 55, 82, 0.2 }, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.03, h = 0.75, d = 0.1, wom = { 3.2, 9, 0.45, 2.4 }, drive = 1, gain = 0.3 },
+-- A tractor beam taking hold: a transporter's shimmer swells in, up to the note
+-- the steady beam hums while it's holding something. Losing it: it dissolves.
+sound { id = "tow_on", gain = 0.2, vary = 0, takes = 2, layers = {
+	{ wave = "shimmer", f = { 164, 184, 0.4 }, n = 48, alive = { 1.5, 6 }, slope = 0.42, spread = 0.012, a = 0.4, h = 0.35, d = 0.16, gain = 0.5, wide = true },
 } }
 
-sound { id = "tow_off", gain = 0.3, drive = 0.6, vary = 0, takes = 1, layers = {
-	{ wave = "stack", f = { 164, 82, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.5 },
-	{ wave = "stack", f = { 245.7212, 122.8606, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.275 },
-	{ wave = "stack", f = { 82, 41, 0.45 }, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 330, q = 1.5, a = 0.01, h = 0.45, d = 0.16, wom = { 9, 2.2, 0.3, 2.4 }, drive = 1, gain = 0.3 },
+sound { id = "tow_off", gain = 0.2, vary = 0, takes = 2, layers = {
+	{ wave = "shimmer", f = { 184, 155, 0.35 }, n = 48, alive = { 1.5, 6 }, slope = 0.42, spread = 0.012, a = 0.12, h = 0.12, d = 0.26, gain = 0.5, wide = true },
 } }
 
 -- A drone back in its bay: it drops in its cradle and the door shuts.
@@ -374,13 +373,10 @@ sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 	{ wave = "struck", object = "latch", at = 0.21, pitch = 0.65, from = 27, gain = 0.6 },
 } }
 
--- The police scanning you: one pass of it swelling through the hull. No scraps of
--- pitched noise (grains) in here: they sounded like pouring water.
-sound { id = "scan", gain = 0.24, vary = 0, takes = 2, layers = {
-	{ wave = "stack", f = 92, n = 10, slope = 0.8, voices = 2, detune = 0.004, lp = 420, a = 0.4, h = 0.2, d = 0.16, gain = 0.35 },
-	{ wave = "stack", f = 138, n = 36, slope = 0.55, voices = 3, detune = 0.006, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.4 },
-	{ wave = "stack", f = 206.7654, n = 36, slope = 0.55, voices = 3, detune = 0.008, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.22 },
-	{ wave = "stack", f = 69, n = 36, slope = 0.55, voices = 3, detune = 0.004, wobble = { 6, 0.006 }, bp = 360, q = 1.5, a = 0.45, h = 0.2, d = 0.16, wom = { 4.6, 4.6, 1, 2.3 }, drive = 1, gain = 0.24 },
+-- The police scanning you: the same shimmer, higher. Each pass fades into the
+-- next (src/sound.lua sends one every 1.3 s), so it's one long sound.
+sound { id = "scan", gain = 0.17, vary = 0, takes = 2, even = true, layers = {
+	{ wave = "shimmer", f = 277, n = 48, alive = { 1.5, 6 }, slope = 0.42, spread = 0.012, a = 0.5, h = 0.85, d = 0.2, gain = 0.5, wide = true },
 } }
 
 -- Shot at while flying: a gate or mass driver letting go.

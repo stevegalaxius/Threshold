@@ -189,7 +189,7 @@ function Mixer:play(id, scale, gain, pan, cutoff, echo, rate, far)
 	local big, mutes = self.recipes[id].big, self.recipes[id].big or self.recipes[id].muted
 	if mutes then gain = gain * (1 + 2 * far) end      -- (muting takes loudness too: give some back)
 	self.shots[#self.shots + 1] = { take = take, big = big, mute = mutes and keep(muting(far)) or 0, muted = { 0, 0, 0, 0 }, pos = 0, gain = gain, l = l * gain, r = r * gain, lateL = dl, lateR = dr,
-		far = far, echo = echo, keepL = keep(cutoff * kl), keepR = keep(cutoff * kr), z = 0, y = 0, rate = rate * bend * (1 + 0.025 * self.seed / 2147483648) }
+		far = far, echo = echo, keepL = keep(cutoff * kl), keepR = keep(cutoff * kr), z = 0, y = 0, rate = rate * bend * (self.recipes[id].even and 1 or 1 + 0.025 * self.seed / 2147483648) }
 end
 
 function Mixer:receive(m)
