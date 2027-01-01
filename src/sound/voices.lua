@@ -91,23 +91,25 @@ end
 
 -- p1 on, p2 touching something. A beam laser: a monitor degaussing, held.
 -- A relay thumps and the coil slams on at far more than it can carry: mains
--- hum pushed flat, shuddering like the picture did, sagging to a heavy
--- drone for as long as it's on. Touching something loads it down again and
+-- hum pushed flat, shuddering like the picture did. The
+-- shudder and the sag die away, but the strain (held) stays: when that faded
+-- too, a beam held down was lost under the engine within two seconds. Touching something loads it down again and
 -- the core buzzes. Every harmonic comes from the one note being pushed: a
 -- second voice or a resonant filter turns it into a synthesizer.
 function Voices.beam(v, out, n)
 	v.age = (v.age or 0) + n / RATE
 	local on, hit = v.p1, v.p2
 	local slam, sag, relay = exp(-v.age / 0.42), exp(-v.age / 0.16), exp(-v.age / 0.013)
+	local held = 0.7 + 0.3 * slam
 	local f = 61 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend * (1 + 0.06 * sag - 0.03 * hit)
 	local step, shake = f / RATE, (7 + 7 * slam) / RATE
-	local a1, a2, a3 = filter((760 + 900 * slam + 330 * hit) * v.scale ^ -0.3, 0.6)
+	local a1, a2, a3 = filter((760 + 900 * held + 330 * hit) * v.scale ^ -0.3, 0.6)
 	local b1, b2, b3 = filter((640 + 500 * hit) * v.scale ^ -0.3, 0.6)
-	local push, depth = 1.3 + 7 * slam + 2.2 * hit, 0.08 + 0.42 * slam + 0.1 * hit
-	local level, buzz, thump = 0.5 + 1.0 * slam + 0.12 * hit, 0.1 + 0.35 * slam + 0.75 * hit, relay * 1.6
+	local push, depth = 1.3 + 7 * held + 2.2 * hit, 0.08 + 0.42 * slam + 0.1 * hit
+	local level, buzz, thump = 0.5 + 1.0 * held + 0.12 * hit, 0.1 + 0.35 * held + 0.75 * hit, relay * 1.6
 	local p, m = v.a or 0, v.b or 0.75
 	local x1, x2, z1, z2, r = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng
-	local spit, was = v.c or 0, v.d or 0
+	local spit, was, mean, settle = v.c or 0, v.d or 0, v.e or 0, TAU * 20 / RATE
 	for i = 0, n - 1 do
 		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
 		p = p + step; if p >= 1 then p = p - 1 end
@@ -132,9 +134,12 @@ function Voices.beam(v, out, n)
 		local hiss = r * NOISE * (0.05 + 0.3 * spit) * hit
 		x = x + (hiss - was) * 0.6
 		was = hiss
+		-- (the pull is all one way: take out the part that only pushes the speaker)
+		mean = mean + (x - mean) * settle
+		x = x - mean
 		out[i] = x / (1 + abs(x) * 0.3) * on
 	end
-	v.a, v.b, v.x1, v.x2, v.z1, v.z2, v.rng, v.c, v.d = p, m, x1, x2, z1, z2, r, spit, was
+	v.a, v.b, v.x1, v.x2, v.z1, v.z2, v.rng, v.c, v.d, v.e = p, m, x1, x2, z1, z2, r, spit, was, mean
 end
 
 -- p1 how far the drill is out and turning, p2 biting. The motor bogs down
