@@ -16,13 +16,13 @@ isn't, with `B-###` ids) and the doc for the system you are touching (map below;
 | Play | `love .` (`--nodev` hides the developer keys and map teleports, `--nosound` plays without sound) |
 | Fast test suite (about 1.5 min; quick checks of every system) | `love . --test` (fixed random seed 1; `--seed N` to try others) |
 | Slow suite (thorough: the fast suite plus live flights, long sims and the whale, belt, docking-route, cycler, deadspace and station-screen runs, each in a launch of its own; once before a merge) | `love . --test slow` |
-| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, captains, screens, ui, sound, editor; defined in `tests/areas.lua`) | `love . --test <area>` |
+| One area's tests (seconds, for small changes; `love . --test list` names the areas: docking, nav, maps, traffic, cyclers, whale, deadspace, freight, factions, economy, salvage, outposts, captains, screens, ui, sound, editor; defined in `tests/areas.lua`) | `love . --test <area>` |
 | Every station screen (each tab and pane, and your own windows, drawn at every station as the world runs 2 game hours; about 2 min; one quick look: `love . --test screens`) | `love . --screenstest` |
 | Long soak | `love . --soak` (summarize with `tools/soaklog/report.py`) |
 | Comms checks | `love . --commstest`, `love . --commsshot` |
 | Economy model / capture | `love . --econmodel`, `love . --econcapture` (viewer: `tools/econmodel/viewer.html`) |
 | Derived prices: every good's hand price beside the one worked out from its recipe (`data/pricing.lua`); writes the viewer `tools/pricing/prices.html` (each price's parts, the chain map, live settings) | `love . --prices` |
-| Economy health (a fresh world over 4 game hours: no good's stock climbing, a shock to the most-used goods shows and recovers, prices don't swing, money bounded; about 3 min, `ECON_HOURS=N`) | `love . --econhealth` |
+| Economy health (a fresh world over 4 game hours: money bounded and no job over 10% broke, with reports on climbing stock, shocks and swinging prices; about 3 min, `ECON_HOURS=N`) | `love . --econhealth` |
 | Probes (measurements for tuning, not pass/fail) | `love . --probe <name> [--hours N]`: ammo, freight, passengers, quests, shortage, dock, player_dock, leak, cyclers, rockjobs, shock, payroll, complexes (see `tools/probes/README.md`) |
 | Cycler crowd (16 ships catching one hull; `CROWD=24` for more, `CROWD_FROM=ring` or `belt` for Providence's or Ceres's stop down through the belt; about 1 min) | `love . --cyclercrowd` |
 | A hire riding a cycler with you (out, aboard, the ride, off; about 1 min) | `love . --hirecycler` |

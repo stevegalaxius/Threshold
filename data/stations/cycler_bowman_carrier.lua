@@ -6,6 +6,15 @@ station {
 	id = "cycler_bowman_carrier", name = "Bowman gas carrier",
 	role = "shipyard",
 	color = { 0.5, 0.58, 0.58 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 2806, y = -155 },
+		{ module = "gun_m_base", turn = 120, x = -2556, y = 103 },
+		{ module = "gun_m_base", turn = 120, x = 455, y = 442 },
+		{ module = "gun_m_base", turn = 120, x = -718, y = -446 },
+		{ module = "gun_m_base", turn = 120, x = 1726, y = 387 },
+		{ module = "gun_m_base", turn = 120, x = -1499, y = 452 },
+		{ module = "gun_m_base", turn = 120, x = -1817, y = -593 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		hab = { over = true, spin = 0.05, x = 80, y = 0 },

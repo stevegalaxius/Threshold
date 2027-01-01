@@ -5,6 +5,15 @@ station {
 	role = "habitat",
 	services = { "market", "hangar", "repair" },
 	color = { 0.74, 0.73, 0.7 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2656, y = -278 },
+		{ module = "gun_m_base", turn = 120, x = 2656, y = 278 },
+		{ module = "gun_m_base", turn = 120, x = -61, y = 613 },
+		{ module = "gun_m_base", turn = 120, x = 1153, y = -607 },
+		{ module = "gun_m_base", turn = 120, x = -1074, y = -580 },
+		{ module = "gun_m_base", turn = 120, x = -1581, y = 575 },
+		{ module = "gun_m_base", turn = 120, x = 1422, y = 622 },
+	},
 	rotors = { gear1 = { spin = 0.05, x = -1340, y = 0 }, gear2 = { spin = -0.05, x = 0, y = 0 }, gear3 = { spin = 0.05, x = 1340, y = 0 } },
 	berths = {
 		{ heading = 270, size = 200, x = 2240, y = -640 },

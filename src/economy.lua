@@ -333,6 +333,17 @@ target=function(u,key,item,supplier)
  want=math.max(want,require('src.retool').wants(u,key,item))
  local place=L.byId[key]
  if place then want=math.max(want,place.reserves and place.reserves[item] or 0) end
+ -- A target rises at once but falls off slowly (half of it in
+ -- T.targetFallHalfLife). The input part follows this minute's production
+ -- plan, which flips as inputs come and go, and a target jumping 24, 4, 14,
+ -- 6 from one tick to the next swung the price with it.
+ if u and u.clock and not supplier and ((plan.buffers[item] or 0)>0 or (plan.rates[item] or 0)>0) then
+  local peaks=u.targetPeaks or {};u.targetPeaks=peaks
+  local k=key..'|'..item;local p=peaks[k]
+  local held=p and p[1]*2^(-math.max(0,u.clock-p[2])/T.targetFallHalfLife) or 0
+  if want>=held then if want>0 then peaks[k]={want,u.clock} end
+  elseif held>=1 then want=held else peaks[k]=nil end
+ end
  return math.ceil(want)
 end
 -- The goods that move: every commodity, its inputs, what the drills dig,
@@ -469,9 +480,12 @@ local function run(u,clock,pause)
    if o.state=='available' and clock-(o.placed or clock)>E.expire then state.offers[id]=nil
    else
     local k=o.target..'|'..o.item
-    if o.state~='available' then committed[k]=(committed[k] or 0)+o.amount end
+    -- (only cargo actually loaded counts toward the price: an order merely
+    -- claimed counted as stock on hand, so a bare shelf priced as full the
+    -- moment someone took the job and swung back up if it was dropped, B-102)
+    if o.state~='available' and o.loaded then committed[k]=(committed[k] or 0)+o.amount end
    end
-  elseif o.relayScope==E.scope then
+  elseif o.relayScope==E.scope and o.loaded then
    local k=o.target..'|'..o.item
    committed[k]=(committed[k] or 0)+o.amount
   end
@@ -789,6 +803,7 @@ function E.update(u,clock)
  u.economyNext=clock+E.tick
  require('src.retool').update(u,clock)
  Stock.refreshArmories(u)
+ require('src.station_arms').refillAll(u)
  require('src.npc_assets').stockBases(u)
  run(u,clock)
 end
@@ -815,6 +830,7 @@ function E.spread(u,clock)
  u.economyNext=clock+E.tick
  require('src.retool').update(u,clock)
  Stock.refreshArmories(u)
+ require('src.station_arms').refillAll(u)
  require('src.npc_assets').stockBases(u)
  -- A piece ends at each station or good, and sooner (pause(true), asked
  -- inside the long loops) once it has done real work: planned a route or

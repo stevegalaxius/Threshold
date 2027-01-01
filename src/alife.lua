@@ -150,6 +150,24 @@ local function flyFromEntry(r,x,y,clock)
  r.arrive=clock+math.max(.1,distance/r.speed)
 end
 
+-- A forward base on the ship's route or under it was lost (out of fuel, or
+-- shot down) and its node went with it. Sat.syncNodes sends home the ships
+-- it sees then, but not one mid-lane, or one whose base had no node in the
+-- space: those found the missing node later and crashed. Back to its
+-- planet's trade station, its job dropped. True if it was sent home.
+local function goneBase(r,clock)
+ local function gone(id) return type(id)=='string' and id:find('/base/',1,true) and not L.byId[id] end
+ local stale=gone(r.node)
+ for _,id in ipairs(r.route or {}) do if gone(id) then stale=true;break end end
+ if not stale then return false end
+ if r.task then Tasks.release(Supplies.universe,r,'forward base gone',clock) end
+ local home=L.station(r.area,'trade') or (L.stations(r.area) or {})[1]
+ if not home then return false end
+ r.node,r.route,r.index,r.action,r.state,r.transit,r.service=home,{home},1,nil,'idle',nil,nil
+ return true
+end
+A.goneBase=goneBase
+
 local function start(r,clock,index,entryX,entryY)
  require('src.crew_fatigue').settle(r,clock)
  r.arrivalLeg,r.driverArrival,r.cyclerHold,r.legTurn=nil,nil,nil,nil
@@ -160,6 +178,7 @@ local function start(r,clock,index,entryX,entryY)
  if r.state~='transit' then bypassBuoy(r,index,clock) end
  r.index=index; r.depart=clock
  local leg=edge(r)
+ if goneBase(r,clock) then return end
  local from,to=L.get(leg.from),L.get(leg.to)
  local inbound=r.state=='transit' and r.transit and r.transit.kind=='driver' and r.transit.to==to.area and r.transit
  if from.area~=to.area and not Fields.oneMap(from.area,to.area) then
@@ -497,6 +516,7 @@ function A.advance(r,clock,u,game)
  if fuelStatus=='stranded' and Fuel.needsPropulsion(r) then return end
  if r.waitingForHome then return end
  if r.state=='dead' or r.state=='escaped' then return end
+ if goneBase(r,clock) then return end
  if (r.wildcat or r.assault) and require('src.wildcats').advance(r,clock,u,game) then return end
  -- Upkeep comes before every job: a due service visit owns the ship.
  if not r.service then Upkeep.plan(r,clock,nil,u) end

@@ -11,7 +11,7 @@ modules, icons and quests instead of chasing bugs. Work the **Now: pre-alpha**
 items first; until they are done, add content, not new systems. Bugs that crash
 or make tests flaky are fixed when found, not when they next show in play;
 balance items wait unless content work runs into them. New ids take the next
-free number after the highest one used anywhere in this file (B-137 now),
+free number after the highest one used anywhere in this file (B-140 now),
 checked against `main` just before merging.
 
 ## Now: pre-alpha
@@ -23,7 +23,6 @@ All five first items are done (see status). Add new pre-alpha blockers here.
 
 Picked up once pre-alpha holds; the ownership climb follows its build order under **Direction**.
 
-- **B-085** Minor stations: 28 outposts are built (station review, `docs/world/station-roles.md`), as regions of their planet's one map flown to over the nav mesh. Left: outposts that are uncharted until heard of (Hollows Breakers (The Hollows, Mercury space), Okafor Laboratory (Okafor's rock, Ceres space), The Back Porch (Antichthon space), Raziel (Saturn space), No Quarter (Uranus space)); NPC refuel stops at outposts in route planning; wildcats raiding fringe outposts; population seeding NPC homes there; a soak counting visits per outpost.
 - **B-099** Industrial tools in the economy: today they are made at the actuator works only for retooling (`src/retool.lua`). Give some production chains a use for them alongside their other inputs, and run the `threshold-economy-check` skill before and after. Do it in the same pass as luxury goods (B-090).
 - **B-090** Luxury demand: thriving stations with happy residents buy luxuries. Exotic plants (Ishtar Watch, Venus space) exist as an item and an idle profit plant (`greenhouse`) that grows only for a bid, so nothing buys them yet.
 - **B-091** Research projects at the labs: repeatable questlines of research assignments (samples, field data from a lent prototype, things that cross an ethical line) with rewards, per the station-roles plan. The labs exist (role research) with plain markets only. Joint Research Station (Milliways, Pluto) is the one with the most to say: what each power's team studies about the whale and what they argue over is in [inbox.md](writing/inbox.md), and those arguments reaching the papers and captains needs a new kind of story in `src/news.lua`, whose false stories are only about prices today.
@@ -44,18 +43,19 @@ Symptoms from soaks. Pick one up only with a specific proposed change, or when i
   - *NPC miners' pay*: on the root, but badly spread. With prices on, the average miner earns about 1.6 crew-hours an hour, yet two thirds earn nothing, waiting at full drills (`love . --probe miners`). Waits on ore hauling and selling keeping up with the drills, not on the wage.
   - A 4-hour `love . --econhealth` failed the same 5 ways with prices on as off (moss and plastics swinging at Earth stations), so those failures aren't caused by this work.
 - **B-102** Canisters don't recover from losing Heaven-Ladder (Mars) on some worlds. Olympus (Jupiter) uses most of them; Pele Works (Io, Jupiter) can't cover it alone because Io's press is short of iron ore, and Heaven-Ladder's stock costs about 75 a canister landed at Jupiter against Olympus's price of about 50 (list 45). Olympus's price stays low because the orders already claimed from Io count as stock on hand, so it only pays for the Mars haul after hours in shortage. Options: price on stock plus loaded cargo only, more iron ore at Io, or a bigger press in the Jupiter system. `love . --econhealth` lists who's still short and the cheapest landed stock.
-- **B-104** Gold ore and cryo crystals have no use: miners and prospectors sell them to any station at list price (`Prospect.sell`), past the rule that stops the player selling a good nobody wants, and stock climbs. Give them a use with luxury goods (B-090), then make NPC rare-ore sales follow the same rule as the player's.
-- **B-100** Captains who own a forward base are mostly broke. The bases seeded at game start go to captains holding 2,000 credits or less, and two loads of missiles cost about 7,000. In a fresh world (seed 1), half of the 25 owners were at or near 0 after an hour, so their bases' shortfalls go unordered and unbid (`NpcAssets.baseBids` bids only what the captain can pay). Look at what base owners earn and spend (shelf rearming, spares, upkeep) before changing the depot itself.
+- **B-104** Gold ore and cryo crystals have no use. NPCs now sell them only where a station would buy them off the player (`Prospect.sell`) and carry at most `T.prospectCarry`, so nothing buys them at all: give them a use with luxury goods (B-090).
+- **B-100** Captains who own a forward base: owners now keep `T.npcBaseOrderReserve` (3 crew-hours) back from munition orders, so they no longer order themselves broke, but a base's shortfalls go unbid whenever its owner is short (`NpcAssets.baseBids`). Look at what base owners earn against shelf rearming, spares and upkeep.
 - **B-101** Drones have one maker, Ashgrove Drone Foundry (Mercury). It splits its time between three drone sizes, and in a fresh world only 1 to 5 small drones exist at any time, at about 6,000 to 7,000 credits each. A second foundry, or a faction retooling a slot toward drones (station-industry plan step 4), would let supply follow demand.
 
 Trade and freight:
+- **B-138** Giveaways to watch in testing (PR 306), each a stopgap that keeps captains working: (1) police fuel and ammo are billed to their faction (`src/supplies.lua` charge), and a faction account that's run dry still pays, out of `u.accountSubsidy`, so a broke faction's police mint money; (2) raiders rearm and refuel free off any pirate base's shelves (`pirateStores`), so those shelves drain with nothing paid; (3) fuel still goes out to any ship that can't pay (its credits stop at 0, as before). If money climbs, pirate bases run bare, or a faction's subsidy grows in a soak, look here first. A real fix pays police supplies out of a faction budget that can say no, and has raiders buy back from the base out of their fencing take.
 - **B-021** NPC trade runs get rejected: most aged runs are dropped because the target is already stocked (519 per board refresh on a 12-hour seed 1 soak). Start there.
 - **B-022** NPC haulers go broke: most runs carry about 6 m3 (4% of the bay), so fuel costs more than freight pays. Bigger loads or multi-stop runs are the next lever. Miners also go broke late in long runs.
 - **B-024** Missile trades lose money; Olympus (Jupiter)'s hydrogen skimmer (`station:jupiter_1`) is pinned at 4; empty-canister trade margins are around 7k. Verify each before fixing.
 - **B-079** Show the player which stations want a good they're carrying (the market only shows when the docked one pays a dump price).
 
 Mining and production:
-- **B-080** Early-game miner pay: in the first two hours of a fresh world most miners earn nothing until drills and depots get going.
+- **B-139** Some goods' world stock keeps climbing over a 4-hour `love . --econhealth` run (seeds 1 to 3, December 2026): food about 11,400 to 15,500 crates, medium rounds about 2,400 to 3,600, hydrocarbons about 220 to 470, large shot and hull frames a few dozen. More is made than used. In play it shows as those goods at the price floor everywhere, their makers idle on full output, or few freight jobs for them. Look at farm and ammo plant output against use before adding uses. The `stock` report in econhealth lists them.
 - **B-045** Hull frames: re-check in a soak now that frames come in three materials ([industry.md](industry/industry.md#frame-materials)). Before that, the Wayfarer yard at Angelmaschinenwerft Atelier (Venus) waited on frames 91% of a 12-hour soak.
 - **B-048** Many ammunition and drug orders sit undelivered (the report's `starved` view). Recapture `data/economy_baseline.lua` (`love . --econcapture`) after the pass.
 
@@ -134,6 +134,8 @@ player-owned forward-base satellites (`src/satellites.lua`, `owner = "player"`).
   - **B-109** Field survey. An assay office at a belt station (Ceres, Providence, Saturn's rings) posts a survey of a stretch of belt it hasn't charted: fly the cell slowly with a Deep Scanner for about a minute and bring back the chart. A good find can turn into a follow-up (a crew boss buys the chart, or the station posts ore contracts there) and draws prospectors to the cell.
   - **B-110** Satellite tap. The cartel taps a faction relay and sells what it sees to raiders, so a planet's ships get robbed more often near it. A technician job (or a captain's tip when hailed) points at the relay: lock on, find the tap and pull it, then choose to hand it to police (standing) or sell it back to a fence. Leaving it lets the robberies go on.
 - **B-070** A questline for each major faction, whose major outcomes change world state and can move minor stations between owners. The theme, the five stages and each faction's line are in [questlines.md](world/questlines.md).
+
+- **B-140 Shaking down stations.** Threatening a station for tribute, for the player and NPCs alike: the station pays or refuses depending on its guns, and calls its police either way. A first build (a standoff with counter-offers, stalling, pressure from fire and a docking ban) was taken out of PR 310. It was more machinery than the game could support, and whether shaking down a station is worth doing next to trading or hauling was never settled. Wildcats shouldn't do it: a station is riskier than the traffic they already raid. Revisit once there's a lighter design and a reason to do it.
 
 ## Later
 

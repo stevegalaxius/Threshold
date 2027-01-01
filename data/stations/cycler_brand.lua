@@ -6,6 +6,14 @@ station {
 	id = "cycler_brand", name = "Brand long hauler",
 	role = "shipyard",
 	color = { 0.42, 0.42, 0.48 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2336, y = -436 },
+		{ module = "gun_m_base", turn = 120, x = 2276, y = 109 },
+		{ module = "gun_m_base", turn = 120, x = -227, y = 80 },
+		{ module = "gun_m_base", turn = 120, x = -1697, y = 454 },
+		{ module = "gun_m_base", turn = 120, x = -1627, y = -384 },
+		{ module = "gun_m_base", turn = 120, x = 1856, y = -197 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		mark = { over = true, spin = 0.06, x = 1500, y = 0 },

@@ -6,6 +6,14 @@ station {
 	id = "cycler_brand_pack", name = "Brand blister ship",
 	role = "shipyard",
 	color = { 0.42, 0.42, 0.48 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2157, y = -606 },
+		{ module = "gun_m_base", turn = 120, x = 1986, y = 128 },
+		{ module = "gun_m_base", turn = 120, x = -113, y = 856 },
+		{ module = "gun_m_base", turn = 120, x = 91, y = -856 },
+		{ module = "gun_m_base", turn = 120, x = -1638, y = 612 },
+		{ module = "gun_m_base", turn = 120, x = -890, y = -288 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		mark = { over = true, spin = 0.06, x = 1000, y = 0 },

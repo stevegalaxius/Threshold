@@ -3,6 +3,12 @@ station {
 	id = "diwan_terminal", name = "Diwan export terminal", role = "customs",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.64, 0.56, 0.46 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1667, y = -500 },
+		{ module = "gun_m_base", turn = 120, x = 1527, y = 463 },
+		{ module = "gun_m_base", turn = 120, x = -463, y = 1527 },
+		{ module = "gun_m_base", turn = 120, x = 463, y = -1527 },
+	},
 	berths = {
 		{ heading = 150, size = 200, x = 980, y = -450 },
 		{ heading = 210, size = 200, x = 980, y = 450 },

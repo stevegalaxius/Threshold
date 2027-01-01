@@ -179,7 +179,11 @@ function C.update(u,clock,stations,inbound,pause)
    local target
    if want>0 then
     local ratio=have/want
-    target=ratio<1 and 2-ratio or math.max(.5,1-.5*(ratio-1))
+    -- (a glut only past the station's order level, its target plus one
+    -- lot: a lot is bigger than the target, so a shelf just refilled by
+    -- its own order read as glutted, and the price sawed every refill)
+    local full=math.max(want,E.orderLevel(u,key,item,want,makes(key,item)))
+    target=ratio<1 and 2-ratio or have<=full and 1 or math.max(.5,1-.5*(have-full)/want)
     -- a price-driven consumer's bid climbs to the crisis cap as its shelf
     -- (stock plus inbound) empties, so a long haul still pays
     if ratio<1 and not E.isBuffer(key,item) then target=1+(T.priceCrisisMax-1)*(1-ratio) end

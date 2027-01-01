@@ -6,6 +6,15 @@ station {
 	id = "cycler_zhuhai", name = "Zhuhai cycler",
 	role = "shipyard",
 	color = { 0.86, 0.46, 0.34 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2826, y = 516 },
+		{ module = "gun_m_base", turn = 120, x = 2856, y = -30 },
+		{ module = "gun_m_base", turn = 120, x = 1226, y = 39 },
+		{ module = "gun_m_base", turn = 120, x = -2107, y = -633 },
+		{ module = "gun_m_base", turn = 120, x = 2026, y = -148 },
+		{ module = "gun_m_base", turn = 120, x = -2106, y = 168 },
+		{ module = "gun_m_base", turn = 120, x = -2846, y = 17 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		tulou = { over = true, spin = 0.07, x = 1900, y = 0 },

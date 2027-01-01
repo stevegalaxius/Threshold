@@ -41,3 +41,6 @@ skill and `love . --econmodel` are quicker.
 
 A new probe is a file here returning `function(game)`. Use
 `require('tools.probes.hours')(default)` for its duration, and add a row above.
+
+- `outposts`: per outpost station, NPCs homed there, docked visits and fuel stops over the run.
+- `station_guns`: every station's manned guns and their damage per second, highest first (`src/station_arms.lua`).

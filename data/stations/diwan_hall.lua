@@ -3,6 +3,12 @@ station {
 	id = "diwan_hall", name = "Diwan hall", role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.86, 0.8, 0.72 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -1562, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = 1562, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = -878, y = -400 },
+		{ module = "gun_m_base", turn = 120, x = -878, y = 400 },
+	},
 	berths = {
 		{ heading = 270, size = 200, x = -560, y = -580 },
 		{ heading = 270, size = 200, x = -180, y = -580 },

@@ -657,7 +657,25 @@ local function relativeDockSpeed2(e, st)
 	return (vx - fx)^2 + (vy - fy)^2
 end
 
+-- A station that has banned this ship (src/npc_access.lua), or one whose
+-- owner the player is hostile with, won't take it in.
+local function refused(game, e, st)
+	if not st.locationId then return false end
+	local Access = require("src.npc_access")
+	local no = Access.banned(game.universe, st.locationId, e)
+	if not no and e == game.player then
+		local Rep = require("src.reputation")
+		no = Rep.hostile(Rep.stationAttitude(game.universe, st.key or st.locationId))
+	end
+	if no and e == game.player and (game.refusedHintAt or -99) < game.time - 4 then
+		game.refusedHintAt = game.time
+		game:toast("DOCKING REFUSED", 2)
+	end
+	return no
+end
+
 function Game:tryBerthTractor(e, st, dock, berth, pose)
+	if refused(self, e, st) then return false end
 	local lane = berthLane(pose, e.hull)
 	local lx, ly = dockLocal(st, 1, e.body:getX(), e.body:getY(), lane)
 	local reach, width = tractorSize(lane)
@@ -669,6 +687,7 @@ function Game:tryBerthTractor(e, st, dock, berth, pose)
 end
 
 function Game:tryHangarTractor(e, st, assignedDock)
+	if refused(self, e, st) then return false end
 	local x, y = e.body:getPosition()
 	local inZone, lx, _, side, dock = self:inTractorZone(st, x, y, assignedDock)
 	if not inZone or relativeDockSpeed2(e, st) > 550^2 then return false end

@@ -6,6 +6,15 @@ station {
 	id = "cycler_jove", name = "Accord cycler",
 	role = "shipyard",
 	color = { 0.62, 0.62, 0.58 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2856, y = 149 },
+		{ module = "gun_m_base", turn = 120, x = 2806, y = -50 },
+		{ module = "gun_m_base", turn = 120, x = 1276, y = 39 },
+		{ module = "gun_m_base", turn = 120, x = -2137, y = -485 },
+		{ module = "gun_m_base", turn = 120, x = -2097, y = 524 },
+		{ module = "gun_m_base", turn = 120, x = -2776, y = -479 },
+		{ module = "gun_m_base", turn = 120, x = -2126, y = 0 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		frame = { over = true, spin = 0.07, x = 1880, y = 0 },

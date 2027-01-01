@@ -6,6 +6,15 @@ station {
 	id = "cycler_estates", name = "Estates cycler",
 	role = "shipyard",
 	color = { 0.74, 0.73, 0.7 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2876, y = -129 },
+		{ module = "gun_m_base", turn = 120, x = 2876, y = 0 },
+		{ module = "gun_m_base", turn = 120, x = -115, y = -25 },
+		{ module = "gun_m_base", turn = 120, x = 1138, y = 536 },
+		{ module = "gun_m_base", turn = 120, x = -1438, y = -30 },
+		{ module = "gun_m_base", turn = 120, x = -2171, y = -465 },
+		{ module = "gun_m_base", turn = 120, x = -2476, y = 456 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 		gear1 = { over = true, spin = 0.16, x = 800, y = 0 },

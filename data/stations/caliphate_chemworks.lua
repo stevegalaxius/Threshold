@@ -9,6 +9,13 @@ station {
 		{ heading = 270, size = 200, x = -768, y = -896 },
 	},
 	color = { 0.5, 0.48, 0.52 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -2009, y = 601 },
+		{ module = "gun_m_base", turn = 120, x = 1276, y = -77 },
+		{ module = "gun_m_base", turn = 120, x = -582, y = -333 },
+		{ module = "gun_m_base", turn = 120, x = 486, y = 712 },
+		{ module = "gun_m_base", turn = 120, x = -1909, y = -498 },
+	},
 	role = "mine",
 	rotors = {
 		spin1 = { over = true, spin = 1.2, x = -180, y = 270 },

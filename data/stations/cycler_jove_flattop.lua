@@ -6,6 +6,14 @@ station {
 	id = "cycler_jove_flattop", name = "Accord flat-top",
 	role = "shipyard",
 	color = { 0.66, 0.65, 0.56 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 2380, y = 246 },
+		{ module = "gun_m_base", turn = 120, x = -1731, y = 33 },
+		{ module = "gun_m_base", turn = 120, x = -945, y = -394 },
+		{ module = "gun_m_base", turn = 120, x = 1692, y = -150 },
+		{ module = "gun_m_base", turn = 120, x = 1891, y = 391 },
+		{ module = "gun_m_base", turn = 120, x = -1446, y = -393 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 	},

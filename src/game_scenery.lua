@@ -112,7 +112,7 @@ function Game:spawnStation(id, x, y, spin, simulated, locationId)
 			end
 		end
 	end
-	self:armStation(e)
+	self:armStation(e, locationId)
 	local R = def.radius
 	if simulated then
 		-- hundreds of times a battleship's mass, and no drag
@@ -179,9 +179,12 @@ local RETARGET = 0.4          -- seconds between each turret's target checks
 local STATION_DRONE_REACH = 5000   -- how near a target a station's drone bays launch at
 Game.STATION_DRONE_REACH = STATION_DRONE_REACH
 
-function Game:armStation(e)
+function Game:armStation(e, locationId)
 	local list = {}
-	for _, t in ipairs(e.def.turrets or {}) do
+	-- a station of the world is armed as itself (src/station_arms.lua);
+	-- one with no place (an editor preview) as its design says
+	local guns = locationId and require("src.station_arms").of(locationId) or e.def.turrets or {}
+	for _, t in ipairs(guns) do
 		local m = data.modules[t.module]
 		if m and m.weapon then
 			-- missile, torpedo and drone launchers are fixed bays: they
@@ -200,7 +203,11 @@ function Game:armStation(e)
 	if #list == 0 then return end
 	e.weapons = list
 	e.stats = { mult = STATION_MULT }
-	e.cargo = setmetatable({}, ENDLESS)
+	-- real rounds, out of the station's magazine (src/station_arms.lua):
+	-- the same table offline fire and the refill use, so a long fight
+	-- empties it; one with no place (an editor preview) has endless
+	if locationId then e.cargo = require("src.station_arms").magazine(self.universe, locationId)
+	else e.cargo = setmetatable({}, ENDLESS) end
 	e.power = math.huge
 	e.intent = Ship.emptyIntent()
 	e.color = e.color or e.def.color        -- its drones' paint

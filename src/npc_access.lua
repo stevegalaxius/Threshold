@@ -1,3 +1,4 @@
+local T=require('src.tuning')
 -- Job access and police authority are independent of work preferences.
 local data=require('src.data')
 local L=require('src.locations')
@@ -36,10 +37,40 @@ function A.policeGrant(r,area)
  end
 end
 function A.police(r,area) return A.policeGrant(r,area)~=nil end
--- Every port takes every ship: a hostile owner overcharges instead
--- (A.serviceMarkup), and the real risk is its patrols on the way in
--- (src/security.lua). Kept as the one place a docking rule would go.
-function A.canDock(r,id,u,purpose) return true end
+-- Every port takes every ship, unless it has banned it: a hostile owner
+-- overcharges instead (A.serviceMarkup), and the real risk is its patrols
+-- on the way in (src/security.lua). A station bans a ship that shoots it
+-- (Game:damage) for T.dockBanTime; quests can ban one too (A.ban). The
+-- player is also refused where its standing is hostile (src/docking.lua).
+-- who: a record, an entity, 'player' or an NPC id.
+local function whoId(who)
+ if who=='player' then return 'player' end
+ if type(who)=='table' then return who.isPlayer and 'player' or who.alifeId or who.id end
+ return who
+end
+function A.ban(u,station,who,seconds)
+ local id=whoId(who);if not (u and station and id) then return end
+ station=L.canonical(station)
+ u.dockBans=u.dockBans or {}
+ local list=u.dockBans[station] or {};u.dockBans[station]=list
+ local now=u.clock or 0
+ list[id]=math.max(list[id] or 0,now+(seconds or T.dockBanTime))
+ -- (old bans go)
+ for k,t in pairs(list) do if t<=now then list[k]=nil end end
+end
+function A.unban(u,station,who)
+ local list=u and u.dockBans and u.dockBans[L.canonical(station)]
+ if list then list[whoId(who)]=nil end
+end
+function A.banned(u,station,who)
+ local list=u and station and u.dockBans and u.dockBans[L.canonical(station)]
+ local id=list and whoId(who)
+ return id~=nil and (list[id] or 0)>(u.clock or 0)
+end
+function A.canDock(r,id,u,purpose)
+ u=u or require('src.supplies').universe
+ return not A.banned(u,id,r)
+end
 -- What a station charges r for its services (fuel, ammo, rest), as a
 -- factor: T.hostileServiceMarkup where the owner or the territory is
 -- hostile to r's faction, 1 elsewhere. (The player's is its standing:

@@ -6,6 +6,13 @@ station {
 	id = "cycler_diwan_star", name = "Diwan star",
 	role = "shipyard",
 	color = { 0.88, 0.86, 0.81 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = -936, y = -1621 },
+		{ module = "gun_m_base", turn = 120, x = 936, y = 1621 },
+		{ module = "gun_m_base", turn = 120, x = -962, y = 539 },
+		{ module = "gun_m_base", turn = 120, x = 962, y = -539 },
+		{ module = "gun_m_base", turn = 120, x = -40, y = 1095 },
+	},
 	services = { "market", "shipyard", "hangar", "repair" },
 	rotors = {
 	},

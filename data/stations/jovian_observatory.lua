@@ -3,6 +3,11 @@ station {
 	id = "jovian_observatory", name = "Accord observatory", role = "habitat",
 	services = { "market", "shipyard", "hangar", "repair" },
 	color = { 0.6, 0.63, 0.66 },
+	turrets = {
+		{ module = "gun_m_base", turn = 120, x = 1148, y = 589 },
+		{ module = "gun_m_base", turn = 120, x = -1044, y = 663 },
+		{ module = "gun_m_base", turn = 120, x = 157, y = -240 },
+	},
 	rotors = {
 		dish0 = { over = true, spin = -0.05, x = -1300, y = -380 },
 		dish1 = { over = true, spin = 0.07, x = 1250, y = -180 },
