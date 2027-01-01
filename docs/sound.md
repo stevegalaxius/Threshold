@@ -111,8 +111,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Lasers** are a monitor degaussing. The pulse is the beam's own voice (`wave = "beam"`)
   struck once and left to buzz out under the next shot: two models of its own
   sounded worse, and every shorter tail lost the degauss. The beam holds its strength for as long as it's on. A laser landing only sizzles: light doesn't strike anything.
-- **Bass drum.** A near-pure hum under 100 Hz dying away is an 808. A pulse laser may open with
-  a kick, but its hum sits an octave up and rattles.
+- **Bass drum.** A near-pure hum under 100 Hz dying away is an 808. The beam's hum sits an
+  octave up and rattles; the pulse keeps the low hum and has the rattle as a bite on its front.
 - **Ray guns.** A low-pass closing fast on a blast is a laser gun, whatever is under it. A
   recipe is the blast up close; one marked `big` (blasts) or `muted` (guns) is muted by a filter the mixer sets from
   its distance and then leaves alone.

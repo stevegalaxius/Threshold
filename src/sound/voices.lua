@@ -96,27 +96,28 @@ end
 -- beam held down was lost under the engine within two seconds. Touching
 -- something loads it down again and the core buzzes. Every harmonic comes from the one note being pushed: a
 -- second voice or a resonant filter turns it into a synthesizer.
--- What keeps the hum off a bass drum's: most of it is the core's pull at
+-- What keeps a held one off a bass drum: most of it is the core's pull at
 -- twice the note, and the core's plates chatter (lift), no two strokes quite
--- the same. A pulse still opens with a kick, low and dropping.
+-- the same. A pulse has the low note in full, dropping a little as it kicks,
+-- and the chatter only as a bite on the front: lasting, it hid the bass
+-- sinking, which is the part that sounds like a monitor.
 function Voices.beam(v, out, n)
 	v.age = (v.age or 0) + n / RATE
 	local on, hit = v.p1, v.p2
 	local slam, relay, snap = exp(-v.age / 0.42), exp(-v.age / 0.013), (v.dies and 0.2 or 0.5) * exp(-v.age / 0.006)
 	-- (v.dies: a pulse laser. The same slam, but nothing holds it up after)
 	local held = v.dies and slam or 0.7 + 0.3 * slam
-	local kick = v.dies and exp(-(v.age / 0.16) ^ 2) or 0
 	local f = 61 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend * (1 + 0.06 * (v.dies and exp(-v.age / 0.16) or 0) - 0.03 * hit)
 	local step, shake = f / RATE, (7 + 7 * slam) / RATE
 	local a1, a2, a3 = filter(((v.dies and 520 or 760) + 900 * held + 330 * hit) * v.scale ^ -0.3, 0.6)
 	local b1, b2, b3 = filter((640 + 500 * hit) * v.scale ^ -0.3, 0.6)
 	local push, depth = 1.3 + 7 * held + 2.2 * hit, 0.08 + 0.42 * slam + 0.1 * hit
 	local level, buzz, thump = 0.5 + 1.0 * held + 0.12 * hit, 0.1 + 0.35 * held + 0.75 * hit, relay * 1.6
-	local low = 0.08 + 0.32 * kick
+	local low = v.dies and 0.4 or 0.08
 	local p, m = v.a or 0, v.b or 0.75
 	local x1, x2, z1, z2, r = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng
 	local spit, was, mean, settle = v.c or 0, v.d or 0, v.e or 0, TAU * 20 / RATE
-	local slack, plate, chatter = v.slack or 0.3, v.plate or 0, 50 * (1 - kick) * (0.5 + 0.5 * held)
+	local slack, plate, chatter = v.slack or 0.3, v.plate or 0, v.dies and 90 * exp(-v.age / 0.07) or 30 * (0.5 + 0.5 * held)
 	for i = 0, n - 1 do
 		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
 		p = p + step; if p >= 1 then p = p - 1; slack = 0.2 + 0.16 * abs(r * NOISE) end
