@@ -152,10 +152,10 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   missile's side, every 0.5 s far off down to 0.075 s at the end. `dry` and `flare` are events for an empty
   gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.
 - **Out in space:** both of these last as long as what they stand for, so they are steady sounds and not
-  one-offs. `tow` is a magnet for as long as a beam holds something (yours, or a station's, gate's or mass
-  driver's on you, which is bigger). It sags and is pushed harder as the line stretches, and the hulls `creak`
-  as it pulls tight and slackens. `scanned` in `src/sound.lua` moves the police's scanner over your ship and
-  back, and `sweep` is a shortwave dial turned with it, crossing from one ear to the other.
+  one-offs. `tow` is a magnet rumbling on one low note for as long as a beam holds something (yours, or a
+  station's, gate's or mass driver's on you, which is bigger); getting louder with the load spoilt it. `scan` is a
+  hospital's magnet scanner hammering through your hull: `scanned` in `src/sound.lua` moves it from end to end and
+  back, and each stretch of the ship has its own beat.
   Neither may have a chord: one machine's note is fine, but two notes in tune are music, and the pads and
   the transporter's shimmer that came before these were turned down for it, however good they sounded.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air

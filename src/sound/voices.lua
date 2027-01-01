@@ -223,15 +223,14 @@ local function run(o, x)
 	return t1 * o.k, t2
 end
 
--- p1 holding, p2 how hard the load pulls. A tractor beam is a magnet: one coil
--- pulling its core twice a cycle. Under load it sags, is pushed flat, and its
--- plates clap. One note and its harmonics: a chord makes it music.
+-- p1 holding. A tractor beam is a magnet: one coil pulling its core twice a
+-- cycle, and the core's plates clapping. A low rumble on one note: a chord makes
+-- it music, and straining with the load made it loud and lost the rumble.
 function Voices.tow(v, out, n)
-	local on, pull = v.p1, v.p2
-	local s = 57 * v.scale ^ -0.4 * v.bend * (1 - 0.09 * pull) * (1 + 0.012 * wander(v, "w1", 4, n)) / RATE
-	local push = (1.5 + 6.5 * pull) * (1 + 0.25 * wander(v, "w2", 5, n))
-	local level = on * (1 + 0.22 * wander(v, "w3", 11, n) * (0.5 + pull)) * 0.95
-	local hums, claps = tuned(v, "hums", (800 + 900 * pull) * v.scale ^ -0.3, 0.6), tuned(v, "claps", 900 + 300 * pull, 0.7)
+	local s = 57 * v.scale ^ -0.4 * v.bend * (1 + 0.012 * wander(v, "w1", 4, n)) / RATE
+	local push = 1.5 * (1 + 0.25 * wander(v, "w2", 5, n))
+	local level = v.p1 * (1 + 0.11 * wander(v, "w3", 11, n)) * 0.95
+	local hums, claps = tuned(v, "hums", 800 * v.scale ^ -0.3, 0.6), tuned(v, "claps", 900, 0.7)
 	local p, mean, plate, slack, r = v.a or 0, v.mean or 0, v.plate or 0, v.slack or 0.3, v.rng
 	for i = 0, n - 1 do
 		p = p + s
@@ -243,10 +242,9 @@ function Voices.tow(v, out, n)
 		local _, hum = run(hums, (core - 0.35) * 1.8 + coil * 0.1)
 		local lift = max(0, core - slack)
 		lift = plate + (lift - plate) * 0.3
-		local clap = run(claps, r * NOISE * core * (0.12 + 0.5 * pull) + (lift - plate) * (6 + 16 * pull))
+		local clap = run(claps, r * NOISE * core * 0.12 + (lift - plate) * 6)
 		plate = lift
-		local x = hum * (0.75 + 0.35 * pull) + clap * 1.1
-		-- (most of it above 100 Hz: lower, and it's only weight)
+		local x = hum * 0.75 + clap * 1.1
 		mean = mean + (x - mean) * 0.022
 		x = x - mean * 0.85
 		out[i] = x / (1 + abs(x) * 0.5) * level
@@ -254,50 +252,27 @@ function Voices.tow(v, out, n)
 	v.a, v.mean, v.plate, v.slack, v.rng = p, mean, plate, slack, r
 end
 
--- p1 on, p2 where along your ship the scanner is. A shortwave dial turned from
--- end to end: static, and a few stations that whistle down and up again as
--- they're crossed. Where on the dial, how strong, and what's on it: 0 a
--- carrier, 1 a fast key, 2 a flutter.
-local DIAL = { 0.13, 1, 0, 0.4, 0.75, 2, 0.66, 0.9, 1, 0.9, 1, 0 }
-function Voices.sweep(v, out, n)
-	local on, at, r, crack, quiet = v.p1, v.p2, v.rng, v.crack or 0, 0
-	local hiss, all = tuned(v, "hiss", 620 + 500 * at, 0.7), tuned(v, "all", 1700, 0.6)
-	local stations = v.stations or {}
-	v.stations = stations
-	for i = 0, n - 1 do out[i] = 0 end
-	for k = 1, #DIAL / 3 do
-		local o = stations[k] or { p = 0, m = 0, g = 0, e = 0 }
-		stations[k] = o
-		local off, kind = at - DIAL[k * 3 - 2], DIAL[k * 3]
-		local goal = DIAL[k * 3 - 1] * exp(-(off / 0.1) ^ 2)
-		quiet = max(quiet, goal)
-		if goal > 0.002 or o.g > 0.002 then
-			local p, m, e, g, step = o.p, o.m, o.e, o.g, (goal - o.g) / n
-			local s, keyed = (abs(off) * 6200 + 25) / RATE, (kind == 1 and 21 or 67) / RATE
-			for i = 0, n - 1 do
-				p = p + s; if p >= 1 then p = p - 1 end
-				m = m + keyed; if m >= 1 then m = m - 1 end
-				g = g + step
-				local open = kind == 0 and 1 or kind == 1 and (m < 0.5 and 1 or 0.15) or 0.55 + 0.45 * sin(m * TAU)
-				e = e + (open - e) * 0.01
-				local t = sin(p * TAU)
-				out[i] = out[i] + (t + 0.25 * t * t * t) * g * 0.34 * (kind == 0 and 1 or e)
-			end
-			o.p, o.m, o.e = p, m, e
-		end
-		o.g = goal
-	end
+-- p1 on, p2 where along your ship the scanner is. A hospital's magnet scanner:
+-- its coils hammer, and you hear it through the hull, on a different beat for
+-- each stretch of it. For each: knocks a second, the two pitches the frame rings
+-- at (as measured on real ones), and how hard.
+local STRETCH = { { 13.5, 390, 930, 1 }, { 27, 352, 1105, 0.8 }, { 9, 260, 1048, 1.15 }, { 54, 429, 1380, 0.55 } }
+function Voices.scan(v, out, n)
+	local b = STRETCH[min(4, 1 + math.floor(v.p2 * 4))]
+	local low, high, frame = tuned(v, "low", b[2], 9), tuned(v, "high", b[3], 7), tuned(v, "frame", 118, 3)
+	local m, ring, hum, r, s = v.a or 1, v.b or 0, v.hum or 0, v.rng, b[1] / RATE
 	for i = 0, n - 1 do
+		m = m + s
+		local x = 0
+		if m >= 1 then m = m - 1; ring = b[4]; x = ring * 9 end
+		ring = ring * 0.9965
 		r = Synth.nextRandom(r)
-		local x = r * NOISE
-		if x > 0.9985 then crack = 1 end
-		crack = crack * 0.985
-		r = Synth.nextRandom(r)
-		local y = (run(hiss, x * (0.55 - 0.35 * quiet) + r * NOISE * crack * 1.2) * 0.9 + out[i]) * 1.3
-		local _, low = run(all, y / (1 + abs(y) * 0.9))
-		out[i] = low * on * 0.75
+		x = x + r * NOISE * ring * 0.5
+		hum = (hum + 116 / RATE) % 1
+		local y = (run(low, x) * 6 + run(high, x) * 2 + run(frame, x) * 1.6 + sin(hum * TAU) * 0.03) * 2.2
+		out[i] = y / (1 + abs(y) * 0.8) * v.p1 * 0.8
 	end
-	v.rng, v.crack = r, crack
+	v.a, v.b, v.hum, v.rng = m, ring, hum, r
 end
 
 -- p1 burning: a missile's motor.
