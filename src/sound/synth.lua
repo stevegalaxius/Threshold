@@ -23,7 +23,7 @@ local bit = require("bit")
 local bxor, lshift, rshift, tobit = bit.bxor, bit.lshift, bit.rshift, bit.tobit
 local sqrt, sin, exp, tan, abs, max, min, floor, pi = math.sqrt, math.sin, math.exp, math.tan, math.abs, math.max, math.min, math.floor, math.pi
 
-local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7, struck = 7 } }
+local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7, struck = 7, wrench = 7 } }
 local RATE = Synth.RATE
 local TAU = 2 * pi
 
@@ -235,6 +235,67 @@ local function stack(src, count, l, f0, f1, ft, long, s, pause)
 	end
 	local g = 1 / max(1e-6, total) ^ 0.5
 	for i = 0, count - 1 do src[i] = src[i] * g end
+	return s
+end
+
+-- wave = "wrench": an impact wrench. Air spins a motor up (f: its vanes going by
+-- at full speed), free for spin seconds and then against a bolt. From there the
+-- hammer is thrown at the anvil blows times a second until run is over: each blow
+-- stops the motor nearly dead and it winds up again, which is most of what you
+-- know it by. clank, body and air are how much of the steel, of what the bolt is
+-- in and of the exhaust; tone moves the steel up or down.
+local STEEL = { 0.52, 1, 0.71, 0.9, 1, 1, 1.37, 0.95, 1.83, 0.8, 2.29, 0.75, 2.97, 0.6, 3.61, 0.45, 4.7, 0.3 }   -- ratio, level
+local FRAME = { 148, 1, 231, 0.9, 367, 0.7, 545, 0.45 }                                                           -- Hz, level
+local function wrench(src, count, l, s, pause)
+	local spin, run, full, tone = l.spin or 0.12, l.run or 0.6, TAU * l.f / RATE, l.tone or 1
+	local clank, body, air = l.clank or 1, l.body or 1, l.air or 1
+	local nS, nF = #STEEL / 2, #FRAME / 2
+	local modes = nS + nF
+	local y1, y2, b1, b2, kick = ffi.new("double[?]", modes), ffi.new("double[?]", modes), ffi.new("double[?]", modes), ffi.new("double[?]", modes), ffi.new("double[?]", modes)
+	local function tune(tight)          -- (a bolt rings higher as it takes the strain)
+		for k = 0, modes - 1 do
+			local steel = k < nS
+			local f = steel and 1650 * tone * STEEL[k * 2 + 1] * (1 + 0.1 * tight) or FRAME[(k - nS) * 2 + 1] * (1 + 0.04 * tight)
+			local tau = steel and 0.012 / STEEL[k * 2 + 1] ^ 0.6 or 0.011
+			local w, r = TAU * min(0.45, f / RATE), exp(-1 / (tau * RATE))
+			b1[k], b2[k] = 2 * r * math.cos(w), -r * r
+			kick[k] = sin(w) * (steel and STEEL[k * 2 + 2] * clank * 0.5 or FRAME[(k - nS) * 2 + 2] * body * 0.3)
+		end
+	end
+	tune(0)
+	local speed, phase, next, blow, puff, burst, hard = 0, 0, spin * RATE, 0, 0, 0, 1
+	local z1, z2, h1, off = 0, 0, 0, run * RATE
+	for i = 0, count - 1 do
+		if pause and i % 4096 == 4095 then pause() end
+		local on = i < off
+		if on and i >= next then
+			s = nextRandom(s); hard = (blow % 2 == 0 and 1 or 0.82) * (1 + 0.16 * s * NOISE)
+			s = nextRandom(s); next = i + RATE / l.blows * (1 + 0.07 * s * NOISE) * (1 + 0.35 * exp(-blow / 1.5))
+			blow = blow + 1; burst = 44; puff = 1
+			speed = speed * 0.18
+			tune(1 - exp(-blow / 6))
+		end
+		-- the motor winds up under air, and runs down without it
+		speed = speed + ((on and 1 or 0) - speed) * (on and (blow > 0 and 0.0011 or 0.0007) or 0.0006)
+		phase = phase + full * speed; if phase > TAU then phase = phase - TAU end
+		s = nextRandom(s); local n = s * NOISE
+		local x = 0
+		if burst > 0 then x = n * hard * burst / 44 * 0.9 + (burst == 44 and hard * 2.2 or 0); burst = burst - 1 end
+		local y = 0
+		for k = 0, modes - 1 do
+			local v = b1[k] * y1[k] + b2[k] * y2[k] + x * kick[k]
+			y2[k] = y1[k]; y1[k] = v
+			y = y + v
+		end
+		-- the exhaust: chopped by the vanes, and let go in a puff on every blow
+		puff = puff * 0.9982
+		local chop = 0.5 + 0.5 * sin(phase)
+		z1 = z1 + (n - z1) * 0.42; z2 = z2 + (z1 - z2) * 0.07
+		local hiss = (z1 - z2) * (chop * chop * speed * 0.5 + puff * 0.55 * hard + speed * 0.12)
+		local whine = (chop ^ 3 - 0.31) * speed * 0.3
+		y = y + (hiss + whine) * air
+		src[i] = y + (y - h1) * 0.35; h1 = y
+	end
 	return s
 end
 
@@ -489,6 +550,8 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 		src = ffi.new("float[?]", count)
 		if wave == "ring" then
 			s = ring(src, count, l, f0, long, scale ^ CUTOFF, s, pause); hold = count
+		elseif wave == "wrench" then
+			s = wrench(src, count, l, s, pause)
 		elseif wave == "grains" then
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
 		elseif wave == "struck" then

@@ -32,6 +32,9 @@
 	                the thing that hit it (Hz), burst = how long it touched,
 	                tilt = how much weaker the high ones start. modes = {..}
 	                gives your own set of ratios (a bell, a bar)
+	         wrench an impact wrench, f = its motor's whine, blows = a second,
+	                spin = seconds free before the bolt takes, run = seconds in
+	                all (h a little more), tone, clank, body, air
 	         grains many small scraps of noise, rate a second, each len
 	                seconds long somewhere between lo and hi Hz: gravel, sizzle
 	         stack  n harmonics of a low note, slope = how fast they fall
@@ -359,31 +362,19 @@ sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 
 -- At the station ------------------------------------------------------------
 
--- Your ship being repaired, for as long as it takes (src/sound.lua): a welder at
--- work on the hull, heard from inside. Three welds, long and short, each ending
--- with the slag knocked off. mend_done says it's finished.
-sound { id = "weld_1", gain = 0.24, vary = 0.05, room = { 0.5, 0.3, 1500 }, lp = 3600, layers = {
-	{ wave = "struck", object = "click", pitch = 0.8, from = 89, upto = 112, gain = 0.5 },
-	{ wave = "stack", f = 100, n = 36, slope = 0.35, voices = 2, detune = 0.002, wobble = { 70, 0.02 }, at = 0.03, lp = 1500, a = 0.008, h = 0.55, d = 0.02, trem = { 17, 0.35 }, gain = 0.55 },
-	{ wave = "grains", lo = 900, hi = 3800, rate = 95, len = 0.0035, at = 0.03, q = 1.6, a = 0.005, h = 0.55, d = 0.03, gain = 0.5 },
-	{ wave = "struck", object = "knock", at = 0.89, pitch = 1.15, gain = 0.55 },
-	{ wave = "struck", object = "plate", at = 0.89, pitch = 1.6, long = 0.35, gain = 0.3 },
+-- Your ship being repaired, for as long as it takes (src/sound.lua): an impact
+-- wrench on the hull, a bolt at a time, some quicker than others. mend_done says
+-- it's finished.
+sound { id = "wrench_1", gain = 0.26, drive = 1, vary = 0.04, room = { 0.3, 0.12, 4000 }, layers = {
+	{ wave = "wrench", f = 760, blows = 23, spin = 0.1, run = 0.75, tone = 1, clank = 1, body = 1, air = 1, a = 0.004, h = 0.81, d = 0.07, gain = 1 },
 } }
 
-sound { id = "weld_2", gain = 0.24, vary = 0.05, room = { 0.5, 0.3, 1500 }, lp = 3600, layers = {
-	{ wave = "struck", object = "click", pitch = 0.8, from = 89, upto = 112, gain = 0.5 },
-	{ wave = "stack", f = 100, n = 36, slope = 0.35, voices = 2, detune = 0.002, wobble = { 70, 0.02 }, at = 0.03, lp = 1500, a = 0.008, h = 0.9, d = 0.02, trem = { 17, 0.35 }, gain = 0.55 },
-	{ wave = "grains", lo = 900, hi = 3800, rate = 95, len = 0.0035, at = 0.03, q = 1.6, a = 0.005, h = 0.9, d = 0.03, gain = 0.5 },
-	{ wave = "struck", object = "knock", at = 1.2, pitch = 1.15, gain = 0.55 },
-	{ wave = "struck", object = "plate", at = 1.2, pitch = 1.6, long = 0.35, gain = 0.3 },
+sound { id = "wrench_2", gain = 0.26, drive = 1, vary = 0.04, room = { 0.3, 0.12, 4000 }, layers = {
+	{ wave = "wrench", f = 760, blows = 23, spin = 0.1, run = 0.48, tone = 1, clank = 1, body = 1, air = 1, a = 0.004, h = 0.54, d = 0.07, gain = 1 },
 } }
 
-sound { id = "weld_3", gain = 0.24, vary = 0.05, room = { 0.5, 0.3, 1500 }, lp = 3600, layers = {
-	{ wave = "struck", object = "click", pitch = 0.8, from = 89, upto = 112, gain = 0.5 },
-	{ wave = "stack", f = 100, n = 36, slope = 0.35, voices = 2, detune = 0.002, wobble = { 70, 0.02 }, at = 0.03, lp = 1500, a = 0.008, h = 0.28, d = 0.02, trem = { 17, 0.35 }, gain = 0.55 },
-	{ wave = "grains", lo = 900, hi = 3800, rate = 95, len = 0.0035, at = 0.03, q = 1.6, a = 0.005, h = 0.28, d = 0.03, gain = 0.5 },
-	{ wave = "struck", object = "knock", at = 0.53, pitch = 1.15, gain = 0.55 },
-	{ wave = "struck", object = "plate", at = 0.53, pitch = 1.6, long = 0.35, gain = 0.3 },
+sound { id = "wrench_3", gain = 0.26, drive = 1, vary = 0.04, room = { 0.3, 0.12, 4000 }, layers = {
+	{ wave = "wrench", f = 760, blows = 23, spin = 0.1, run = 1.05, tone = 1, clank = 1, body = 1, air = 1, a = 0.004, h = 1.11, d = 0.07, gain = 1 },
 } }
 
 -- A module fitted: along its rails, home, and two bolts. Taken out: the bolts, and

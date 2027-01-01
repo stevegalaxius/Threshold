@@ -222,11 +222,11 @@ return function()
    events.emit('drone_back',p,'drone_s');assert(heard('drone_back'),'a drone came back silently')
    -- the repair bay, for as long as the armor goes up, and the last plate
    local armor=p.armor
-   p.repairOrder={};local welds=0
-   for _=1,40 do now=now+.1;p.armor=p.armor+.1;Sound.update(g);for n=1,3 do if has(sent.shots,'weld_'..n,Mixer.SHOT,0) then welds=welds+1 end end end
-   assert(welds>=2 and welds<=4,'repairs sound wrong: '..welds..' welds in 4 s')
+   p.repairOrder={};local bolts=0
+   for _=1,40 do now=now+.1;p.armor=p.armor+.1;Sound.update(g);for n=1,3 do if has(sent.shots,'wrench_'..n,Mixer.SHOT,0) then bolts=bolts+1 end end end
+   assert(bolts>=3 and bolts<=4,'repairs sound wrong: '..bolts..' bolts in 4 s')
    p.repairOrder=nil;now=now-.9;assert(heard('mend_done') and not heard('mend_done'),'the end of the repairs should be heard once')
-   p.repairOrder={};now=now+1;assert(not heard('weld_1') and not heard('weld_2') and not heard('weld_3'),'a bay with no steel is at work')
+   p.repairOrder={};now=now+1;assert(not heard('wrench_1') and not heard('wrench_2') and not heard('wrench_3'),'a bay with no steel is at work')
    p.repairOrder=nil;p.armor=armor
    for what,id in pairs({up='up_tiny',down='down_tiny',fit='fit',unfit='unfit'}) do events.emit('handled',what,'fuel',0.01);assert(heard(id),what..' is silent') end
    -- the police scan only while they scan, from end to end and back, and not by eye
