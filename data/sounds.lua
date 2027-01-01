@@ -227,41 +227,41 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- Something drawn into the hold: a breath in, and it's caught.
-sound { id = "pickup", gain = 0.42, drive = 1, vary = 0.05, lp = 1000, layers = {
-	{ wave = "noise", bp = { 130, 720, 0.09 }, q = 0.7, a = 0.12, d = 0.004, gain = 0.6 },
-	{ wave = "noise", bp = 150, q = 0.7, at = 0.121, d = 0.035, drive = 3, gain = 1 },
-	{ wave = "noise", bp = 700, q = 1, at = 0.123, d = 0.006, gain = 0.5 },
+-- A crate set down on the rack and latched. You hear it a lot: short.
+sound { id = "pickup", gain = 0.36, drive = 0.3, takes = 4, vary = 0.1, layers = {
+	{ wave = "shock", len = 0.0026, n = 6, spread = 0.008, through = { 130, 20, 0.022, 0.45, 0.75 }, gain = 1, pan = -0.1 },
+	{ wave = "shock", len = 0.0005, n = 4, spread = 0.004, at = 0.085, through = { 560, 14, 0.009, 0.4, 0.85 }, gain = 0.4, pan = 0.15 },
 } }
 
--- Out of the hold: a kick, and a long breath out.
-sound { id = "eject", gain = 0.5, drive = 1.2, vary = 0.08, lp = { 2200, 700, 0.12 }, layers = {
-	{ wave = "noise", bp = 140, q = 0.7, h = 0.015, d = 0.045, drive = 4, gain = 1 },
-	{ wave = "noise", bp = 600, d = 0.008, gain = 0.5 },
-	{ wave = "noise", bp = { 900, 330, 0.12 }, q = 0.5, at = 0.03, a = 0.05, h = 0.16, d = 0.15, gain = 0.6, wide = true },
+-- A latch, and it goes out on a puff of air.
+sound { id = "eject", gain = 0.46, drive = 0.3, takes = 3, vary = 0.08, layers = {
+	{ wave = "shock", len = 0.0005, n = 4, spread = 0.004, through = { 520, 14, 0.010, 0.4, 0.85 }, gain = 0.3, pan = 0.1 },
+	{ wave = "shock", len = 0.0045, n = 8, spread = 0.01, at = 0.10, through = { 85, 22, 0.028, 0.45, 0.6 }, gain = 1 },
+	{ wave = "fire", at = 0.10, shape = { { 250, -8, 0.003, 0.03, 0.08 }, { 1000, 0, 0.002, 0.04, 0.09 }, { 4000, -4, 0.002, 0.03, 0.08 }, { 10000, -11, 0.002, 0.02, 0.05 } }, gusts = { 5, 0.5 }, gain = 0.05, wide = true },
 } }
 
--- A motor winds down, half a ton of clamp lands, the ratchet takes up the
--- slack, and the air comes in.
-sound { id = "dock", gain = 0.75, drive = 1.2, vary = 0.05, max = 5, lp = 1500, room = { 0.35, 0.35, 700 }, layers = {
-	{ wave = "stack", f = { 92, 41, 0.3 }, n = 30, slope = 0.5, wobble = { 13, 0.03 }, lp = 850, a = 0.04, h = 0.32, d = 0.02, rough = { 24, 0.4 }, drive = 1, gain = 0.32 },
-	{ wave = "noise", lp = { 900, 130, 0.03 }, at = 0.42, h = 0.02, d = 0.07, drive = 6, gain = 1 },
-	{ wave = "noise", lp = 75, at = 0.42, h = 0.06, d = 0.14, drive = 4, gain = 1 },
-	{ wave = "noise", bp = 700, q = 1, at = 0.78, d = 0.005, drive = 2, gain = 0.35, pan = 0.4 },
-	{ wave = "noise", bp = 620, q = 1, at = 0.86, d = 0.005, drive = 2, gain = 0.33, pan = 0.4 },
-	{ wave = "noise", bp = 540, q = 1, at = 0.96, d = 0.006, drive = 2, gain = 0.32, pan = 0.4 },
-	{ wave = "noise", lp = 420, at = 1.1, d = 0.028, drive = 4, gain = 0.5, pan = 0.35 },
-	{ wave = "noise", bp = { 1100, 600, 0.4 }, q = 0.4, at = 1.18, a = 0.05, h = 0.3, d = 0.25, gain = 0.17, wide = true },
+-- The hull scrapes into the cradle, clamps bite left and right, the big one
+-- seats under you, and the air comes in. The air stays far under the metal:
+-- level with it, all you hear is hiss.
+sound { id = "dock", gain = 0.72, drive = 0.4, vary = 0.05, max = 5, layers = {
+	{ wave = "tear", f = { 34, 70, 0.3 }, strain = 0.8, a = 0.03, h = 0.16, d = 0.06, through = { 210, 22, 0.02, 0.4, 0.9 }, gain = 0.3, pan = -0.2 },
+	{ wave = "shock", len = 0.0035, n = 8, spread = 0.012, at = 0.30, through = { 95, 26, 0.03, 0.45, 0.7 }, gain = 0.6, pan = -0.45 },
+	{ wave = "shock", len = 0.0005, n = 5, spread = 0.005, at = 0.37, through = { 520, 14, 0.010, 0.4, 0.8 }, gain = 0.22, pan = -0.45 },
+	{ wave = "shock", len = 0.0032, n = 8, spread = 0.012, at = 0.52, through = { 112, 26, 0.03, 0.45, 0.7 }, gain = 0.6, pan = 0.45 },
+	{ wave = "shock", len = 0.0005, n = 5, spread = 0.005, at = 0.585, through = { 590, 14, 0.010, 0.4, 0.8 }, gain = 0.22, pan = 0.45 },
+	{ wave = "shock", len = 0.008, n = 14, spread = 0.02, at = 0.86, through = { 62, 30, 0.045, 0.45, 0.6 }, gain = 1 },
+	{ wave = "shock", len = 0.0009, n = 9, spread = 0.012, at = 0.865, through = { 330, 20, 0.018, 0.4, 0.8 }, gain = 0.35 },
+	{ wave = "fire", at = 1.08, shape = { { 250, -14, 0.10, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
 } }
 
--- The air goes, two bolts draw, and the ship slides out along the rail.
-sound { id = "undock", gain = 0.7, drive = 1.2, vary = 0.05, max = 5, lp = 1300, room = { 0.3, 0.3, 700 }, layers = {
-	{ wave = "noise", bp = { 500, 1100, 0.2 }, q = 0.5, a = 0.01, h = 0.12, d = 0.05, gain = 0.26, wide = true },
-	{ wave = "noise", bp = 420, q = 0.8, at = 0.34, d = 0.022, drive = 3, gain = 0.6, pan = -0.5 },
-	{ wave = "noise", bp = 310, q = 0.8, at = 0.47, d = 0.028, drive = 3, gain = 0.6, pan = 0.5 },
-	{ wave = "noise", lp = 170, at = 0.47, h = 0.01, d = 0.05, drive = 4, gain = 0.9 },
-	{ wave = "noise", bp = { 240, 640, 0.6 }, q = 0.7, at = 0.55, a = 0.25, h = 0.3, d = 0.22, rough = { 21, 0.8 }, drive = 2, gain = 0.6, wide = true },
-	{ wave = "stack", f = { 34, 71, 0.5 }, n = 20, slope = 0.5, wobble = { 13, 0.03 }, lp = 520, at = 0.55, a = 0.25, h = 0.3, d = 0.2, drive = 1, gain = 0.32 },
+-- The air goes, the clamps let go left and right, and the cradle shoves you
+-- off, groaning.
+sound { id = "undock", gain = 0.66, drive = 0.4, vary = 0.05, max = 5, layers = {
+	{ wave = "fire", shape = { { 200, -12, 0.004, 0.1, 0.12 }, { 1000, 0, 0.003, 0.16, 0.12 }, { 4000, -4, 0.002, 0.2, 0.1 }, { 11000, -10, 0.002, 0.16, 0.08 } }, gusts = { 5, 0.5 }, gain = 0.03, wide = true },
+	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.36, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.6, pan = -0.5 },
+	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.47, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0.65, pan = 0.5 },
+	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, at = 0.62, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
+	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 } }
 
 -- The player's own hull is nearly gone: a buzzer with a torn cone.
