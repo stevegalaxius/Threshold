@@ -1,0 +1,180 @@
+# Sound
+
+There are no audio files. Every sound is worked out from numbers, by code small
+enough to read in one sitting:
+
+- **One-off sounds** (shots, hits, blasts, clicks) are recipes in
+  [`data/sounds.lua`](../data/sounds.lua): a few layers (torn noise, grains, stacks of
+  harmonics), each with a filter and a fade, and the room it goes off in. They're rendered once, a few takes each,
+  while the game loads, then played back.
+- **Steady sounds** (engines, beams, drills, tractor beams, missiles, wind,
+  station hum, open space) follow what's happening, so they are worked out as
+  they play (`src/sound/voices.lua`). An engine follows its throttle,
+  afterburner and side jets; a drill bogs down when it bites.
+
+## Why this way
+
+Making it live is cheap. On the cloud container's CPU (`luajit
+tools/sound/render.lua bench`), as a share of one core:
+
+| | |
+|---|---|
+| One engine | 0.3% |
+| An ordinary session (measured in the running game) | about 3% |
+| A full fight: 28 steady sounds and 40 one-offs at once | about 9% |
+| Making every one-off sound at scale 1, once, at start | 3 s |
+| Memory, with every weapon's sounds ready | about 60 MB, never more than 96 |
+
+A session's sounds are all ready about 12 s after the game opens; until then one
+that isn't is made on the spot, or a near size stands in.
+
+All of it runs in a thread of its own, so none of that comes out of the frame.
+The one-offs are kept rather than remade per shot only because nothing about
+them changes once they start.
+
+What it buys: a sound's size is a number. Bigger things ring lower and longer
+(`scale`), so one explosion recipe covers a drone and a freighter, and a new or
+modded gun gets a fitting sound from its ammo and damage with nothing to author.
+
+## How it fits together
+
+| File | What it does |
+|---|---|
+| `src/sound.lua` | Game side. Listens to events (`fire`, `hit`, `kill`, `explosion`, ...), looks at the ships near you each frame, and sends one message a frame. Reads the game, never changes it |
+| `src/sound/thread.lua` | The audio thread: keeps about 60 ms queued ahead of what's playing |
+| `src/sound/mixer.lua` | Sums everything: direction, distance, echo, what gives way to what, a limiter |
+| `src/sound/voices.lua` | The steady sounds |
+| `src/sound/synth.lua` | Renders a recipe |
+
+Rules:
+
+1. **What you see is what you hear.** Distance is measured in half screens, so
+   zooming out brings more into earshot and makes each thing quieter. Far
+   things lose their treble and gain echo.
+2. **Your own ship is loudest.** Other ships' engines are quieter and duller.
+3. **The simulation doesn't know.** Nothing in `src/sound*` changes the world or
+   calls `love.math.random` (LÖVE shares it between threads, so even the audio
+   thread must not); `tests/sound.lua` checks. Tests, probes and tools run with
+   the audio modules off (`conf.lua`).
+
+## Where a sound is
+
+A dozen sounds in one spot are mush, however good each is. `heard()` in
+`src/sound.lua` turns a place on the map into a direction and a distance, and the
+mixer makes them audible:
+
+- **Direction:** the far ear hears it up to 0.66 ms later, quieter and duller.
+  Your own guns sit where they're mounted; a hit on you comes from whoever fired.
+- **Behind you** (below you on the screen) is duller.
+- **Distance:** the sound itself sinks and loses treble while its reflections
+  come up: one off to each side, then the open dark behind them. Inside a station
+  they are shorter and brighter.
+- **Whose hull:** a hit on you is crisp and thin (`hit_own`, `burn_own`). The same hit
+  on anyone else is dull and mostly echo, however close (`murky` in `Sound.at`).
+- **Giving way:** near sounds push far ones down for a moment, engines duck under
+  blasts, and far things leave the lowest notes to near ones.
+- **Screens** have no place: no echo, no direction. That keeps them apart from the
+  world.
+
+## What makes one sound real
+
+Three sets of these were thrown out. What was wrong with them is worth not
+repeating; `tools/sound/measure.py` puts numbers on it:
+
+- **Beeps.** One sine, square or triangle above a few hundred Hz is a console
+  game. Use noise, or a `stack` of harmonics pushed by `drive`.
+- **Bells.** Anything that feeds back into itself (`shell`, `comb`, a `ring`, an
+  ordinary reverb) has notes of its own. Put on every sound it gives them all the
+  same metal tail. The echoes are now plain copies at random moments
+  (`Synth.taps`), which can't ring. Only a round on armour still does.
+- **Tinny.** Weight is 80 to 400 Hz, and treble is heard far louder than it
+  measures. A heavy sound needs some of both.
+- **Underwater.** The cure for tinny was a low-pass (`lp`) over whole recipes, and
+  that was worse: it takes the front off a sound. The missile, which was liked from the
+  start, has half of what you hear above 1.5 kHz; the lidded torpedo had 1%. Leave
+  the recipe crisp and let distance dull it.
+- **Mud.** A blast with most of its sound between 250 and 1000 Hz has neither weight
+  nor crack. Recorded ones peak at 60 to 120 Hz, with a second, smaller hump at 2 to
+  8 kHz. Make those as separate layers and leave the recipe's `drive` low: driving them
+  together fills the middle.
+- **One filter, one fade.** Static through a sliding filter with a fade on it is how an
+  Atari did it, however many layers there are. In a recording every band moves by
+  itself, the turbulence has every speed in it at once, and each scrap is its own
+  impact. That's what `shock`, `fire` and `through` are for.
+- **The opening note.** A sine dropping from 120 to 55 Hz under a blast is heard as a note.
+  Use `shock` for weight.
+- **Pumping.** Turbulence slower than about 12 times a second is heard as one bang getting
+  louder and quieter.
+- **Flat.** A blast rendered as loud as a bullet hit is heard 13 dB quieter, because the
+  ear hardly counts its lows. Blasts are played louder and marked `big`, so they stay
+  in front of small sounds nearer by. Check a fight, not only one sound at a time.
+- **Lasers** are a monitor degaussing. The pulse is the beam's own voice (`wave = "beam"`)
+  struck once and left to buzz out under the next shot: two models of its own
+  sounded worse, and every shorter tail lost the degauss. The beam holds its strength for as long as it's on. A laser landing only sizzles: light doesn't strike anything.
+- **Bass drum.** A near-pure hum under 100 Hz dying away is an 808. The beam's hum sits an
+  octave up and rattles; the pulse keeps the low hum and has the rattle as a bite on its front.
+- **Ray guns.** A low-pass closing fast on a blast is a laser gun, whatever is under it. A
+  recipe is the blast up close; one marked `big` (blasts) or `muted` (guns) is muted by a filter the mixer sets from
+  its distance and then leaves alone.
+- **Taps.** A recorded blast swells and holds for half a second or more. One that
+  is loudest at once and dies is something being hit.
+- **Pipes and static.** Many small knocks heard through something around 100 to 200 Hz are PVC
+  pipes, and `tear` or `grains` on top is digital noise, whatever it's meant to be scraping.
+  Few knocks, each heavy (`through` from 45 to 80 Hz, with a quieter bright one on its front), and
+  air for the movement. Taking the loudest layer out of a recipe turns up all the others:
+  compare the levels before and after.
+- **Small real things.** Latches, crates, doors: don't invent them out of `shock` and `tear`.
+  A low `shock` is nearly a square wave, which is heard as clipped, and a longer ring to hide that is
+  tubular bells. Use `wave = "struck"`, whose resonances are measured from real objects.
+- **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
+  has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
+  a monitor degaussing.
+
+## Adding or changing a sound
+
+- **A one-off:** add a `sound { }` to `data/sounds.lua` (the layer format is at
+  the top of it), then play it: `Sound.ui(id)` for a screen, `Sound.at(id,
+  scale, gain, x, y)` in the world, or a new line in `listeners` in
+  `src/sound.lua` for an event.
+- **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A pickup is one latch and a
+  jettison is one strap, each lower, longer (`long`) and louder the bigger it is. One object in four sizes
+  is what makes a set: four different objects didn't match, and one hit laid over them was all you heard.
+- **Captains' voices:** `src/sound/babble.lua` turns a line into syllables (`say_*`, garbled vowels through
+  a bad radio) from the letters on the screen. Pitch, pace and lilt come from the captain's id, so each
+  keeps their own. Only what is in quotes is spoken, or a bulletin being read out. The call window says
+  when a line shows (`said`); a new line or the end of the call cuts it off.
+- **Alarm, notice, till:** the alarm is a klaxon, a low buzzer that winds up and runs down behind a horn's
+  three bands. `message` (someone calling you) and `notify` (everything else)
+  come from one pocket radio, after the PDA in S.T.A.L.K.E.R., and `comms` is the line opening; a pager's buzz was
+  turned down twice. The till (`cash`) needs all of its parts to be heard as one: a ratchet, a bell
+  around 2.4 kHz that rings for a second, and a drawer with coins. A short bell alone wasn't a cash register.
+- **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
+  and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
+  same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered
+  noise only sounds like wind.
+- **A weapon:** nothing to do. To give one its own sound, set `weapon.sound = id`
+  on its module.
+- **A mod:** a `sound { }` with an existing id replaces it. Put it in the mod's
+  `data/sounds/` folder.
+- **A steady sound:** a function in `voices.lua` and a `voice(...)` line in
+  `src/sound.lua`.
+
+- **A new real object:** `tools/sound/struck.py` measures a short recording (140 resonances, each
+  with its own start, pitch and decay) and prints a new `data/struck.lua` with it added. The game has the numbers, not
+  the recording. Only use recordings that are free to use: the ones there now are CC0, from Kenney's packs and OpenGameArt (the bells).
+
+Render to WAV without starting the game (needs `luajit`):
+
+```
+luajit tools/sound/render.lua out              every recipe
+luajit tools/sound/render.lua out explosion 2  one, at twice the size
+luajit tools/sound/render.lua out scenes       engines, drill, a fight...
+```
+
+To record the real game without a sound card, point OpenAL at a file: a config
+with `drivers = wave` and `[wave] file = /tmp/game.wav`, named in `ALSOFT_CONF`,
+then run `love . --bridge`. `require("src.sound").report` over the bridge says
+how hard the thread is working and how many times it ran dry (`gaps`).
+
+`love . --test sound` checks the recipes, the mixer and that every weapon has a
+sound. `love . --nosound` plays without any.

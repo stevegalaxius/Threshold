@@ -52,6 +52,7 @@ local camAimX, camAimY, camAimHeld  -- what the camera leads toward (see love.up
 
 local PerfSnap = require("src.perfsnap")
 local Bridge = require("src.debug_bridge")
+local Sound = require("src.sound")
 local Pose = require("src.render_pose")
 
 function love.load(args)
@@ -84,7 +85,7 @@ function love.load(args)
 	-- save) happens behind it; test runs load straight away.
 	local plain = true
 	for _, a in ipairs(args or {}) do
-		if a:match("^%-%-") then plain = false end
+		if a:match("^%-%-") and a ~= "--console" and a ~= "--nosound" then plain = false end
 	end
 	if plain then
 		require("src.settings").load()
@@ -95,6 +96,7 @@ function love.load(args)
 				Debug.init()
 				game = Game.new()
 				require("src.worker").start()   -- the background thread (not for test runs: they stay on one)
+				Sound.start()
 				if slot then game:loadFrom(slot) end
 				game.resetClock = true
 			end)
@@ -197,6 +199,7 @@ function love.load(args)
 	end
 	love.mouse.setVisible(false)
 	require("src.worker").start()
+	Sound.start()
 	if require("src.save").newest() then
 		game:loadFrom()                    -- carry on from the latest save
 	else
@@ -207,6 +210,7 @@ end
 -- Closing the game saves it (unless you're dead).
 function love.quit()
 	require("src.worker").stop("quit")
+	Sound.stop()
 	if game and game.player and not game.player.dead then
 		Cargo.clearTrade(game)          -- goods out on the trade grid go home first
 		game:autosave()
@@ -387,6 +391,7 @@ function love.mousepressed(x, y, button)
 	if Debug.blocksMouse() then return end
 	if Pause.mousepressed(game, x, y, button) then return end
 	if LocalMap.mousepressed(game, x, y, button) then return end
+	if button == 1 and Desk.over(game, x, y) then Sound.ui("ui_click", 0.7) end
 	Desk.mousepressed(game, x, y, button)
 end
 
@@ -417,6 +422,7 @@ do
 		if Intro.blocking() then Intro.update(math.min(dt, 1 / 15)) return end
 		local trace = PerfSnap.profiling and PerfSnap.beginUpdate(dt)
 		update(dt, trace)
+		Sound.update(game, Pause.isOpen() or Editor.isOpen())   -- (nothing moves then, so the world goes quiet)
 		Intro.update(math.min(dt, 1 / 15))
 		if trace then trace.update = (love.timer.getTime() - trace.start) * 1000 end
 	end

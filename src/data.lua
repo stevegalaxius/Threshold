@@ -13,9 +13,9 @@
 ]]
 
 local data = {
-	hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, markets = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {}, satellites = {}, cyclerLoops = {},
+	hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, markets = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {}, satellites = {}, cyclerLoops = {}, sounds = {},
 	-- definition order, so menus list things the way the data files do
-	list = { hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {}, cyclerLoops = {} },
+	list = { hulls = {}, modules = {}, items = {}, enemies = {}, npcProfiles = {}, wrecks = {}, stations = {}, lootTables = {}, spawnSets = {}, sites = {}, icons = {}, cyclerLoops = {}, sounds = {} },
 }
 
 -- Slot families. A hardpoint takes a gun, artillery piece or laser; a bay
@@ -142,7 +142,7 @@ local currentFile = "?"
 --     out entirely.
 -- Moving a file into its namesake folder puts it in the game.
 data.NAMESAKE = { ships = true, stations = true, wrecks = true, satellites = true, icons = true, modules = true, weapons = true,
-	items = true, enemies = true, markets = true, sites = true, spawn_sets = true, loot_tables = true }
+	items = true, enemies = true, markets = true, sites = true, spawn_sets = true, loot_tables = true, sounds = true }
 local workspace = false
 
 -- Is the file at this path (in the save folder or the game) game content?
@@ -344,6 +344,18 @@ function api.cyclerLoop(def)
 	if type(def.cadence) ~= "number" or def.cadence <= 0 then fail(("cycler loop '%s' needs a cadence in seconds"):format(def.id)) end
 	def.berths = def.berths or 12
 	def.cargo = def.cargo or 600
+	return def
+end
+
+-- A sound recipe (data/sounds.lua, src/sound/synth.lua): layers added up.
+function api.sound(def)
+	if type(def) == "table" then def.name = def.name or def.id end
+	register("sounds", "sound", def)
+	if type(def.layers) ~= "table" or #def.layers == 0 then fail(("sound '%s' needs layers"):format(def.id)) end
+	for i, l in ipairs(def.layers) do
+		if type(l) ~= "table" then fail(("sound '%s' layer %d should be a table"):format(def.id, i)) end
+		if l.wave ~= nil and not require("src.sound.synth").WAVES[l.wave] then fail(("sound '%s' layer %d has unknown wave '%s'"):format(def.id, i, tostring(l.wave))) end
+	end
 	return def
 end
 

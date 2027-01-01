@@ -39,6 +39,7 @@
 ]]
 local HUD = require("src.hud")
 local Kit = require("src.ui.kit")
+local events = require("src.events")
 local inside = Kit.inside
 local lg = love.graphics
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
@@ -88,6 +89,7 @@ function WM.show(game, id)
 		local def = WM.defs[id]
 		if def.onOpen then def.onOpen(game) end
 		WM.save()
+		events.emit("window", true)
 	end
 	WM.raise(id)
 	return true
@@ -102,6 +104,7 @@ function WM.close(game, id, quiet)
 	if grab and grab.id == id then grab = nil end
 	local def = WM.defs[id]
 	if not quiet and def.onClose then def.onClose(game) end
+	if not quiet then events.emit("window", false) end
 	WM.save()
 	return true
 end

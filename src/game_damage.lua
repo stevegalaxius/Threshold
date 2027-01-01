@@ -272,6 +272,7 @@ function Game:explode(x, y, radius, damage, knockback, owner, direct, cause)
 			end)
 		end
 	end
+	events.emit("explosion", self, x, y, radius, damage, cause)
 	if cause=='airburst' then
 		self:addEffect({kind='airburst',x=x,y=y,r=radius,life=.2,t=0})
 		return
