@@ -349,6 +349,18 @@ sound { id = "mend_off", gain = 0.24, vary = 0.03, layers = {
 
 -- Out in space --------------------------------------------------------------
 
+-- The hulls creaking as a tow pulls tight, and as it slackens: metal held and let
+-- go in jerks, quickening or slowing down.
+sound { id = "creak", gain = 0.3, vary = 0.06, layers = {
+	{ wave = "struck", object = "plate", long = 0.5, stray = 0.01, rattle = { 38, 105, 0.45, 0.8 }, gain = 0.8 },
+	{ wave = "struck", object = "hull", pitch = 1.3, long = 0.6, rattle = { 38, 105, 0.45, 0.8 }, gain = 0.4 },
+} }
+
+sound { id = "creak_off", gain = 0.3, vary = 0.06, layers = {
+	{ wave = "struck", object = "plate", pitch = 0.8, long = 0.5, stray = 0.01, rattle = { 92, 24, 0.5, 1 }, gain = 0.8 },
+	{ wave = "struck", object = "hull", pitch = 1.1, long = 0.6, rattle = { 92, 24, 0.5, 1 }, gain = 0.4 },
+} }
+
 -- A drone back in its bay: it drops in its cradle and the door shuts.
 sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 	{ wave = "struck", object = "tray", gain = 0.8 },

@@ -208,95 +208,96 @@ function Voices.tractor(v, out, n)
 	v.a, v.b, v.c, v.d = p, q, m, t
 end
 
--- A pad: notes that each swell and sink by themselves over a body of low saws.
--- p1 on, p2 how hard it's pulled: it sinks a little, opens up and quickens.
--- It is sent twice, left and right, and the char keeps the two apart.
--- root Hz, tones and body { times the root, level, ... }, lp of the body, air and
--- low the level of each.
-local function pad(root, tones, body, lp, air, low)
-	local nt, nb = #tones / 2, #body / 2
-	return function(v, out, n)
-		local on, pull, dt = v.p1, v.p2, n / RATE
-		local o, q = v.o, v.q
-		if not o then
-			o, q = {}, {}
-			for i = 1, nt do
-				v.rng = Synth.nextRandom(v.rng); local at = v.rng * NOISE
-				v.rng = Synth.nextRandom(v.rng)
-				o[i] = { p = 0, g = 0, swell = at * pi, pace = 0.25 + 0.9 * ((i * 0.618 + v.char * 0.37) % 1), off = v.rng * NOISE * 0.004 }
-			end
-			for i = 1, nb * 2 do v.rng = Synth.nextRandom(v.rng); q[i] = 0.5 + 0.5 * v.rng * NOISE end
-			v.o, v.q = o, q
-		end
-		local f = root * v.scale ^ -0.5 * v.bend * (1 - 0.06 * pull)
-		for i = 0, n - 1 do out[i] = 0 end
-		for i = 1, nt do
-			local t, ratio = o[i], tones[i * 2 - 1]
-			t.swell = (t.swell + TAU * t.pace * (1 + 1.5 * pull) * dt) % TAU
-			local was, goal = t.g, tones[i * 2] * (0.55 + 0.45 * sin(t.swell)) * air * on * (1 + 0.25 * pull * min(1, ratio / 4))
-			local p, s, step = t.p, TAU * f * ratio * (1 + t.off) / RATE, (goal - was) / n
-			for j = 0, n - 1 do p = p + s; was = was + step; out[j] = out[j] + sin(p) * was end
-			t.p, t.g = p % TAU, goal
-		end
-		local a1, a2, a3 = filter((lp + 900 * pull) * v.scale ^ -0.3, 0.7)
-		local y1, y2, g = v.y1 or 0, v.y2 or 0, v.low or 0
-		v.beat = ((v.beat or v.char * 0.2) + (1.1 + 5 * pull) * dt) % 1
-		local goal = low * on * (1 + 0.5 * pull) * (1 - (0.1 + 0.12 * pull) * (0.5 + 0.5 * sin(v.beat * TAU)))
-		local step = (goal - g) / n
-		for j = 0, n - 1 do
-			local x = 0
-			for i = 1, nb * 2 do
-				local k = i - (i + 1) % 2          -- (two to a note, a hair apart)
-				local s = f * body[k] * (i % 2 == 1 and 0.9965 - 0.001 * v.char or 1.0035) / RATE
-				local p = q[i] + s; if p >= 1 then p = p - 1 end
-				q[i] = p
-				x = x + (2 * p - 1 - blep(p, s)) * body[k + 1] * 0.5
-			end
-			local t3 = x - y2
-			local t1 = a1 * y1 + a2 * t3
-			local t2 = y2 + a2 * y1 + a3 * t3
-			y1, y2 = 2 * t1 - y1, 2 * t2 - y2
-			g = g + step
-			out[j] = (out[j] + t2 * g) * 0.5
-		end
-		v.y1, v.y2, v.low = y1, y2, goal
-	end
+-- A filter that keeps itself in v: run gives what's around c, and what's below.
+local function tuned(v, key, c, q)
+	local o = v[key]
+	if not o then o = { 0, 0 }; v[key] = o end
+	o.a1, o.a2, o.a3, o.k = filter(c, q)
+	return o
+end
+local function run(o, x)
+	local t3 = x - o[2]
+	local t1 = o.a1 * o[1] + o.a2 * t3
+	local t2 = o[2] + o.a2 * o[1] + o.a3 * t3
+	o[1], o[2] = 2 * t1 - o[1], 2 * t2 - o[2]
+	return t1 * o.k, t2
 end
 
--- A tractor beam for as long as it holds something, straining with the load.
-Voices.tow = pad(92, { 2, 0.5, 3, 0.6, 4, 0.5, 5, 0.28, 6, 0.3, 8, 0.16, 9, 0.1 }, { 1, 0.5, 2, 0.5, 3, 0.22 }, 480, 0.34, 0.5)
--- Being scanned: what hums under the beam (Voices.sweep).
-Voices.scan = pad(116, { 1, 0.4, 2, 0.6, 2.25, 0.45, 2.52, 0.4, 2.83, 0.3, 3, 0.35, 4, 0.4, 4.49, 0.25, 5.04, 0.2 }, { 1, 0.5, 2, 0.4 }, 420, 0.45, 0.4)
-
--- p1 on, p2 where along your ship the scanner's beam is, p3 how fast it's
--- moving. Two notes climb as it goes from end to end, and it picks out higher
--- and higher harmonics of the hum on the way.
-function Voices.sweep(v, out, n)
-	local at, level = v.p2, v.p1 * (0.35 + 0.65 * v.p3) * 0.55
-	local f, g, c = 116 * v.bend, 232 * 2 ^ (1.25 * at) * v.bend, 300 * 2 ^ (2.5 * at)
-	local a1, a2, a3, ak = filter(c, 5)
-	local b1, b2, b3, bk = filter(c * 1.52, 6)
-	local p, q, r, w = v.a or 0, v.b or 0, v.c or 0, v.d or 0
-	local x1, x2, z1, z2 = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0
-	local s1, s2, s3, s4 = f / RATE, f * 1.006 / RATE, TAU * g / RATE, TAU * g * 1.5 / RATE
+-- p1 holding, p2 how hard the load pulls. A tractor beam is a magnet: one coil
+-- pulling its core twice a cycle. Under load it sags, is pushed flat, and its
+-- plates clap. One note and its harmonics: a chord makes it music.
+function Voices.tow(v, out, n)
+	local on, pull = v.p1, v.p2
+	local s = 57 * v.scale ^ -0.4 * v.bend * (1 - 0.09 * pull) * (1 + 0.012 * wander(v, "w1", 4, n)) / RATE
+	local push = (1.5 + 6.5 * pull) * (1 + 0.25 * wander(v, "w2", 5, n))
+	local level = on * (1 + 0.22 * wander(v, "w3", 11, n) * (0.5 + pull)) * 0.95
+	local hums, claps = tuned(v, "hums", (800 + 900 * pull) * v.scale ^ -0.3, 0.6), tuned(v, "claps", 900 + 300 * pull, 0.7)
+	local p, mean, plate, slack, r = v.a or 0, v.mean or 0, v.plate or 0, v.slack or 0.3, v.rng
 	for i = 0, n - 1 do
-		p = p + s1; if p >= 1 then p = p - 1 end
-		q = q + s2; if q >= 1 then q = q - 1 end
-		local saw = p + q - 1 - 0.5 * (blep(p, s1) + blep(q, s2))
-		local t3 = saw - x2
-		local t1 = a1 * x1 + a2 * t3
-		local t2 = x2 + a2 * x1 + a3 * t3
-		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
-		local y = ak * t1
-		t3 = saw - z2
-		t1 = b1 * z1 + b2 * t3
-		t2 = z2 + b2 * z1 + b3 * t3
-		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
-		y = y + bk * t1 * 0.6
-		r, w = r + s3, w + s4
-		out[i] = (y * 1.1 + sin(r + 0.5 * sin(r)) * 0.3 + sin(w) * 0.14) * level
+		p = p + s
+		if p >= 1 then p = p - 1; r = Synth.nextRandom(r); slack = 0.3 + 0.22 * abs(r * NOISE) end
+		r = Synth.nextRandom(r)
+		local coil = (sin(p * TAU) + 0.35 * sin(2 * p * TAU + 0.6)) * push
+		coil = coil / (1 + abs(coil))
+		local core = coil * coil
+		local _, hum = run(hums, (core - 0.35) * 1.8 + coil * 0.1)
+		local lift = max(0, core - slack)
+		lift = plate + (lift - plate) * 0.3
+		local clap = run(claps, r * NOISE * core * (0.12 + 0.5 * pull) + (lift - plate) * (6 + 16 * pull))
+		plate = lift
+		local x = hum * (0.75 + 0.35 * pull) + clap * 1.1
+		-- (most of it above 100 Hz: lower, and it's only weight)
+		mean = mean + (x - mean) * 0.022
+		x = x - mean * 0.85
+		out[i] = x / (1 + abs(x) * 0.5) * level
 	end
-	v.a, v.b, v.c, v.d, v.x1, v.x2, v.z1, v.z2 = p, q, r % TAU, w % TAU, x1, x2, z1, z2
+	v.a, v.mean, v.plate, v.slack, v.rng = p, mean, plate, slack, r
+end
+
+-- p1 on, p2 where along your ship the scanner is. A shortwave dial turned from
+-- end to end: static, and a few stations that whistle down and up again as
+-- they're crossed. Where on the dial, how strong, and what's on it: 0 a
+-- carrier, 1 a fast key, 2 a flutter.
+local DIAL = { 0.13, 1, 0, 0.4, 0.75, 2, 0.66, 0.9, 1, 0.9, 1, 0 }
+function Voices.sweep(v, out, n)
+	local on, at, r, crack, quiet = v.p1, v.p2, v.rng, v.crack or 0, 0
+	local hiss, all = tuned(v, "hiss", 620 + 500 * at, 0.7), tuned(v, "all", 1700, 0.6)
+	local stations = v.stations or {}
+	v.stations = stations
+	for i = 0, n - 1 do out[i] = 0 end
+	for k = 1, #DIAL / 3 do
+		local o = stations[k] or { p = 0, m = 0, g = 0, e = 0 }
+		stations[k] = o
+		local off, kind = at - DIAL[k * 3 - 2], DIAL[k * 3]
+		local goal = DIAL[k * 3 - 1] * exp(-(off / 0.1) ^ 2)
+		quiet = max(quiet, goal)
+		if goal > 0.002 or o.g > 0.002 then
+			local p, m, e, g, step = o.p, o.m, o.e, o.g, (goal - o.g) / n
+			local s, keyed = (abs(off) * 6200 + 25) / RATE, (kind == 1 and 21 or 67) / RATE
+			for i = 0, n - 1 do
+				p = p + s; if p >= 1 then p = p - 1 end
+				m = m + keyed; if m >= 1 then m = m - 1 end
+				g = g + step
+				local open = kind == 0 and 1 or kind == 1 and (m < 0.5 and 1 or 0.15) or 0.55 + 0.45 * sin(m * TAU)
+				e = e + (open - e) * 0.01
+				local t = sin(p * TAU)
+				out[i] = out[i] + (t + 0.25 * t * t * t) * g * 0.34 * (kind == 0 and 1 or e)
+			end
+			o.p, o.m, o.e = p, m, e
+		end
+		o.g = goal
+	end
+	for i = 0, n - 1 do
+		r = Synth.nextRandom(r)
+		local x = r * NOISE
+		if x > 0.9985 then crack = 1 end
+		crack = crack * 0.985
+		r = Synth.nextRandom(r)
+		local y = (run(hiss, x * (0.55 - 0.35 * quiet) + r * NOISE * crack * 1.2) * 0.9 + out[i]) * 1.3
+		local _, low = run(all, y / (1 + abs(y) * 0.9))
+		out[i] = low * on * 0.75
+	end
+	v.rng, v.crack = r, crack
 end
 
 -- p1 burning: a missile's motor.

@@ -218,17 +218,17 @@ return function()
    local away=0
    local crate={kind='container',radius=10,body={isDestroyed=function() return false end,getPosition=function() local x,y=p.body:getPosition();return x+away,y end}}
    assert(not steady('tow'),'a tow is heard with nothing in tow')
-   p.towTarget=crate;local slack=steady('tow');away=600;local taut;for _=1,20 do taut=steady('tow') end
-   assert(slack==0 and taut and taut>.95,'a tow does not last, or strain with its load')
+   p.towTarget=crate;local slack=steady('tow');away=600;local taut,creaks=nil,0;for _=1,20 do taut=steady('tow');if has(sent.shots,'creak',Mixer.SHOT,0) then creaks=creaks+1 end end
+   assert(slack==0 and taut and taut>.95 and creaks==1,'a tow does not last, or strain with its load')
    assert(not steady('tractor'),'the beam still hums as if it were looking for something')
    p.towTarget=nil;assert(not steady('tow'),'the tow is heard after it was lost')
    events.emit('drone_back',p,'drone_s');assert(heard('drone_back'),'a drone came back silently')
    -- the police scan only while they scan, from end to end and back, and not by eye
    local ch={scriptId='inspection',node='scanning',listener=p,v={scanner=true}}
    p.comms=ch;local from=steady('sweep');now=now+1.4;local to=steady('sweep')
-   assert(from and from<.1 and to>.9 and steady('scan'),'a police scan does not go over the ship')
-   ch.v.scanner=false;assert(not steady('scan'),'they scan you without a scanner')
-   ch.v.scanner=true;ch.node='clean';assert(not steady('scan'),'the scan went on after the verdict');p.comms=nil
+   assert(from and from<.1 and to>.9,'a police scan does not go over the ship')
+   ch.v.scanner=false;assert(not steady('sweep'),'they scan you without a scanner')
+   ch.v.scanner=true;ch.node='clean';assert(not steady('sweep'),'the scan went on after the verdict');p.comms=nil
   end)
   love.timer.getTime=clock;assert(okay,why)
   -- a captain's line is spoken, a syllable at a time, until the call ends

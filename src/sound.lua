@@ -23,7 +23,7 @@ local Sides = require("src.side_maps")
 local T = require("src.tuning")
 local Babble = require("src.sound.babble")
 local Ship = require("src.ship")
-local sqrt, min, max, abs, exp, floor, sin, cos, pi = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor, math.sin, math.cos, math.pi
+local sqrt, min, max, abs, exp, floor, cos, pi = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor, math.cos, math.pi
 
 local Sound = { on = false, volume = 0.7 }
 local thread, inbox, outbox
@@ -393,18 +393,12 @@ local function missileWarning(p, now)
 	end
 end
 
--- The same pad in both ears, each swelling in its own time.
-local function pad(kind, scale, gain, pull)
-	voice(kind .. "L", kind, scale, 0.1, gain, -0.55, 20000, 0.3, 1, 1, pull, 0)
-	voice(kind .. "R", kind, scale, 0.9, gain, 0.55, 20000, 0.3, 1, 1, pull, 0)
-end
-
 -- A tractor beam with hold of something, for as long as it has: yours on a
 -- container or a ship, straining as the line stretches, or a station's, gate's
 -- or mass driver's on you, which is bigger. Still looking for something to
 -- hold, or reeling in a pickup, it only hums.
 local held
-local strain, strainAt = 0, 0
+local strain, strainAt, taut = 0, 0, false
 local function beams(p, now)
 	local load, pulled = p.towTarget, p.dockState and p.dockState.phase == "tractor" or p.driverTractor
 	if load and load.body and not load.body:isDestroyed() then
@@ -412,11 +406,14 @@ local function beams(p, now)
 		local stretch = Ship.distanceTo(p, x, y) - (load.radius or 0) - T.towLength
 		-- (it tugs and slackens as you turn: the beam takes up each tug over a moment.
 		-- 10 to 35 past the line's length is a hard pull)
-		if load ~= held then strain = 0 end
+		if load ~= held then strain, taut = 0, false end
 		strain = strain + (max(0, min(1, stretch / 25)) - strain) * (1 - exp(-4 * min(0.1, max(0, now - strainAt))))
 		strainAt = now
-		pad("tow", 1, 0.4, strain)
-	elseif pulled then pad("tow", 1.6, 0.4, 0.25)
+		voice("tow", "tow", 1, 0.5, 0.5, 0, 20000, 0.25, 1, 1, strain, 0)
+		-- the hulls take it up, and let go of it
+		if strain > 0.5 and not taut then taut = true; Sound.ui("creak", 0.8)
+		elseif strain < 0.25 and taut then taut = false; Sound.ui("creak_off", 0.8) end
+	elseif pulled then voice("tow", "tow", 1.6, 0.5, 0.5, 0, 20000, 0.25, 1, 1, 0.25, 0)
 	elseif p.intent.tractor then voice("tractor", "tractor", 1, 0.5, 0.4, 0, 20000, 0.2, 1, 1, p.tractorTarget and 1 or 0, 0) end
 	-- (on your berth: it clamps. A container brought aboard says so itself)
 	if held and not load and held.removed and held.kind ~= "container" then Sound.ui("pickup_large") end
@@ -431,10 +428,8 @@ local function scanned(p, now)
 	local on = ch and ch.scriptId == "inspection" and ch.listener == p and (ch.node == "scanning" or ch.node == "bribeRefused")
 	if not on or ch.v and ch.v.scanner == false then scanFrom = nil return end
 	scanFrom = scanFrom or now
-	local turn = (now - scanFrom) / PASS * pi
-	local at = 0.5 - 0.5 * cos(turn)
-	pad("scan", 1, 0.2, 0)
-	voice("sweep", "sweep", 1, 0.5, 0.34, (at - 0.5) * 1.3, 20000, 0.22, 1, 1, at, abs(sin(turn)))
+	local at = 0.5 - 0.5 * cos((now - scanFrom) / PASS * pi)
+	voice("sweep", "sweep", 1, 0.5, 0.5, (at - 0.5) * 1.3, 20000, 0.2, 1, 1, at, 0)
 end
 
 local function playerSounds(p, now)

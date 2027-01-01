@@ -67,16 +67,12 @@ return {
 	{ name = "tow", length = 8.5, frame = function(t)
 		local v, pull = {}, 0.9 * (ramp(t, 2.5, 3.6) - ramp(t, 4.9, 5.8))
 		voice(v, "me", "engine", 0.75, 0.6, 0.39, 0, 18000, 0.08, 1, ramp(t, 2.3, 2.7) - ramp(t, 5, 5.3), 0, 0)
-		for ear = -1, 1, 2 do if between(t, 0.6, 6.6) then voice(v, "tow" .. ear, "tow", 1, 0.5 + 0.4 * ear, 0.4, 0.55 * ear, 20000, 0.3, 1, 1, pull, 0) end end
+		if between(t, 0.6, 6.6) then voice(v, "tow", "tow", 1, 0.5, 0.5, 0, 20000, 0.25, 1, 1, pull, 0) end
 		return { voices = v }
 	end },
 	{ name = "scan", length = 7.5, frame = function(t)
-		local v, turn = {}, (t - 0.3) / 1.5 * math.pi
-		local at = 0.5 - 0.5 * math.cos(turn)
-		if between(t, 0.3, 6.3) then
-			for ear = -1, 1, 2 do voice(v, "scan" .. ear, "scan", 1, 0.5 + 0.4 * ear, 0.2, 0.55 * ear, 20000, 0.3, 1, 1, 0, 0) end
-			voice(v, "sweep", "sweep", 1, 0.5, 0.34, (at - 0.5) * 1.3, 20000, 0.22, 1, 1, at, math.abs(math.sin(turn)))
-		end
+		local v, at = {}, 0.5 - 0.5 * math.cos((t - 0.3) / 1.5 * math.pi)
+		if between(t, 0.3, 6.3) then voice(v, "sweep", "sweep", 1, 0.5, 0.5, (at - 0.5) * 1.3, 20000, 0.2, 1, 1, at, 0) end
 		return { voices = v }
 	end },
 	{ name = "clouds", length = 9, frame = function(t)

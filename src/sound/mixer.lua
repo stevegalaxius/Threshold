@@ -224,9 +224,9 @@ end
 -- Mixing ------------------------------------------------------------------------
 
 local SMOOTH = 1 - exp(-BLOCK / RATE / 0.022)
--- What's around you comes and goes over a second or two instead, and a beam
--- swells in and dies away over about half of one.
-Mixer.SLOW = { space = 0.012, station = 0.03, wind = 0.12, tow = 0.05, scan = 0.08 }
+-- What's around you comes and goes over a second or two instead, and a tractor
+-- beam over a quarter of one.
+Mixer.SLOW = { space = 0.012, station = 0.03, wind = 0.12, tow = 0.09 }
 
 local function addVoice(mono, L, R, EL, ER, n, z, k, l0, r0, l1, r1, echo)
 	local dl, dr = (l1 - l0) / n, (r1 - r0) / n
