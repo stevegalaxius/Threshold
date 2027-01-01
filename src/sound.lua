@@ -21,6 +21,7 @@ local data = require("src.data")
 local Live = require("src.live_ships")
 local Sides = require("src.side_maps")
 local T = require("src.tuning")
+local Babble = require("src.sound.babble")
 local sqrt, min, max, abs, exp, floor = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor
 
 local Sound = { on = false, volume = 0.7 }
@@ -81,7 +82,7 @@ local function voice(id, kind, scale, char, gain, pan, cutoff, echo, bend, p1, p
 	nVoice = i + 13
 end
 
-local function shot(id, scale, gain, pan, cutoff, echo, far)
+local function shot(id, scale, gain, pan, cutoff, echo, far, rate)
 	-- three of one sound within a few hundredths of a second is a volley;
 	-- more only makes it louder
 	local now, r = love.timer.getTime(), recent[id]
@@ -91,7 +92,7 @@ local function shot(id, scale, gain, pan, cutoff, echo, far)
 	if far and far > 0.12 and now - r[1] < 0.35 then gain = gain * 0.75 end
 	r[1], r[2], r[3] = r[2], r[3], now
 	local s, i = shots, nShot
-	s[i + 1], s[i + 2], s[i + 3], s[i + 4], s[i + 5], s[i + 6], s[i + 7], s[i + 8] = id, scale, gain, pan, cutoff, echo, 1, far or 0
+	s[i + 1], s[i + 2], s[i + 3], s[i + 4], s[i + 5], s[i + 6], s[i + 7], s[i + 8] = id, scale, gain, pan, cutoff, echo, rate or 1, far or 0
 	nShot = i + 8
 end
 
@@ -205,6 +206,24 @@ local function onKill(e)
 	Sound.at("ship_death", hullScale(e), 2, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
 end
 
+-- A captain's line in the call window, spoken. A new line cuts off the last
+-- one, and so does the end of the call (no text).
+local talk, LEAD = nil, 0.42
+local function say(text, who, opening)
+	if opening then Sound.ui("comms") end
+	local line = text and Babble.line(text, who)
+	if talk and not opening and (not line or #line == 0) then shot("say_end", 1, 0.8, 0, 20000, 0) end
+	talk = line and #line > 0 and { line = line, next = 1, from = love.timer.getTime() + (opening and LEAD or 0.05) } or nil
+end
+local function talking(now)
+	while talk and now >= talk.from + talk.line[talk.next] do
+		local l, i = talk.line, talk.next
+		shot(l[i + 1], 1, l[i + 3], 0, 20000, 0, 0, l[i + 2])
+		talk.next = i + Babble.STEP
+		if talk.next > #l then talk = nil end
+	end
+end
+
 local function mine(e) return game ~= nil and e ~= nil and e == game.player end
 
 local listeners = {
@@ -235,6 +254,7 @@ local listeners = {
 	buyship = function() Sound.ui("cash") end,
 	notice = function(n) Sound.ui(n.kind == "comms" and "comms" or "notify") end,
 	window = function(open) Sound.ui(open and "ui_open" or "ui_close") end,
+	said = function(text, who, opening) say(text, who, opening) end,
 }
 
 -- Steady sounds ------------------------------------------------------------------
@@ -385,8 +405,10 @@ function Sound.update(current, quiet)
 	Sound.report = outbox:pop() or Sound.report
 	game = current
 	local room = 0
+	if not game then talk = nil end
 	if game then
 		local now = love.timer.getTime()
+		talking(now)
 		local cam, p = game.camera, game.player
 		camera.x, camera.y = cam.x, cam.y
 		camera.half = max(500, love.graphics.getWidth() / 2 / cam.zoom)

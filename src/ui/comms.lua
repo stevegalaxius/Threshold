@@ -22,6 +22,7 @@ local HUD=require('src.hud')
 local Station=require('src.ui.station')
 local Comms=require('src.comms')
 local Kit=require('src.ui.kit')
+local events=require('src.events')
 local inside=Kit.inside
 local UI={openId=nil,scroll=0}
 
@@ -215,10 +216,27 @@ function UI.drawChip(game)
  local ch=current()
  if ch and UI.chip(game) then drawChip(game,ch) end
 end
+-- Tells whoever listens (src/sound.lua) what the other side says, as it
+-- shows in the window. Each line once: one you've heard stays silent when
+-- you close the window and open it again.
+local function speak(game,ch)
+ if not (ch and UI.isOpen(game)) then
+  if UI.speaking then UI.speaking=nil;events.emit('said') end
+  return
+ end
+ local line
+ for i=#ch.log,1,-1 do if ch.log[i].who=='speaker' then line=ch.log[i];break end end
+ if not line or line==UI.heard then return end
+ local first=UI.speaking~=ch.id and #ch.log==1 and ch.v.quiet
+ UI.heard,UI.speaking=line,ch.id
+ local other=ch.speaker.isPlayer and ch.listener or ch.speaker
+ events.emit('said',line.text,ch.v.record and ch.v.record.id or other.alifeId or Comms.nameOf(other,game),first or false)
+end
 -- A station call ends when you leave the station.
 function UI.update(game)
  local ch=current()
  if ch and ch.v.docked and game.state~='docked' then Comms.close(ch,'ended') end
+ speak(game,current())
 end
 
 function UI.draw(game)

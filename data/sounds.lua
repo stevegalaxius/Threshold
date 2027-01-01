@@ -288,9 +288,12 @@ sound { id = "undock", gain = 0.46, drive = 0.4, takes = 1, seed = 9064, vary = 
 	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 } }
 
--- The player's own hull is nearly gone: a buzzer with a torn cone.
-sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 1000, layers = {
-	{ wave = "stack", f = { 104, 139, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 430, q = 0.5, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.6 }, drive = 3, gain = 0.8 },
+-- The player's own hull is nearly gone: a buzzer with a torn cone, down a
+-- horn (the three bands are the horn's own notes).
+sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 2600, layers = {
+	{ wave = "stack", f = { 104, 139, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 520, q = 1, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.6 }, drive = 3, gain = 0.8 },
+	{ wave = "stack", f = { 104, 139, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 1050, q = 2.2, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.6 }, drive = 3, gain = 0.55 },
+	{ wave = "stack", f = { 104, 139, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 1750, q = 3, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.6 }, drive = 3, gain = 0.25 },
 	{ wave = "noise", bp = 700, q = 0.6, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.9 }, drive = 2, gain = 0.2 },
 } }
 
@@ -308,46 +311,80 @@ sound { id = "ui_click", gain = 0.2, vary = 0.03, layers = {
 	{ wave = "noise", bp = 3200, d = 0.003, gain = 0.6 },
 } }
 
--- Windows are paper-thin shutters: a flick up to open, a flick down to
--- shut.
-sound { id = "ui_open", gain = 0.24, vary = 0.06, lp = 1100, layers = {
-	{ wave = "noise", bp = { 180, 850, 0.05 }, q = 0.7, a = 0.055, d = 0.01, gain = 0.8, wide = true },
-	{ wave = "noise", bp = 800, q = 1, at = 0.058, d = 0.006, gain = 0.4 },
+-- A window is a screen waking: a relay, and a brush of static behind it. To
+-- shut, the static is pulled back in and the relay drops.
+sound { id = "ui_open", gain = 0.17, vary = 0.03, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.62, from = 27, gain = 0.7 },
+	{ wave = "noise", bp = { 900, 2600, 0.05 }, q = 0.6, at = 0.012, a = 0.01, h = 0.03, d = 0.03, gate = { 70, 0.5, 0.6, 0.5 }, gain = 0.12, wide = true },
 } }
 
-sound { id = "ui_close", gain = 0.24, vary = 0.06, lp = 1100, layers = {
-	{ wave = "noise", bp = { 900, 190, 0.035 }, q = 0.7, a = 0.006, d = 0.024, gain = 0.8, wide = true },
-	{ wave = "noise", bp = 170, q = 0.8, at = 0.05, d = 0.022, drive = 2, gain = 0.6 },
+sound { id = "ui_close", gain = 0.17, vary = 0.03, layers = {
+	{ wave = "noise", bp = { 2600, 700, 0.04 }, q = 0.6, a = 0.012, h = 0.025, d = 0.012, gate = { 70, 0.5, 0.6, 0.5 }, gain = 0.12, wide = true },
+	{ wave = "struck", object = "latch", at = 0.06, pitch = 0.45, from = 27, gain = 0.8 },
 } }
 
--- Two soft notes with no edge to them, like something breathing on a pane
--- of glass.
-sound { id = "notify", gain = 0.26, vary = 0.01, takes = 2, room = { 0.25, 0.25, 1500 }, layers = {
-	{ wave = "stack", f = 147, n = 9, slope = 0.9, voices = 4, detune = 0.008, lp = { 350, 1300, 0.07 }, a = 0.05, h = 0.05, d = 0.09, gain = 0.7, pan = -0.3 },
-	{ wave = "stack", f = 220, n = 8, slope = 0.9, voices = 4, detune = 0.008, lp = { 350, 1500, 0.09 }, at = 0.17, a = 0.06, h = 0.08, d = 0.16, gain = 0.7, pan = 0.3 },
-	{ wave = "noise", bp = { 700, 1600, 0.2 }, q = 0.7, a = 0.12, h = 0.1, d = 0.12, gain = 0.12, wide = true },
+-- A scrap of radio, then a pager shaking on a desk, twice: its motor is a
+-- weight off centre, and every turn of it knocks the case on the metal.
+sound { id = "notify", gain = 0.22, vary = 0.03, layers = {
+	{ wave = "noise", bp = { 2600, 1500, 0.05 }, q = 0.8, a = 0.002, h = 0.05, d = 0.012, rough = { 110, 0.8 }, gain = 0.3 },
+	{ wave = "struck", object = "click", pitch = 1.1, from = 80, gain = 0.35 },
+	{ wave = "struck", object = "tray", at = 0.09, pitch = 1.1, rattle = { 70, 164, 0.035, 0.1 }, upto = 25, long = 0.5, lp = 1900, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.09, pitch = 0.8, rattle = { 70, 164, 0.035, 0.1 }, from = 27, upto = 50, long = 0.4, lp = 3200, gain = 0.22 },
+	{ wave = "stack", f = { 90, 168, 0.03 }, n = 6, slope = 1.1, voices = 1, detune = 0, wobble = { 20, 0.03 }, at = 0.09, a = 0.02, h = 0.1, d = 0.03, lp = 700, gain = 0.17 },
+	{ wave = "struck", object = "tray", at = 0.29, pitch = 1.1, rattle = { 70, 164, 0.035, 0.15 }, upto = 25, long = 0.5, lp = 1900, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.29, pitch = 0.8, rattle = { 70, 164, 0.035, 0.15 }, from = 27, upto = 50, long = 0.4, lp = 3200, gain = 0.22 },
+	{ wave = "stack", f = { 90, 168, 0.03 }, n = 6, slope = 1.1, voices = 1, detune = 0, wobble = { 20, 0.03 }, at = 0.29, a = 0.02, h = 0.15, d = 0.03, lp = 700, gain = 0.17 },
 } }
 
--- Someone opening a channel: static, three syllables of nobody's language
--- through a bad speaker, static.
-sound { id = "comms", gain = 0.36, drive = 1, vary = 0.07, lp = 1700, layers = {
-	{ wave = "noise", bp = 1100, q = 0.8, h = 0.035, d = 0.006, drive = 3, gain = 0.45 },
-	{ wave = "stack", f = { 128, 106, 0.05 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 380, 900, 0.04 }, q = 1.3, at = 0.06, a = 0.012, h = 0.05, d = 0.014, drive = 4, gain = 0.6 },
-	{ wave = "stack", f = { 118, 134, 0.05 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 1000, 500, 0.05 }, q = 1.3, at = 0.16, a = 0.01, h = 0.035, d = 0.012, drive = 4, gain = 0.6 },
-	{ wave = "stack", f = { 124, 88, 0.1 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 620, 330, 0.08 }, q = 1.3, at = 0.24, a = 0.012, h = 0.08, d = 0.02, drive = 4, gain = 0.65 },
-	{ wave = "noise", bp = 1500, q = 0.7, at = 0.05, h = 0.3, d = 0.01, rough = { 50, 1 }, gain = 0.12 },
-	{ wave = "noise", bp = 1100, q = 0.7, at = 0.38, h = 0.06, d = 0.008, rough = { 120, 0.8 }, drive = 3, gain = 0.4 },
+-- A channel opens: the key, the squelch, and it settles to nothing.
+sound { id = "comms", gain = 0.24, vary = 0.03, layers = {
+	{ wave = "struck", object = "click", pitch = 0.8, from = 80, gain = 0.5 },
+	{ wave = "noise", bp = { 2200, 1300, 0.06 }, q = 0.7, at = 0.03, a = 0.002, h = 0.1, d = 0.02, rough = { 90, 0.6 }, gain = 0.3 },
+	{ wave = "noise", bp = 1200, q = 0.8, at = 0.17, a = 0.01, h = 0.12, d = 0.05, gate = { 45, 0.5, 0.7, 0.6 }, gain = 0.1 },
+	{ wave = "struck", object = "click", at = 0.33, pitch = 0.65, from = 80, gain = 0.3 },
 } }
 
--- Trade done: a counter runs up, faster and faster, and a stamp comes down
--- on paper.
-sound { id = "cash", gain = 0.44, drive = 1.2, vary = 0.04, lp = 1300, layers = {
-	{ wave = "noise", bp = 520, q = 1, d = 0.008, drive = 2, gain = 0.45, pan = -0.4 },
-	{ wave = "noise", bp = 570, q = 1, at = 0.05, d = 0.008, drive = 2, gain = 0.45, pan = -0.25 },
-	{ wave = "noise", bp = 630, q = 1, at = 0.09, d = 0.008, drive = 2, gain = 0.45, pan = -0.1 },
-	{ wave = "noise", bp = 700, q = 1, at = 0.122, d = 0.008, drive = 2, gain = 0.45, pan = 0.05 },
-	{ wave = "noise", bp = 780, q = 1, at = 0.148, d = 0.008, drive = 2, gain = 0.45, pan = 0.2 },
-	{ wave = "noise", bp = 145, q = 0.7, at = 0.215, h = 0.012, d = 0.045, drive = 4, gain = 1 },
-	{ wave = "noise", bp = 1000, q = 0.6, at = 0.215, d = 0.008, drive = 2, gain = 0.5 },
-	{ wave = "noise", hp = 3400, at = 0.25, a = 0.03, d = 0.035, gain = 0.1, wide = true },
+-- What captains talk in: nobody's language, through a bad speaker, a
+-- syllable to a sound (src/sound/babble.lua strings them together).
+sound { id = "say_a", gain = 0.3, drive = 1, vary = 0.04, takes = 2, lp = 2000, layers = {
+	{ wave = "stack", f = { 128, 108, 0.05 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 400, 920, 0.035 }, q = 1.3, a = 0.01, h = 0.055, d = 0.013, drive = 4, gain = 0.6 },
+	{ wave = "noise", bp = 1500, q = 0.7, h = 0.075, d = 0.01, rough = { 50, 1 }, gain = 0.12 },
+} }
+sound { id = "say_e", gain = 0.3, drive = 1, vary = 0.04, takes = 2, lp = 2000, layers = {
+	{ wave = "stack", f = { 122, 128, 0.05 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 560, 1250, 0.03 }, q = 1.3, a = 0.01, h = 0.045, d = 0.013, drive = 4, gain = 0.6 },
+	{ wave = "noise", bp = 1500, q = 0.7, h = 0.065, d = 0.01, rough = { 50, 1 }, gain = 0.12 },
+} }
+sound { id = "say_i", gain = 0.3, drive = 1, vary = 0.04, takes = 2, lp = 2000, layers = {
+	{ wave = "stack", f = { 130, 122, 0.05 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 1000, 1700, 0.03 }, q = 1.3, a = 0.01, h = 0.045, d = 0.013, drive = 4, gain = 0.6 },
+	{ wave = "noise", bp = 1500, q = 0.7, h = 0.065, d = 0.01, rough = { 50, 1 }, gain = 0.12 },
+} }
+sound { id = "say_o", gain = 0.3, drive = 1, vary = 0.04, takes = 2, lp = 2000, layers = {
+	{ wave = "stack", f = { 124, 112, 0.05 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 1000, 500, 0.045 }, q = 1.3, a = 0.01, h = 0.055, d = 0.013, drive = 4, gain = 0.6 },
+	{ wave = "noise", bp = 1500, q = 0.7, h = 0.075, d = 0.01, rough = { 50, 1 }, gain = 0.12 },
+} }
+sound { id = "say_u", gain = 0.3, drive = 1, vary = 0.04, takes = 2, lp = 2000, layers = {
+	{ wave = "stack", f = { 118, 104, 0.06 }, n = 26, slope = 0.3, voices = 1, wobble = { 45, 0.06 }, bp = { 620, 330, 0.06 }, q = 1.3, a = 0.01, h = 0.055, d = 0.013, drive = 4, gain = 0.6 },
+	{ wave = "noise", bp = 1500, q = 0.7, h = 0.075, d = 0.01, rough = { 50, 1 }, gain = 0.12 },
+} }
+-- what a syllable starts on: an s or an f, or a t or a k
+sound { id = "say_s", gain = 0.12, vary = 0.06, lp = 3400, layers = {
+	{ wave = "noise", bp = 2600, q = 0.8, a = 0.008, h = 0.025, d = 0.01, rough = { 120, 0.6 }, gain = 1 },
+} }
+sound { id = "say_t", gain = 0.14, vary = 0.06, lp = 3000, layers = {
+	{ wave = "noise", bp = 1500, q = 0.8, h = 0.003, d = 0.006, drive = 2, gain = 1 },
+} }
+-- and they let go of the key
+sound { id = "say_end", gain = 0.14, vary = 0.05, takes = 2, lp = 2200, layers = {
+	{ wave = "noise", bp = 1100, q = 0.7, h = 0.05, d = 0.008, rough = { 120, 0.8 }, drive = 2, gain = 1 },
+	{ wave = "struck", object = "click", at = 0.06, pitch = 0.65, from = 80, gain = 0.5 },
+} }
+
+-- Trade done: ka-ching. A key goes down, the bell, and the drawer runs out
+-- with the coins in it.
+sound { id = "cash", gain = 0.3, vary = 0.03, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.7, from = 27, gain = 0.8 },
+	{ wave = "struck", object = "knock", at = 0.012, pitch = 0.8, gain = 0.7 },
+	{ wave = "struck", object = "bell", at = 0.1, from = 38, upto = 140, long = 0.8, stray = 0.003, gain = 1.7 },
+	{ wave = "struck", object = "tray", at = 0.2, pitch = 0.7, gain = 0.6 },
+	{ wave = "struck", object = "coins", at = 0.2, upto = 260, gain = 0.4 },
 } }

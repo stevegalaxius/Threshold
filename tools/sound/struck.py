@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
 """Measures a recording of a real thing being struck, for data/struck.lua.
 
-  python3 tools/sound/struck.py latch=latch.wav crate=crate.wav > data/struck.lua
+  python3 tools/sound/struck.py bell=bell.wav > /tmp/struck.lua && mv /tmp/struck.lua data/struck.lua
+
+What data/struck.lua already holds stays, unless it's measured again.
 
 A thing that is struck answers with resonances, each starting at its own
 moment and dying at its own speed. This finds them one at a time, the one
 that explains most of what is left first, and prints them as numbers; the
 game plays the numbers (wave = "struck"), never the recording. 16-bit mono
-WAV at 44100 Hz, well under a second. Only measure what you may: everything
-in data/struck.lua came from Kenney's packs, which are CC0. Needs numpy.
+WAV at 44100 Hz, about a second at most. Only measure what you may: what is in
+data/struck.lua came from CC0 recordings (Kenney's packs; the bell from
+OpenGameArt). Needs numpy.
 """
+import os
+import re
 import sys
 import wave
 
 import numpy as np
 
 RATE, WINDOW, COUNT = 44100, 8192, 140
-TAUS = np.array([.0004, .0008, .0016, .003, .006, .012, .025, .05, .1])
+TAUS = np.array([.0004, .0008, .0016, .003, .006, .012, .025, .05, .1, .25])
 
 
 def load(path):
@@ -24,7 +29,7 @@ def load(path):
         a = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
     a = a / abs(a).max()
     loud = np.where(abs(a) > .01)[0]
-    return a[max(0, loud[0] - 20):loud[-1] + 200][:int(.7 * RATE)]
+    return a[max(0, loud[0] - 20):loud[-1] + 200][:int(1.2 * RATE)]
 
 
 def brighten(s):
@@ -77,8 +82,9 @@ def measure(x):
 HEAD = """-- Real things being struck, as numbers: made by tools/sound/struck.py, don't
 -- edit by hand. Each is a list of resonances, five numbers apiece: when it
 -- starts (ms), its pitch (Hz), how long it takes to die (ms), its level in
--- thousandths and its phase in hundredths. Measured from recordings in
--- Kenney's CC0 packs (kenney.nl); no recording is in the game.
+-- thousandths and its phase in hundredths. Measured from CC0
+-- recordings (Kenney's packs, kenney.nl; the bell from OpenGameArt); no
+-- recording is in the game.
 return {"""
 
 
@@ -88,6 +94,10 @@ def main():
     with cf.ProcessPoolExecutor(4) as pool:
         results = list(pool.map(measure, [load(p) for _, p in names]))
     print(HEAD)
+    old = os.path.join(os.path.dirname(__file__), "..", "..", "data", "struck.lua")
+    for name, body in re.findall(r"\t(\w+) = \{\n(.*?)\t\},", open(old).read(), re.S) if os.path.exists(old) else []:
+        if name not in dict(names):
+            print("\t%s = {\n%s\t}," % (name, body))
     for (name, _), found in zip(names, results):
         print("\t%s = {" % name)
         rows = ["%.4g,%.0f,%.3g,%.0f,%.0f" % (t * 1000, f, tau * 1000, a * 1000, p * 100) for t, f, tau, a, p in sorted(found)]

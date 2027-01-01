@@ -42,6 +42,17 @@ return function()
  repeat b,m,done=job() until done
  assert(n==m and ffi.string(a,n*4)==ffi.string(b,m*4),'a render in slices differs from one in a go')
 
+ -- Voices: a speaker always sounds the same and another one doesn't, and only
+ -- what's said aloud is spoken.
+ local Babble=require('src.sound.babble')
+ local words='"Hauling 20 iron ore from Callisto. What is it?"'
+ local one,length=Babble.line(words,'npc_1')
+ assert(#one%Babble.STEP==0 and #one>40 and length>1 and length<4,'a line is spoken at a talking pace')
+ assert(table.concat(one,',')==table.concat(Babble.line(words,'npc_1'),','),'a captain changed voice')
+ assert(table.concat(one,',')~=table.concat(Babble.line(words,'npc_2'),','),'two captains sound the same')
+ for i=1,#one,Babble.STEP do assert(data.sounds[one[i+1]],'no sound '..one[i+1]);assert(i==1 or one[i]>=one[i-Babble.STEP],'syllables out of order') end
+ assert(#Babble.line('You tune out the satellite.','x')==0 and #Babble.line('[NEWS] Iron is dear.','x')>0,'narration was read aloud')
+
  -- Steady sounds, pushed to every corner.
  local out=ffi.new('float[?]',BLOCK)
  for kind,fill in pairs(Voices) do
@@ -156,6 +167,32 @@ return function()
   Sound.update(g)
   local own,other=has(sent.shots,'hit_own',Mixer.SHOT,0),has(sent.shots,'hit_other',Mixer.SHOT,0)
   assert(own and other and sent.shots[own+4]>10000 and sent.shots[other+4]<=2500,'a hit on you should be crisp and one on another ship dull')
+  -- a captain's line is spoken, a syllable at a time, until the call ends
+  local Comms,CommsUI=require('src.comms'),require('src.ui.comms')
+  local clock,now=love.timer.getTime,love.timer.getTime()+10
+  love.timer.getTime=function() return now end
+  local okay,why=pcall(function()
+   local ch=Comms.open(g,'inspection',foe,p,{quiet=true})
+   local function spoken(seconds)
+    local n,ended=0,false
+    for _=1,seconds*60 do
+     now=now+1/60;CommsUI.update(g);Sound.update(g)
+     for i=1,#sent.shots,Mixer.SHOT do local id=tostring(sent.shots[i]);if id:find('^say_[aeiou]$') then n=n+1 end;ended=ended or id=='say_end' end
+    end
+    return n,ended
+   end
+   assert(spoken(1)==0,'a hail you have not answered should not talk')
+   CommsUI.openId=ch.id
+   local n,ended=spoken(6)
+   assert(n>10 and ended,'the patrol did not speak its line')
+   CommsUI.openId=nil;spoken(0.1);CommsUI.openId=ch.id
+   assert(spoken(2)==0,'a line already heard was spoken again')
+   ch.log[#ch.log+1]={who='speaker',text='"Hold your position, captain, and wait for the scan."'}
+   assert(spoken(0.5)>0);Comms.close(ch,'ended')
+   n,ended=spoken(1);assert(n==0 and ended,'the voice went on after the call ended')
+   CommsUI.openId=nil
+  end)
+  love.timer.getTime=clock;assert(okay,why)
   Sound.update(g,true)
   assert(sent.quiet==1 and #sent.shots==0,'a sound played twice')
  end,debug.traceback)

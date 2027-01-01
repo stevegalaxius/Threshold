@@ -139,6 +139,13 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A pickup is one latch and a
   jettison is one strap, each lower, longer (`long`) and louder the bigger it is. One object in four sizes
   is what makes a set: four different objects didn't match, and one hit laid over them was all you heard.
+- **Captains' voices:** `src/sound/babble.lua` turns a line into syllables (`say_*`, garbled vowels through
+  a bad radio) from the letters on the screen. Pitch, pace and lilt come from the captain's id, so each
+  keeps their own. Only what is in quotes is spoken, or a bulletin being read out. The call window says
+  when a line shows (`said`); a new line or the end of the call cuts it off.
+- **Alarm, pager, ka-ching:** the alarm is a low buzzer heard through a horn's three bands. The pager
+  (`notify`) is a real case knocked once for every turn of its motor (`rattle`), because a buzz made of
+  harmonics alone sounded like a synth. The till (`cash`) has a small bell measured up at 4.7 kHz, cut short.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered
@@ -151,8 +158,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   `src/sound.lua`.
 
 - **A new real object:** `tools/sound/struck.py` measures a short recording (140 resonances, each
-  with its own start, pitch and decay) and prints `data/struck.lua`. The game has the numbers, not
-  the recording. Only use recordings that are free to use: the ones there now are from Kenney's CC0 packs.
+  with its own start, pitch and decay) and prints a new `data/struck.lua` with it added. The game has the numbers, not
+  the recording. Only use recordings that are free to use: the ones there now are CC0, from Kenney's packs and OpenGameArt (the bells).
 
 Render to WAV without starting the game (needs `luajit`):
 

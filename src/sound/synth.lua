@@ -76,7 +76,7 @@ local function layerLength(l, long, pitch)
 		for i = 1, #o, 5 do
 			if o[i] < (l.upto or 1e9) then t = max(t, o[i] + o[i + 2] * 6.9) end
 		end
-		return ((l.at or 0) + t / 1000 * (l.long or 1)) * long
+		return ((l.at or 0) + t / 1000 * (l.long or 1) + (l.rattle and l.rattle[4] or 0)) * long
 	elseif l.wave == "shock" and not l.d then return ((l.at or 0) + (l.spread or 0.08) * 6 + (l.len or 0.006) * 40) * long end
 	return (l.at or 0) * long + ((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long + combTail(l, pitch)
 end
@@ -145,7 +145,16 @@ end
 -- level, as it would struck in another spot. from and upto (ms) keep only
 -- what starts between them: one knock out of several, or no wait before it.
 -- long stretches it: a bigger one of the same thing is lower and rings longer.
+-- rattle = { from, to, settling, seconds }: struck again and again, from Hz
+-- times a second and then to Hz, as by a motor turning against it: never twice
+-- as hard, or quite on time.
 local function struck(src, count, l, long, pitch, s, pause)
+	local to, whole, slow = src, count, long
+	long = long * (l.long or 1)
+	if l.rattle then
+		src = ffi.new("float[?]", count)
+		whole = floor(l.rattle[4] * slow * RATE); count = max(64, count - whole)
+	end
 	local o, stray, from, upto = STRUCK[l.object], l.stray or 0.03, l.from or 0, l.upto or 1e9
 	for k = 1, #o, 5 do
 		if pause and k % 40 == 1 then pause() end
@@ -162,6 +171,18 @@ local function struck(src, count, l, long, pitch, s, pause)
 				y2, y1 = y1, y
 				src[i] = src[i] + y
 			end
+		end
+	end
+	if l.rattle then
+		local r, at, high = l.rattle, 0, true
+		while at < whole do
+			if pause then pause() end
+			-- (a loose thing bounces: every other turn finds it in the air)
+			s = nextRandom(s); local amp = (high and 1 or 0.55) * (0.7 + 0.3 * s * NOISE); high = not high
+			local first = floor(at)
+			for i = 0, count - 1 do to[first + i] = to[first + i] + src[i] * amp end
+			s = nextRandom(s)
+			at = at + RATE / (r[2] + (r[1] - r[2]) * exp(-at / RATE / r[3])) * (1 + 0.09 * s * NOISE)
 		end
 	end
 	return s
@@ -471,7 +492,7 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 		elseif wave == "grains" then
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
 		elseif wave == "struck" then
-			s = struck(src, count, l, long * (l.long or 1), scale ^ PITCH * (l.pitch or 1), s, pause); hold = count
+			s = struck(src, count, l, long, scale ^ PITCH * (l.pitch or 1), s, pause); hold = count
 		elseif wave == "shock" then
 			s = shock(src, count, l, long, s, pause); hold = l.d and hold or count
 		elseif wave == "beam" then
