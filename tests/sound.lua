@@ -212,6 +212,18 @@ return function()
    end
    local done,dropped=work(),work(1.5)
    assert(done=='310' and dropped=='201','using something sounds wrong: '..done..', cut short '..dropped)
+   -- a beam is heard taking hold and being lost, but a crate stowed isn't lost
+   local function heard(id) now=now+1;Sound.update(g);return has(sent.shots,id,Mixer.SHOT,0)~=nil end
+   local crate={kind='container'}
+   p.towTarget=crate;assert(heard('tow_on') and not heard('tow_on'),'taking something in tow should be heard once')
+   p.towTarget=nil;assert(heard('tow_off') and not heard('tow_off'),'losing the tow should be heard once')
+   p.towTarget=crate;heard('tow_on');crate.removed=true;p.towTarget=nil
+   assert(not heard('tow_off'),'a crate brought aboard was not lost')
+   events.emit('drone_back',p,'drone_s');assert(heard('drone_back'),'a drone came back silently')
+   -- the police scan only while they scan
+   local ch={scriptId='inspection',node='scanning',listener=p}
+   p.comms=ch;assert(heard('scan'),'a police scan is silent')
+   ch.node='clean';assert(not heard('scan'),'the scan went on after the verdict');p.comms=nil
   end)
   love.timer.getTime=clock;assert(okay,why)
   -- a captain's line is spoken, a syllable at a time, until the call ends

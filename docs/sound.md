@@ -151,6 +151,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **In a fight:** `missile_warning` is one pulse; `missileWarning` in `src/sound.lua` sends them from the
   missile's side, every 0.5 s far off down to 0.075 s at the end. `dry` and `flare` are events for an empty
   gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.
+- **Out in space:** `beams` in `src/sound.lua` plays `tow_on` and `tow_off` when a tractor takes hold or loses
+  hold (yours, or a station's or gate's on you; something brought aboard isn't lost). `scanned` plays `scan`
+  for as long as the police do.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered

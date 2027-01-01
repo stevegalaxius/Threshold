@@ -264,6 +264,7 @@ local listeners = {
 		local x, y = e.body:getPosition()
 		Sound.at("flares", 1, mine(e) and 0.9 or 0.6, x + ox, y + oy, 1, not mine(e))
 	end,
+	drone_back = function(e) if mine(e) then Sound.ui("drone_back") end end,
 	-- Using something from the hold: a second of work, over and over until it's
 	-- done (playerSounds). What takes no time has only the work.
 	use_finish = function(e)
@@ -391,8 +392,36 @@ local function missileWarning(p, now)
 	end
 end
 
+-- A beam taking hold and losing it: yours on a container or a wreck, or a
+-- station's, gate's or mass driver's on you, which is bigger.
+local held, heldBy
+local function beams(p)
+	local dock = p.dockState and p.dockState.phase == "tractor" and p.dockState
+	local beam = p.towTarget or dock or p.driverTractor
+	if beam == (held or false) or not (beam or held) then return end
+	if beam then
+		Sound.ui("tow_on", p.towTarget and 1 or 1.2)
+		heldBy = p.towTarget and "you" or dock and "dock" or "driver"
+	elseif heldBy == "you" then
+		if not (held.removed or held.dead) then Sound.ui("tow_off")
+		elseif held.kind ~= "container" then Sound.ui("pickup_large") end      -- (on your berth; a container says so itself)
+	elseif heldBy == "dock" and not p.dockState or heldBy == "driver" and (p.driverCooldown or 0) > 0 then Sound.ui("tow_off", 1.2) end
+	held = beam or nil
+end
+
+-- The police looking you over: a pass every 1.3 s while they scan.
+local nextScan = 0
+local function scanned(p, now)
+	local ch = p.comms
+	local on = ch and ch.scriptId == "inspection" and ch.listener == p and (ch.node == "scanning" or ch.node == "bribeRefused")
+	if not on then nextScan = 0
+	elseif now >= nextScan then nextScan = now + 1.3; Sound.ui("scan") end
+end
+
 local function playerSounds(p, now)
 	missileWarning(p, now)
+	beams(p)
+	scanned(p, now)
 	local c = p.casting
 	if not c then working = nil
 	elseif (c ~= working or floor(c.t) > workAt) and c.time - c.t > 0.3 then

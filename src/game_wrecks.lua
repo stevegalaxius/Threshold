@@ -101,6 +101,7 @@ function Game:reap()
 					o.cargo[e.itemId] = (o.cargo[e.itemId] or 0) + 1
 					Ship.updateMass(o)
 					if o.isPlayer then self:toast("Drone returned", 1.2) end
+					events.emit("drone_back", o, e.itemId)
 				else
 					self:spawnPickup(x, y, e.itemId, 1)
 					if o.isPlayer then self:toast("No room for the drone", 1.2) end
