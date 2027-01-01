@@ -151,11 +151,14 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **In a fight:** `missile_warning` is one pulse; `missileWarning` in `src/sound.lua` sends them from the
   missile's side, every 0.5 s far off down to 0.075 s at the end. `dry` and `flare` are events for an empty
   gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.
-- **Out in space:** `beams` in `src/sound.lua` plays `tow_on` and `tow_off` when a tractor takes hold or loses
-  hold (yours, or a station's or gate's on you; something brought aboard isn't lost). `scanned` plays `scan`
-  for as long as the police do. Both are a transporter's air (`shimmer`): many pure tones, each swelling and
-  sinking by itself, on the whole-tone cluster Farnell's *Designing Sound* uses for the original, over low
-  harmonics. On octaves and fifths above 700 Hz it was too high and only glassy. A filter opening and shutting over them (womwomwom) was far too much.
+- **Out in space:** both of these last as long as what they stand for, so they are steady sounds and not
+  one-offs. `tow` is a low pad for as long as a beam holds something (yours, or a station's, gate's or mass
+  driver's on you, which is bigger); it sinks, opens up and quickens as the line stretches, so you hear the load.
+  As a noise for taking hold and another for letting go it was only a pickup. `scanned` in `src/sound.lua` moves
+  the police's beam over your ship and back: `sweep` climbs and crosses from one ear to the other with it, over
+  the `scan` pad. The pad alone was just a transporter: what makes it a scan is something going over you.
+  Both pads are too glassy with their notes above about 700 Hz, and a filter opening and shutting over them
+  (womwomwom) was far too much.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered

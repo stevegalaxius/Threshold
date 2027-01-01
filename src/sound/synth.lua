@@ -23,7 +23,7 @@ local bit = require("bit")
 local bxor, lshift, rshift, tobit = bit.bxor, bit.lshift, bit.rshift, bit.tobit
 local sqrt, sin, exp, tan, abs, max, min, floor, pi = math.sqrt, math.sin, math.exp, math.tan, math.abs, math.max, math.min, math.floor, math.pi
 
-local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7, struck = 7, shimmer = 7 } }
+local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7, struck = 7 } }
 local RATE = Synth.RATE
 local TAU = 2 * pi
 
@@ -231,40 +231,6 @@ local function stack(src, count, l, f0, f1, ft, long, s, pause)
 					src[i] = src[i] + y
 				end
 			end
-		end
-	end
-	local g = 1 / max(1e-6, total) ^ 0.5
-	for i = 0, count - 1 do src[i] = src[i] * g end
-	return s
-end
-
--- wave = "shimmer": a transporter's air. n pure tones on a cluster of whole
--- tones round f (the original's: every note of it a whole tone from the next),
--- with a root and fifth under it. Each is a little off (spread), and swells and
--- sinks at its own slow speed (alive = { from, to } times a second). None of
--- them starts or stops, so nothing is struck and nothing beats in step.
-local TONES = { 0.25, 0.5, 0.375, 0.5612, 0.63, 0.25, 0.7071, 0.7937, 0.5, 0.8909, 1, 0.375, 1.1225, 1.2599, 1.4142, 1.5874 }
-local function shimmer(src, count, l, f0, f1, ft, s, pause)
-	local n, spread, slope, total = l.n or 48, l.spread or 0.012, l.slope or 0.6, 0
-	local slow, quick = l.alive and l.alive[1] or 1.5, l.alive and l.alive[2] or 6
-	for k = 1, n do
-		local ratio = TONES[(k - 1) % #TONES + 1]
-		s = nextRandom(s); ratio = ratio * (1 + s * NOISE * spread)
-		s = nextRandom(s); local phase = abs(s * NOISE)
-		s = nextRandom(s); local life, rate = abs(s * NOISE), nil
-		s = nextRandom(s); rate = (slow + (quick - slow) * abs(s * NOISE)) / RATE
-		local amp = ratio ^ -slope
-		total = total + amp * amp * 0.375
-		local step = 0
-		for i = 0, count - 1 do
-			if pause and i % 8192 == 8191 then pause() end
-			if i % 32 == 0 then step = (f1 + (f0 - f1) * exp(-i / RATE / ft)) * ratio / RATE end
-			if step < 0.42 then
-				local up = 0.5 - 0.5 * math.cos(life * TAU)
-				src[i] = src[i] + sin(phase * TAU) * up * amp
-			end
-			phase = phase + step; if phase >= 1 then phase = phase - 1 end
-			life = life + rate; if life >= 1 then life = life - 1 end
 		end
 	end
 	local g = 1 / max(1e-6, total) ^ 0.5
@@ -523,8 +489,6 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 		src = ffi.new("float[?]", count)
 		if wave == "ring" then
 			s = ring(src, count, l, f0, long, scale ^ CUTOFF, s, pause); hold = count
-		elseif wave == "shimmer" then
-			s = shimmer(src, count, l, f0, f1, ft, s, pause)
 		elseif wave == "grains" then
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
 		elseif wave == "struck" then

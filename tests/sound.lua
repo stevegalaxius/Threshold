@@ -137,7 +137,7 @@ return function()
  Sound.start(link)
  local ok,err=xpcall(function()
   for id,r in pairs(Sound.recipes()) do
-   for _,k in ipairs({'layers','gain','drive','vary','takes','max','room','shell','lp','big','muted','even'}) do assert(r[k]==data.sounds[id][k],id..' lost its '..k..' on the way to the audio thread') end
+   for _,k in ipairs({'layers','gain','drive','vary','takes','max','room','shell','lp','big','muted'}) do assert(r[k]==data.sounds[id][k],id..' lost its '..k..' on the way to the audio thread') end
   end
   assert(sent.want and #sent.want>40,'nothing was asked for ahead of time')
   local p=g.player
@@ -212,18 +212,23 @@ return function()
    end
    local done,dropped=work(),work(1.5)
    assert(done=='310' and dropped=='201','using something sounds wrong: '..done..', cut short '..dropped)
-   -- a beam is heard taking hold and being lost, but a crate stowed isn't lost
+   -- a beam is heard for as long as it holds something, and strains with it
    local function heard(id) now=now+1;Sound.update(g);return has(sent.shots,id,Mixer.SHOT,0)~=nil end
-   local crate={kind='container'}
-   p.towTarget=crate;assert(heard('tow_on') and not heard('tow_on'),'taking something in tow should be heard once')
-   p.towTarget=nil;assert(heard('tow_off') and not heard('tow_off'),'losing the tow should be heard once')
-   p.towTarget=crate;heard('tow_on');crate.removed=true;p.towTarget=nil
-   assert(not heard('tow_off'),'a crate brought aboard was not lost')
+   local function steady(kind) now=now+.1;Sound.update(g);local at=has(sent.voices,kind,Mixer.VOICE,1);return at and sent.voices[at+10] end
+   local away=0
+   local crate={kind='container',radius=10,body={isDestroyed=function() return false end,getPosition=function() local x,y=p.body:getPosition();return x+away,y end}}
+   assert(not steady('tow'),'a tow is heard with nothing in tow')
+   p.towTarget=crate;local slack=steady('tow');away=600;local taut;for _=1,20 do taut=steady('tow') end
+   assert(slack==0 and taut and taut>.95,'a tow does not last, or strain with its load')
+   assert(not steady('tractor'),'the beam still hums as if it were looking for something')
+   p.towTarget=nil;assert(not steady('tow'),'the tow is heard after it was lost')
    events.emit('drone_back',p,'drone_s');assert(heard('drone_back'),'a drone came back silently')
-   -- the police scan only while they scan
-   local ch={scriptId='inspection',node='scanning',listener=p}
-   p.comms=ch;assert(heard('scan'),'a police scan is silent')
-   ch.node='clean';assert(not heard('scan'),'the scan went on after the verdict');p.comms=nil
+   -- the police scan only while they scan, from end to end and back, and not by eye
+   local ch={scriptId='inspection',node='scanning',listener=p,v={scanner=true}}
+   p.comms=ch;local from=steady('sweep');now=now+1.4;local to=steady('sweep')
+   assert(from and from<.1 and to>.9 and steady('scan'),'a police scan does not go over the ship')
+   ch.v.scanner=false;assert(not steady('scan'),'they scan you without a scanner')
+   ch.v.scanner=true;ch.node='clean';assert(not steady('scan'),'the scan went on after the verdict');p.comms=nil
   end)
   love.timer.getTime=clock;assert(okay,why)
   -- a captain's line is spoken, a syllable at a time, until the call ends

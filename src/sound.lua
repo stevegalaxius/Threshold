@@ -22,7 +22,8 @@ local Live = require("src.live_ships")
 local Sides = require("src.side_maps")
 local T = require("src.tuning")
 local Babble = require("src.sound.babble")
-local sqrt, min, max, abs, exp, floor = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor
+local Ship = require("src.ship")
+local sqrt, min, max, abs, exp, floor, sin, cos, pi = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor, math.sin, math.cos, math.pi
 
 local Sound = { on = false, volume = 0.7 }
 local thread, inbox, outbox
@@ -392,45 +393,59 @@ local function missileWarning(p, now)
 	end
 end
 
--- A beam taking hold and losing it: yours on a container or a wreck, or a
--- station's, gate's or mass driver's on you, which is bigger.
-local held, heldBy
-local function beams(p)
-	local dock = p.dockState and p.dockState.phase == "tractor" and p.dockState
-	local beam = p.towTarget or dock or p.driverTractor
-	if beam == (held or false) or not (beam or held) then return end
-	if beam then
-		Sound.ui("tow_on", p.towTarget and 1 or 1.2)
-		heldBy = p.towTarget and "you" or dock and "dock" or "driver"
-	elseif heldBy == "you" then
-		if not (held.removed or held.dead) then Sound.ui("tow_off")
-		elseif held.kind ~= "container" then Sound.ui("pickup_large") end      -- (on your berth; a container says so itself)
-	elseif heldBy == "dock" and not p.dockState or heldBy == "driver" and (p.driverCooldown or 0) > 0 then Sound.ui("tow_off", 1.2) end
-	held = beam or nil
+-- The same pad in both ears, each swelling in its own time.
+local function pad(kind, scale, gain, pull)
+	voice(kind .. "L", kind, scale, 0.1, gain, -0.55, 20000, 0.3, 1, 1, pull, 0)
+	voice(kind .. "R", kind, scale, 0.9, gain, 0.55, 20000, 0.3, 1, 1, pull, 0)
 end
 
--- The police looking you over: a pass every 1.3 s while they scan.
-local nextScan = 0
+-- A tractor beam with hold of something, for as long as it has: yours on a
+-- container or a ship, straining as the line stretches, or a station's, gate's
+-- or mass driver's on you, which is bigger. Still looking for something to
+-- hold, or reeling in a pickup, it only hums.
+local held
+local strain, strainAt = 0, 0
+local function beams(p, now)
+	local load, pulled = p.towTarget, p.dockState and p.dockState.phase == "tractor" or p.driverTractor
+	if load and load.body and not load.body:isDestroyed() then
+		local x, y = load.body:getPosition()
+		local stretch = Ship.distanceTo(p, x, y) - (load.radius or 0) - T.towLength
+		-- (it tugs and slackens as you turn: the beam takes up each tug over a moment.
+		-- 10 to 35 past the line's length is a hard pull)
+		if load ~= held then strain = 0 end
+		strain = strain + (max(0, min(1, stretch / 25)) - strain) * (1 - exp(-4 * min(0.1, max(0, now - strainAt))))
+		strainAt = now
+		pad("tow", 1, 0.4, strain)
+	elseif pulled then pad("tow", 1.6, 0.4, 0.25)
+	elseif p.intent.tractor then voice("tractor", "tractor", 1, 0.5, 0.4, 0, 20000, 0.2, 1, 1, p.tractorTarget and 1 or 0, 0) end
+	-- (on your berth: it clamps. A container brought aboard says so itself)
+	if held and not load and held.removed and held.kind ~= "container" then Sound.ui("pickup_large") end
+	held = load
+end
+
+-- The police scanning you: a beam that goes over your ship from end to end and
+-- back, 1.5 s each way, for as long as they do. Without a scanner they only look.
+local PASS, scanFrom = 1.5, nil
 local function scanned(p, now)
 	local ch = p.comms
 	local on = ch and ch.scriptId == "inspection" and ch.listener == p and (ch.node == "scanning" or ch.node == "bribeRefused")
-	if not on then nextScan = 0
-	elseif now >= nextScan then nextScan = now + 1.3; Sound.ui("scan") end
+	if not on or ch.v and ch.v.scanner == false then scanFrom = nil return end
+	scanFrom = scanFrom or now
+	local turn = (now - scanFrom) / PASS * pi
+	local at = 0.5 - 0.5 * cos(turn)
+	pad("scan", 1, 0.2, 0)
+	voice("sweep", "sweep", 1, 0.5, 0.34, (at - 0.5) * 1.3, 20000, 0.22, 1, 1, at, abs(sin(turn)))
 end
 
 local function playerSounds(p, now)
 	missileWarning(p, now)
-	beams(p)
+	beams(p, now)
 	scanned(p, now)
 	local c = p.casting
 	if not c then working = nil
 	elseif (c ~= working or floor(c.t) > workAt) and c.time - c.t > 0.3 then
 		working, workAt = c, floor(c.t)
 		Sound.ui("mend")
-	end
-	local pulled = p.dockState and p.dockState.phase == "tractor" or p.driverTractor
-	if p.intent.tractor or pulled then
-		voice("tractor", "tractor", 1, 0.5, 0.4, 0, 20000, 0.2, 1, 1, (pulled or p.tractorTarget or p.towTarget) and 1 or 0, 0)
 	end
 	-- Air: a planet's atmosphere, or the clouds of a gas giant.
 	local vx, vy = p.body:getLinearVelocity()
@@ -544,7 +559,7 @@ end
 function Sound.recipes()
 	local recipes = {}
 	for id, r in pairs(data.sounds) do
-		recipes[id] = { layers = r.layers, gain = r.gain, drive = r.drive, vary = r.vary, takes = r.takes, max = r.max, room = r.room, shell = r.shell, lp = r.lp, big = r.big, muted = r.muted, even = r.even }
+		recipes[id] = { layers = r.layers, gain = r.gain, drive = r.drive, vary = r.vary, takes = r.takes, max = r.max, room = r.room, shell = r.shell, lp = r.lp, big = r.big, muted = r.muted }
 	end
 	return recipes
 end
