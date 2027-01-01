@@ -243,16 +243,17 @@ sound { id = "eject", gain = 0.5, drive = 1.2, takes = 3, vary = 0.08, layers = 
 	{ wave = "noise", bp = 700, d = 0.014, gain = 0.6 },
 } }
 
--- The ship comes down, thump-thump, and the cradle takes hold of it. The last
--- hit leans in, stays under the landing and rings on into the air: a hit that
--- starts in one sample and is gone in 40 ms is heard as peaking and cut off.
-sound { id = "dock", gain = 0.8, drive = 0.2, vary = 0.05, max = 5, layers = {
+-- The ship comes down, thump-thump, and the cradle takes hold of it: the same
+-- clunk and air it lets go with (undock), so the two belong together. It
+-- stays under the landing (level with it, it clipped), and there is one take:
+-- now and then another came out with a spike.
+sound { id = "dock", gain = 0.8, drive = 0.4, takes = 1, vary = 0.05, max = 5, layers = {
 	{ wave = "shock", n = 26, len = 0.013, spread = 0.045, soft = 0.03, through = { 46, 24, 0.05, 0.5, 0.45 }, gain = 1 },
 	{ wave = "shock", n = 16, len = 0.0022, spread = 0.03, through = { 140, 26, 0.03, 0.45, 0.8 }, gain = 0.3, wide = true },
 	{ wave = "shock", n = 14, len = 0.009, spread = 0.03, soft = 0.03, at = 0.19, through = { 54, 24, 0.04, 0.5, 0.5 }, gain = 0.38 },
-	{ wave = "shock", n = 110, len = 0.012, spread = 0.045, soft = 0.05, rest = 1.5, at = 0.6, a = 0.012, through = { 52, 26, 0.1, 0.5, 0.85 }, gain = 0.62 },
-	{ wave = "shock", n = 12, len = 0.0009, spread = 0.02, soft = 0.01, at = 0.602, a = 0.002, through = { 330, 20, 0.03, 0.4, 0.9 }, gain = 0.2 },
-	{ wave = "fire", shape = { { 250, -14, 0.12, 0.3, 0.35 }, { 1200, 0, 0.12, 0.35, 0.32 }, { 4500, -4, 0.1, 0.3, 0.24 }, { 11000, -12, 0.08, 0.2, 0.16 } }, at = 0.68, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
+	{ wave = "shock", n = 14, len = 0.008, spread = 0.02, at = 0.6, a = 0.002, through = { 62, 30, 0.045, 0.45, 0.6 }, gain = 0.55 },
+	{ wave = "shock", n = 9, len = 0.0009, spread = 0.012, at = 0.605, through = { 330, 20, 0.018, 0.4, 0.8 }, gain = 0.25 },
+	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 0.82, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
 } }
 
 -- The cradle lets go of the whole ship at once, and the air comes after. The
