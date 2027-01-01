@@ -288,12 +288,13 @@ sound { id = "undock", gain = 0.46, drive = 0.4, takes = 1, seed = 9064, vary = 
 	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 } }
 
--- The player's own hull is nearly gone: a buzzer with a torn cone, down a
--- horn (the three bands are the horn's own notes).
+-- The player's own hull is nearly gone: a klaxon, its motor winding up and
+-- running down behind a horn (the three bands are the horn's own notes).
 sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 2600, layers = {
-	{ wave = "stack", f = { 104, 139, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 520, q = 1, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.6 }, drive = 3, gain = 0.8 },
-	{ wave = "stack", f = { 104, 139, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 1050, q = 2.2, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.6 }, drive = 3, gain = 0.55 },
-	{ wave = "stack", f = { 104, 139, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 1750, q = 3, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.6 }, drive = 3, gain = 0.25 },
+	{ wave = "stack", f = { 95, 212, 0.07 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 520, q = 1, a = 0.012, h = 0.25, d = 0.014, trem = { 38, 0.3 }, drive = 3, gain = 0.8 },
+	{ wave = "stack", f = { 95, 212, 0.07 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 1050, q = 2.2, a = 0.012, h = 0.25, d = 0.014, trem = { 38, 0.3 }, drive = 3, gain = 0.55 },
+	{ wave = "stack", f = { 95, 212, 0.07 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, bp = 1750, q = 3, a = 0.012, h = 0.25, d = 0.014, trem = { 38, 0.3 }, drive = 3, gain = 0.25 },
+	{ wave = "stack", f = { 205, 120, 0.05 }, n = 32, slope = 0.3, voices = 2, wobble = { 60, 0.03 }, at = 0.262, bp = 520, q = 1, a = 0.006, h = 0.06, d = 0.03, trem = { 38, 0.3 }, drive = 3, gain = 0.6 },
 	{ wave = "noise", bp = 700, q = 0.6, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.9 }, drive = 2, gain = 0.2 },
 } }
 
@@ -323,17 +324,15 @@ sound { id = "ui_close", gain = 0.17, vary = 0.03, layers = {
 	{ wave = "struck", object = "latch", at = 0.06, pitch = 0.45, from = 27, gain = 0.8 },
 } }
 
--- A scrap of radio, then a pager shaking on a desk, twice: its motor is a
--- weight off centre, and every turn of it knocks the case on the metal.
-sound { id = "notify", gain = 0.22, vary = 0.03, layers = {
-	{ wave = "noise", bp = { 2600, 1500, 0.05 }, q = 0.8, a = 0.002, h = 0.05, d = 0.012, rough = { 110, 0.8 }, gain = 0.3 },
-	{ wave = "struck", object = "click", pitch = 1.1, from = 80, gain = 0.35 },
-	{ wave = "struck", object = "tray", at = 0.09, pitch = 1.1, rattle = { 70, 164, 0.035, 0.1 }, upto = 25, long = 0.5, lp = 1900, gain = 0.5 },
-	{ wave = "struck", object = "latch", at = 0.09, pitch = 0.8, rattle = { 70, 164, 0.035, 0.1 }, from = 27, upto = 50, long = 0.4, lp = 3200, gain = 0.22 },
-	{ wave = "stack", f = { 90, 168, 0.03 }, n = 6, slope = 1.1, voices = 1, detune = 0, wobble = { 20, 0.03 }, at = 0.09, a = 0.02, h = 0.1, d = 0.03, lp = 700, gain = 0.17 },
-	{ wave = "struck", object = "tray", at = 0.29, pitch = 1.1, rattle = { 70, 164, 0.035, 0.15 }, upto = 25, long = 0.5, lp = 1900, gain = 0.5 },
-	{ wave = "struck", object = "latch", at = 0.29, pitch = 0.8, rattle = { 70, 164, 0.035, 0.15 }, from = 27, upto = 50, long = 0.4, lp = 3200, gain = 0.22 },
-	{ wave = "stack", f = { 90, 168, 0.03 }, n = 6, slope = 1.1, voices = 1, detune = 0, wobble = { 20, 0.03 }, at = 0.29, a = 0.02, h = 0.15, d = 0.03, lp = 700, gain = 0.17 },
+-- A message on a pocket radio: squelch, three quick notes from a small hard
+-- speaker, squelch. A nod to the PDA in S.T.A.L.K.E.R.
+sound { id = "notify", gain = 0.17, vary = 0.02, lp = 4200, layers = {
+	{ wave = "noise", bp = 1900, q = 0.7, at = 0, a = 0.002, h = 0.05, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.35 },
+	{ wave = "stack", f = 820, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.07, a = 0.002, h = 0.035, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.5 },
+	{ wave = "stack", f = 615, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.125, a = 0.002, h = 0.035, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.5 },
+	{ wave = "stack", f = 1030, n = 7, slope = 0.8, voices = 1, detune = 0, wobble = { 140, 0.012 }, at = 0.18, a = 0.002, h = 0.06, d = 0.005, bp = 1650, q = 0.6, drive = 2, rough = { 160, 0.35 }, gain = 0.5 },
+	{ wave = "noise", bp = 1900, q = 0.7, at = 0.06, a = 0.002, h = 0.19, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.07 },
+	{ wave = "noise", bp = 1300, q = 0.7, at = 0.25, a = 0.002, h = 0.035, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.22 },
 } }
 
 -- A channel opens: the key, the squelch, and it settles to nothing.
@@ -379,12 +378,21 @@ sound { id = "say_end", gain = 0.14, vary = 0.05, takes = 2, lp = 2200, layers =
 	{ wave = "struck", object = "click", at = 0.06, pitch = 0.65, from = 80, gain = 0.5 },
 } }
 
--- Trade done: ka-ching. A key goes down, the bell, and the drawer runs out
--- with the coins in it.
-sound { id = "cash", gain = 0.3, vary = 0.03, layers = {
-	{ wave = "struck", object = "latch", pitch = 0.7, from = 27, gain = 0.8 },
-	{ wave = "struck", object = "knock", at = 0.012, pitch = 0.8, gain = 0.7 },
-	{ wave = "struck", object = "bell", at = 0.1, from = 38, upto = 140, long = 0.8, stray = 0.003, gain = 1.7 },
-	{ wave = "struck", object = "tray", at = 0.2, pitch = 0.7, gain = 0.6 },
-	{ wave = "struck", object = "coins", at = 0.2, upto = 260, gain = 0.4 },
+-- Trade done: ka-ching. The lever's ratchet and the works dropping, a desk
+-- bell left to ring out (a second, smaller one is its shimmer), and the drawer
+-- running out to its stop with the coins in it.
+sound { id = "cash", gain = 0.25, vary = 0.02, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.9, from = 27, upto = 60, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.035, from = 27, upto = 60, gain = 0.6 },
+	{ wave = "struck", object = "latch", at = 0.066, pitch = 1.1, from = 27, upto = 60, gain = 0.7 },
+	{ wave = "struck", object = "crate", at = 0.1, pitch = 0.8, from = 30, gain = 1.1 },
+	{ wave = "struck", object = "knock", at = 0.1, pitch = 0.7, gain = 0.9 },
+	{ wave = "noise", bp = { 1800, 2600, 0.05 }, q = 0.6, a = 0.01, h = 0.07, d = 0.03, rough = { 60, 0.8 }, gain = 0.25 },
+	{ wave = "struck", object = "bell2", at = 0.15, pitch = 1.15, long = 1.1, stray = 0.002, gain = 1 },
+	{ wave = "struck", object = "bell", at = 0.15, pitch = 1.02, from = 38, upto = 140, long = 0.88, stray = 0.002, gain = 0.55 },
+	{ wave = "noise", hp = 5000, at = 0.15, a = 0.001, h = 0.004, d = 0.02, gain = 0.3 },
+	{ wave = "noise", bp = { 350, 650, 0.15 }, q = 0.7, at = 0.17, a = 0.03, h = 0.1, d = 0.03, rough = { 45, 0.8 }, gain = 0.35 },
+	{ wave = "struck", object = "tray", at = 0.37, pitch = 0.6, gain = 1 },
+	{ wave = "struck", object = "crate", at = 0.37, pitch = 0.65, from = 30, gain = 0.7 },
+	{ wave = "struck", object = "coins", at = 0.37, gain = 0.8 },
 } }

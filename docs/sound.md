@@ -143,9 +143,10 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   a bad radio) from the letters on the screen. Pitch, pace and lilt come from the captain's id, so each
   keeps their own. Only what is in quotes is spoken, or a bulletin being read out. The call window says
   when a line shows (`said`); a new line or the end of the call cuts it off.
-- **Alarm, pager, ka-ching:** the alarm is a low buzzer heard through a horn's three bands. The pager
-  (`notify`) is a real case knocked once for every turn of its motor (`rattle`), because a buzz made of
-  harmonics alone sounded like a synth. The till (`cash`) has a small bell measured up at 4.7 kHz, cut short.
+- **Alarm, notice, till:** the alarm is a klaxon, a low buzzer that winds up and runs down behind a horn's
+  three bands. `notify` is a message on a pocket radio, after the PDA in S.T.A.L.K.E.R.; a pager's buzz was
+  turned down twice. The till (`cash`) needs all of its parts to be heard as one: a ratchet, a bell
+  around 2.4 kHz that rings for a second, and a drawer with coins. A short bell alone wasn't a cash register.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered
