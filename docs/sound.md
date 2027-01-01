@@ -109,8 +109,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   ear hardly counts its lows. Blasts are played louder and marked `big`, so they stay
   in front of small sounds nearer by. Check a fight, not only one sound at a time.
 - **Lasers** are a monitor degaussing. The pulse is the beam's own voice (`wave = "beam"`)
-  falling away in a tenth of a second: two models of its own sounded worse,
-  and so did cutting it dead. The beam holds its strength for as long as it's on. A laser landing only sizzles: light doesn't strike anything.
+  sinking away over about half a second, before the next shot: two models
+  of its own sounded worse, and so did cutting it short. The beam holds its strength for as long as it's on. A laser landing only sizzles: light doesn't strike anything.
 - **Ray guns.** A low-pass closing fast on a blast is a laser gun, whatever is under it. A
   recipe is the blast up close; one marked `big` (blasts) or `muted` (guns) is muted by a filter the mixer sets from
   its distance and then leaves alone.

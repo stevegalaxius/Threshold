@@ -100,7 +100,8 @@ function Voices.beam(v, out, n)
 	v.age = (v.age or 0) + n / RATE
 	local on, hit = v.p1, v.p2
 	local slam, sag, relay = exp(-v.age / 0.42), exp(-v.age / 0.16), exp(-v.age / 0.013)
-	local held = 0.7 + 0.3 * slam
+	-- (v.dies: a pulse laser. The same slam, but nothing holds it up after)
+	local held = v.dies and slam or 0.7 + 0.3 * slam
 	local f = 61 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend * (1 + 0.06 * sag - 0.03 * hit)
 	local step, shake = f / RATE, (7 + 7 * slam) / RATE
 	local a1, a2, a3 = filter((760 + 900 * held + 330 * hit) * v.scale ^ -0.3, 0.6)

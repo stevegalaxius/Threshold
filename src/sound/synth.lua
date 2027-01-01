@@ -439,7 +439,7 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 			s = shock(src, count, l, long, s, pause); hold = l.d and hold or count
 		elseif wave == "beam" then
 			-- the beam laser itself (fetched here: voices.lua needs this file)
-			local v, beam = { rng = s, scale = scale, char = 0.5, bend = 1, p1 = 1, p2 = l.hit or 0 }, require("src.sound.voices").beam
+			local v, beam = { rng = s, scale = scale, char = 0.5, bend = 1, p1 = 1, p2 = l.hit or 0, dies = true }, require("src.sound.voices").beam
 			for i = 0, count - 1, 128 do
 				beam(v, src + i, min(128, count - i))
 				if pause and i % 4096 == 0 then pause() end

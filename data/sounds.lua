@@ -40,7 +40,8 @@
 	         shock  a blast as pressure: n jumps of it, len seconds each, over
 	                spread seconds. roll = how much longer the late ones are,
 	                soft = how fast they lose their edge. The base of any bang
-	         beam   the beam laser (voices.lua) switched on for h seconds.
+	         beam   the beam laser (voices.lua) sinking away from the moment
+	                it starts: on for h seconds, then out over d.
 	                hit = 0..1, how much it is burning something
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
@@ -105,10 +106,11 @@ sound { id = "fire_scatter", gain = 0.8, muted = true, drive = 1.8, takes = 4, v
 	{ wave = "fire", shape = { { 70, -2, 0.001, 0.03, 0.06 }, { 200, 0, 0.001, 0.03, 0.06 }, { 800, -6, 0.001, 0.025, 0.055 }, { 3000, -8, 0.0005, 0.02, 0.05 }, { 10000, -14, 0.0005, 0.01, 0.04 } }, gusts = { 8, 0.8 }, gain = 0.6, wide = true },
 } }
 
--- Pulse laser: the beam laser for a moment, falling away fast (cut dead, it
--- sounded chopped). Nothing else goes on top, so the two always sound like the same kind of weapon.
+-- Pulse laser: the beam laser for a moment. It sinks the way the beam did when
+-- it still faded, then goes, gone before the next shot (a small one fires every
+-- 0.63 s). Cut short or hurried out, it sounded chopped.
 sound { id = "fire_pulse", gain = 0.75, muted = true, takes = 4, vary = 0.04, layers = {
-	{ wave = "beam", h = 0.02, d = 0.05, gain = 1 },
+	{ wave = "beam", h = 0.25, d = 0.11, gain = 1 },
 } }
 
 -- Missile: kicked out of the tube, then the motor lights.
