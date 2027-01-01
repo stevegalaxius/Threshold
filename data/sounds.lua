@@ -40,8 +40,8 @@
 	         shock  a blast as pressure: n jumps of it, len seconds each, over
 	                spread seconds. roll = how much longer the late ones are,
 	                soft = how fast they lose their edge. The base of any bang
-	         coil   a monitor degaussing: power = how hard it slams on, dirt =
-	                how unevenly, h how long, d how fast it stops
+	         beam   the beam laser (voices.lua) switched on for h seconds.
+	                hit = 0..1, how much it is burning something
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
 	         fire   noise in some 25 bands, each with its own rise and fall:
@@ -105,11 +105,10 @@ sound { id = "fire_scatter", gain = 0.8, muted = true, drive = 1.8, takes = 4, v
 	{ wave = "fire", shape = { { 70, -2, 0.001, 0.03, 0.06 }, { 200, 0, 0.001, 0.03, 0.06 }, { 800, -6, 0.001, 0.025, 0.055 }, { 3000, -8, 0.0005, 0.02, 0.05 }, { 10000, -14, 0.0005, 0.01, 0.04 } }, gusts = { 8, 0.8 }, gain = 0.6, wide = true },
 } }
 
--- Pulse laser: a monitor degaussing, switched off. The relay thunks, the tin
--- slams, and it stops dead: left to ring down, it was a note.
-sound { id = "fire_pulse", gain = 0.66, muted = true, drive = 1, takes = 5, vary = 0.05, layers = {
-	{ wave = "shock", len = 0.0022, n = 8, spread = 0.005, through = { 130, 30, 0.012, 0.35, 0.6 }, gain = 0.7 },
-	{ wave = "coil", f = 60, power = 1.7, dirt = 0.35, h = 0.12, d = 0.0015, at = 0.006, hp = 40, gain = 0.8 },
+-- Pulse laser: the beam laser, on for a moment and off again. Nothing else
+-- goes on top, so the two always sound like the same kind of weapon.
+sound { id = "fire_pulse", gain = 0.6, muted = true, takes = 4, vary = 0.04, layers = {
+	{ wave = "beam", h = 0.15, d = 0.002, hp = 30, gain = 1 },
 } }
 
 -- Missile: kicked out of the tube, then the motor lights.
