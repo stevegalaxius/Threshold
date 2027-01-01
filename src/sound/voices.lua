@@ -92,34 +92,40 @@ end
 -- p1 on, p2 touching something. A beam laser: a monitor degaussing, held.
 -- A relay thumps and the coil slams on at far more than it can carry: mains
 -- hum pushed flat, shuddering like the picture did. The
--- shudder and the sag die away, but the strain (held) stays: when that faded
--- too, a beam held down was lost under the engine within two seconds. Touching something loads it down again and
--- the core buzzes. Every harmonic comes from the one note being pushed: a
+-- shudder dies away, but the strain (held) stays: when that faded too, a
+-- beam held down was lost under the engine within two seconds. Touching
+-- something loads it down again and the core buzzes. Every harmonic comes from the one note being pushed: a
 -- second voice or a resonant filter turns it into a synthesizer.
+-- What keeps the hum off a bass drum's: most of it is the core's pull at
+-- twice the note, and the core's plates chatter (lift), no two strokes quite
+-- the same. A pulse still opens with a kick, low and dropping.
 function Voices.beam(v, out, n)
 	v.age = (v.age or 0) + n / RATE
 	local on, hit = v.p1, v.p2
-	local slam, sag, relay = exp(-v.age / 0.42), exp(-v.age / 0.16), exp(-v.age / 0.013)
+	local slam, relay, snap = exp(-v.age / 0.42), exp(-v.age / 0.013), (v.dies and 0.2 or 0.5) * exp(-v.age / 0.006)
 	-- (v.dies: a pulse laser. The same slam, but nothing holds it up after)
 	local held = v.dies and slam or 0.7 + 0.3 * slam
-	local f = 61 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend * (1 + 0.06 * sag - 0.03 * hit)
+	local kick = v.dies and exp(-(v.age / 0.16) ^ 2) or 0
+	local f = 61 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend * (1 + 0.06 * (v.dies and exp(-v.age / 0.16) or 0) - 0.03 * hit)
 	local step, shake = f / RATE, (7 + 7 * slam) / RATE
 	local a1, a2, a3 = filter(((v.dies and 520 or 760) + 900 * held + 330 * hit) * v.scale ^ -0.3, 0.6)
 	local b1, b2, b3 = filter((640 + 500 * hit) * v.scale ^ -0.3, 0.6)
 	local push, depth = 1.3 + 7 * held + 2.2 * hit, 0.08 + 0.42 * slam + 0.1 * hit
 	local level, buzz, thump = 0.5 + 1.0 * held + 0.12 * hit, 0.1 + 0.35 * held + 0.75 * hit, relay * 1.6
+	local low = 0.08 + 0.32 * kick
 	local p, m = v.a or 0, v.b or 0.75
 	local x1, x2, z1, z2, r = v.x1 or 0, v.x2 or 0, v.z1 or 0, v.z2 or 0, v.rng
 	local spit, was, mean, settle = v.c or 0, v.d or 0, v.e or 0, TAU * 20 / RATE
+	local slack, plate, chatter = v.slack or 0.3, v.plate or 0, 50 * (1 - kick) * (0.5 + 0.5 * held)
 	for i = 0, n - 1 do
 		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		p = p + step; if p >= 1 then p = p - 1 end
+		p = p + step; if p >= 1 then p = p - 1; slack = 0.2 + 0.16 * abs(r * NOISE) end
 		m = m + shake; if m >= 1 then m = m - 1 end
 		local coil = (sin(p * TAU) + 0.35 * sin(2 * p * TAU + 0.6)) * push
 		coil = coil / (1 + abs(coil))
 		-- the core is pulled twice a cycle, whichever way the current runs
 		local core = coil * coil
-		local x = coil * 0.4 + (core - 0.4) * 1.5
+		local x = coil * low + (core - 0.4) * 1.5
 		local t3 = x - x2
 		local t1 = a1 * x1 + a2 * t3
 		local hum = x2 + a2 * x1 + a3 * t3
@@ -129,6 +135,11 @@ function Voices.beam(v, out, n)
 		local rattle = z2 + b2 * z1 + b3 * t3
 		z1, z2 = 2 * t1 - z1, 2 * rattle - z2
 		x = (hum * level + rattle * 1.7) * (1 - depth * (0.5 + 0.5 * sin(m * TAU)))
+		-- the plates lift off each other on every pull and clap back
+		local lift = max(0, core - slack)
+		lift = plate + (lift - plate) * 0.35
+		x = x + (lift - plate) * chatter + r * NOISE * snap
+		plate = lift
 		-- touching something: it fries
 		if hit > 0.01 and r * NOISE > 0.994 then spit = 1 end
 		spit = spit * 0.992
@@ -140,7 +151,7 @@ function Voices.beam(v, out, n)
 		x = x - mean
 		out[i] = x / (1 + abs(x) * 0.3) * on
 	end
-	v.a, v.b, v.x1, v.x2, v.z1, v.z2, v.rng, v.c, v.d, v.e = p, m, x1, x2, z1, z2, r, spit, was, mean
+	v.a, v.b, v.x1, v.x2, v.z1, v.z2, v.rng, v.c, v.d, v.e, v.slack, v.plate = p, m, x1, x2, z1, z2, r, spit, was, mean, slack, plate
 end
 
 -- p1 how far the drill is out and turning, p2 biting. The motor bogs down
