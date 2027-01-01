@@ -227,40 +227,30 @@ sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 
 
 -- Ship and station ------------------------------------------------------------
 
--- A crate lands in the hold and slides to a stop. You hear it a lot: short.
-sound { id = "pickup", gain = 0.42, drive = 0.3, takes = 4, vary = 0.1, layers = {
-	{ wave = "shock", n = 6, len = 0.0022, spread = 0.007, through = { 170, 20, 0.02, 0.45, 0.75 }, gain = 1 },
-	{ wave = "tear", f = { 130, 60, 0.15 }, strain = 0.9, at = 0.03, a = 0.02, h = 0.12, d = 0.045, through = { 260, 22, 0.018, 0.4, 0.9 }, gain = 0.5 },
+-- A crate is dropped in the hold, slides and comes to rest. The slide is only
+-- bearable well under the knocks: louder, it's digital noise.
+sound { id = "pickup", gain = 0.46, drive = 0.3, takes = 3, vary = 0.08, layers = {
+	{ wave = "shock", n = 6, len = 0.0022, spread = 0.007, through = { 170, 20, 0.02, 0.45, 0.75 }, gain = 0.8 },
+	{ wave = "tear", f = { 130, 60, 0.15 }, strain = 0.9, at = 0.03, a = 0.02, h = 0.15, d = 0.04, through = { 260, 22, 0.018, 0.4, 0.9 }, gain = 0.4 },
+	{ wave = "shock", n = 8, len = 0.005, spread = 0.012, at = 0.26, through = { 80, 22, 0.03, 0.45, 0.6 }, gain = 0.3 },
 } }
 
--- The hatch bangs open, the hold's air rushes out and is gone, and the crate
--- grinds out with it, faster and faster.
-sound { id = "eject", gain = 0.5, drive = 0.3, takes = 3, vary = 0.08, layers = {
-	{ wave = "shock", n = 8, len = 0.0035, spread = 0.01, through = { 105, 24, 0.032, 0.45, 0.7 }, gain = 1 },
-	{ wave = "shock", n = 5, len = 0.0015, spread = 0.008, at = 0.06, through = { 150, 22, 0.022, 0.45, 0.75 }, gain = 0.3 },
-	{ wave = "fire", shape = { { 200, 0, 0.004, 0.1, 0.11 }, { 700, -1, 0.004, 0.1, 0.1 }, { 2500, -7, 0.003, 0.07, 0.08 }, { 9000, -16, 0.002, 0.04, 0.05 } }, at = 0.01, gusts = { 7, 0.6 }, gain = 0.2, wide = true },
-	{ wave = "tear", f = { 55, 190, 0.22 }, strain = 0.8, at = 0.05, a = 0.05, h = 0.14, d = 0.05, through = { 230, 22, 0.018, 0.4, 0.9 }, gain = 0.45 },
+-- The undocking made small: the hatch lets go, and the air goes with it.
+sound { id = "eject", gain = 0.46, drive = 0.3, takes = 3, vary = 0.08, layers = {
+	{ wave = "shock", n = 12, len = 0.0055, spread = 0.014, through = { 78, 28, 0.035, 0.45, 0.6 }, gain = 1 },
+	{ wave = "shock", n = 8, len = 0.0008, spread = 0.01, at = 0.004, through = { 360, 20, 0.015, 0.4, 0.8 }, gain = 0.3 },
+	{ wave = "fire", shape = { { 250, -6, 0.01, 0.06, 0.12 }, { 1000, 0, 0.008, 0.08, 0.13 }, { 4000, -5, 0.006, 0.06, 0.1 }, { 11000, -14, 0.005, 0.03, 0.06 } }, at = 0.02, gusts = { 4, 0.5 }, gain = 0.05, wide = true },
 } }
 
--- The ship comes down on its legs, bounces once and settles. Then the airlock:
--- two bolts draw, the door grinds aside and meets its stop. Every landing of
--- something heavy is followed by smaller ones: a single clean knock sounds
--- like nothing in particular.
-sound { id = "dock", gain = 0.75, drive = 0.4, vary = 0.05, max = 5, layers = {
+-- The ship comes down, thump-thump, and the cradle takes hold of it: the same
+-- clunk and air it lets go with (undock), so the two belong together.
+sound { id = "dock", gain = 0.88, drive = 0.4, vary = 0.05, max = 5, layers = {
 	{ wave = "shock", n = 26, len = 0.013, spread = 0.045, soft = 0.03, through = { 46, 24, 0.05, 0.5, 0.45 }, gain = 1 },
 	{ wave = "shock", n = 16, len = 0.0022, spread = 0.03, through = { 140, 26, 0.03, 0.45, 0.8 }, gain = 0.3, wide = true },
 	{ wave = "shock", n = 14, len = 0.009, spread = 0.03, soft = 0.03, at = 0.19, through = { 54, 24, 0.04, 0.5, 0.5 }, gain = 0.38 },
-	{ wave = "tear", f = { 60, 18, 0.1 }, strain = 0.9, at = 0.2, a = 0.04, h = 0.06, d = 0.1, through = { 130, 26, 0.03, 0.4, 0.9 }, gain = 0.2, wide = true },
-	{ wave = "shock", n = 7, len = 0.0018, spread = 0.008, at = 0.62, through = { 190, 22, 0.026, 0.4, 0.75 }, gain = 0.8, pan = -0.35 },
-	{ wave = "shock", n = 4, len = 0.0006, spread = 0.01, at = 0.655, through = { 420, 16, 0.014, 0.4, 0.8 }, gain = 0.16, pan = -0.35 },
-	{ wave = "shock", n = 7, len = 0.002, spread = 0.008, at = 0.75, through = { 165, 22, 0.026, 0.4, 0.75 }, gain = 0.85, pan = 0.35 },
-	{ wave = "shock", n = 4, len = 0.0006, spread = 0.01, at = 0.79, through = { 380, 16, 0.014, 0.4, 0.8 }, gain = 0.16, pan = 0.35 },
-	{ wave = "fire", shape = { { 250, -10, 0.01, 0.05, 0.2 }, { 1200, 0, 0.008, 0.08, 0.2 }, { 4500, -5, 0.005, 0.06, 0.16 }, { 11000, -13, 0.005, 0.04, 0.1 } }, at = 0.77, gusts = { 4, 0.5 }, gain = 0.03, wide = true },
-	{ wave = "tear", f = { 90, 210, 0.12 }, strain = 0.7, at = 0.89, a = 0.08, h = 0.34, d = 0.02, through = { 120, 30, 0.028, 0.45, 0.92 }, rough = { 17, 0.5 }, gain = 0.13, pan = 0.1 },
-	{ wave = "fire", shape = { { 90, 0, 0.08, 0.34, 0.03 }, { 300, -3, 0.08, 0.34, 0.03 }, { 1200, -12, 0.1, 0.32, 0.03 } }, at = 0.89, gusts = { 5, 0.5 }, gain = 0.1 },
-	{ wave = "shock", n = 12, len = 0.006, spread = 0.014, at = 1.34, through = { 78, 28, 0.045, 0.45, 0.65 }, gain = 0.9 },
-	{ wave = "shock", n = 8, len = 0.003, spread = 0.012, at = 1.42, through = { 96, 26, 0.035, 0.45, 0.7 }, gain = 0.28 },
-	{ wave = "shock", n = 6, len = 0.002, spread = 0.01, at = 1.465, through = { 110, 24, 0.03, 0.45, 0.7 }, gain = 0.12 },
+	{ wave = "shock", n = 14, len = 0.008, spread = 0.02, at = 0.6, through = { 62, 30, 0.045, 0.45, 0.6 }, gain = 1 },
+	{ wave = "shock", n = 9, len = 0.0009, spread = 0.012, at = 0.605, through = { 330, 20, 0.018, 0.4, 0.8 }, gain = 0.35 },
+	{ wave = "fire", shape = { { 250, -14, 0.1, 0.3, 0.3 }, { 1200, 0, 0.05, 0.35, 0.28 }, { 4500, -4, 0.03, 0.3, 0.2 }, { 11000, -12, 0.02, 0.2, 0.14 } }, at = 0.82, gusts = { 4, 0.5 }, gain = 0.017, wide = true },
 } }
 
 -- The cradle lets go of the whole ship at once, and the air comes after. The

@@ -118,9 +118,11 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   its distance and then leaves alone.
 - **Taps.** A recorded blast swells and holds for half a second or more. One that
   is loudest at once and dies is something being hit.
-- **Abstract.** A row of clean knocks is machinery in general. Tell one thing that happens,
-  in order (it lands, it bounces, it settles, the door opens), let heavy parts land more than
-  once, and join two knocks with whatever slides between them.
+- **Pipes and static.** Many small knocks heard through something around 100 to 200 Hz are PVC
+  pipes, and `tear` or `grains` on top is digital noise, whatever it's meant to be scraping.
+  Few knocks, each heavy (`through` from 45 to 80 Hz, with a quieter bright one on its front), and
+  air for the movement. Taking the loudest layer out of a recipe turns up all the others:
+  compare the levels before and after.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
   has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
   a monitor degaussing.
