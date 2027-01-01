@@ -104,7 +104,7 @@ function Voices.beam(v, out, n)
 	local held = v.dies and slam or 0.7 + 0.3 * slam
 	local f = 61 * v.scale ^ -0.3 * (0.92 + 0.16 * v.char) * v.bend * (1 + 0.06 * sag - 0.03 * hit)
 	local step, shake = f / RATE, (7 + 7 * slam) / RATE
-	local a1, a2, a3 = filter((760 + 900 * held + 330 * hit) * v.scale ^ -0.3, 0.6)
+	local a1, a2, a3 = filter(((v.dies and 520 or 760) + 900 * held + 330 * hit) * v.scale ^ -0.3, 0.6)
 	local b1, b2, b3 = filter((640 + 500 * hit) * v.scale ^ -0.3, 0.6)
 	local push, depth = 1.3 + 7 * held + 2.2 * hit, 0.08 + 0.42 * slam + 0.1 * hit
 	local level, buzz, thump = 0.5 + 1.0 * held + 0.12 * hit, 0.1 + 0.35 * held + 0.75 * hit, relay * 1.6
