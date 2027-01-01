@@ -224,7 +224,7 @@ return function()
    local armor=p.armor
    p.repairOrder={};local bolts=0
    for _=1,40 do now=now+.1;p.armor=p.armor+.1;Sound.update(g);for n=1,3 do if has(sent.shots,'wrench_'..n,Mixer.SHOT,0) then bolts=bolts+1 end end end
-   assert(bolts>=3 and bolts<=4,'repairs sound wrong: '..bolts..' bolts in 4 s')
+   assert(bolts==2,'repairs sound wrong: '..bolts..' bolts in 4 s')
    p.repairOrder=nil;now=now-.9;assert(heard('mend_done') and not heard('mend_done'),'the end of the repairs should be heard once')
    p.repairOrder={};now=now+1;assert(not heard('wrench_1') and not heard('wrench_2') and not heard('wrench_3'),'a bay with no steel is at work')
    p.repairOrder=nil;p.armor=armor

@@ -159,10 +159,11 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   Neither may have a chord: one machine's note is fine, but two notes in tune are music, and the pads and
   the transporter's shimmer that came before these were turned down for it, however good they sounded.
 - **At the station:** `repairs` in `src/sound.lua` runs an impact wrench (`wrench_1` to `wrench_3`) on a bolt
-  every couple of seconds while your armor goes up, then `mend_done`. What makes it a wrench is steel struck 23 times
-  a second, each blow clear of the next, and the motor stopped and winding up again between them; with the motor or the
-  hull louder than the blows it was a slow servo. `handled` is the event for your hands in a hold (`src/ui/cargo.lua`): `up_*` and
-  `down_*` in four sizes, and `fit` and `unfit` for a module.
+  every couple of seconds while your armor goes up, then `mend_done`. It is off around the hull, dull and
+  quiet, with gaps: you hear it for minutes while you do something else. A wrench is the motor stopped by each
+  blow and winding up again, and the puff of air. The blows are noise: with resonances, the same few notes 15
+  times a second were a bone xylophone. `handled` is the event for your hands in a hold (`src/ui/cargo.lua`):
+  `up_*` and `down_*` in four sizes, and `fit` and `unfit` for a module.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered

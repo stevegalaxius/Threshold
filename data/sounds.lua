@@ -362,19 +362,19 @@ sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 
 -- At the station ------------------------------------------------------------
 
--- Your ship being repaired, for as long as it takes (src/sound.lua): an impact
--- wrench on the hull, a bolt at a time, some quicker than others. mend_done says
--- it's finished.
-sound { id = "wrench_1", gain = 0.26, drive = 1, vary = 0.04, room = { 0.3, 0.12, 4000 }, layers = {
-	{ wave = "wrench", f = 760, blows = 23, spin = 0.1, run = 0.75, tone = 1, clank = 1, body = 1, air = 1, a = 0.004, h = 0.81, d = 0.07, gain = 1 },
+-- Your ship being repaired, for as long as it takes: someone with an impact
+-- wrench, a bolt at a time. src/sound.lua keeps it in the background, off around
+-- the hull. mend_done says it's finished.
+sound { id = "wrench_1", gain = 0.34, drive = 1.4, vary = 0.05, layers = {
+	{ wave = "wrench", f = 520, blows = 15, spin = 0.16, run = 0.85, tone = 0.75, clank = 1, body = 1.5, air = 0.8, a = 0.004, h = 0.91, d = 0.07, gain = 1 },
 } }
 
-sound { id = "wrench_2", gain = 0.26, drive = 1, vary = 0.04, room = { 0.3, 0.12, 4000 }, layers = {
-	{ wave = "wrench", f = 760, blows = 23, spin = 0.1, run = 0.48, tone = 1, clank = 1, body = 1, air = 1, a = 0.004, h = 0.54, d = 0.07, gain = 1 },
+sound { id = "wrench_2", gain = 0.34, drive = 1.4, vary = 0.05, layers = {
+	{ wave = "wrench", f = 520, blows = 15, spin = 0.16, run = 0.5, tone = 0.75, clank = 1, body = 1.5, air = 0.8, a = 0.004, h = 0.56, d = 0.07, gain = 1 },
 } }
 
-sound { id = "wrench_3", gain = 0.26, drive = 1, vary = 0.04, room = { 0.3, 0.12, 4000 }, layers = {
-	{ wave = "wrench", f = 760, blows = 23, spin = 0.1, run = 1.05, tone = 1, clank = 1, body = 1, air = 1, a = 0.004, h = 1.11, d = 0.07, gain = 1 },
+sound { id = "wrench_3", gain = 0.34, drive = 1.4, vary = 0.05, layers = {
+	{ wave = "wrench", f = 520, blows = 15, spin = 0.16, run = 1.2, tone = 0.75, clank = 1, body = 1.5, air = 0.8, a = 0.004, h = 1.26, d = 0.07, gain = 1 },
 } }
 
 -- A module fitted: along its rails, home, and two bolts. Taken out: the bolts, and

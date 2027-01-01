@@ -243,58 +243,59 @@ end
 -- hammer is thrown at the anvil blows times a second until run is over: each blow
 -- stops the motor nearly dead and it winds up again, which is most of what you
 -- know it by. clank, body and air are how much of the steel, of what the bolt is
--- in and of the exhaust; tone moves the steel up or down.
-local STEEL = { 0.52, 1, 0.71, 0.9, 1, 1, 1.37, 0.95, 1.83, 0.8, 2.29, 0.75, 2.97, 0.6, 3.61, 0.45, 4.7, 0.3 }   -- ratio, level
-local FRAME = { 148, 1, 231, 0.9, 367, 0.7, 545, 0.45 }                                                           -- Hz, level
+-- in and of the exhaust; tone moves the steel up or down. Nothing in it rings: a
+-- blow is a crack and its rebound, all noise. With resonances, however many and
+-- short, the same few notes 20 times a second are a xylophone.
 local function wrench(src, count, l, s, pause)
-	local spin, run, full, tone = l.spin or 0.12, l.run or 0.6, TAU * l.f / RATE, l.tone or 1
+	local spin, run, full, tone = l.spin or 0.12, l.run or 0.6, l.f / RATE, l.tone or 1
 	local clank, body, air = l.clank or 1, l.body or 1, l.air or 1
-	local nS, nF = #STEEL / 2, #FRAME / 2
-	local modes = nS + nF
-	local y1, y2, b1, b2, kick = ffi.new("double[?]", modes), ffi.new("double[?]", modes), ffi.new("double[?]", modes), ffi.new("double[?]", modes), ffi.new("double[?]", modes)
-	local function tune(tight)          -- (a bolt rings higher as it takes the strain)
-		for k = 0, modes - 1 do
-			local steel = k < nS
-			local f = steel and 1650 * tone * STEEL[k * 2 + 1] * (1 + 0.1 * tight) or FRAME[(k - nS) * 2 + 1] * (1 + 0.04 * tight)
-			local tau = steel and 0.012 / STEEL[k * 2 + 1] ^ 0.6 or 0.011
-			local w, r = TAU * min(0.45, f / RATE), exp(-1 / (tau * RATE))
-			b1[k], b2[k] = 2 * r * math.cos(w), -r * r
-			kick[k] = sin(w) * (steel and STEEL[k * 2 + 2] * clank * 0.5 or FRAME[(k - nS) * 2 + 2] * body * 0.3)
-		end
+	local speed, phase, next, blow, off = 0, 0, spin * RATE, 0, run * RATE
+	local crack, steel, thud, puff, again, hard = 0, 0, 0, 0, -1, 1
+	local dCrack, dSteel, dThud, dPuff = exp(-1 / (0.0012 * RATE)), exp(-1 / (0.0075 * RATE)), exp(-1 / (0.011 * RATE)), exp(-1 / (0.02 * RATE))
+	local function band(f, q)
+		local g, k = tan(pi * min(0.45, f / RATE)), 1 / q
+		local a = 1 / (1 + g * (g + k))
+		return a, g * a, g * g * a, k
 	end
-	tune(0)
-	local speed, phase, next, blow, puff, burst, hard = 0, 0, spin * RATE, 0, 0, 0, 1
-	local z1, z2, h1, off = 0, 0, 0, run * RATE
+	local a1, a2, a3, ak = band(2500 * tone, 0.55)
+	local b1, b2, b3, bk = band(165, 0.8)
+	local c1, c2, c3, ck = band(1500, 0.5)
+	local x1, x2, y1, y2, z1, z2 = 0, 0, 0, 0, 0, 0
 	for i = 0, count - 1 do
-		if pause and i % 4096 == 4095 then pause() end
+		if pause and i % 8192 == 8191 then pause() end
 		local on = i < off
 		if on and i >= next then
-			s = nextRandom(s); hard = (blow % 2 == 0 and 1 or 0.82) * (1 + 0.16 * s * NOISE)
-			s = nextRandom(s); next = i + RATE / l.blows * (1 + 0.07 * s * NOISE) * (1 + 0.35 * exp(-blow / 1.5))
-			blow = blow + 1; burst = 44; puff = 1
+			s = nextRandom(s); hard = (blow % 2 == 0 and 1 or 0.8) * (1 + 0.2 * s * NOISE)
+			s = nextRandom(s); next = i + RATE / l.blows * (1 + 0.08 * s * NOISE) * (1 + 0.35 * exp(-blow / 1.5))
+			s = nextRandom(s); again = i + floor((0.0065 + 0.002 * s * NOISE) * RATE)
+			-- (no two land on the same spot: each has its own colour)
+			s = nextRandom(s); a1, a2, a3, ak = band(2500 * tone * (1 + 0.22 * s * NOISE), 0.55)
+			blow = blow + 1; crack, steel, thud, puff = hard, hard, hard, hard
 			speed = speed * 0.18
-			tune(1 - exp(-blow / 6))
-		end
+		elseif i == again then crack, steel = crack + hard * 0.5, steel + hard * 0.45 end
 		-- the motor winds up under air, and runs down without it
 		speed = speed + ((on and 1 or 0) - speed) * (on and (blow > 0 and 0.0011 or 0.0007) or 0.0006)
-		phase = phase + full * speed; if phase > TAU then phase = phase - TAU end
 		s = nextRandom(s); local n = s * NOISE
-		local x = 0
-		if burst > 0 then x = n * hard * burst / 44 * 0.9 + (burst == 44 and hard * 2.2 or 0); burst = burst - 1 end
-		local y = 0
-		for k = 0, modes - 1 do
-			local v = b1[k] * y1[k] + b2[k] * y2[k] + x * kick[k]
-			y2[k] = y1[k]; y1[k] = v
-			y = y + v
-		end
-		-- the exhaust: chopped by the vanes, and let go in a puff on every blow
-		puff = puff * 0.9982
-		local chop = 0.5 + 0.5 * sin(phase)
-		z1 = z1 + (n - z1) * 0.42; z2 = z2 + (z1 - z2) * 0.07
-		local hiss = (z1 - z2) * (chop * chop * speed * 0.5 + puff * 0.55 * hard + speed * 0.12)
-		local whine = (chop ^ 3 - 0.31) * speed * 0.3
-		y = y + (hiss + whine) * air
-		src[i] = y + (y - h1) * 0.35; h1 = y
+		phase = phase + full * speed * (1 + 0.25 * n); if phase >= 1 then phase = phase - 1 end
+		s = nextRandom(s); local m = s * NOISE
+		crack, steel, thud, puff = crack * dCrack, steel * dSteel, thud * dThud, puff * dPuff
+		local t3 = n * (steel + crack * 1.5) - x2
+		local t1 = a1 * x1 + a2 * t3
+		local t2 = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
+		local hit = (ak * t1 + n * crack * 0.7) * clank
+		t3 = m * thud - y2
+		t1 = b1 * y1 + b2 * t3
+		t2 = y2 + b2 * y1 + b3 * t3
+		y1, y2 = 2 * t1 - y1, 2 * t2 - y2
+		hit = hit + bk * t1 * body * 4
+		-- each vane lets its bit of air go: a rasp, and a puff after every blow
+		local vane = (1 - phase) ^ 3
+		t3 = m * (vane * speed * 0.9 + speed * 0.15 + puff * 0.7) - z2
+		t1 = c1 * z1 + c2 * t3
+		t2 = z2 + c2 * z1 + c3 * t3
+		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
+		src[i] = hit + (ck * t1 * 0.8 + (vane - 0.25) * speed * 0.16) * air
 	end
 	return s
 end

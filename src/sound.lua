@@ -420,21 +420,26 @@ local function scanned(p, now)
 	voice("scan", "scan", 1, 0.5, 0.5, (at - 0.5) * 1.3, 20000, 0.2, 1, 1, at, 0)
 end
 
--- Your ship in the repair bay: a bolt every couple of seconds while the armor
--- goes up, and a plate pressed home at the end. None while the bay waits for steel.
-local BOLTS = { "wrench_1", 1.5, "wrench_2", 1.2, "wrench_3", 2, "wrench_2", 0.9, "wrench_1", 2.3, "wrench_3", 2.6 }
+-- Your ship in the repair bay: someone at work around the hull while the armor
+-- goes up, a few bolts and a while of nothing, and a plate pressed home at the
+-- end. You'll be at something else meanwhile, so it stays in the background. None
+-- while the bay waits for steel. Each: what, seconds to the next, side, how near.
+local BOLTS = {
+	"wrench_1", 1.5, -0.5, 1, "wrench_2", 2.9, -0.45, 0.9, "wrench_3", 3.4, 0.35, 0.8,
+	"wrench_2", 1.1, 0.6, 0.7, "wrench_1", 2.9, 0.55, 0.75, "wrench_3", 4.2, -0.2, 1,
+}
 local armor, armorAt, bolt, nextBolt = nil, -1, 1, nil
 local function repairs(p, now)
 	local order = p.repairOrder
 	if (order or nextBolt) and armor and (p.armor or 0) > armor then armorAt = now end
 	armor = p.armor
 	if not order then
-		if nextBolt and now - armorAt < 1 then Sound.ui("mend_done", 0.9) end
+		if nextBolt and now - armorAt < 1 then Sound.ui("mend_done", 0.6) end
 		nextBolt = nil
 	elseif now - armorAt < 1 and now >= (nextBolt or 0) then
-		Sound.ui(BOLTS[bolt], 0.8)
+		shot(BOLTS[bolt], 1, 0.5 * BOLTS[bolt + 3], BOLTS[bolt + 2], 1700, 0.5)
 		nextBolt = now + BOLTS[bolt + 1]
-		bolt = (bolt + 1) % #BOLTS + 1
+		bolt = (bolt + 3) % #BOLTS + 1
 	end
 end
 
