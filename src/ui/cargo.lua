@@ -44,6 +44,7 @@
 ]]
 
 local data = require("src.data")
+local events = require("src.events")
 local ShipEntry=require('src.inventory.ship_entry')
 local function itemFor(id) return data.items[id] or ShipEntry.item(id) end
 local Ship = require("src.ship")
@@ -459,6 +460,10 @@ function changed(side)
 	end
 end
 
+-- What your hands just did with an item, for the sound of it: "up" off its place,
+-- "down" in a new one, "fit" to a slot of the ship or "unfit" from it.
+local function did(what, item, count) events.emit("handled", what, item, count) end
+
 -- Move a whole stack into a hold; returns how many went in. A loaded
 -- container goes as itself (the same stack, so its cargo comes along).
 -- (s keeps the origin of whatever didn't fit: src/cargo_tags.lua)
@@ -602,6 +607,7 @@ local function returnHand(game)
 		local p = game.player
 		p.loadout[f.slot] = h.id
 		Ship.refit(p)
+		did("fit", h.id, 1)
 		return
 	end
 	if f.stack and f.stack.n > 0 then
@@ -738,12 +744,13 @@ end
 -- With the market up that's the trade grid, unless across is set.
 local function quickMove(game, L, r, s, across)
 	if trading() and game.state == "docked" and not across then
+		local id, n = s.id, min(s.n, (select(3, Shapes.of(s.id))))
 		if r.side.trade then
 			Grid.remove(r.g, s)
 			sendHome(game, s)
-		elseif not toTrade(L, r, s) then
-			game:toast("THE TRADE GRID IS FULL", 1.2)
-		end
+			did("down", id, n)
+		elseif toTrade(L, r, s) then did("down", id, n)
+		else game:toast("THE TRADE GRID IS FULL", 1.2) end
 		return
 	end
 	local other = destination(L, r)
@@ -754,23 +761,27 @@ local function quickMove(game, L, r, s, across)
 	s.n = s.n - k
 	if s.n <= 0 then Grid.remove(r.g, s) end
 	changed(r.side); changed(other)
+	did("down", s.id, k)
 end
 
 -- Take All: everything that fits goes into your hold.
 local function takeAll(game, L, side)
 	local mine = playerSideOf(L)
 	if not mine then return end
-	local full = false
+	local full, most, item, count = false, 0, nil, nil
 	for _, g in ipairs(side.hold.grids) do
 		for i = #g.stacks, 1, -1 do
 			local s = g.stacks[i]
 			local k = moveInto(mine.hold, s)
 			s.n = s.n - k
+			local size = k * (itemFor(s.id).volume or 0.5)
+			if size > most then most, item, count = size, s.id, k end
 			if s.n <= 0 then Grid.remove(g, s) else full = true end
 		end
 	end
 	if full then game:toast("HOLD FULL", 1.2) end
 	changed(side); changed(mine)
+	if item then did("down", item, count) end          -- (the biggest of it speaks for the lot)
 end
 
 
@@ -818,6 +829,7 @@ local function takeFromSlot(game, L, r)
 		dx = 0, dy = 0, side = playerSide(L), from = { slot = r.i } }
 	p.loadout[r.i] = false
 	Ship.refit(p)
+	did("unfit", id, 1)
 end
 
 -- Fit the module in hand into slot i. Whatever was there goes where the
@@ -853,6 +865,7 @@ local function fitHand(game, L, i)
 	Cargo.hand = nil
 	p.loadout[i] = h.id
 	Ship.refit(p)
+	did("fit", h.id, 1)
 	for _, side in ipairs(L.sides) do changed(side) end
 	return true
 end
@@ -1140,6 +1153,7 @@ function Cargo.press(game, mx, my, button, mods)
 		end
 		Cargo.hand = hand
 		changed(r.side)
+		did("up", hand.id, take)
 	end
 	return true
 end
@@ -1205,6 +1219,7 @@ function Cargo.mousereleased(game, mx, my, button)
 				local k = moveInto(side.hold, h)
 				if h.from.slot then h.from = { grid = game.player.hold.grids[1], hold = game.player.hold, x = -1, y = -1 } end
 				h.n = h.n - k
+				if k > 0 then did("down", h.id, k) end
 				if h.n > 0 then game:toast("NO ROOM", 1); Cargo.hand = h; returnHand(game) end
 				changed(side); changed(h.side)
 			else finish(game, L) end
@@ -1222,6 +1237,7 @@ function Cargo.mousereleased(game, mx, my, button)
 		local k = min(cap - target.n, h.n)
 		target.origin = Tags.combine(target.origin, (Tags.takeFrom(h, k, nil)))
 		target.n, h.n = target.n + k, h.n - k
+		did("down", h.id, k)
 		if r.side.trade then keepRefused(game, target) end
 		if h.n > 0 then returnHand(game) else Cargo.hand = nil end
 		changed(r.side); changed(h.side)
@@ -1230,6 +1246,8 @@ function Cargo.mousereleased(game, mx, my, button)
 		local placed = { id = h.id, n = h.n, x = x, y = y, w = h.w, h = h.h, rot = h.rot, inner = h.inner, shipRecord=h.shipRecord,
 			owner = r.side.trade and h.owner or nil, home = r.side.trade and h.home or nil, resale = (r.side.trade or r.side.market) and h.resale or nil, wear = h.wear, origin = h.origin }
 		Grid.place(r.g, placed)
+		-- (a click only lifts it and lets go)
+		if r.g ~= h.from.grid or x ~= h.from.x or y ~= h.from.y or h.rot ~= h.rot0 then did("down", h.id, h.n) end
 		if r.side.trade then keepRefused(game, placed); if placed.n <= 0 then Grid.remove(r.g, placed) end end
 		changed(r.side); changed(h.side)
 	elseif Cargo.ejects(game, mx, my) then

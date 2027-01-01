@@ -271,6 +271,9 @@ local listeners = {
 		if mine(e) then Sound.ui(working and "mend_done" or "mend") end
 	end,
 	use_cancel = function(e) if mine(e) and working then Sound.ui("mend_off") end end,
+	handled = function(what, item, count)
+		Sound.ui((what == "fit" or what == "unfit") and what or Sound.cargo(what, item, count))
+	end,
 	trade = function() Sound.ui("cash") end,
 	sellship = function() Sound.ui("cash") end,
 	buyship = function() Sound.ui("cash") end,
@@ -417,10 +420,29 @@ local function scanned(p, now)
 	voice("scan", "scan", 1, 0.5, 0.5, (at - 0.5) * 1.3, 20000, 0.2, 1, 1, at, 0)
 end
 
+-- Your ship in the repair bay: a weld every couple of seconds while the armor
+-- goes up, and a plate pressed home at the end. None while the bay waits for steel.
+local WELDS = { "weld_1", 1.6, "weld_2", 1.8, "weld_3", 1.2, "weld_2", 2.4, "weld_1", 2, "weld_3", 1.5 }
+local armor, armorAt, weld, nextWeld = nil, -1, 1, nil
+local function repairs(p, now)
+	local order = p.repairOrder
+	if (order or nextWeld) and armor and (p.armor or 0) > armor then armorAt = now end
+	armor = p.armor
+	if not order then
+		if nextWeld and now - armorAt < 1 then Sound.ui("mend_done", 0.9) end
+		nextWeld = nil
+	elseif now - armorAt < 1 and now >= (nextWeld or 0) then
+		Sound.ui(WELDS[weld], 0.8)
+		nextWeld = now + WELDS[weld + 1]
+		weld = (weld + 1) % #WELDS + 1
+	end
+end
+
 local function playerSounds(p, now)
 	missileWarning(p, now)
 	beams(p)
 	scanned(p, now)
+	repairs(p, now)
 	local c = p.casting
 	if not c then working = nil
 	elseif (c ~= working or floor(c.t) > workAt) and c.time - c.t > 0.3 then

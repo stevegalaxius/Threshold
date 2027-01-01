@@ -158,6 +158,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   back, and each stretch of the ship has its own beat.
   Neither may have a chord: one machine's note is fine, but two notes in tune are music, and the pads and
   the transporter's shimmer that came before these were turned down for it, however good they sounded.
+- **At the station:** `repairs` in `src/sound.lua` plays a weld (`weld_1` to `weld_3`) every couple of seconds while
+  your armor goes up, then `mend_done`. `handled` is the event for your hands in a hold (`src/ui/cargo.lua`): `up_*` and
+  `down_*` in four sizes, and `fit` and `unfit` for a module.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered

@@ -22,6 +22,8 @@
 	rock_broken(game, x, y, radius), flare(game, ship), with game the map it
 	happened in; dry(ship, slot) for a trigger pulled with nothing to fire,
 	drone_back(ship, item) for a drone back in its bay;
+	handled(what, item, count) for you moving something by hand in a hold: what is
+	up, down, fit or unfit (src/ui/cargo.lua);
 	notice(n) for a new notification, window(open) for a screen opening or closing,
 	said(text, who, opening) for a line from the other side showing in the call
 	window (opening: the first of a call; no text: the call is over).

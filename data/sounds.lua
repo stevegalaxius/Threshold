@@ -357,6 +357,85 @@ sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
 	{ wave = "struck", object = "latch", at = 0.21, pitch = 0.65, from = 27, gain = 0.6 },
 } }
 
+-- At the station ------------------------------------------------------------
+
+-- Your ship being repaired, for as long as it takes (src/sound.lua): a welder at
+-- work on the hull, heard from inside. Three welds, long and short, each ending
+-- with the slag knocked off. mend_done says it's finished.
+sound { id = "weld_1", gain = 0.24, vary = 0.05, room = { 0.5, 0.3, 1500 }, lp = 3600, layers = {
+	{ wave = "struck", object = "click", pitch = 0.8, from = 89, upto = 112, gain = 0.5 },
+	{ wave = "stack", f = 100, n = 36, slope = 0.35, voices = 2, detune = 0.002, wobble = { 70, 0.02 }, at = 0.03, lp = 1500, a = 0.008, h = 0.55, d = 0.02, trem = { 17, 0.35 }, gain = 0.55 },
+	{ wave = "grains", lo = 900, hi = 3800, rate = 95, len = 0.0035, at = 0.03, q = 1.6, a = 0.005, h = 0.55, d = 0.03, gain = 0.5 },
+	{ wave = "struck", object = "knock", at = 0.89, pitch = 1.15, gain = 0.55 },
+	{ wave = "struck", object = "plate", at = 0.89, pitch = 1.6, long = 0.35, gain = 0.3 },
+} }
+
+sound { id = "weld_2", gain = 0.24, vary = 0.05, room = { 0.5, 0.3, 1500 }, lp = 3600, layers = {
+	{ wave = "struck", object = "click", pitch = 0.8, from = 89, upto = 112, gain = 0.5 },
+	{ wave = "stack", f = 100, n = 36, slope = 0.35, voices = 2, detune = 0.002, wobble = { 70, 0.02 }, at = 0.03, lp = 1500, a = 0.008, h = 0.9, d = 0.02, trem = { 17, 0.35 }, gain = 0.55 },
+	{ wave = "grains", lo = 900, hi = 3800, rate = 95, len = 0.0035, at = 0.03, q = 1.6, a = 0.005, h = 0.9, d = 0.03, gain = 0.5 },
+	{ wave = "struck", object = "knock", at = 1.2, pitch = 1.15, gain = 0.55 },
+	{ wave = "struck", object = "plate", at = 1.2, pitch = 1.6, long = 0.35, gain = 0.3 },
+} }
+
+sound { id = "weld_3", gain = 0.24, vary = 0.05, room = { 0.5, 0.3, 1500 }, lp = 3600, layers = {
+	{ wave = "struck", object = "click", pitch = 0.8, from = 89, upto = 112, gain = 0.5 },
+	{ wave = "stack", f = 100, n = 36, slope = 0.35, voices = 2, detune = 0.002, wobble = { 70, 0.02 }, at = 0.03, lp = 1500, a = 0.008, h = 0.28, d = 0.02, trem = { 17, 0.35 }, gain = 0.55 },
+	{ wave = "grains", lo = 900, hi = 3800, rate = 95, len = 0.0035, at = 0.03, q = 1.6, a = 0.005, h = 0.28, d = 0.03, gain = 0.5 },
+	{ wave = "struck", object = "knock", at = 0.53, pitch = 1.15, gain = 0.55 },
+	{ wave = "struck", object = "plate", at = 0.53, pitch = 1.6, long = 0.35, gain = 0.3 },
+} }
+
+-- A module fitted: along its rails, home, and two bolts. Taken out: the bolts, and
+-- the rails.
+sound { id = "fit", gain = 0.3, vary = 0.03, room = { 0.3, 0.2, 2400 }, layers = {
+	{ wave = "struck", object = "tray", pitch = 0.8, long = 0.4, rattle = { 60, 95, 0.1, 0.24 }, gain = 0.35 },
+	{ wave = "struck", object = "knock", at = 0.3, pitch = 0.62, gain = 1 },
+	{ wave = "struck", object = "crate", at = 0.3, pitch = 0.8, from = 30, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.47, pitch = 0.5, from = 27, long = 1.4, gain = 0.7 },
+	{ wave = "struck", object = "latch", at = 0.62, pitch = 0.45, from = 27, long = 1.4, gain = 0.8 },
+} }
+
+sound { id = "unfit", gain = 0.28, vary = 0.03, room = { 0.3, 0.2, 2400 }, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.5, from = 27, long = 1.4, gain = 0.75 },
+	{ wave = "struck", object = "latch", at = 0.13, pitch = 0.56, from = 27, long = 1.3, gain = 0.65 },
+	{ wave = "struck", object = "tray", at = 0.27, pitch = 0.75, long = 0.4, rattle = { 95, 55, 0.1, 0.26 }, gain = 0.4 },
+} }
+
+-- Your hands in a hold: a strap off something, and a crate set down. By how big it
+-- is, as with the pickups, and quieter: you hear these most of all.
+sound { id = "up_tiny", gain = 0.108, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 2.08, long = 0.35, hp = 1170, gain = 1 },
+} }
+
+sound { id = "up_small", gain = 0.15, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 1.6, long = 0.5, hp = 900, gain = 1 },
+} }
+
+sound { id = "up_medium", gain = 0.1875, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 1.152, long = 0.7, hp = 648, gain = 1 },
+} }
+
+sound { id = "up_large", gain = 0.2325, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 0.832, long = 0.95, hp = 468, gain = 1 },
+} }
+
+sound { id = "down_tiny", gain = 0.1224, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 1.95, long = 0.35, gain = 1 },
+} }
+
+sound { id = "down_small", gain = 0.17, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 1.5, long = 0.5, gain = 1 },
+} }
+
+sound { id = "down_medium", gain = 0.2125, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 1.08, long = 0.7, gain = 1 },
+} }
+
+sound { id = "down_large", gain = 0.2635, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 0.78, long = 0.95, gain = 1 },
+} }
+
 -- Shot at while flying: a gate or mass driver letting go.
 sound { id = "launch", gain = 0.95, drive = 2.5, vary = 0.04, takes = 2, layers = {
 	{ wave = "sine", f = { 60, 25, 0.3 }, d = 0.3, gain = 0.93 },
