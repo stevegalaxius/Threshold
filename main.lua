@@ -453,6 +453,13 @@ do
 	end
 end
 
+-- A thread that dies takes the game with it, except the audio thread: that one
+-- is noticed, written down and started again (Sound.failed, src/sound.lua).
+function love.threaderror(thread, err)
+	if require("src.sound").owns(thread) then return end
+	error("Thread error (" .. tostring(thread) .. ")\n\n" .. err, 0)
+end
+
 -- LÖVE 11.5 sleeps after present even when VSync already paces the window.
 -- At 144 Hz that extra millisecond consumes part of the next 6.94 ms frame.
 function love.run()

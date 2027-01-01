@@ -230,7 +230,8 @@ end
 
 local SMOOTH = 1 - exp(-BLOCK / RATE / 0.022)
 -- What's around you comes and goes over a second or two instead.
-Mixer.SLOW = { deep = 0.02, station = 0.03, wind = 0.12, whale = 0.03 }
+Mixer.SLOW = { deep = 0.02, station = 0.03, wind = 0.12 }
+for _, id in ipairs({ "hall", "hollow", "roar", "motor", "racks", "vents", "crowd", "strain", "rubble", "ice" }) do Mixer.SLOW[id] = 0.025 end
 
 local function addVoice(mono, L, R, EL, ER, n, z, k, l0, r0, l1, r1, echo)
 	local dl, dr = (l1 - l0) / n, (r1 - r0) / n

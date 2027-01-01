@@ -288,6 +288,63 @@ sound { id = "undock", gain = 0.46, drive = 0.4, takes = 1, seed = 9064, vary = 
 	{ wave = "tear", f = { 75, 22, 0.25 }, strain = 0.9, at = 0.64, a = 0.05, h = 0.15, d = 0.18, through = { 150, 26, 0.03, 0.4, 0.9 }, gain = 0.3, wide = true },
 } }
 
+-- Around a station, and on a cooling hull (data/ambience.lua says where and how
+-- often). Always far off, so the mixer dulls them and fills in the echo. Made
+-- of the parts of the airlock and the cargo sounds.
+-- A door down the corridor: its motor, then the stop.
+sound { id = "amb_door", gain = 0.5, drive = 0.4, takes = 3, vary = 0.08, layers = {
+	{ wave = "stack", f = { 40, 92, 0.15 }, n = 26, slope = 0.9, voices = 1, detune = 0, wobble = { 14, 0.012 }, trem = { 24, 0.25 }, lp = 1800, a = 0.05, h = 0.7, d = 0.03, gain = 0.3 },
+	{ wave = "stack", f = { 440, 1012, 0.15 }, n = 4, slope = 1.3, voices = 1, detune = 0, wobble = { 14, 0.012 }, trem = { 24, 0.35 }, lp = 2800, a = 0.07, h = 0.68, d = 0.03, gain = 0.05 },
+	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, at = 0.78, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
+} }
+-- Two bolts going home.
+sound { id = "amb_bolts", gain = 0.5, drive = 0.4, takes = 3, vary = 0.08, layers = {
+	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.8, pan = -0.4 },
+	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.16, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 1, pan = 0.4 },
+} }
+-- A load set down: the crate, then whatever was on top of it.
+sound { id = "amb_load", gain = 0.55, takes = 4, vary = 0.1, layers = {
+	{ wave = "struck", object = "drop", pitch = 0.6, long = 1.3, gain = 1 },
+	{ wave = "struck", object = "crate", at = 0.07, pitch = 0.5, from = 30, long = 1.4, gain = 0.7 },
+	{ wave = "struck", object = "strap", at = 0.5, pitch = 0.7, gain = 0.25 },
+} }
+-- A hoist: a long pull on a heavy motor, and the brake.
+sound { id = "amb_hoist", gain = 0.45, drive = 0.4, takes = 3, vary = 0.1, max = 6, layers = {
+	{ wave = "stack", f = { 44, 61, 0.5 }, n = 30, slope = 0.8, voices = 2, detune = 0.004, wobble = { 9, 0.01 }, trem = { 15, 0.3 }, lp = 1500, a = 0.2, h = 2.1, d = 0.12, gain = 0.5 },
+	{ wave = "stack", f = { 528, 732, 0.5 }, n = 4, slope = 1.2, voices = 1, detune = 0, wobble = { 9, 0.01 }, trem = { 15, 0.4 }, lp = 2600, a = 0.25, h = 2.05, d = 0.1, gain = 0.07 },
+	{ wave = "struck", object = "latch", at = 2.42, pitch = 0.38, from = 27, long = 1.8, gain = 0.8 },
+} }
+-- A press: it comes down, holds, and lets its air go.
+sound { id = "amb_press", gain = 0.6, drive = 0.5, takes = 3, vary = 0.06, layers = {
+	{ wave = "shock", len = 0.014, n = 14, spread = 0.04, soft = 0.03, through = { 48, 24, 0.06, 0.5, 0.5 }, gain = 1 },
+	{ wave = "struck", object = "crate", at = 0.01, pitch = 0.42, from = 30, long = 1.3, gain = 0.35 },
+	{ wave = "fire", shape = { { 300, -8, 0.02, 0.2, 0.2 }, { 1200, 0, 0.01, 0.25, 0.25 }, { 4000, -8, 0.01, 0.2, 0.2 } }, gusts = { 4, 0.5 }, at = 0.6, gain = 0.1, wide = true },
+} }
+-- A line bled off.
+sound { id = "amb_air", gain = 0.35, takes = 3, vary = 0.12, layers = {
+	{ wave = "fire", shape = { { 250, -10, 0.02, 0.5, 0.5 }, { 1000, 0, 0.01, 0.6, 0.6 }, { 3800, -5, 0.01, 0.5, 0.5 }, { 9000, -14, 0.01, 0.4, 0.3 } }, gusts = { 4, 0.5 }, gain = 0.5, wide = true },
+	{ wave = "struck", object = "latch", at = 1.1, pitch = 0.6, from = 27, gain = 0.3 },
+} }
+-- Somebody running a bolt down: the ratchet, uneven, and the last quarter turn.
+sound { id = "amb_wrench", gain = 0.4, takes = 4, vary = 0.1, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.95, from = 27, upto = 70, gain = 0.6 },
+	{ wave = "struck", object = "latch", at = 0.13, pitch = 0.97, from = 27, upto = 70, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.27, pitch = 0.94, from = 27, upto = 70, gain = 0.65 },
+	{ wave = "struck", object = "latch", at = 0.39, pitch = 0.98, from = 27, upto = 70, gain = 0.55 },
+	{ wave = "struck", object = "latch", at = 0.54, pitch = 0.95, from = 27, upto = 70, gain = 0.6 },
+	{ wave = "struck", object = "latch", at = 0.95, pitch = 0.62, from = 27, long = 1.5, gain = 1 },
+} }
+-- The hull taking up the heat, or losing it: one dry tick.
+sound { id = "amb_tick", gain = 0.3, takes = 5, vary = 0.2, layers = {
+	{ wave = "struck", object = "knock", pitch = 1.5, long = 0.7, gain = 1 },
+	{ wave = "shock", len = 0.001, n = 3, spread = 0.004, through = { 240, 20, 0.03, 0.5, 0.8 }, gain = 0.5 },
+} }
+-- A rib of the whale settling: one heavy knock, and dust.
+sound { id = "amb_rib", gain = 0.5, drive = 0.3, takes = 4, vary = 0.12, layers = {
+	{ wave = "shock", len = 0.006, n = 8, spread = 0.05, soft = 0.03, through = { 62, 24, 0.09, 0.5, 0.7 }, gain = 1 },
+	{ wave = "struck", object = "knock", at = 0.02, pitch = 0.4, long = 1.6, gain = 0.5 },
+} }
+
 -- The player's own hull is nearly gone: a klaxon, its motor winding up and
 -- running down behind a horn (the three bands are the horn's own notes).
 sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 2600, layers = {

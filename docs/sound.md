@@ -181,9 +181,20 @@ sound. `love . --nosound` plays without any.
 
 ## Ambiance and music
 
-Most of a system's space has no music. What you hear there is your own ship (`Voices.deep`): the power bus, cabin air,
-a recycler turning over, and a rumble through the hull that is heavier in the belts and round the giants. It's kin to
-the station's hum (`Voices.station`), which was approved by ear and is left alone.
+Most of a system's space has no music. What you hear there is your own ship (`Voices.deep`: the power bus, cabin air, a
+rumble through the hull) and what is outside it. A station is its hum (`Voices.station`, approved by ear and left
+alone) with more laid over it. Both are put together in [`data/ambience.lua`](../data/ambience.lua) by
+`src/sound/around.lua`:
+
+- **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes, a
+  crowd through a wall, metal under strain, a belt's grit and grinding, ring ice, a giant's roar.
+- **Events** are one-offs heard now and then from far off: doors, hoists, presses, a wrench, loads set down, the
+  station's speakers (`amb_*` in `data/sounds.lua`, made of the parts of the airlock and the cargo sounds, which were
+  liked).
+
+A station gets its mix from its `role` in `src/world_layout.lua`, and a little more from whose it is. Space gets it from
+the system. To add a texture, write the function and give it a place in `data/ambience.lua` and in `PANS` in
+`src/sound.lua`.
 
 Music belongs to places. `Sound.closest` finds the nearest planet, moon or port and how near it is: full from well inside
 its map, gone 35,000 px past the edge. As you come up on it only the tops of its swells show through at first, so its
@@ -191,7 +202,8 @@ tones bleed into the sound of the ship. Docked, the planet is a trace under the 
 
 `data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
 their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
-never loops. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+never loops. Each group of places has its own instrument as well (`tone`, `src/sound/tones.lua`): a choir on Mars, brass
+at Ceres, an organ at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
 about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
 
 The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong
@@ -200,5 +212,10 @@ with the first set:
 - **Tornado siren.** Each voice slid to its next note, through a resonant filter that swept by itself. Nothing may slide
   now: a new note fades in while the old one is still fading out (`tests/sound.lua` checks), and filters barely move.
 - **Too loud and too pushy.** It drowned the station. Compare levels with the hum, not with silence.
+- **The sea.** Noise that swells and sinks every few seconds is waves, whatever it was meant to be. Noise holds steady;
+  what moves is small, quick, or a machine being switched on and off (`tests/sound.lua` checks open space).
+- **A dozen pads that blur together.** Keys, chords and filter settings don't tell places apart by ear. A different way of
+  making the sound does.
 
-The whale at Pluto (`Voices.whale`) groans as it turns: friction, sticking and slipping, heard through a hollow body.
+The whale at Pluto is dead. It groaned at first, which was wrong: now it is cold hollow air (`Voices.hollow`) and a rib
+settling now and then.

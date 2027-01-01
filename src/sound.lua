@@ -25,10 +25,13 @@ local T = require("src.tuning")
 local Babble = require("src.sound.babble")
 local Fields = require("src.fields")
 local Music = require("src.sound.music")
+local Around = require("src.sound.around")
+local L = require("src.locations")
 local sqrt, min, max, abs, exp, floor = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor
 
 local Sound = { on = false, volume = 0.7, musicVolume = 0.35 }
 local thread, inbox, outbox
+local started = {}               -- every audio thread of this session (three at most)
 local game                       -- the map you're in, from the last update
 local voices, shots = {}, {}     -- this frame's message, flat lists (src/sound/mixer.lua)
 local nVoice, nShot = 0, 0
@@ -388,30 +391,59 @@ local function playerSounds(p, now)
 	if beeps > 0 and now >= nextBeep then beeps = beeps - 1; nextBeep = now + 0.55; Sound.ui("alarm") end
 end
 
--- How much there is to hear through the hull, by system: the belts' rubble,
--- the giants' weather and rings. Elsewhere it's quiet.
-local RUMBLE = { belt = 0.9, ring = 0.9, shoals = 0.9, jupiter = 0.7, saturn = 0.6, neptune = 0.55, uranus = 0.4, pluto = 0.05 }
--- What's around you: the nearest station's machinery, or your own ship's
--- with the dark outside it, and the whale.
-local function surroundings(p)
+-- What's around you (data/ambience.lua): the nearest station's hum, or your
+-- own ship's, with the layers and the odd noises of wherever that is, and the
+-- whale.
+local PANS = { hall = 0, rubble = 0, roar = 0, hollow = 0, strain = 0.45, motor = -0.4, vents = 0.5, crowd = -0.25, racks = 0.3, ice = 0 }
+local function layers(where, gain, cutoff, echo, c)
+	for id, level in pairs(Around.layers(where)) do
+		-- (what's all round you is two of it, one to either side)
+		if PANS[id] == 0 then
+			voice(where.key .. id .. 1, id, 1, c, level * gain * 0.75, -0.6, cutoff, echo, 1, 1, 0.5, 0, 0)
+			voice(where.key .. id .. 2, id, 1, (c + 0.37) % 1, level * gain * 0.75, 0.6, cutoff, echo, 1, 1, 0.5, 0, 0)
+		else voice(where.key .. id, id, 1, c, level * gain, PANS[id] or 0, cutoff, echo, 1, 1, 0, 0, 0) end
+	end
+end
+local function oddNoises(where, now, gain, cutoff)
+	Around.events(where, now, function(id, scale, g, pan, far, rate) shot(id, scale, g * gain, pan, cutoff, 0.5 + 0.4 * far, far, rate) end)
+end
+local function surroundings(p, now)
 	local docked = p and p.dockState and p.dockState.done and p.dockState.station
 	local st, room = docked or near.station, 0
+	local people = near.place and Music.place(near.place)
 	if st then
 		local close = docked and 1 or max(0, 1 - max(0, near.stationD) / 1500) ^ 2
 		if close > 0.01 then
-			voice("station" .. idOf(st), "station", 1, charOf(st.locationId or st.key or st.id), 0.55 * (docked and 1 or 0.7), 0, docked and 20000 or 2500, 0.3, 1, close, 0, 0)
+			local c = charOf(st.locationId or st.key or st.id)
+			voice("station" .. idOf(st), "station", 1, c, 0.55 * (docked and 1 or 0.7), 0, docked and 20000 or 2500, 0.3, 1, close, 0, 0)
+			local l = L.byId[st.locationId]
+			local where = { key = "at" .. idOf(st), role = l and l.role or "trade", people = people }
+			layers(where, (docked and 1 or 0.5) * close, docked and 9000 or 1400, 0.45, c)
+			if close > 0.4 then oddNoises(where, now, docked and 1 or 0.45, docked and 7000 or 1200) end
 		end
 		room = docked and 1 or close * 0.4
 	end
 	-- (docked, the station's hum is the ship's too)
-	if not docked then voice("deep", "deep", 1, charOf(near.place or "?"), 0.5 - 0.15 * (near.close or 0), 0, 20000, 0.3, 1, 1, RUMBLE[near.home or ""] or 0.2, 0) end
+	if not docked then
+		local c = charOf(near.place or "?")
+		local where = { key = "out" .. (near.home or ""), home = near.home }
+		-- what's outside steps back for a place's music, and for a station's noise
+		local out = (1 - 0.4 * (near.close or 0)) * (1 - 0.6 * room)
+		voice("deep", "deep", 1, c, 0.5 - 0.15 * (near.close or 0), 0, 20000, 0.3, 1, 1, 0, 0)
+		layers(where, out, 9000, 0.4, c)
+		oddNoises(where, now, out, 6000)
+	end
 	-- The whale: heard from its hide, not its middle, which is 2,000 px in.
 	if near.whale and not docked then
 		local dx, dy = near.whaleX - camera.x, near.whaleY - camera.y
 		local d = sqrt(dx * dx + dy * dy)
 		local k = d > 0 and max(0, d - 1500) / d or 0
-		local g, pan, cutoff, echo, far = heard(camera.x + dx * k, camera.y + dy * k, 2.5)
-		if g then voice("whale", "whale", 1, 0.5, g * 0.32, pan * 0.7, cutoff, echo + 0.2, 1, 1, 0, 0, far) end
+		local g, _, cutoff = heard(camera.x + dx * k, camera.y + dy * k, 2.5)
+		if g then
+			local where = { key = "whale", whale = true }
+			layers(where, g, cutoff, 0.6, 0.5)
+			oddNoises(where, now, g, cutoff)
+		end
 	end
 	return room
 end
@@ -478,7 +510,7 @@ function Sound.update(current, quiet)
 		if alive then shipSounds(p, game, true); playerSounds(p, now) end
 		for _, s in ipairs(near.ships) do shipSounds(s.e, s.scene, false) end
 		missileSounds()
-		room = surroundings(alive and p)
+		room = surroundings(alive and p, now)
 	end
 	-- a thread that has fallen behind gets no more to do
 	if inbox:getCount() < 20 then
@@ -542,11 +574,19 @@ function Sound.start(link)
 	else
 		inbox, outbox = love.thread.newChannel(), love.thread.newChannel()
 		thread = love.thread.newThread("src/sound/thread.lua")
+		started[#started + 1] = thread
 		thread:start(inbox, outbox, Sound.recipes())
 	end
+	Around.seed(os.time())
 	inbox:push({ want = wanted() })
 	for name, f in pairs(listeners) do events.on(name, f) end
 	Sound.on, Sound.problem = true, nil
+end
+
+-- Is t an audio thread, this one or one before it? (main.lua asks when one dies)
+function Sound.owns(t)
+	for _, mine in ipairs(started) do if mine == t then return true end end
+	return false
 end
 
 -- The audio thread died. Windows shows nobody what's printed, so the

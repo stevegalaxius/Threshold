@@ -113,6 +113,42 @@ return function()
    Music.set(m,name,0,0);play(m,18);assert(play(m,3)<level*0.05,'the fight over '..name..' never ended')
   end
  end
+ -- flying about: any place after any other, at any moment
+ do
+  local m,ids=Music.new(),{}
+  for id in pairs(Places) do if id~='combat' then ids[#ids+1]=id end end
+  table.sort(ids)
+  play(m,1);Music.set(m,ids[1],1,0);play(m,9)
+  for i=1,2*#ids do
+   Music.set(m,ids[i*5%#ids+1],1,i%4==0 and 1 or 0)
+   -- (with a note of the lead and a drop always due)
+   for _=1,20 do m.lead.rest,m.lead.env,m.lead.goal,m.dropAt=0,0,0,0;play(m,0.25) end
+  end
+ end
+ -- What's around you: every role a station can have and every system has its
+ -- layers and noises, all of them real, and each is some other mix.
+ local Around,Ambience=require('src.sound.around'),require('data.ambience')
+ local wheres,seen={},{}
+ for role in pairs(Ambience.stations) do wheres[#wheres+1]={key=role,role=role,people='mars'} end
+ for home in pairs(Ambience.space) do wheres[#wheres+1]={key='out'..home,home=home} end
+ wheres[#wheres+1]={key='whale',whale=true}
+ for _,l in pairs(require('src.locations').byId) do assert(l.kind~='station' or not l.role or Ambience.stations[l.role],tostring(l.role)..' stations have no sound') end
+ for _,where in ipairs(wheres) do
+  local is={}
+  for id,level in pairs(Around.layers(where)) do assert(Voices[id] and level>0 and level<=1,where.key..' has no layer '..id);is[#is+1]=id..level end
+  table.sort(is);is=table.concat(is,' ');assert(is~='' and not seen[is],where.key..' sounds like '..tostring(seen[is]));seen[is]=where.key
+  local heard=0
+  for t=0,600,0.1 do Around.events(where,t,function(id,scale,gain,pan,far) heard=heard+1;assert(data.sounds[id],'no sound '..id);assert(scale>0 and gain>0 and gain<=1 and math.abs(pan)<=1 and far>0 and far<1) end) end
+  if where.role then assert(heard>20 and heard<1500,where.key..' made '..heard..' noises in ten minutes') end
+ end
+ -- open space holds steady: noise that swells every few seconds is the sea
+ local v,least,most={p1=1,p2=0,p3=0,bend=1,scale=1,char=0.5,rng=77},1e9,0
+ for _=1,20 do
+  local sum=0
+  for _=1,math.floor(1.5*Synth.RATE/BLOCK) do Voices.deep(v,out,BLOCK);for i=0,BLOCK-1 do sum=sum+out[i]^2 end end
+  least,most=math.min(least,sum),math.max(most,sum)
+ end
+ assert(most<least*1.5,'open space comes and goes like the sea: '..most/least)
  -- something off to the right reaches the right ear first and louder, and
  -- an engine moving across from one side to the other doesn't click
  local side=Mixer.new({tick={layers={{wave='noise',d=0.004}},takes=1}})

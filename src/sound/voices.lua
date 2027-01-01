@@ -272,33 +272,22 @@ function Voices.station(v, out, n)
 	v.a, v.b, v.x1, v.x2, v.rng = p, m, x1, x2, r
 end
 
--- p1 how present, p2 how much is out there to hear (a belt's rubble, a giant's
--- weather). Out in a system's space: what you hear is the ship you're sitting
--- in, kin to the station's hum but smaller and further down. The power bus,
--- air moving through the cabin, a recycler that turns over every ten seconds
--- or so, and under it a rumble through the hull that comes and goes. No notes
--- here: those belong to places (src/sound/music.lua).
+-- p1 how present. Out in a system's space: what you hear first is the ship
+-- you're sitting in, kin to the station's hum but smaller: the power bus, air
+-- in the cabin, a rumble through the hull. It holds steady. Noise that swells
+-- and sinks every few seconds is the sea, and this was. What is outside is
+-- added by src/sound/textures.lua.
 function Voices.deep(v, out, n)
-	local dt = n / RATE
-	local f = 46 * (0.9 + 0.2 * v.char) * (1 + 0.003 * wander(v, "w4", 0.3, n))
-	local s = f / RATE
-	v.turn = ((v.turn or 0.3) + dt / 10.5) % 1
-	local t = v.turn
-	-- (up in a second and a half, holds, runs down in two)
-	local run = max(0, min(1, t * 7, (0.52 - t) * 5))
-	run = run * run * (3 - 2 * run)
-	local a1, a2, a3 = filter(360 + 70 * wander(v, "w1", 0.5, n) + 130 * run, 0.7)
-	local b1, b2, b3 = filter(74 + 14 * wander(v, "w2", 0.4, n), 0.8)
-	local rumbleGoal, rumbleWas = (0.55 + 0.45 * wander(v, "w3", 0.22, n)) * (0.55 + 0.8 * v.p2) * 1.5, v.rum or 0
-	local runWas, airWas = v.run or run, v.air or 0.3
-	local air = 0.24 + 0.12 * run
-	local dRum, dRun, dAir = (rumbleGoal - rumbleWas) / n, (run - runWas) / n, (air - airWas) / n
-	local p, x1, x2, y1, y2, r = v.a or 0, v.x1 or 0, v.x2 or 0, v.y1 or 0, v.y2 or 0, v.rng
+	local s = 46 * (0.9 + 0.2 * v.char) / RATE
+	local a1, a2, a3 = filter(440, 0.7)
+	local b1, b2, b3 = filter(74, 0.8)
+	local p, m, x1, x2, y1, y2, r = v.a or 0, v.b or 0, v.x1 or 0, v.x2 or 0, v.y1 or 0, v.y2 or 0, v.rng
+	local beat = 0.37 / RATE
 	for i = 0, n - 1 do
 		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
 		local noise = r * NOISE
-		rumbleWas, runWas, airWas = rumbleWas + dRum, runWas + dRun, airWas + dAir
 		p = p + s; if p >= 2 then p = p - 2 end
+		m = m + beat; if m >= 1 then m = m - 1 end
 		local t3 = noise - x2
 		local t1 = a1 * x1 + a2 * t3
 		local cabin = x2 + a2 * x1 + a3 * t3
@@ -307,69 +296,13 @@ function Voices.deep(v, out, n)
 		t1 = b1 * y1 + b2 * t3
 		local hull = y2 + b2 * y1 + b3 * t3
 		y1, y2 = 2 * t1 - y1, 2 * hull - y2
-		local hum = sin(p * TAU) * 0.4 + sin(p * 2 * TAU) * (0.22 + 0.1 * runWas) + sin(p * 3 * TAU) * 0.08 + sin(p * 3.5 * TAU) * 0.05 * runWas
-		out[i] = (hum * 0.15 + cabin * airWas + hull * rumbleWas) * v.p1
+		-- (two parts of the bus drift in and out of step: only the hum moves)
+		local hum = sin(p * TAU) * 0.4 + sin(p * 2 * TAU) * (0.25 + 0.06 * sin(m * TAU)) + sin(p * 3 * TAU) * 0.08 + sin(p * 3.5 * TAU) * 0.03
+		out[i] = (hum * 0.15 + cabin * 0.31 + hull * 0.7) * v.p1
 	end
-	v.a, v.x1, v.x2, v.y1, v.y2, v.rng, v.rum, v.run, v.air = p, x1, x2, y1, y2, r, rumbleGoal, run, air
+	v.a, v.b, v.x1, v.x2, v.y1, v.y2, v.rng = p, m, x1, x2, y1, y2, r
 end
 
--- p1 how near. The whale at Pluto (docs/world/whale/README.md): hide drawn
--- tight over metal ribs, turning very slowly. It groans as it goes: something
--- under load sticking and slipping, many small slips a second, which makes a
--- rough low note, heard through a body with three hollows in it. Each groan
--- leans on, gives a little and lets go, with a long rest after. Under it, air
--- moving through the opening. Whether any of it is alive is not for this to say.
-function Voices.whale(v, out, n)
-	local dt = n / RATE
-	local function roll() v.rng = Synth.nextRandom(v.rng); return abs(v.rng * NOISE) end
-	v.rest = (v.rest or 1.5) - dt
-	if v.rest <= 0 and not v.age then v.age, v.long, v.from, v.give = 0, 4 + 4 * roll(), 30 + 14 * roll(), 0.3 * roll() end
-	local load, f = 0, 36
-	if v.age then
-		v.age = v.age + dt
-		local t = min(1, v.age / v.long)
-		load = sin(t ^ 0.7 * pi) ^ 1.5
-		-- (it only ever sinks, and not by much: a slide up is a siren)
-		f = v.from * 2 ^ (-v.give * t)
-		if t >= 1 then v.age, v.rest = nil, 7 + 14 * roll() end
-	end
-	f = f * v.bend * (1 + 0.03 * wander(v, "w1", 5, n))
-	local open = 1 + 0.12 * wander(v, "w2", 0.5, n) + 0.12 * load
-	local a1, a2, a3, ak = filter(105 * open, 3.5)
-	local b1, b2, b3, bk = filter(265 * open, 4)
-	local c1, c2, c3, ck = filter(610 * (2 - open), 4)
-	local d1, d2, d3, dk = filter(190 * (1 + 0.15 * wander(v, "w3", 0.3, n)), 1)
-	v.clock = (v.clock or 0) + dt
-	local breath = (0.22 + 0.14 * sin(v.clock * TAU / 11)) * v.p1
-	local goal, was = load * v.p1, v.load or 0
-	local step, p, slip, r, s = (goal - was) / n, v.a or 0, v.b or 1, v.rng, f / RATE
-	local x1, x2, y1, y2, z1, z2, q1, q2 = v.x1 or 0, v.x2 or 0, v.y1 or 0, v.y2 or 0, v.z1 or 0, v.z2 or 0, v.q1 or 0, v.q2 or 0
-	for i = 0, n - 1 do
-		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		local noise = r * NOISE
-		was = was + step
-		-- no two slips take quite as long
-		local sp = s * slip
-		p = p + sp
-		if p >= 1 then p = p - 1; slip = 1 + 0.16 * noise end
-		local x = (2 * p - 1 - blep(p, sp) + noise * 0.35 * p * p) * was
-		local t3 = x - x2
-		local t1 = a1 * x1 + a2 * t3
-		local t2 = x2 + a2 * x1 + a3 * t3
-		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
-		local body = ak * t1
-		t3 = x - y2; t1 = b1 * y1 + b2 * t3; t2 = y2 + b2 * y1 + b3 * t3
-		y1, y2 = 2 * t1 - y1, 2 * t2 - y2
-		body = body + bk * t1 * 0.8
-		t3 = x - z2; t1 = c1 * z1 + c2 * t3; t2 = z2 + c2 * z1 + c3 * t3
-		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
-		body = body + ck * t1 * 0.5
-		t3 = noise - q2; t1 = d1 * q1 + d2 * t3; t2 = q2 + d2 * q1 + d3 * t3
-		q1, q2 = 2 * t1 - q1, 2 * t2 - q2
-		out[i] = body * 1.1 + dk * t1 * breath
-	end
-	v.load, v.a, v.b, v.rng = goal, p, slip, r
-	v.x1, v.x2, v.y1, v.y2, v.z1, v.z2, v.q1, v.q2 = x1, x2, y1, y2, z1, z2, q1, q2
-end
+require("src.sound.textures")(Voices)
 
 return Voices
