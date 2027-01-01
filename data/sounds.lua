@@ -298,6 +298,55 @@ sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 2600, 
 	{ wave = "noise", bp = 700, q = 0.6, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.9 }, drive = 2, gain = 0.2 },
 } }
 
+-- In a fight: what you need to know ------------------------------------------
+
+-- A missile after you: one pulse of a radar warning set, through a headset.
+-- src/sound.lua sends them faster the closer it is.
+sound { id = "missile_warning", gain = 0.26, drive = 1, vary = 0.01, takes = 2, lp = 3200, layers = {
+	{ wave = "stack", f = { 310, 290, 0.03 }, n = 12, slope = 0.35, voices = 1, wobble = { 90, 0.02 }, bp = 1150, q = 0.9, a = 0.002, h = 0.042, d = 0.008, rough = { 170, 0.4 }, drive = 2, gain = 0.6 },
+	{ wave = "struck", object = "click", pitch = 0.9, from = 80, upto = 110, gain = 0.3 },
+} }
+
+-- Flares: three pops out of the hull, and magnesium burning off behind you.
+sound { id = "flares", gain = 0.42, drive = 0.6, vary = 0.03, layers = {
+	{ wave = "shock", n = 5, len = 0.0022, spread = 0.005, through = { 150, 18, 0.02, 0.5, 0.6 }, gain = 1 },
+	{ wave = "struck", object = "crate", pitch = 1.1, from = 30, gain = 0.45 },
+	{ wave = "shock", n = 5, len = 0.001964, spread = 0.005, at = 0.11, through = { 168, 18, 0.02, 0.5, 0.6 }, gain = 0.9 },
+	{ wave = "struck", object = "crate", at = 0.11, pitch = 1.232, from = 30, gain = 0.405 },
+	{ wave = "shock", n = 5, len = 0.002366, spread = 0.005, at = 0.235, through = { 139.5, 18, 0.02, 0.5, 0.6 }, gain = 0.95 },
+	{ wave = "struck", object = "crate", at = 0.235, pitch = 1.023, from = 30, gain = 0.4275 },
+	{ wave = "noise", at = 0.03, bp = { 2600, 1500, 0.6 }, q = 0.5, a = 0.03, h = 0.45, d = 0.28, rough = { 55, 0.75 }, gain = 0.22, wide = true },
+	{ wave = "noise", at = 0.03, bp = 420, q = 0.6, a = 0.04, h = 0.3, d = 0.25, rough = { 30, 0.7 }, gain = 0.25 },
+} }
+
+-- The trigger, and nothing in the chamber.
+sound { id = "dry_fire", gain = 0.24, vary = 0.03, layers = {
+	{ wave = "struck", object = "click", pitch = 0.8, from = 80, upto = 130, gain = 1 },
+	{ wave = "struck", object = "latch", at = 0.012, pitch = 0.8, from = 27, upto = 50, gain = 0.35 },
+} }
+
+-- Something from the hold being used: a ratchet pulled, let back and pulled,
+-- a second of it at a time. Then a plate pressed home, or the tool dropped.
+sound { id = "mend", gain = 0.34, vary = 0.03, layers = {
+	{ wave = "struck", object = "latch", from = 27, upto = 45, long = 0.6, rattle = { 16.8, 24, 0.05, 0.3 }, gain = 0.5 },
+	{ wave = "struck", object = "click", pitch = 0.9, from = 80, upto = 100, long = 0.6, rattle = { 16.8, 24, 0.05, 0.3 }, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.44, from = 27, upto = 45, long = 0.6, rattle = { 29.4, 42, 0.05, 0.16 }, gain = 0.225 },
+	{ wave = "struck", object = "click", at = 0.44, pitch = 0.9, from = 80, upto = 100, long = 0.6, rattle = { 29.4, 42, 0.05, 0.16 }, gain = 0.225 },
+	{ wave = "struck", object = "latch", at = 0.68, from = 27, upto = 45, long = 0.6, rattle = { 16.8, 24, 0.05, 0.24 }, gain = 0.45 },
+	{ wave = "struck", object = "click", at = 0.68, pitch = 0.9, from = 80, upto = 100, long = 0.6, rattle = { 16.8, 24, 0.05, 0.24 }, gain = 0.45 },
+} }
+
+sound { id = "mend_done", gain = 0.34, vary = 0.03, layers = {
+	{ wave = "struck", object = "plate", pitch = 1.3, upto = 40, long = 0.35, gain = 0.6 },
+	{ wave = "struck", object = "knock", pitch = 0.7, gain = 0.8 },
+	{ wave = "struck", object = "latch", at = 0.08, pitch = 0.6, from = 27, gain = 0.9 },
+} }
+
+sound { id = "mend_off", gain = 0.24, vary = 0.03, layers = {
+	{ wave = "struck", object = "latch", from = 27, upto = 50, gain = 0.6 },
+	{ wave = "struck", object = "drop", at = 0.07, pitch = 0.9, gain = 0.9 },
+} }
+
 -- Shot at while flying: a gate or mass driver letting go.
 sound { id = "launch", gain = 0.95, drive = 2.5, vary = 0.04, takes = 2, layers = {
 	{ wave = "sine", f = { 60, 25, 0.3 }, d = 0.3, gain = 0.93 },

@@ -267,6 +267,7 @@ local function fire(game, e, slot, dt)
 		slot.empty = true
 		slot.cooldown = 0.3
 		if e.isPlayer then game:toast("OUT OF " .. data.items[slot.ammo].name:upper(), 1.2) end
+		events.emit("dry", e, slot)
 		return
 	end
 	slot.empty = false
@@ -541,6 +542,7 @@ local function updateFlares(game, dt)
 						t.lastFlares = d
 					end
 					if t.isPlayer then game:toast("FLARES", 0.8) end
+					events.emit("flare", game, t)
 				end
 				-- missiles near a fresh flare may go for it
 				local d = t.lastFlares

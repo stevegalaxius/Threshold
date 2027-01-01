@@ -19,7 +19,8 @@
 	simulation_history.recent(u, { kind, node, area, participant, since }).
 	For what is seen and heard (src/sound.lua): explosion(game, x, y, radius,
 	damage, cause), impact(game, x, y, target, damage) for a round landing,
-	rock_broken(game, x, y, radius), with game the map it happened in;
+	rock_broken(game, x, y, radius), flare(game, ship), with game the map it
+	happened in; dry(ship, slot) for a trigger pulled with nothing to fire;
 	notice(n) for a new notification, window(open) for a screen opening or closing,
 	said(text, who, opening) for a line from the other side showing in the call
 	window (opening: the first of a call; no text: the call is over).

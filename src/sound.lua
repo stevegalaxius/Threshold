@@ -226,6 +226,8 @@ end
 
 local function mine(e) return game ~= nil and e ~= nil and e == game.player end
 
+local dryAt, working, workAt = -1, nil, 0
+
 local listeners = {
 	fire = onFire, hit = onHit, kill = onKill, explosion = onExplosion,
 	impact = function(scene, x, y, target, damage)
@@ -249,6 +251,25 @@ local listeners = {
 	-- (the same for every hull: made deeper for a big one, the airlock sounded wrong)
 	dock = function(e) if mine(e) then shot("dock", 1, 0.8, 0, 20000, 0.4) end end,
 	undock = function(e) if mine(e) then shot("undock", 1, 0.8, 0, 20000, 0.4) end end,
+	-- (a held trigger asks again three times a second: once is enough)
+	dry = function(e)
+		if not mine(e) then return end
+		local now = love.timer.getTime()
+		if now - dryAt > 0.5 then shot("dry_fire", 1, 1, 0, 20000, 0.05) end
+		dryAt = now
+	end,
+	flare = function(scene, e)
+		local ox, oy = origin(scene)
+		if not ox then return end
+		local x, y = e.body:getPosition()
+		Sound.at("flares", 1, mine(e) and 0.9 or 0.6, x + ox, y + oy, 1, not mine(e))
+	end,
+	-- Using something from the hold: a second of work, over and over until it's
+	-- done (playerSounds). What takes no time has only the work.
+	use_finish = function(e)
+		if mine(e) then Sound.ui(working and "mend_done" or "mend") end
+	end,
+	use_cancel = function(e) if mine(e) and working then Sound.ui("mend_off") end end,
 	trade = function() Sound.ui("cash") end,
 	sellship = function() Sound.ui("cash") end,
 	buyship = function() Sound.ui("cash") end,
@@ -348,7 +369,36 @@ end
 
 local flying, alarmAt, beeps, nextBeep = false, 1, 0, 0
 
+-- A missile after you: a pulse from the side it's coming from, faster the
+-- less time there is.
+local nextWarning = 0
+local function missileWarning(p, now)
+	local x, y = p.body:getPosition()
+	local vx, vy = p.body:getLinearVelocity()
+	local left, side
+	for _, m in ipairs(game.projectiles) do
+		if m.target == p and (m.kind == "missile" or m.kind == "torpedo") then
+			local dx, dy = m.x - x, m.y - y
+			local d = sqrt(dx * dx + dy * dy)
+			local closing = max(150, ((vx - m.vx) * dx + (vy - m.vy) * dy) / max(1, d))
+			if not left or d / closing < left then left, side = d / closing, dx / max(1, d) end
+		end
+	end
+	if not left then nextWarning = 0
+	elseif now >= nextWarning then
+		nextWarning = now + max(0.075, min(0.5, left * 0.16))
+		shot("missile_warning", 1, 1, side * 0.6, 20000, 0)
+	end
+end
+
 local function playerSounds(p, now)
+	missileWarning(p, now)
+	local c = p.casting
+	if not c then working = nil
+	elseif (c ~= working or floor(c.t) > workAt) and c.time - c.t > 0.3 then
+		working, workAt = c, floor(c.t)
+		Sound.ui("mend")
+	end
 	local pulled = p.dockState and p.dockState.phase == "tractor" or p.driverTractor
 	if p.intent.tractor or pulled then
 		voice("tractor", "tractor", 1, 0.5, 0.4, 0, 20000, 0.2, 1, 1, (pulled or p.tractorTarget or p.towTarget) and 1 or 0, 0)

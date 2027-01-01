@@ -148,6 +148,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   come from one pocket radio, after the PDA in S.T.A.L.K.E.R., and `comms` is the line opening; a pager's buzz was
   turned down twice. The till (`cash`) needs all of its parts to be heard as one: a ratchet, a bell
   around 2.4 kHz that rings for a second, and a drawer with coins. A short bell alone wasn't a cash register.
+- **In a fight:** `missile_warning` is one pulse; `missileWarning` in `src/sound.lua` sends them from the
+  missile's side, every 0.5 s far off down to 0.075 s at the end. `dry` and `flare` are events for an empty
+  gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered

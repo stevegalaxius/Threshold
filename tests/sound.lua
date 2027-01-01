@@ -172,6 +172,48 @@ return function()
    events.emit('notice',{kind=kind});Sound.update(g)
    assert(has(sent.shots,id,Mixer.SHOT,0),'a '..kind..' notice should play '..id)
   end
+  -- a missile after you is heard coming, faster as it closes; one after
+  -- somebody else isn't
+  local clock,now=love.timer.getTime,love.timer.getTime()+5
+  love.timer.getTime=function() return now end
+  local okay,why=pcall(function()
+   local function pulses(distance,target)
+    local px,py=p.body:getPosition()
+    local m={kind='missile',target=target,x=px+distance,y=py,vx=-600,vy=0,size='S'}
+    g.projectiles[#g.projectiles+1]=m
+    local n=0
+    for _=1,60 do now=now+1/60;Sound.update(g);if has(sent.shots,'missile_warning',Mixer.SHOT,0) then n=n+1 end end
+    table.remove(g.projectiles)
+    return n
+   end
+   local far,close=pulses(3000,p),pulses(400,p)
+   assert(far>=1 and close>far*2,('a missile should pulse faster up close: %d, then %d'):format(far,close))
+   assert(pulses(400,foe)==0,'a missile after someone else warned you')
+   -- an empty gun clicks once however long you hold the trigger
+   local clicks=0
+   for _=1,10 do events.emit('dry',p,p.weapons[1]);now=now+0.3;Sound.update(g);if has(sent.shots,'dry_fire',Mixer.SHOT,0) then clicks=clicks+1 end end
+   assert(clicks==1,'an empty gun clicked '..clicks..' times')
+   events.emit('flare',g,p);Sound.update(g);assert(has(sent.shots,'flares',Mixer.SHOT,0),'flares are silent')
+   -- three seconds of work, then done; cut short, it's dropped
+   local function work(stop)
+    local heard={mend=0,mend_done=0,mend_off=0}
+    p.casting={id='satellite_package',t=0,time=3}
+    for _=1,200 do
+     now=now+1/60
+     if p.casting then
+      p.casting.t=p.casting.t+1/60
+      if stop and p.casting.t>=stop then p.casting=nil;events.emit('use_cancel',p,'satellite_package')
+      elseif p.casting.t>=3 then p.casting=nil;events.emit('use_finish',p,'satellite_package') end
+     end
+     Sound.update(g)
+     for id in pairs(heard) do if has(sent.shots,id,Mixer.SHOT,0) then heard[id]=heard[id]+1 end end
+    end
+    return heard.mend..heard.mend_done..heard.mend_off
+   end
+   local done,dropped=work(),work(1.5)
+   assert(done=='310' and dropped=='201','using something sounds wrong: '..done..', cut short '..dropped)
+  end)
+  love.timer.getTime=clock;assert(okay,why)
   -- a captain's line is spoken, a syllable at a time, until the call ends
   local Comms,CommsUI=require('src.comms'),require('src.ui.comms')
   local clock,now=love.timer.getTime,love.timer.getTime()+10
