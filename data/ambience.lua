@@ -12,6 +12,7 @@
 
 	  hum      { level, size } of the station's hum, where it isn't { 1, 1 }. Big
 	           ones hum lower
+	  alone    nothing from people is added: a motor there would be all you hear
 	  move     how much more often it comes flat out: 1.5 is two and a half times
 
 	ship is out in space everywhere, and fields is added when you go through one.
@@ -29,21 +30,29 @@ stations = {
 	-- Where they live: people, and only what is soft. A concourse in the distance,
 	-- somebody talking nearer by, the speakers, lifts, carts, and the music from
 	-- the lifts. Nothing that clangs.
-	residential = { hum = { 0.25, 0.5 }, layers = { crowd = 0.75, muzak = 0.3 }, events = {
+	residential = { alone = true, hum = { 0.25, 0.5 }, layers = { crowd = 0.75, muzak = 0.3 }, events = {
 		{ "chat", every = { 16, 40 }, gain = 0.24, far = 0.6 },
 		{ "talk", every = { 38, 85 }, gain = 0.25, far = 0.6 },
 		{ "amb_lift", every = { 14, 38 }, scale = { 0.9, 1.2 }, gain = 0.4, far = 0.5 },
 		{ "amb_cart", every = { 16, 44 }, scale = { 0.8, 1.2 }, gain = 0.42, far = 0.5 } } },
-	-- a port: loads set down, hoists, the speakers
-	trade = { hum = { 0.25, 1.4 }, layers = {}, events = {
+	-- a port: loads set down, carts, presses, tools, the speakers. Nothing in it or
+	-- at customs runs steadily: a motor or a rack of fans holds a note, and with
+	-- this little over it that is an organ. The hoist here and the motor door there
+	-- are one long rising pull: rare and faint, or it is all you hear.
+	trade = { alone = true, hum = { 0.25, 1.4 }, layers = {}, events = {
 		{ "amb_load", every = { 6, 18 }, scale = { 0.8, 2 }, gain = 0.5, far = 0.5 },
-		{ "amb_hoist", every = { 15, 36 }, scale = { 0.9, 1.5 }, gain = 0.34, far = 0.45 },
+		{ "amb_cart", every = { 14, 36 }, scale = { 1.1, 1.8 }, gain = 0.42, far = 0.5 },
+		{ "amb_press", every = { 16, 38 }, scale = { 0.9, 1.4 }, gain = 0.3, far = 0.6 },
+		{ "amb_wrench", every = { 18, 46 }, scale = { 0.9, 1.3 }, gain = 0.3, far = 0.5 },
 		{ "amb_bolts", every = { 20, 50 }, scale = { 1, 1.7 }, gain = 0.4, far = 0.5 },
+		{ "amb_hoist", every = { 70, 160 }, scale = { 0.9, 1.5 }, gain = 0.12, far = 0.6 },
 		{ "talk", every = { 28, 62 }, gain = 0.27, far = 0.55 } } },
-	-- a checkpoint: banks of machines, doors and their bolts, and orders given
-	customs = { hum = { 0.35, 0.75 }, layers = { racks = 0.34 }, events = {
-		{ "amb_door", every = { 9, 24 }, scale = { 0.8, 1.3 }, gain = 0.38, far = 0.45 },
+	-- a checkpoint: hatches and their bolts, and orders given
+	customs = { alone = true, hum = { 0.2, 0.75 }, layers = {}, events = {
+		{ "amb_hatch", every = { 9, 24 }, scale = { 0.8, 1.3 }, gain = 0.34, far = 0.45 },
 		{ "amb_bolts", every = { 14, 36 }, scale = { 1, 1.5 }, gain = 0.5, far = 0.4 },
+		{ "amb_press", every = { 24, 56 }, scale = { 0.6, 0.9 }, gain = 0.22, far = 0.6 },
+		{ "amb_door", every = { 70, 160 }, scale = { 0.8, 1.3 }, gain = 0.12, far = 0.6 },
 		{ "chat", every = { 30, 75 }, gain = 0.2, far = 0.55 },
 		{ "talk", every = { 22, 50 }, gain = 0.27, far = 0.5 } } },
 	-- a factory floor below you
@@ -87,13 +96,10 @@ ship = {
 	{ "amb_hull", every = { 34, 90 }, scale = { 0.8, 1.4 }, gain = 0.28, far = 0.7, move = 1.5 },
 },
 -- Going through a field of rock or of ring ice, wherever there is one, by how
--- thick it is round you (src/sound.lua counts it): rocks knocking together near
--- and far, or ice ticking off the hull.
+-- thick it is round you (src/sound.lua counts it): it ticks off your hull as you
+-- move, stone low and crumbling, ice fine and bright.
 fields = {
-	rock = { layers = {}, events = {
-		{ "hit_rock", every = { 5, 16 }, scale = { 1, 3 }, gain = 0.5, far = 0.5, move = 3 },
-		{ "hit_rock", every = { 26, 70 }, scale = { 0.8, 2 }, gain = 0.44, far = 0.65, run = { 2, 5 }, move = 3 },
-		{ "rock_break", every = { 45, 120 }, scale = { 1.4, 2.6 }, gain = 0.44, far = 0.7, move = 3 } } },
+	rock = { layers = { grit = 0.8 } },
 	ice = { layers = { ice = 0.8 } },
 },
 -- What the speakers say. Nobody can make it out. Often or loud, it is the only

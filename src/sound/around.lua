@@ -31,9 +31,9 @@ local function place(where)
 end
 
 function Around.layers(where)
-	local out = {}
-	for id, level in pairs(place(where).layers) do out[id] = level end
-	for id, level in pairs(where.role and Data.people[where.people] or {}) do out[id] = (out[id] or 0) + level end
+	local out, here = {}, place(where)
+	for id, level in pairs(here.layers) do out[id] = level end
+	for id, level in pairs(where.role and not here.alone and Data.people[where.people] or {}) do out[id] = (out[id] or 0) + level end
 	return out
 end
 

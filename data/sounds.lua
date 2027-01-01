@@ -297,6 +297,12 @@ sound { id = "amb_door", gain = 0.5, drive = 0.4, takes = 3, vary = 0.08, layers
 	{ wave = "stack", f = { 440, 1012, 0.15 }, n = 4, slope = 1.3, voices = 1, detune = 0, wobble = { 14, 0.012 }, trem = { 24, 0.35 }, lp = 2800, a = 0.07, h = 0.68, d = 0.03, gain = 0.05 },
 	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, at = 0.78, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
 } }
+-- A hatch swung to by hand: it lands in its frame, and the bolts after it.
+sound { id = "amb_hatch", gain = 0.5, drive = 0.4, takes = 3, vary = 0.1, layers = {
+	{ wave = "shock", len = 0.009, n = 12, spread = 0.03, soft = 0.03, through = { 55, 24, 0.05, 0.5, 0.5 }, gain = 1 },
+	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, at = 0.3, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.5, pan = -0.3 },
+	{ wave = "shock", len = 0.0022, n = 7, spread = 0.008, at = 0.43, through = { 165, 22, 0.022, 0.4, 0.75 }, gain = 0.6, pan = 0.3 },
+} }
 -- Two bolts going home.
 sound { id = "amb_bolts", gain = 0.5, drive = 0.4, takes = 3, vary = 0.08, layers = {
 	{ wave = "shock", len = 0.0020, n = 7, spread = 0.008, through = { 190, 22, 0.022, 0.4, 0.75 }, gain = 0.8, pan = -0.4 },

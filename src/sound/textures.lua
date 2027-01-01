@@ -63,7 +63,7 @@ end
 -- beeps. Each of these talks in phrases and stops for breath; the pitch is
 -- never still and the mouth is always on its way somewhere. Worked out at a
 -- quarter of the rate, because nothing above 2 kHz gets down the corridor.
-local PEOPLE, QUARTER = 26, RATE / 4
+local PEOPLE, QUARTER = 16, RATE / 4
 local VOWELS = { { 730, 1150 }, { 570, 950 }, { 440, 1050 }, { 310, 2000 }, { 520, 1750 }, { 640, 1500 }, { 340, 900 }, { 480, 1350 } }
 local function nextSyllable(v, t)
 	t.left = t.left - 1
@@ -104,40 +104,39 @@ function Voices.crowd(v, out, n)
 		if t.age >= t.length then v.rng = r; t.age = 0; nextSyllable(v, t); r = v.rng end
 		-- (the syllable opens and closes)
 		local u = t.age / t.length
-		local open = t.goal * (0.25 + 0.75 * min(1, 4 * u, 2.2 * (1 - u)))
+		local open = t.goal * min(1, 4 * u, 2.2 * (1 - u))
 		t.f, t.f1, t.f2 = t.f + (t.toF - t.f) * ease * 0.7, t.f1 + (t.to1 - t.f1) * ease, t.f2 + (t.to2 - t.f2) * ease
 		t.h = t.h + ((u < 0.25 and t.hiss or 0) - t.h) * ease
 		local e, step = t.e, (open - t.e) / m
 		if e > 0.0005 or open > 0.0005 or t.h > 0.0005 then
-			local g1, g2, k1, k2 = tan(pi * t.f1 / QUARTER), tan(pi * t.f2 / QUARTER), 0.16, 0.12
+			-- (loose, as mouths are: sharp ones all at it together were a wind howling)
+			local g1, g2, k1, k2 = tan(pi * t.f1 / QUARTER), tan(pi * t.f2 / QUARTER), 0.4, 0.3
 			local a1, c1 = 1 / (1 + g1 * (g1 + k1)), 1 / (1 + g2 * (g2 + k2))
 			local a2, a3, c2, c3 = g1 * a1, g1 * g1 * a1, g2 * c1, g2 * g2 * c1
-			local p, x1, x2, y1, y2, s, h, c = t.p, t.x1, t.x2, t.y1, t.y2, t.f / QUARTER, t.h, t.c or 0
+			local p, x1, x2, y1, y2, s, h = t.p, t.x1, t.x2, t.y1, t.y2, t.f / QUARTER, t.h
 			for i = 1, m do
 				r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
 				local noise = r * NOISE
 				e = e + step
 				p = p + s * (1 + 0.02 * noise); if p >= 1 then p = p - 1 end
-				-- the throat: a soft pulse, and only its edge, because the bottom of a
-				-- voice doesn't carry. (No breath in it: that many people breathing is wind)
-				local b = p < 0.6 and sin(p * 5.236) ^ 2 or 0
-				local x = (b - c) * 3 * e
-				c = b
+				-- the throat: a buzz, or nothing of it reaches the mouth. (No breath in
+				-- it: that many people breathing is wind.)
+				local x = (2 * p - 1 - blep(p, s)) * 0.5 * e
 				local t3 = x - x2; local t1 = a1 * x1 + a2 * t3
 				x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
 				local o = k1 * t1
 				t3 = x + noise * 0.5 * h - y2; t1 = c1 * y1 + c2 * t3
 				y1, y2 = 2 * t1 - y1, 2 * (y2 + c2 * y1 + c3 * t3) - y2
-				q[i] = q[i] + o + k2 * t1 * 1.3
+				q[i] = q[i] + o + k2 * t1 * 2
 			end
-			t.p, t.x1, t.x2, t.y1, t.y2, t.c = p, x1, x2, y1, y2, c
+			t.p, t.x1, t.x2, t.y1, t.y2 = p, x1, x2, y1, y2
 		end
 		t.e = open
 	end
 	v.rng = r
 	-- back up to the full rate, through the length of the corridor
 	local a1, a2, a3 = filter(1250, 0.6)
-	local x1, x2, was, g = v.x1 or 0, v.x2 or 0, v.was or 0, 0.42 * v.p1
+	local x1, x2, was, g = v.x1 or 0, v.x2 or 0, v.was or 0, 0.16 * v.p1
 	for i = 1, m do
 		local to = q[i]
 		for j = 0, 3 do
@@ -268,13 +267,16 @@ end
 
 -- Specks on the hull, each its own small knock. low, high: how deep they
 -- sound; rate: a second, flat out. They are there because you run into them:
--- p1 is how fast you're going, and at rest there are none.
+-- p1 is how fast you're going, and at rest there are none. crumbs: a big one
+-- breaks up, and that many times as many small ones follow it for a moment.
 local GRAINS = 9
-local function patter(v, out, n, rate, low, high, long)
+local function patter(v, out, n, rate, low, high, long, crumbs)
 	clear(out, n)
 	local go = v.p1
 	rate = rate * (0.25 + 0.75 * go)
 	local loud = go ^ 0.5
+	local breaking = crumbs and (v.breaking or 0) > 0
+	if breaking then v.breaking = v.breaking - n / RATE; rate = rate * crumbs end
 	v.grains = v.grains or {}
 	for k = 1, GRAINS do
 		local g = v.grains[k]
@@ -282,6 +284,7 @@ local function patter(v, out, n, rate, low, high, long)
 		if g.level < 0.0005 and go > 0.02 and roll(v) < rate / GRAINS * n / RATE then
 			-- most are dust, a few are not
 			local size = roll(v) ^ 5
+			if breaking then size = size * 0.15 elseif crumbs and size > 0.12 then v.breaking = 0.1 + 0.25 * roll(v) end
 			g.level, g.f = 0.07 + 0.5 * size, low * (high / low) ^ (roll(v) * (1 - 0.6 * size))
 			g.fall = exp(-1 / (RATE * long * (0.25 + roll(v) + 2 * size)))
 			g.x1, g.x2 = 0, 0
@@ -300,6 +303,11 @@ local function patter(v, out, n, rate, low, high, long)
 			g.x1, g.x2, g.level, v.rng = x1, x2, e, r
 		end
 	end
+end
+-- A belt: stone, two octaves and more under the ice, and it crumbles.
+function Voices.grit(v, out, n)
+	patter(v, out, n, 11, 110, 760, 0.02, 7)
+	for i = 0, n - 1 do out[i] = out[i] * 2.8 end
 end
 -- Saturn's rings: ice, fine and bright.
 function Voices.ice(v, out, n) patter(v, out, n, 17, 1100, 5200, 0.007) end

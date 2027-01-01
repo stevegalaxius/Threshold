@@ -183,15 +183,15 @@ sound. `love . --nosound` plays without any.
 
 Out in open space there is no music, so that a planet's carries weight when it comes up. There is the ship's power bus
 (`Voices.deep`) and a soft click or clack now and then (`ship` in `data/ambience.lua`), and that is all: no wind, no
-voices, nothing loud. Going through a belt adds rocks knocking together, and through a ring, ice ticking off the hull
-(`fields`), by how much of it is within 4,000 px. A station is its hum (`Voices.station`, approved by ear and left
+voices, nothing loud. Going through a belt there is rock ticking off the hull, low and crumbling (`Voices.grit`), and through a
+ring, ice (`fields`), by how much of it is within 4,000 px. A station is its hum (`Voices.station`, approved by ear and left
 alone) with more laid over it. Both are put together in [`data/ambience.lua`](../data/ambience.lua) by
 `src/sound/around.lua`:
 
 - **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes,
   metal under strain, a distant crowd, the music from a lift, ring ice.
-- **Motion**: ring ice is there only while you move, and the ship's clicks and a belt's rocks come more often the faster
-  you go (`move`).
+- **Motion**: a belt's rock and ring ice are there only while you move, and the ship's clicks come more often the faster you
+  go (`move`).
 - **Events** are one-offs heard now and then from far off: doors, hoists, presses, a wrench, loads set down, the
   station's speakers (`amb_*` in `data/sounds.lua`, made of the parts of the airlock and the cargo sounds, which were
   liked).
@@ -225,11 +225,16 @@ with the first set:
 - **Music in space.** Pads out there, however quiet, take the weight from a planet's music.
 - **Too much in space.** Booms, radio, a pump: the hum and an occasional click were right, and everything added was too
   much.
-- **An organ in the station.** The hum is three pure tones and `hall` is a chord. Loud and steady together they are an
-  organ with a key held down. Where people pass through, the hum is turned well down (`hum`) and there is no `hall`.
+- **An organ in the station.** The hum is three pure tones, `hall` is a chord, and a motor or a rack of fans holds a
+  note. Loud and steady they are an organ with a key held down. Where people pass through (residential, trade, customs)
+  the hum is well down and nothing else runs: machinery there is single things happening, one after another.
+- **BWOOOM.** The hoist and the motor door are one long rising pull. Rare and faint they are fine; as the sound you hear
+  most, they are all there is.
+- **Howling.** Many voices through narrow mouths, all of them in one octave, are a wind on a mountain pass. A crowd needs
+  a buzz at the throat and loose formants, so that it is spread over the whole range of speech.
 - **Tunes.** Footsteps made of struck things (seven knocks at seven pitches) were a tune.
 - **Stations with nobody in them.** A crowd in the distance, somebody talking nearer by and the speakers say people live
-  there. The first crowd was six voices of one vowel each: random beeps. This one is 52 people who each talk in phrases,
+  there. The first crowd was six voices of one vowel each: random beeps. This one is 32 people who each talk in phrases,
   too many and too far off to follow (`Voices.crowd`).
 - **Three stations that are one station.** Give each its own things. Where people live it is soft: lifts, carts on soft
   wheels, the lifts' music. Nothing clangs.
