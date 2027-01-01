@@ -1,11 +1,11 @@
 --[[
 	What each place sounds like (src/sound/music.lua plays it). There is no
 	score: a place is a handful of numbers, and its music is worked out from
-	them as it plays, so it never loops. Out in a system's space there is none,
-	only the ship and the dark (Voices.deep); coming up on a planet, a moon or
-	a belt, that place's tones start to show through.
+	them as it plays, so it never loops. Out in open space it is `space`, quiet
+	and slow, in the key of the nearest planet; coming up on a planet, a moon or
+	a belt, that place's own takes over.
 
-	places[id], where id is the planet's, or brand, deadspace, menu:
+	places[id], where id is the planet's, or space, brand, deadspace, menu:
 	  key       the home note, in semitones up from A
 	  scale     the notes it may use, in semitones up from the home note
 	  chords    the scale steps its chords are built on, in the order they come
@@ -94,6 +94,11 @@ places = {
 		tone = "reeds", pad = 0.46, bright = 3, ring = 1.2, beat = 12, rise = 4, low = 0.38, air = 0.04, airAt = 700,
 		drops = { tone = "wire", level = 0.11, from = 147, gap = 10, most = 4, pace = 0.42 } },
 
+	-- Open space, anywhere far from a planet: slow, wide, nearly still. The first
+	-- music made for the game, and liked from the start, with nothing sliding now
+	-- and no breath in it: out here any hiss covers what else there is to hear.
+	space = { key = 0, scale = AEOLIAN, chords = { 0, 5, 2, 6, 3, 0, 4, 5 }, stack = { 0, 2, 4, 6 }, change = { 18, 30 }, from = 98, to = 560,
+		pad = 0.55, hollow = 0.1, bright = 2.6, ring = 1.1, beat = 7, shimmer = 0.14, rise = 7, low = 0.35, lead = 0.24, gap = 16 },
 	-- A deadspace complex: bowed plate, no key to hold on to, a semitone apart.
 	deadspace = { key = 0, scale = { 0, 1, 3, 4, 6, 8, 9 }, chords = { 0, 3, 1, 5, 2 }, stack = { 0, 4, 1, 5 }, change = { 24, 38 }, from = 73, to = 350,
 		tone = "metal", pad = 0.85, beat = 14, rise = 9, low = 0.4, air = 0.08, airAt = 450 },

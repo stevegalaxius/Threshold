@@ -58,33 +58,6 @@ function Voices.hall(v, out, n)
 	for i, h in ipairs(HALL) do band(v, s[i], out, n, f * h[1], h[3], h[2] * (0.5 + 0.5 * v.p2 * i / 3) * 0.13 * v.p1) end
 end
 
--- The roar of a giant's weather and field, felt more than heard: broad and
--- low. Nothing may beat on it: with a rasp at 31 Hz it was air buffeting, and a
--- narrow low band flutters by itself, so the bands are wide.
-function Voices.roar(v, out, n)
-	clear(out, n)
-	local s = states(v, 3)
-	band(v, s[1], out, n, 52, 0.7, 0.2 * v.p1)
-	band(v, s[2], out, n, 110, 0.8, 0.16 * v.p1)
-	band(v, s[3], out, n, 236, 2, 0.06 * v.p1)
-end
-
--- Air from a duct in the ceiling: faint, soft, and steady. Only where people
--- live; out in space it was static.
-function Voices.air(v, out, n)
-	local a1, a2, a3 = filter(400 * (0.9 + 0.2 * v.char), 0.7)
-	local x1, x2, r, g = v.x1 or 0, v.x2 or 0, v.rng, 0.31 * v.p1
-	for i = 0, n - 1 do
-		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		local t3 = r * NOISE - x2
-		local t1 = a1 * x1 + a2 * t3
-		local t2 = x2 + a2 * x1 + a3 * t3
-		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
-		out[i] = t2 * g
-	end
-	v.x1, v.x2, v.rng = x1, x2, r
-end
-
 -- A big electric motor some decks away: one shaft and its gear teeth. It runs
 -- for a while, is switched off, and another starts.
 function Voices.motor(v, out, n)

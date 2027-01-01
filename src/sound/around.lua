@@ -68,8 +68,21 @@ function Around.events(where, now, play)
 		elseif now >= c[i] then
 			c[i] = now + wait
 			local pan = random() * 1.4 - 0.7
-			if e[1] == "talk" then
-				if not line then line = { said = Babble.line(Data.talk[1 + math.floor(random() * #Data.talk)], where.key), i = 1, from = now, pan = pan, gain = e.gain, far = e.far } end
+			if e[1] == "talk" or e[1] == "chat" then
+				if not line then
+					local lines = Data[e[1]]
+					lines = lines[1 + math.floor(random() * #lines)]
+					-- (the speakers always have the same voice; people passing have any)
+					local said, t = {}, 0
+					for n, words in ipairs(type(lines) == "table" and lines or { lines }) do
+						local out, took = Babble.line(words, e[1] == "talk" and where.key or where.key .. n % 2 .. math.floor(now))
+						for k = 1, #out, Babble.STEP do
+							said[#said + 1], said[#said + 2], said[#said + 3], said[#said + 4] = t + out[k], out[k + 1], out[k + 2], out[k + 3]
+						end
+						t = t + took + 0.3
+					end
+					if #said > 0 then line = { said = said, i = 1, from = now, pan = pan, gain = e.gain, far = e.far } end
+				end
 			elseif e.run then
 				local at = now
 				for _ = 1, e.run[1] + math.floor((e.run[2] - e.run[1] + 1) * random()) do

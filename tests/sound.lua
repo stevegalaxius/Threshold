@@ -77,16 +77,6 @@ return function()
    was=sum
   end
  end
- -- A giant's roar must not beat, which is heard as buffeting air: how much its
- -- loudness moves at any one rate from 3 to 40 times a second.
- do
-  local out,env,all=ffi.new('double[?]',441),{},0
-  local v={p1=1,p2=1,bend=1,scale=1,char=0.6,rng=77}
-  for i=1,1600 do Voices.roar(v,out,441);local e=0;for k=0,440 do e=e+out[k]^2 end;env[i],all=e,all+e end
-  local worst=0
-  for f=3,40,0.1 do local c,s=0,0;for i,e in ipairs(env) do local w=2*math.pi*f*i/100;c,s=c+e*math.cos(w),s+e*math.sin(w) end;worst=math.max(worst,2*(c*c+s*s)^0.5/all) end
-  assert(worst<0.16,('the giants buffet: %.2f'):format(worst))
- end
  -- The mixer.
  local mixer=Mixer.new(data.sounds)
  local pcm=ffi.new('int16_t[?]',BLOCK*2)
@@ -132,6 +122,16 @@ return function()
    Music.set(m,name,0,1);play(m,6);assert(play(m,4)>0.008,'no fight over '..name)
    Music.set(m,name,0,0);play(m,18);assert(play(m,3)<level*0.05,'the fight over '..name..' never ended')
   end
+ end
+ -- out in open space there is music far from anywhere, quieter than a place's
+ -- own, which takes over as you near; none docked
+ do
+  local m=Music.new()
+  Music.set(m,'jupiter',0,0,1);play(m,20);local far=play(m,40)
+  assert(far>0.004 and m.weight.space>0.99,'open space is silent: '..far)
+  Music.set(m,'jupiter',1,0,1);play(m,20);local close=play(m,40)
+  assert(close>far*1.3 and m.weight.jupiter>0.99,('open space is as loud as a planet: %.3f, %.3f'):format(far,close))
+  Music.set(m,'jupiter',0,0,0);play(m,14);assert(play(m,3)<far*0.05,'there is music docked')
  end
  -- flying about: any place after any other, at any moment
  do
@@ -239,7 +239,7 @@ return function()
   Sound.update(g)
   local function has(list,what,step,at) for i=1,#list,step do if list[i+at]==what then return i end end end
   assert(has(sent.voices,'deep',Mixer.VOICE,1) and sent.music=='earth' and sent.near>0 and sent.near<=1 and sent.fight==0 and sent.musicVolume,'open space is silent')
-  g.camera.x,g.camera.y=1e5,0;love.timer.sleep(0.3);Sound.update(g);local away=sent.near;assert(away==0,'halfway to Luna there should be no music')
+  g.camera.x,g.camera.y=1e5,0;love.timer.sleep(0.3);Sound.update(g);local away=sent.near;assert(away==0 and sent.open==1,'halfway to Luna there should only be open space')
   local lx,ly=Fields.center('luna');g.camera.x,g.camera.y=lx,ly;Sound.update(g,true)
   love.timer.sleep(0.3);Sound.update(g);assert(sent.music=='luna' and sent.near==1,'Luna should have its own sound')
   g.camera.x,g.camera.y=p.body:getPosition();love.timer.sleep(0.3);Sound.update(g)
