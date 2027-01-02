@@ -25,6 +25,8 @@
 	            bright for its notes }
 	  under     what plays a chord's two lowest notes, and over its highest, where
 	  over      they aren't tone
+	  throb     the chord's notes beating: { deep = 0 held .. 1 silent between
+	            beats, every = seconds a beat for each of the five, 0 to hold it }
 	  tail      the space round it all: how much of it hangs in the air for
 	            seconds after (none if left out)
 	  tone      what plays the chord (src/sound/tones.lua): strings if left out, or
@@ -83,11 +85,13 @@ places = {
 			{ bass = 0, 7, 12, 28, 31, 36 },
 			{ bass = 0, 0, 14, 21, 30, 33 },
 			{ bass = 7, 7, 14, 23, 26, 33 } } },
-	-- The Concern at Ceres: hearty, and always on to the next order. Brass for a
-	-- floor and glittering strings on it. Every chord is major and stands higher
-	-- than the last, and the top of them hardly moves while the ground changes.
+	-- The Concern at Ceres: hearty, and always on to the next order. Strings like
+	-- the rest, but the chord is at work: over a floor that holds, each of its
+	-- notes beats in a time of its own, like machines along one shaft, and no two
+	-- bars of it fall the same way. Every chord is major and stands higher than the last.
 	belt = { key = 7, scale = EVERY, change = { 15, 21 }, from = 82,
-		under = "brass", pad = 0.56, hollow = 0.15, bright = 3.6, ring = 1, beat = 8, shimmer = 0.34, rise = 4.5, low = 0.26, air = 0.05, airAt = 1400,
+		pad = 0.52, hollow = 0.1, bright = 4.4, ring = 1.3, beat = 8, shimmer = 0.16, sway = 0.6, rise = 4, low = 0.3, air = 0.04, airAt = 1400,
+		throb = { deep = 0.85, every = { 0, 1.44, 0.96, 0.72, 0.48 } },
 		score = {
 			{ bass = 0, 0, 7, 16, 26, 31 },
 			{ bass = 3, 3, 10, 19, 26, 31 },
@@ -99,7 +103,7 @@ places = {
 	-- brass, a little glitter on top, and a horn a long way off with something of
 	-- an oath about it. Each call ends higher than it began.
 	ring = { key = 9, scale = EVERY, change = { 13, 18 }, from = 92,
-		tone = "brass", over = "strings", pad = 0.62, bright = 5, ring = 1, beat = 6, shimmer = 0.3, sway = 0.8, rise = 4, low = 0.28, tail = 0.5,
+		tone = "brass", over = "strings", pad = 0.7, bright = 5, ring = 1, beat = 6, shimmer = 0.3, sway = 0.8, rise = 4, low = 0.28, tail = 0.5,
 		theme = { tone = "brass", level = 0.085, pace = 1.1, rise = 0.3, beat = 2, bright = 5 },
 		score = {
 			{ bass = 0, 0, 7, 16, 19, 24, say = { 12, 1.5, 19, 0.5, 24, 4 } },

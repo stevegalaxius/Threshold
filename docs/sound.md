@@ -209,8 +209,8 @@ their planet's or their faction's in another key. `src/sound/music.lua` works th
 never loops. The foundation is the same everywhere, and it's what was liked first, in Jupiter, Saturn, Neptune, Venus and
 Earth: five strings voices, wide apart, each chord held 15 to 30 s and melting into the next, with no tune. What tells places apart
 goes on top of that, not instead of it (`over`, `under` and `tone`, `src/sound/tones.lua`). Mars, Ceres and Providence have their
-chords written out note by note (`score`): Mars has a section of erhus bowing the top of each, Ceres a floor of brass,
-and Providence is brass all through with a distant horn (`theme`) and a reverb (`tail`, `src/sound/tail.lua`). There is glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+chords written out note by note (`score`): Mars has a section of erhus bowing the top of each, Ceres has a chord whose
+notes each beat in their own time (`throb`), and Providence is brass all through with a distant horn (`theme`) and a reverb (`tail`, `src/sound/tail.lua`). There is glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
 about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
 
 The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong
@@ -220,6 +220,10 @@ with the first set:
   now: a new note fades in while the old one is still fading out (`tests/sound.lua` checks), and filters barely move.
 - **Theremin.** One bowed string by itself, sliding and rocking over pads, is not an erhu. A section of them, each with its
   own hand, inside the chord.
+- **Cheap keyboard.** Brass whose filter opens wide at full strength is a saw and nothing else. Horns have next to nothing
+  past 1.8 kHz, and each player wavers a little.
+- **Nothing of its own.** Ceres with good chords and a second instrument under them was still nobody in particular. What
+  the chord does is easier to recognize than what it's made of.
 - **Sad.** Two sets for Mars, Ceres and Providence were, the second in major keys. A lonely lead in a long reverb,
   dull plucked notes and soft sines are mourning in any key; so are falling phrases and minor sevenths. Wonder is wide
   major chords with the third in them, glitter above, a climbing bass, and a chord now and then from outside the key

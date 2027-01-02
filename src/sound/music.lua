@@ -25,6 +25,8 @@
 	         felt (a soft piano), tines (an electric one) or wire (a string)
 	  theme  a place with a `score` has its chords written out note by note, and a
 	         tune that goes with them, a phrase at a time and not with every chord
+	  throb  the chord's upper notes each beat in a time of their own, so that one
+	         held chord is always on the move
 	  tail   the space it all hangs in (src/sound/tail.lua)
 	  pulse  a low note gated on every step: a fight's drive, or Mars's works
 	  air    breath of noise, gated by the pulse when it's strong
@@ -246,6 +248,10 @@ function Music.fill(m, L, R, n, gain)
 	end
 	ffi.fill(padL, n * 4); ffi.fill(padR, n * 4)
 
+	-- (the throb comes and goes with the place, not at once)
+	local throb = place.throb
+	m.throbbing = toward(m.throbbing or 0, throb and 1 or 0, dt / 3)
+	if throb then m.beats = throb end
 	local c = m.how
 	c.t, c.hollow, c.bright, c.ring = m.t, x.hollow, x.bright, x.ring
 	for k = 1, PADS do
@@ -267,7 +273,16 @@ function Music.fill(m, L, R, n, gain)
 		v.w = v.w + dt
 		-- its own swell; only what stands clear of the distance is heard
 		local swell = 0.6 + 0.4 * x.sway * sin(v.w * TAU / (13 + 3.1 * k))
-		local show = max(0, swell - (1 - near))
+		local show, bright = max(0, swell - (1 - near)), x.bright
+		if m.throbbing > 0 and m.beats.every[k] > 0 then
+			-- up quickly but not at once, and away before the next; brighter with it
+			local at = m.t / m.beats.every[k] % 1
+			local up = min(1, at / 0.16)
+			local hit = up * up * (3 - 2 * up) * (1 - max(0, at - 0.16) / 0.84) ^ 1.6
+			local deep = m.beats.deep * m.throbbing
+			show = show * (1 - deep + deep * 3.2 * hit)
+			bright = bright * (1 + deep * (0.9 * hit - 0.35))
+		end
 		for i = 1, 2 do
 			local e = v[i]
 			e.g = toward(e.g, e.want, dt / (v.rise or 5) * (e.want > e.g and 1 or 0.65))
@@ -275,6 +290,7 @@ function Music.fill(m, L, R, n, gain)
 			local a = e.g * e.g * show
 			if a > 0.0001 or e.a > 0.0001 then
 				c.beat, c.g, c.swell = 2 ^ (x.beat / 1200 * (0.8 + 0.2 * k / PADS)), e.g, swell
+				c.bright = bright
 				c.shine = x.shimmer * (0.5 + 0.5 * sin(v.w * TAU / (3.1 + 0.7 * k)))
 				Tones[e.tone or "strings"](e, n, padL, padR, e.a, a, c)
 				e.a = a

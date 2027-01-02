@@ -5,7 +5,7 @@
 
 	  strings  pairs of saws through a low-pass, hollow taking out the even
 	           harmonics (Jove, the Diwan, the Estates, Black Hexagon)
-	  brass    its edge follows its loudness, as breath into a horn does, so a
+	  brass    a section of horns that opens a little as it gets louder, so a
 	           swell blooms (Providence)
 	  erhus    a section of them, bowed, inside the strings' chords (Zhuhai)
 	  glass    a wet finger on the rim: nearly pure, and never quite even
@@ -71,12 +71,59 @@ function Tones.strings(e, n, L, R, g0, g1, c)
 	pad(e, n, L, R, s1, s1 * c.beat, s1 * 2.001, c.hollow, a1, a2, a3, g0, g1, c.shine)
 end
 
--- The filter opens with the square of how loud it is, and the lip buzzes.
+-- A section of horns, two to an ear, each holding its own note as well as a
+-- player can: a few cents and a little breath either way, all the time. It opens
+-- up as it gets louder, but never far: past about 1.8 kHz a horn has next to
+-- nothing, and left open a saw at full strength is a cheap keyboard. So the top
+-- comes off twice as steeply as the strings', and the bell adds a little round 450.
 function Tones.brass(e, n, L, R, g0, g1, c)
-	local s1 = e.f / RATE
-	local blow = c.g * c.g * (0.35 + 0.65 * c.swell)
-	local a1, a2, a3 = filter(min(3600, e.f * (1.1 + c.bright * blow) + 420 * blow), 1.1)
-	pad(e, n, L, R, s1, s1 * c.beat, s1, 0, a1, a2, a3, g0, g1, 0)
+	local v = e.v
+	if not v then
+		v = { t = (e.f * 2.71) % 40, p = {}, x = {} }
+		for i = 1, 4 do v.p[i] = (i * 0.618 + e.f) % 1 end
+		for i = 1, 12 do v.x[i] = 0 end
+		e.v = v
+	end
+	v.t = v.t + n / RATE
+	local blow = c.g * c.g * (0.45 + 0.55 * c.swell)
+	local top = min(1800, 280 + e.f * (0.9 + 0.58 * c.bright * blow))
+	local a1, a2, a3 = filter(top, 0.75)
+	local b1, b2, b3 = filter(top * 1.25, 0.62)
+	local c1, c2, c3, bell = filter(450, 0.9)
+	local x, step, wide = v.x, (g1 - g0) / n, c.beat - 1
+	for ear = 0, 1 do
+		local o, out = ear * 2, ear == 0 and L or R
+		local w1, w2 = v.t * (1.1 + 0.3 * o) + o, v.t * (1.7 - 0.2 * o) + 2 + o
+		local s1 = e.f / RATE * (1 + wide * (0.7 * sin(w1) + 0.4 * sin(w1 * 3.7) - 0.3))
+		local s2 = e.f / RATE * (1 + wide * (0.7 * sin(w2) + 0.4 * sin(w2 * 3.1) + 0.3))
+		local p, q, j, g = v.p[o + 1], v.p[o + 2], ear * 6, g0
+		local h1, h2 = 0.5 + 0.08 * sin(w2 * 2.3), 0.5 + 0.08 * sin(w1 * 2.9)
+		-- (from where they were, so that it doesn't step)
+		local d1, d2 = v[o + 1] or h1, v[o + 2] or h2
+		v[o + 1], v[o + 2] = h1, h2
+		h1, h2 = (h1 - d1) / n, (h2 - d2) / n
+		local x1, x2, y1, y2, z1, z2 = x[j + 1], x[j + 2], x[j + 3], x[j + 4], x[j + 5], x[j + 6]
+		for i = 0, n - 1 do
+			g, d1, d2 = g + step, d1 + h1, d2 + h2
+			p = p + s1; if p >= 1 then p = p - 1 end
+			q = q + s2; if q >= 1 then q = q - 1 end
+			local raw = (2 * p - 1 - blep(p, s1)) * d1 + (2 * q - 1 - blep(q, s2)) * d2
+			local t3 = raw - x2
+			local t1 = a1 * x1 + a2 * t3
+			local t2 = x2 + a2 * x1 + a3 * t3
+			x1, x2 = 2 * t1 - x1, 2 * t2 - x2
+			t3 = t2 - y2
+			t1 = b1 * y1 + b2 * t3
+			local t4 = y2 + b2 * y1 + b3 * t3
+			y1, y2 = 2 * t1 - y1, 2 * t4 - y2
+			t3 = t4 - z2
+			t1 = c1 * z1 + c2 * t3
+			z1, z2 = 2 * t1 - z1, 2 * (z2 + c2 * z1 + c3 * t3) - z2
+			out[i] = out[i] + (t4 + t1 * bell * 0.5) * 1.15 * g
+		end
+		v.p[o + 1], v.p[o + 2] = p, q
+		x[j + 1], x[j + 2], x[j + 3], x[j + 4], x[j + 5], x[j + 6] = x1, x2, y1, y2, z1, z2
+	end
 end
 
 -- Noise narrowed round the note's own partials. tab: { ratio, level, q }.
