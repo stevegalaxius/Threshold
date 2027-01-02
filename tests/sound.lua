@@ -264,13 +264,13 @@ return function()
   Sound.update(g)
   assert(has(sent.shots,'fire_gun',Mixer.SHOT,0),'your gun is silent')
   local blasts=0
-  for i=1,#sent.shots,Mixer.SHOT do if sent.shots[i]=='explosion' or sent.shots[i]=='breakup' or sent.shots[i]=='breakup_2' then blasts=blasts+1 end end
-  assert(blasts==1 and (has(sent.shots,'ship_death',Mixer.SHOT,0) or has(sent.shots,'ship_death_2',Mixer.SHOT,0)),'a dying ship should be heard once, and a blast far away not at all')
+  for i=1,#sent.shots,Mixer.SHOT do if sent.shots[i]=='explosion' then blasts=blasts+1 end end
+  assert(blasts==1 and has(sent.shots,'ship_death',Mixer.SHOT,0),'a dying ship should be heard once, and a blast far away not at all')
   assert(love.math.getRandomState()==before,'sound drew on the world\'s random numbers')
-  -- a big blast is a big one, and a wreck or a container coming apart isn't a blast
-  for id,b in pairs({explosion={90,50,'torpedo'},explosion_large={210,50,'torpedo'},airburst={90,50,'airburst'},breakup={90,0},burst={20,0,'container'}}) do
+  -- a big blast is a big one, and a piece coming off isn't a blast
+  for id,b in pairs({explosion={90,50,'torpedo'},explosion_large={210,50,'torpedo'},airburst={90,50,'airburst'},breakup={20,0}}) do
    events.emit('explosion',g,x+100,y,b[1],b[2],b[3])
-   Sound.update(g);assert(has(sent.shots,id,Mixer.SHOT,0) or has(sent.shots,id..'_2',Mixer.SHOT,0),'nothing heard for '..id)
+   Sound.update(g);assert(has(sent.shots,id,Mixer.SHOT,0),'nothing heard for '..id)
   end
   -- a round on you is crisp, the same round on someone else is dull
   events.emit('hit',p,20,foe,'shot');events.emit('hit',foe,20,p,'shot')

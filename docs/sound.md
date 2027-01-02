@@ -126,9 +126,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Small real things.** Latches, crates, doors: don't invent them out of `shock` and `tear`.
   A low `shock` is nearly a square wave, which is heard as clipped, and a longer ring to hide that is
   tubular bells. Use `wave = "struck"`, whose resonances are measured from real objects.
-- **Squashed and cut off.** `drive` on a layer and again on the recipe flattens a hit until its peak is hardly above the rest of it
-  (1.8 times, where the liked explosion has 2.5), and a lid on its noise with no `room` after it stops it dead. A hit wants
-  a sharp bright front, little drive, and a tail that fades all the way.
+- **Clean.** The collision with less `drive`, a brighter front and a `room` lost all its character. These sounds are driven
+  hard on purpose: leave it in.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
   has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
   a monitor degaussing.
@@ -141,10 +140,10 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   `src/sound.lua` for an event.
 - **Blasts:** one explosion for everything that goes off, and `explosion_large` from a radius of 130. Which weapon it came
   from doesn't need its own.
-- **Things coming apart:** a ship always implodes (`ship_death`, `ship_death_2`): a blast played `backwards` for the air rushing in, then a
-  slam. A wreck (`breakup`, `breakup_2`) does it small; they take turns (`APART`). None of it may sound like the
-  collision (`ram`): you have to know a ship died without looking. A container (`burst`) is a small hit on metal. Strings of knocks, and car
-  crashes measured and rebuilt as noise in 26 bands, were heard as garble, and crackle over a hit as the audio clipping.
+- **Things coming apart:** nothing explodes. `ship_death` is metal breaking and then the engine choking, running down and fizzling out.
+  `breakup` is one piece coming off something bigger, a snap and a knock, and does for wrecks, containers and dead satellites by size. Both are
+  plainer and quieter than the collision (`ram`) they take their metal from. Tried and turned down: strings of knocks, car crashes rebuilt from
+  noise, the collision itself (a ship dying was heard as a bump), and implosions, which were far too dramatic.
 - **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A pickup is one latch and a
   jettison is one strap, each lower, longer (`long`) and louder the bigger it is. One object in four sizes
   is what makes a set: four different objects didn't match, and one hit laid over them was all you heard.

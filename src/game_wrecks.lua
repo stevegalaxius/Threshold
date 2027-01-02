@@ -68,7 +68,7 @@ function Game:reap()
 			local x, y = e.body:getPosition()
 			e.body:destroy()
 			e.removed = true
-			self:explode(x, y, e.halfLength, 0, 0, nil, nil, e.kind)
+			self:explode(x, y, e.halfLength, 0, 0)
 			self:spark(x, y, 16, { 0.8, 0.7, 0.6 })
 			-- one pickup per stack, so a burst husk scatters what it held
 			-- drilled apart, a wreck gives up its hull steel (shot apart, it's slag)

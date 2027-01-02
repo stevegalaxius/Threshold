@@ -69,8 +69,6 @@
 	  through = { f, n, d, damp, mix }   heard through something solid that it
 	         shakes: n resonances up from f, dead in d seconds. 0.01 is a
 	         latch, 0.035 a hull, 0.2 a gong
-	  backwards = seconds: that much of it, played backwards and cut off: air
-	         rushing in, for an implosion
 	  pan = -1..1, wide = true (each ear gets its own version)
 
 	What went wrong before, so it needn't again (docs/sound.md has more):
@@ -194,12 +192,11 @@ sound { id = "burn_own", gain = 0.42, takes = 4, vary = 0.12, layers = {
 } }
 
 -- Two hulls meeting. (It had crackle after it, which sounded like the audio clipping.)
-sound { id = "ram", gain = 1, drive = 0.2, takes = 4, vary = 0.12, room = { 0.5, 0.16, 3000 }, layers = {
-	{ wave = "noise", lp = { 5200, 240, 0.05 }, d = 0.085, tail = { 0.34, 0.12 }, drive = 1, gain = 1 },
-	{ wave = "noise", hp = 1400, d = 0.006, gain = 0.5 },
-	{ wave = "sine", f = { 95, 36, 0.05 }, d = 0.09, gain = 0.5 },
-	{ wave = "fm", f = 183, ratio = 1.57, index = 4, indexDecay = 0.22, d = 0.24, gain = 0.36 },
-	{ wave = "fm", f = 431, ratio = 1.41, index = 2, indexDecay = 0.16, at = 0.006, d = 0.17, gain = 0.18 },
+sound { id = "ram", gain = 0.85, drive = 3, takes = 4, vary = 0.12, layers = {
+	{ wave = "noise", lp = { 1700, 220, 0.06 }, d = 0.13, drive = 4, gain = 1 },
+	{ wave = "sine", f = { 95, 36, 0.05 }, d = 0.108, gain = 0.74 },
+	{ wave = "fm", f = 183, ratio = 1.57, index = 4, indexDecay = 0.15, d = 0.28, gain = 0.35 },
+	{ wave = "fm", f = 431, ratio = 1.41, index = 2, indexDecay = 0.1, at = 0.012, d = 0.16, gain = 0.16 },
 } }
 
 -- Rock giving way: dry and gritty, with no ring to it.
@@ -235,51 +232,24 @@ sound { id = "explosion_large", gain = 1, big = true, drive = 1.2, takes = 2, va
 	{ wave = "shock", len = 0.0012, n = 40, spread = 0.35, at = 0.14, roll = 0.4, soft = 0.0002, through = { 170, 34, 0.025, 0.35, 0.8 }, gain = 0.3, wide = true },
 } }
 
--- Things coming apart. A ship always implodes and a wreck folds, and none of it is
--- metal: with the collision (ram) under them, a ship dying was heard as a bump. Strings
--- of knocks, and real crashes rebuilt out of noise, were both heard as garble.
--- A ship and a wreck take turns between two (APART in src/sound.lua).
--- A ship: a crack, the air rushes in, and it slams shut.
-sound { id = "ship_death", gain = 1, big = true, drive = 0.3, takes = 2, vary = 0.08, max = 6, room = { 0.9, 0.22, 2600 }, layers = {
-	{ wave = "shock", len = 0.004, n = 70, spread = 0.02, roll = 0.6, soft = 0.001, gain = 0.45 },
-	{ wave = "fire", at = 0.04, backwards = 0.62, shape = { { 45, -6, 0.004, 0.01, 0.186 }, { 220, 0, 0.004, 0.01, 0.186 }, { 700, -3, 0.003, 0.01, 0.174 }, { 2500, -6, 0.003, 0.005, 0.149 }, { 9000, -12, 0.003, 0.005, 0.112 } }, gusts = { 3, 0.8 }, gain = 0.75, wide = true },
-	{ wave = "shock", len = 0.0136, n = 85, spread = 0.0285, at = 0.67, roll = 1, soft = 0.0022, gain = 1 },
-	{ wave = "shock", len = 0.0026, n = 26, spread = 0.008, at = 0.67, roll = 0.5, soft = 0.0007, gain = 0.6 },
-	{ wave = "fire", at = 0.67, shape = { { 32, 1, 0.004, 0.095, 0.522 }, { 65, 2, 0.003, 0.0855, 0.427 }, { 150, -3, 0.003, 0.0475, 0.247 }, { 500, -8, 0.002, 0.02, 0.152 }, { 2000, -14, 0.001, 0.008, 0.133 }, { 9000, -20, 0.001, 0.005, 0.095 } }, gusts = { 5, 0.85 }, gain = 0.9, wide = true },
+-- A piece of metal coming off a bigger one: it snaps, and knocks once as it goes.
+-- The collision's metal with its weight taken out: nobody hit anything.
+sound { id = "breakup", gain = 0.42, drive = 2, takes = 5, vary = 0.14, layers = {
+	{ wave = "noise", lp = { 2600, 500, 0.012 }, d = 0.014, drive = 3, gain = 0.7 },
+	{ wave = "fm", f = 610, ratio = 1.41, index = 2, indexDecay = 0.04, d = 0.035, gain = 0.3 },
+	{ wave = "noise", lp = { 1500, 260, 0.03 }, at = 0.075, d = 0.045, drive = 3, gain = 0.7 },
+	{ wave = "fm", f = 236, ratio = 1.57, index = 3, indexDecay = 0.07, at = 0.075, d = 0.12, gain = 0.4 },
+	{ wave = "fm", f = 545, ratio = 1.41, index = 1.6, indexDecay = 0.05, at = 0.08, d = 0.07, gain = 0.13 },
 } }
 
--- A ship, blown up first: the explosion, and it falls in on itself.
-sound { id = "ship_death_2", gain = 1, big = true, drive = 0.3, takes = 2, vary = 0.1, max = 6, room = { 0.9, 0.22, 2600 }, layers = {
-	{ wave = "shock", len = 0.0075, n = 340, spread = 0.075, roll = 0.7, soft = 0.0012, gain = 0.55 },
-	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.24 }, { 1000, -14, 0.002, 0.08, 0.24 }, { 4000, -14, 0.002, 0.06, 0.2 }, { 11000, -20, 0.002, 0.04, 0.14 } }, gusts = { 7, 0.85 }, gain = 0.4, wide = true },
-	{ wave = "fire", at = 0.3, backwards = 0.42, shape = { { 45, -6, 0.004, 0.01, 0.126 }, { 220, 0, 0.004, 0.01, 0.126 }, { 700, -3, 0.003, 0.01, 0.118 }, { 2500, -6, 0.003, 0.005, 0.101 }, { 9000, -12, 0.003, 0.005, 0.0756 } }, gusts = { 3, 0.8 }, gain = 0.7, wide = true },
-	{ wave = "shock", len = 0.0143, n = 94, spread = 0.0315, at = 0.73, roll = 1, soft = 0.0022, gain = 1.05 },
-	{ wave = "shock", len = 0.0026, n = 26, spread = 0.008, at = 0.73, roll = 0.5, soft = 0.0007, gain = 0.63 },
-	{ wave = "fire", at = 0.73, shape = { { 32, 1, 0.004, 0.105, 0.578 }, { 65, 2, 0.003, 0.0945, 0.473 }, { 150, -3, 0.003, 0.0525, 0.273 }, { 500, -8, 0.002, 0.02, 0.168 }, { 2000, -14, 0.001, 0.008, 0.147 }, { 9000, -20, 0.001, 0.005, 0.105 } }, gusts = { 5, 0.85 }, gain = 0.945, wide = true },
-} }
-
--- A wreck breaking up, the same but small: it folds (1), or bursts and its air gets out (2).
-sound { id = "breakup", gain = 0.9, drive = 0.3, takes = 3, vary = 0.12, room = { 0.8, 0.2, 2600 }, layers = {
-	{ wave = "fire", at = 0, backwards = 0.3, shape = { { 45, -6, 0.004, 0.01, 0.09 }, { 308, 0, 0.004, 0.01, 0.09 }, { 700, -3, 0.003, 0.01, 0.084 }, { 2500, -6, 0.003, 0.005, 0.072 }, { 9000, -12, 0.003, 0.005, 0.054 } }, gusts = { 3, 0.8 }, gain = 0.6, wide = true },
-	{ wave = "shock", len = 0.0104, n = 49, spread = 0.0165, at = 0.305, roll = 1, soft = 0.0022, gain = 1 },
-	{ wave = "shock", len = 0.0026, n = 26, spread = 0.008, at = 0.305, roll = 0.5, soft = 0.0007, gain = 0.6 },
-	{ wave = "fire", at = 0.305, shape = { { 32, 1, 0.004, 0.055, 0.303 }, { 65, 2, 0.003, 0.0495, 0.248 }, { 150, -3, 0.003, 0.0275, 0.143 }, { 500, -9, 0.002, 0.02, 0.088 }, { 2000, -15, 0.001, 0.008, 0.077 }, { 9000, -21, 0.001, 0.005, 0.055 } }, gusts = { 5, 0.85 }, gain = 0.9, wide = true },
-} }
-
-sound { id = "breakup_2", gain = 0.9, drive = 0.3, takes = 3, vary = 0.1, room = { 0.8, 0.2, 2600 }, layers = {
-	{ wave = "shock", len = 0.0104, n = 49, spread = 0.0165, at = 0, roll = 1, soft = 0.0022, gain = 1 },
-	{ wave = "shock", len = 0.0026, n = 26, spread = 0.008, at = 0, roll = 0.5, soft = 0.0007, gain = 0.6 },
-	{ wave = "fire", at = 0, shape = { { 32, 1, 0.004, 0.055, 0.303 }, { 65, 2, 0.003, 0.0495, 0.248 }, { 150, -3, 0.003, 0.0275, 0.143 }, { 500, -9, 0.002, 0.02, 0.088 }, { 2000, -15, 0.001, 0.008, 0.077 }, { 9000, -21, 0.001, 0.005, 0.055 } }, gusts = { 5, 0.85 }, gain = 0.9, wide = true },
-	{ wave = "fire", at = 0.05, shape = { { 300, -8, 0.05, 0.05, 0.16 }, { 1200, 0, 0.06, 0.06, 0.24 }, { 4000, -4, 0.06, 0.06, 0.2 }, { 10000, -12, 0.06, 0.04, 0.14 } }, gusts = { 3, 0.7 }, gain = 0.3, wide = true },
-} }
-
--- A container bursting open: small enough to be a hit on metal, higher than a collision.
-sound { id = "burst", gain = 0.75, drive = 0.2, takes = 4, vary = 0.12, room = { 0.4, 0.16, 3200 }, layers = {
-	{ wave = "noise", lp = { 6760, 348, 0.0375 }, d = 0.0638, tail = { 0.255, 0.12 }, drive = 1, gain = 1 },
-	{ wave = "noise", hp = 2030, d = 0.006, gain = 0.5 },
-	{ wave = "sine", f = { 95, 36, 0.0375 }, d = 0.0675, gain = 0.5 },
-	{ wave = "fm", f = 265, ratio = 1.57, index = 4, indexDecay = 0.165, d = 0.18, gain = 0.36 },
-	{ wave = "fm", f = 624, ratio = 1.41, index = 2, indexDecay = 0.12, at = 0.0045, d = 0.128, gain = 0.18 },
+-- A ship finished off. Nothing explodes: something in it breaks, and its engine
+-- chokes, runs down and fizzles out.
+sound { id = "ship_death", gain = 0.62, drive = 2, takes = 4, vary = 0.1, layers = {
+	{ wave = "noise", lp = { 1700, 240, 0.035 }, d = 0.06, drive = 3, gain = 0.9 },
+	{ wave = "fm", f = 165, ratio = 1.57, index = 3.5, indexDecay = 0.1, d = 0.17, gain = 0.42 },
+	{ wave = "fm", f = 390, ratio = 1.41, index = 2, indexDecay = 0.07, at = 0.01, d = 0.1, gain = 0.15 },
+	{ wave = "saw", f = { 78, 30, 0.3 }, lp = { 620, 130, 0.25 }, at = 0.05, a = 0.03, h = 0.06, d = 0.28, gain = 0.5 },
+	{ wave = "fire", shape = { { 150, -8, 0.03, 0.15, 0.16 }, { 600, 0, 0.03, 0.2, 0.2 }, { 1800, -6, 0.03, 0.16, 0.2 }, { 5000, -16, 0.03, 0.1, 0.15 } }, gusts = { 14, 0.95 }, at = 0.05, gain = 0.5 },
 } }
 
 -- Ship and station ------------------------------------------------------------
