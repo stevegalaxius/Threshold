@@ -5,12 +5,14 @@
 
 	  strings  pairs of saws through a low-pass, hollow taking out the even
 	           harmonics (Jove, the Diwan, the Estates, Black Hexagon)
-	  choir    three low voices, each a buzz through a mouth that opens as the
+	  choir    six throats a little apart, through a mouth that opens as the
 	           note comes up (Zhuhai)
 	  brass    its edge follows its loudness, as breath into a horn does, so a
 	           swell blooms (the Concern)
+	  halo     the harmonics of a note each coming and going by themselves, from
+	           one side to the other (Providence)
 	  organ    a few pure pipes at whole multiples and a slow turning speaker
-	           (Providence)
+	           (nobody now: held low, it was heard as an organ in the machinery)
 	  glass    a wet finger on the rim: nearly pure, and never quite even
 	           (Mercury)
 	  breath   air over the mouth of a pipe, with just enough note in it
@@ -23,6 +25,7 @@
 	place's hollow, bright, ring, shine and beat (a ratio), g (how far in the note
 	is, 0..1), swell (0..1) and t (seconds).
 	Tones.drop(o, n, L, R): a struck note o, dying away.
+	Tones.struck[tone]: whether a tone is one of those.
 	No pitch here may slide.
 ]]
 local bit = require("bit")
@@ -74,50 +77,65 @@ function Tones.strings(e, n, L, R, g0, g1, c)
 	pad(e, n, L, R, s1, s1 * c.beat, s1 * 2.001, c.hollow, a1, a2, a3, g0, g1, c.shine)
 end
 
--- Saws through a few bands, one set an ear. e.v holds them.
-local OO, AH = { 320, 720, 2250 }, { 640, 1060, 2450 }
+-- Three throats an ear, and no two agree: each wanders a few cents round the
+-- note by itself, which is what makes them people and not one buzzer. A throat
+-- is far duller than a saw, and left bright a crowd of them is a hive of bees.
+-- Then the mouth, from "oo" to "ah" as the note comes up.
+local OO, AH, SHARE = { 340, 700, 2500 }, { 610, 1040, 2600 }, { 1, 0.42, 0.1 }
 function Tones.choir(e, n, L, R, g0, g1, c)
 	local v = e.v
-	if not v then v = { p = { 0.1, 0.45, 0.8 }, x = {}, r = 9173 }; for i = 1, 12 do v.x[i] = 0 end; e.v = v end
-	local open = c.g * c.g
-	local x, r, step = v.x, v.r, (g1 - g0) / n
-	local k = {}
-	for b = 1, 3 do
-		local a1, a2, a3, q = filter(OO[b] + (AH[b] - OO[b]) * open, b == 1 and 4 or 7)
-		k[b] = { a1, a2, a3, q * (b == 1 and 1 or b == 2 and 0.55 * (0.5 + open) or 0.12) }
+	if not v then
+		v = { p = {}, s = {}, x = {}, d = { 0, 0, 0, 0 }, t = (e.f * 7.13) % 60 }
+		for i = 1, 6 do v.p[i] = (i * 0.618 + e.f) % 1 end
+		for i = 1, 12 do v.x[i] = 0 end
+		e.v = v
 	end
-	local s1, s2, s3 = e.f / RATE, e.f * c.beat / RATE, e.f / c.beat * 0.9994 / RATE
-	local p1, p2, p3 = v.p[1], v.p[2], v.p[3]
-	local A, B, C = k[1], k[2], k[3]
+	v.t = v.t + n / RATE
+	local open = c.g * c.g * (0.6 + 0.4 * c.swell)
+	local wide = c.beat - 1
+	local dull = 1 - exp(-TAU * max(900, e.f * 2.6) / RATE)
+	local step, x = (g1 - g0) / n, v.x
+	local b = {}
+	for k = 1, 3 do
+		local a1, a2, a3, q = filter(OO[k] + (AH[k] - OO[k]) * open, k == 1 and 3.2 or 6)
+		b[k] = { a1, a2, a3, q * SHARE[k] * (k == 2 and 0.5 + 0.5 * open or 1) }
+	end
+	local A, B, C = b[1], b[2], b[3]
 	local a1, a2, a3, a4, b1, b2, b3, b4, c1, c2, c3, c4 = A[1], A[2], A[3], A[4], B[1], B[2], B[3], B[4], C[1], C[2], C[3], C[4]
-	for i = 0, n - 1 do
-		g0 = g0 + step
-		r = bxor(r, lshift(r, 13)); r = bxor(r, rshift(r, 17)); r = bxor(r, lshift(r, 5))
-		p1 = p1 + s1; if p1 >= 1 then p1 = p1 - 1 end
-		p2 = p2 + s2; if p2 >= 1 then p2 = p2 - 1 end
-		p3 = p3 + s3; if p3 >= 1 then p3 = p3 - 1 end
-		local mid = 2 * p1 - 1 - blep(p1, s1) + r * NOISE * 0.1
-		local l, q = mid + 2 * p2 - 1 - blep(p2, s2), mid + 2 * p3 - 1 - blep(p3, s3)
-		local t3 = l - x[2]; local t1 = a1 * x[1] + a2 * t3
-		x[1], x[2] = 2 * t1 - x[1], 2 * (x[2] + a2 * x[1] + a3 * t3) - x[2]
-		local o = t1 * a4
-		t3 = l - x[4]; t1 = b1 * x[3] + b2 * t3
-		x[3], x[4] = 2 * t1 - x[3], 2 * (x[4] + b2 * x[3] + b3 * t3) - x[4]
-		o = o + t1 * b4
-		t3 = l - x[6]; t1 = c1 * x[5] + c2 * t3
-		x[5], x[6] = 2 * t1 - x[5], 2 * (x[6] + c2 * x[5] + c3 * t3) - x[6]
-		L[i] = L[i] + (o + t1 * c4) * 1.5 * g0
-		t3 = q - x[8]; t1 = a1 * x[7] + a2 * t3
-		x[7], x[8] = 2 * t1 - x[7], 2 * (x[8] + a2 * x[7] + a3 * t3) - x[8]
-		o = t1 * a4
-		t3 = q - x[10]; t1 = b1 * x[9] + b2 * t3
-		x[9], x[10] = 2 * t1 - x[9], 2 * (x[10] + b2 * x[9] + b3 * t3) - x[10]
-		o = o + t1 * b4
-		t3 = q - x[12]; t1 = c1 * x[11] + c2 * t3
-		x[11], x[12] = 2 * t1 - x[11], 2 * (x[12] + c2 * x[11] + c3 * t3) - x[12]
-		R[i] = R[i] + (o + t1 * c4) * 1.5 * g0
+	for ear = 0, 1 do
+		local out, o = ear == 0 and L or R, ear * 3
+		local s = {}
+		for i = 1, 3 do
+			local w = o + i
+			s[i] = e.f / RATE * (1 + wide * (sin(v.t * (1.3 + 0.37 * w) + w * 2.1) + 0.8 * (i - 2) + 0.3 * sin(v.t * (29 + 1.3 * w))))
+		end
+		local s1, s2, s3, p1, p2, p3 = s[1], s[2], s[3], v.p[o + 1], v.p[o + 2], v.p[o + 3]
+		local d1, d2 = v.d[ear * 2 + 1], v.d[ear * 2 + 2]
+		local j = ear * 6
+		local x1, x2, y1, y2, z1, z2 = x[j + 1], x[j + 2], x[j + 3], x[j + 4], x[j + 5], x[j + 6]
+		local g = g0
+		for i = 0, n - 1 do
+			g = g + step
+			p1 = p1 + s1; if p1 >= 1 then p1 = p1 - 1 end
+			p2 = p2 + s2; if p2 >= 1 then p2 = p2 - 1 end
+			p3 = p3 + s3; if p3 >= 1 then p3 = p3 - 1 end
+			local raw = 2 * (p1 + p2 + p3) - 3 - blep(p1, s1) - blep(p2, s2) - blep(p3, s3)
+			d1 = d1 + (raw - d1) * dull
+			local w = d1
+			local t3 = w - x2; local t1 = a1 * x1 + a2 * t3
+			x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
+			local y = t1 * a4
+			t3 = w - y2; t1 = b1 * y1 + b2 * t3
+			y1, y2 = 2 * t1 - y1, 2 * (y2 + b2 * y1 + b3 * t3) - y2
+			y = y - t1 * b4
+			t3 = w - z2; t1 = c1 * z1 + c2 * t3
+			z1, z2 = 2 * t1 - z1, 2 * (z2 + c2 * z1 + c3 * t3) - z2
+			out[i] = out[i] + (y + t1 * c4 + d1 * 0.16) * 0.8 * g
+		end
+		v.p[o + 1], v.p[o + 2], v.p[o + 3] = p1, p2, p3
+		v.d[ear * 2 + 1], v.d[ear * 2 + 2] = d1, d2
+		x[j + 1], x[j + 2], x[j + 3], x[j + 4], x[j + 5], x[j + 6] = x1, x2, y1, y2, z1, z2
 	end
-	v.p[1], v.p[2], v.p[3], v.r = p1, p2, p3, r
 end
 
 -- The filter opens with the square of how loud it is, and the lip buzzes.
@@ -225,6 +243,45 @@ function Tones.reeds(e, n, L, R, g0, g1, c)
 	e.p, e.q, e.o, e.x1, e.x2 = p, q, o, x1, x2
 end
 
+-- Every harmonic of the note comes and goes by itself and keeps its own place
+-- between the ears, so a chord is never the same from one moment to the next
+-- and has no front to it at all.
+local HALO = 9
+function Tones.halo(e, n, L, R, g0, g1, c)
+	local v = e.v
+	if not v then
+		v = { t = (e.f * 3.77) % 90, x = {}, y = {}, l = {}, r = {} }
+		for k = 1, HALO do local a = (k * 0.618 + e.f) % 1 * TAU; v.x[k], v.y[k] = cos(a), sin(a) end
+		e.v = v
+	end
+	v.t = v.t + n / RATE
+	local step = (g1 - g0) / n
+	for k = 1, HALO do
+		local f = e.f * k
+		if f < 4200 then
+			-- (the third and the fifth stand out a little, and the top opens with the swell)
+			local level = (k == 3 and 1.15 or k == 5 and 1.1 or 1) / k ^ (1.75 - 0.45 * c.swell) * 0.9
+			local w = v.t * (0.31 + 0.083 * ((k * 5) % 7)) + k * 2.4
+			local here = level * (0.62 + 0.38 * sin(w))
+			local lean = k == 1 and 0.15 or 0.6
+			local l, r = here * (1 + lean * sin(w * 0.47 + k)), here * (1 - lean * sin(w * 0.47 + k))
+			local l0, r0 = v.l[k] or l, v.r[k] or r
+			v.l[k], v.r[k] = l, r
+			local dl, dr = (l - l0) / n, (r - r0) / n
+			-- (each a hair off its true place, so they never lock into one tone)
+			local a = TAU * (f + 0.19 * sin(k * 7.7 + e.f)) / RATE
+			local ca, sa, x, y, g = cos(a), sin(a), v.x[k], v.y[k], g0
+			for i = 0, n - 1 do
+				x, y = x * ca - y * sa, x * sa + y * ca
+				g, l0, r0 = g + step, l0 + dl, r0 + dr
+				L[i], R[i] = L[i] + y * l0 * g, R[i] + (y * 0.8 + x * 0.6) * r0 * g
+			end
+			local fix = 1 / (x * x + y * y) ^ 0.5
+			v.x[k], v.y[k] = x * fix, y * fix
+		end
+	end
+end
+
 -- Struck notes: how loud each harmonic starts and how many seconds it lasts at
 -- 220 Hz. felt and wire are strings (the higher the harmonic, the sharper and
 -- the shorter); a tine is one bar and the pickup's growl.
@@ -233,6 +290,7 @@ local STRUCK = {
 	wire = { attack = 0.002, sharp = 0.0001, { 0.7, 1.9 }, { 0.8, 1.5 }, { 0.6, 1.1 }, { 0.5, 0.8 }, { 0.36, 0.55 }, { 0.3, 0.42 }, { 0.2, 0.3 }, { 0.14, 0.22 } },
 	tines = { attack = 0.003, sharp = 0, trem = 4.3, { 1, 3 }, { 0.34, 1.2 }, { 0.2, 0.7 }, { 0.05, 0.4 }, { 0.03, 0.2 } },
 }
+Tones.struck = STRUCK
 function Tones.drop(o, n, L, R)
 	local k = STRUCK[o.tone]
 	local l, r = cos((o.side + 1) * pi / 4) * o.hard, sin((o.side + 1) * pi / 4) * o.hard

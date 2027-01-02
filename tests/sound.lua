@@ -129,6 +129,15 @@ return function()
    Music.set(m,name,0,0);play(m,18);assert(play(m,3)<level*0.05,'the fight over '..name..' never ended')
   end
  end
+ -- a written score: whole chords, and every phrase over before its chord can be
+ for name,p in pairs(Places) do
+  for i,c in ipairs(p.score or {}) do
+   assert(c.bass and #c==5,('%s: chord %d is not whole'):format(name,i))
+   local beats=0
+   for k=2,#(c.say or {}),2 do beats=beats+c.say[k] end
+   assert(beats==0 or p.rise*0.9+beats*p.theme.pace*1.06<=p.change[1],('%s: the phrase over chord %d runs on into the next'):format(name,i))
+  end
+ end
  -- flying about: any place after any other, at any moment
  do
   local m,ids=Music.new(),{}

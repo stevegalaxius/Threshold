@@ -45,6 +45,7 @@ modded gun gets a fitting sound from its ammo and damage with nothing to author.
 | `src/sound/mixer.lua` | Sums everything: direction, distance, echo, what gives way to what, a limiter |
 | `src/sound/voices.lua` | The steady sounds |
 | `src/sound/synth.lua` | Renders a recipe |
+| `src/sound/music.lua`, `tones.lua`, `tail.lua` | The places' music, its instruments and its reverb |
 
 Rules:
 
@@ -205,8 +206,11 @@ so it steps back as you come up to a station.
 
 `data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
 their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
-never loops. Each group of places has its own instrument as well (`tone`, `src/sound/tones.lua`): a choir on Mars, brass
-at Ceres, an organ at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+never loops. Mars, Ceres and Providence go further: their chords are written out note by note (`score`), each
+with a phrase of a tune to go over it, and hang in a long reverb (`tail`, `src/sound/tail.lua`). To do the same for another
+place, print its notes' names and check that neighbouring chords share some and move the rest by a step.
+Each group of places has its own instrument as well (`tone`, `src/sound/tones.lua`): a choir on Mars, brass
+at Ceres, a halo of slowly turning harmonics at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
 about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
 
 The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong

@@ -14,8 +14,18 @@
 	  change    seconds a chord lasts, at least and at most
 	  from, to  the lowest and highest its chords reach (Hz)
 	  pad       how loud the chord is
+	  score     in place of chords, stack and to: the chords written out, one after
+	            another, each { bass, up to five notes, say = { note, beats, ... } }.
+	            Notes are scale steps from the home note that is first at or over
+	            `from`. Keep what two chords share on the same place in the list, and
+	            move the rest by a step: that is how they melt into each other. say
+	            is what the theme has to say over that chord; give some none
+	  theme     what plays it: { tone, level, pace = seconds a beat, and unless
+	            it's a struck tone, rise, beat and bright for its notes }
+	  tail      the space round it all: how much of it hangs in the air for
+	            seconds after (none if left out)
 	  tone      what plays the chord (src/sound/tones.lua): strings if left out, or
-	            choir, brass, organ, glass, breath, reeds, metal
+	            choir, brass, halo, organ, glass, breath, reeds, metal
 	  drops     notes of the chord struck now and then: { tone = felt, wire or
 	            tines, level, from (Hz), gap seconds between, up to `most` at a
 	            time, `pace` seconds apart }
@@ -54,20 +64,51 @@ places = {
 	-- there.
 	mercury = { key = 4, scale = LYDIAN, chords = { 0, 4, 1, 0, 5 }, stack = { 0, 4, 8, 11 }, change = { 18, 26 }, from = 185, to = 900,
 		tone = "glass", pad = 0.95, beat = 4, rise = 4, low = 0.16, air = 0.05, airAt = 2600 },
-	-- Zhuhai. Five notes, low and heavy, sung by a great many people, and the
-	-- works turning over underneath.
-	mars = { key = 2, scale = { 0, 3, 5, 7, 10 }, chords = { 0, 2, 3, 0, 4, 2 }, stack = { 0, 3, 5, 2 }, change = { 16, 24 }, from = 82, to = 300,
-		tone = "choir", pad = 0.95, beat = 9, rise = 4, low = 0.5, pulse = 0.34, tempo = 54, gate = 0.3, accent = { 1, 0.3, 0.6, 0.3 }, air = 0.05, airAt = 500 },
-	-- The Concern at Ceres. Brass: bold, patriotic on everyone's behalf, with a
-	-- drum somewhere behind it. Open fourths and no third, so it never says
-	-- whether the news is good.
-	belt = { key = 9, scale = MIXOLYDIAN, chords = { 0, 6, 3, 0, 4, 6 }, stack = { 0, 3, 6, 4 }, change = { 13, 20 }, from = 92, to = 400,
-		tone = "brass", pad = 0.82, bright = 6, beat = 6, rise = 3, low = 0.34, pulse = 0.16, tempo = 76, gate = 0.2, accent = { 1, 0, 0.45, 0.3 }, air = 0.04, airAt = 700 },
-	-- Providence, neutral ground: an organ for every faith at once, and someone
+	-- Zhuhai. A great many people singing, low and slow, and it means every
+	-- word: it climbs to the one glad chord in the middle and comes back down to
+	-- where it was. The tune, which higher voices have from further off, keeps to
+	-- the five notes. The works turn over underneath.
+	mars = { key = 2, scale = AEOLIAN, change = { 18, 24 }, from = 92,
+		tone = "choir", pad = 1.2, beat = 7, sway = 0.7, rise = 5, low = 0.42, pulse = 0.11, tempo = 54, gate = 0.3, accent = { 1, 0.3, 0.6, 0.3 }, tail = 0.5,
+		theme = { tone = "choir", level = 0.12, pace = 1.5, rise = 0.9, beat = 8 },
+		score = {
+			{ bass = 0, -3, 0, 4, 7, 9, say = { 7, 1, 9, 1, 10, 1, 11, 4 } },
+			{ bass = -2, -2, 2, 4, 7, 9, say = { 13, 1.5, 11, 0.5, 10, 1, 9, 4 } },
+			{ bass = 3, -4, 0, 5, 7, 9 },
+			{ bass = -3, -3, 1, 6, 8, 10, say = { 11, 1, 10, 1, 13, 4 } },
+			{ bass = -2, -2, 2, 6, 9, 11, say = { 14, 1.5, 13, 0.5, 11, 1, 13, 4 } },
+			{ bass = -1, -1, 3, 6, 8, 10, say = { 13, 1, 11, 1, 10, 4 } },
+			{ bass = 0, -3, 0, 4, 7, 8, say = { 11, 2, 9, 1, 7, 5 } } } },
+	-- The Concern at Ceres. Brass in wide open chords, and a horn a long way off
+	-- that has a call for every one of them: bold, patriotic on everyone's behalf.
+	-- It hardly ever gives the third away, and its biggest call stops on a
+	-- question, so you never learn whether the news is good.
+	belt = { key = 9, scale = MIXOLYDIAN, change = { 14, 20 }, from = 92,
+		tone = "brass", pad = 0.66, bright = 4, beat = 6, sway = 0.8, rise = 4, low = 0.34, tail = 0.55,
+		theme = { tone = "brass", level = 0.085, pace = 1.15, rise = 0.35, beat = 2, bright = 4.5 },
+		score = {
+			{ bass = 0, 0, 4, 7, 11, 8, say = { 7, 1.5, 11, 0.5, 14, 4 } },
+			{ bass = -1, -1, 3, 8, 10, 13, say = { 13, 1, 11, 1, 10, 4 } },
+			{ bass = 3, 3, 7, 10, 11, 14 },
+			{ bass = -2, -2, 4, 7, 9, 11, say = { 11, 1.5, 9, 0.5, 7, 4 } },
+			{ bass = -1, -1, 3, 8, 10, 12, say = { 8, 1, 10, 1, 12, 5 } },
+			{ bass = 0, 0, 4, 9, 11, 14, say = { 14, 1.5, 12, 0.5, 11, 4 } },
+			{ bass = -3, -3, 4, 8, 10, 13 },
+			{ bass = 3, 3, 7, 8, 11, 14, say = { 7, 1, 8, 1, 11, 5 } } } },
+	-- Providence, neutral ground: every faith at once, so the chords never
+	-- come down on one side. They hang, light and slowly turning, and somebody is
 	-- idly at an electric piano.
-	ring = { key = 7, scale = MIXOLYDIAN, chords = { 0, 3, 4, 0, 5, 3 }, stack = { 0, 4, 8, 2 }, change = { 18, 26 }, from = 110, to = 520,
-		tone = "organ", pad = 0.85, beat = 5, rise = 4, low = 0.3, air = 0.03, airAt = 900,
-		drops = { tone = "tines", level = 0.1, from = 260, gap = 9, most = 4, pace = 0.55 } },
+	ring = { key = 7, scale = MIXOLYDIAN, change = { 17, 24 }, from = 110,
+		tone = "halo", pad = 0.7, beat = 5, sway = 0.7, rise = 6, low = 0.24, tail = 0.6,
+		theme = { tone = "tines", level = 0.09, pace = 0.66 },
+		score = {
+			{ bass = -7, -7, -3, 2, 8, 11, say = { 9, 1, 11, 1, 15, 2, 14, 3 } },
+			{ bass = -4, -4, 0, 5, 9, 11, say = { 12, 1, 11, 1, 9, 2, 7, 3 } },
+			{ bass = -1, -1, 3, 5, 8, 11, say = { 10, 1, 12, 1, 15, 3 } },
+			{ bass = -2, -2, 2, 4, 7, 11 },
+			{ bass = -6, -6, -2, 3, 7, 9, say = { 14, 1, 12, 1, 10, 1, 9, 3 } },
+			{ bass = -3, -3, 1, 6, 8, 10, say = { 13, 1, 11, 1, 8, 3 } },
+			{ bass = -7, -7, -3, 3, 8, 11, say = { 15, 1, 14, 1, 11, 3 } } } },
 	-- Jove. Enormous, open and glad to see you: broad major chords over the
 	-- deepest floor of any of them.
 	jupiter = { key = 10, scale = MIXOLYDIAN, chords = { 0, 6, 3, 0, 4, 3 }, stack = { 0, 4, 2, 7, 8 }, change = { 20, 30 }, from = 82, to = 470,
