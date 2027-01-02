@@ -45,7 +45,7 @@ modded gun gets a fitting sound from its ammo and damage with nothing to author.
 | `src/sound/mixer.lua` | Sums everything: direction, distance, echo, what gives way to what, a limiter |
 | `src/sound/voices.lua` | The steady sounds |
 | `src/sound/synth.lua` | Renders a recipe |
-| `src/sound/music.lua`, `tones.lua`, `tail.lua` | The places' music, its instruments and its reverb |
+| `src/sound/music.lua`, `tones.lua` | The places' music and its instruments |
 
 Rules:
 
