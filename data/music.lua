@@ -11,11 +11,14 @@
 	  chords    the scale steps its chords are built on, in the order they come
 	  stack     the scale steps above a chord's root that make up the chord, up
 	            to five, lowest first (the first ones come through first)
+	  piece     composed some way of its own instead (src/sound/pieces.lua): one or
+	            tape. The chords are then only what a fight there plays on
 	  change    seconds a chord lasts, at least and at most
 	  from, to  the lowest and highest its chords reach (Hz)
 	  pad       how loud the chord is
 	  tone      what plays the chord (src/sound/tones.lua): strings if left out, or
-	            choir, brass, organ, glass, breath, reeds, metal
+	            brass, glass, breath, reeds, metal, erhus
+	  over      what plays the chord's top note, where it isn't tone
 	  drops     notes of the chord struck now and then: { tone = felt, wire or
 	            tines, level, from (Hz), gap seconds between, up to `most` at a
 	            time, `pace` seconds apart }
@@ -28,7 +31,11 @@
 	            half more, to go
 	  sway      how much each voice swells and sinks by itself (1 if left out)
 	  low       the chord's root an octave or two down, how loud
-	  lead      one held note over it all, how loud, `gap` seconds apart at most
+	  lead      one held note over it all, how loud, `gap` seconds apart at most.
+	            leadTone plays it (a tone; a plain saw if left out), leadFrom is the
+	            lowest it goes (Hz)
+	  throb     the whole chord swelling in time: { every = seconds, deep = 0 .. 1 }.
+	            One thing like this to a place, no more
 	  pulse     a low gated note, how loud; `tempo` steps a minute, `gate` how
 	            much of each step it holds, `accent` how hard each step is hit
 	  air       breath: filtered noise, how loud, and `airAt` how high (Hz)
@@ -46,28 +53,26 @@ places = {
 	-- little too far out of tune.
 	earth = { key = 0, scale = LYDIAN, chords = { 0, 1, 0, 4, 5, 1 }, stack = { 0, 4, 2, 6, 8 }, change = { 22, 32 }, from = 130, to = 620,
 		pad = 0.55, hollow = 0.25, bright = 2.4, ring = 0.9, beat = 11, shimmer = 0.3, rise = 7, low = 0.22, lead = 0.12, gap = 26, air = 0.1, airAt = 1400 },
-	-- The Garden, kept alive by hand and failing: full strings, wide chords,
-	-- unhurried and mournful.
-	venus = { key = 5, scale = DORIAN, chords = { 0, 3, 5, 6, 0, 2, 3, 4 }, stack = { 0, 4, 2, 8, 6 }, change = { 20, 30 }, from = 98, to = 520,
-		pad = 0.55, hollow = 0.1, bright = 3.2, ring = 1, beat = 5, shimmer = 0.12, rise = 6, low = 0.3, lead = 0.2, gap = 22, air = 0.05, airAt = 900 },
+	-- The Garden, kept alive by hand: one warm phrase going round on a tape that
+	-- wears out, until somebody puts on a fresh copy.
+	venus = { piece = "tape", key = 8, scale = LYDIAN, chords = { 0, 4, 0, 3 }, stack = { 0, 4, 2 }, change = { 20, 30 }, from = 98, to = 520, rise = 6 },
 	-- The automated forge next to the Sun: wet glass, thin and high, and nobody
 	-- there.
 	mercury = { key = 4, scale = LYDIAN, chords = { 0, 4, 1, 0, 5 }, stack = { 0, 4, 8, 11 }, change = { 18, 26 }, from = 185, to = 900,
 		tone = "glass", pad = 0.95, beat = 4, rise = 4, low = 0.16, air = 0.05, airAt = 2600 },
-	-- Zhuhai. Five notes, low and heavy, sung by a great many people, and the
-	-- works turning over underneath.
-	mars = { key = 2, scale = { 0, 3, 5, 7, 10 }, chords = { 0, 2, 3, 0, 4, 2 }, stack = { 0, 3, 5, 2 }, change = { 16, 24 }, from = 82, to = 300,
-		tone = "choir", pad = 0.95, beat = 9, rise = 4, low = 0.5, pulse = 0.34, tempo = 54, gate = 0.3, accent = { 1, 0.3, 0.6, 0.3 }, air = 0.05, airAt = 500 },
-	-- The Concern at Ceres. Brass: bold, patriotic on everyone's behalf, with a
-	-- drum somewhere behind it. Open fourths and no third, so it never says
-	-- whether the news is good.
-	belt = { key = 9, scale = MIXOLYDIAN, chords = { 0, 6, 3, 0, 4, 6 }, stack = { 0, 3, 6, 4 }, change = { 13, 20 }, from = 92, to = 400,
-		tone = "brass", pad = 0.82, bright = 6, beat = 6, rise = 3, low = 0.34, pulse = 0.16, tempo = 76, gate = 0.2, accent = { 1, 0, 0.45, 0.3 }, air = 0.04, airAt = 700 },
-	-- Providence, neutral ground: an organ for every faith at once, and someone
-	-- idly at an electric piano.
-	ring = { key = 7, scale = MIXOLYDIAN, chords = { 0, 3, 4, 0, 5, 3 }, stack = { 0, 4, 8, 2 }, change = { 18, 26 }, from = 110, to = 520,
-		tone = "organ", pad = 0.85, beat = 5, rise = 4, low = 0.3, air = 0.03, airAt = 900,
-		drops = { tone = "tines", level = 0.1, from = 260, gap = 9, most = 4, pace = 0.55 } },
+	-- Zhuhai. As wide as Jove, on the five notes, so that one chord is hardly
+	-- another: the same few lanterns in a different order. A section of erhus is
+	-- somewhere in the top of it.
+	mars = { key = 5, scale = { 0, 2, 4, 7, 9 }, chords = { 0, 3, 0, 1, 3 }, stack = { 0, 3, 2, 6, 7 }, change = { 22, 32 }, from = 73, to = 450,
+		over = "erhus", pad = 0.58, hollow = 0.1, bright = 3, ring = 1.1, beat = 7, shimmer = 0.1, rise = 6, low = 0.45 },
+	-- The Concern at Ceres: one great machine under everything, turning over. The
+	-- whole chord swells with it, slowly and evenly, and nothing else happens.
+	belt = { key = 9, scale = LYDIAN, chords = { 0, 4, 0, 1, 4 }, stack = { 0, 4, 2, 8 }, change = { 20, 30 }, from = 98, to = 560,
+		throb = { every = 2.6, deep = 0.75 }, pad = 0.62, hollow = 0.3, bright = 2.8, ring = 1, beat = 4, shimmer = 0.14, sway = 0.4, rise = 6, low = 0.32 },
+	-- Providence, neutral ground: soft horns on plain open chords, and now and
+	-- then one of them alone, a long way off, holding a single note.
+	ring = { key = 7, scale = MIXOLYDIAN, chords = { 0, 3, 0, 6, 3 }, stack = { 0, 4, 2, 7 }, change = { 22, 32 }, from = 92, to = 480,
+		tone = "brass", pad = 0.6, bright = 2.6, beat = 5, rise = 6.5, low = 0.34, lead = 0.42, leadTone = "brass", leadFrom = 196, gap = 22 },
 	-- Jove. Enormous, open and glad to see you: broad major chords over the
 	-- deepest floor of any of them.
 	jupiter = { key = 10, scale = MIXOLYDIAN, chords = { 0, 6, 3, 0, 4, 3 }, stack = { 0, 4, 2, 7, 8 }, change = { 20, 30 }, from = 82, to = 470,
@@ -83,11 +88,9 @@ places = {
 	-- Black Hexagon. Cold, few words, everything low and far apart.
 	neptune = { key = 1, scale = { 0, 2, 3, 5, 7, 8, 11 }, chords = { 0, 5, 0, 3, 4 }, stack = { 0, 4, 2, 8 }, change = { 26, 38 }, from = 69, to = 370,
 		pad = 0.52, hollow = 0.35, bright = 2.2, ring = 1.3, beat = 9, shimmer = 0.18, rise = 8, low = 0.45, air = 0.16, airAt = 350 },
-	-- The end of the line: a cold note or two held very low, and a piano in an
-	-- empty room, a long way off.
-	pluto = { key = 6, scale = AEOLIAN, chords = { 0, 5, 0, 2 }, stack = { 0, 4, 8 }, change = { 32, 46 }, from = 92, to = 300,
-		pad = 0.24, hollow = 0.7, bright = 1.6, ring = 1, beat = 7, shimmer = 0.1, rise = 10, low = 0.3, air = 0.08, airAt = 600,
-		drops = { tone = "felt", level = 0.17, from = 196, gap = 8, most = 3, pace = 0.9 } },
+	-- The end of the line: one note, which never changes, and what you can hear
+	-- inside it, which does.
+	pluto = { piece = "one", key = 5, scale = AEOLIAN, chords = { 0, 4, 0, 3 }, stack = { 0, 4, 2 }, change = { 32, 46 }, from = 92, to = 300, rise = 10 },
 	-- The Brand. Late, warm and not to be trusted: reeds leaning from side to
 	-- side on thick minor sevenths, and a plucked wire.
 	brand = { key = 11, scale = DORIAN, chords = { 0, 3, 0, 1, 4, 3 }, stack = { 0, 2, 6, 4, 8 }, change = { 16, 24 }, from = 87, to = 390,

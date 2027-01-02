@@ -45,6 +45,8 @@ modded gun gets a fitting sound from its ammo and damage with nothing to author.
 | `src/sound/mixer.lua` | Sums everything: direction, distance, echo, what gives way to what, a limiter |
 | `src/sound/voices.lua` | The steady sounds |
 | `src/sound/synth.lua` | Renders a recipe |
+| `src/sound/music.lua`, `tones.lua` | The places' music: chords, and the instruments that play them |
+| `src/sound/pieces.lua`, `tail.lua` | Places composed some other way (Venus, Pluto), and the room they are in |
 
 Rules:
 
@@ -205,8 +207,15 @@ so it steps back as you come up to a station.
 
 `data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
 their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
-never loops. Each group of places has its own instrument as well (`tone`, `src/sound/tones.lua`): a choir on Mars, brass
-at Ceres, an organ at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+never loops. It is tonal ambiance, not compositions: four or five notes of a chord held 20 to 30 s and melting into the next, which is the gas giants' sound above all.
+
+Other places are **composed some other way altogether** (`piece`, `src/sound/pieces.lua`), because the same slow chords on
+another instrument are the same song: Pluto is one note that never changes, only which of its overtones you can hear; Venus
+is one warm phrase on a loop of tape that wears thin and is then replaced. Music there goes through a big room
+(`src/sound/tail.lua`). A new piece is a `new` and a `fill` in `KINDS`. It may not be a tune, and its loudness should be even.
+
+What tells the chord places apart goes on top of the chord, one thing to a place (`over`, `throb`, `leadTone`, `tone`; `src/sound/tones.lua`): erhus in the top of the chord on Mars, a slow
+beat through all of it at Ceres, a distant horn at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
 about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
 
 The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong
@@ -214,6 +223,18 @@ with the first set:
 
 - **Tornado siren.** Each voice slid to its next note, through a resonant filter that swept by itself. Nothing may slide
   now: a new note fades in while the old one is still fading out (`tests/sound.lua` checks), and filters barely move.
+- **Compositions.** Mars, Ceres and Providence once had chords written out note by note, with tunes, beats in several
+  times, a reverb and two instruments each. Each was fine as music, and beside Jupiter they were another game. A horn, a
+  beat, a drum or an echo is welcome, one to a place and over a plain held chord; layers of them are not. Before
+  showing a new one, play it next to the old ones, and compare how bright and how restless they measure.
+- **The same song on other synths.** Bronze, wood, gong and steel partials in place of the strings, with the chords left as
+  they were: harsh, since a real gong's overtones don't agree with a chord, and still all one piece. Change how it is
+  composed, not what plays it.
+- **Sad.** A lonely lead in a long echo, dull plucked notes, soft sines, falling phrases and minor sevenths are mourning,
+  in any key. Wide chords with the third in them are not.
+- **Theremin.** One bowed string by itself, sliding and rocking over pads. A section of them, holding still, inside the chord.
+- **Cheap keyboard.** Brass whose filter opens wide at full strength is a saw and nothing else. Horns have next to nothing
+  past 1.8 kHz, and each player wavers a little.
 - **Too loud and too pushy.** It drowned the station. Compare levels with the hum, not with silence.
 - **The sea.** Noise that swells and sinks every few seconds is waves, whatever it was meant to be. Noise holds steady;
   what moves is small, quick, or a machine being switched on and off (`tests/sound.lua` checks open space).

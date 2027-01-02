@@ -18,14 +18,18 @@
 	         the tops of the swells show through, which is how it comes up out of
 	         the sound of the ship as you get near
 	  low    the chord's root, nearly a sine
-	         a place's `tone` is what plays it: strings, choir, brass, organ,
-	         glass, breath, reeds or metal (src/sound/tones.lua)
-	  lead   now and then one held note over it
+	         a place's `tone` is what plays it: strings, brass, glass,
+	         breath, reeds or metal (src/sound/tones.lua)
+	  lead   now and then one held note over it, on a place's own instrument if it
+	         has one for that (`leadTone`)
+	  beat   the whole chord swelling together, slowly and evenly (`throb`)
 	  drops  now and then a few notes of the chord struck and left to die:
 	         felt (a soft piano), tines (an electric one) or wire (a string)
 	  pulse  a low note gated on every step: a fight's drive, or Mars's works
 	  air    breath of noise, gated by the pulse when it's strong
 	The pad, lead and pulse go through an echo that crosses from ear to ear.
+	A place that names a `piece` has none of that, and is composed some way of its
+	own (src/sound/pieces.lua); its chords are only there for a fight to play on.
 	Places melt into each other: every number is a blend of all of them,
 	weighted by how far each has come in or gone out. Chords wait for that:
 	the place that weighs most picks the next one.
@@ -35,6 +39,7 @@ local ffi = require("ffi")
 local Synth = require("src.sound.synth")
 local Data = require("data.music")
 local Tones = require("src.sound.tones")
+local Pieces = require("src.sound.pieces")
 local bxor, lshift, rshift = bit.bxor, bit.lshift, bit.rshift
 local sin, tan, abs, min, max, pi, exp, floor = math.sin, math.tan, math.abs, math.min, math.max, math.pi, math.exp, math.floor
 local RATE, TAU, NOISE = Synth.RATE, 2 * math.pi, 1 / 2147483648
@@ -75,7 +80,7 @@ function Music.new(seed)
 		chord = 0, nextChord = 0, pads = {}, low = { p = 0, f = 55, g = 0 },
 		lead = { f = 440, env = 0, goal = 0, p = 0, q = 0.3, x1 = 0, x2 = 0, rest = 9 },
 		pulse = { p = 0, q = 0.5, f = 55, step = 0, at = 0, env = 0, x1 = 0, x2 = 0 },
-		echoL = ffi.new("float[?]", ECHO_L), echoR = ffi.new("float[?]", ECHO_R), eAt = 0, eBt = 0, eL = 0, eR = 0, z1 = 0, z2 = 0, level = 0, how = {}, drops = {}, dropAt = 5 }
+		pieces = {}, echoL = ffi.new("float[?]", ECHO_L), echoR = ffi.new("float[?]", ECHO_R), eAt = 0, eBt = 0, eL = 0, eR = 0, z1 = 0, z2 = 0, level = 0, how = {}, drops = {}, dropAt = 5 }
 	for k = 1, PADS do
 		-- two notes a voice: the one coming in and the one on its way out
 		local v = { w = random(m) * 100, wait = 0, now = 1 }
@@ -129,8 +134,8 @@ local function nextChord(m, place)
 		local f = step and root * note(m, place, base + step) / note(m, place, base)
 		while f and f > place.to do f = f / 2 end
 		m.tones[#m.tones + 1] = f
-		v.tone = place.tone or "strings"
-		v.next, v.want, v.rise = f or 0, f and 1 / (1 + 0.28 * (k - 1)) or 0, place.rise
+		v.tone = k == #place.stack and place.over or place.tone or "strings"
+		v.next, v.want, v.rise = f or 0, f and not place.piece and 1 / (1 + 0.28 * (k - 1)) or 0, place.rise
 		-- (one after another, so there's never a moment when the chord changes)
 		v.wait = at
 		at = at + place.rise * (0.15 + 0.3 * random(m))
@@ -157,7 +162,7 @@ end
 
 local function toward(x, goal, step) return x + max(-step, min(step, goal - x)) end
 
-local padL, padR, dropL, dropR
+local padL, padR, dropL, dropR, pieceL, pieceR
 function Music.fill(m, L, R, n, gain)
 	local dt = n / RATE
 	m.t = m.t + dt
@@ -178,10 +183,21 @@ function Music.fill(m, L, R, n, gain)
 	if m.t >= m.nextChord or not m.root then nextChord(m, place) end
 	local x, level = blend(m), m.level
 	if not padL then
+		pieceL, pieceR = ffi.new("float[?]", 4096), ffi.new("float[?]", 4096)
 		padL, padR, dropL, dropR = ffi.new("float[?]", 4096), ffi.new("float[?]", 4096), ffi.new("float[?]", 4096), ffi.new("float[?]", 4096)
 	end
 	ffi.fill(padL, n * 4); ffi.fill(padR, n * 4)
 
+	local throb = place.throb
+	m.throbbing = toward(m.throbbing or 0, throb and throb.deep or 0, dt / 4)
+	if throb then m.every = throb.every end
+	local push = 1
+	if m.throbbing > 0 then
+		-- (up in a third of it and down in the rest, with no corner anywhere)
+		local at = m.t / m.every % 1
+		at = at < 0.33 and at / 0.33 or (1 - at) / 0.67
+		push = 1 + m.throbbing * 1.3 * (at * at * (3 - 2 * at) - 0.5) - 0.25 * m.throbbing
+	end
 	local c = m.how
 	c.t, c.hollow, c.bright, c.ring = m.t, x.hollow, x.bright, x.ring
 	for k = 1, PADS do
@@ -203,7 +219,7 @@ function Music.fill(m, L, R, n, gain)
 		v.w = v.w + dt
 		-- its own swell; only what stands clear of the distance is heard
 		local swell = 0.6 + 0.4 * x.sway * sin(v.w * TAU / (13 + 3.1 * k))
-		local show = max(0, swell - (1 - near))
+		local show = max(0, swell - (1 - near)) * push
 		for i = 1, 2 do
 			local e = v[i]
 			e.g = toward(e.g, e.want, dt / (v.rise or 5) * (e.want > e.g and 1 or 0.65))
@@ -215,6 +231,26 @@ function Music.fill(m, L, R, n, gain)
 				Tones[e.tone or "strings"](e, n, padL, padR, e.a, a, c)
 				e.a = a
 			else e.a = 0 end
+		end
+	end
+
+	-- the places composed some way of their own
+	local total = 0
+	for _, name in ipairs(NAMES) do total = total + m.weight[name] end
+	for _, name in ipairs(NAMES) do
+		local kind, p = Places[name].piece, m.pieces[name]
+		if kind and (m.weight[name] > 0 or p) then
+			if not p then p = Pieces.new(kind, function() return random(m) end); p.gain = 0; m.pieces[name] = p end
+			local want = m.weight[name] / total * (1 - m.fightNow) * m.nearNow * m.nearNow * level
+			if want > 0.00001 or p.gain > 0.00001 then
+				Pieces.fill(p, n, pieceL, pieceR)
+				local g, step = p.gain, (want - p.gain) / n
+				for i = 0, n - 1 do
+					g = g + step
+					L[i], R[i] = L[i] + pieceL[i] * g, R[i] + pieceR[i] * g
+				end
+			end
+			p.gain = want
 		end
 	end
 
@@ -254,7 +290,8 @@ function Music.fill(m, L, R, n, gain)
 	local ld = m.lead
 	ld.rest = ld.rest - dt
 	if x.lead > 0.01 and near > 0.5 and ld.rest <= 0 and ld.goal == 0 and ld.env < 0.01 then
-		ld.f = over(m.tones[1 + floor(random(m) * #m.tones)], 330)
+		ld.f = over(m.tones[1 + floor(random(m) * #m.tones)], place.leadFrom or 330)
+		ld.own = place.leadTone and { f = ld.f, tone = place.leadTone, a = 0, p = 0, q = 0.3, o = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0 } or nil
 		ld.goal, ld.left = 1, 4 + random(m) * 3
 	end
 	if ld.goal == 1 then
@@ -265,6 +302,11 @@ function Music.fill(m, L, R, n, gain)
 	local ls1, ls2 = ld.f / RATE, ld.f * 1.003 / RATE
 	local b1, b2, b3 = filter(min(2400, ld.f * 2), 0.7)
 	local leadGain, leadWas = x.lead * ld.env * ld.env * 0.3 * near, ld.was or 0
+	if ld.own then
+		c.beat, c.bright, c.g, c.swell, c.shine = 1.002, x.bright, ld.env, 0.6, 0
+		Tones[ld.own.tone](ld.own, n, dropL, dropR, ld.own.a, leadGain, c)
+		ld.own.a, leadGain, leadWas = leadGain, 0, 0
+	end
 	local leadStep = (leadGain - leadWas) / n
 	ld.was = leadGain
 
