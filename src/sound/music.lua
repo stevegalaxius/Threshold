@@ -208,13 +208,13 @@ function Music.fill(m, L, R, n, gain)
 				now.want = 0
 				v.now = 3 - v.now
 				-- (another instrument: nothing of the last one's is any use to it)
-				if other.tone ~= v.tone then other.v, other.x1, other.x2, other.y1, other.y2 = nil, 0, 0, 0, 0 end
+				if other.tone ~= v.tone then other.v, other.w, other.x1, other.x2, other.y1, other.y2 = nil, nil, 0, 0, 0, 0 end
 				other.f, other.g, other.want, other.tone = v.next, 0, v.want, v.tone
 			end
 		end
 		v.w = v.w + dt
 		-- its own swell; only what stands clear of the distance is heard
-		local swell = 0.6 + 0.4 * x.sway * sin(v.w * TAU / (13 + 3.1 * k))
+		local swell = max(0, 0.6 + 0.4 * x.sway * sin(v.w * TAU / (13 + 3.1 * k)))
 		local show = max(0, swell - (1 - near)) * push
 		for i = 1, 2 do
 			local e = v[i]
