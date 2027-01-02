@@ -219,7 +219,34 @@ sound { id = "explosion", gain = 0.97, big = true, drive = 1.2, takes = 4, vary 
 	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.85, wide = true },
 } }
 
--- Flak bursting: a small one of those, and splinters.
+-- An artillery shell: harder and shorter than a missile, which keeps the explosion
+-- above, and splinters patter off after it.
+sound { id = "blast_shell", gain = 0.95, big = true, drive = 1.3, takes = 4, vary = 0.1, layers = {
+	{ wave = "shock", len = 0.0055, n = 220, spread = 0.04, roll = 0.6, soft = 0.0009, gain = 1 },
+	{ wave = "shock", len = 0.0013, n = 60, spread = 0.02, roll = 0.5, soft = 0.0007, gain = 0.28, wide = true },
+	{ wave = "fire", shape = { { 50, -2, 0.003, 0.1, 0.16 }, { 110, 0, 0.002, 0.1, 0.15 }, { 300, -9, 0.002, 0.05, 0.1 }, { 1300, -13, 0.001, 0.03, 0.1 }, { 4500, -15, 0.001, 0.04, 0.12 }, { 11000, -20, 0.001, 0.03, 0.1 } }, gusts = { 8, 0.8 }, gain = 0.75, wide = true },
+	{ wave = "shock", len = 0.0004, n = 26, spread = 0.26, at = 0.09, roll = 0.2, soft = 0, through = { 900, 18, 0.005, 0.3, 0.6 }, gain = 0.14, wide = true },
+} }
+
+-- A torpedo: the fuse, and then everything it was carrying, lower and longer.
+sound { id = "blast_torpedo", gain = 1, big = true, drive = 1.2, takes = 3, vary = 0.08, max = 6, layers = {
+	{ wave = "shock", len = 0.0022, n = 60, spread = 0.016, roll = 0.5, soft = 0.0007, gain = 0.6 },
+	{ wave = "shock", len = 0.012, n = 420, spread = 0.13, at = 0.06, roll = 0.8, soft = 0.0014, gain = 1 },
+	{ wave = "fire", at = 0.055, shape = { { 34, 0, 0.012, 0.4, 0.48 }, { 70, 0, 0.008, 0.36, 0.44 }, { 220, -9, 0.006, 0.2, 0.34 }, { 1000, -16, 0.004, 0.14, 0.26 }, { 4000, -16, 0.003, 0.1, 0.22 }, { 11000, -22, 0.003, 0.06, 0.16 } }, gusts = { 7, 0.85 }, gain = 0.95, wide = true },
+} }
+
+-- A wreck, a container or a dead satellite coming apart. Nothing in it goes off, so
+-- there's no fire: a hull giving way, and its plates knocking loose.
+sound { id = "breakup", gain = 0.62, drive = 0.8, takes = 4, vary = 0.12, layers = {
+	{ wave = "shock", len = 0.0036, n = 50, spread = 0.02, roll = 0.6, soft = 0.0012, gain = 0.5 },
+	{ wave = "struck", object = "hull", pitch = 0.75, long = 1.3, gain = 0.8 },
+	{ wave = "struck", object = "plate", pitch = 0.6, at = 0.11, gain = 0.85, pan = -0.4 },
+	{ wave = "struck", object = "plate", pitch = 0.82, at = 0.29, gain = 0.55, pan = 0.45 },
+	{ wave = "struck", object = "crate", pitch = 0.7, at = 0.47, gain = 0.4, pan = -0.1 },
+	{ wave = "noise", bp = { 1500, 500, 0.3 }, q = 0.7, at = 0.02, a = 0.01, d = 0.14, gain = 0.13, wide = true },
+} }
+
+-- Flak bursting: a small explosion, and splinters.
 sound { id = "airburst", gain = 0.68, drive = 0.8, takes = 4, vary = 0.13, layers = {
 	{ wave = "shock", len = 0.0028, n = 70, spread = 0.018, roll = 0.5, soft = 0.001, gain = 1 },
 	{ wave = "fire", shape = { { 80, -4, 0.002, 0.03, 0.05 }, { 200, 0, 0.002, 0.03, 0.06 }, { 1000, -9, 0.001, 0.02, 0.06 }, { 4000, -11, 0.001, 0.015, 0.07 }, { 11000, -18, 0.001, 0.01, 0.05 } }, gusts = { 7, 0.85 }, gain = 0.6, wide = true },

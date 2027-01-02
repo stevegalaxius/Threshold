@@ -196,13 +196,16 @@ local function onHit(e, amount, source, cause)
 	Sound.at(burn and "hit_burn" or "hit_other", scale, 0.6, x, y, 1, true)
 end
 
+local BLAST = { artillery = "blast_shell", torpedo = "blast_torpedo" }      -- (a missile, and anything else, is an explosion)
 local lastBlast, lastBlastX, lastBlastY
 local function onExplosion(scene, x, y, radius, damage, cause)
 	local ox, oy = origin(scene)
 	if not ox then return end
 	lastBlast, lastBlastX, lastBlastY = nShot, x, y
 	if cause == "airburst" then Sound.at("airburst", (radius / 90) ^ 0.6, 0.55, x + ox, y + oy) return end
-	Sound.at("explosion", max(0.35, min(3.5, (radius / 90) ^ 0.8)), damage > 0 and 1.6 or 1, x + ox, y + oy, 1.2 + radius / 150)
+	-- (no damage: nothing went off, a wreck or a container came apart)
+	local id, usual = damage <= 0 and "breakup" or BLAST[cause] or "explosion", cause == "torpedo" and 130 or 90
+	Sound.at(id, max(0.35, min(3.5, (radius / usual) ^ 0.8)), damage > 0 and 1.6 or 1, x + ox, y + oy, 1.2 + radius / 150)
 end
 
 local function hullScale(e) return max(0.35, min(3.5, ((e.hull and e.hull.mass or 95) / 95) ^ 0.5)) end

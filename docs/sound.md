@@ -136,6 +136,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   the top of it), then play it: `Sound.ui(id)` for a screen, `Sound.at(id,
   scale, gain, x, y)` in the world, or a new line in `listeners` in
   `src/sound.lua` for an event.
+- **Blasts:** by what went off (`BLAST` in `src/sound.lua`): `blast_shell`, `blast_torpedo`, and `explosion` for a missile and anything
+  new. A blast that does no damage is something coming apart (`breakup`): metal, no fire.
 - **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A pickup is one latch and a
   jettison is one strap, each lower, longer (`long`) and louder the bigger it is. One object in four sizes
   is what makes a set: four different objects didn't match, and one hit laid over them was all you heard.
