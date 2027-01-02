@@ -8,7 +8,7 @@
 	           run = { least, most }: that many of them, tumbling after each other }
 	           id is a recipe (data/sounds.lua), or "talk": someone on the
 	           station's speakers, too far down the corridor to follow,
-	           "orders": the same at customs, short and clipped, or
+	           "orders": the same at a trade hub, short and clipped, or
 	           "chat": two people passing the time, round a corner
 
 	  hum      { level, size } of the station's hum, where it isn't { 1, 1 }. Big
@@ -37,13 +37,25 @@ stations = {
 		{ "talk", every = { 38, 85 }, gain = 0.25, far = 0.6 },
 		{ "amb_lift", every = { 14, 38 }, scale = { 0.9, 1.2 }, gain = 0.4, far = 0.5 },
 		{ "amb_cart", every = { 16, 44 }, scale = { 0.8, 1.2 }, gain = 0.42, far = 0.5 } } },
-	-- a port: loads set down, carts, presses, tools, the speakers, and people going
-	-- by. The same work goes on further off as well, under the near ones, so that it
-	-- is never silent between them. Nothing in it or at customs runs steadily: a
-	-- motor or a rack of fans holds a note, and with this little over it that is an
-	-- organ. The hoist here and the motor door there are one long rising pull: rare
-	-- and faint, or it is all you hear.
-	trade = { alone = true, hum = { 0.25, 1.4 }, layers = { passing = 0.4 }, events = {
+	-- a port that runs itself: gates, turnstiles and the machine that stamps your
+	-- papers, hatches and their bolts, and orders over the speakers, often but quiet
+	trade = { alone = true, hum = { 0.2, 0.75 }, layers = {}, events = {
+		{ "amb_hatch", every = { 9, 24 }, scale = { 0.8, 1.3 }, gain = 0.34, far = 0.45 },
+		{ "amb_bolts", every = { 14, 36 }, scale = { 1, 1.5 }, gain = 0.5, far = 0.4 },
+		{ "amb_press", every = { 24, 56 }, scale = { 0.6, 0.9 }, gain = 0.22, far = 0.6 },
+		{ "amb_door", every = { 70, 160 }, scale = { 0.8, 1.3 }, gain = 0.12, far = 0.6 },
+		{ "amb_gate", every = { 10, 24 }, scale = { 0.9, 1.2 }, gain = 0.5, far = 0.45 },
+		{ "amb_stamp", every = { 8, 22 }, scale = { 0.9, 1.2 }, gain = 0.44, far = 0.45 },
+		{ "amb_turnstile", every = { 12, 30 }, scale = { 0.95, 1.1 }, gain = 0.4, far = 0.5 },
+		{ "chat", every = { 30, 75 }, gain = 0.2, far = 0.55 },
+		{ "orders", every = { 12, 26 }, gain = 0.16, far = 0.55 } } },
+	-- a checkpoint: cargo opened up and set down again, carts, presses, tools, the
+	-- speakers, and people going by. The same work goes on further off as well,
+	-- under the near ones, so that it is never silent between them. Nothing in it
+	-- or at a trade hub runs steadily: a motor or a rack of fans holds a note, and
+	-- with this little over it that is an organ. The hoist here and the motor door
+	-- there are one long rising pull: rare and faint, or it is all you hear.
+	customs = { alone = true, hum = { 0.25, 1.4 }, layers = { passing = 0.4 }, events = {
 		{ "amb_load", every = { 5, 13 }, scale = { 0.8, 2 }, gain = 0.5, far = 0.5 },
 		{ "amb_cart", every = { 8, 20 }, scale = { 1.1, 1.8 }, gain = 0.42, far = 0.5 },
 		{ "amb_press", every = { 13, 30 }, scale = { 0.9, 1.4 }, gain = 0.3, far = 0.6 },
@@ -54,18 +66,6 @@ stations = {
 		{ "amb_wrench", every = { 9, 22 }, scale = { 1, 1.6 }, gain = 0.17, far = 0.7 },
 		{ "amb_hoist", every = { 70, 160 }, scale = { 0.9, 1.5 }, gain = 0.12, far = 0.6 },
 		{ "talk", every = { 28, 62 }, gain = 0.27, far = 0.55 } } },
-	-- a checkpoint that runs itself: gates, turnstiles and the machine that stamps
-	-- your papers, hatches and their bolts, and orders over the speakers, often but quiet
-	customs = { alone = true, hum = { 0.2, 0.75 }, layers = {}, events = {
-		{ "amb_hatch", every = { 9, 24 }, scale = { 0.8, 1.3 }, gain = 0.34, far = 0.45 },
-		{ "amb_bolts", every = { 14, 36 }, scale = { 1, 1.5 }, gain = 0.5, far = 0.4 },
-		{ "amb_press", every = { 24, 56 }, scale = { 0.6, 0.9 }, gain = 0.22, far = 0.6 },
-		{ "amb_door", every = { 70, 160 }, scale = { 0.8, 1.3 }, gain = 0.12, far = 0.6 },
-		{ "amb_gate", every = { 10, 24 }, scale = { 0.9, 1.2 }, gain = 0.5, far = 0.45 },
-		{ "amb_stamp", every = { 8, 22 }, scale = { 0.9, 1.2 }, gain = 0.44, far = 0.45 },
-		{ "amb_turnstile", every = { 12, 30 }, scale = { 0.95, 1.1 }, gain = 0.4, far = 0.5 },
-		{ "chat", every = { 30, 75 }, gain = 0.2, far = 0.55 },
-		{ "orders", every = { 12, 26 }, gain = 0.16, far = 0.55 } } },
 	-- a factory floor below you
 	industrial = { layers = { motor = 0.45, vents = 0.26, hall = 0.2 }, events = {
 		{ "amb_press", every = { 5, 9 }, scale = { 1, 1.5 }, gain = 0.5, far = 0.5 },
@@ -120,7 +120,7 @@ talk = {
 	'"Second shift, second shift."', '"Passengers for the outbound cycler, please have your papers ready."',
 	'"Pressure test on the lower ring in ten minutes."', '"Lost child at the east lift."',
 },
--- What they say at customs.
+-- What they say at a trade hub.
 orders = {
 	'"Next, please."', '"Lane two is open. Lane two."', '"Have your manifest ready."', '"Keep behind the line."',
 	'"Inspection at berth six."', '"Hold for clearance."', '"All cargo must be declared."', '"Papers out, please. Papers out."',
