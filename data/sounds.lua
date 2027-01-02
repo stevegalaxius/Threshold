@@ -634,32 +634,26 @@ sound { id = "say_end", gain = 0.14, vary = 0.05, takes = 2, lp = 2200, layers =
 	{ wave = "struck", object = "click", at = 0.06, pitch = 0.65, from = 80, gain = 0.5 },
 } }
 
--- A job done, and one that fell through: a later phone's message tone, two soft
--- electric piano notes going up or down, on the same pocket radio as message: a key,
--- a small driven speaker, crackle under it, and the channel shutting. Clean, they
--- belonged to another game; as held notes or buzzy chirps they were a Game Boy.
-sound { id = "job_done", gain = 0.17, vary = 0.02, lp = 4000, layers = {
-	{ wave = "struck", object = "click", pitch = 1.2, from = 80, gain = 0.4 },
-	{ wave = "fm", f = 880, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.02, bp = 1650, q = 0.6, a = 0.002, d = 0.055, rough = { 160, 0.2 }, drive = 1.5, gain = 0.4675 },
-	{ wave = "fm", f = 883.08, ratio = 1, index = 1, indexDecay = 0.05, at = 0.02, bp = 1650, q = 0.6, a = 0.003, d = 0.0495, rough = { 160, 0.2 }, drive = 1.5, gain = 0.2805 },
-	{ wave = "sine", f = 3520, at = 0.02, a = 0.001, d = 0.02, gain = 0.0595 },
-	{ wave = "fm", f = 1318.5, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.15, bp = 1650, q = 0.6, a = 0.002, d = 0.07, rough = { 160, 0.2 }, drive = 1.5, gain = 0.55 },
-	{ wave = "fm", f = 1323.115, ratio = 1, index = 1, indexDecay = 0.05, at = 0.15, bp = 1650, q = 0.6, a = 0.003, d = 0.063, rough = { 160, 0.2 }, drive = 1.5, gain = 0.33 },
-	{ wave = "sine", f = 5274, at = 0.15, a = 0.001, d = 0.02, gain = 0.07 },
-	{ wave = "noise", at = 0.02, bp = 1900, q = 0.7, a = 0.002, h = 0.3, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.07 },
-	{ wave = "noise", at = 0.32, bp = 1500, q = 0.7, a = 0.002, h = 0.07, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.17 },
+-- A job done, and one that fell through: the same soft ding, after EVE Online's
+-- notices, and its fade bends up or down. It comes on over a few milliseconds and its
+-- overtones are faint and gone first, so it's round and not a bell. Not the pocket
+-- radio of message: these were too high on it, and too much of a beep.
+sound { id = "job_done", gain = 0.2, vary = 0, takes = 1, room = { 0.35, 0.18, 3200 }, lp = 4200, layers = {
+	{ wave = "sine", f = { 466, 538.3944, 0.28 }, a = 0.007, d = 0.2, gain = 0.62 },
+	{ wave = "sine", f = { 467.398, 540.0095, 0.28 }, a = 0.02, d = 0.24, gain = 0.2 },
+	{ wave = "sine", f = { 932.932, 1077.866, 0.28 }, a = 0.004, d = 0.09, gain = 0.24 },
+	{ wave = "sine", f = { 1393.34, 1609.799, 0.28 }, a = 0.003, d = 0.026, gain = 0.17 },
+	{ wave = "sine", f = { 2339.32, 2702.74, 0.28 }, a = 0.002, d = 0.008, gain = 0.1 },
+	{ wave = "sine", f = 155, a = 0.004, d = 0.045, gain = 0.2 },
 } }
 
-sound { id = "job_failed", gain = 0.17, vary = 0.02, lp = 4000, layers = {
-	{ wave = "struck", object = "click", pitch = 1.2, from = 80, gain = 0.4 },
-	{ wave = "fm", f = 880, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.02, bp = 1650, q = 0.6, a = 0.002, d = 0.055, rough = { 160, 0.2 }, drive = 1.5, gain = 0.4675 },
-	{ wave = "fm", f = 883.08, ratio = 1, index = 1, indexDecay = 0.05, at = 0.02, bp = 1650, q = 0.6, a = 0.003, d = 0.0495, rough = { 160, 0.2 }, drive = 1.5, gain = 0.2805 },
-	{ wave = "sine", f = 3520, at = 0.02, a = 0.001, d = 0.02, gain = 0.0595 },
-	{ wave = "fm", f = 622.3, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.17, bp = 1650, q = 0.6, a = 0.002, d = 0.08, rough = { 160, 0.2 }, drive = 1.5, gain = 0.55 },
-	{ wave = "fm", f = 624.478, ratio = 1, index = 1, indexDecay = 0.05, at = 0.17, bp = 1650, q = 0.6, a = 0.003, d = 0.072, rough = { 160, 0.2 }, drive = 1.5, gain = 0.33 },
-	{ wave = "sine", f = 2489.2, at = 0.17, a = 0.001, d = 0.02, gain = 0.07 },
-	{ wave = "noise", at = 0.02, bp = 1700, q = 0.7, a = 0.002, h = 0.33, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.07 },
-	{ wave = "noise", at = 0.35, bp = 1100, q = 0.7, a = 0.002, h = 0.15, d = 0.012, rough = { 70, 0.95 }, drive = 2, gain = 0.2 },
+sound { id = "job_failed", gain = 0.2, vary = 0, takes = 1, room = { 0.35, 0.18, 3200 }, lp = 4200, layers = {
+	{ wave = "sine", f = { 466, 391.8577, 0.28 }, a = 0.007, d = 0.2, gain = 0.62 },
+	{ wave = "sine", f = { 467.398, 393.0333, 0.28 }, a = 0.02, d = 0.24, gain = 0.2 },
+	{ wave = "sine", f = { 932.932, 784.4992, 0.28 }, a = 0.004, d = 0.09, gain = 0.24 },
+	{ wave = "sine", f = { 1393.34, 1171.655, 0.28 }, a = 0.003, d = 0.026, gain = 0.17 },
+	{ wave = "sine", f = { 2339.32, 1967.126, 0.28 }, a = 0.002, d = 0.008, gain = 0.1 },
+	{ wave = "sine", f = 155, a = 0.004, d = 0.045, gain = 0.2 },
 } }
 
 -- A bounty paid out: coins counted onto a tray.
