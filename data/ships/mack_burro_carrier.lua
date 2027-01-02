@@ -1,9 +1,12 @@
 -- Made in the Shipyard (F2). Base hull: mack_burro_carrier
 hull {
 	id = "mack_burro_carrier", name = "Burro Carrier",
+	frame = "steel",
 	armor = 420,
 	berths = {
 		{ size = 150, x = -84, y = 0 },
+		{ heading = 90, size = 100, x = 20, y = 0 },
+		{ heading = 90, size = 100, x = -96, y = 0 },
 	},
 	bonuses = {},
 	class = "Courier-class",
@@ -14,7 +17,6 @@ hull {
 	holdGrid = { 3, 5 },
 	loadout = { false, "mule_engine", "mule_engine", "forge_reactor", "hold_pod_s", "hold_pod_s", "nav_computer" },
 	maker = "MACK",
-	frame = "steel",
 	mass = 220,
 	mount = "turret",
 	paints = { "Terracotta", "Olive Drab", "Forest", "Champagne", "Signal", "Tanker", "Cargo Blue" },
