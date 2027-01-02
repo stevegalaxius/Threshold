@@ -194,11 +194,12 @@ sound { id = "burn_own", gain = 0.42, takes = 4, vary = 0.12, layers = {
 } }
 
 -- Two hulls meeting. (It had crackle after it, which sounded like the audio clipping.)
-sound { id = "ram", gain = 0.85, drive = 3, takes = 4, vary = 0.12, layers = {
-	{ wave = "noise", lp = { 1700, 220, 0.06 }, d = 0.13, drive = 4, gain = 1 },
-	{ wave = "sine", f = { 95, 36, 0.05 }, d = 0.108, gain = 0.74 },
-	{ wave = "fm", f = 183, ratio = 1.57, index = 4, indexDecay = 0.15, d = 0.28, gain = 0.35 },
-	{ wave = "fm", f = 431, ratio = 1.41, index = 2, indexDecay = 0.1, at = 0.012, d = 0.16, gain = 0.16 },
+sound { id = "ram", gain = 1, drive = 0.2, takes = 4, vary = 0.12, room = { 0.5, 0.16, 3000 }, layers = {
+	{ wave = "noise", lp = { 5200, 240, 0.05 }, d = 0.085, tail = { 0.34, 0.12 }, drive = 1, gain = 1 },
+	{ wave = "noise", hp = 1400, d = 0.006, gain = 0.5 },
+	{ wave = "sine", f = { 95, 36, 0.05 }, d = 0.09, gain = 0.5 },
+	{ wave = "fm", f = 183, ratio = 1.57, index = 4, indexDecay = 0.22, d = 0.24, gain = 0.36 },
+	{ wave = "fm", f = 431, ratio = 1.41, index = 2, indexDecay = 0.16, at = 0.006, d = 0.17, gain = 0.18 },
 } }
 
 -- Rock giving way: dry and gritty, with no ring to it.
@@ -238,52 +239,57 @@ sound { id = "explosion_large", gain = 1, big = true, drive = 1.2, takes = 2, va
 -- Strings of knocks, and real crashes rebuilt out of noise, were both heard as garble.
 -- A ship and a wreck take turns between two (APART in src/sound.lua).
 -- A ship, imploding: a crack, the air rushes in, a moment of nothing, and the hull caves in.
-sound { id = "ship_death", gain = 1, big = true, drive = 1.4, takes = 3, vary = 0.08, max = 6, layers = {
-	{ wave = "shock", len = 0.004, n = 70, spread = 0.02, roll = 0.6, soft = 0.001, gain = 0.45 },
-	{ wave = "fire", at = 0.05, backwards = 0.5, shape = { { 70, -4, 0.004, 0.01, 0.17 }, { 200, -2, 0.004, 0.01, 0.15 }, { 700, -3, 0.003, 0.01, 0.13 }, { 2500, -7, 0.003, 0.005, 0.1 }, { 9000, -14, 0.003, 0.005, 0.07 } }, gusts = { 4, 0.8 }, gain = 0.75, wide = true },
-	{ wave = "fm", f = { 150, 80, 0.25 }, ratio = 1.57, index = 4, indexDecay = 0.2, at = 0.05, backwards = 0.5, a = 0.004, d = 0.18, gain = 0.3 },
-	{ wave = "shock", len = 0.01, n = 260, spread = 0.07, at = 0.59, roll = 0.7, soft = 0.0016, gain = 0.9 },
-	{ wave = "fire", at = 0.59, shape = { { 36, 0, 0.006, 0.3, 0.4 }, { 80, 0, 0.004, 0.26, 0.34 }, { 240, -8, 0.003, 0.1, 0.2 }, { 1000, -16, 0.002, 0.05, 0.12 }, { 5000, -22, 0.002, 0.03, 0.08 } }, gusts = { 6, 0.85 }, gain = 0.8, wide = true },
-	{ wave = "noise", lp = { 1317, 136, 0.114 }, at = 0.59, d = 0.247, drive = 4, gain = 1.1 },
-	{ wave = "sine", f = { 62, 30, 0.095 }, at = 0.59, d = 0.205, gain = 0.814 },
-	{ wave = "fm", f = 113, ratio = 1.57, index = 4, indexDecay = 0.285, at = 0.59, d = 0.532, gain = 0.462 },
-	{ wave = "fm", f = 267, ratio = 1.41, index = 2, indexDecay = 0.19, at = 0.613, d = 0.304, gain = 0.22 },
+sound { id = "ship_death", gain = 1, big = true, drive = 0.2, takes = 2, vary = 0.08, max = 6, room = { 1.1, 0.24, 2600 }, layers = {
+	{ wave = "shock", len = 0.004, n = 70, spread = 0.02, roll = 0.6, soft = 0.001, gain = 0.4 },
+	{ wave = "fire", at = 0.05, backwards = 0.5, shape = { { 70, -4, 0.004, 0.01, 0.17 }, { 200, -2, 0.004, 0.01, 0.15 }, { 700, -3, 0.003, 0.01, 0.13 }, { 2500, -7, 0.003, 0.005, 0.1 }, { 9000, -14, 0.003, 0.005, 0.07 } }, gusts = { 4, 0.8 }, gain = 0.55, wide = true },
+	{ wave = "fm", f = { 150, 80, 0.25 }, ratio = 1.57, index = 4, indexDecay = 0.2, at = 0.05, backwards = 0.5, a = 0.004, d = 0.18, gain = 0.22 },
+	{ wave = "shock", len = 0.01, n = 200, spread = 0.05, at = 0.565, roll = 0.8, soft = 0.0016, gain = 0.8 },
+	{ wave = "fire", at = 0.565, shape = { { 36, 0, 0.006, 0.16, 0.5 }, { 80, 0, 0.004, 0.14, 0.42 }, { 240, -8, 0.003, 0.06, 0.34 }, { 1000, -13, 0.002, 0.04, 0.3 }, { 5000, -18, 0.002, 0.03, 0.22 } }, gusts = { 6, 0.85 }, gain = 0.6, wide = true },
+	{ wave = "noise", lp = { 3224, 148, 0.095 }, at = 0.565, d = 0.162, tail = { 0.646, 0.12 }, drive = 1, gain = 1.1 },
+	{ wave = "noise", hp = 868, at = 0.565, d = 0.006, gain = 0.55 },
+	{ wave = "sine", f = { 62, 30, 0.095 }, at = 0.565, d = 0.171, gain = 0.55 },
+	{ wave = "fm", f = 113, ratio = 1.57, index = 4, indexDecay = 0.418, at = 0.565, d = 0.456, gain = 0.396 },
+	{ wave = "fm", f = 267, ratio = 1.41, index = 2, indexDecay = 0.304, at = 0.576, d = 0.323, gain = 0.198 },
 } }
 
 -- A ship, blown up: the explosion, and then the hull goes.
-sound { id = "ship_death_2", gain = 1, big = true, drive = 1.2, takes = 3, vary = 0.1, max = 6, layers = {
-	{ wave = "shock", len = 0.0075, n = 340, spread = 0.075, roll = 0.7, soft = 0.0012, gain = 0.75 },
-	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.62, wide = true },
-	{ wave = "noise", lp = { 1529, 158, 0.102 }, at = 0.3, d = 0.221, drive = 4, gain = 1.35 },
-	{ wave = "sine", f = { 68, 30, 0.085 }, at = 0.3, d = 0.184, gain = 0.999 },
-	{ wave = "fm", f = 131, ratio = 1.57, index = 4, indexDecay = 0.255, at = 0.3, d = 0.476, gain = 0.567 },
-	{ wave = "fm", f = 310, ratio = 1.41, index = 2, indexDecay = 0.17, at = 0.32, d = 0.272, gain = 0.27 },
+sound { id = "ship_death_2", gain = 1, big = true, drive = 0.2, takes = 2, vary = 0.1, max = 6, room = { 1.1, 0.24, 2600 }, layers = {
+	{ wave = "shock", len = 0.0075, n = 340, spread = 0.075, roll = 0.7, soft = 0.0012, gain = 0.7 },
+	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.24 }, { 1000, -14, 0.002, 0.08, 0.24 }, { 4000, -14, 0.002, 0.06, 0.2 }, { 11000, -20, 0.002, 0.04, 0.14 } }, gusts = { 7, 0.85 }, gain = 0.5, wide = true },
+	{ wave = "noise", lp = { 3744, 172, 0.085 }, at = 0.3, d = 0.145, tail = { 0.578, 0.12 }, drive = 1, gain = 1.2 },
+	{ wave = "noise", hp = 1008, at = 0.3, d = 0.006, gain = 0.6 },
+	{ wave = "sine", f = { 68, 30, 0.085 }, at = 0.3, d = 0.153, gain = 0.6 },
+	{ wave = "fm", f = 131, ratio = 1.57, index = 4, indexDecay = 0.374, at = 0.3, d = 0.408, gain = 0.432 },
+	{ wave = "fm", f = 310, ratio = 1.41, index = 2, indexDecay = 0.272, at = 0.31, d = 0.289, gain = 0.216 },
 } }
 
 -- A wreck breaking up: a heavy hit, or what's left of its air goes and it folds.
-sound { id = "breakup", gain = 0.85, drive = 3, takes = 4, vary = 0.12, layers = {
-	{ wave = "noise", lp = { 1657, 171, 0.081 }, d = 0.176, drive = 4, gain = 1 },
-	{ wave = "sine", f = { 74, 30, 0.0675 }, d = 0.146, gain = 0.74 },
-	{ wave = "fm", f = 142, ratio = 1.57, index = 4, indexDecay = 0.203, d = 0.378, gain = 0.42 },
-	{ wave = "fm", f = 336, ratio = 1.41, index = 2, indexDecay = 0.135, at = 0.0162, d = 0.216, gain = 0.2 },
+sound { id = "breakup", gain = 1, drive = 0.2, takes = 4, vary = 0.12, room = { 0.8, 0.2, 2800 }, layers = {
+	{ wave = "noise", lp = { 4056, 187, 0.0675 }, d = 0.115, tail = { 0.459, 0.12 }, drive = 1, gain = 1 },
+	{ wave = "noise", hp = 1092, d = 0.006, gain = 0.5 },
+	{ wave = "sine", f = { 74, 30, 0.0675 }, d = 0.121, gain = 0.5 },
+	{ wave = "fm", f = 142, ratio = 1.57, index = 4, indexDecay = 0.297, d = 0.324, gain = 0.36 },
+	{ wave = "fm", f = 336, ratio = 1.41, index = 2, indexDecay = 0.216, at = 0.0081, d = 0.23, gain = 0.18 },
 } }
 
-sound { id = "breakup_2", gain = 0.8, drive = 2, takes = 4, vary = 0.1, layers = {
-	{ wave = "fire", at = 0, backwards = 0.3, shape = { { 70, -4, 0.004, 0.01, 0.102 }, { 200, -2, 0.004, 0.01, 0.09 }, { 700, -3, 0.003, 0.01, 0.078 }, { 2500, -7, 0.003, 0.005, 0.06 }, { 9000, -14, 0.003, 0.005, 0.042 } }, gusts = { 4, 0.8 }, gain = 0.6, wide = true },
-	{ wave = "fm", f = { 210, 112, 0.15 }, ratio = 1.57, index = 4, indexDecay = 0.12, at = 0, backwards = 0.3, a = 0.004, d = 0.108, gain = 0.24 },
-	{ wave = "shock", len = 0.006, n = 90, spread = 0.035, at = 0.325, roll = 0.6, soft = 0.0014, gain = 0.7 },
-	{ wave = "noise", lp = { 1700, 202, 0.072 }, at = 0.325, d = 0.156, drive = 4, gain = 1 },
-	{ wave = "sine", f = { 87, 33, 0.06 }, at = 0.325, d = 0.13, gain = 0.74 },
-	{ wave = "fm", f = 168, ratio = 1.57, index = 4, indexDecay = 0.18, at = 0.325, d = 0.336, gain = 0.42 },
-	{ wave = "fm", f = 396, ratio = 1.41, index = 2, indexDecay = 0.12, at = 0.339, d = 0.192, gain = 0.2 },
+sound { id = "breakup_2", gain = 1, drive = 0.2, takes = 4, vary = 0.1, room = { 0.8, 0.2, 2800 }, layers = {
+	{ wave = "fire", at = 0, backwards = 0.3, shape = { { 70, -4, 0.004, 0.01, 0.102 }, { 200, -2, 0.004, 0.01, 0.09 }, { 700, -3, 0.003, 0.01, 0.078 }, { 2500, -7, 0.003, 0.005, 0.06 }, { 9000, -14, 0.003, 0.005, 0.042 } }, gusts = { 4, 0.8 }, gain = 0.45, wide = true },
+	{ wave = "fm", f = { 210, 112, 0.15 }, ratio = 1.57, index = 4, indexDecay = 0.12, at = 0, backwards = 0.3, a = 0.004, d = 0.108, gain = 0.18 },
+	{ wave = "shock", len = 0.006, n = 70, spread = 0.03, at = 0.305, roll = 0.7, soft = 0.0014, gain = 0.6 },
+	{ wave = "noise", lp = { 4784, 220, 0.06 }, at = 0.305, d = 0.102, tail = { 0.408, 0.12 }, drive = 1, gain = 1 },
+	{ wave = "noise", hp = 1288, at = 0.305, d = 0.006, gain = 0.5 },
+	{ wave = "sine", f = { 87, 33, 0.06 }, at = 0.305, d = 0.108, gain = 0.5 },
+	{ wave = "fm", f = 168, ratio = 1.57, index = 4, indexDecay = 0.264, at = 0.305, d = 0.288, gain = 0.36 },
+	{ wave = "fm", f = 396, ratio = 1.41, index = 2, indexDecay = 0.192, at = 0.312, d = 0.204, gain = 0.18 },
 } }
 
 -- A container bursting open.
-sound { id = "burst", gain = 0.6, drive = 3, takes = 4, vary = 0.12, layers = {
-	{ wave = "noise", lp = { 1700, 319, 0.045 }, d = 0.0975, drive = 4, gain = 1 },
-	{ wave = "sine", f = { 95, 36, 0.0375 }, d = 0.081, gain = 0.74 },
-	{ wave = "fm", f = 265, ratio = 1.57, index = 4, indexDecay = 0.112, d = 0.21, gain = 0.42 },
-	{ wave = "fm", f = 624, ratio = 1.41, index = 2, indexDecay = 0.075, at = 0.009, d = 0.12, gain = 0.2 },
+sound { id = "burst", gain = 0.75, drive = 0.2, takes = 4, vary = 0.12, room = { 0.4, 0.16, 3200 }, layers = {
+	{ wave = "noise", lp = { 6760, 348, 0.0375 }, d = 0.0638, tail = { 0.255, 0.12 }, drive = 1, gain = 1 },
+	{ wave = "noise", hp = 2030, d = 0.006, gain = 0.5 },
+	{ wave = "sine", f = { 95, 36, 0.0375 }, d = 0.0675, gain = 0.5 },
+	{ wave = "fm", f = 265, ratio = 1.57, index = 4, indexDecay = 0.165, d = 0.18, gain = 0.36 },
+	{ wave = "fm", f = 624, ratio = 1.41, index = 2, indexDecay = 0.12, at = 0.0045, d = 0.128, gain = 0.18 },
 } }
 
 -- Ship and station ------------------------------------------------------------

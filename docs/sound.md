@@ -126,6 +126,9 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Small real things.** Latches, crates, doors: don't invent them out of `shock` and `tear`.
   A low `shock` is nearly a square wave, which is heard as clipped, and a longer ring to hide that is
   tubular bells. Use `wave = "struck"`, whose resonances are measured from real objects.
+- **Squashed and cut off.** `drive` on a layer and again on the recipe flattens a hit until its peak is hardly above the rest of it
+  (1.8 times, where the liked explosion has 2.5), and a lid on its noise with no `room` after it stops it dead. A hit wants
+  a sharp bright front, little drive, and a tail that fades all the way.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
   has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
   a monitor degaussing.
