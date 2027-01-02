@@ -49,7 +49,7 @@
 	                hit = 0..1, how much it is burning something
 	         struck a real thing struck or set down: object = one of data/struck.lua
 	                (latch, click, strap, crate, tray, knock, drop, door, sack,
-	                plate, hull, and two car crashes: crash, crunch), pitch = 1 as measured, long = 1 (how long it rings), stray = how far takes differ,
+	                plate, hull), pitch = 1 as measured, long = 1 (how long it rings), stray = how far takes differ,
 	                from and upto = only what starts between those ms
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
@@ -233,23 +233,35 @@ sound { id = "explosion_large", gain = 1, big = true, drive = 1.2, takes = 2, va
 	{ wave = "shock", len = 0.0012, n = 40, spread = 0.35, at = 0.14, roll = 0.4, soft = 0.0002, through = { 170, 34, 0.025, 0.35, 0.8 }, gain = 0.3, wide = true },
 } }
 
--- Things coming apart. These were noise and knocks put together by hand, and sounded
--- like nothing in particular: they're real crashes now, measured (data/struck.lua).
--- A ship: it blows up, and the hull folds up in the blast.
-sound { id = "ship_death", gain = 1, big = true, drive = 1, takes = 3, vary = 0.08, max = 6, layers = {
+-- Things coming apart: one clear hit on metal, the collision (ram) at another size.
+-- Strings of knocks, and real crashes rebuilt out of noise, were both heard as garble.
+-- A ship: it blows up, and the hull goes.
+sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 3, vary = 0.1, max = 6, layers = {
 	{ wave = "shock", len = 0.0075, n = 340, spread = 0.075, roll = 0.7, soft = 0.0012, gain = 0.75 },
-	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.6, wide = true },
-	{ wave = "struck", object = "crash", pitch = 0.55, long = 1.6, at = 0.16, gain = 1.5, wide = true },
+	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.85, wide = true },
+	{ wave = "noise", lp = { 1529, 158, 0.102 }, at = 0.3, d = 0.221, drive = 4, gain = 1.35 },
+	{ wave = "sine", f = { 68, 30, 0.085 }, at = 0.3, d = 0.184, gain = 0.999 },
+	{ wave = "fm", f = 131, ratio = 1.57, index = 4, indexDecay = 0.255, at = 0.3, d = 0.476, gain = 0.567 },
+	{ wave = "fm", f = 310, ratio = 1.41, index = 2, indexDecay = 0.17, at = 0.32, d = 0.272, gain = 0.27 },
+	{ wave = "crackle", f = 120, bp = 1224, at = 0.385, d = 0.34, gain = 0.405 },
 } }
 
--- A wreck breaking up: the same crash with nothing going off.
-sound { id = "breakup", gain = 0.8, drive = 0.5, takes = 3, vary = 0.08, layers = {
-	{ wave = "struck", object = "crash", pitch = 0.75, long = 1.2, gain = 1, wide = true },
+-- A wreck breaking up.
+sound { id = "breakup", gain = 0.85, drive = 3, takes = 4, vary = 0.12, layers = {
+	{ wave = "noise", lp = { 1657, 171, 0.081 }, d = 0.176, drive = 4, gain = 1 },
+	{ wave = "sine", f = { 74, 30, 0.0675 }, d = 0.146, gain = 0.74 },
+	{ wave = "fm", f = 142, ratio = 1.57, index = 4, indexDecay = 0.203, d = 0.378, gain = 0.42 },
+	{ wave = "fm", f = 336, ratio = 1.41, index = 2, indexDecay = 0.135, at = 0.0162, d = 0.216, gain = 0.2 },
+	{ wave = "crackle", f = 120, bp = 1326, at = 0.0675, d = 0.27, gain = 0.3 },
 } }
 
--- A container bursting open: sheet metal, hit and then crushed.
-sound { id = "burst", gain = 0.6, drive = 0.3, takes = 3, vary = 0.08, layers = {
-	{ wave = "struck", object = "crunch", pitch = 1.05, long = 0.8, gain = 1, wide = true },
+-- A container bursting open.
+sound { id = "burst", gain = 0.6, drive = 3, takes = 4, vary = 0.12, layers = {
+	{ wave = "noise", lp = { 1700, 319, 0.045 }, d = 0.0975, drive = 4, gain = 1 },
+	{ wave = "sine", f = { 95, 36, 0.0375 }, d = 0.081, gain = 0.74 },
+	{ wave = "fm", f = 265, ratio = 1.57, index = 4, indexDecay = 0.112, d = 0.21, gain = 0.42 },
+	{ wave = "fm", f = 624, ratio = 1.41, index = 2, indexDecay = 0.075, at = 0.009, d = 0.12, gain = 0.2 },
+	{ wave = "crackle", f = 120, bp = 2465, at = 0.0375, d = 0.15, gain = 0.3 },
 } }
 
 -- Ship and station ------------------------------------------------------------
