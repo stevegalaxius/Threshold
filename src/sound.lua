@@ -10,6 +10,7 @@
 	                           quiet while the world is paused
 	  Sound.ui(id, gain)       a screen sound
 	  Sound.at(id, scale, gain, x, y, reach, murky)   one in the world
+	  Sound.music(now)         the place, how near, and how much of a fight, for the music
 	  Sound.fireSound(slot)    a weapon's sound and scale
 
 	It only reads the game: nothing here may change the simulation or draw on
@@ -22,10 +23,15 @@ local Live = require("src.live_ships")
 local Sides = require("src.side_maps")
 local T = require("src.tuning")
 local Babble = require("src.sound.babble")
+local Fields = require("src.fields")
+local Music = require("src.sound.music")
+local Around = require("src.sound.around")
+local L = require("src.locations")
 local sqrt, min, max, abs, exp, floor = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor
 
-local Sound = { on = false, volume = 0.7 }
+local Sound = { on = false, volume = 0.7, musicVolume = 0.35 }
 local thread, inbox, outbox
+local started = {}               -- every audio thread of this session (three at most)
 local game                       -- the map you're in, from the last update
 local voices, shots = {}, {}     -- this frame's message, flat lists (src/sound/mixer.lua)
 local nVoice, nShot = 0, 0
@@ -82,12 +88,17 @@ local function voice(id, kind, scale, char, gain, pan, cutoff, echo, bend, p1, p
 	nVoice = i + 13
 end
 
+-- How much each of these says there's a fight on near you, for the music.
+-- (Ships being hit, not shots alone: you also shoot at rocks.)
+local FIGHT = { hit_own = 0.16, burn_own = 0.16, hit_other = 0.08, hit_burn = 0.08, ship_death = 0.5 }
+local heat, heatAt = 0, 0
 local function shot(id, scale, gain, pan, cutoff, echo, far, rate)
 	-- three of one sound within a few hundredths of a second is a volley;
 	-- more only makes it louder
 	local now, r = love.timer.getTime(), recent[id]
 	if not r then r = { 0, 0, 0 }; recent[id] = r end
 	if now - r[1] < 0.045 or gain < 0.01 then return end
+	if FIGHT[id] and (far or 0) < 0.6 then heat = min(1.3, heat + FIGHT[id]) end
 	-- the same thing again and again, off somewhere, sinks into the background
 	if far and far > 0.12 and now - r[1] < 0.35 then gain = gain * 0.75 end
 	r[1], r[2], r[3] = r[2], r[3], now
@@ -268,8 +279,12 @@ end
 
 -- The ships and the station worth hearing. Four times a second is plenty
 -- for who is near; where they are is read every frame.
+-- A belt or a ring is where there's a lot of it within FIELD px: a few stray
+-- rocks aren't one, a dozen is the thick of it. It's a belt or a ring, whichever
+-- there is more of, never both: the two drown each other.
+local FIELD = 4000
 local function lookAround()
-	local ships, station, stationD = {}, nil, math.huge
+	local ships, station, stationD, rock, ice = {}, nil, math.huge, 0, 0
 	local reach = camera.half * 4
 	Live.each(game, function(e, x, y, scene)
 		if e.kind == "ship" then
@@ -278,9 +293,13 @@ local function lookAround()
 		elseif e.kind == "station" then
 			local d = sqrt((x - camera.x) ^ 2 + (y - camera.y) ^ 2) - (e.radius or 300)
 			if d < stationD then station, stationD = e, d end
+		elseif e.kind == "asteroid" and (x - camera.x) ^ 2 + (y - camera.y) ^ 2 < FIELD * FIELD then
+			if e.debris == "ice" then ice = ice + 1 elseif e.debris == "rock" then rock = rock + 1 end
 		end
 	end)
-	near = { ships = closest(ships, 9), station = station, stationD = stationD }
+	local placeId, close = Sound.closest()
+	near = { place = placeId, close = close, ships = closest(ships, 9), station = station, stationD = stationD,
+		rock = rock >= ice and max(0, min(1, (rock - 2) / 10)) or 0, ice = ice > rock and max(0, min(1, (ice - 2) / 10)) or 0 }
 end
 
 -- How much something coming at you or going away is shifted. Sound here
@@ -377,20 +396,103 @@ local function playerSounds(p, now)
 	if beeps > 0 and now >= nextBeep then beeps = beeps - 1; nextBeep = now + 0.55; Sound.ui("alarm") end
 end
 
--- What's around you: the nearest station's machinery, and open space.
-local function surroundings(p)
+-- What's around you (data/ambience.lua): the nearest station's hum, or your
+-- own ship's, with the layers and the odd noises of wherever that is.
+-- (The whale at Pluto is silent. It's dead, and both sounds it had were wrong.)
+local PANS = { muzak = 0.35, strain = 0.45, motor = -0.4, vents = 0.5, racks = 0.3 }
+local WIDE = { hall = true, ice = true, grit = true, crowd = true, passing = true }      -- all round you: two of it, one to either side
+local going, movedAt = 0, nil
+local function layer(id, key, level, cutoff, echo, c)
+	local p1 = (id == "ice" or id == "grit") and going or 1      -- (you have to run into it)
+	if WIDE[id] then
+		voice(key .. id .. 1, id, 1, c, level * 0.75, -0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
+		voice(key .. id .. 2, id, 1, (c + 0.37) % 1, level * 0.75, 0.6, cutoff, echo, 1, p1, 0.5, 0, 0)
+	else voice(key .. id, id, 1, c, level, PANS[id] or 0, cutoff, echo, 1, p1, 0, 0, 0) end
+end
+local function layers(where, gain, cutoff, echo, c)
+	for id, level in pairs(Around.layers(where)) do layer(id, where.key, level * gain, cutoff, echo, c) end
+end
+-- How fast you're going, 0..1: nothing below a crawl, most of it by an
+-- ordinary cruise (about 650 px/s). It takes a moment to catch up.
+local function howFast(p, dt)
+	local speed = p and sqrt(camera.vx ^ 2 + camera.vy ^ 2) or 0
+	local goal = max(0, min(1, (speed - 40) / 900)) ^ 0.6
+	going = going + (goal - going) * (1 - exp(-dt / 0.35))
+	if goal == 0 and going < 0.01 then going = 0 end
+end
+local function oddNoises(where, now, gain, cutoff)
+	Around.events(where, now, function(id, scale, g, pan, far, rate) shot(id, scale, g * gain, pan, cutoff, 0.5 + 0.4 * far, far, rate) end)
+end
+local function surroundings(p, now)
 	local docked = p and p.dockState and p.dockState.done and p.dockState.station
 	local st, room = docked or near.station, 0
+	local people = near.place and Music.place(near.place)
 	if st then
 		local close = docked and 1 or max(0, 1 - max(0, near.stationD) / 1500) ^ 2
 		if close > 0.01 then
-			voice("station" .. idOf(st), "station", 1, charOf(st.locationId or st.key or st.id), 0.55 * (docked and 1 or 0.7), 0, docked and 20000 or 2500, 0.3, 1, close, 0, 0)
+			local c = charOf(st.locationId or st.key or st.id)
+			local l = L.byId[st.locationId]
+			local where = { key = "at" .. idOf(st), role = l and l.role or "trade", people = people }
+			local hum, size = Around.hum(where)
+			voice("station" .. idOf(st), "station", size, c, 0.55 * hum * (docked and 1 or 0.7), 0, docked and 20000 or 2500, 0.3, 1, close, 0, 0)
+			layers(where, (docked and 1 or 0.5) * close, docked and 9000 or 1400, 0.45, c)
+			if close > 0.4 then oddNoises(where, now, docked and 1 or 0.45, docked and 7000 or 1200) end
 		end
+		near.hum = close
 		room = docked and 1 or close * 0.4
 	end
-	local where = tostring(game.fieldId)
-	voice("space" .. where, "space", 1, charOf(where), docked and 0.16 or 0.34, 0, 20000, 0.5, 1, 1, 0, 0)
+	-- (docked, the station's hum is the ship's too)
+	if not docked then
+		local c = charOf(near.place or "?")
+		-- what's outside steps back for a place's music, and for a station's noise
+		local out = (1 - 0.4 * (near.close or 0)) * (1 - 0.6 * room)
+		voice("deep", "deep", 1, c, 0.3, 0, 20000, 0.3, 1, 1, 0, 0)
+		oddNoises({ key = "out", going = going }, now, out, 6000)
+		for _, field in ipairs({ "rock", "ice" }) do
+			local thick = near[field] or 0
+			if thick > 0 then
+				local where = { key = field, field = field, going = going }
+				layers(where, out * thick, 9000, 0.4, c)
+				oddNoises(where, now, out * thick ^ 0.5, 6000)
+			end
+		end
+	end
 	return room
+end
+
+-- The music (data/music.lua): which place's, how near it is, 0..1, and how
+-- much of a fight is on. A planet, a moon or a port has its full sound from
+-- well inside its map, and none this far past the edge of it.
+local PAST = 35000
+function Sound.closest()
+	if not game then return "menu", 1 end
+	local id = game.fieldId
+	local Sites = require("src.sites")
+	local site = Sites.of(id)
+	local inst = site and game.universe and Sites.list(game.universe)[site]
+	if inst and inst.deep then return "deadspace", 1 end
+	-- (on a lane or aboard a cycler between planets there's only the ride)
+	local F = Fields[id]
+	if not F or game.trip and game.lane or F.cycler then return nil, 0 end
+	local best, most
+	for _, body in ipairs(Fields.merged(id) and Fields.systemBodies(id) or { id }) do
+		local x, y = Fields.center(body)
+		if not Fields.merged(id) then x, y = 0, 0 end
+		local R = Fields[body].radius or 20000
+		local d = sqrt((camera.x - x) ^ 2 + (camera.y - y) ^ 2)
+		local n = max(0, min(1, (R + PAST - d) / (0.4 * R + PAST)))
+		if not most or n > most then best, most = body, n end
+	end
+	local m = Fields.moons[best]
+	return Music.place(best) and best or m and m.parent or nil, most * most * (3 - 2 * most)
+end
+function Sound.music(now)
+	heat = max(0, heat - 0.12 * max(0, min(1, now - heatAt))); heatAt = now
+	local p = game and game.player
+	local docked = p and p.dockState and p.dockState.done
+	-- (none docked, not even quietly: chords under a station's hum fight it. And
+	-- it steps back as you come up to one)
+	return near.place or "menu", docked and 0 or (near.close or 0) * (1 - 0.7 * (near.hum or 0)), docked and 0 or max(0, min(1, (heat - 0.3) / 0.7))
 end
 
 -- Once a frame -------------------------------------------------------------------
@@ -421,7 +523,8 @@ function Sound.update(current, quiet)
 		if alive then shipSounds(p, game, true); playerSounds(p, now) end
 		for _, s in ipairs(near.ships) do shipSounds(s.e, s.scene, false) end
 		missileSounds()
-		room = surroundings(alive and p)
+		howFast(alive and p, min(0.1, now - (movedAt or now))); movedAt = now
+		room = surroundings(alive and p, now)
 	end
 	-- a thread that has fallen behind gets no more to do
 	if inbox:getCount() < 20 then
@@ -429,6 +532,9 @@ function Sound.update(current, quiet)
 		for i = #shots, nShot + 1, -1 do shots[i] = nil end
 		message.voices, message.shots = voices, shots
 		message.volume, message.room, message.quiet = Sound.volume, room, quiet and 1 or 0
+		if not game then near = { ships = {}, stationD = math.huge, place = "menu", close = 1 } end
+		message.music, message.near, message.fight = Sound.music(love.timer.getTime())
+		message.musicVolume = Sound.musicVolume
 		inbox:push(message)
 	end
 	nVoice, nShot, lastBlast = 0, 0, nil
@@ -482,11 +588,19 @@ function Sound.start(link)
 	else
 		inbox, outbox = love.thread.newChannel(), love.thread.newChannel()
 		thread = love.thread.newThread("src/sound/thread.lua")
+		started[#started + 1] = thread
 		thread:start(inbox, outbox, Sound.recipes())
 	end
+	Around.seed(os.time())
 	inbox:push({ want = wanted() })
 	for name, f in pairs(listeners) do events.on(name, f) end
 	Sound.on, Sound.problem = true, nil
+end
+
+-- Is t an audio thread, this one or one before it? (main.lua asks when one dies)
+function Sound.owns(t)
+	for _, mine in ipairs(started) do if mine == t then return true end end
+	return false
 end
 
 -- The audio thread died. Windows shows nobody what's printed, so the

@@ -25,6 +25,7 @@
 local ffi = require("ffi")
 local Synth = require("src.sound.synth")
 local Voices = require("src.sound.voices")
+local Music = require("src.sound.music")
 local RATE = Synth.RATE
 local abs, min, max, exp, floor, cos, sin, pi = math.abs, math.min, math.max, math.exp, math.floor, math.cos, math.sin, math.pi
 
@@ -62,6 +63,7 @@ function Mixer.new(recipes)
 	for i, n in ipairs(DELAYS) do self.lines[i] = ffi.new("float[?]", n) end
 	self.heard, self.heardAt, self.fieldDamp, self.low = {}, 0, ffi.new("double[4]"), ffi.new("double[2]")
 	for i = 1, 4 do self.heard[i] = ffi.new("float[?]", MEMORY) end
+	self.music, self.musicVolume = Music.new(), 0
 	return self
 end
 
@@ -194,6 +196,9 @@ end
 
 function Mixer:receive(m)
 	self.volume, self.room, self.quiet = m.volume or self.volume, m.room or self.room, m.quiet or self.quiet
+	-- the music: a place, how near it you are, and a fight (src/sound/music.lua)
+	if m.music then Music.set(self.music, m.music, m.near, m.fight) end
+	self.musicVolume = m.musicVolume or self.musicVolume
 	local list = m.voices
 	if list then
 		for _, v in ipairs(self.order) do v.goal = 0 end
@@ -225,7 +230,8 @@ end
 
 local SMOOTH = 1 - exp(-BLOCK / RATE / 0.022)
 -- What's around you comes and goes over a second or two instead.
-Mixer.SLOW = { space = 0.012, station = 0.03, wind = 0.12 }
+Mixer.SLOW = { deep = 0.02, station = 0.03, wind = 0.12 }
+for _, id in ipairs({ "hall", "crowd", "passing", "muzak", "motor", "racks", "vents", "strain" }) do Mixer.SLOW[id] = 0.025 end      -- (what follows your speed is quicker)
 
 local function addVoice(mono, L, R, EL, ER, n, z, k, l0, r0, l1, r1, echo)
 	local dl, dr = (l1 - l0) / n, (r1 - r0) / n
@@ -403,6 +409,9 @@ function Mixer:block(out, at)
 	self.hush = self.hush + (self.quiet - self.hush) * SMOOTH * 0.4
 	self.roomNow = self.roomNow + (self.room - self.roomNow) * SMOOTH * 0.1
 	local world = 1 - self.hush
+	-- (the music has no place: it goes straight in, and keeps on under the
+	-- pause menu)
+	Music.fill(self.music, self.voiceL, self.voiceR, n, self.musicVolume)
 	local i = 1
 	while i <= #self.order do
 		local v = self.order[i]

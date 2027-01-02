@@ -67,6 +67,22 @@ return function()
   end
  end
 
+ -- Ring ice is there because you run into it: silent at rest, more the faster.
+ do
+  local out,was=ffi.new('double[?]',BLOCK),0
+  for _,going in ipairs({0,0.3,1}) do
+   local v,sum={p1=going,p2=1,bend=1,scale=1,char=0.6,rng=77},0
+   for _=1,400 do Voices.ice(v,out,BLOCK);for k=0,BLOCK-1 do sum=sum+out[k]^2 end end
+   if going==0 then assert(sum==0,'ice goes on with the ship stopped') else assert(sum>was*2,'ice does not follow the speed') end
+   was=sum
+  end
+ end
+ -- A distant crowd is a murmur: always somebody talking, and nobody standing out.
+ do
+  local out,v,least,most=ffi.new('double[?]',BLOCK),{p1=1,p2=1,bend=1,scale=1,char=0.6,rng=77},1e9,0
+  for i=1,40 do local sum=0;for _=1,math.floor(0.5*Synth.RATE/BLOCK) do Voices.crowd(v,out,BLOCK);for k=0,BLOCK-1 do sum=sum+out[k]^2 end end;if i>2 then least,most=math.min(least,sum),math.max(most,sum) end end
+  assert(least>0 and most<least*12,'the crowd is a few people: '..most/least)
+ end
  -- The mixer.
  local mixer=Mixer.new(data.sounds)
  local pcm=ffi.new('int16_t[?]',BLOCK*2)
@@ -82,6 +98,80 @@ return function()
  mixer:receive({shots=many})
  assert(#mixer.shots<=Mixer.MAX_SHOTS,'too many sounds at once')
  assert(run(200)<=32767*0.93,'the limiter let a pile of explosions through')
+ -- The music: every place has a sound, in bounds, that moves on to new chords;
+ -- it is silent far off and comes up as you get near; a fight comes up over it;
+ -- and no note ever slides to another pitch while it can be heard.
+ local Music,Places,Fields=require('src.sound.music'),require('data.music').places,require('src.fields')
+ local L,R=ffi.new('float[?]',BLOCK),ffi.new('float[?]',BLOCK)
+ local function play(m,seconds,watch)
+  local sum,peak=0,0
+  local blocks=math.floor(seconds*Synth.RATE/BLOCK)
+  for _=1,blocks do
+   ffi.fill(L,BLOCK*4);ffi.fill(R,BLOCK*4)
+   local was={};if watch then for k,v in ipairs(m.pads) do was[k]={v[1].f,v[1].a,v[2].f,v[2].a} end end
+   Music.fill(m,L,R,BLOCK,1)
+   if watch then for k,v in ipairs(m.pads) do for i=1,2 do assert(v[i].f==was[k][i*2-1] or was[k][i*2]<0.001,'a note slid') end end end
+   for i=0,BLOCK-1 do assert(finite(L[i]) and finite(R[i]),'the music broke');sum=sum+L[i]^2+R[i]^2;peak=math.max(peak,math.abs(L[i]),math.abs(R[i])) end
+  end
+  return (sum/blocks/BLOCK/2)^0.5,peak
+ end
+ for _,id in ipairs(Fields.list) do
+  if Fields.orbits[id] or Fields.moons[id] and not Fields.moons[id].outpost then assert(Music.place(id),id..' has no music') end
+ end
+ for name,p in pairs(Places) do
+  if name~='combat' then
+   local m=Music.new();Music.set(m,name,1,0);play(m,12)
+   local level,peak=play(m,p.change[2]+12,true)
+   assert(level>0.008 and peak<0.7,('%s plays at %.3f, peak %.2f'):format(name,level,peak))
+   assert(m.chord>=2,name..' sat on one chord')
+   Music.set(m,name,0,0);play(m,14);assert(play(m,3)<level*0.05,name..' is still there far away')
+   Music.set(m,name,0,1);play(m,6);assert(play(m,4)>0.008,'no fight over '..name)
+   Music.set(m,name,0,0);play(m,18);assert(play(m,3)<level*0.05,'the fight over '..name..' never ended')
+  end
+ end
+ -- flying about: any place after any other, at any moment
+ do
+  local m,ids=Music.new(),{}
+  for id in pairs(Places) do if id~='combat' then ids[#ids+1]=id end end
+  table.sort(ids)
+  play(m,1);Music.set(m,ids[1],1,0);play(m,9)
+  for i=1,2*#ids do
+   Music.set(m,ids[i*5%#ids+1],1,i%4==0 and 1 or 0)
+   -- (with a note of the lead and a drop always due)
+   for _=1,20 do m.lead.rest,m.lead.env,m.lead.goal,m.dropAt=0,0,0,0;play(m,0.25) end
+  end
+ end
+ -- What's around you: every role a station can have and every system has its
+ -- layers and noises, all of them real, and each is some other mix.
+ local Around,Ambience=require('src.sound.around'),require('data.ambience')
+ local wheres,seen={},{}
+ for role in pairs(Ambience.stations) do wheres[#wheres+1]={key=role,role=role,people='mars'} end
+ wheres[#wheres+1]={key='out'}
+ for field in pairs(Ambience.fields) do wheres[#wheres+1]={key=field,field=field} end
+ for _,l in pairs(require('src.locations').byId) do assert(l.kind~='station' or not l.role or Ambience.stations[l.role],tostring(l.role)..' stations have no sound') end
+ for _,where in ipairs(wheres) do
+  local is={}
+  for id,level in pairs(Around.layers(where)) do assert(Voices[id] and level>0 and level<=1,where.key..' has no layer '..id);is[#is+1]=id..level end
+  for _,e in ipairs(where.role and Ambience.stations[where.role].events or where.field and Ambience.fields[where.field].events or Ambience.ship) do is[#is+1]=e[1]..e.every[1] end
+  table.sort(is);is=table.concat(is,' ');assert(is~='' and not seen[is],where.key..' sounds like '..tostring(seen[is]));seen[is]=where.key
+  local heard=0
+  for t=0,600,0.1 do Around.events(where,t,function(id,scale,gain,pan,far) heard=heard+1;assert(data.sounds[id],'no sound '..id);assert(scale>0 and gain>0 and gain<=1 and math.abs(pan)<=1 and far>0 and far<1) end) end
+  if where.role then assert(heard>20 and heard<1500,where.key..' made '..heard..' noises in ten minutes') end
+ end
+ -- the ship creaks and clicks more the faster it goes
+ do
+  local function count(going) local n=0;for t=0,1200,0.1 do Around.events({key='ship'..going,going=going},t,function() n=n+1 end) end;return n end
+  local rest,fast=count(0),count(1)
+  assert(rest>40 and fast>rest*1.8,'the hull does not work harder at speed: '..rest..' and '..fast)
+ end
+ -- open space holds steady: noise that swells every few seconds is the sea
+ local v,least,most={p1=1,p2=0,p3=0,bend=1,scale=1,char=0.5,rng=77},1e9,0
+ for _=1,20 do
+  local sum=0
+  for _=1,math.floor(1.5*Synth.RATE/BLOCK) do Voices.deep(v,out,BLOCK);for i=0,BLOCK-1 do sum=sum+out[i]^2 end end
+  least,most=math.min(least,sum),math.max(most,sum)
+ end
+ assert(most<least*1.5,'open space comes and goes like the sea: '..most/least)
  -- something off to the right reaches the right ear first and louder, and
  -- an engine moving across from one side to the other doesn't click
  local side=Mixer.new({tick={layers={{wave='noise',d=0.004}},takes=1}})
@@ -145,9 +235,24 @@ return function()
   local before=love.math.getRandomState()
   Sound.update(g)
   local function has(list,what,step,at) for i=1,#list,step do if list[i+at]==what then return i end end end
+  assert(has(sent.voices,'deep',Mixer.VOICE,1) and sent.music=='earth' and sent.near>0 and sent.near<=1 and sent.fight==0 and sent.musicVolume,'open space is silent')
+  g.camera.x,g.camera.y=1e5,0;love.timer.sleep(0.3);Sound.update(g);local away=sent.near;assert(away==0,'halfway to Luna there should be no music')
+  local lx,ly=Fields.center('luna');g.camera.x,g.camera.y=lx,ly;Sound.update(g,true)
+  love.timer.sleep(0.3);Sound.update(g);assert(sent.music=='luna' and sent.near==1,'Luna should have its own sound')
+  g.camera.x,g.camera.y=p.body:getPosition();love.timer.sleep(0.3);Sound.update(g)
   assert(has(sent.voices,'engine',Mixer.VOICE,1) and #sent.voices%Mixer.VOICE==0,'your own engine is silent')
   assert(#sent.shots==0,'something played by itself')
   local x,y=p.body:getPosition()
+  -- going through a ring there is ice, a belt none, and away from both neither
+  for _,kind in ipairs({'ice','rock'}) do
+   assert(not has(sent.voices,'ice',Mixer.VOICE,1),'ring ice with no ring')
+   local pieces={}
+   for i=1,14 do pieces[i]=g:spawnDebris(kind,x+1500*math.cos(i),y+1500*math.sin(i),20) end
+   love.timer.sleep(0.3);Sound.update(g)
+   assert((has(sent.voices,'ice',Mixer.VOICE,1)~=nil)==(kind=='ice'),kind..': wrong sound for the field')
+   for _,e in ipairs(pieces) do e.removed=true;e.kind='gone' end
+   love.timer.sleep(0.3);Sound.update(g)
+  end
   local foe=g:spawnEnemy('gunner',x+300,y)
   before=love.math.getRandomState()
   events.emit('fire',p,p.weapons[1].w.beam and p.weapons[2] or p.weapons[1])
@@ -167,6 +272,8 @@ return function()
   Sound.update(g)
   local own,other=has(sent.shots,'hit_own',Mixer.SHOT,0),has(sent.shots,'hit_other',Mixer.SHOT,0)
   assert(own and other and sent.shots[own+4]>10000 and sent.shots[other+4]<=2500,'a hit on you should be crisp and one on another ship dull')
+  for _=1,12 do events.emit('hit',p,20,foe,'shot');events.emit('kill',foe,p);Sound.update(g) end
+  assert(sent.fight>0.3,'a fight should bring up its music')
   -- someone calling you doesn't sound like the news
   for kind,id in pairs({comms='message',robbery='message',news='notify',ship='notify'}) do
    events.emit('notice',{kind=kind});Sound.update(g)
