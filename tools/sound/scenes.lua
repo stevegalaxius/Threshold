@@ -91,9 +91,9 @@ return {
 		voice(v, "s", "station", 1, 0.4, 0.6, 0, 18000, 0.3, 1, 1, 0, 0)
 		return { voices = v, room = 1 }
 	end },
-	{ name = "open_space", length = 30, frame = function()
+	{ name = "deep_space", length = 30, frame = function()
 		local v = {}
-		voice(v, "s", "space", 1, 0.4, 0.8, 0, 18000, 0.5, 1, 1, 0, 0)
+		voice(v, "s", "deep", 1, 0.4, 0.5, 0, 18000, 0.3, 1, 1, 0, 0)
 		return { voices = v }
 	end },
 	-- The same three sounds beside you, off to the right, and far behind to
@@ -112,7 +112,7 @@ return {
 	-- you, two more trading shots a long way off, and one that doesn't make it.
 	{ name = "fight", length = 18, frame = function(t)
 		local v, s = {}, {}
-		voice(v, "space", "space", 1, 0.4, 0.5, 0, 18000, 0.5, 1, 1, 0, 0)
+		voice(v, "space", "deep", 1, 0.4, 0.5, 0, 18000, 0.3, 1, 1, 0, 0)
 		voice(v, "me", "engine", 1.2, 0.5, 0.42, 0, 18000, 0.08, 1, 0.5 + 0.5 * math.abs(math.sin(t * 0.7)), between(t, 3, 5) and 1 or 0, math.sin(t * 2.3) > 0.5 and 1 or 0)
 		local x, y = 0.95 * math.sin(t * 0.8), 0.7 * math.cos(t * 0.8)
 		if t < 11.2 then

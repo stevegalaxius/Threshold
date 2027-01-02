@@ -198,3 +198,68 @@ how hard the thread is working and how many times it ran dry (`gaps`).
 
 `love . --test sound` checks the recipes, the mixer and that every weapon has a
 sound. `love . --nosound` plays without any.
+
+## Ambiance and music
+
+Out in open space there is no music, so that a planet's carries weight when it comes up. There is the ship's power bus
+(`Voices.deep`) and a soft click or clack now and then (`ship` in `data/ambience.lua`), and that is all: no wind, no
+voices, nothing loud. Going through a belt there is rock ticking off the hull, low and crumbling (`Voices.grit`), and through a
+ring, ice (`fields`), by how much of it is within 4,000 px. A station is its hum (`Voices.station`, approved by ear and left
+alone) with more laid over it. Both are put together in [`data/ambience.lua`](../data/ambience.lua) by
+`src/sound/around.lua`:
+
+- **Layers** are steady sounds (`src/sound/textures.lua`): a hall's hollow air, motors, racks of fans, gas in pipes,
+  metal under strain, a distant crowd, the music from a lift, ring ice.
+- **Motion**: a belt's rock and ring ice are there only while you move, and the ship's clicks come more often the faster you
+  go (`move`).
+- **Events** are one-offs heard now and then from far off: doors, hoists, presses, a wrench, loads set down, the
+  station's speakers (`amb_*` in `data/sounds.lua`, made of the parts of the airlock and the cargo sounds, which were
+  liked).
+
+A station gets its mix from its `role` in `src/world_layout.lua`, and a little more from whose it is. To add a texture, write the function and give it a place in `data/ambience.lua` and in `PANS` (to
+one side) or `WIDE` (all round you) in `src/sound.lua`.
+
+Places have their own music. `Sound.closest` finds the nearest planet, moon or port and how near it is: full from well
+inside its map, gone 35,000 px past the edge. Docked, there is none: even faint chords fight the station's hum,
+so it steps back as you come up to a station.
+
+`data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
+their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
+never loops. Each group of places has its own instrument as well (`tone`, `src/sound/tones.lua`): a choir on Mars, brass
+at Ceres, an organ at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
+
+The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong
+with the first set:
+
+- **Tornado siren.** Each voice slid to its next note, through a resonant filter that swept by itself. Nothing may slide
+  now: a new note fades in while the old one is still fading out (`tests/sound.lua` checks), and filters barely move.
+- **Too loud and too pushy.** It drowned the station. Compare levels with the hum, not with silence.
+- **The sea.** Noise that swells and sinks every few seconds is waves, whatever it was meant to be. Noise holds steady;
+  what moves is small, quick, or a machine being switched on and off (`tests/sound.lua` checks open space).
+- **A dozen pads that blur together.** Keys, chords and filter settings don't tell places apart by ear. A different way of
+  making the sound does.
+- **Wind.** Any steady noise, in space or in a station: air, a roar, a rush that follows your speed, a duct, breath in
+  a crowd's voices. It covers everything else. Low noise also flutters, which is air buffeting. A run of small knocks is
+  ring ice, so only ring ice may be one.
+- **Music in space.** Pads out there, however quiet, take the weight from a planet's music.
+- **Too much in space.** Booms, radio, a pump: the hum and an occasional click were right, and everything added was too
+  much.
+- **An organ in the station.** The hum is three pure tones, `hall` is a chord, and a motor or a rack of fans holds a
+  note. Loud and steady they are an organ with a key held down. Where people pass through (residential, trade, customs)
+  the hum is well down and nothing else runs: machinery there is single things happening, one after another.
+- **BWOOOM.** The hoist and the motor door are one long rising pull. Rare and faint they are fine; as the sound you hear
+  most, they are all there is.
+- **Howling.** Many voices through narrow mouths, all of them in one octave, are a wind on a mountain pass. A crowd needs
+  a buzz at the throat and loose formants, so that it is spread over the whole range of speech.
+- **Tunes.** Footsteps made of struck things (seven knocks at seven pitches) were a tune.
+- **Stations with nobody in them.** A crowd in the distance, somebody talking nearer by and the speakers say people live
+  there. The first crowd was six voices of one vowel each: random beeps. This one is 32 people who each talk in phrases,
+  too many and too far off to follow (`Voices.crowd`). Keep it well behind the speakers and the lifts: up close it is
+  a hive of bees. At customs people only pass by now and then (`Voices.passing`).
+- **Dead air.** With nothing steady running, a place falls silent between its noises. Customs has the same work
+  going on further off, often and faintly, under the near ones.
+- **Three stations that are one station.** Give each its own things. Where people live it is soft: lifts, carts on soft
+  wheels, the lifts' music. Nothing clangs.
+
+The whale at Pluto is silent. A groan, then cold hollow air, were both wrong for it.

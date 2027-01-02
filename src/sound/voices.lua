@@ -339,31 +339,22 @@ function Voices.station(v, out, n)
 	v.a, v.b, v.x1, v.x2, v.rng = p, m, x1, x2, r
 end
 
--- p1 how present. Open space: a few very low notes that swell and fade on
--- their own time. The char picks the key, so each world has its own.
-local ROOTS = { 41.2, 43.65, 46.25, 49, 51.91, 55, 58.27, 61.74 }
-local CHORD = { 1, 2, 2.9966, 4.4898, 5.9932, 8 }
-function Voices.space(v, out, n)
-	local root = ROOTS[1 + math.floor(min(0.999, v.char) * #ROOTS)]
-	v.notes = v.notes or {}
-	for i = 0, n - 1 do out[i] = 0 end
-	for k = 1, #CHORD do
-		local note = v.notes[k]
-		if not note then note = { a = 0, b = 0.5, t = k * 1.7 }; v.notes[k] = note end
-		note.t = note.t + n / RATE
-		local swell = 0.55 + 0.45 * sin(note.t * TAU / (17 + 6.3 * k))
-		local g, was = swell * swell * v.p1 * (k == 1 and 0.1 or 0.13 / k ^ 0.7), note.g or 0
-		local f = root * CHORD[k]
-		local s1, s2 = f / RATE, (f + 0.13 + 0.07 * k) / RATE
-		local p, q, step = note.a, note.b, (g - was) / n
-		for i = 0, n - 1 do
-			p = p + s1; if p >= 1 then p = p - 1 end
-			q = q + s2; if q >= 1 then q = q - 1 end
-			was = was + step
-			out[i] = out[i] + (sin(p * TAU + 0.6 * sin(q * TAU)) + sin(q * TAU)) * was
-		end
-		note.a, note.b, note.g = p, q, g
+-- p1 how present. Out in a system's space: the power bus of the ship you're
+-- sitting in, kin to the station's hum but smaller, and steady. It had cabin
+-- air in it and a rumble, and both were only static over what is outside,
+-- which src/sound/textures.lua adds.
+function Voices.deep(v, out, n)
+	local s = 46 * (0.9 + 0.2 * v.char) / RATE
+	local p, m, beat = v.a or 0, v.b or 0, 0.37 / RATE
+	for i = 0, n - 1 do
+		p = p + s; if p >= 2 then p = p - 2 end
+		m = m + beat; if m >= 1 then m = m - 1 end
+		-- (two parts of the bus drift in and out of step)
+		out[i] = (sin(p * TAU) * 0.4 + sin(p * 2 * TAU) * (0.25 + 0.06 * sin(m * TAU)) + sin(p * 3 * TAU) * 0.08 + sin(p * 3.5 * TAU) * 0.03) * 0.15 * v.p1
 	end
+	v.a, v.b = p, m
 end
+
+require("src.sound.textures")(Voices)
 
 return Voices
