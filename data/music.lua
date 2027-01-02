@@ -11,6 +11,8 @@
 	  chords    the scale steps its chords are built on, in the order they come
 	  stack     the scale steps above a chord's root that make up the chord, up
 	            to five, lowest first (the first ones come through first)
+	  piece     composed some way of its own instead (src/sound/pieces.lua): one or
+	            tape. The chords are then only what a fight there plays on
 	  change    seconds a chord lasts, at least and at most
 	  from, to  the lowest and highest its chords reach (Hz)
 	  pad       how loud the chord is
@@ -51,10 +53,9 @@ places = {
 	-- little too far out of tune.
 	earth = { key = 0, scale = LYDIAN, chords = { 0, 1, 0, 4, 5, 1 }, stack = { 0, 4, 2, 6, 8 }, change = { 22, 32 }, from = 130, to = 620,
 		pad = 0.55, hollow = 0.25, bright = 2.4, ring = 0.9, beat = 11, shimmer = 0.3, rise = 7, low = 0.22, lead = 0.12, gap = 26, air = 0.1, airAt = 1400 },
-	-- The Garden, kept alive by hand and failing: full strings, wide chords,
-	-- unhurried and mournful.
-	venus = { key = 5, scale = DORIAN, chords = { 0, 3, 5, 6, 0, 2, 3, 4 }, stack = { 0, 4, 2, 8, 6 }, change = { 20, 30 }, from = 98, to = 520,
-		pad = 0.55, hollow = 0.1, bright = 3.2, ring = 1, beat = 5, shimmer = 0.12, rise = 6, low = 0.3, lead = 0.2, gap = 22, air = 0.05, airAt = 900 },
+	-- The Garden, kept alive by hand: one warm phrase going round on a tape that
+	-- wears out, until somebody puts on a fresh copy.
+	venus = { piece = "tape", key = 8, scale = LYDIAN, chords = { 0, 4, 0, 3 }, stack = { 0, 4, 2 }, change = { 20, 30 }, from = 98, to = 520, rise = 6 },
 	-- The automated forge next to the Sun: wet glass, thin and high, and nobody
 	-- there.
 	mercury = { key = 4, scale = LYDIAN, chords = { 0, 4, 1, 0, 5 }, stack = { 0, 4, 8, 11 }, change = { 18, 26 }, from = 185, to = 900,
@@ -87,11 +88,9 @@ places = {
 	-- Black Hexagon. Cold, few words, everything low and far apart.
 	neptune = { key = 1, scale = { 0, 2, 3, 5, 7, 8, 11 }, chords = { 0, 5, 0, 3, 4 }, stack = { 0, 4, 2, 8 }, change = { 26, 38 }, from = 69, to = 370,
 		pad = 0.52, hollow = 0.35, bright = 2.2, ring = 1.3, beat = 9, shimmer = 0.18, rise = 8, low = 0.45, air = 0.16, airAt = 350 },
-	-- The end of the line: a cold note or two held very low, and a piano in an
-	-- empty room, a long way off.
-	pluto = { key = 6, scale = AEOLIAN, chords = { 0, 5, 0, 2 }, stack = { 0, 4, 8 }, change = { 32, 46 }, from = 92, to = 300,
-		pad = 0.24, hollow = 0.7, bright = 1.6, ring = 1, beat = 7, shimmer = 0.1, rise = 10, low = 0.3, air = 0.08, airAt = 600,
-		drops = { tone = "felt", level = 0.17, from = 196, gap = 8, most = 3, pace = 0.9 } },
+	-- The end of the line: one note, which never changes, and what you can hear
+	-- inside it, which does.
+	pluto = { piece = "one", key = 5, scale = AEOLIAN, chords = { 0, 4, 0, 3 }, stack = { 0, 4, 2 }, change = { 32, 46 }, from = 92, to = 300, rise = 10 },
 	-- The Brand. Late, warm and not to be trusted: reeds leaning from side to
 	-- side on thick minor sevenths, and a plucked wire.
 	brand = { key = 11, scale = DORIAN, chords = { 0, 3, 0, 1, 4, 3 }, stack = { 0, 2, 6, 4, 8 }, change = { 16, 24 }, from = 87, to = 390,
