@@ -132,6 +132,7 @@ return function()
  -- a written score: whole chords, and every phrase over before its chord can be
  for name,p in pairs(Places) do
   for i,c in ipairs(p.score or {}) do
+   assert(not c.say or p.theme,name..' has a tune and nothing to play it')
    assert(c.bass and #c==5,('%s: chord %d is not whole'):format(name,i))
    local beats=0
    for k=2,#(c.say or {}),2 do beats=beats+c.say[k] end

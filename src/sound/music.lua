@@ -25,6 +25,8 @@
 	         felt (a soft piano), tines (an electric one) or wire (a string)
 	  theme  a place with a `score` has its chords written out note by note, and a
 	         tune that goes with them, a phrase at a time and not with every chord
+	  run    the chord's notes plucked one after another in time, coming up and
+	         going again with each chord
 	  tail   the space it all hangs in (src/sound/tail.lua)
 	  pulse  a low note gated on every step: a fight's drive, or Mars's works
 	  air    breath of noise, gated by the pulse when it's strong
@@ -143,12 +145,13 @@ local function nextChord(m, place)
 		local f = step and (line and written(m, place, step) or root * note(m, place, base + step) / note(m, place, base))
 		while f and not line and f > place.to do f = f / 2 end
 		m.tones[#m.tones + 1] = f
-		v.tone = place.tone or "strings"
+		v.tone = k <= 2 and place.under or place.tone or "strings"
 		v.next, v.want, v.rise = f or 0, f and 1 / (1 + 0.28 * (k - 1)) or 0, place.rise
 		-- (one after another, so there's never a moment when the chord changes)
 		v.wait = at
 		at = at + place.rise * (0.15 + 0.3 * random(m))
 	end
+	m.began = m.t
 	m.nextChord = m.t + place.change[1] + random(m) * (place.change[2] - place.change[1])
 	-- (the phrase that goes with this chord, once the chord is there; left out now and then)
 	m.phrase = line and line.say and (not m.phrased or random(m) < 0.9) and { at = m.t + place.rise * 0.9, k = 1, say = line.say, of = place } or nil
@@ -179,8 +182,10 @@ local function theme(m, place, n, L, R, near, c)
 			else
 				for i = 1, SUNG do
 					local o = m.theme[i]
+					-- (a bow goes on to its next note without leaving the string)
+					if o and th.tone == "bow" and o.tone == "bow" and o.env > 0.3 then o.f, o.left, o.since = f, long, 0 break end
 					if not o or o.env <= 0 then
-						m.theme[i] = { f = f, tone = th.tone, env = 0, left = long, hard = hard, rise = th.rise, a = 0, bright = th.bright, beat = 2 ^ (th.beat / 1200),
+						m.theme[i] = { f = f, tone = th.tone, env = 0, left = long, hard = hard, rise = th.rise, a = 0, since = 0, bright = th.bright, beat = 2 ^ ((th.beat or 0) / 1200),
 							p = random(m), q = random(m), o = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0 }
 						break
 					end
@@ -192,7 +197,7 @@ local function theme(m, place, n, L, R, near, c)
 	for i = 1, SUNG do
 		local o = m.theme[i]
 		if o and (o.env > 0 or o.left > 0) then
-			o.left = o.left - dt
+			o.left, o.since = o.left - dt, o.since + dt
 			o.env = toward(o.env, o.left > 0 and 1 or 0, dt / (o.left > 0 and o.rise or o.rise * 2.2))
 			local a = o.env * o.env * (3 - 2 * o.env) * o.hard
 			c.beat, c.bright, c.g, c.swell, c.shine = o.beat, o.bright, o.env, 0.7, 0
@@ -200,6 +205,20 @@ local function theme(m, place, n, L, R, near, c)
 			o.a = a
 		end
 	end
+end
+
+-- The run: steady, and it swells and sinks over the length of the chord, so
+-- that it is never there from one moment to the next.
+local function run(m, place, near)
+	local r = place.run
+	if not r or near < 0.35 or m.t < (m.runAt or 0) then return end
+	m.runAt = max(m.t - 0.02, m.runAt or 0) + r.pace
+	m.runStep = (m.runStep or 0) % #r.order + 1
+	local through = (m.t - m.began) / (m.nextChord - m.began)
+	local hard = sin(pi * max(0, min(1, through))) ^ 1.5
+	if hard < 0.03 then return end
+	local f = over(m.tones[min(#m.tones, r.order[m.runStep])], r.from)
+	strike(m, { tone = r.tone, f = f, age = 0, side = 0.55 * sin(m.runStep * 2.4), hard = hard * r.level * near * near * (m.runStep == 1 and 1 or 0.72 + 0.16 * random(m)), p = {}, e = {} })
 end
 
 -- The blend of every place's numbers as things stand.
@@ -297,6 +316,7 @@ function Music.fill(m, L, R, n, gain)
 	end
 	ffi.fill(dropL, n * 4); ffi.fill(dropR, n * 4)
 	theme(m, place, n, dropL, dropR, near, c)
+	run(m, place, near)
 	for i = 1, 5 do
 		local o = m.drops[i]
 		if o and o.age < 14 then Tones.drop(o, n, dropL, dropR); o.age = o.age + dt end

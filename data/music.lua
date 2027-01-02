@@ -22,10 +22,14 @@
 	            is what the theme has to say over that chord; give some none
 	  theme     what plays it: { tone, level, pace = seconds a beat, and unless
 	            it's a struck tone, rise, beat and bright for its notes }
+	  run       the chord plucked note by note, in time: { tone (a struck one),
+	            level, from (Hz), pace = seconds apart, order = which of its notes }
+	  under     what plays a chord's two lowest notes, where it isn't tone
 	  tail      the space round it all: how much of it hangs in the air for
 	            seconds after (none if left out)
 	  tone      what plays the chord (src/sound/tones.lua): strings if left out, or
-	            choir, brass, halo, organ, glass, breath, reeds, metal
+	            choir, brass, halo, organ, glass, breath, reeds, metal (and bow, for
+	            a theme)
 	  drops     notes of the chord struck now and then: { tone = felt, wire or
 	            tines, level, from (Hz), gap seconds between, up to `most` at a
 	            time, `pace` seconds apart }
@@ -64,51 +68,50 @@ places = {
 	-- there.
 	mercury = { key = 4, scale = LYDIAN, chords = { 0, 4, 1, 0, 5 }, stack = { 0, 4, 8, 11 }, change = { 18, 26 }, from = 185, to = 900,
 		tone = "glass", pad = 0.95, beat = 4, rise = 4, low = 0.16, air = 0.05, airAt = 2600 },
-	-- Zhuhai. A great many people singing, low and slow, and it means every
-	-- word: it climbs to the one glad chord in the middle and comes back down to
-	-- where it was. The tune, which higher voices have from further off, keeps to
-	-- the five notes. The works turn over underneath.
-	mars = { key = 2, scale = AEOLIAN, change = { 18, 24 }, from = 92,
-		tone = "choir", pad = 1.2, beat = 7, sway = 0.7, rise = 5, low = 0.42, pulse = 0.11, tempo = 54, gate = 0.3, accent = { 1, 0.3, 0.6, 0.3 }, tail = 0.5,
-		theme = { tone = "choir", level = 0.12, pace = 1.5, rise = 0.9, beat = 8 },
+	-- Zhuhai: the greatest works there are, and proud of every rivet. An erhu over
+	-- a great choir and deep strings, on the five notes, and it only ever climbs: the
+	-- chords are all major or open, and go up under it from the one it starts on.
+	mars = { key = 5, scale = MIXOLYDIAN, change = { 17, 22 }, from = 73,
+		tone = "choir", under = "strings", pad = 0.62, hollow = 0, bright = 3.6, ring = 0.9, beat = 7, sway = 0.7, rise = 4.5, low = 0.45, pulse = 0.11, tempo = 54, gate = 0.3, accent = { 1, 0.3, 0.6, 0.3 }, tail = 0.5,
+		theme = { tone = "bow", level = 0.2, pace = 1.15, rise = 0.28 },
 		score = {
-			{ bass = 0, -3, 0, 4, 7, 9, say = { 7, 1, 9, 1, 10, 1, 11, 4 } },
-			{ bass = -2, -2, 2, 4, 7, 9, say = { 13, 1.5, 11, 0.5, 10, 1, 9, 4 } },
-			{ bass = 3, -4, 0, 5, 7, 9 },
-			{ bass = -3, -3, 1, 6, 8, 10, say = { 11, 1, 10, 1, 13, 4 } },
-			{ bass = -2, -2, 2, 6, 9, 11, say = { 14, 1.5, 13, 0.5, 11, 1, 13, 4 } },
-			{ bass = -1, -1, 3, 6, 8, 10, say = { 13, 1, 11, 1, 10, 4 } },
-			{ bass = 0, -3, 0, 4, 7, 8, say = { 11, 2, 9, 1, 7, 5 } } } },
-	-- The Concern at Ceres. Brass in wide open chords, and a horn a long way off
-	-- that has a call for every one of them: bold, patriotic on everyone's behalf.
-	-- It hardly ever gives the third away, and its biggest call stops on a
-	-- question, so you never learn whether the news is good.
-	belt = { key = 9, scale = MIXOLYDIAN, change = { 14, 20 }, from = 92,
+			{ bass = 0, 4, 7, 11, 14, 9, say = { 14, 1, 15, 0.5, 16, 0.5, 18, 2, 19, 0.5, 18, 0.5, 21, 4 } },
+			{ bass = 3, 3, 7, 10, 14, 12, say = { 22, 1, 21, 0.5, 19, 0.5, 21, 4 } },
+			{ bass = -1, 3, 6, 10, 15, 13, say = { 18, 0.5, 19, 0.5, 21, 1, 22, 4 } },
+			{ bass = 0, 4, 7, 11, 16, 14, say = { 21, 1, 22, 1, 23, 1.5, 22, 0.5, 23, 4 } },
+			{ bass = 5, 5, 7, 10, 17, 14 },
+			{ bass = 6, 3, 6, 10, 17, 15, say = { 22, 1.5, 21, 0.5, 19, 1, 22, 4 } },
+			{ bass = 4, 4, 8, 11, 15, 14, say = { 21, 1, 19, 0.5, 18, 0.5, 19, 1, 21, 1, 22, 3 } } } },
+	-- The Concern at Ceres: hearty, and always on to the next order. Bright
+	-- chords over a bass that won't sit down, and a plucked run that never stops
+	-- for long. One chord in seven has a second thought.
+	belt = { key = 7, scale = LYDIAN, change = { 15, 20 }, from = 82,
+		tone = "halo", pad = 0.7, beat = 5, sway = 0.6, rise = 4, low = 0.26, tail = 0.5,
+		run = { tone = "mute", level = 0.11, from = 200, pace = 0.42, order = { 2, 3, 5, 4, 3, 5, 4, 3 } },
+		score = {
+			{ bass = 0, 0, 4, 9, 11, 15 },
+			{ bass = 1, 1, 5, 8, 10, 15 },
+			{ bass = 4, 4, 8, 11, 13, 15 },
+			{ bass = 0, 0, 4, 9, 14, 16 },
+			{ bass = -2, 5, 7, 9, 14, 18 },
+			{ bass = 4, 4, 8, 12, 13, 18 },
+			{ bass = 1, 1, 4, 8, 12, 14 } } },
+	-- Providence, neutral ground, where the powers meet and keep their word: wide
+	-- brass and a horn a long way off with something of an oath about it. Glad
+	-- chords, with two that stop and think (the sixth and the seventh) before the
+	-- way home.
+	ring = { key = 9, scale = MIXOLYDIAN, change = { 14, 20 }, from = 92,
 		tone = "brass", pad = 0.66, bright = 4, beat = 6, sway = 0.8, rise = 4, low = 0.34, tail = 0.55,
 		theme = { tone = "brass", level = 0.085, pace = 1.15, rise = 0.35, beat = 2, bright = 4.5 },
 		score = {
-			{ bass = 0, 0, 4, 7, 11, 8, say = { 7, 1.5, 11, 0.5, 14, 4 } },
-			{ bass = -1, -1, 3, 8, 10, 13, say = { 13, 1, 11, 1, 10, 4 } },
-			{ bass = 3, 3, 7, 10, 11, 14 },
-			{ bass = -2, -2, 4, 7, 9, 11, say = { 11, 1.5, 9, 0.5, 7, 4 } },
-			{ bass = -1, -1, 3, 8, 10, 12, say = { 8, 1, 10, 1, 12, 5 } },
-			{ bass = 0, 0, 4, 9, 11, 14, say = { 14, 1.5, 12, 0.5, 11, 4 } },
-			{ bass = -3, -3, 4, 8, 10, 13 },
-			{ bass = 3, 3, 7, 8, 11, 14, say = { 7, 1, 8, 1, 11, 5 } } } },
-	-- Providence, neutral ground: every faith at once, so the chords never
-	-- come down on one side. They hang, light and slowly turning, and somebody is
-	-- idly at an electric piano.
-	ring = { key = 7, scale = MIXOLYDIAN, change = { 17, 24 }, from = 110,
-		tone = "halo", pad = 0.7, beat = 5, sway = 0.7, rise = 6, low = 0.24, tail = 0.6,
-		theme = { tone = "tines", level = 0.09, pace = 0.66 },
-		score = {
-			{ bass = -7, -7, -3, 2, 8, 11, say = { 9, 1, 11, 1, 15, 2, 14, 3 } },
-			{ bass = -4, -4, 0, 5, 9, 11, say = { 12, 1, 11, 1, 9, 2, 7, 3 } },
-			{ bass = -1, -1, 3, 5, 8, 11, say = { 10, 1, 12, 1, 15, 3 } },
-			{ bass = -2, -2, 2, 4, 7, 11 },
-			{ bass = -6, -6, -2, 3, 7, 9, say = { 14, 1, 12, 1, 10, 1, 9, 3 } },
-			{ bass = -3, -3, 1, 6, 8, 10, say = { 13, 1, 11, 1, 8, 3 } },
-			{ bass = -7, -7, -3, 3, 8, 11, say = { 15, 1, 14, 1, 11, 3 } } } },
+			{ bass = 0, 0, 4, 9, 11, 14, say = { 7, 1.5, 11, 0.5, 14, 4 } },
+			{ bass = -1, -1, 3, 8, 10, 13, say = { 10, 1, 11, 1, 13, 4 } },
+			{ bass = 3, 3, 7, 10, 12, 14 },
+			{ bass = 2, 2, 7, 11, 14, 8, say = { 11, 1, 12, 1, 14, 4 } },
+			{ bass = 3, 3, 7, 10, 12, 15, say = { 14, 1, 15, 1, 12, 1, 14, 4 } },
+			{ bass = -1, -1, 3, 7, 13, 15 },
+			{ bass = 1, 1, 5, 10, 12, 14, say = { 10, 1, 12, 1, 15, 4 } },
+			{ bass = 4, 4, 7, 8, 11, 14, say = { 14, 1, 15, 0.5, 14, 0.5, 11, 4 } } } },
 	-- Jove. Enormous, open and glad to see you: broad major chords over the
 	-- deepest floor of any of them.
 	jupiter = { key = 10, scale = MIXOLYDIAN, chords = { 0, 6, 3, 0, 4, 3 }, stack = { 0, 4, 2, 7, 8 }, change = { 20, 30 }, from = 82, to = 470,

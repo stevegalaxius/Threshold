@@ -206,11 +206,11 @@ so it steps back as you come up to a station.
 
 `data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
 their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
-never loops. Mars, Ceres and Providence go further: their chords are written out note by note (`score`), each
-with a phrase of a tune to go over it, and hang in a long reverb (`tail`, `src/sound/tail.lua`). To do the same for another
+never loops. Mars, Ceres and Providence go further: their chords are written out note by note (`score`), with a tune
+to go over them (`theme`, a phrase to a chord) or a plucked run (`run`), and hang in a long reverb (`tail`, `src/sound/tail.lua`). To do the same for another
 place, print its notes' names and check that neighbouring chords share some and move the rest by a step.
-Each group of places has its own instrument as well (`tone`, `src/sound/tones.lua`): a choir on Mars, brass
-at Ceres, a halo of slowly turning harmonics at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+Each group of places has its own instrument as well (`tone`, `src/sound/tones.lua`): a choir and deep strings on Mars, a halo of slowly turning
+harmonics at Ceres, brass at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
 about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
 
 The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong
@@ -218,6 +218,11 @@ with the first set:
 
 - **Tornado siren.** Each voice slid to its next note, through a resonant filter that swept by itself. Nothing may slide
   now: a new note fades in while the old one is still fading out (`tests/sound.lua` checks), and filters barely move.
+  The one exception is a player's hand: Mars's erhu (`Tones.bow`) reaches each note in a twentieth of a second and has
+  vibrato. That is a bow, as long as nothing takes longer than that to arrive.
+- **Sad.** The first scores for Mars, Ceres and Providence were. Minor sevenths and ninths, phrases that fall, and a tune
+  that ends lower than it began are mourning, however lovely. The aim is grand and a little pensive: major, added-ninth and
+  suspended chords, one minor chord in a round at the most, basses that climb, and phrases that end higher than they began.
 - **Too loud and too pushy.** It drowned the station. Compare levels with the hum, not with silence.
 - **The sea.** Noise that swells and sinks every few seconds is waves, whatever it was meant to be. Noise holds steady;
   what moves is small, quick, or a machine being switched on and off (`tests/sound.lua` checks open space).
