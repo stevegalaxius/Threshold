@@ -1,10 +1,11 @@
 -- Made in the Shipyard (F2). Base hull: ferrous_bison_carrier
 hull {
 	id = "ferrous_bison_carrier", name = "Bison Carrier",
+	frame = "steel",
 	armor = 600,
 	berths = {
 		{ heading = 270, size = 100, x = -44, y = 0 },
-		{ heading = 270, size = 100, x = 76, y = 0 },
+		{ heading = 270, size = 100, x = 60, y = 0 },
 	},
 	bonuses = {},
 	class = "Freighter-class",
@@ -15,7 +16,6 @@ hull {
 	holdGrid = { 3, 5 },
 	loadout = { "gun_m_base", "gun_m_base", "cinder_drive", "forge_reactor", "nav_computer", false, false },
 	maker = "Ferrous Collective",
-	frame = "steel",
 	mass = 380,
 	mount = "turret",
 	paints = { "Terracotta", "Olive Drab", "Forest", "Champagne", "Signal", "Tanker", "Cargo Blue" },
