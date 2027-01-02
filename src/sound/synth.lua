@@ -756,6 +756,20 @@ local function shell(L, R, n, long, r, pause)
 	end
 end
 
+-- backwards = seconds: that much of the layer, played backwards and then cut
+-- off. A blast backwards is air rushing in: an implosion.
+local function backwards(buf, n, first, count)
+	count = min(count, n - first)
+	for i = 0, floor(count / 2) - 1 do
+		local a, b = first + i, first + count - 1 - i
+		buf[a], buf[b] = buf[b], buf[a]
+	end
+	for i = first + count, n - 1 do buf[i] = 0 end
+	-- (in from nothing: the cut is somewhere in the blast's tail)
+	local fade = min(count, 2048)
+	for i = 0, fade - 1 do buf[first + i] = buf[first + i] * i / fade end
+end
+
 -- Does anything in it differ from ear to ear?
 function Synth.stereo(recipe)
 	if recipe.room or recipe.shell then return true end
@@ -769,7 +783,7 @@ function Synth.render(recipe, scale, seed, pause)
 	local out, right = ffi.new("float[?]", n), Synth.stereo(recipe) and ffi.new("float[?]", n)
 	local s, vary, pitch = Synth.seedState(seed or 1), recipe.vary or 0.06, scale ^ PITCH
 	for _, l in ipairs(recipe.layers) do
-		if l.comb or l.pan or l.wide or l.through or l.gate then
+		if l.comb or l.pan or l.wide or l.through or l.gate or l.backwards then
 			-- (wide: each ear hears its own noise)
 			for side = 1, l.wide and right and 2 or 1 do
 				local part = ffi.new("float[?]", n)
@@ -777,6 +791,7 @@ function Synth.render(recipe, scale, seed, pause)
 				if l.comb then comb(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.comb[1] * pitch, l.comb[2], l.comb[3]) end
 				if l.gate then s = gate(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.gate, scale ^ LENGTH, s) end
 				if l.through then s = through(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), l.through, pitch, scale ^ LENGTH, s, pause) end
+				if l.backwards then backwards(part, n, floor((l.at or 0) * scale ^ LENGTH * RATE), floor(l.backwards * scale ^ LENGTH * RATE)) end
 				local pan = l.wide and side * 2 - 3 or l.pan or 0
 				local a, b = l.wide and (side == 1 and 1 or 0.15) or min(1, 1 - pan), l.wide and (side == 2 and 1 or 0.15) or min(1, 1 + pan)
 				for i = 0, n - 1 do

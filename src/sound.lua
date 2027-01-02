@@ -90,7 +90,7 @@ end
 
 -- How much each of these says there's a fight on near you, for the music.
 -- (Ships being hit, not shots alone: you also shoot at rocks.)
-local FIGHT = { hit_own = 0.16, burn_own = 0.16, hit_other = 0.08, hit_burn = 0.08, ship_death = 0.5 }
+local FIGHT = { hit_own = 0.16, burn_own = 0.16, hit_other = 0.08, hit_burn = 0.08, ship_death = 0.5, ship_death_2 = 0.5 }
 local heat, heatAt = 0, 0
 local function shot(id, scale, gain, pan, cutoff, echo, far, rate)
 	-- three of one sound within a few hundredths of a second is a volley;
@@ -196,6 +196,12 @@ local function onHit(e, amount, source, cause)
 	Sound.at(burn and "hit_burn" or "hit_other", scale, 0.6, x, y, 1, true)
 end
 
+-- Two ways to go for a ship and for a wreck, taken in turn.
+local APART, turn = { ship_death = "ship_death_2", breakup = "breakup_2" }, {}
+local function apart(id)
+	turn[id] = not turn[id]
+	return turn[id] and id or APART[id]
+end
 local lastBlast, lastBlastX, lastBlastY
 local function onExplosion(scene, x, y, radius, damage, cause)
 	local ox, oy = origin(scene)
@@ -205,7 +211,7 @@ local function onExplosion(scene, x, y, radius, damage, cause)
 	if damage <= 0 then
 		-- nothing went off: a container burst open, or a wreck came apart
 		if cause == "container" then Sound.at("burst", 1, 0.8, x + ox, y + oy)
-		else Sound.at("breakup", max(0.6, min(2, (radius / 90) ^ 0.5)), 1, x + ox, y + oy, 1.2 + radius / 150) end
+		else Sound.at(apart("breakup"), max(0.6, min(2, (radius / 90) ^ 0.5)), 1, x + ox, y + oy, 1.2 + radius / 150) end
 		return
 	end
 	local large = radius >= 130
@@ -221,7 +227,7 @@ local function onKill(e)
 	local x, y = e.body:getPosition()
 	-- (its blast was just reported: this one takes its place)
 	if lastBlast and lastBlastX == x and lastBlastY == y then nShot = min(nShot, lastBlast) end
-	Sound.at("ship_death", hullScale(e), 2, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
+	Sound.at(apart("ship_death"), hullScale(e), 2, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
 end
 
 -- A captain's line in the call window, spoken. A new line cuts off the last
