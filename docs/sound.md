@@ -206,11 +206,9 @@ so it steps back as you come up to a station.
 
 `data/music.lua` gives each place its character as a few numbers (key, scale, chords, tone); moons and ports borrow
 their planet's or their faction's in another key. `src/sound/music.lua` works the music out from them as it plays, so it
-never loops. The foundation is the same everywhere, and it's what was liked first, in Jupiter, Saturn, Neptune, Venus and
-Earth: five strings voices, wide apart, each chord held 15 to 30 s and melting into the next, with no tune. What tells places apart
-goes on top of that, not instead of it (`over`, `under` and `tone`, `src/sound/tones.lua`). Mars, Ceres and Providence have their
-chords written out note by note (`score`): Mars has a section of erhus bowing the top of each, Ceres has a chord whose
-notes each beat in their own time (`throb`), and Providence is brass all through with a distant horn (`theme`) and a reverb (`tail`, `src/sound/tail.lua`). There is glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
+never loops. It is tonal ambiance, not compositions: four or five notes of a chord held 20 to 30 s and melting into the next. What tells places apart goes on top of
+that, one thing to a place (`over`, `throb`, `leadTone`, `tone`; `src/sound/tones.lua`): erhus in the top of the chord on Mars, a slow
+beat through all of it at Ceres, a distant horn at Providence, glass at Mercury, pipes at Uranus, reeds for the Brand. A fight comes up over it in the same key as hits near you add up (`heat` in `src/sound.lua`), and goes again
 about twenty seconds after they stop. Music is not under the pause menu's hush, and has its own level in Settings.
 
 The style is the EYE Divine Cybermancy and EVE Online soundtracks: synth pads that bleed into each other. What was wrong
@@ -218,16 +216,15 @@ with the first set:
 
 - **Tornado siren.** Each voice slid to its next note, through a resonant filter that swept by itself. Nothing may slide
   now: a new note fades in while the old one is still fading out (`tests/sound.lua` checks), and filters barely move.
-- **Theremin.** One bowed string by itself, sliding and rocking over pads, is not an erhu. A section of them, each with its
-  own hand, inside the chord.
+- **Compositions.** Mars, Ceres and Providence once had chords written out note by note, with tunes, beats in several
+  times, a reverb and two instruments each. Each was fine as music, and beside Jupiter they were another game. A horn, a
+  beat, a drum or an echo is welcome, one to a place and over a plain held chord; layers of them are not. Before
+  showing a new one, play it next to the old ones, and compare how bright and how restless they measure.
+- **Sad.** A lonely lead in a long echo, dull plucked notes, soft sines, falling phrases and minor sevenths are mourning,
+  in any key. Wide chords with the third in them are not.
+- **Theremin.** One bowed string by itself, sliding and rocking over pads. A section of them, holding still, inside the chord.
 - **Cheap keyboard.** Brass whose filter opens wide at full strength is a saw and nothing else. Horns have next to nothing
   past 1.8 kHz, and each player wavers a little.
-- **Nothing of its own.** Ceres with good chords and a second instrument under them was still nobody in particular. What
-  the chord does is easier to recognize than what it's made of.
-- **Sad.** Two sets for Mars, Ceres and Providence were, the second in major keys. A lonely lead in a long reverb,
-  dull plucked notes and soft sines are mourning in any key; so are falling phrases and minor sevenths. Wonder is wide
-  major chords with the third in them, glitter above, a climbing bass, and a chord now and then from outside the key
-  (E to G, D to B flat) while the top note stays where it is.
 - **Too loud and too pushy.** It drowned the station. Compare levels with the hum, not with silence.
 - **The sea.** Noise that swells and sinks every few seconds is waves, whatever it was meant to be. Noise holds steady;
   what moves is small, quick, or a machine being switched on and off (`tests/sound.lua` checks open space).

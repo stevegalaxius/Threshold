@@ -14,23 +14,9 @@
 	  change    seconds a chord lasts, at least and at most
 	  from, to  the lowest and highest its chords reach (Hz)
 	  pad       how loud the chord is
-	  score     in place of chords, stack and to: the chords written out, one after
-	            another, each { bass, up to five notes, say = { note, beats, ... } }.
-	            Notes are scale steps from the home note that is first at or over
-	            `from`. Keep what two chords share on the same place in the list, and
-	            move the rest as little as you can: that is how they melt into each
-	            other. say
-	            is what the theme has to say over that chord; give some none
-	  theme     what plays it: { tone, level, pace = seconds a beat, and rise, beat and
-	            bright for its notes }
-	  under     what plays a chord's two lowest notes, and over its highest, where
-	  over      they aren't tone
-	  throb     the chord's notes beating: { deep = 0 held .. 1 silent between
-	            beats, every = seconds a beat for each of the five, 0 to hold it }
-	  tail      the space round it all: how much of it hangs in the air for
-	            seconds after (none if left out)
 	  tone      what plays the chord (src/sound/tones.lua): strings if left out, or
 	            brass, glass, breath, reeds, metal, erhus
+	  over      what plays the chord's top note, where it isn't tone
 	  drops     notes of the chord struck now and then: { tone = felt, wire or
 	            tines, level, from (Hz), gap seconds between, up to `most` at a
 	            time, `pace` seconds apart }
@@ -43,7 +29,11 @@
 	            half more, to go
 	  sway      how much each voice swells and sinks by itself (1 if left out)
 	  low       the chord's root an octave or two down, how loud
-	  lead      one held note over it all, how loud, `gap` seconds apart at most
+	  lead      one held note over it all, how loud, `gap` seconds apart at most.
+	            leadTone plays it (a tone; a plain saw if left out), leadFrom is the
+	            lowest it goes (Hz)
+	  throb     the whole chord swelling in time: { every = seconds, deep = 0 .. 1 }.
+	            One thing like this to a place, no more
 	  pulse     a low gated note, how loud; `tempo` steps a minute, `gate` how
 	            much of each step it holds, `accent` how hard each step is hit
 	  air       breath: filtered noise, how loud, and `airAt` how high (Hz)
@@ -53,8 +43,6 @@
 	somewhere else. An outpost is its planet's.
 ]]
 local AEOLIAN, DORIAN = { 0, 2, 3, 5, 7, 8, 10 }, { 0, 2, 3, 5, 7, 9, 10 }
--- (for a score that goes where no one scale does: its steps are semitones)
-local EVERY = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
 local LYDIAN, MIXOLYDIAN = { 0, 2, 4, 6, 7, 9, 11 }, { 0, 2, 4, 5, 7, 9, 10 }
 
 return {
@@ -71,49 +59,19 @@ places = {
 	-- there.
 	mercury = { key = 4, scale = LYDIAN, chords = { 0, 4, 1, 0, 5 }, stack = { 0, 4, 8, 11 }, change = { 18, 26 }, from = 185, to = 900,
 		tone = "glass", pad = 0.95, beat = 4, rise = 4, low = 0.16, air = 0.05, airAt = 2600 },
-	-- Zhuhai: the greatest works there are, and proud of every rivet. As wide as
-	-- Jove's chords and as glad, with a section of erhus bowing the top of each
-	-- one. Every chord is major, and the way home is through two from outside the
-	-- key (B flat and C), which is where the size of it comes from.
-	mars = { key = 5, scale = EVERY, change = { 16, 23 }, from = 73,
-		over = "erhus", pad = 0.56, hollow = 0, bright = 4.2, ring = 1.1, beat = 7, shimmer = 0.12, rise = 4.5, low = 0.36, pulse = 0.1, tempo = 54, gate = 0.3, accent = { 1, 0.3, 0.6, 0.3 }, air = 0.05, airAt = 500,
-		score = {
-			{ bass = 0, 0, 7, 16, 26, 31 },
-			{ bass = 5, 5, 12, 21, 26, 33 },
-			{ bass = 8, 8, 15, 24, 29, 36 },
-			{ bass = 10, 10, 17, 26, 29, 34 },
-			{ bass = 0, 7, 12, 28, 31, 36 },
-			{ bass = 0, 0, 14, 21, 30, 33 },
-			{ bass = 7, 7, 14, 23, 26, 33 } } },
-	-- The Concern at Ceres: hearty, and always on to the next order. Strings like
-	-- the rest, but the chord is at work: over a floor that holds, each of its
-	-- notes beats in a time of its own, like machines along one shaft, and no two
-	-- bars of it fall the same way. Every chord is major and stands higher than the last.
-	belt = { key = 7, scale = EVERY, change = { 15, 21 }, from = 82,
-		pad = 0.52, hollow = 0.1, bright = 4.4, ring = 1.3, beat = 8, shimmer = 0.16, sway = 0.6, rise = 4, low = 0.3, air = 0.04, airAt = 1400,
-		throb = { deep = 0.85, every = { 0, 1.44, 0.96, 0.72, 0.48 } },
-		score = {
-			{ bass = 0, 0, 7, 16, 26, 31 },
-			{ bass = 3, 3, 10, 19, 26, 31 },
-			{ bass = 5, 5, 12, 21, 28, 31 },
-			{ bass = 7, 7, 14, 23, 26, 33 },
-			{ bass = 8, 8, 15, 24, 31, 34 },
-			{ bass = 10, 10, 17, 26, 29, 36 } } },
-	-- Providence, neutral ground, where the powers meet and keep their word: wide
-	-- brass, a little glitter on top, and a horn a long way off with something of
-	-- an oath about it. Each call ends higher than it began.
-	ring = { key = 9, scale = EVERY, change = { 13, 18 }, from = 92,
-		tone = "brass", over = "strings", pad = 0.7, bright = 5, ring = 1, beat = 6, shimmer = 0.3, sway = 0.8, rise = 4, low = 0.28, tail = 0.5,
-		theme = { tone = "brass", level = 0.085, pace = 1.1, rise = 0.3, beat = 2, bright = 5 },
-		score = {
-			{ bass = 0, 0, 7, 16, 19, 24, say = { 12, 1.5, 19, 0.5, 24, 4 } },
-			{ bass = -2, -2, 5, 14, 17, 22, say = { 17, 1, 19, 1, 22, 4 } },
-			{ bass = 5, 5, 12, 17, 21, 24 },
-			{ bass = 4, 4, 12, 19, 24, 26, say = { 19, 1, 21, 1, 24, 4 } },
-			{ bass = 5, 5, 12, 17, 21, 26, say = { 21, 1, 24, 1, 29, 4 } },
-			{ bass = -4, 8, 15, 20, 24, 27 },
-			{ bass = -2, -2, 10, 17, 22, 26, say = { 22, 1, 26, 1, 29, 4 } },
-			{ bass = 7, 7, 12, 14, 19, 24, say = { 19, 1, 24, 1, 26, 4 } } } },
+	-- Zhuhai. As wide as Jove, on the five notes, so that one chord is hardly
+	-- another: the same few lanterns in a different order. A section of erhus is
+	-- somewhere in the top of it.
+	mars = { key = 5, scale = { 0, 2, 4, 7, 9 }, chords = { 0, 3, 0, 1, 3 }, stack = { 0, 3, 2, 6, 7 }, change = { 22, 32 }, from = 73, to = 450,
+		over = "erhus", pad = 0.58, hollow = 0.1, bright = 3, ring = 1.1, beat = 7, shimmer = 0.1, rise = 6, low = 0.45 },
+	-- The Concern at Ceres: one great machine under everything, turning over. The
+	-- whole chord swells with it, slowly and evenly, and nothing else happens.
+	belt = { key = 9, scale = LYDIAN, chords = { 0, 4, 0, 1, 4 }, stack = { 0, 4, 2, 8 }, change = { 20, 30 }, from = 98, to = 560,
+		throb = { every = 2.6, deep = 0.75 }, pad = 0.62, hollow = 0.3, bright = 2.8, ring = 1, beat = 4, shimmer = 0.14, sway = 0.4, rise = 6, low = 0.32 },
+	-- Providence, neutral ground: soft horns on plain open chords, and now and
+	-- then one of them alone, a long way off, holding a single note.
+	ring = { key = 7, scale = MIXOLYDIAN, chords = { 0, 3, 0, 6, 3 }, stack = { 0, 4, 2, 7 }, change = { 22, 32 }, from = 92, to = 480,
+		tone = "brass", pad = 0.6, bright = 2.6, beat = 5, rise = 6.5, low = 0.34, lead = 0.42, leadTone = "brass", leadFrom = 196, gap = 22 },
 	-- Jove. Enormous, open and glad to see you: broad major chords over the
 	-- deepest floor of any of them.
 	jupiter = { key = 10, scale = MIXOLYDIAN, chords = { 0, 6, 3, 0, 4, 3 }, stack = { 0, 4, 2, 7, 8 }, change = { 20, 30 }, from = 82, to = 470,

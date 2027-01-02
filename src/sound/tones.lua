@@ -203,19 +203,18 @@ function Tones.reeds(e, n, L, R, g0, g1, c)
 end
 
 -- A section of erhus, two of them an octave down: each its own hand and its own
--- place from left to right. Bright, for the sound of a bowed string is nearly
--- all in its upper harmonics, and through the skin's resonances. One of them by
--- itself, sliding and rocking, is a theremin.
-local SKIN = { { 620, 1.2, 0.5 }, { 1250, 1.8, 0.9 }, { 2300, 1.8, 0.9 }, { 3900, 1.6, 0.5 } }
+-- place from left to right, through the skin's resonances. They hold still: much
+-- of a vibrato makes a busy noise of five of them, and a theremin of one.
+local SKIN = { { 560, 1, 0.8 }, { 1100, 1.5, 0.7 }, { 1900, 1.5, 0.2 } }
 local PLAYERS = { { 1, -0.7, 5.1 }, { 1, 0.6, 5.9 }, { 1, 0, 5.5 }, { 0.5, -0.35, 4.7 }, { 0.5, 0.4, 5.3 } }
 function Tones.erhus(e, n, L, R, g0, g1, c)
 	local v = e.v
-	if not v then v = { t = (e.f * 1.37) % 9, x = {}, p = {}, l = {}, r = {} }; for i = 1, 16 do v.x[i] = 0 end; for i = 1, 5 do v.p[i] = (i * 0.618 + e.f) % 1 end; e.v = v end
+	if not v then v = { t = (e.f * 1.37) % 9, x = {}, p = {}, l = {}, r = {} }; for i = 1, 12 do v.x[i] = 0 end; for i = 1, 5 do v.p[i] = (i * 0.618 + e.f) % 1 end; e.v = v end
 	v.t = v.t + n / RATE
 	local l, r, step, x = v.l, v.r, (g1 - g0) / n, v.x
 	for i = 0, n - 1 do l[i], r[i] = 0, 0 end
 	for k, w in ipairs(PLAYERS) do
-		local s = e.f * w[1] / RATE * 2 ^ ((9 * sin(v.t * TAU * w[3] + k * 2) + 5 * sin(k * 4.1)) / 1200)
+		local s = e.f * w[1] / RATE * 2 ^ ((3 * sin(v.t * TAU * w[3] + k * 2) + 4 * sin(k * 4.1)) / 1200)
 		local p, a, b = v.p[k], 1 - w[2] * 0.6, 1 + w[2] * 0.6
 		for i = 0, n - 1 do
 			p = p + s; if p >= 1 then p = p - 1 end
@@ -226,7 +225,7 @@ function Tones.erhus(e, n, L, R, g0, g1, c)
 	end
 	for j, t in ipairs(SKIN) do
 		local a1, a2, a3, q = filter(t[1], t[2])
-		q = q * t[3] * 0.72
+		q = q * t[3] * 0.5
 		for ear = 0, 1 do
 			local from, to, at, g = ear == 0 and l or r, ear == 0 and L or R, (j - 1) * 4 + ear * 2 + 1, g0
 			local x1, x2 = x[at], x[at + 1]
