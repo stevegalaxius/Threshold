@@ -133,6 +133,7 @@ return function()
  for name,p in pairs(Places) do
   for i,c in ipairs(p.score or {}) do
    assert(not c.say or p.theme,name..' has a tune and nothing to play it')
+   for _,t in ipairs{p.tone or 'strings',p.under or 'brass',p.over or 'brass'} do assert(t~='strings' or p.ring,name..' has strings and no ring') end
    assert(c.bass and #c==5,('%s: chord %d is not whole'):format(name,i))
    local beats=0
    for k=2,#(c.say or {}),2 do beats=beats+c.say[k] end

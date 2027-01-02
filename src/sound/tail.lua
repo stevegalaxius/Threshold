@@ -1,6 +1,6 @@
 --[[
-	The space a place's music hangs in (`tail` in data/music.lua): a long, dark,
-	even reverb, where one chord is still going as the next comes in. Only music
+	The space a place's music hangs in (`tail` in data/music.lua): a long, even
+	reverb, where one chord is still going as the next comes in. Only music
 	goes through it. A shot or a knock put through a reverb takes on its notes
 	(docs/sound.md); held chords have plenty of their own.
 
@@ -17,7 +17,7 @@ local Tail = {}
 -- Seconds it takes to die away by 60 dB, and what of it is left of the top
 -- and the bottom: the treble goes first, as it does in any big place, and the
 -- lows are kept out so that they don't pile up.
-local LONG, TOP, BOTTOM = 6.5, 2600, 130
+local LONG, TOP, BOTTOM = 5.5, 4200, 160
 -- Lengths with no common measure, so that no note of its own stands out.
 local LINES = { 4127, 4799, 5471, 6263, 7013, 7919, 8623, 9463 }
 local SPREAD = { 241, 557, 1049, 1733 }      -- (blurs what comes in, first)

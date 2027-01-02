@@ -5,16 +5,9 @@
 
 	  strings  pairs of saws through a low-pass, hollow taking out the even
 	           harmonics (Jove, the Diwan, the Estates, Black Hexagon)
-	  choir    six throats a little apart, through a mouth that opens as the
-	           note comes up (Zhuhai)
 	  brass    its edge follows its loudness, as breath into a horn does, so a
 	           swell blooms (Providence)
-	  halo     the harmonics of a note each coming and going by themselves, from
-	           one side to the other (the Concern)
-	  bow      one string bowed hard over a skin: a whole tune on one bow (the
-	           theme at Mars). It is the only one whose pitch moves
-	  organ    a few pure pipes at whole multiples and a slow turning speaker
-	           (nobody now: held low, it was heard as an organ in the machinery)
+	  erhus    a section of them, bowed, inside the strings' chords (Zhuhai)
 	  glass    a wet finger on the rim: nearly pure, and never quite even
 	           (Mercury)
 	  breath   air over the mouth of a pipe, with just enough note in it
@@ -27,9 +20,7 @@
 	place's hollow, bright, ring, shine and beat (a ratio), g (how far in the note
 	is, 0..1), swell (0..1) and t (seconds).
 	Tones.drop(o, n, L, R): a struck note o, dying away.
-	Tones.struck[tone]: whether a tone is one of those.
-	No pitch here may slide, for that is a siren. bow alone steps from note to
-	note in a twentieth of a second and has a player's vibrato, as an erhu must.
+	No pitch here may slide: that is a siren, and on one bowed string a theremin.
 ]]
 local bit = require("bit")
 local Synth = require("src.sound.synth")
@@ -80,94 +71,12 @@ function Tones.strings(e, n, L, R, g0, g1, c)
 	pad(e, n, L, R, s1, s1 * c.beat, s1 * 2.001, c.hollow, a1, a2, a3, g0, g1, c.shine)
 end
 
--- Three throats an ear, and no two agree: each wanders a few cents round the
--- note by itself, which is what makes them people and not one buzzer. A throat
--- is far duller than a saw, and left bright a crowd of them is a hive of bees.
--- Then the mouth, from "oo" to "ah" as the note comes up.
-local OO, AH, SHARE = { 340, 700, 2500 }, { 610, 1040, 2600 }, { 1, 0.42, 0.1 }
-function Tones.choir(e, n, L, R, g0, g1, c)
-	local v = e.v
-	if not v then
-		v = { p = {}, s = {}, x = {}, d = { 0, 0, 0, 0 }, t = (e.f * 7.13) % 60 }
-		for i = 1, 6 do v.p[i] = (i * 0.618 + e.f) % 1 end
-		for i = 1, 12 do v.x[i] = 0 end
-		e.v = v
-	end
-	v.t = v.t + n / RATE
-	local open = c.g * c.g * (0.6 + 0.4 * c.swell)
-	local wide = c.beat - 1
-	local dull = 1 - exp(-TAU * max(900, e.f * 2.6) / RATE)
-	local step, x = (g1 - g0) / n, v.x
-	local b = {}
-	for k = 1, 3 do
-		local a1, a2, a3, q = filter(OO[k] + (AH[k] - OO[k]) * open, k == 1 and 3.2 or 6)
-		b[k] = { a1, a2, a3, q * SHARE[k] * (k == 2 and 0.5 + 0.5 * open or 1) }
-	end
-	local A, B, C = b[1], b[2], b[3]
-	local a1, a2, a3, a4, b1, b2, b3, b4, c1, c2, c3, c4 = A[1], A[2], A[3], A[4], B[1], B[2], B[3], B[4], C[1], C[2], C[3], C[4]
-	for ear = 0, 1 do
-		local out, o = ear == 0 and L or R, ear * 3
-		local s = {}
-		for i = 1, 3 do
-			local w = o + i
-			s[i] = e.f / RATE * (1 + wide * (sin(v.t * (1.3 + 0.37 * w) + w * 2.1) + 0.8 * (i - 2) + 0.3 * sin(v.t * (29 + 1.3 * w))))
-		end
-		local s1, s2, s3, p1, p2, p3 = s[1], s[2], s[3], v.p[o + 1], v.p[o + 2], v.p[o + 3]
-		local d1, d2 = v.d[ear * 2 + 1], v.d[ear * 2 + 2]
-		local j = ear * 6
-		local x1, x2, y1, y2, z1, z2 = x[j + 1], x[j + 2], x[j + 3], x[j + 4], x[j + 5], x[j + 6]
-		local g = g0
-		for i = 0, n - 1 do
-			g = g + step
-			p1 = p1 + s1; if p1 >= 1 then p1 = p1 - 1 end
-			p2 = p2 + s2; if p2 >= 1 then p2 = p2 - 1 end
-			p3 = p3 + s3; if p3 >= 1 then p3 = p3 - 1 end
-			local raw = 2 * (p1 + p2 + p3) - 3 - blep(p1, s1) - blep(p2, s2) - blep(p3, s3)
-			d1 = d1 + (raw - d1) * dull
-			local w = d1
-			local t3 = w - x2; local t1 = a1 * x1 + a2 * t3
-			x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
-			local y = t1 * a4
-			t3 = w - y2; t1 = b1 * y1 + b2 * t3
-			y1, y2 = 2 * t1 - y1, 2 * (y2 + b2 * y1 + b3 * t3) - y2
-			y = y - t1 * b4
-			t3 = w - z2; t1 = c1 * z1 + c2 * t3
-			z1, z2 = 2 * t1 - z1, 2 * (z2 + c2 * z1 + c3 * t3) - z2
-			out[i] = out[i] + (y + t1 * c4 + d1 * 0.16) * 1.4 * g
-		end
-		v.p[o + 1], v.p[o + 2], v.p[o + 3] = p1, p2, p3
-		v.d[ear * 2 + 1], v.d[ear * 2 + 2] = d1, d2
-		x[j + 1], x[j + 2], x[j + 3], x[j + 4], x[j + 5], x[j + 6] = x1, x2, y1, y2, z1, z2
-	end
-end
-
 -- The filter opens with the square of how loud it is, and the lip buzzes.
 function Tones.brass(e, n, L, R, g0, g1, c)
 	local s1 = e.f / RATE
 	local blow = c.g * c.g * (0.35 + 0.65 * c.swell)
 	local a1, a2, a3 = filter(min(3600, e.f * (1.1 + c.bright * blow) + 420 * blow), 1.1)
 	pad(e, n, L, R, s1, s1 * c.beat, s1, 0, a1, a2, a3, g0, g1, 0)
-end
-
--- Stops: 8, 5 1/3, 4, 2 2/3 and 2 foot.
-function Tones.organ(e, n, L, R, g0, g1, c)
-	local p, step = e.p, (g1 - g0) / n
-	local s = e.f / RATE * 0.5
-	local turn = c.t * TAU * 0.7 + e.f
-	-- (the speaker turns: nearer one ear, then the other)
-	local l, r = 0.8 + 0.2 * sin(turn), 0.8 + 0.2 * sin(turn + 2.2)
-	local l0, r0 = e.y1 ~= 0 and e.y1 or l, e.y2 ~= 0 and e.y2 or r
-	local dl, dr = (l - l0) / n, (r - r0) / n
-	for i = 0, n - 1 do
-		g0, l0, r0 = g0 + step, l0 + dl, r0 + dr
-		p = p + s; if p >= 1 then p = p - 1 end
-		local w = p * 2 * TAU
-		local x = sin(w) + 0.3 * sin(w * 1.5) + 0.55 * sin(w * 2) + 0.26 * sin(w * 3) + 0.16 * sin(w * 4) + 0.07 * sin(w * 6)
-		x = x * g0 * 0.62
-		x = x / (1 + abs(x) * 0.25)
-		L[i], R[i] = L[i] + x * l0, R[i] + x * r0
-	end
-	e.p, e.y1, e.y2 = p, l, r
 end
 
 -- Noise narrowed round the note's own partials. tab: { ratio, level, q }.
@@ -246,88 +155,44 @@ function Tones.reeds(e, n, L, R, g0, g1, c)
 	e.p, e.q, e.o, e.x1, e.x2 = p, q, o, x1, x2
 end
 
--- Every harmonic of the note comes and goes by itself and keeps its own place
--- between the ears, so a chord is never the same from one moment to the next
--- and has no front to it at all.
-local HALO = 9
-function Tones.halo(e, n, L, R, g0, g1, c)
+-- A section of erhus, two of them an octave down: each its own hand and its own
+-- place from left to right. Bright, for the sound of a bowed string is nearly
+-- all in its upper harmonics, and through the skin's resonances. One of them by
+-- itself, sliding and rocking, is a theremin.
+local SKIN = { { 620, 1.2, 0.5 }, { 1250, 1.8, 0.9 }, { 2300, 1.8, 0.9 }, { 3900, 1.6, 0.5 } }
+local PLAYERS = { { 1, -0.7, 5.1 }, { 1, 0.6, 5.9 }, { 1, 0, 5.5 }, { 0.5, -0.35, 4.7 }, { 0.5, 0.4, 5.3 } }
+function Tones.erhus(e, n, L, R, g0, g1, c)
 	local v = e.v
-	if not v then
-		v = { t = (e.f * 3.77) % 90, x = {}, y = {}, l = {}, r = {} }
-		for k = 1, HALO do local a = (k * 0.618 + e.f) % 1 * TAU; v.x[k], v.y[k] = cos(a), sin(a) end
-		e.v = v
-	end
+	if not v then v = { t = (e.f * 1.37) % 9, x = {}, p = {}, l = {}, r = {} }; for i = 1, 16 do v.x[i] = 0 end; for i = 1, 5 do v.p[i] = (i * 0.618 + e.f) % 1 end; e.v = v end
 	v.t = v.t + n / RATE
-	local step = (g1 - g0) / n
-	for k = 1, HALO do
-		local f = e.f * k
-		if f < 4200 then
-			-- (the third and the fifth stand out a little, and the top opens with the swell)
-			local level = (k == 3 and 1.15 or k == 5 and 1.1 or 1) / k ^ (1.6 - 0.45 * c.swell) * 0.9
-			local w = v.t * (0.31 + 0.083 * ((k * 5) % 7)) + k * 2.4
-			local here = level * (0.62 + 0.38 * sin(w))
-			local lean = k == 1 and 0.15 or 0.6
-			local l, r = here * (1 + lean * sin(w * 0.47 + k)), here * (1 - lean * sin(w * 0.47 + k))
-			local l0, r0 = v.l[k] or l, v.r[k] or r
-			v.l[k], v.r[k] = l, r
-			local dl, dr = (l - l0) / n, (r - r0) / n
-			-- (each a hair off its true place, so they never lock into one tone)
-			local a = TAU * (f + 0.19 * sin(k * 7.7 + e.f)) / RATE
-			local ca, sa, x, y, g = cos(a), sin(a), v.x[k], v.y[k], g0
-			for i = 0, n - 1 do
-				x, y = x * ca - y * sa, x * sa + y * ca
-				g, l0, r0 = g + step, l0 + dl, r0 + dr
-				L[i], R[i] = L[i] + y * l0 * g, R[i] + (y * 0.8 + x * 0.6) * r0 * g
-			end
-			local fix = 1 / (x * x + y * y) ^ 0.5
-			v.x[k], v.y[k] = x * fix, y * fix
-		end
-	end
-end
-
--- An erhu. The note is reached quickly, and only then does the hand begin to
--- rock; the bow bites a little at each new one. The skin has a few resonances of
--- its own, which stay where they are whatever the note: that is the voice in it.
--- e.since: seconds since the note began.
-local SKIN = { { 520, 1.6, 0.6 }, { 1050, 2.4, 0.95 }, { 1750, 2.6, 0.7 }, { 2900, 2.2, 0.4 } }
-function Tones.bow(e, n, L, R, g0, g1, c)
-	local v = e.v
-	if not v then v = { f = e.f * 2 ^ (-1.5 / 12), t = 0, x = {}, bite = 1 }; for i = 1, 8 do v.x[i] = 0 end; e.v = v end
-	local dt = n / RATE
-	v.t = v.t + dt
-	v.f = v.f * (e.f / v.f) ^ (1 - exp(-dt / 0.022))
-	local hand = max(0, min(1, (e.since - 0.28) / 0.7))
-	local rock = sin(v.t * TAU * (5.3 + 0.35 * sin(v.t * 0.9)))
-	local f = v.f * 2 ^ (hand * 0.2 * rock / 12)
-	local bite = (1 - 0.4 * exp(-e.since / 0.05)) * (1 + 0.07 * hand * rock)
-	local b0, bs = v.bite, (bite - v.bite) / n
-	v.bite = bite
-	local a = 1 - exp(-TAU * min(5200, f * 7) / RATE)
-	local s, p, d, x, step = f / RATE, e.p, e.q, v.x, (g1 - g0) / n
-	local k = {}
-	for i, t in ipairs(SKIN) do local a1, a2, a3, q = filter(t[1], t[2]); k[i] = { a1, a2, a3, q * t[3] * (i % 2 == 0 and -1 or 1) } end
-	if not v.buf then v.buf = {} end
-	local buf = v.buf
-	for i = 0, n - 1 do
-		p = p + s; if p >= 1 then p = p - 1 end
-		d = d + (2 * p - 1 - blep(p, s) - d) * a
-		buf[i + 1] = d
-	end
-	for j = 1, 4 do
-		local a1, a2, a3, q = k[j][1], k[j][2], k[j][3], k[j][4]
-		local x1, x2, g, b = x[j * 2 - 1], x[j * 2], g0, b0
-		-- (the higher it is, the more it leans to one side: one string, but not a dot)
-		local l, r = q * (j == 3 and 0.7 or 1), q * (j == 2 and 0.75 or 1)
+	local l, r, step, x = v.l, v.r, (g1 - g0) / n, v.x
+	for i = 0, n - 1 do l[i], r[i] = 0, 0 end
+	for k, w in ipairs(PLAYERS) do
+		local s = e.f * w[1] / RATE * 2 ^ ((9 * sin(v.t * TAU * w[3] + k * 2) + 5 * sin(k * 4.1)) / 1200)
+		local p, a, b = v.p[k], 1 - w[2] * 0.6, 1 + w[2] * 0.6
 		for i = 0, n - 1 do
-			g, b = g + step, b + bs
-			local t3 = buf[i + 1] - x2
-			local t1 = a1 * x1 + a2 * t3
-			x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
-			L[i], R[i] = L[i] + t1 * l * g * b, R[i] + t1 * r * g * b
+			p = p + s; if p >= 1 then p = p - 1 end
+			local y = 2 * p - 1 - blep(p, s)
+			l[i], r[i] = l[i] + y * a, r[i] + y * b
 		end
-		x[j * 2 - 1], x[j * 2] = x1, x2
+		v.p[k] = p
 	end
-	e.p, e.q = p, d
+	for j, t in ipairs(SKIN) do
+		local a1, a2, a3, q = filter(t[1], t[2])
+		q = q * t[3] * 0.72
+		for ear = 0, 1 do
+			local from, to, at, g = ear == 0 and l or r, ear == 0 and L or R, (j - 1) * 4 + ear * 2 + 1, g0
+			local x1, x2 = x[at], x[at + 1]
+			for i = 0, n - 1 do
+				g = g + step
+				local t3 = from[i] - x2
+				local t1 = a1 * x1 + a2 * t3
+				x1, x2 = 2 * t1 - x1, 2 * (x2 + a2 * x1 + a3 * t3) - x2
+				to[i] = to[i] + t1 * q * g
+			end
+			x[at], x[at + 1] = x1, x2
+		end
+	end
 end
 
 -- Struck notes: how loud each harmonic starts and how many seconds it lasts at
@@ -337,10 +202,7 @@ local STRUCK = {
 	felt = { attack = 0.006, sharp = 0.0004, { 1, 3.4 }, { 0.5, 2.2 }, { 0.24, 1.4 }, { 0.12, 0.8 }, { 0.07, 0.5 }, { 0.03, 0.3 } },
 	wire = { attack = 0.002, sharp = 0.0001, { 0.7, 1.9 }, { 0.8, 1.5 }, { 0.6, 1.1 }, { 0.5, 0.8 }, { 0.36, 0.55 }, { 0.3, 0.42 }, { 0.2, 0.3 }, { 0.14, 0.22 } },
 	tines = { attack = 0.003, sharp = 0, trem = 4.3, { 1, 3 }, { 0.34, 1.2 }, { 0.2, 0.7 }, { 0.05, 0.4 }, { 0.03, 0.2 } },
-	-- (a soft pluck with the hand on the strings)
-	mute = { attack = 0.014, sharp = 0, { 1, 1.5 }, { 0.5, 0.8 }, { 0.3, 0.5 }, { 0.13, 0.32 }, { 0.07, 0.22 } },
 }
-Tones.struck = STRUCK
 function Tones.drop(o, n, L, R)
 	local k = STRUCK[o.tone]
 	local l, r = cos((o.side + 1) * pi / 4) * o.hard, sin((o.side + 1) * pi / 4) * o.hard
