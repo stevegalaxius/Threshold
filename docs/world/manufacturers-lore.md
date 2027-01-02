@@ -2,7 +2,7 @@
 
 A design doc, not a spec. It says who the shipbuilders are, why each exists, and what owning one of their hulls should mean in play. Individual hull designs are out of scope. The data of record is `data/manufacturers.lua`; the generated table is [`docs/manufacturers.md`](../manufacturers.md); the powers themselves are in [`lore.md`](lore.md). Where this doc and the lore disagree, the lore wins until the lore is changed.
 
-Status: proposal for review (January 2027). Sections marked **Decision** need the designer's call.
+Status: second draft (January 2027), after review: the Estates, Zhuhai and MACK sections are agreed; Jove gets yards; Red Meridian is a gimmick car company; the roster should be as large as possible. 
 
 ## The thesis
 
@@ -21,7 +21,8 @@ Eight makers build hulls: four for the Estates (Ferrous Collective, Angelmaschin
 Gaps and mismatches worth fixing in the lore or the data:
 
 - **The lore and the line-ups disagree.** The lore says Zhuhai builds "the heaviest hulls in service", but Red Furnace's line is two errand boats and one freighter. The lore says Estates ships are "precise, capable, expensive to maintain", but two of its four yards build plain steel workhorses.
-- **Three powers build nothing.** Jove, Bowman and Black Hexagon have no ship maker, and the Brand has none either. Some of that is right (see below), but it should be on purpose.
+- **Three powers build nothing.** Jove, Bowman and Black Hexagon have no ship maker, and the Brand has none either.
+- **Too few makers.** Eight builders make the market feel thin. The aim now is as many as the game can hold.
 - **Yards with no builder.** Providence Shipyard (Providence), Red Meridian Shipyard (Triton, Neptune) and UAE-5 (Uranus) are shipyards with no assembly hall.
 - **Orphans.** Briggs MFG (Dagger, Stiletto) and Nova Syndicate (the Dart drone) appear in hull files with no place in the world.
 - **Nothing distinguishes makers in play** beyond stats and the faction whose NPCs prefer them. Upkeep, repair access, resale and reception are the same for every hull.
@@ -65,7 +66,7 @@ The lore says the Houses compete for contracts and prestige and that "their riva
 
 Zhuhai builds more hulls than anyone, and splits them the way a planned economy does: one line to meet the plan, one to earn foreign currency.
 
-**Red Furnace** (Red Furnace Shipyard, Mars). The state works. Steel, overbuilt, heavy, grandly named. This is where the lore's "heaviest hulls in service" should live. *Play:* the toughest steel hulls in the game, slow, cheap to repair anywhere Zhuhai steel reaches, and short on comfort (smaller crew quarters, worse fatigue). Red Furnace should own the heavy end of the market: the ore haulers, the barges and later the heaviest freighters. **Decision:** shift Red Furnace's line upward (add a heavy hauler or barge, let the Crane stay as the quota runabout) so the lore's claim is true in the data. *Voice:* "The Mandate builds for the next hundred years. Please wait for your allocation."
+**Red Furnace** (Red Furnace Shipyard, Mars). The state works. Steel, overbuilt, heavy, grandly named. This is where the lore's "heaviest hulls in service" should live. *Play:* the toughest steel hulls in the game, slow, cheap to repair anywhere Zhuhai steel reaches, and short on comfort (smaller crew quarters, worse fatigue). Red Furnace should own the heavy end of the market: the ore haulers, the barges and later the heaviest freighters. Agreed: shift Red Furnace's line upward (add a heavy hauler or barge, let the Crane stay as the quota runabout) so the lore's claim is true in the data. *Voice:* "The Mandate builds for the next hundred years. Please wait for your allocation."
 
 **Intaki** (Zhongke Intelligent Manufacturing, Mars). Zhuhai's face abroad: titanium hulls built to impress foreign buyers, sold at every dealer that will have them. Fast, glamorous and known for killing their pilots (the Archangel's "high pilot death counts"). *Lie:* the export line is built on the same quotas as everything else, only faster. Intaki ships look superb in a brochure and have the highest failure rate in the system. *Play:* the best speed and firepower for the money; components fail under sustained stress more often than other makers' (a small chance of a module going offline when overheated, if we want that). *Voice:* "Intelligent manufacturing for an intelligent pilot."
 
@@ -79,19 +80,33 @@ Zhuhai builds more hulls than anyone, and splits them the way a planned economy 
 
 **Diwan Military Yards** (Ezion-Geber, Saturn). Composite frames from Diwan works (Enceladus, Titan), service only. Keep it this way: the Diwan sell nitrates, not ships. *Hook:* any Diwan hull in anyone else's hands is "Trust property". A captured Cherubim draws Diwan recovery crews, not police (fits the wreck-claims note in `docs/writing/inbox.md`). **Gilgal Arsenal** (Titan, Saturn) builds the missiles, which fits Titan's nitrates.
 
-### Jove: no yard, the biggest lot
+### Jove: every station-state has a yard
 
-Jove rules no one and makes nothing it can tax instead. **Proposal: Jove builds no hulls on purpose, and sells more ships than anyone.** Impounded ships (the lore: "the impoundment is advertised for resale") and insurance write-offs go to a Jovian auction house that runs the system's largest used market, at a Jovian station. Every maker's hulls turn up there, some with debts still attached. This gives the Accord a ship economy that matches its idea exactly, and gives the player a place to find rare hulls (a decommissioned Whisper, an AMW from a ruined House) at a price with fees.
+Jove rules no one, and that includes its shipbuilders. **Each member station-state runs its own yard under its own flag**, and they compete with each other for orders, charge each other tariffs on parts and undercut each other at every dealer. There is no "Jovian hull", only a handful of brands that all want your money and all offer finance. The common Jovian trait is the deal, not the ship: every Jovian hull can be bought on credit, and every one can be repossessed.
 
-**Loki Optics** (lasers; works at Svarog Laboratories, Io, Jupiter) stays: Jove exports beams because they sell.
+**Kyrakos Yards** (Kyrakos, Jupiter). The Accord's biggest commercial yard and the system's licence builder: it builds anyone's design for a fee, badged as Kyrakos, a little cheaper and a little worse. Its own line is gas tankers and skimmer tenders for Olympus (Jupiter). *Play:* Kyrakos versions of other makers' hulls at a discount, with slightly lower stats. This is also the cheapest way to put many makers in the game without new art. *Voice:* "Your design. Our price."
 
-**Decision:** the inbox note suggests a Jovian science-ship builder. Recommendation: no. Let science ships go to Red Meridian (below) or an Estates research firm, and keep Jove as the broker. A Jovian yard that builds other makers' designs under licence would be the one compromise worth considering.
+**Huygens Marine** (Huygens Station, Ganymede, Jupiter). The mid-market family hull, sold almost entirely on credit. *Play:* the easiest ship to buy (small deposit, payments per game hour) and the easiest to lose: miss payments and a repo crew comes for it. *Voice:* "Fly today. Pay as you go. Keep going."
+
+**Pele Heavy Industries** (Pele Works, Io, Jupiter). Io's acids and ceramics make heat-proof, ceramic-armoured work boats for volcanic moons and gas giants. *Play:* best heat and hazard resistance, heavy, ugly. *Voice:* "Built in hell. Priced for it."
+
+**Aesir Dynamics** (Asgard Station, Callisto, Jupiter). Fighters and interceptors sold to bounty hunters, privateers and any power's police that will buy Jovian. *Play:* the best mercenary hulls on open sale; Aesir sells to both sides of every fight and says so. *Voice:* "Victory is a purchase decision."
+
+**Loki Laboratories** (Callisto, Jupiter). Already builds Loki Optics beams; add science and survey hulls here (the science-ship role from the writing inbox). A lab that sells its prototypes to pay for the next one. *Play:* sensor-heavy, fragile ships with odd experimental slots.
+
+**Galilean Salvage Auctions** (a Jovian station, to pick). Impounded and written-off hulls of every maker, some with debts attached (the lore: "the impoundment is advertised for resale"). Not a builder, but Jove's biggest ship seller and the place rare hulls turn up.
 
 ### Black Hexagon: Red Meridian
 
-**Red Meridian** (Red Meridian Shipyard, Triton, Neptune). Already in the lore, already has a yard with composite shipworks, and not yet in `data/manufacturers.lua`. The family's money-losing pride: small, skilled, slow, expensive, unconventional. It builds what nobody else will: science and survey ships, cold-storage freighters for Black Hexagon's own runs, long-range specials for the outer system. *Play:* **built to order.** You pay a deposit and the hull is ready in some minutes (see the clock rule in CLAUDE.md), usually later than quoted. Composite frames, long endurance, odd slot layouts, the best hulls for the outer system, and parts only at Triton. *Voice:* "Our frames are laid by hand, the way they always have been. Delivery is estimated." **Decision:** add Red Meridian as the ninth maker, with order-to-build as its signature mechanic.
+**Red Meridian** (Red Meridian Shipyard, Triton, Neptune). A vanity car company that happens to build spaceships: the DeLorean and TVR of the system. The Harland family's pet project, led by a string of flamboyant managing directors, each announcing a revolutionary model that arrives late, in small numbers, and with faults. Black Hexagon pays the bills because it would be embarrassing not to.
 
-Name clash: "Red Furnace" and "Red Meridian" are close. One of them could change (Red Furnace is the placeholder-sounding one).
+- **Every hull has a gimmick.** Gull-wing docking clamps, a cockpit that faces backward, a hull that changes colour with its heat, an overboost that doubles thrust and sometimes wrecks the engine, a drive tuned to sound impressive on comms. The gimmick is real and occasionally useful. Nobody else would build it.
+- **Beautiful, fast, unreliable.** Top-tier looks and straight-line speed; electrics that fail; parts only at Triton, and late.
+- **A cult.** Owners hail each other on comms, a used Red Meridian is worth more than a new one, and an owners' club (notables, news) is a ready quest source.
+- **The business never works.** Collapse and rescue in the news: production halts, a new managing director is appointed, a "continuation series" is announced. A quest could have the player fly the last hull off the line before the receivers arrive.
+- **The steady business is boring.** Black Hexagon's cold-storage freighters are the one Red Meridian hull that makes money, built without gimmicks and never advertised.
+
+*Voice:* "The future, hand-built. Delivery is estimated." / "The Stellar 3 has been delayed so that it can be perfected."
 
 ### Bowman Atmospherics: the drive in every ship
 
@@ -101,15 +116,53 @@ Bowman makes engines at UAE-5 (Uranus), a station marked shipyard with no hull a
 
 The Brand doesn't build ships; it takes them. **Proposal:** pirate hulls are other makers' hulls, stolen or bought at Jove's auction, refitted at Fuchs Slag Works (Tombstone) with serials filed off and extra guns bolted on. A Brand refit reads in the hull's name ("Longhorn, refit") and gets a cold reception from Estates and Diwan police.
 
-**Briggs MFG** (orphan) could be the Brand-side builder of cheap, disposable fighters and missile boats (Dagger, Stiletto), sold at Charterhouse (Tombstone) and other freeports, no questions. Steel, cheap, agile, fragile. That gives the pirates a recognisable silhouette of their own and gives the two orphan hulls a home. **Decision:** Briggs as a Brand-protected builder at Tombstone, or drop Briggs.
+**Briggs MFG** (orphan) could be the Brand-side builder of cheap, disposable fighters and missile boats (Dagger, Stiletto), sold at Charterhouse (Tombstone) and other freeports, no questions. Steel, cheap, agile, fragile. That gives the pirates a recognisable silhouette of their own and gives the two orphan hulls a home.
 
 ### Providence: everyone's dealer
 
 Providence Shipyard (Providence) has a yard and no maker. **Proposal:** it builds nothing and sells everything: the one dealer where Estates, Zhuhai and Ceres hulls stand side by side, because neutral ground is its whole point. Slightly higher prices (a commission) and no standing gates. This is the newcomer's shipyard.
 
-### Nova Syndicate
+### More makers: filling the system
 
-Maker of the Dart drone, with no other presence. Fold it into Ashgrove or give it a line in the writing inbox. Low priority.
+The goal is as many makers as the game can hold, so the market feels like a real one: big houses, regional yards, boutiques, chop shops and kit builders. Most of these need no new art at first (see "How to cram them in" below).
+
+**The Estates**
+- **Kepler Avionics** (Kepler Avionics Works, Luna, Earth). The civilian name for the utility line (computers, scanners, tug beams) that is badged Estates Military today, so the Estates can sell their best export openly.
+- **Apollo Heritage** (The Apollo Heritage Foundation, Luna, Earth). Restores and reissues historic hulls as "continuation series" at absurd prices. Old designs, new frames, a certificate of provenance. The Estates' taste-over-money idea at its most shameless.
+- **Cloudline Research** (Cloudline Station, Venus). The privatized, charitable-looking research firm from the writing inbox: medical and survey ships, sold at cost to the worthy and at a great deal more to everyone else.
+
+**Zhuhai**
+- **Tunyue Heavy Yard** (Tunyue Chang, Deimos, Mars). The "Moon-Swallowing Yard": mining barges and ore crushers, the biggest and slowest hulls in the game.
+- **Mandate Defence Works** (a Mars station, to pick). Zhuhai's service yard for its own police and couriers, which it lacks today. Heavy, numerous, identical.
+
+**Ceres Concern**
+- **Ontonagon Reclamation** (Ontonagon Campus, Ceres). The second half of the Concern's contract: salvage tugs, wreck haulers and repair tenders, sold to everyone after every war.
+- **Keystone Yard Incorporated** (Quarry, Providence). An independent rock-tug and mining builder in the Concern's quarry, always about to be bought out.
+
+**The Diwan**
+- **Zebulun Tenders** (Zebulun's Bounty, Saturn). Civilian hulls for the Diwan's own people only. A sojourner can see them and never buy one.
+
+**Bowman Atmospherics**
+- **UAE Standard Utility** (UAE-5, Uranus). Company-issue hulls for Bowman contractors, numbered not named (Model 4, Model 6), returned when the contract ends. Alongside the Bowman drives in everyone's engine bay.
+
+**The Brand and the margins**
+- **Briggs MFG** (Tombstone). Cheap, disposable fighters and missile boats (Dagger, Stiletto), sold at Charterhouse (Tombstone) under Brand protection.
+- **Spur Yard** (The Spur, Tombstone space). A chop shop: stolen hulls, serials filed off, extra guns bolted on. Its work shows in the name ("Longhorn, Spur refit").
+- **Rag and Bone** (Uranus space). Hulls built from scrap: mismatched plates, cheap, surprisingly tough, impossible to repair at a proper yard.
+- **Cordelia Customs** (Cordelia Freeport, Cordelia Drift, Uranus). Brand-side custom shop for pirate captains who want to be recognized.
+
+**Independents**
+- **Providence Shipyard** (Providence) as everyone's dealer, plus a small house line of trainers and first ships for newcomers.
+- **Nova Syndicate**. Drones; could grow into a drone-only maker competing with Ashgrove (B-101 wants a second drone source).
+- **Kit builders.** One or two garage outfits selling flat-packed hulls you assemble at any hangar: cheap, slow to get flying, beloved by the kind of pilot who names their ship.
+
+### How to cram them in
+
+Three tricks let the roster grow far faster than the art:
+
+1. **Badge engineering.** One hull model, several makers: a Ferrous Mule, a Kyrakos Mule under licence, a Spur refit Mule. Each gets its own stat tweaks, price, paint and name. Needs a `base` hull field and a small stat-delta table per maker.
+2. **Tiers, not just brands.** Each maker is a big house, a regional yard, a boutique, a service yard, a chop shop or a kit builder. The tier sets defaults (price markup, reliability, repair access, resale), so a new maker is mostly a name, a tier, a home and a voice.
+3. **Paint and voice first.** A maker's livery colours and three ad lines are enough to make it real on billboards, dealer lots and comms before it has a single unique hull.
 
 ## Cross-cutting proposals
 
@@ -121,16 +174,16 @@ In rough order of value for the effort.
 4. **Supply chains that make news.** Yards already depend on frames and electronics. A steel shortage should delay Ferrous and Red Furnace deliveries and show in the papers, each in its own voice. This mostly exists; the news hook is the new part.
 5. **Resale by maker.** MACK holds value, Intaki loses it fast, AMW is worth a lot at home and little abroad. Feeds the used market in `src/dealers.lua`.
 6. **Jove's auction house.** New content, bigger job; ties into impoundment and the salvage and insurance firm in the writing inbox.
-7. **Red Meridian order-to-build.** New mechanic; small in scope if built as a timed delivery on the existing dealer.
+7. **Red Meridian gimmicks and collapses.** One signature quirk per hull, and the yard's bust-and-rescue cycle in the news.
+8. **Badge engineering and tiers.** The roster multiplier (see "How to cram them in").
 
 ## Decisions wanted
 
-1. Lean into four competing Estates yards as House rivalry (recommended), or merge some.
-2. Shift Red Furnace toward the heaviest hulls so the lore is true (recommended), or soften the lore.
-3. Jove builds nothing and runs the auction lot (recommended), or gets a science or licence yard.
-4. Add Red Meridian as a maker with built-to-order hulls (recommended).
-5. Briggs MFG as the Brand-side cheap fighter builder (recommended), or drop it.
-6. Bowman makes drives only (recommended), with or without a contractor-only hull.
-7. Which of the cross-cutting proposals go to the backlog first (recommended: home-space repairs and dealer gates).
+1. Which new makers go in first. Recommendation: Red Meridian, Kyrakos and Huygens (Jove), Briggs and Spur Yard (the Brand), Kepler Avionics, then the rest.
+2. Badge engineering (one hull, several makers) as the main way to grow the roster. Recommended.
+3. Which Red Meridian gimmicks to build first. Recommendation: the overboost and the heat-colour hull, both small.
+4. Huygens finance and repossession as a mechanic, or lore only for now.
+5. Bowman: drives plus contractor-issue hulls (recommended), or drives only.
+6. Which cross-cutting proposals go to the backlog first (recommended: home-space repairs and dealer gates).
 
 Once decided, the answers go into `lore.md` (a short "Shipbuilders" paragraph per faction and an Economics line), into `data/manufacturers.lua` where data changes, and into `docs/backlog.md` as `B-###` items.
