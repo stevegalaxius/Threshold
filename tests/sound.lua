@@ -267,10 +267,10 @@ return function()
   for i=1,#sent.shots,Mixer.SHOT do if sent.shots[i]=='explosion' or sent.shots[i]=='breakup' then blasts=blasts+1 end end
   assert(blasts==1 and has(sent.shots,'ship_death',Mixer.SHOT,0),'a dying ship should be heard once, and a blast far away not at all')
   assert(love.math.getRandomState()==before,'sound drew on the world\'s random numbers')
-  -- what goes off is heard for what it is, and a wreck coming apart isn't a blast
-  for cause,id in pairs({artillery='blast_shell',torpedo='blast_torpedo',missile='explosion',airburst='airburst',none='breakup'}) do
-   events.emit('explosion',g,x+100,y,90,cause=='none' and 0 or 50,cause~='none' and cause or nil)
-   Sound.update(g);assert(has(sent.shots,id,Mixer.SHOT,0),cause..' should sound like '..id)
+  -- a big blast is a big one, and a wreck or a container coming apart isn't a blast
+  for id,b in pairs({explosion={90,50,'torpedo'},explosion_large={210,50,'torpedo'},airburst={90,50,'airburst'},breakup={90,0},burst={20,0,'container'}}) do
+   events.emit('explosion',g,x+100,y,b[1],b[2],b[3])
+   Sound.update(g);assert(has(sent.shots,id,Mixer.SHOT,0),'nothing heard for '..id)
   end
   -- a round on you is crisp, the same round on someone else is dull
   events.emit('hit',p,20,foe,'shot');events.emit('hit',foe,20,p,'shot')

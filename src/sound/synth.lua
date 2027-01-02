@@ -76,6 +76,7 @@ local function layerLength(l, long, pitch)
 		for i = 1, #o, 5 do
 			if o[i] < (l.upto or 1e9) then t = max(t, o[i] + o[i + 2] * 6.9) end
 		end
+		if o.rest then t = max(t, min((l.upto or 1e9) - (l.from or 0), #o.rest[5] / o.rest[4] * o.rest[1])) end
 		return ((l.at or 0) + t / 1000 * (l.long or 1) + (l.rattle and l.rattle[4] or 0)) * long
 	elseif l.wave == "shock" and not l.d then return ((l.at or 0) + (l.spread or 0.08) * 6 + (l.len or 0.006) * 40) * long end
 	return (l.at or 0) * long + ((l.a or 0) + (l.h or 0) + max(l.d or 0.1, l.tail and l.tail[1] or 0) * 6.9) * long + combTail(l, pitch)
@@ -139,6 +140,50 @@ local function ring(src, count, l, f0, long, cutoff, s, pause)
 	return s
 end
 
+-- What a crash is made of besides resonances: metal crumpling, which is noise.
+-- rest = { ms a step, lowest band, ratio, bands, levels }, one letter a level
+-- (data/struck.lua). Each band is noise held to the level measured there.
+local function crumple(src, count, rest, long, pitch, from, upto, s, pause)
+	local hop, bands, text = rest[1] / 1000 * long * RATE, rest[4], rest[5]
+	local skip = floor(from / rest[1])
+	local steps = min(floor(#text / bands), math.ceil(min(upto, 1e7) / rest[1])) - skip
+	local n = min(count, floor(steps * hop))
+	if n < 64 then return s end
+	local noise = ffi.new("float[?]", n)
+	for b = 0, bands - 1 do
+		if pause then pause() end
+		local hz = rest[2] * rest[3] ^ b * pitch
+		if hz < RATE * 0.42 then
+			local g, k = tan(pi * hz / RATE), 1 / 4.3
+			local a1 = 1 / (1 + g * (g + k)); local a2 = g * a1; local a3 = g * a2
+			local x1, x2, y1, y2, sum = 0, 0, 0, 0, 0
+			for i = 0, n - 1 do
+				s = nextRandom(s)
+				local v3 = s * NOISE - x2
+				local v1, v2 = a1 * x1 + a2 * v3, x2 + a2 * x1 + a3 * v3
+				x1, x2 = 2 * v1 - x1, 2 * v2 - x2
+				v3 = k * v1 - y2
+				v1, v2 = a1 * y1 + a2 * v3, y2 + a2 * y1 + a3 * v3
+				y1, y2 = 2 * v1 - y1, 2 * v2 - y2
+				noise[i] = v1; sum = sum + v1 * v1
+			end
+			local even = 1 / (sqrt(sum / n) + 1e-9)
+			local function level(j)
+				if j >= steps then return 0 end
+				local c = text:byte((j + skip) * bands + b + 1)
+				return 10 ^ (((c == 126 and 92 or c) - 110) / 20) * even
+			end
+			local j, here, there = 0, level(0), level(1)
+			for i = 0, n - 1 do
+				local x = i / hop
+				while x >= j + 1 do j = j + 1; here, there = there, level(j + 1) end
+				src[i] = src[i] + noise[i] * (here + (there - here) * (x - j))
+			end
+		end
+	end
+	return s
+end
+
 -- wave = "struck": a real thing being struck, slid or set down (object, one of
 -- data/struck.lua): every resonance measured from it, each starting at its own
 -- moment. No two takes are quite the same: each strays in pitch, length and
@@ -173,6 +218,7 @@ local function struck(src, count, l, long, pitch, s, pause)
 			end
 		end
 	end
+	if o.rest then s = crumple(src, count, o.rest, long, pitch, from, upto, s, pause) end
 	if l.rattle then
 		local r, at, high = l.rattle, 0, true
 		while at < whole do

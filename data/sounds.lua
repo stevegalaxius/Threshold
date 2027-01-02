@@ -49,7 +49,7 @@
 	                hit = 0..1, how much it is burning something
 	         struck a real thing struck or set down: object = one of data/struck.lua
 	                (latch, click, strap, crate, tray, knock, drop, door, sack,
-	                plate, hull), pitch = 1 as measured, long = 1 (how long it rings), stray = how far takes differ,
+	                plate, hull, and two car crashes: crash, crunch), pitch = 1 as measured, long = 1 (how long it rings), stray = how far takes differ,
 	                from and upto = only what starts between those ms
 	         tear   metal sticking and slipping, f times a second, strain =
 	                how unevenly. Put it through something and it groans
@@ -219,33 +219,6 @@ sound { id = "explosion", gain = 0.97, big = true, drive = 1.2, takes = 4, vary 
 	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.85, wide = true },
 } }
 
--- An artillery shell: harder and shorter than a missile, which keeps the explosion
--- above, and splinters patter off after it.
-sound { id = "blast_shell", gain = 0.95, big = true, drive = 1.3, takes = 4, vary = 0.1, layers = {
-	{ wave = "shock", len = 0.0055, n = 220, spread = 0.04, roll = 0.6, soft = 0.0009, gain = 1 },
-	{ wave = "shock", len = 0.0013, n = 60, spread = 0.02, roll = 0.5, soft = 0.0007, gain = 0.28, wide = true },
-	{ wave = "fire", shape = { { 50, -2, 0.003, 0.1, 0.16 }, { 110, 0, 0.002, 0.1, 0.15 }, { 300, -9, 0.002, 0.05, 0.1 }, { 1300, -13, 0.001, 0.03, 0.1 }, { 4500, -15, 0.001, 0.04, 0.12 }, { 11000, -20, 0.001, 0.03, 0.1 } }, gusts = { 8, 0.8 }, gain = 0.75, wide = true },
-	{ wave = "shock", len = 0.0004, n = 26, spread = 0.26, at = 0.09, roll = 0.2, soft = 0, through = { 900, 18, 0.005, 0.3, 0.6 }, gain = 0.14, wide = true },
-} }
-
--- A torpedo: the fuse, and then everything it was carrying, lower and longer.
-sound { id = "blast_torpedo", gain = 1, big = true, drive = 1.2, takes = 3, vary = 0.08, max = 6, layers = {
-	{ wave = "shock", len = 0.0022, n = 60, spread = 0.016, roll = 0.5, soft = 0.0007, gain = 0.6 },
-	{ wave = "shock", len = 0.012, n = 420, spread = 0.13, at = 0.06, roll = 0.8, soft = 0.0014, gain = 1 },
-	{ wave = "fire", at = 0.055, shape = { { 34, 0, 0.012, 0.4, 0.48 }, { 70, 0, 0.008, 0.36, 0.44 }, { 220, -9, 0.006, 0.2, 0.34 }, { 1000, -16, 0.004, 0.14, 0.26 }, { 4000, -16, 0.003, 0.1, 0.22 }, { 11000, -22, 0.003, 0.06, 0.16 } }, gusts = { 7, 0.85 }, gain = 0.95, wide = true },
-} }
-
--- A wreck, a container or a dead satellite coming apart. Nothing in it goes off, so
--- there's no fire: a hull giving way, and its plates knocking loose.
-sound { id = "breakup", gain = 0.62, drive = 0.8, takes = 4, vary = 0.12, layers = {
-	{ wave = "shock", len = 0.0036, n = 50, spread = 0.02, roll = 0.6, soft = 0.0012, gain = 0.5 },
-	{ wave = "struck", object = "hull", pitch = 0.75, long = 1.3, gain = 0.8 },
-	{ wave = "struck", object = "plate", pitch = 0.6, at = 0.11, gain = 0.85, pan = -0.4 },
-	{ wave = "struck", object = "plate", pitch = 0.82, at = 0.29, gain = 0.55, pan = 0.45 },
-	{ wave = "struck", object = "crate", pitch = 0.7, at = 0.47, gain = 0.4, pan = -0.1 },
-	{ wave = "noise", bp = { 1500, 500, 0.3 }, q = 0.7, at = 0.02, a = 0.01, d = 0.14, gain = 0.13, wide = true },
-} }
-
 -- Flak bursting: a small explosion, and splinters.
 sound { id = "airburst", gain = 0.68, drive = 0.8, takes = 4, vary = 0.13, layers = {
 	{ wave = "shock", len = 0.0028, n = 70, spread = 0.018, roll = 0.5, soft = 0.001, gain = 1 },
@@ -253,11 +226,30 @@ sound { id = "airburst", gain = 0.68, drive = 0.8, takes = 4, vary = 0.13, layer
 	{ wave = "shock", len = 0.0004, n = 14, spread = 0.09, at = 0.05, roll = 0.2, soft = 0, through = { 700, 18, 0.006, 0.3, 0.6 }, gain = 0.2, wide = true },
 } }
 
--- A ship coming apart, the same way: longer, and its plates tumble away.
-sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 0.1, max = 6, layers = {
+-- A big one (the heaviest shells and torpedoes): longer, and what it broke tumbles away.
+sound { id = "explosion_large", gain = 1, big = true, drive = 1.2, takes = 2, vary = 0.1, max = 6, layers = {
 	{ wave = "shock", len = 0.009, n = 460, spread = 0.11, roll = 0.7, soft = 0.0012, gain = 1 },
 	{ wave = "fire", shape = { { 40, -1, 0.006, 0.6, 0.5 }, { 90, 0, 0.004, 0.55, 0.45 }, { 250, -7, 0.003, 0.3, 0.3 }, { 1000, -14, 0.002, 0.2, 0.26 }, { 4000, -14, 0.002, 0.16, 0.24 }, { 11000, -20, 0.002, 0.1, 0.16 } }, gusts = { 7, 0.85 }, gain = 0.9, wide = true },
 	{ wave = "shock", len = 0.0012, n = 40, spread = 0.35, at = 0.14, roll = 0.4, soft = 0.0002, through = { 170, 34, 0.025, 0.35, 0.8 }, gain = 0.3, wide = true },
+} }
+
+-- Things coming apart. These were noise and knocks put together by hand, and sounded
+-- like nothing in particular: they're real crashes now, measured (data/struck.lua).
+-- A ship: it blows up, and the hull folds up in the blast.
+sound { id = "ship_death", gain = 1, big = true, drive = 1, takes = 3, vary = 0.08, max = 6, layers = {
+	{ wave = "shock", len = 0.0075, n = 340, spread = 0.075, roll = 0.7, soft = 0.0012, gain = 0.75 },
+	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.6, wide = true },
+	{ wave = "struck", object = "crash", pitch = 0.55, long = 1.6, at = 0.16, gain = 1.5, wide = true },
+} }
+
+-- A wreck breaking up: the same crash with nothing going off.
+sound { id = "breakup", gain = 0.8, drive = 0.5, takes = 3, vary = 0.08, layers = {
+	{ wave = "struck", object = "crash", pitch = 0.75, long = 1.2, gain = 1, wide = true },
+} }
+
+-- A container bursting open: sheet metal, hit and then crushed.
+sound { id = "burst", gain = 0.6, drive = 0.3, takes = 3, vary = 0.08, layers = {
+	{ wave = "struck", object = "crunch", pitch = 1.05, long = 0.8, gain = 1, wide = true },
 } }
 
 -- Ship and station ------------------------------------------------------------
