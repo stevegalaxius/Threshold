@@ -229,8 +229,9 @@ end
 -- Mixing ------------------------------------------------------------------------
 
 local SMOOTH = 1 - exp(-BLOCK / RATE / 0.022)
--- What's around you comes and goes over a second or two instead.
-Mixer.SLOW = { deep = 0.02, station = 0.03, wind = 0.12 }
+-- What's around you comes and goes over a second or two instead, and a tractor
+-- beam over a quarter of one.
+Mixer.SLOW = { deep = 0.02, station = 0.03, wind = 0.12, tow = 0.09 }
 for _, id in ipairs({ "hall", "crowd", "passing", "muzak", "motor", "racks", "vents", "strain" }) do Mixer.SLOW[id] = 0.025 end      -- (what follows your speed is quicker)
 
 local function addVoice(mono, L, R, EL, ER, n, z, k, l0, r0, l1, r1, echo)

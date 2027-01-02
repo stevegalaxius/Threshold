@@ -23,7 +23,7 @@ local bit = require("bit")
 local bxor, lshift, rshift, tobit = bit.bxor, bit.lshift, bit.rshift, bit.tobit
 local sqrt, sin, exp, tan, abs, max, min, floor, pi = math.sqrt, math.sin, math.exp, math.tan, math.abs, math.max, math.min, math.floor, math.pi
 
-local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7, struck = 7 } }
+local Synth = { RATE = 44100, WAVES = { noise = 0, sine = 1, saw = 2, square = 3, tri = 4, fm = 5, crackle = 6, ring = 7, stack = 7, grains = 7, shock = 7, fire = 7, tear = 7, beam = 7, struck = 7, wrench = 7 } }
 local RATE = Synth.RATE
 local TAU = 2 * pi
 
@@ -235,6 +235,68 @@ local function stack(src, count, l, f0, f1, ft, long, s, pause)
 	end
 	local g = 1 / max(1e-6, total) ^ 0.5
 	for i = 0, count - 1 do src[i] = src[i] * g end
+	return s
+end
+
+-- wave = "wrench": an impact wrench. Air spins a motor up (f: its vanes going by
+-- at full speed), free for spin seconds and then against a bolt. From there the
+-- hammer is thrown at the anvil blows times a second until run is over: each blow
+-- stops the motor nearly dead and it winds up again, which is most of what you
+-- know it by. clank, body and air are how much of the steel, of what the bolt is
+-- in and of the exhaust; tone moves the steel up or down. Nothing in it rings: a
+-- blow is a crack and its rebound, all noise. With resonances, however many and
+-- short, the same few notes 20 times a second are a xylophone.
+local function wrench(src, count, l, s, pause)
+	local spin, run, full, tone = l.spin or 0.12, l.run or 0.6, l.f / RATE, l.tone or 1
+	local clank, body, air = l.clank or 1, l.body or 1, l.air or 1
+	local speed, phase, next, blow, off = 0, 0, spin * RATE, 0, run * RATE
+	local crack, steel, thud, puff, again, hard = 0, 0, 0, 0, -1, 1
+	local dCrack, dSteel, dThud, dPuff = exp(-1 / (0.0012 * RATE)), exp(-1 / (0.0075 * RATE)), exp(-1 / (0.011 * RATE)), exp(-1 / (0.02 * RATE))
+	local function band(f, q)
+		local g, k = tan(pi * min(0.45, f / RATE)), 1 / q
+		local a = 1 / (1 + g * (g + k))
+		return a, g * a, g * g * a, k
+	end
+	local a1, a2, a3, ak = band(2500 * tone, 0.55)
+	local b1, b2, b3, bk = band(165, 0.8)
+	local c1, c2, c3, ck = band(1500, 0.5)
+	local x1, x2, y1, y2, z1, z2 = 0, 0, 0, 0, 0, 0
+	for i = 0, count - 1 do
+		if pause and i % 8192 == 8191 then pause() end
+		local on = i < off
+		if on and i >= next then
+			s = nextRandom(s); hard = (blow % 2 == 0 and 1 or 0.8) * (1 + 0.2 * s * NOISE)
+			s = nextRandom(s); next = i + RATE / l.blows * (1 + 0.08 * s * NOISE) * (1 + 0.35 * exp(-blow / 1.5))
+			s = nextRandom(s); again = i + floor((0.0065 + 0.002 * s * NOISE) * RATE)
+			-- (no two land on the same spot: each has its own colour)
+			s = nextRandom(s); a1, a2, a3, ak = band(2500 * tone * (1 + 0.22 * s * NOISE), 0.55)
+			blow = blow + 1; crack, steel, thud, puff = hard, hard, hard, hard
+			speed = speed * 0.18
+		elseif i == again then crack, steel = crack + hard * 0.5, steel + hard * 0.45 end
+		-- the motor winds up under air, and runs down without it
+		speed = speed + ((on and 1 or 0) - speed) * (on and (blow > 0 and 0.0011 or 0.0007) or 0.0006)
+		s = nextRandom(s); local n = s * NOISE
+		phase = phase + full * speed * (1 + 0.25 * n); if phase >= 1 then phase = phase - 1 end
+		s = nextRandom(s); local m = s * NOISE
+		crack, steel, thud, puff = crack * dCrack, steel * dSteel, thud * dThud, puff * dPuff
+		local t3 = n * (steel + crack * 1.5) - x2
+		local t1 = a1 * x1 + a2 * t3
+		local t2 = x2 + a2 * x1 + a3 * t3
+		x1, x2 = 2 * t1 - x1, 2 * t2 - x2
+		local hit = (ak * t1 + n * crack * 0.7) * clank
+		t3 = m * thud - y2
+		t1 = b1 * y1 + b2 * t3
+		t2 = y2 + b2 * y1 + b3 * t3
+		y1, y2 = 2 * t1 - y1, 2 * t2 - y2
+		hit = hit + bk * t1 * body * 4
+		-- each vane lets its bit of air go: a rasp, and a puff after every blow
+		local vane = (1 - phase) ^ 3
+		t3 = m * (vane * speed * 0.9 + speed * 0.15 + puff * 0.7) - z2
+		t1 = c1 * z1 + c2 * t3
+		t2 = z2 + c2 * z1 + c3 * t3
+		z1, z2 = 2 * t1 - z1, 2 * t2 - z2
+		src[i] = hit + (ck * t1 * 0.8 + (vane - 0.25) * speed * 0.16) * air
+	end
 	return s
 end
 
@@ -489,6 +551,8 @@ local function addLayer(out, n, l, scale, s, vary, pause)
 		src = ffi.new("float[?]", count)
 		if wave == "ring" then
 			s = ring(src, count, l, f0, long, scale ^ CUTOFF, s, pause); hold = count
+		elseif wave == "wrench" then
+			s = wrench(src, count, l, s, pause)
 		elseif wave == "grains" then
 			s = grains(src, count, l, long, scale ^ CUTOFF, s, pause)
 		elseif wave == "struck" then

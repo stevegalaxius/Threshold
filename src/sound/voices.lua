@@ -208,6 +208,73 @@ function Voices.tractor(v, out, n)
 	v.a, v.b, v.c, v.d = p, q, m, t
 end
 
+-- A filter that keeps itself in v: run gives what's around c, and what's below.
+local function tuned(v, key, c, q)
+	local o = v[key]
+	if not o then o = { 0, 0 }; v[key] = o end
+	o.a1, o.a2, o.a3, o.k = filter(c, q)
+	return o
+end
+local function run(o, x)
+	local t3 = x - o[2]
+	local t1 = o.a1 * o[1] + o.a2 * t3
+	local t2 = o[2] + o.a2 * o[1] + o.a3 * t3
+	o[1], o[2] = 2 * t1 - o[1], 2 * t2 - o[2]
+	return t1 * o.k, t2
+end
+
+-- p1 holding. A tractor beam is a magnet: one coil pulling its core twice a
+-- cycle, and the core's plates clapping. A low rumble on one note: a chord makes
+-- it music, and straining with the load made it loud and lost the rumble.
+function Voices.tow(v, out, n)
+	local s = 57 * v.scale ^ -0.4 * v.bend * (1 + 0.012 * wander(v, "w1", 4, n)) / RATE
+	local push = 1.5 * (1 + 0.25 * wander(v, "w2", 5, n))
+	local level = v.p1 * (1 + 0.11 * wander(v, "w3", 11, n)) * 0.95
+	local hums, claps = tuned(v, "hums", 800 * v.scale ^ -0.3, 0.6), tuned(v, "claps", 900, 0.7)
+	local p, mean, plate, slack, r = v.a or 0, v.mean or 0, v.plate or 0, v.slack or 0.3, v.rng
+	for i = 0, n - 1 do
+		p = p + s
+		if p >= 1 then p = p - 1; r = Synth.nextRandom(r); slack = 0.3 + 0.22 * abs(r * NOISE) end
+		r = Synth.nextRandom(r)
+		local coil = (sin(p * TAU) + 0.35 * sin(2 * p * TAU + 0.6)) * push
+		coil = coil / (1 + abs(coil))
+		local core = coil * coil
+		local _, hum = run(hums, (core - 0.35) * 1.8 + coil * 0.1)
+		local lift = max(0, core - slack)
+		lift = plate + (lift - plate) * 0.3
+		local clap = run(claps, r * NOISE * core * 0.12 + (lift - plate) * 6)
+		plate = lift
+		local x = hum * 0.75 + clap * 1.1
+		mean = mean + (x - mean) * 0.022
+		x = x - mean * 0.85
+		out[i] = x / (1 + abs(x) * 0.5) * level
+	end
+	v.a, v.mean, v.plate, v.slack, v.rng = p, mean, plate, slack, r
+end
+
+-- p1 on, p2 where along your ship the scanner is. A hospital's magnet scanner:
+-- its coils hammer, and you hear it through the hull, on a different beat for
+-- each stretch of it. For each: knocks a second, the two pitches the frame rings
+-- at (as measured on real ones), and how hard.
+local STRETCH = { { 13.5, 390, 930, 1 }, { 27, 352, 1105, 0.8 }, { 9, 260, 1048, 1.15 }, { 54, 429, 1380, 0.55 } }
+function Voices.scan(v, out, n)
+	local b = STRETCH[min(4, 1 + math.floor(v.p2 * 4))]
+	local low, high, frame = tuned(v, "low", b[2], 9), tuned(v, "high", b[3], 7), tuned(v, "frame", 118, 3)
+	local m, ring, hum, r, s = v.a or 1, v.b or 0, v.hum or 0, v.rng, b[1] / RATE
+	for i = 0, n - 1 do
+		m = m + s
+		local x = 0
+		if m >= 1 then m = m - 1; ring = b[4]; x = ring * 9 end
+		ring = ring * 0.9965
+		r = Synth.nextRandom(r)
+		x = x + r * NOISE * ring * 0.5
+		hum = (hum + 116 / RATE) % 1
+		local y = (run(low, x) * 6 + run(high, x) * 2 + run(frame, x) * 1.6 + sin(hum * TAU) * 0.03) * 2.2
+		out[i] = y / (1 + abs(y) * 0.8) * v.p1 * 0.8
+	end
+	v.a, v.b, v.hum, v.rng = m, ring, hum, r
+end
+
 -- p1 burning: a missile's motor.
 function Voices.missile(v, out, n)
 	local a1, a2, a3, ak = filter(1250 * v.scale ^ -0.4 * v.bend * (1 + 0.2 * wander(v, "w1", 12, n)), 1.1)

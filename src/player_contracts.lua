@@ -7,6 +7,7 @@ local Tasks,Transport=require('src.tasks'),require('src.transport')
 local Hold,Ship=require('src.inventory.hold'),require('src.ship')
 local Stock,L=require('src.stockpile'),require('src.locations')
 local copy=require('src.persistence').copy
+local events=require('src.events')
 local C={}
 local function owner(u)
  local state=Tasks.state(u)
@@ -246,6 +247,7 @@ function C.advance(game)
   local fare=t.fare or 0
   local done=Tasks.arrive(game.universe,r,here,clock,game)
   detach(game,r,done)
+  if done then events.emit('contract_done',t) end
   return done,done and ('Passengers delivered: paid '..fare..' CR') or 'Passengers missing'
  end
  if t.phase=='pickup' then
@@ -261,6 +263,7 @@ function C.advance(game)
  local done=Tasks.arrive(game.universe,r,here,clock,game)
  local payment=r.credits or 0
  detach(game,r,done)
+ if done then events.emit('contract_done',t) end
  return done,done and ('Delivered: paid '..payment..' CR') or 'Delivery could not be completed'
 end
 -- Where the contract's next step is done: a ship for a forward base is
@@ -306,7 +309,7 @@ function C.advanceShip(game,t,here)
  local done=Tasks.arrive(u,r,here,clock,game)
  local pay=r.credits or 0
  detach(game,r,done)
- if done then return true,('Ship delivered: paid %d CR'):format(pay) end
+ if done then events.emit('contract_done',t);return true,('Ship delivered: paid %d CR'):format(pay) end
  return false,'No parking free at the dealer yet. Try again shortly.'
 end
 local function failLoaded(game,r,reason)
@@ -317,6 +320,7 @@ local function failLoaded(game,r,reason)
  Tasks.release(u,r,reason,u.clock)
  Tasks.state(u).offers[t.id]=nil
  r.contractLoss={kind=t.kind,reason=reason}
+ events.emit('contract_failed',t)
  return C.lossNotice(game)
 end
 

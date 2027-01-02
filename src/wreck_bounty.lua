@@ -184,7 +184,7 @@ function B.notice(u,clock)
  local parts={}
  if t.heads>0 then parts[#parts+1]=('%d wildcat%s'):format(t.heads,t.heads==1 and '' or 's') end
  if t.wrecks>0 then parts[#parts+1]=('%d wreck%s cleared'):format(t.wrecks,t.wrecks==1 and '' or 's') end
- require('src.notify').post(u,{kind='news',title='Bounty payout',
+ require('src.notify').post(u,{kind='news',paid=true,title='Bounty payout',
   text=('+%d CR for %s'):format(math.floor(paid),table.concat(parts,' and '))})
 end
 return B

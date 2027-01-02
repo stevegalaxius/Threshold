@@ -32,6 +32,9 @@
 	                the thing that hit it (Hz), burst = how long it touched,
 	                tilt = how much weaker the high ones start. modes = {..}
 	                gives your own set of ratios (a bell, a bar)
+	         wrench an impact wrench, f = its motor's whine, blows = a second,
+	                spin = seconds free before the bolt takes, run = seconds in
+	                all (h a little more), tone, clank, body, air
 	         grains many small scraps of noise, rate a second, each len
 	                seconds long somewhere between lo and hi Hz: gravel, sizzle
 	         stack  n harmonics of a low note, slope = how fast they fall
@@ -96,6 +99,14 @@
 sound { id = "fire_gun", gain = 0.72, muted = true, drive = 1.6, takes = 5, vary = 0.08, layers = {
 	{ wave = "shock", len = 0.0024, n = 80, spread = 0.015, roll = 0.5, soft = 0.0008, gain = 1 },
 	{ wave = "fire", shape = { { 60, -3, 0.001, 0.025, 0.05 }, { 140, 0, 0.001, 0.025, 0.045 }, { 500, -7, 0.001, 0.012, 0.03 }, { 2000, -9, 0.0005, 0.006, 0.03 }, { 9000, -14, 0.0005, 0.004, 0.022 } }, gusts = { 5, 0.8 }, gain = 0.7, wide = true },
+} }
+
+-- The heavy twin: two barrels taking turns, eight shots a second, so each is over
+-- quickly, and you hear the breech shut between them.
+sound { id = "fire_gun_large", gain = 0.8, muted = true, drive = 1.7, takes = 5, vary = 0.07, layers = {
+	{ wave = "shock", len = 0.0042, n = 80, spread = 0.013, roll = 0.45, soft = 0.0008, gain = 1 },
+	{ wave = "fire", shape = { { 48, -2, 0.001, 0.02, 0.03 }, { 110, 0, 0.001, 0.02, 0.032 }, { 400, -7, 0.001, 0.01, 0.025 }, { 1800, -9, 0.0005, 0.006, 0.025 }, { 9000, -14, 0.0005, 0.004, 0.02 } }, gusts = { 5, 0.8 }, gain = 0.7, wide = true },
+	{ wave = "shock", len = 0.0013, n = 7, spread = 0.005, at = 0.058, through = { 230, 26, 0.016, 0.4, 0.85 }, gain = 1 },
 } }
 
 -- Explosive shells: a big one.
@@ -168,6 +179,15 @@ sound { id = "hit_burn", gain = 0.46, takes = 4, vary = 0.12, layers = {
 	{ wave = "fire", shape = { { 300, -8, 0.03, 0.15, 0.06 }, { 1200, 0, 0.03, 0.15, 0.06 }, { 5000, -6, 0.03, 0.15, 0.05 } }, gusts = { 9, 0.35 }, gain = 0.4, wide = true },
 } }
 
+-- A pulse laser on rock: a bit of the face bursts off and the grit runs down.
+-- (On metal it is hit_burn.)
+sound { id = "burn_rock", gain = 0.6, drive = 1.6, takes = 4, vary = 0.14, layers = {
+	{ wave = "noise", bp = { 2200, 800, 0.02 }, q = 0.6, a = 0.001, d = 0.014, drive = 2, gain = 0.6 },
+	{ wave = "noise", lp = 300, a = 0.002, d = 0.032, drive = 3, gain = 0.7 },
+	{ wave = "grains", lo = 500, hi = 2800, rate = 380, len = 0.003, at = 0.006, a = 0.01, h = 0.05, d = 0.07, gain = 0.7, wide = true },
+	{ wave = "grains", lo = 180, hi = 900, rate = 90, len = 0.006, at = 0.03, a = 0.02, h = 0.07, d = 0.12, gain = 0.75, wide = true },
+} }
+
 -- A round on someone else's ship: a soft double thud, no metal in it.
 sound { id = "hit_other", gain = 0.5, takes = 5, vary = 0.14, lp = 1100, layers = {
 	{ wave = "noise", bp = { 900, 190, 0.035 }, q = 0.7, a = 0.006, d = 0.024, gain = 0.8, wide = true },
@@ -188,13 +208,19 @@ sound { id = "burn_own", gain = 0.42, takes = 4, vary = 0.12, layers = {
 	{ wave = "fire", shape = { { 900, -12, 0.03, 0.15, 0.05 }, { 3500, 0, 0.03, 0.15, 0.05 }, { 12000, -4, 0.03, 0.15, 0.04 } }, gusts = { 9, 0.35 }, gain = 0.4, wide = true },
 } }
 
--- Two hulls meeting.
+-- A round going past your hull: the crack it drags along, and it's gone.
+sound { id = "near_miss", gain = 0.6, drive = 1.2, takes = 5, vary = 0.14, layers = {
+	{ wave = "shock", len = 0.0007, n = 4, spread = 0.002, roll = 0.4, soft = 0.0002, gain = 1 },
+	{ wave = "noise", bp = { 2600, 900, 0.03 }, q = 0.7, at = 0.001, a = 0.001, d = 0.024, drive = 1, gain = 0.55, wide = true },
+	{ wave = "shock", len = 0.002, n = 14, spread = 0.03, at = 0.012, roll = 0.4, soft = 0.002, gain = 0.3, wide = true },
+} }
+
+-- Two hulls meeting. (It had crackle after it, which sounded like the audio clipping.)
 sound { id = "ram", gain = 0.85, drive = 3, takes = 4, vary = 0.12, layers = {
 	{ wave = "noise", lp = { 1700, 220, 0.06 }, d = 0.13, drive = 4, gain = 1 },
 	{ wave = "sine", f = { 95, 36, 0.05 }, d = 0.108, gain = 0.74 },
 	{ wave = "fm", f = 183, ratio = 1.57, index = 4, indexDecay = 0.15, d = 0.28, gain = 0.35 },
 	{ wave = "fm", f = 431, ratio = 1.41, index = 2, indexDecay = 0.1, at = 0.012, d = 0.16, gain = 0.16 },
-	{ wave = "crackle", f = 120, bp = 1700, at = 0.05, d = 0.2, gain = 0.3 },
 } }
 
 -- Rock giving way: dry and gritty, with no ring to it.
@@ -216,18 +242,44 @@ sound { id = "explosion", gain = 0.97, big = true, drive = 1.2, takes = 4, vary 
 	{ wave = "fire", shape = { { 40, -1, 0.006, 0.26, 0.34 }, { 90, 0, 0.004, 0.24, 0.3 }, { 250, -7, 0.003, 0.12, 0.2 }, { 1000, -14, 0.002, 0.08, 0.16 }, { 4000, -14, 0.002, 0.06, 0.14 }, { 11000, -20, 0.002, 0.04, 0.1 } }, gusts = { 7, 0.85 }, gain = 0.85, wide = true },
 } }
 
--- Flak bursting: a small one of those, and splinters.
+-- Flak bursting: a small explosion, and splinters.
 sound { id = "airburst", gain = 0.68, drive = 0.8, takes = 4, vary = 0.13, layers = {
 	{ wave = "shock", len = 0.0028, n = 70, spread = 0.018, roll = 0.5, soft = 0.001, gain = 1 },
 	{ wave = "fire", shape = { { 80, -4, 0.002, 0.03, 0.05 }, { 200, 0, 0.002, 0.03, 0.06 }, { 1000, -9, 0.001, 0.02, 0.06 }, { 4000, -11, 0.001, 0.015, 0.07 }, { 11000, -18, 0.001, 0.01, 0.05 } }, gusts = { 7, 0.85 }, gain = 0.6, wide = true },
 	{ wave = "shock", len = 0.0004, n = 14, spread = 0.09, at = 0.05, roll = 0.2, soft = 0, through = { 700, 18, 0.006, 0.3, 0.6 }, gain = 0.2, wide = true },
 } }
 
--- A ship coming apart, the same way: longer, and its plates tumble away.
-sound { id = "ship_death", gain = 1, big = true, drive = 1.2, takes = 2, vary = 0.1, max = 6, layers = {
+-- A big one (the heaviest shells and torpedoes): longer, and what it broke tumbles away.
+sound { id = "explosion_large", gain = 1, big = true, drive = 1.2, takes = 2, vary = 0.1, max = 6, layers = {
 	{ wave = "shock", len = 0.009, n = 460, spread = 0.11, roll = 0.7, soft = 0.0012, gain = 1 },
 	{ wave = "fire", shape = { { 40, -1, 0.006, 0.6, 0.5 }, { 90, 0, 0.004, 0.55, 0.45 }, { 250, -7, 0.003, 0.3, 0.3 }, { 1000, -14, 0.002, 0.2, 0.26 }, { 4000, -14, 0.002, 0.16, 0.24 }, { 11000, -20, 0.002, 0.1, 0.16 } }, gusts = { 7, 0.85 }, gain = 0.9, wide = true },
 	{ wave = "shock", len = 0.0012, n = 40, spread = 0.35, at = 0.14, roll = 0.4, soft = 0.0002, through = { 170, 34, 0.025, 0.35, 0.8 }, gain = 0.3, wide = true },
+} }
+
+-- A piece of metal coming off a bigger one: it snaps, and knocks once as it goes.
+-- Dozens of resonances at once, gone in a twentieth of a second. Two or three
+-- clear ones (fm) were a xylophone.
+sound { id = "breakup", gain = 0.5, drive = 2, takes = 5, vary = 0.14, layers = {
+	{ wave = "noise", lp = { 2200, 450, 0.012 }, d = 0.014, drive = 3, gain = 0.7 },
+	{ wave = "ring", f = 150, n = 50, d = 0.03, damp = 0.3, strike = 1900, tilt = -0.1, burst = 0.002, drive = 1.5, gain = 0.4 },
+	{ wave = "noise", lp = { 1500, 260, 0.03 }, at = 0.075, d = 0.045, drive = 3, gain = 0.7 },
+	{ wave = "shock", len = 0.0026, n = 9, spread = 0.01, at = 0.075, through = { 100, 34, 0.05, 0.45, 0.8 }, gain = 1.3 },
+} }
+
+-- A ship finished off. Nothing explodes: something big in it breaks, and its
+-- engine coughs, each time later and weaker, and stops.
+sound { id = "ship_death", gain = 0.6, drive = 1.4, takes = 4, vary = 0.08, layers = {
+	{ wave = "noise", lp = { 1500, 300, 0.03 }, d = 0.05, drive = 4, gain = 0.9 },
+	{ wave = "shock", len = 0.006, n = 14, spread = 0.022, through = { 62, 36, 0.035, 0.4, 0.6 }, gain = 1 },
+	{ wave = "ring", f = 95, n = 56, d = 0.04, damp = 0.3, strike = 3000, tilt = -0.3, burst = 0.004, drive = 1.5, gain = 0.4 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.15, roll = 0.6, soft = 0.004, through = { 65, 26, 0.022, 0.45, 0.5 }, gain = 0.75 },
+	{ wave = "noise", lp = { 780, 200, 0.05 }, at = 0.15, a = 0.004, d = 0.036, drive = 3, gain = 0.413 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.27, roll = 0.6, soft = 0.004, through = { 60, 26, 0.022, 0.45, 0.5 }, gain = 0.6 },
+	{ wave = "noise", lp = { 660, 200, 0.05 }, at = 0.27, a = 0.004, d = 0.042, drive = 3, gain = 0.33 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.45, roll = 0.6, soft = 0.004, through = { 55, 26, 0.022, 0.45, 0.5 }, gain = 0.42 },
+	{ wave = "noise", lp = { 540, 200, 0.05 }, at = 0.45, a = 0.004, d = 0.048, drive = 3, gain = 0.231 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.72, roll = 0.6, soft = 0.004, through = { 50, 26, 0.022, 0.45, 0.5 }, gain = 0.25 },
+	{ wave = "noise", lp = { 420, 200, 0.05 }, at = 0.72, a = 0.004, d = 0.054, drive = 3, gain = 0.138 },
 } }
 
 -- Ship and station ------------------------------------------------------------
@@ -415,6 +467,132 @@ sound { id = "alarm", gain = 0.46, drive = 1.5, vary = 0, takes = 1, lp = 2600, 
 	{ wave = "noise", bp = 700, q = 0.6, a = 0.012, h = 0.28, d = 0.014, trem = { 23, 0.9 }, drive = 2, gain = 0.2 },
 } }
 
+-- In a fight: what you need to know ------------------------------------------
+
+-- A missile after you: one stab of the armour klaxon, pitched up.
+-- src/sound.lua sends them faster the closer it is.
+sound { id = "missile_warning", gain = 0.28, drive = 1.5, vary = 0, takes = 1, lp = 2800, layers = {
+	{ wave = "stack", f = { 170, 265, 0.015 }, n = 24, slope = 0.3, voices = 2, wobble = { 60, 0.02 }, bp = 760, q = 1, a = 0.004, h = 0.05, d = 0.01, drive = 3, gain = 0.7 },
+	{ wave = "stack", f = { 170, 265, 0.015 }, n = 24, slope = 0.3, voices = 2, wobble = { 60, 0.02 }, bp = 1550, q = 2.2, a = 0.004, h = 0.05, d = 0.01, drive = 3, gain = 0.4 },
+} }
+
+-- Flares: three pops out of the hull, and nothing after: hiss sounded like fire.
+sound { id = "flares", gain = 0.42, drive = 0.6, vary = 0.03, layers = {
+	{ wave = "shock", n = 5, len = 0.0022, spread = 0.005, through = { 150, 18, 0.02, 0.5, 0.6 }, gain = 1 },
+	{ wave = "struck", object = "crate", pitch = 1.1, from = 30, gain = 0.45 },
+	{ wave = "shock", n = 5, len = 0.001964, spread = 0.005, at = 0.11, through = { 168, 18, 0.02, 0.5, 0.6 }, gain = 0.9 },
+	{ wave = "struck", object = "crate", at = 0.11, pitch = 1.232, from = 30, gain = 0.405 },
+	{ wave = "shock", n = 5, len = 0.002366, spread = 0.005, at = 0.235, through = { 139.5, 18, 0.02, 0.5, 0.6 }, gain = 0.95 },
+	{ wave = "struck", object = "crate", at = 0.235, pitch = 1.023, from = 30, gain = 0.4275 },
+} }
+
+-- The trigger, and a breech with nothing in it: ka-chk.
+sound { id = "dry_fire", gain = 0.26, vary = 0.03, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.7, from = 27, upto = 55, gain = 0.8 },
+	{ wave = "struck", object = "knock", at = 0.004, pitch = 1.1, gain = 0.4 },
+	{ wave = "struck", object = "latch", at = 0.085, pitch = 0.55, from = 27, gain = 1 },
+	{ wave = "struck", object = "crate", at = 0.088, pitch = 1.3, from = 30, gain = 0.35 },
+} }
+
+-- Something from the hold being used: a ratchet pulled, let back and pulled,
+-- a second of it at a time. Then a plate pressed home, or the tool dropped.
+sound { id = "mend", gain = 0.34, vary = 0.03, layers = {
+	{ wave = "struck", object = "latch", from = 27, upto = 45, long = 0.6, rattle = { 16.8, 24, 0.05, 0.3 }, gain = 0.5 },
+	{ wave = "struck", object = "click", pitch = 0.9, from = 80, upto = 100, long = 0.6, rattle = { 16.8, 24, 0.05, 0.3 }, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.44, from = 27, upto = 45, long = 0.6, rattle = { 29.4, 42, 0.05, 0.16 }, gain = 0.225 },
+	{ wave = "struck", object = "click", at = 0.44, pitch = 0.9, from = 80, upto = 100, long = 0.6, rattle = { 29.4, 42, 0.05, 0.16 }, gain = 0.225 },
+	{ wave = "struck", object = "latch", at = 0.68, from = 27, upto = 45, long = 0.6, rattle = { 16.8, 24, 0.05, 0.24 }, gain = 0.45 },
+	{ wave = "struck", object = "click", at = 0.68, pitch = 0.9, from = 80, upto = 100, long = 0.6, rattle = { 16.8, 24, 0.05, 0.24 }, gain = 0.45 },
+} }
+
+sound { id = "mend_done", gain = 0.34, vary = 0.03, layers = {
+	{ wave = "struck", object = "plate", pitch = 1.3, upto = 40, long = 0.35, gain = 0.6 },
+	{ wave = "struck", object = "knock", pitch = 0.7, gain = 0.8 },
+	{ wave = "struck", object = "latch", at = 0.08, pitch = 0.6, from = 27, gain = 0.9 },
+} }
+
+sound { id = "mend_off", gain = 0.24, vary = 0.03, layers = {
+	{ wave = "struck", object = "latch", from = 27, upto = 50, gain = 0.6 },
+	{ wave = "struck", object = "drop", at = 0.07, pitch = 0.9, gain = 0.9 },
+} }
+
+-- Out in space --------------------------------------------------------------
+
+-- A drone back in its bay: it drops in its cradle and the door shuts.
+sound { id = "drone_back", gain = 0.24, vary = 0.03, layers = {
+	{ wave = "struck", object = "tray", gain = 0.8 },
+	{ wave = "struck", object = "latch", at = 0.07, pitch = 0.9, from = 27, gain = 0.5 },
+	{ wave = "struck", object = "knock", at = 0.2, pitch = 0.9, gain = 0.8 },
+	{ wave = "struck", object = "latch", at = 0.21, pitch = 0.65, from = 27, gain = 0.6 },
+} }
+
+-- At the station ------------------------------------------------------------
+
+-- Your ship being repaired, for as long as it takes: someone with an impact
+-- wrench, a bolt at a time. src/sound.lua keeps it in the background, off around
+-- the hull.
+sound { id = "wrench_1", gain = 0.34, drive = 1.4, vary = 0.05, layers = {
+	{ wave = "wrench", f = 520, blows = 15, spin = 0.16, run = 0.85, tone = 0.75, clank = 1, body = 1.5, air = 0.8, a = 0.004, h = 0.91, d = 0.07, gain = 1 },
+} }
+
+sound { id = "wrench_2", gain = 0.34, drive = 1.4, vary = 0.05, layers = {
+	{ wave = "wrench", f = 520, blows = 15, spin = 0.16, run = 0.5, tone = 0.75, clank = 1, body = 1.5, air = 0.8, a = 0.004, h = 0.56, d = 0.07, gain = 1 },
+} }
+
+sound { id = "wrench_3", gain = 0.34, drive = 1.4, vary = 0.05, layers = {
+	{ wave = "wrench", f = 520, blows = 15, spin = 0.16, run = 1.2, tone = 0.75, clank = 1, body = 1.5, air = 0.8, a = 0.004, h = 1.26, d = 0.07, gain = 1 },
+} }
+
+-- A module fitted: along its rails, home, and two bolts. Taken out: the bolts, and
+-- the rails.
+sound { id = "fit", gain = 0.3, vary = 0.03, room = { 0.3, 0.2, 2400 }, layers = {
+	{ wave = "struck", object = "tray", pitch = 0.8, long = 0.4, rattle = { 60, 95, 0.1, 0.24 }, gain = 0.35 },
+	{ wave = "struck", object = "knock", at = 0.3, pitch = 0.62, gain = 1 },
+	{ wave = "struck", object = "crate", at = 0.3, pitch = 0.8, from = 30, gain = 0.5 },
+	{ wave = "struck", object = "latch", at = 0.47, pitch = 0.5, from = 27, long = 1.4, gain = 0.7 },
+	{ wave = "struck", object = "latch", at = 0.62, pitch = 0.45, from = 27, long = 1.4, gain = 0.8 },
+} }
+
+sound { id = "unfit", gain = 0.28, vary = 0.03, room = { 0.3, 0.2, 2400 }, layers = {
+	{ wave = "struck", object = "latch", pitch = 0.5, from = 27, long = 1.4, gain = 0.75 },
+	{ wave = "struck", object = "latch", at = 0.13, pitch = 0.56, from = 27, long = 1.3, gain = 0.65 },
+	{ wave = "struck", object = "tray", at = 0.27, pitch = 0.75, long = 0.4, rattle = { 95, 55, 0.1, 0.26 }, gain = 0.4 },
+} }
+
+-- Your hands in a hold: a strap off something, and a crate set down. By how big it
+-- is, as with the pickups, and quieter: you hear these most of all.
+sound { id = "up_tiny", gain = 0.108, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 2.08, long = 0.35, hp = 1170, gain = 1 },
+} }
+
+sound { id = "up_small", gain = 0.15, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 1.6, long = 0.5, hp = 900, gain = 1 },
+} }
+
+sound { id = "up_medium", gain = 0.1875, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 1.152, long = 0.7, hp = 648, gain = 1 },
+} }
+
+sound { id = "up_large", gain = 0.2325, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "strap", pitch = 0.832, long = 0.95, hp = 468, gain = 1 },
+} }
+
+sound { id = "down_tiny", gain = 0.1224, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 1.95, long = 0.35, gain = 1 },
+} }
+
+sound { id = "down_small", gain = 0.17, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 1.5, long = 0.5, gain = 1 },
+} }
+
+sound { id = "down_medium", gain = 0.2125, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 1.08, long = 0.7, gain = 1 },
+} }
+
+sound { id = "down_large", gain = 0.2635, vary = 0.05, takes = 4, layers = {
+	{ wave = "struck", object = "crate", pitch = 0.78, long = 0.95, gain = 1 },
+} }
+
 -- Shot at while flying: a gate or mass driver letting go.
 sound { id = "launch", gain = 0.95, drive = 2.5, vary = 0.04, takes = 2, layers = {
 	{ wave = "sine", f = { 60, 25, 0.3 }, d = 0.3, gain = 0.93 },
@@ -503,6 +681,53 @@ sound { id = "say_t", gain = 0.14, vary = 0.06, lp = 3000, layers = {
 sound { id = "say_end", gain = 0.14, vary = 0.05, takes = 2, lp = 2200, layers = {
 	{ wave = "noise", bp = 1100, q = 0.7, h = 0.05, d = 0.008, rough = { 120, 0.8 }, drive = 2, gain = 1 },
 	{ wave = "struck", object = "click", at = 0.06, pitch = 0.65, from = 80, gain = 0.5 },
+} }
+
+-- A job done, and one that fell through, along the line of EVE Online's message
+-- notice: one almost pure tone struck softly, and echoes that swell in under its fade,
+-- each a fifth further up (done) or down (failed). A plain ding with a bent pitch
+-- was turned down, and so was everything on the pocket radio of message.
+sound { id = "job_done", gain = 0.2, vary = 0, takes = 1, room = { 0.9, 0.24, 2400 }, lp = 1800, layers = {
+	{ wave = "sine", f = 415, a = 0.01, d = 0.36, gain = 0.62 },
+	{ wave = "sine", f = 416.66, a = 0.014, d = 0.252, gain = 0.16 },
+	{ wave = "sine", f = 493.85, a = 0.01, d = 0.324, gain = 0.045 },
+	{ wave = "sine", f = 971.1, a = 0.004, d = 0.18, gain = 0.03 },
+	{ wave = "sine", f = 1801.1, a = 0.003, d = 0.126, gain = 0.014 },
+	{ wave = "noise", bp = 477.25, q = 1.1, a = 0.004, d = 0.011, gain = 0.2 },
+	{ wave = "sine", f = 415, at = 0.55, a = 0.06, d = 0.13, gain = 0.16 },
+	{ wave = "sine", f = 417.075, at = 0.57, a = 0.072, d = 0.13, gain = 0.08 },
+	{ wave = "sine", f = 622.5, at = 0.5, a = 0.1, d = 0.2, gain = 0.17 },
+	{ wave = "sine", f = 625.6125, at = 0.52, a = 0.12, d = 0.2, gain = 0.085 },
+	{ wave = "sine", f = 622.5, at = 1, a = 0.13, d = 0.24, gain = 0.12 },
+	{ wave = "sine", f = 625.6125, at = 1.02, a = 0.156, d = 0.24, gain = 0.06 },
+	{ wave = "sine", f = 933.75, at = 1.3, a = 0.12, d = 0.22, gain = 0.05 },
+	{ wave = "sine", f = 938.4187, at = 1.32, a = 0.144, d = 0.22, gain = 0.025 },
+} }
+
+sound { id = "job_failed", gain = 0.2, vary = 0, takes = 1, room = { 0.9, 0.24, 2400 }, lp = 1800, layers = {
+	{ wave = "sine", f = 415, a = 0.01, d = 0.36, gain = 0.62 },
+	{ wave = "sine", f = 416.66, a = 0.014, d = 0.252, gain = 0.16 },
+	{ wave = "sine", f = 493.85, a = 0.01, d = 0.324, gain = 0.045 },
+	{ wave = "sine", f = 971.1, a = 0.004, d = 0.18, gain = 0.03 },
+	{ wave = "sine", f = 1801.1, a = 0.003, d = 0.126, gain = 0.014 },
+	{ wave = "noise", bp = 477.25, q = 1.1, a = 0.004, d = 0.011, gain = 0.2 },
+	{ wave = "sine", f = 415, at = 0.55, a = 0.06, d = 0.13, gain = 0.12 },
+	{ wave = "sine", f = 417.075, at = 0.57, a = 0.072, d = 0.13, gain = 0.06 },
+	{ wave = "sine", f = 276.6667, at = 0.5, a = 0.1, d = 0.2, gain = 0.24 },
+	{ wave = "sine", f = 278.05, at = 0.52, a = 0.12, d = 0.2, gain = 0.12 },
+	{ wave = "sine", f = 276.6667, at = 1, a = 0.13, d = 0.24, gain = 0.17 },
+	{ wave = "sine", f = 278.05, at = 1.02, a = 0.156, d = 0.24, gain = 0.085 },
+	{ wave = "sine", f = 184.4444, at = 1.3, a = 0.12, d = 0.22, gain = 0.12 },
+	{ wave = "sine", f = 185.3667, at = 1.32, a = 0.144, d = 0.22, gain = 0.06 },
+} }
+
+-- A bounty paid out: coins counted onto a tray.
+sound { id = "bounty", gain = 0.25, vary = 0.02, layers = {
+	{ wave = "struck", object = "coins", pitch = 1.1, gain = 0.55 },
+	{ wave = "struck", object = "coins", at = 0.16, gain = 0.6 },
+	{ wave = "struck", object = "coins", at = 0.33, pitch = 0.94, gain = 0.75 },
+	{ wave = "struck", object = "knock", at = 0.335, gain = 0.35 },
+	{ wave = "struck", object = "tray", at = 0.5, pitch = 0.75, gain = 0.55 },
 } }
 
 -- Trade done: ka-ching. The lever's ratchet and the works dropping, a desk

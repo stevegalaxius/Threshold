@@ -27,7 +27,7 @@ local Fields = require("src.fields")
 local Music = require("src.sound.music")
 local Around = require("src.sound.around")
 local L = require("src.locations")
-local sqrt, min, max, abs, exp, floor = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor
+local sqrt, min, max, abs, exp, floor, cos, pi = math.sqrt, math.min, math.max, math.abs, math.exp, math.floor, math.cos, math.pi
 
 local Sound = { on = false, volume = 0.7, musicVolume = 0.35 }
 local thread, inbox, outbox
@@ -202,7 +202,10 @@ local function onExplosion(scene, x, y, radius, damage, cause)
 	if not ox then return end
 	lastBlast, lastBlastX, lastBlastY = nShot, x, y
 	if cause == "airburst" then Sound.at("airburst", (radius / 90) ^ 0.6, 0.55, x + ox, y + oy) return end
-	Sound.at("explosion", max(0.35, min(3.5, (radius / 90) ^ 0.8)), damage > 0 and 1.6 or 1, x + ox, y + oy, 1.2 + radius / 150)
+	-- (no damage: nothing went off, a piece came off or a container came open)
+	if damage <= 0 then Sound.at("breakup", max(0.5, min(1.8, (radius / 60) ^ 0.5)), 0.7, x + ox, y + oy) return end
+	local large = radius >= 130
+	Sound.at(large and "explosion_large" or "explosion", large and min(2, (radius / 170) ^ 0.8) or max(0.35, (radius / 90) ^ 0.8), large and 2 or 1.6, x + ox, y + oy, 1.2 + radius / 150)
 end
 
 local function hullScale(e) return max(0.35, min(3.5, ((e.hull and e.hull.mass or 95) / 95) ^ 0.5)) end
@@ -214,7 +217,7 @@ local function onKill(e)
 	local x, y = e.body:getPosition()
 	-- (its blast was just reported: this one takes its place)
 	if lastBlast and lastBlastX == x and lastBlastY == y then nShot = min(nShot, lastBlast) end
-	Sound.at("ship_death", hullScale(e), 2, x + ox, y + oy, 1.8 + hullScale(e) * 0.4)
+	Sound.at("ship_death", min(2, hullScale(e)), 1.4, x + ox, y + oy, 1.6)
 end
 
 -- A captain's line in the call window, spoken. A new line cuts off the last
@@ -237,12 +240,17 @@ end
 
 local function mine(e) return game ~= nil and e ~= nil and e == game.player end
 
+local dryAt, working, workAt = -1, nil, 0
+
 local listeners = {
 	fire = onFire, hit = onHit, kill = onKill, explosion = onExplosion,
-	impact = function(scene, x, y, target, damage)
+	impact = function(scene, x, y, target, damage, cause)
 		if target.kind == "ship" then return end          -- (reported as a hit)
 		local ox, oy = origin(scene)
-		if ox then Sound.at(target.kind == "asteroid" and "hit_rock" or "hit_metal", max(0.6, min(2, (damage / 20) ^ 0.35)), 0.35, x + ox, y + oy, 1, target.kind ~= "asteroid") end
+		if not ox then return end
+		local rock = target.kind == "asteroid"
+		local id = cause == "laser" and (rock and "burn_rock" or "hit_burn") or rock and "hit_rock" or "hit_metal"
+		Sound.at(id, max(0.6, min(2, (damage / 20) ^ 0.35)), cause == "laser" and 0.5 or 0.35, x + ox, y + oy, 1, not rock)
 	end,
 	rock_broken = function(scene, x, y, radius)
 		local ox, oy = origin(scene)
@@ -260,11 +268,39 @@ local listeners = {
 	-- (the same for every hull: made deeper for a big one, the airlock sounded wrong)
 	dock = function(e) if mine(e) then shot("dock", 1, 0.8, 0, 20000, 0.4) end end,
 	undock = function(e) if mine(e) then shot("undock", 1, 0.8, 0, 20000, 0.4) end end,
+	-- (a held trigger asks again three times a second: once is enough)
+	dry = function(e)
+		if not mine(e) then return end
+		local now = love.timer.getTime()
+		if now - dryAt > 0.5 then shot("dry_fire", 1, 1, 0, 20000, 0.05) end
+		dryAt = now
+	end,
+	flare = function(scene, e)
+		local ox, oy = origin(scene)
+		if not ox then return end
+		local x, y = e.body:getPosition()
+		Sound.at("flares", 1, mine(e) and 0.9 or 0.6, x + ox, y + oy, 1, not mine(e))
+	end,
+	drone_back = function(e) if mine(e) then Sound.ui("drone_back") end end,
+	-- Using something from the hold: a second of work, over and over until it's
+	-- done (playerSounds). What takes no time has only the work.
+	use_finish = function(e)
+		if mine(e) then Sound.ui(working and "mend_done" or "mend") end
+	end,
+	use_cancel = function(e) if mine(e) and working then Sound.ui("mend_off") end end,
+	handled = function(what, item, count)
+		Sound.ui((what == "fit" or what == "unfit") and what or Sound.cargo(what, item, count))
+	end,
 	trade = function() Sound.ui("cash") end,
 	sellship = function() Sound.ui("cash") end,
 	buyship = function() Sound.ui("cash") end,
 	-- someone calling you, or a notice about something
-	notice = function(n) Sound.ui((n.kind == "comms" or n.kind == "robbery") and "message" or "notify") end,
+	notice = function(n) Sound.ui((n.kind == "comms" or n.kind == "robbery") and "message" or n.paid and "bounty" or "notify") end,
+	-- a job from the board, or freight, passengers or a ship you were carrying
+	quest_completed = function() Sound.ui("job_done") end,
+	quest_failed = function() Sound.ui("job_failed") end,
+	contract_done = function() Sound.ui("job_done") end,
+	contract_failed = function() Sound.ui("job_failed") end,
 	window = function(open) Sound.ui(open and "ui_open" or "ui_close") end,
 	said = function(text, who, opening) say(text, who, opening) end,
 }
@@ -367,10 +403,109 @@ end
 
 local flying, alarmAt, beeps, nextBeep = false, 1, 0, 0
 
+-- A missile after you: a pulse from the side it's coming from, faster the
+-- less time there is.
+local nextWarning = 0
+local function missileWarning(p, now)
+	local x, y = p.body:getPosition()
+	local vx, vy = p.body:getLinearVelocity()
+	local left, side
+	for _, m in ipairs(game.projectiles) do
+		if m.target == p and (m.kind == "missile" or m.kind == "torpedo") then
+			local dx, dy = m.x - x, m.y - y
+			local d = sqrt(dx * dx + dy * dy)
+			local closing = max(150, ((vx - m.vx) * dx + (vy - m.vy) * dy) / max(1, d))
+			if not left or d / closing < left then left, side = d / closing, dx / max(1, d) end
+		end
+	end
+	if not left then nextWarning = 0
+	elseif now >= nextWarning then
+		nextWarning = now + max(0.075, min(0.5, left * 0.16))
+		shot("missile_warning", 1, 1, side * 0.6, 20000, 0)
+	end
+end
+
+-- Somebody's round going past you, heard once, where it came closest. (Missiles
+-- and torpedoes have a motor you hear anyway.) Kept beside the rounds, not on them.
+local NEAR, passed = 260, setmetatable({}, { __mode = "k" })
+local function nearMisses(e)
+	local x, y = e.body:getPosition()
+	local vx, vy = e.body:getLinearVelocity()
+	for _, p in ipairs(game.projectiles) do
+		if p.owner ~= e and not passed[p] and (p.kind == "gun" or p.kind == "artillery") then
+			local dx, dy, ux, uy = p.x - x, p.y - y, p.vx - vx, p.vy - vy
+			local ago = (dx * ux + dy * uy) / max(1, ux * ux + uy * uy)      -- seconds since it was closest
+			if ago >= 0 then
+				passed[p] = true
+				dx, dy = dx - ux * ago, dy - uy * ago
+				local d = sqrt(dx * dx + dy * dy)
+				local off = max(0, d - (e.halfLength or 20))
+				-- (one fired from beyond you, away from you, never came past)
+				if ago < 0.1 and off < NEAR and game.time - (p.born or 0) > ago then
+					shot("near_miss", p.kind == "artillery" and 2 or p.size == "S" and 0.8 or 1.1, 0.9 * (1 - off / NEAR) ^ 0.7, dx / max(1, d) * 0.7, 20000, 0.1)
+				end
+			end
+		end
+	end
+end
+
+-- A tractor beam with hold of something, for as long as it has: yours on a
+-- container or a ship, or a station's, gate's or mass driver's on you, which is
+-- bigger. Still looking for something to hold, or reeling in a pickup, it hums.
+local held
+local function beams(p)
+	local load, pulled = p.towTarget, p.dockState and p.dockState.phase == "tractor" or p.driverTractor
+	if load or pulled then voice("tow", "tow", load and 1 or 1.6, 0.5, 0.5, 0, 20000, 0.25, 1, 1, 0, 0)
+	elseif p.intent.tractor then voice("tractor", "tractor", 1, 0.5, 0.4, 0, 20000, 0.2, 1, 1, p.tractorTarget and 1 or 0, 0) end
+	-- (on your berth: it clamps. A container brought aboard says so itself)
+	if held and not load and held.removed and held.kind ~= "container" then Sound.ui("pickup_large") end
+	held = load
+end
+
+-- The police scanning you: a scanner that goes over your ship from end to end and
+-- back, 1.5 s each way, for as long as they do. Without a scanner they only look.
+local PASS, scanFrom = 1.5, nil
+local function scanned(p, now)
+	local ch = p.comms
+	local on = ch and ch.scriptId == "inspection" and ch.listener == p and (ch.node == "scanning" or ch.node == "bribeRefused")
+	if not on or ch.v and ch.v.scanner == false then scanFrom = nil return end
+	scanFrom = scanFrom or now
+	local at = 0.5 - 0.5 * cos((now - scanFrom) / PASS * pi)
+	voice("scan", "scan", 1, 0.5, 0.5, (at - 0.5) * 1.3, 20000, 0.2, 1, 1, at, 0)
+end
+
+-- Your ship in the repair bay: someone at work around the hull while the armor
+-- goes up, a few bolts and a while of nothing. You'll be at something else
+-- meanwhile, so it stays in the background, and nothing close up marks the end.
+-- None while the bay waits for steel. Each: what, seconds to the next, side, how near.
+local BOLTS = {
+	"wrench_1", 1.5, -0.5, 1, "wrench_2", 2.9, -0.45, 0.9, "wrench_3", 3.4, 0.35, 0.8,
+	"wrench_2", 1.1, 0.6, 0.7, "wrench_1", 2.9, 0.55, 0.75, "wrench_3", 4.2, -0.2, 1,
+}
+local armor, armorAt, bolt, nextBolt = nil, -1, 1, nil
+local function repairs(p, now)
+	local order = p.repairOrder
+	if order and armor and (p.armor or 0) > armor then armorAt = now end
+	armor = p.armor
+	if not order then nextBolt = nil
+	elseif now - armorAt < 1 and now >= (nextBolt or 0) then
+		shot(BOLTS[bolt], 1, 0.5 * BOLTS[bolt + 3], BOLTS[bolt + 2], 1700, 0.5)
+		nextBolt = now + BOLTS[bolt + 1]
+		bolt = (bolt + 3) % #BOLTS + 1
+	end
+end
+
 local function playerSounds(p, now)
-	local pulled = p.dockState and p.dockState.phase == "tractor" or p.driverTractor
-	if p.intent.tractor or pulled then
-		voice("tractor", "tractor", 1, 0.5, 0.4, 0, 20000, 0.2, 1, 1, (pulled or p.tractorTarget or p.towTarget) and 1 or 0, 0)
+	missileWarning(p, now)
+	nearMisses(p)
+	beams(p)
+	scanned(p, now)
+	repairs(p, now)
+	local c = p.casting
+	if not c then working = nil
+	elseif (c ~= working or floor(c.t) > workAt) and c.time - c.t > 0.3 then
+		working, workAt = c, floor(c.t)
+		Sound.ui("mend")
 	end
 	-- Air: a planet's atmosphere, or the clouds of a gas giant.
 	local vx, vy = p.body:getLinearVelocity()
@@ -563,6 +698,7 @@ local function wanted()
 		end
 	end
 	for _, s in ipairs({ 0.5, 0.8, 1.3, 1.6, 2 }) do want("explosion", s); want("ship_death", s) end
+	for _, s in ipairs({ 0.5, 0.8, 1.3, 1.6 }) do want("breakup", s) end
 	for _, s in ipairs({ 0.63, 1.6 }) do want("rock_break", s); want("ram", s) end
 	return list
 end

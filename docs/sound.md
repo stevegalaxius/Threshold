@@ -126,6 +126,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
 - **Small real things.** Latches, crates, doors: don't invent them out of `shock` and `tear`.
   A low `shock` is nearly a square wave, which is heard as clipped, and a longer ring to hide that is
   tubular bells. Use `wave = "struck"`, whose resonances are measured from real objects.
+- **Clean.** The collision with less `drive`, a brighter front and a `room` lost all its character. These sounds are driven
+  hard on purpose: leave it in.
 - **Sameness.** Each sound has its own rhythm, length and texture: the scatter gun
   has a pump, the drone a rotor, a trade a counter and a stamp, and the lasers are
   a monitor degaussing.
@@ -136,6 +138,13 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   the top of it), then play it: `Sound.ui(id)` for a screen, `Sound.at(id,
   scale, gain, x, y)` in the world, or a new line in `listeners` in
   `src/sound.lua` for an event.
+- **Blasts:** one explosion for everything that goes off, and `explosion_large` from a radius of 130. Which weapon it came
+  from doesn't need its own.
+- **Things coming apart:** nothing explodes. `ship_death` is something big breaking, and then the engine coughing, each time later and weaker, until it stops.
+  `breakup` is one piece coming off something bigger, a snap and a knock, and does for wrecks, containers and dead satellites by size. Both are
+  plainer and quieter than the collision (`ram`). Tried and turned down: strings of knocks, car crashes rebuilt from noise, anything with the
+  collision's own metal in it (a ship dying was heard as a bump, and a small piece as a xylophone: 83% of it was one note), gusts of noise for
+  the engine failing (wind), and implosions, which were far too dramatic.
 - **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A pickup is one latch and a
   jettison is one strap, each lower, longer (`long`) and louder the bigger it is. One object in four sizes
   is what makes a set: four different objects didn't match, and one hit laid over them was all you heard.
@@ -148,6 +157,30 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   come from one pocket radio, after the PDA in S.T.A.L.K.E.R., and `comms` is the line opening; a pager's buzz was
   turned down twice. The till (`cash`) needs all of its parts to be heard as one: a ratchet, a bell
   around 2.4 kHz that rings for a second, and a drawer with coins. A short bell alone wasn't a cash register.
+- **Jobs:** `job_done` and `job_failed` are one soft, low strike after EVE Online's message notice, with echoes
+  that swell in a fifth further up or down each time, for quests and for what you carry on
+  contract (`quest_completed`, `contract_done` and their failures). A bounty payout is a notice marked `paid`, and plays
+  `bounty` instead of `notify`.
+- **Where shots land:** `impact` is emitted for rounds and for pulse lasers (`cause == "laser"`) on anything that isn't a ship: `burn_rock`
+  on rock, `hit_burn` on metal. A beam's own voice changes instead while it touches something.
+- **Near misses:** `nearMisses` in `src/sound.lua` finds the moment somebody else's gun round or shell was closest to you and plays
+  `near_miss` from that side, louder the closer it was. Nothing in the simulation knows about it.
+- **In a fight:** `missile_warning` is one pulse; `missileWarning` in `src/sound.lua` sends them from the
+  missile's side, every 0.5 s far off down to 0.075 s at the end. `dry` and `flare` are events for an empty
+  gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.
+- **Out in space:** both of these last as long as what they stand for, so they are steady sounds and not
+  one-offs. `tow` is a magnet rumbling on one low note for as long as a beam holds something (yours, or a
+  station's, gate's or mass driver's on you, which is bigger); getting louder with the load spoilt it. `scan` is a
+  hospital's magnet scanner hammering through your hull: `scanned` in `src/sound.lua` moves it from end to end and
+  back, and each stretch of the ship has its own beat.
+  Neither may have a chord: one machine's note is fine, but two notes in tune are music, and the pads and
+  the transporter's shimmer that came before these were turned down for it, however good they sounded.
+- **At the station:** `repairs` in `src/sound.lua` runs an impact wrench (`wrench_1` to `wrench_3`) on a bolt
+  every couple of seconds while your armor goes up. It is off around the hull, dull and
+  quiet, with gaps: you hear it for minutes while you do something else. A wrench is the motor stopped by each
+  blow and winding up again, and the puff of air. The blows are noise: with resonances, the same few notes 15
+  times a second were a bone xylophone. `handled` is the event for your hands in a hold (`src/ui/cargo.lua`):
+  `up_*` and `down_*` in four sizes, and `fit` and `unfit` for a module.
 - **Airlock:** docking is air, two bolts and a motor driving the door to its stop; undocking is only the air
   and the door. Both hold one rendering (`seed`), because that take was approved by ear, and both are the
   same for every hull. A motor is pitched (`wave = "stack"`, one shaft speed and its gear teeth); filtered

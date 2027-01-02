@@ -63,6 +63,18 @@ return {
 		if between(t, 0.4, 5.2) then voice(v, "t", "tractor", 1, 0.5, 0.5, 0, 18000, 0.25, 1, 1, between(t, 2.4, 5.2) and 1 or 0, 0) end
 		return { voices = v }
 	end },
+	-- a crate taken in tow, pulled along, let go
+	{ name = "tow", length = 8.5, frame = function(t)
+		local v = {}
+		voice(v, "me", "engine", 0.75, 0.6, 0.39, 0, 18000, 0.08, 1, ramp(t, 2.3, 2.7) - ramp(t, 5, 5.3), 0, 0)
+		if between(t, 0.6, 6.6) then voice(v, "tow", "tow", 1, 0.5, 0.5, 0, 20000, 0.25, 1, 1, 0, 0) end
+		return { voices = v }
+	end },
+	{ name = "scan", length = 7.5, frame = function(t)
+		local v, at = {}, 0.5 - 0.5 * math.cos((t - 0.3) / 1.5 * math.pi)
+		if between(t, 0.3, 6.3) then voice(v, "scan", "scan", 1, 0.5, 0.5, (at - 0.5) * 1.3, 20000, 0.2, 1, 1, at, 0) end
+		return { voices = v }
+	end },
 	{ name = "clouds", length = 9, frame = function(t)
 		local v = {}
 		voice(v, "w", "wind", 1, 0.5, 0.7, 0, 18000, 0.1, 1, 0.15 + 0.85 * ramp(t, 1, 5) - 0.6 * ramp(t, 6.5, 8.5), 0.15, 0)

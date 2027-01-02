@@ -210,7 +210,9 @@ local function fire(game, e, slot, dt)
 				-- range, then down to nothing at max range
 				local t = math.sqrt((hit.x - wx) ^ 2 + (hit.y - wy) ^ 2) / w.range
 				game:damageHit(hit, damage * math.min(1, (1 - t) / 0.6), e, "laser")
-				if not beam then game:spark(hit.x, hit.y, 8, spark)
+				if not beam then
+					game:spark(hit.x, hit.y, 8, spark)
+					events.emit("impact", game, hit.x, hit.y, hit.entity, damage, "laser")
 				elseif love.math.random() < dt * 20 then game:spark(hit.x, hit.y, 3, spark) end
 			end
 			lines[i] = { wx, wy, ex, ey, hit ~= nil }
@@ -267,6 +269,7 @@ local function fire(game, e, slot, dt)
 		slot.empty = true
 		slot.cooldown = 0.3
 		if e.isPlayer then game:toast("OUT OF " .. data.items[slot.ammo].name:upper(), 1.2) end
+		events.emit("dry", e, slot)
 		return
 	end
 	slot.empty = false
@@ -541,6 +544,7 @@ local function updateFlares(game, dt)
 						t.lastFlares = d
 					end
 					if t.isPlayer then game:toast("FLARES", 0.8) end
+					events.emit("flare", game, t)
 				end
 				-- missiles near a fresh flare may go for it
 				local d = t.lastFlares

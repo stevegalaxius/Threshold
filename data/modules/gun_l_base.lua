@@ -16,6 +16,7 @@ module {
 		gimbal = 10,
 		chambers = { "gun" }, kind = "cannon",
 		recoilPct = 3,
+		sound = "fire_gun_large",
 		spread = 1,
 	},
 	art = {
