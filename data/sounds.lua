@@ -518,24 +518,31 @@ sound { id = "say_end", gain = 0.14, vary = 0.05, takes = 2, lp = 2200, layers =
 } }
 
 -- A job done, and one that fell through: a later phone's message tone, two soft
--- electric piano notes going up or down. Each note is struck and rings off, with its
--- overtones dying first. Held notes and buzzy chirps both came out as a Game Boy.
-sound { id = "job_done", gain = 0.19, vary = 0, takes = 1, room = { 0.22, 0.16, 4500 }, lp = 5600, layers = {
-	{ wave = "fm", f = 880, ratio = 1, index = 1.9, indexDecay = 0.08, hp = 450, a = 0.003, d = 0.06, gain = 0.4 },
-	{ wave = "fm", f = 883.08, ratio = 1, index = 1, indexDecay = 0.05, hp = 450, a = 0.004, d = 0.054, gain = 0.24 },
-	{ wave = "sine", f = 3520, a = 0.001, d = 0.03, gain = 0.096 },
-	{ wave = "fm", f = 1318.5, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.13, hp = 450, a = 0.003, d = 0.13, gain = 0.5 },
-	{ wave = "fm", f = 1323.115, ratio = 1, index = 1, indexDecay = 0.05, at = 0.13, hp = 450, a = 0.004, d = 0.117, gain = 0.3 },
-	{ wave = "sine", f = 5274, at = 0.13, a = 0.001, d = 0.03, gain = 0.12 },
+-- electric piano notes going up or down, on the same pocket radio as message: a key,
+-- a small driven speaker, crackle under it, and the channel shutting. Clean, they
+-- belonged to another game; as held notes or buzzy chirps they were a Game Boy.
+sound { id = "job_done", gain = 0.17, vary = 0.02, lp = 4000, layers = {
+	{ wave = "struck", object = "click", pitch = 1.2, from = 80, gain = 0.4 },
+	{ wave = "fm", f = 880, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.02, bp = 1650, q = 0.6, a = 0.002, d = 0.055, rough = { 160, 0.2 }, drive = 1.5, gain = 0.4675 },
+	{ wave = "fm", f = 883.08, ratio = 1, index = 1, indexDecay = 0.05, at = 0.02, bp = 1650, q = 0.6, a = 0.003, d = 0.0495, rough = { 160, 0.2 }, drive = 1.5, gain = 0.2805 },
+	{ wave = "sine", f = 3520, at = 0.02, a = 0.001, d = 0.02, gain = 0.0595 },
+	{ wave = "fm", f = 1318.5, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.15, bp = 1650, q = 0.6, a = 0.002, d = 0.07, rough = { 160, 0.2 }, drive = 1.5, gain = 0.55 },
+	{ wave = "fm", f = 1323.115, ratio = 1, index = 1, indexDecay = 0.05, at = 0.15, bp = 1650, q = 0.6, a = 0.003, d = 0.063, rough = { 160, 0.2 }, drive = 1.5, gain = 0.33 },
+	{ wave = "sine", f = 5274, at = 0.15, a = 0.001, d = 0.02, gain = 0.07 },
+	{ wave = "noise", at = 0.02, bp = 1900, q = 0.7, a = 0.002, h = 0.3, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.07 },
+	{ wave = "noise", at = 0.32, bp = 1500, q = 0.7, a = 0.002, h = 0.07, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.17 },
 } }
 
-sound { id = "job_failed", gain = 0.19, vary = 0, takes = 1, room = { 0.22, 0.16, 4500 }, lp = 5600, layers = {
-	{ wave = "fm", f = 880, ratio = 1, index = 1.9, indexDecay = 0.08, hp = 450, a = 0.003, d = 0.06, gain = 0.4 },
-	{ wave = "fm", f = 883.08, ratio = 1, index = 1, indexDecay = 0.05, hp = 450, a = 0.004, d = 0.054, gain = 0.24 },
-	{ wave = "sine", f = 3520, a = 0.001, d = 0.03, gain = 0.096 },
-	{ wave = "fm", f = 622.3, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.15, hp = 450, a = 0.003, d = 0.15, gain = 0.5 },
-	{ wave = "fm", f = 624.478, ratio = 1, index = 1, indexDecay = 0.05, at = 0.15, hp = 450, a = 0.004, d = 0.135, gain = 0.3 },
-	{ wave = "sine", f = 2489.2, at = 0.15, a = 0.001, d = 0.03, gain = 0.12 },
+sound { id = "job_failed", gain = 0.17, vary = 0.02, lp = 4000, layers = {
+	{ wave = "struck", object = "click", pitch = 1.2, from = 80, gain = 0.4 },
+	{ wave = "fm", f = 880, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.02, bp = 1650, q = 0.6, a = 0.002, d = 0.055, rough = { 160, 0.2 }, drive = 1.5, gain = 0.4675 },
+	{ wave = "fm", f = 883.08, ratio = 1, index = 1, indexDecay = 0.05, at = 0.02, bp = 1650, q = 0.6, a = 0.003, d = 0.0495, rough = { 160, 0.2 }, drive = 1.5, gain = 0.2805 },
+	{ wave = "sine", f = 3520, at = 0.02, a = 0.001, d = 0.02, gain = 0.0595 },
+	{ wave = "fm", f = 622.3, ratio = 1, index = 1.9, indexDecay = 0.08, at = 0.17, bp = 1650, q = 0.6, a = 0.002, d = 0.08, rough = { 160, 0.2 }, drive = 1.5, gain = 0.55 },
+	{ wave = "fm", f = 624.478, ratio = 1, index = 1, indexDecay = 0.05, at = 0.17, bp = 1650, q = 0.6, a = 0.003, d = 0.072, rough = { 160, 0.2 }, drive = 1.5, gain = 0.33 },
+	{ wave = "sine", f = 2489.2, at = 0.17, a = 0.001, d = 0.02, gain = 0.07 },
+	{ wave = "noise", at = 0.02, bp = 1700, q = 0.7, a = 0.002, h = 0.33, d = 0.012, rough = { 120, 0.95 }, drive = 2, gain = 0.07 },
+	{ wave = "noise", at = 0.35, bp = 1100, q = 0.7, a = 0.002, h = 0.15, d = 0.012, rough = { 70, 0.95 }, drive = 2, gain = 0.2 },
 } }
 
 -- A bounty paid out: coins counted onto a tray.
