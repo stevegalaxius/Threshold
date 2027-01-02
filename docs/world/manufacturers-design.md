@@ -1,6 +1,6 @@
 # Ship manufacturers: design
 
-What each ship maker is for in play. Individual hull designs are out of scope. Data of record: `data/manufacturers.lua`; generated table: [`docs/manufacturers.md`](../manufacturers.md).
+What each ship maker is for in play. Hull makers only; module makers are out of scope. Individual hull designs are out of scope. Data of record: `data/manufacturers.lua`; generated table: [`docs/manufacturers.md`](../manufacturers.md).
 
 Status: draft for review (January 2027).
 
@@ -21,7 +21,7 @@ Each maker belongs to a faction and follows that faction's rules for trade and a
 - Jove, Bowman, Black Hexagon and the Brand build no hulls.
 - Red Furnace's line (errand boats, one freighter) doesn't match Zhuhai as the builder of the heaviest hulls.
 - Providence Shipyard (Providence), Red Meridian Shipyard (Triton, Neptune) and UAE-5 (Uranus) are shipyards with no assembly hall.
-- Briggs MFG and Nova Syndicate hulls have no maker entry.
+- Briggs MFG hulls have no maker entry.
 - Nothing but stats distinguishes makers in play.
 
 ## Roster
@@ -36,7 +36,6 @@ Home is the station that builds the hulls. Tier sets defaults for price, reliabi
 | Ferrous Collective | Ferrous Collective Shipyard (Earth) | big house | errand boats, freighters; steel | anyone |
 | Brute Industries | Brute Industries Shipyard (Mercury) | big house | mining and industrial hulls; steel | anyone |
 | Estates Military | Estates Naval Yards (Earth) | service | police and courier hulls; titanium | Estates fleet only |
-| Kepler Avionics | Kepler Avionics Works (Luna, Earth) | modules | the utility line (computers, scanners, tug beams), renamed from Estates Military so it can sell openly | anyone |
 | Apollo Heritage | The Apollo Heritage Foundation (Luna, Earth) | boutique | reissues of old hull designs at high prices | buyers with Estates standing |
 | Cloudline Research | Cloudline Station (Venus) | boutique | medical and survey ships | anyone |
 
@@ -80,7 +79,7 @@ A Diwan hull in anyone else's hands draws Diwan recovery crews.
 | Huygens Marine | Huygens Station (Ganymede, Jupiter) | big house | mid-market general hulls | anyone, on credit |
 | Galilean Salvage Auctions | a Jovian station, to pick | used lot | impounded and written-off hulls of every maker, some with debts attached | anyone |
 
-Huygens sells on credit: small deposit, payments per game hour, repossession if you fall behind. Loki Laboratories (Callisto, Jupiter) stays a laser maker only.
+Huygens sells on credit: small deposit, payments per game hour, repossession if you fall behind.
 
 ### Black Hexagon
 
@@ -119,7 +118,6 @@ Brand hulls draw hostile scans in Estates and Diwan space and are refused repair
 | Maker | Home | Tier | Line |
 |---|---|---|---|
 | Providence Shipyard | Providence Shipyard (Providence) | dealer | sells every open maker's hulls side by side at a small markup, no standing gates; a small line of trainers and first ships |
-| Nova Syndicate | to pick | modules | drones; a second drone source beside Ashgrove (see B-101) |
 | Kit builders | to pick | kit | flat-pack hulls assembled at any hangar; cheap, slow to get flying |
 
 ## Maker bonuses
