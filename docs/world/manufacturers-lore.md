@@ -2,7 +2,7 @@
 
 A design doc, not a spec. It says who the shipbuilders are, why each exists, and what owning one of their hulls should mean in play. Individual hull designs are out of scope. The data of record is `data/manufacturers.lua`; the generated table is [`docs/manufacturers.md`](../manufacturers.md); the powers themselves are in [`lore.md`](lore.md). Where this doc and the lore disagree, the lore wins until the lore is changed.
 
-Status: second draft (January 2027), after review: the Estates, Zhuhai and MACK sections are agreed; Jove gets yards; Red Meridian is a gimmick car company; the roster should be as large as possible. 
+Status: second draft (January 2027), after review: the Estates, Zhuhai and MACK sections are agreed; Jove gets yards; Red Meridian is a tuner with a few bespoke science ships; the roster should be as large as possible. 
 
 ## The thesis
 
@@ -92,21 +92,20 @@ Jove rules no one, and that includes its shipbuilders. **Each member station-sta
 
 **Aesir Dynamics** (Asgard Station, Callisto, Jupiter). Fighters and interceptors sold to bounty hunters, privateers and any power's police that will buy Jovian. *Play:* the best mercenary hulls on open sale; Aesir sells to both sides of every fight and says so. *Voice:* "Victory is a purchase decision."
 
-**Loki Laboratories** (Callisto, Jupiter). Already builds Loki Optics beams; add science and survey hulls here (the science-ship role from the writing inbox). A lab that sells its prototypes to pay for the next one. *Play:* sensor-heavy, fragile ships with odd experimental slots.
+**Loki Laboratories** (Callisto, Jupiter). Builds the Loki Optics beams, and sells experimental prototype hulls to pay for the next one: fragile, sensor-heavy, odd slots. Dedicated science ships stay with Red Meridian.
 
 **Galilean Salvage Auctions** (a Jovian station, to pick). Impounded and written-off hulls of every maker, some with debts attached (the lore: "the impoundment is advertised for resale"). Not a builder, but Jove's biggest ship seller and the place rare hulls turn up.
 
 ### Black Hexagon: Red Meridian
 
-**Red Meridian** (Red Meridian Shipyard, Triton, Neptune). A vanity car company that happens to build spaceships: the DeLorean and TVR of the system. The Harland family's pet project, led by a string of flamboyant managing directors, each announcing a revolutionary model that arrives late, in small numbers, and with faults. Black Hexagon pays the bills because it would be embarrassing not to.
+**Red Meridian** (Red Meridian Shipyard, Triton, Neptune). A tuner, like Saleen or RUF: it takes other makers' hulls and rebuilds them into something faster, tougher and far more expensive, and it builds a few ships of its own that nobody else would. The Harland family's pet project: small, skilled, proud, never quite profitable, kept afloat by Black Hexagon.
 
-- **Every hull has a gimmick.** Gull-wing docking clamps, a cockpit that faces backward, a hull that changes colour with its heat, an overboost that doubles thrust and sometimes wrecks the engine, a drive tuned to sound impressive on comms. The gimmick is real and occasionally useful. Nobody else would build it.
-- **Beautiful, fast, unreliable.** Top-tier looks and straight-line speed; electrics that fail; parts only at Triton, and late.
-- **A cult.** Owners hail each other on comms, a used Red Meridian is worth more than a new one, and an owners' club (notables, news) is a ready quest source.
-- **The business never works.** Collapse and rescue in the news: production halts, a new managing director is appointed, a "continuation series" is announced. A quest could have the player fly the last hull off the line before the receivers arrive.
-- **The steady business is boring.** Black Hexagon's cold-storage freighters are the one Red Meridian hull that makes money, built without gimmicks and never advertised.
+- **Tuned hulls are most of the line.** A Red Meridian Longhorn or Red Meridian Praetor starts as a MACK or Intaki hull bought in, stripped to the frame and rebuilt with composite, better drives and hand-fitted parts. Recognisably the original, clearly better, twice the price. This is badge engineering at the top end (see "How to cram them in"), so most of the line needs no new art.
+- **A few bespoke originals.** Science and survey ships (the existing plan), built one at a time for research stations and whoever can pay, plus the occasional halo hull that exists mostly to be talked about.
+- **Black Hexagon's haulers.** Cold-storage freighters for Black Hexagon's own runs: the one steady order, built without fuss and never advertised.
+- **Built in small numbers.** Parts are cheapest at Triton, deliveries are late, and the tuned versions hold their value better than the hulls they started as.
 
-*Voice:* "The future, hand-built. Delivery is estimated." / "The Stellar 3 has been delayed so that it can be perfected."
+*Voice:* "We start where the factory stopped." / "Delivery is estimated."
 
 ### Bowman Atmospherics: the drive in every ship
 
@@ -174,14 +173,14 @@ In rough order of value for the effort.
 4. **Supply chains that make news.** Yards already depend on frames and electronics. A steel shortage should delay Ferrous and Red Furnace deliveries and show in the papers, each in its own voice. This mostly exists; the news hook is the new part.
 5. **Resale by maker.** MACK holds value, Intaki loses it fast, AMW is worth a lot at home and little abroad. Feeds the used market in `src/dealers.lua`.
 6. **Jove's auction house.** New content, bigger job; ties into impoundment and the salvage and insurance firm in the writing inbox.
-7. **Red Meridian gimmicks and collapses.** One signature quirk per hull, and the yard's bust-and-rescue cycle in the news.
+7. **Red Meridian tuned hulls.** Other makers' hulls rebuilt at Triton, as a stat and price upgrade on the base hull.
 8. **Badge engineering and tiers.** The roster multiplier (see "How to cram them in").
 
 ## Decisions wanted
 
 1. Which new makers go in first. Recommendation: Red Meridian, Kyrakos and Huygens (Jove), Briggs and Spur Yard (the Brand), Kepler Avionics, then the rest.
 2. Badge engineering (one hull, several makers) as the main way to grow the roster. Recommended.
-3. Which Red Meridian gimmicks to build first. Recommendation: the overboost and the heat-colour hull, both small.
+3. Which hulls Red Meridian tunes first. Recommendation: one MACK and one Intaki, plus the existing science-ship plan.
 4. Huygens finance and repossession as a mechanic, or lore only for now.
 5. Bowman: drives plus contractor-issue hulls (recommended), or drives only.
 6. Which cross-cutting proposals go to the backlog first (recommended: home-space repairs and dealer gates).
