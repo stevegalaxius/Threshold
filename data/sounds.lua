@@ -634,26 +634,42 @@ sound { id = "say_end", gain = 0.14, vary = 0.05, takes = 2, lp = 2200, layers =
 	{ wave = "struck", object = "click", at = 0.06, pitch = 0.65, from = 80, gain = 0.5 },
 } }
 
--- A job done, and one that fell through: the same soft ding, after EVE Online's
--- notices, and its fade bends up or down. It comes on over a few milliseconds and its
--- overtones are faint and gone first, so it's round and not a bell. Not the pocket
--- radio of message: these were too high on it, and too much of a beep.
-sound { id = "job_done", gain = 0.2, vary = 0, takes = 1, room = { 0.35, 0.18, 3200 }, lp = 4200, layers = {
-	{ wave = "sine", f = { 466, 538.3944, 0.28 }, a = 0.007, d = 0.2, gain = 0.62 },
-	{ wave = "sine", f = { 467.398, 540.0095, 0.28 }, a = 0.02, d = 0.24, gain = 0.2 },
-	{ wave = "sine", f = { 932.932, 1077.866, 0.28 }, a = 0.004, d = 0.09, gain = 0.24 },
-	{ wave = "sine", f = { 1393.34, 1609.799, 0.28 }, a = 0.003, d = 0.026, gain = 0.17 },
-	{ wave = "sine", f = { 2339.32, 2702.74, 0.28 }, a = 0.002, d = 0.008, gain = 0.1 },
-	{ wave = "sine", f = 155, a = 0.004, d = 0.045, gain = 0.2 },
+-- A job done, and one that fell through, along the line of EVE Online's message
+-- notice: one almost pure tone struck softly, and echoes that swell in under its fade,
+-- each a fifth further up (done) or down (failed). A plain ding with a bent pitch
+-- was turned down, and so was everything on the pocket radio of message.
+sound { id = "job_done", gain = 0.2, vary = 0, takes = 1, room = { 0.9, 0.24, 2400 }, lp = 1800, layers = {
+	{ wave = "sine", f = 415, a = 0.01, d = 0.36, gain = 0.62 },
+	{ wave = "sine", f = 416.66, a = 0.014, d = 0.252, gain = 0.16 },
+	{ wave = "sine", f = 493.85, a = 0.01, d = 0.324, gain = 0.045 },
+	{ wave = "sine", f = 971.1, a = 0.004, d = 0.18, gain = 0.03 },
+	{ wave = "sine", f = 1801.1, a = 0.003, d = 0.126, gain = 0.014 },
+	{ wave = "noise", bp = 477.25, q = 1.1, a = 0.004, d = 0.011, gain = 0.2 },
+	{ wave = "sine", f = 415, at = 0.55, a = 0.06, d = 0.13, gain = 0.16 },
+	{ wave = "sine", f = 417.075, at = 0.57, a = 0.072, d = 0.13, gain = 0.08 },
+	{ wave = "sine", f = 622.5, at = 0.5, a = 0.1, d = 0.2, gain = 0.17 },
+	{ wave = "sine", f = 625.6125, at = 0.52, a = 0.12, d = 0.2, gain = 0.085 },
+	{ wave = "sine", f = 622.5, at = 1, a = 0.13, d = 0.24, gain = 0.12 },
+	{ wave = "sine", f = 625.6125, at = 1.02, a = 0.156, d = 0.24, gain = 0.06 },
+	{ wave = "sine", f = 933.75, at = 1.3, a = 0.12, d = 0.22, gain = 0.05 },
+	{ wave = "sine", f = 938.4187, at = 1.32, a = 0.144, d = 0.22, gain = 0.025 },
 } }
 
-sound { id = "job_failed", gain = 0.2, vary = 0, takes = 1, room = { 0.35, 0.18, 3200 }, lp = 4200, layers = {
-	{ wave = "sine", f = { 466, 391.8577, 0.28 }, a = 0.007, d = 0.2, gain = 0.62 },
-	{ wave = "sine", f = { 467.398, 393.0333, 0.28 }, a = 0.02, d = 0.24, gain = 0.2 },
-	{ wave = "sine", f = { 932.932, 784.4992, 0.28 }, a = 0.004, d = 0.09, gain = 0.24 },
-	{ wave = "sine", f = { 1393.34, 1171.655, 0.28 }, a = 0.003, d = 0.026, gain = 0.17 },
-	{ wave = "sine", f = { 2339.32, 1967.126, 0.28 }, a = 0.002, d = 0.008, gain = 0.1 },
-	{ wave = "sine", f = 155, a = 0.004, d = 0.045, gain = 0.2 },
+sound { id = "job_failed", gain = 0.2, vary = 0, takes = 1, room = { 0.9, 0.24, 2400 }, lp = 1800, layers = {
+	{ wave = "sine", f = 415, a = 0.01, d = 0.36, gain = 0.62 },
+	{ wave = "sine", f = 416.66, a = 0.014, d = 0.252, gain = 0.16 },
+	{ wave = "sine", f = 493.85, a = 0.01, d = 0.324, gain = 0.045 },
+	{ wave = "sine", f = 971.1, a = 0.004, d = 0.18, gain = 0.03 },
+	{ wave = "sine", f = 1801.1, a = 0.003, d = 0.126, gain = 0.014 },
+	{ wave = "noise", bp = 477.25, q = 1.1, a = 0.004, d = 0.011, gain = 0.2 },
+	{ wave = "sine", f = 415, at = 0.55, a = 0.06, d = 0.13, gain = 0.12 },
+	{ wave = "sine", f = 417.075, at = 0.57, a = 0.072, d = 0.13, gain = 0.06 },
+	{ wave = "sine", f = 276.6667, at = 0.5, a = 0.1, d = 0.2, gain = 0.24 },
+	{ wave = "sine", f = 278.05, at = 0.52, a = 0.12, d = 0.2, gain = 0.12 },
+	{ wave = "sine", f = 276.6667, at = 1, a = 0.13, d = 0.24, gain = 0.17 },
+	{ wave = "sine", f = 278.05, at = 1.02, a = 0.156, d = 0.24, gain = 0.085 },
+	{ wave = "sine", f = 184.4444, at = 1.3, a = 0.12, d = 0.22, gain = 0.12 },
+	{ wave = "sine", f = 185.3667, at = 1.32, a = 0.144, d = 0.22, gain = 0.06 },
 } }
 
 -- A bounty paid out: coins counted onto a tray.

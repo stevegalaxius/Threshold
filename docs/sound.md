@@ -148,8 +148,8 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   come from one pocket radio, after the PDA in S.T.A.L.K.E.R., and `comms` is the line opening; a pager's buzz was
   turned down twice. The till (`cash`) needs all of its parts to be heard as one: a ratchet, a bell
   around 2.4 kHz that rings for a second, and a drawer with coins. A short bell alone wasn't a cash register.
-- **Jobs:** `job_done` and `job_failed` are one soft, low ding after EVE Online's notices, whose fade bends up
-  or down (on the PDA's radio they were too high and too much of a beep), for quests and for what you carry on
+- **Jobs:** `job_done` and `job_failed` are one soft, low strike after EVE Online's message notice, with echoes
+  that swell in a fifth further up or down each time, for quests and for what you carry on
   contract (`quest_completed`, `contract_done` and their failures). A bounty payout is a notice marked `paid`, and plays
   `bounty` instead of `notify`.
 - **In a fight:** `missile_warning` is one pulse; `missileWarning` in `src/sound.lua` sends them from the
