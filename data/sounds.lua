@@ -101,6 +101,14 @@ sound { id = "fire_gun", gain = 0.72, muted = true, drive = 1.6, takes = 5, vary
 	{ wave = "fire", shape = { { 60, -3, 0.001, 0.025, 0.05 }, { 140, 0, 0.001, 0.025, 0.045 }, { 500, -7, 0.001, 0.012, 0.03 }, { 2000, -9, 0.0005, 0.006, 0.03 }, { 9000, -14, 0.0005, 0.004, 0.022 } }, gusts = { 5, 0.8 }, gain = 0.7, wide = true },
 } }
 
+-- The heavy twin: two barrels taking turns, eight shots a second, so each is over
+-- quickly, and you hear the breech shut between them.
+sound { id = "fire_gun_large", gain = 0.8, muted = true, drive = 1.7, takes = 5, vary = 0.07, layers = {
+	{ wave = "shock", len = 0.0042, n = 80, spread = 0.013, roll = 0.45, soft = 0.0008, gain = 1 },
+	{ wave = "fire", shape = { { 48, -2, 0.001, 0.02, 0.03 }, { 110, 0, 0.001, 0.02, 0.032 }, { 400, -7, 0.001, 0.01, 0.025 }, { 1800, -9, 0.0005, 0.006, 0.025 }, { 9000, -14, 0.0005, 0.004, 0.02 } }, gusts = { 5, 0.8 }, gain = 0.7, wide = true },
+	{ wave = "shock", len = 0.0013, n = 7, spread = 0.005, at = 0.058, through = { 230, 26, 0.016, 0.4, 0.85 }, gain = 1 },
+} }
+
 -- Explosive shells: a big one.
 sound { id = "fire_artillery", gain = 0.92, muted = true, drive = 1.6, takes = 3, vary = 0.08, layers = {
 	{ wave = "shock", len = 0.0055, n = 200, spread = 0.035, roll = 0.6, soft = 0.0009, gain = 1 },
@@ -171,6 +179,15 @@ sound { id = "hit_burn", gain = 0.46, takes = 4, vary = 0.12, layers = {
 	{ wave = "fire", shape = { { 300, -8, 0.03, 0.15, 0.06 }, { 1200, 0, 0.03, 0.15, 0.06 }, { 5000, -6, 0.03, 0.15, 0.05 } }, gusts = { 9, 0.35 }, gain = 0.4, wide = true },
 } }
 
+-- A pulse laser on rock: a bit of the face bursts off and the grit runs down.
+-- (On metal it is hit_burn.)
+sound { id = "burn_rock", gain = 0.6, drive = 1.6, takes = 4, vary = 0.14, layers = {
+	{ wave = "noise", bp = { 2200, 800, 0.02 }, q = 0.6, a = 0.001, d = 0.014, drive = 2, gain = 0.6 },
+	{ wave = "noise", lp = 300, a = 0.002, d = 0.032, drive = 3, gain = 0.7 },
+	{ wave = "grains", lo = 500, hi = 2800, rate = 380, len = 0.003, at = 0.006, a = 0.01, h = 0.05, d = 0.07, gain = 0.7, wide = true },
+	{ wave = "grains", lo = 180, hi = 900, rate = 90, len = 0.006, at = 0.03, a = 0.02, h = 0.07, d = 0.12, gain = 0.75, wide = true },
+} }
+
 -- A round on someone else's ship: a soft double thud, no metal in it.
 sound { id = "hit_other", gain = 0.5, takes = 5, vary = 0.14, lp = 1100, layers = {
 	{ wave = "noise", bp = { 900, 190, 0.035 }, q = 0.7, a = 0.006, d = 0.024, gain = 0.8, wide = true },
@@ -189,6 +206,13 @@ sound { id = "hit_own", gain = 0.6, drive = 1.8, takes = 5, vary = 0.16, layers 
 sound { id = "burn_own", gain = 0.42, takes = 4, vary = 0.12, layers = {
 	{ wave = "grains", lo = 1800, hi = 9000, rate = 520, len = 0.0014, a = 0.03, h = 0.16, d = 0.06, gain = 0.9, wide = true },
 	{ wave = "fire", shape = { { 900, -12, 0.03, 0.15, 0.05 }, { 3500, 0, 0.03, 0.15, 0.05 }, { 12000, -4, 0.03, 0.15, 0.04 } }, gusts = { 9, 0.35 }, gain = 0.4, wide = true },
+} }
+
+-- A round going past your hull: the crack it drags along, and it's gone.
+sound { id = "near_miss", gain = 0.6, drive = 1.2, takes = 5, vary = 0.14, layers = {
+	{ wave = "shock", len = 0.0007, n = 4, spread = 0.002, roll = 0.4, soft = 0.0002, gain = 1 },
+	{ wave = "noise", bp = { 2600, 900, 0.03 }, q = 0.7, at = 0.001, a = 0.001, d = 0.024, drive = 1, gain = 0.55, wide = true },
+	{ wave = "shock", len = 0.002, n = 14, spread = 0.03, at = 0.012, roll = 0.4, soft = 0.002, gain = 0.3, wide = true },
 } }
 
 -- Two hulls meeting. (It had crackle after it, which sounded like the audio clipping.)
@@ -243,14 +267,19 @@ sound { id = "breakup", gain = 0.5, drive = 2, takes = 5, vary = 0.14, layers = 
 } }
 
 -- A ship finished off. Nothing explodes: something big in it breaks, and its
--- motors run down. They are the airlock's motor (harmonics of a shaft, with the
--- gear teeth on top): filtered noise in its place was only wind.
+-- engine coughs, each time later and weaker, and stops.
 sound { id = "ship_death", gain = 0.6, drive = 1.4, takes = 4, vary = 0.08, layers = {
 	{ wave = "noise", lp = { 1500, 300, 0.03 }, d = 0.05, drive = 4, gain = 0.9 },
 	{ wave = "shock", len = 0.006, n = 14, spread = 0.022, through = { 62, 36, 0.035, 0.4, 0.6 }, gain = 1 },
 	{ wave = "ring", f = 95, n = 56, d = 0.04, damp = 0.3, strike = 3000, tilt = -0.3, burst = 0.004, drive = 1.5, gain = 0.4 },
-	{ wave = "stack", f = { 98, 19, 0.3 }, n = 30, slope = 0.75, voices = 1, detune = 0, wobble = { 11, 0.03 }, trem = { 15, 0.35 }, lp = { 2000, 420, 0.35 }, at = 0.03, a = 0.02, h = 0.3, d = 0.17, gain = 0.42 },
-	{ wave = "stack", f = { 1078, 209, 0.3 }, n = 4, slope = 1.2, voices = 1, detune = 0, wobble = { 11, 0.03 }, trem = { 15, 0.4 }, lp = 2600, at = 0.03, a = 0.03, h = 0.25, d = 0.16, gain = 0.05 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.15, roll = 0.6, soft = 0.004, through = { 65, 26, 0.022, 0.45, 0.5 }, gain = 0.75 },
+	{ wave = "noise", lp = { 780, 200, 0.05 }, at = 0.15, a = 0.004, d = 0.036, drive = 3, gain = 0.413 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.27, roll = 0.6, soft = 0.004, through = { 60, 26, 0.022, 0.45, 0.5 }, gain = 0.6 },
+	{ wave = "noise", lp = { 660, 200, 0.05 }, at = 0.27, a = 0.004, d = 0.042, drive = 3, gain = 0.33 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.45, roll = 0.6, soft = 0.004, through = { 55, 26, 0.022, 0.45, 0.5 }, gain = 0.42 },
+	{ wave = "noise", lp = { 540, 200, 0.05 }, at = 0.45, a = 0.004, d = 0.048, drive = 3, gain = 0.231 },
+	{ wave = "shock", len = 0.0075, n = 16, spread = 0.02, at = 0.72, roll = 0.6, soft = 0.004, through = { 50, 26, 0.022, 0.45, 0.5 }, gain = 0.25 },
+	{ wave = "noise", lp = { 420, 200, 0.05 }, at = 0.72, a = 0.004, d = 0.054, drive = 3, gain = 0.138 },
 } }
 
 -- Ship and station ------------------------------------------------------------

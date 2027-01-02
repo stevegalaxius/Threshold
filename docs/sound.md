@@ -140,7 +140,7 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   `src/sound.lua` for an event.
 - **Blasts:** one explosion for everything that goes off, and `explosion_large` from a radius of 130. Which weapon it came
   from doesn't need its own.
-- **Things coming apart:** nothing explodes. `ship_death` is something big breaking and then the ship's motors running down.
+- **Things coming apart:** nothing explodes. `ship_death` is something big breaking, and then the engine coughing, each time later and weaker, until it stops.
   `breakup` is one piece coming off something bigger, a snap and a knock, and does for wrecks, containers and dead satellites by size. Both are
   plainer and quieter than the collision (`ram`). Tried and turned down: strings of knocks, car crashes rebuilt from noise, anything with the
   collision's own metal in it (a ship dying was heard as a bump, and a small piece as a xylophone: 83% of it was one note), gusts of noise for
@@ -161,6 +161,10 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   that swell in a fifth further up or down each time, for quests and for what you carry on
   contract (`quest_completed`, `contract_done` and their failures). A bounty payout is a notice marked `paid`, and plays
   `bounty` instead of `notify`.
+- **Where shots land:** `impact` is emitted for rounds and for pulse lasers (`cause == "laser"`) on anything that isn't a ship: `burn_rock`
+  on rock, `hit_burn` on metal. A beam's own voice changes instead while it touches something.
+- **Near misses:** `nearMisses` in `src/sound.lua` finds the moment somebody else's gun round or shell was closest to you and plays
+  `near_miss` from that side, louder the closer it was. Nothing in the simulation knows about it.
 - **In a fight:** `missile_warning` is one pulse; `missileWarning` in `src/sound.lua` sends them from the
   missile's side, every 0.5 s far off down to 0.075 s at the end. `dry` and `flare` are events for an empty
   gun and for flares. Using something from the hold plays `mend` once a second, then `mend_done` or `mend_off`.

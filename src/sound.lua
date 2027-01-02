@@ -244,10 +244,13 @@ local dryAt, working, workAt = -1, nil, 0
 
 local listeners = {
 	fire = onFire, hit = onHit, kill = onKill, explosion = onExplosion,
-	impact = function(scene, x, y, target, damage)
+	impact = function(scene, x, y, target, damage, cause)
 		if target.kind == "ship" then return end          -- (reported as a hit)
 		local ox, oy = origin(scene)
-		if ox then Sound.at(target.kind == "asteroid" and "hit_rock" or "hit_metal", max(0.6, min(2, (damage / 20) ^ 0.35)), 0.35, x + ox, y + oy, 1, target.kind ~= "asteroid") end
+		if not ox then return end
+		local rock = target.kind == "asteroid"
+		local id = cause == "laser" and (rock and "burn_rock" or "hit_burn") or rock and "hit_rock" or "hit_metal"
+		Sound.at(id, max(0.6, min(2, (damage / 20) ^ 0.35)), cause == "laser" and 0.5 or 0.35, x + ox, y + oy, 1, not rock)
 	end,
 	rock_broken = function(scene, x, y, radius)
 		local ox, oy = origin(scene)
@@ -422,6 +425,30 @@ local function missileWarning(p, now)
 	end
 end
 
+-- Somebody's round going past you, heard once, where it came closest. (Missiles
+-- and torpedoes have a motor you hear anyway.) Kept beside the rounds, not on them.
+local NEAR, passed = 260, setmetatable({}, { __mode = "k" })
+local function nearMisses(e)
+	local x, y = e.body:getPosition()
+	local vx, vy = e.body:getLinearVelocity()
+	for _, p in ipairs(game.projectiles) do
+		if p.owner ~= e and not passed[p] and (p.kind == "gun" or p.kind == "artillery") then
+			local dx, dy, ux, uy = p.x - x, p.y - y, p.vx - vx, p.vy - vy
+			local ago = (dx * ux + dy * uy) / max(1, ux * ux + uy * uy)      -- seconds since it was closest
+			if ago >= 0 then
+				passed[p] = true
+				dx, dy = dx - ux * ago, dy - uy * ago
+				local d = sqrt(dx * dx + dy * dy)
+				local off = max(0, d - (e.halfLength or 20))
+				-- (one fired from beyond you, away from you, never came past)
+				if ago < 0.1 and off < NEAR and game.time - (p.born or 0) > ago then
+					shot("near_miss", p.kind == "artillery" and 2 or p.size == "S" and 0.8 or 1.1, 0.9 * (1 - off / NEAR) ^ 0.7, dx / max(1, d) * 0.7, 20000, 0.1)
+				end
+			end
+		end
+	end
+end
+
 -- A tractor beam with hold of something, for as long as it has: yours on a
 -- container or a ship, or a station's, gate's or mass driver's on you, which is
 -- bigger. Still looking for something to hold, or reeling in a pickup, it hums.
@@ -470,6 +497,7 @@ end
 
 local function playerSounds(p, now)
 	missileWarning(p, now)
+	nearMisses(p)
 	beams(p)
 	scanned(p, now)
 	repairs(p, now)

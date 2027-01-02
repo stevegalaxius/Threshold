@@ -210,7 +210,9 @@ local function fire(game, e, slot, dt)
 				-- range, then down to nothing at max range
 				local t = math.sqrt((hit.x - wx) ^ 2 + (hit.y - wy) ^ 2) / w.range
 				game:damageHit(hit, damage * math.min(1, (1 - t) / 0.6), e, "laser")
-				if not beam then game:spark(hit.x, hit.y, 8, spark)
+				if not beam then
+					game:spark(hit.x, hit.y, 8, spark)
+					events.emit("impact", game, hit.x, hit.y, hit.entity, damage, "laser")
 				elseif love.math.random() < dt * 20 then game:spark(hit.x, hit.y, 3, spark) end
 			end
 			lines[i] = { wx, wy, ex, ey, hit ~= nil }

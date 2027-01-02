@@ -284,6 +284,39 @@ return function()
    events.emit('notice',{kind=kind});Sound.update(g)
    assert(has(sent.shots,id,Mixer.SHOT,0),'a '..kind..' notice should play '..id)
   end
+  -- a laser on a rock, a container or a station is heard landing
+  for kind,id in pairs({asteroid='burn_rock',husk='hit_burn',station='hit_burn'}) do
+   love.timer.sleep(0.05);events.emit('impact',g,x+200,y,{kind=kind},30,'laser');Sound.update(g)
+   assert(has(sent.shots,id,Mixer.SHOT,0),'a laser landing on a '..kind..' is silent')
+  end
+  -- and the weapon says so itself
+  local pulse
+  for _,id in ipairs(data.list.modules) do local w=data.modules[id].weapon;if w and w.kind=='laser' and not w.beam then pulse=w;break end end
+  do
+   local landed,had=nil,events.listeners.impact
+   local gunner=g:spawnEnemy('gunner',x+200,y-900)
+   local a,slot=gunner.body:getAngle(),gunner.weapons[1]
+   local stone=g:spawnDebris('rock',x+200+300*math.cos(a),y-900+300*math.sin(a),60)
+   events.listeners.impact={function(_,_,_,target,_,cause) if target==stone then landed=cause end end}
+   slot.w,gunner.power=pulse,1e4
+   local it=gunner.intent
+   it.firePrimary,it.fireSecondary,it.fireTertiary,it.targetDist=true,true,true,nil
+   it.aimX,it.aimY=stone.body:getPosition()
+   local okay,why=pcall(function() for _=1,120 do require('src.weapons').update(g,gunner,1/120) end end)
+   events.listeners.impact=had;stone.removed,gunner.removed=true,true
+   assert(okay,why);assert(landed=='laser','a pulse laser on a rock says nothing')
+  end
+  -- a round going past you is heard once; your own, and one that passes wide, aren't
+  local function goesPast(owner,miss)
+   local px,py=p.body:getPosition()
+   local m={kind='gun',size='M',owner=owner,x=px-400,y=py+miss,vx=4800,vy=0,born=g.time-1}
+   g.projectiles[#g.projectiles+1]=m
+   local n=0
+   for _=1,12 do m.x=m.x+80;Sound.update(g);if has(sent.shots,'near_miss',Mixer.SHOT,0) then n=n+1 end;love.timer.sleep(0.005) end
+   table.remove(g.projectiles)
+   return n
+  end
+  assert(goesPast(foe,90)==1 and goesPast(p,90)==0 and goesPast(foe,900)==0,'only a near miss should be heard, and once')
   -- a missile after you is heard coming, faster as it closes; one after
   -- somebody else isn't
   local clock,now=love.timer.getTime,love.timer.getTime()+5
