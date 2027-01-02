@@ -233,23 +233,24 @@ sound { id = "explosion_large", gain = 1, big = true, drive = 1.2, takes = 2, va
 } }
 
 -- A piece of metal coming off a bigger one: it snaps, and knocks once as it goes.
--- The collision's metal with its weight taken out: nobody hit anything.
-sound { id = "breakup", gain = 0.42, drive = 2, takes = 5, vary = 0.14, layers = {
-	{ wave = "noise", lp = { 2600, 500, 0.012 }, d = 0.014, drive = 3, gain = 0.7 },
-	{ wave = "fm", f = 610, ratio = 1.41, index = 2, indexDecay = 0.04, d = 0.035, gain = 0.3 },
+-- Dozens of resonances at once, gone in a twentieth of a second. Two or three
+-- clear ones (fm) were a xylophone.
+sound { id = "breakup", gain = 0.5, drive = 2, takes = 5, vary = 0.14, layers = {
+	{ wave = "noise", lp = { 2200, 450, 0.012 }, d = 0.014, drive = 3, gain = 0.7 },
+	{ wave = "ring", f = 150, n = 50, d = 0.03, damp = 0.3, strike = 1900, tilt = -0.1, burst = 0.002, drive = 1.5, gain = 0.4 },
 	{ wave = "noise", lp = { 1500, 260, 0.03 }, at = 0.075, d = 0.045, drive = 3, gain = 0.7 },
-	{ wave = "fm", f = 236, ratio = 1.57, index = 3, indexDecay = 0.07, at = 0.075, d = 0.12, gain = 0.4 },
-	{ wave = "fm", f = 545, ratio = 1.41, index = 1.6, indexDecay = 0.05, at = 0.08, d = 0.07, gain = 0.13 },
+	{ wave = "shock", len = 0.0026, n = 9, spread = 0.01, at = 0.075, through = { 100, 34, 0.05, 0.45, 0.8 }, gain = 1.3 },
 } }
 
--- A ship finished off. Nothing explodes: something in it breaks, and its engine
--- chokes, runs down and fizzles out.
-sound { id = "ship_death", gain = 0.62, drive = 2, takes = 4, vary = 0.1, layers = {
-	{ wave = "noise", lp = { 1700, 240, 0.035 }, d = 0.06, drive = 3, gain = 0.9 },
-	{ wave = "fm", f = 165, ratio = 1.57, index = 3.5, indexDecay = 0.1, d = 0.17, gain = 0.42 },
-	{ wave = "fm", f = 390, ratio = 1.41, index = 2, indexDecay = 0.07, at = 0.01, d = 0.1, gain = 0.15 },
-	{ wave = "saw", f = { 78, 30, 0.3 }, lp = { 620, 130, 0.25 }, at = 0.05, a = 0.03, h = 0.06, d = 0.28, gain = 0.5 },
-	{ wave = "fire", shape = { { 150, -8, 0.03, 0.15, 0.16 }, { 600, 0, 0.03, 0.2, 0.2 }, { 1800, -6, 0.03, 0.16, 0.2 }, { 5000, -16, 0.03, 0.1, 0.15 } }, gusts = { 14, 0.95 }, at = 0.05, gain = 0.5 },
+-- A ship finished off. Nothing explodes: something big in it breaks, and its
+-- motors run down. They are the airlock's motor (harmonics of a shaft, with the
+-- gear teeth on top): filtered noise in its place was only wind.
+sound { id = "ship_death", gain = 0.6, drive = 1.4, takes = 4, vary = 0.08, layers = {
+	{ wave = "noise", lp = { 1500, 300, 0.03 }, d = 0.05, drive = 4, gain = 0.9 },
+	{ wave = "shock", len = 0.006, n = 14, spread = 0.022, through = { 62, 36, 0.035, 0.4, 0.6 }, gain = 1 },
+	{ wave = "ring", f = 95, n = 56, d = 0.04, damp = 0.3, strike = 3000, tilt = -0.3, burst = 0.004, drive = 1.5, gain = 0.4 },
+	{ wave = "stack", f = { 98, 19, 0.3 }, n = 30, slope = 0.75, voices = 1, detune = 0, wobble = { 11, 0.03 }, trem = { 15, 0.35 }, lp = { 2000, 420, 0.35 }, at = 0.03, a = 0.02, h = 0.3, d = 0.17, gain = 0.42 },
+	{ wave = "stack", f = { 1078, 209, 0.3 }, n = 4, slope = 1.2, voices = 1, detune = 0, wobble = { 11, 0.03 }, trem = { 15, 0.4 }, lp = 2600, at = 0.03, a = 0.03, h = 0.25, d = 0.16, gain = 0.05 },
 } }
 
 -- Ship and station ------------------------------------------------------------

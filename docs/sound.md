@@ -140,10 +140,11 @@ repeating; `tools/sound/measure.py` puts numbers on it:
   `src/sound.lua` for an event.
 - **Blasts:** one explosion for everything that goes off, and `explosion_large` from a radius of 130. Which weapon it came
   from doesn't need its own.
-- **Things coming apart:** nothing explodes. `ship_death` is metal breaking and then the engine choking, running down and fizzling out.
+- **Things coming apart:** nothing explodes. `ship_death` is something big breaking and then the ship's motors running down.
   `breakup` is one piece coming off something bigger, a snap and a knock, and does for wrecks, containers and dead satellites by size. Both are
-  plainer and quieter than the collision (`ram`) they take their metal from. Tried and turned down: strings of knocks, car crashes rebuilt from
-  noise, the collision itself (a ship dying was heard as a bump), and implosions, which were far too dramatic.
+  plainer and quieter than the collision (`ram`). Tried and turned down: strings of knocks, car crashes rebuilt from noise, anything with the
+  collision's own metal in it (a ship dying was heard as a bump, and a small piece as a xylophone: 83% of it was one note), gusts of noise for
+  the engine failing (wind), and implosions, which were far too dramatic.
 - **Cargo:** `Sound.cargo` picks one of four sizes by volume times count. A pickup is one latch and a
   jettison is one strap, each lower, longer (`long`) and louder the bigger it is. One object in four sizes
   is what makes a set: four different objects didn't match, and one hit laid over them was all you heard.
